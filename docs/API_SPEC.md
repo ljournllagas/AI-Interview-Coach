@@ -28,7 +28,7 @@ The allowlisted email is configuration, not a database user record. All state-ch
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `/bootstrap` | App version, profile/settings completeness, feature flags |
-| GET/PUT | `/profile` | Read/update the singleton developer profile |
+| GET/PUT | `/developer-profile` | Read/update the singleton Developer Profile |
 | GET/PUT | `/settings` | Theme, voice preference, interview defaults, consent metadata |
 | GET | `/settings/ai-budget` | Current month limit, used, reserved, remaining, warning state |
 | PUT | `/settings/ai-budget` | Update cap within ₱500–₱1,000 |
@@ -93,7 +93,7 @@ Upload intent response contains a short-lived `uploadUrl`, required headers, opa
 
 ### Interview creation request contract
 
-`POST /interviews` requires `careerProfileKey` and `targetLevel`; optional inputs include `jobDescriptionVersionId`, `resumeVersionId`, `mode`, `inputMode`, and `durationLimitMinutes`. The API resolves the currently published profile version server-side; clients cannot submit their own rubric, weights, competencies, or profile snapshot. Example:
+`POST /interviews` requires `careerProfileKey` and `targetLevel`; optional inputs include `jobDescriptionVersionId`, `resumeVersionId`, `mode` (`interview`/`learning`), `channel` (`text`/`voice`), and `durationLimitMinutes`. The API resolves the currently published profile version server-side; clients cannot submit their own rubric, weights, competencies, or profile snapshot. Example:
 
 ```json
 {
@@ -102,7 +102,7 @@ Upload intent response contains a short-lived `uploadUrl`, required headers, opa
   "jobDescriptionVersionId": null,
   "resumeVersionId": null,
   "mode": "interview",
-  "inputMode": "voice",
+  "channel": "voice",
   "durationLimitMinutes": 45
 }
 ```

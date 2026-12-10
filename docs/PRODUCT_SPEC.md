@@ -38,7 +38,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Resume upload and versioning (PDF and DOCX).
 - Job description create/edit/archive/reuse.
 - Local .NET text extraction followed by Gemini semantic analysis.
-- Interview setup: JD, optional resume, target level, text/voice, duration, interview/learning mode.
+- Interview setup: optional JD (pasted text), optional resume, optional target role/title, target level, channel (text/voice), duration, mode (interview/learning).
 - Text interviews.
 - Real-time voice interviews using Gemini Live and browser-to-Gemini ephemeral-token connection.
 - Native Live API input/output transcription where supported.
@@ -77,7 +77,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 5. Start a baseline interview.
 
 ### Prepare an interview
-1. Select or create a job description.
+1. Optionally select or create a job description (pasted text).
 2. Select an optional resume version.
 3. Choose text or voice.
 4. Choose a career profile (e.g., .NET Backend Engineer or AI Engineer).
@@ -166,7 +166,7 @@ Each profile has a stable key, display metadata, version, lifecycle status, targ
 A job description can influence competency selection and emphasis, but cannot silently change the selected career profile. The user can explicitly change the profile before the interview starts. If the JD materially conflicts with the selected profile, show a setup warning and allow the user to proceed or select another profile.
 
 ### Progress and learning
-Maintain separate readiness/proficiency views per profile. Shared skills can contribute evidence to more than one profile only through explicit competency mappings; do not automatically copy a score between unrelated competencies. Learning recommendations are tagged to the profile and competency that motivated them.
+Maintain separate proficiency views per profile (no readiness score in MVP). Shared skills can contribute evidence to more than one profile only through explicit competency mappings; do not automatically copy a score between unrelated competencies. Learning recommendations are tagged to the profile and competency that motivated them.
 
 ## 8. Coding interview requirements
 
@@ -186,7 +186,7 @@ Maintain separate readiness/proficiency views per profile. Shared skills can con
 - Extract text/structure locally in .NET using maintained PDF and Open XML libraries.
 - Apply configurable file-size/page-count/parser-time limits; reject encrypted, malformed, or unsupported files with a useful fallback.
 - Use Gemini for semantic extraction (skills, experience, responsibilities, requirements, seniority signals) and return schema-validated JSON.
-- Cache approved structured extraction by source hash + parser/prompt/model version.
+- Cache structured extraction by source hash + parser/prompt/model version; there is no separate approve step, and user edits to the analysis become the cached result (D-044).
 - Preserve original file and editable extracted text.
 - No malware scanning service in MVP; this is a documented residual risk.
 

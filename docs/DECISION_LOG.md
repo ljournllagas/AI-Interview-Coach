@@ -1,6 +1,6 @@
 # Architecture Decision Log
 
-**Version:** 2.1.0 | **Date:** 10 December 2026
+**Version:** 2.2.0 | **Date:** 10 December 2026
 
 | ID | Decision | Status / Notes |
 |---|---|---|
@@ -37,6 +37,22 @@
 | D-031 | Profile progress | Maintain independent skill/progress history per career profile; shared skills require explicit mappings. |
 | D-032 | Future profiles | Solutions/Cloud Architect and Machine Learning Engineer are planned, not selectable until complete profile definitions pass acceptance tests. |
 | D-033 | Python coding | C# remains the MVP editor language. AI Engineer interviews can discuss Python concepts/snippets, but dedicated Python editor/execution is deferred. |
+| D-034 | Rubric per Career Profile | Every published Career Profile version carries its own Rubric; no global fallback. v1 of both MVP profiles deliberately uses 35/25/20/10/10. Rubric has its own version, bumped only when dimensions, weights or anchors change. |
+| D-035 | Vocabulary | `GLOSSARY.md` is canonical. Career Profile vs Developer Profile (never bare "profile"; API `/developer-profile`). Interview (entity) vs Live Session (one Gemini connection). Mode = Interview/Learning; Channel = Text/Voice (replaces `inputMode`). |
+| D-036 | Spec approach | One formal spec per roadmap phase, starting with Phase 1. Seed content (competency keys, skills, mappings, anchors, level expectations, blueprints) is drafted by Claude and reviewed by the owner before the Phase 1 spec is approved. |
+| D-037 | Job descriptions | JD is optional for an Interview; without one the plan uses the Career Profile's default coverage. JDs are pasted text only. Target role/title is optional free text, defaulting to JD title or Career Profile name. |
+| D-038 | AI-assessed level | Starts at Mid-level and may move openly; the report records the Assessed Level and scores against it. Excluded from trends. Baseline Interview = AI-assessed, 30 minutes, user-chosen Channel. |
+| D-039 | Duration | Counts active time (pauses excluded). Wrap-up ~3 minutes before the limit; hard end at the limit; no extension in MVP. 90-minute warning only when Duration > 90. Short Interviews cover a weighted competency subset, preferring least-recent evidence. |
+| D-040 | Interview lifecycle | Paused/Interrupted count as the one active Interview and block new ones. 7-day resume window from last checkpoint. Reservation released on pause, re-reserved on resume (blocked if insufficient). After 7 days → Expired (readable, not resumable, can still be Ended). Ended always gets a report (partial coverage flagged); Abandoned gets none. |
+| D-041 | Learning Mode evidence | Learning Mode Interviews get a full report but never change Proficiency and are excluded from trends. Hinted Answers are flagged. |
+| D-042 | Voice adaptation | Gemini Live asks questions from a plan-derived system instruction (no rubric). Backend evaluates persisted turns asynchronously; Directives are injected as context and steer later topic changes, never blocking. Monaco available in voice; code reviewed via REST. See `adr/0002-async-voice-directives.md`. Whether ephemeral tokens can lock the system instruction is a Phase 0 spike item. |
+| D-043 | Text turns | Turn generator answers immediately (including follow-ups); evaluation runs in parallel; its Directive applies one turn later. |
+| D-044 | Document extraction | No approve step; saved user edits become the cached analysis. Correcting extracted text creates a new version only if the current version was used by an Interview (copy-on-write). |
+| D-045 | Proficiency | Separate level-independent per-skill label from the evaluator, not derived from rubric scores. Changes only after ≥3 Qualifying Assessments from ≥2 Interviews; new label = median of last 3. See `adr/0001-proficiency-separate-from-rubric-score.md`. |
+| D-046 | Deployment | No hosted dev or staging. Merge to `main` deploys to production after manual approval (GitHub Environments). Dev = localhost + Neon dev branch. |
+| D-047 | Comparable Interviews | Same Career Profile, Target Level and Rubric version, Interview Mode. Others labelled "not comparable", never trended. |
+| D-048 | Discovered Skills | Added automatically after name/alias normalization, marked discovered; user can merge or hide. No approval queue. |
+| D-049 | No readiness score | "Readiness" dropped from MVP; progress = Proficiency per skill + Comparable Interview score trend. |
 
 ## Important technical qualifications
 

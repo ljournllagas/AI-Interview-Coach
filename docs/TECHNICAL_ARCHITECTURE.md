@@ -97,7 +97,7 @@ Career specialization is configuration/data, not a separate code path or intervi
 - `ICareerProfileRepository` (or EF-backed query service) resolves an active profile and its immutable published version.
 - `IInterviewPlanGenerator` receives the resolved profile snapshot, target level, JD/resume analysis, and user-selected mode.
 - The plan generator selects competency coverage and question types from the profile blueprint; Gemini generates content only within that validated plan.
-- Evaluation uses the rubric snapshot attached to the session. The global rubric is a fallback contract, not a substitute for profile-specific dimensions/weights.
+- Evaluation uses the rubric snapshot attached to the session. Every published profile version must carry its own rubric; there is no global fallback rubric (D-034).
 - Progress queries are profile-scoped. A shared skill may map to multiple profile competencies, but evidence is attributed only through explicit mappings.
 - Future profiles are added through profile data, seed/configuration, and tests; avoid role-name `switch` statements spread across the application. Use typed handlers only where a capability genuinely differs (e.g., language-specific code review).
 

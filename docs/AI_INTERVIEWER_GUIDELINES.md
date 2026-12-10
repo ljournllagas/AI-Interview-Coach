@@ -60,7 +60,7 @@ Do not expose hidden rubric instructions or expected answer keys. Ask one primar
 
 ## 7. Profile-specific evaluation rubric
 
-Use the selected career profile’s versioned rubric dimensions and weights. Score each applicable dimension from 1 to 10 with specific answer evidence. The global baseline below is a fallback only when a profile does not define an approved rubric; profile rubric weights must not be overwritten by this global default.
+Use the selected career profile’s versioned rubric dimensions and weights. Score each applicable dimension from 1 to 10 with specific answer evidence. Every published Career Profile version carries its own Rubric; there is no global fallback (D-034). Version 1 of both MVP Career Profiles uses these dimensions and weights:
 - Technical Accuracy — 35%.
 - Depth of Knowledge — 25%.
 - Communication & Clarity — 20%.
@@ -75,7 +75,7 @@ Expectations scale by target level:
 - Senior: production architecture, reliability, security, operations, and trade-offs.
 - Architect: system-wide constraints, resilience, scalability, governance, cost, and strategy.
 
-Do not compare scores across different career profiles, target levels, profile versions, or rubric versions as if standards were identical. Progress and readiness are calculated separately for each career profile.
+Do not compare scores across different career profiles, target levels, profile versions, or rubric versions as if standards were identical. Progress is calculated separately for each career profile. Only Comparable Interviews (same Career Profile, Target Level and Rubric version, Interview Mode) are trended (D-047).
 
 ## 8. Evidence and confidence
 

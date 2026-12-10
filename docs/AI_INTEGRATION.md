@@ -37,7 +37,7 @@ Example application abstractions:
 
 ## 4. Profile-aware interview orchestration
 
-Backend resolves the selected published career-profile version and generates a plan snapshot before interview start. The snapshot contains profile key/version, competency coverage, skill mappings, profile-specific rubric dimensions/weights, question blueprint, difficulty bounds, and time allocation. JD/resume signals can tune emphasis within the selected profile. Gemini dynamically generates questions and follow-ups only within that snapshot. Each answer transcript is persisted and evaluated with a stronger text model. The backend stores the evaluation and returns a non-scoring directive for the next question.
+Backend resolves the selected published career-profile version and generates a plan snapshot before interview start. The snapshot contains profile key/version, competency coverage, skill mappings, profile-specific rubric dimensions/weights, question blueprint, difficulty bounds, and time allocation. JD/resume signals can tune emphasis within the selected profile. Gemini dynamically generates questions and follow-ups only within that snapshot. Each answer transcript is persisted and evaluated with a stronger text model. The backend stores the evaluation and produces a non-scoring Directive. Evaluation runs asynchronously, so a Directive steers a later turn or topic change rather than blocking the next question (D-042, D-043).
 
 For direct Live sessions, issue ephemeral tokens with locked model and supported connection constraints. Keep the system instruction/constraints server-controlled to the extent supported by the token API. Do not allow client-provided setup to override the application's safety or interview rules.
 

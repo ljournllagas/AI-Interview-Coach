@@ -1,0 +1,99 @@
+# AI Interview Coach
+
+A private, single-user coach that runs realistic technical interviews for a chosen career path and turns them into evidence-based feedback and progress.
+
+## Language
+
+### Interviewing
+
+**Interview**:
+One practice interview from setup to report, including its hidden plan, questions, answers and evaluations.
+_Avoid_: Session, interview session
+
+**Live Session**:
+One Gemini Live voice connection; a voice Interview may span many Live Sessions through reconnects and resumes.
+_Avoid_: Session, connection
+
+**Mode**:
+Whether an Interview simulates a real interview (Interview) or allows hints and explanations on request (Learning).
+_Avoid_: Interview type, coaching mode
+
+**Channel**:
+How the user answers in an Interview: Text or Voice.
+_Avoid_: Input mode, modality
+
+**Target Level**:
+The seniority an Interview is pitched and scored at: Junior, Mid-level, Senior, Architect, or AI-assessed.
+_Avoid_: Seniority, difficulty
+
+**Assessed Level**:
+The level an AI-assessed Interview settled on, recorded in its report and used for its scoring.
+_Avoid_: Inferred level, detected level
+
+**Baseline Interview**:
+The first, AI-assessed Interview a new user takes to establish a starting point.
+_Avoid_: Placement test, calibration interview
+
+**Duration**:
+The active-time limit of an Interview; pauses don't count toward it.
+_Avoid_: Time limit, length
+
+**Paused**:
+An Interview the user stopped on purpose; it can be resumed within 7 days of its last checkpoint.
+_Avoid_: Suspended, on hold
+
+**Interrupted**:
+An Interview that stopped without the user ending it (connection loss, closed tab); resumable like a Paused one.
+_Avoid_: Dropped, crashed
+
+**Expired**:
+A Paused or Interrupted Interview past its 7-day resume window; readable but no longer resumable.
+_Avoid_: Stale, timed out
+
+**Ended**:
+An Interview the user finished, which always gets a report even if coverage is partial.
+_Avoid_: Completed, finished, closed
+
+**Abandoned**:
+An Interview the user deliberately discarded; its answers are kept but it gets no report.
+_Avoid_: Cancelled, dropped
+
+**Hinted Answer**:
+An answer given after the interviewer provided a hint or explanation in Learning Mode.
+_Avoid_: Assisted answer
+
+**Directive**:
+Backend guidance, produced from the evaluation of an answer, that steers the interviewer's next topic or difficulty without revealing a score.
+_Avoid_: Next-turn guidance, instruction
+
+### Career paths and scoring
+
+**Career Profile**:
+A versioned definition of an engineering career path (e.g. .NET Backend Engineer, AI Engineer) that supplies competencies, rubric and question blueprint to the shared interview engine.
+_Avoid_: Profile, role, track
+
+**Rubric**:
+The versioned set of scoring dimensions, weights and anchors carried inside a Career Profile version and used to score an Interview.
+_Avoid_: Global rubric, fallback rubric
+
+**Proficiency**:
+A user's level in one skill within one Career Profile: Beginner, Basic, Intermediate, Advanced or Expert; independent of Target Level and of rubric scores.
+_Avoid_: Skill level, readiness, score
+
+**Qualifying Assessment**:
+A per-skill assessment from an Interview Mode Interview with medium or high confidence; only these can change Proficiency.
+_Avoid_: Valid assessment
+
+**Comparable Interviews**:
+Interview Mode Interviews with the same Career Profile, Target Level and Rubric version; only these are trended against each other.
+_Avoid_: Similar sessions, matching interviews
+
+**Discovered Skill**:
+A skill the AI identified from an answer or document that wasn't in the Career Profile's catalog; added automatically and mergeable or hideable by the user.
+_Avoid_: AI skill, custom skill
+
+### The user
+
+**Developer Profile**:
+The single record describing the user: name, current role, years of experience, default Career Profile and default target level.
+_Avoid_: Profile, user, account
