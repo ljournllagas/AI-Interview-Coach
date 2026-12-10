@@ -162,6 +162,8 @@ This is a greenfield repo: there's no application code, no database, and no depl
 - Navigation shows only built sections; later pieces add their own items. (user)
 - Walking skeleton first: spikes are built in the real repo structure and kept, and features start only after every spike passes. (user)
 - A failed spike stops the work and the owner decides the alternative (decomposition doc). (user)
+- Amended 2026-12-10: R9's ordering is relaxed. Tasks for R12 onward may start before the spikes pass, built and tested locally (Docker, stubs). The spikes still run before any production deploy, and a failed spike still stops work so the owner can decide; work it invalidates is redone. (user)
+- Amended 2026-12-10: when `DataProtection__KeyEncryptionKey` is missing or empty, the API still starts and keeps the key ring unencrypted; `/health/ready` reports the key as missing required config (R34), so production shows not-ready until it is set. R16's encryption holds whenever the key is configured. (user)
 - OpenNext is tried first for the Next.js adapter, per the stability guidance in `docs/TECHNICAL_ARCHITECTURE.md` §6. (default)
 - npm is the web package manager, because it's installed and pnpm isn't. (default)
 - The R2 spike uses a temporary endpoint that's removed afterwards, because piece 3 owns the real upload API. (default)
