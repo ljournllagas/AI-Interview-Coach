@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Security.Claims;
-using InterviewCoach.Application.Auth;
 using InterviewCoach.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -17,7 +16,13 @@ public static class AuthSetup
     private const string GoogleAuthority = "https://accounts.google.com";
     private const string CallbackPath = "/auth/signin-google";
 
-    public static IServiceCollection AddAuth(this IServiceCollection services, IConfiguration configuration)
+    private const int DefaultSlidingDays = 7;
+    private const int DefaultAbsoluteDays = 30;
+
+    public static IServiceCollection AddAuth(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         var publicOrigin = PublicOrigin(configuration);
 
@@ -47,13 +52,38 @@ public static class AuthSetup
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.Cookie.Path = "/";
 
-            options.Events.OnRedirectToLogin = context =>
+            options.SlidingExpiration = true;
+            options.ExpireTimeSpan = SlidingExpiration(configuration);
+
+            options.Events.OnRedirectToLogin = Unauthorized;
+            options.Events.OnRedirectToAccessDenied = Unauthorized;
+
+            options.Events.OnValidatePrincipal = async context =>
             {
-                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                return Task.CompletedTask;
+                // issued_at, not IssuedUtc: IssuedUtc moves forward on every sliding renewal (R15).
+                var issuedAtValue = context.Principal?.FindFirst(SignInDecision.IssuedAtClaim)?.Value;
+                var now = context.HttpContext.RequestServices.GetService<TimeProvider>()?.GetUtcNow()
+                    ?? DateTimeOffset.UtcNow;
+
+                if (!DateTimeOffset.TryParse(
+                        issuedAtValue,
+                        CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind,
+                        out var issuedAt)
+                    || now - issuedAt > AbsoluteExpiration(configuration))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieScheme);
+                }
             };
-        })
-        .AddOpenIdConnect(GoogleScheme, options =>
+        });
+
+        if (TestAuthHandler.IsEnabled(configuration, environment))
+        {
+            auth.AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, null);
+        }
+
+        auth.AddOpenIdConnect(GoogleScheme, options =>
         {
             options.Authority = GoogleAuthority;
             options.ClientId = configuration["Google:ClientId"] ?? string.Empty;
@@ -82,27 +112,45 @@ public static class AuthSetup
                 return Task.CompletedTask;
             };
 
-            options.Events.OnTokenValidated = context =>
+            options.Events.OnTokenValidated = async context =>
             {
                 var email = context.Principal?.FindFirst("email")?.Value;
                 var emailVerified =
                     bool.TryParse(context.Principal?.FindFirst("email_verified")?.Value, out var verified)
                     && verified;
 
-                if (!AllowedEmailPolicy.IsAllowed(email, emailVerified, configuration["AllowedGoogleEmail"] ?? string.Empty))
+                if (!await SignInDecision.ApplyAsync(
+                        context.HttpContext,
+                        email,
+                        emailVerified,
+                        context.HttpContext.RequestAborted))
                 {
                     context.HandleResponse();
                     context.Response.Redirect($"{publicOrigin}/private");
-                    return Task.CompletedTask;
+                    return;
                 }
 
                 if (context.Principal?.Identity is ClaimsIdentity identity)
                 {
+                    var now = context.HttpContext.RequestServices.GetService<TimeProvider>()?.GetUtcNow()
+                        ?? DateTimeOffset.UtcNow;
                     identity.AddClaim(new Claim(
-                        "issued_at",
-                        DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
+                        SignInDecision.IssuedAtClaim,
+                        now.ToString("O", CultureInfo.InvariantCulture)));
                 }
+            };
 
+            options.Events.OnRemoteFailure = context =>
+            {
+                context.HandleResponse();
+                context.Response.Redirect($"{publicOrigin}/signin?error=1");
+                return Task.CompletedTask;
+            };
+
+            options.Events.OnAccessDenied = context =>
+            {
+                context.HandleResponse();
+                context.Response.Redirect($"{publicOrigin}/signin?error=1");
                 return Task.CompletedTask;
             };
         });
@@ -112,4 +160,21 @@ public static class AuthSetup
 
     public static string PublicOrigin(IConfiguration configuration) =>
         (configuration["App:PublicOrigin"] ?? string.Empty).TrimEnd('/');
+
+    public static TimeSpan SlidingExpiration(IConfiguration configuration) =>
+        TimeSpan.FromDays(Days(configuration["Authentication:SlidingExpirationDays"], DefaultSlidingDays));
+
+    public static TimeSpan AbsoluteExpiration(IConfiguration configuration) =>
+        TimeSpan.FromDays(Days(configuration["Authentication:AbsoluteExpirationDays"], DefaultAbsoluteDays));
+
+    private static int Days(string? configured, int fallback) =>
+        int.TryParse(configured, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) && days > 0
+            ? days
+            : fallback;
+
+    private static Task Unauthorized(RedirectContext<CookieAuthenticationOptions> context)
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    }
 }

@@ -1,3 +1,5 @@
+using InterviewCoach.Api.Security;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 
 namespace InterviewCoach.Api.Auth;
@@ -6,17 +8,16 @@ public static class AuthEndpoints
 {
     public static void Map(IEndpointRouteBuilder app)
     {
-        app.MapGet("/auth/login", (HttpContext context, IConfiguration configuration) =>
+        app.MapGet("/auth/login", (HttpContext context, IConfiguration configuration, IHostEnvironment environment) =>
         {
-            var publicOrigin = AuthSetup.PublicOrigin(configuration);
-            var returnUrl = context.Request.Query["returnUrl"].ToString();
-            var redirectUri = string.IsNullOrEmpty(returnUrl)
-                ? $"{publicOrigin}/"
-                : $"{publicOrigin}{returnUrl}";
+            var returnUrl = ReturnUrl.Sanitize(context.Request.Query["returnUrl"]);
+            var scheme = TestAuthHandler.IsEnabled(configuration, environment)
+                ? TestAuthHandler.SchemeName
+                : AuthSetup.GoogleScheme;
 
             return Results.Challenge(
-                new AuthenticationProperties { RedirectUri = redirectUri },
-                [AuthSetup.GoogleScheme]);
+                new AuthenticationProperties { RedirectUri = returnUrl },
+                [scheme]);
         });
 
         app.MapGet("/auth/me", (HttpContext context) =>
@@ -24,5 +25,20 @@ public static class AuthEndpoints
                 ? Results.Ok(new { email })
                 : Results.Unauthorized())
             .RequireAuthorization();
+
+        // Stub: Task 9 extends this into the full bootstrap payload, keeping csrfToken (R17).
+        app.MapGet("/api/v1/bootstrap", (HttpContext context, IAntiforgery antiforgery) =>
+        {
+            var tokens = antiforgery.GetAndStoreTokens(context);
+            return Results.Ok(new { csrfToken = tokens.RequestToken });
+        }).RequireAuthorization();
+
+        app.MapPost("/auth/logout", async (HttpContext context, IConfiguration configuration) =>
+        {
+            await context.SignOutAsync(AuthSetup.CookieScheme);
+            return Results.Redirect($"{AuthSetup.PublicOrigin(configuration)}/signin");
+        })
+        .RequireAuthorization()
+        .AddEndpointFilter<AntiforgerySetup.Filter>();
     }
 }

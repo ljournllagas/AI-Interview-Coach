@@ -16,12 +16,12 @@
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/auth/google` | Begin Google OIDC challenge |
-| GET | `/auth/callback` | OIDC callback; enforce verified allowlisted email |
-| POST | `/auth/logout` | Clear local auth cookie |
-| GET | `/auth/me` | Current authenticated account summary |
+| GET | `/auth/login` | Begin Google OIDC challenge; `returnUrl` must be a local path, anything else becomes `/` |
+| GET | `/auth/signin-google` | OIDC callback; enforce verified allowlisted email |
+| POST | `/auth/logout` | Clear local auth cookie and redirect to the sign-in page |
+| GET | `/auth/me` | Current authenticated email; 401 when signed out or expired |
 
-The allowlisted email is configuration, not a database user record. All state-changing requests require CSRF protection.
+The allowlisted email is configuration, not a database user record. Every state-changing request (POST, PUT, PATCH, DELETE) requires the antiforgery token from `GET /api/v1/bootstrap` in the `X-CSRF-TOKEN` header; missing or invalid tokens get 400, and an expired session gets 401 first. Sign-in endpoints are rate-limited per client IP and return 429 over the limit.
 
 ## 3. Bootstrap and profile
 
