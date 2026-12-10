@@ -1,0 +1,55 @@
+import { apiErrorFrom, isNotReady, NotReadyError, readJson, UnauthorizedError } from "./errors";
+
+export type Bootstrap = {
+  appVersion: string;
+  profileComplete: boolean;
+  aiConsentState: "never" | "current" | "outdated" | "withdrawn";
+  consentVersion: string;
+  csrfToken: string;
+};
+
+let bootstrapRequest: Promise<Bootstrap> | undefined;
+
+/** The bootstrap payload, fetched once per page load. */
+export function getBootstrap(): Promise<Bootstrap> {
+  bootstrapRequest ??= apiFetch<Bootstrap>("/api/v1/bootstrap").catch((error: unknown) => {
+    bootstrapRequest = undefined;
+    throw error;
+  });
+
+  return bootstrapRequest;
+}
+
+export function invalidateBootstrap(): void {
+  bootstrapRequest = undefined;
+}
+
+/** Calls the API from the browser. Non-GET requests carry the antiforgery token. */
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if ((init?.method ?? "GET").toUpperCase() !== "GET") {
+    headers.set("X-CSRF-TOKEN", (await getBootstrap()).csrfToken);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(path, { ...init, headers });
+  } catch {
+    throw new NotReadyError();
+  }
+
+  const body = await readJson(response);
+
+  if (response.status === 401) {
+    const returnUrl = window.location.pathname + window.location.search;
+    // The API client is not a component, so there is no router to call here.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = `/signin?returnUrl=${encodeURIComponent(returnUrl)}`;
+    throw new UnauthorizedError();
+  }
+
+  if (response.ok) return body as T;
+  if (isNotReady(response.status, body)) throw new NotReadyError();
+
+  throw apiErrorFrom(response.status, body);
+}

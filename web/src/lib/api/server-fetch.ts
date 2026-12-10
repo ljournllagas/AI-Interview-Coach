@@ -1,6 +1,8 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
 
+import { apiErrorFrom, isNotReady, NotReadyError, readJson, UnauthorizedError } from "./errors";
+
 const devApiOrigin = "http://localhost:5080";
 const containerRequestOrigin = "https://api.internal";
 
@@ -43,4 +45,25 @@ export async function serverApiFetch(path: string, init?: RequestInit): Promise<
   }
 
   return fetch(`${devApiOrigin}${path}`, requestInit);
+}
+
+/**
+ * Same call as `serverApiFetch`, for Server Components: returns the JSON body, and
+ * translates a network failure, a not-ready API, a dead session and a coded error.
+ */
+export async function serverApiJson<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await serverApiFetch(path, init);
+  } catch {
+    throw new NotReadyError();
+  }
+
+  const body = await readJson(response);
+
+  if (response.ok) return body as T;
+  if (response.status === 401) throw new UnauthorizedError();
+  if (isNotReady(response.status, body)) throw new NotReadyError();
+
+  throw apiErrorFrom(response.status, body);
 }
