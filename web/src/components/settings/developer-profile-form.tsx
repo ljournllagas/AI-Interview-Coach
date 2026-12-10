@@ -1,0 +1,185 @@
+"use client";
+
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+
+export type DeveloperProfile = {
+  displayName: string | null;
+  currentRole: string | null;
+  yearsExperience: number | null;
+  defaultCareerProfileKey: string | null;
+  defaultTargetLevel: string | null;
+};
+
+const targetLevels = [
+  { value: "junior", label: "Junior" },
+  { value: "mid", label: "Mid" },
+  { value: "senior", label: "Senior" },
+  { value: "architect", label: "Architect" },
+  { value: "ai_assessed", label: "AI assessed" },
+];
+
+const fieldClass =
+  "h-10 rounded-control border border-border bg-background px-2 text-sm text-text-primary";
+
+export function DeveloperProfileForm({ initialProfile }: { initialProfile: DeveloperProfile }) {
+  const [displayName, setDisplayName] = useState(initialProfile.displayName ?? "");
+  const [currentRole, setCurrentRole] = useState(initialProfile.currentRole ?? "");
+  const [yearsExperience, setYearsExperience] = useState(
+    initialProfile.yearsExperience?.toString() ?? "",
+  );
+  const [defaultTargetLevel, setDefaultTargetLevel] = useState(
+    initialProfile.defaultTargetLevel ?? "",
+  );
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setSaved(false);
+    setError(null);
+    setFieldErrors({});
+
+    try {
+      await apiFetch("/api/v1/developer-profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: displayName.trim() || null,
+          currentRole: currentRole.trim() || null,
+          yearsExperience: yearsExperience === "" ? null : Number(yearsExperience),
+          // The selector is disabled until Career Profiles ship, so keep whatever is stored.
+          defaultCareerProfileKey: initialProfile.defaultCareerProfileKey,
+          defaultTargetLevel: defaultTargetLevel || null,
+        }),
+      });
+      setSaved(true);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.fieldErrors) {
+        setFieldErrors(caught.fieldErrors);
+      } else {
+        setError("Couldn't save. Your changes are still here; try again.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const messages = (field: string) =>
+    fieldErrors[field]?.map((message) => (
+      <p key={message} className="text-sm text-danger">
+        {message}
+      </p>
+    ));
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="display-name" className="text-sm font-medium text-text-primary">
+          Display name
+        </label>
+        <input
+          id="display-name"
+          value={displayName}
+          maxLength={120}
+          onChange={(event) => setDisplayName(event.target.value)}
+          className={fieldClass}
+        />
+        {messages("displayName")}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="current-role" className="text-sm font-medium text-text-primary">
+          Current role
+        </label>
+        <input
+          id="current-role"
+          value={currentRole}
+          maxLength={160}
+          onChange={(event) => setCurrentRole(event.target.value)}
+          className={fieldClass}
+        />
+        {messages("currentRole")}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="years-experience" className="text-sm font-medium text-text-primary">
+          Years of experience
+        </label>
+        <input
+          id="years-experience"
+          type="number"
+          min={0}
+          max={60}
+          step={0.1}
+          value={yearsExperience}
+          onChange={(event) => setYearsExperience(event.target.value)}
+          className={fieldClass}
+        />
+        {messages("yearsExperience")}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="career-profile" className="text-sm font-medium text-text-primary">
+          Default Career Profile
+        </label>
+        <select
+          id="career-profile"
+          disabled
+          value=""
+          aria-describedby="career-profile-help"
+          className={fieldClass}
+        >
+          <option value="">No Career Profile</option>
+        </select>
+        <p id="career-profile-help" className="text-sm text-text-muted">
+          Career Profiles arrive in a later update.
+        </p>
+        {messages("defaultCareerProfileKey")}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="target-level" className="text-sm font-medium text-text-primary">
+          Default Target Level
+        </label>
+        <select
+          id="target-level"
+          value={defaultTargetLevel}
+          onChange={(event) => setDefaultTargetLevel(event.target.value)}
+          className={fieldClass}
+        >
+          <option value="">No default</option>
+          {targetLevels.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        {messages("defaultTargetLevel")}
+      </div>
+
+      {saved && (
+        <p role="status" className="text-sm text-success">
+          Saved
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+
+      <div>
+        <Button type="submit" disabled={saving}>
+          {saving ? "Saving…" : "Save"}
+        </Button>
+      </div>
+    </form>
+  );
+}
