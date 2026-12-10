@@ -1,0 +1,11 @@
+# Default gitleaks rules, plus the configuration examples whose placeholder values
+# (like YOUR_GEMINI_API_KEY) trip the generic-key rules.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Placeholder-only configuration examples"
+paths = [
+  # Matches .env.example and appsettings.Example.json.
+  '''(^|/)docs/configuration/[^/]*[eE]xample[^/]*$''',
+]

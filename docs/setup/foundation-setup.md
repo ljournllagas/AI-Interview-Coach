@@ -88,8 +88,12 @@ Produces: `DataProtection__KeyEncryptionKey`.
       deploy the Worker and its Container).
 - [ ] Add `CLOUDFLARE_ACCOUNT_ID`.
 - [ ] Add `NEON_DIRECT_CONNECTION` (the production branch's direct key-value string).
+- [ ] In the repository's Actions **variables**, add `WORKER_HOST` - the Worker hostname from
+      the CORS and OAuth steps above (`<worker>.workers.dev`, no `https://` prefix). The Deploy
+      workflow's `/health/ready` smoke test reads it.
 
-Produces: the three secrets the Deploy workflow reads (R37). No secret is ever committed.
+Produces: the three secrets the Deploy workflow reads (R37), plus the repo variable it uses for
+the smoke test. No secret is ever committed.
 
 ## 9. Cloudflare Worker secrets and vars
 

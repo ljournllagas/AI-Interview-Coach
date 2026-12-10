@@ -61,12 +61,29 @@ GitHub Actions workflows:
 2. Production deployment: manual `workflow_dispatch` of the Deploy workflow from `main` only; build images, apply migrations, deploy, smoke test. Merges to `main` run CI only. There is no hosted development environment (D-046).
 3. Weekly backup: run `pg_dump` from direct Neon connection, validate archive, upload to R2 backup prefix, verify object, emit success/failure alert.
 
+### Deploy usage
+
+1. Actions › **Deploy** › **Run workflow**, branch `main`.
+2. `sha` is optional. Leave it empty to deploy the head of `main`, or paste the full SHA of an
+   earlier commit that is already on `main` (a rollback). Any SHA that is not an ancestor of
+   `main` is refused before anything is built.
+3. The run applies the migration bundle over the direct Neon connection, deploys the Worker and
+   its Container, then polls `/health/ready` every 10 seconds for up to 5 minutes until it
+   reports the deployed SHA. It fails if that never happens.
+
+The Worker hostname for the smoke test comes from the repository variable `WORKER_HOST`. The
+run reads the Actions secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and
+`NEON_DIRECT_CONNECTION`; no secret is stored in the workflow.
+
 Do not run production deployment while an interview is active. Before deployment, check active session state; if active, defer deployment or display a controlled maintenance warning after saving progress.
 
 ## 7. Database migrations
 
 - EF Core migrations only.
 - Apply migrations before app version cutover using expand/contract.
+- Every migration is backward-compatible with the release before it: expand-only, with no column
+  drops or renames in the same release that stops using them. This is what keeps a rollback to
+  the previous SHA deployable across adjacent releases.
 - Never blindly roll back a migration after data writes.
 - Back up before destructive schema changes.
 - Verify against development branch and run smoke tests.
@@ -90,6 +107,18 @@ Do not run production deployment while an interview is active. Before deployment
 6. Run health checks and critical read/write smoke tests.
 7. Point API to restored DB, then reopen application.
 8. Record recovery time and data-loss window.
+
+### Failed deploy
+
+1. Read the failed Deploy run and note the SHA it was deploying plus the step that failed
+   (migration, Worker deploy or smoke test).
+2. Do not touch the database by hand. Migrations that already applied stay applied; they are
+   expand-only, so the previous release still runs against them.
+3. Dispatch Deploy with `sha` set to the last good commit on `main`. It rebuilds, re-runs the
+   migration bundle (a no-op for applied migrations), redeploys and smoke-tests.
+4. If the last good commit is not an ancestor of `main` or the database itself is damaged, stop
+   and follow **Database restore** instead.
+5. Record the failed SHA, the recovery SHA and the time window in the incident note.
 
 ### Interrupted interview
 1. Load session state and last persisted checkpoint.

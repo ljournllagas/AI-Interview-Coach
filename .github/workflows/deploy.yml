@@ -1,0 +1,93 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to deploy; must already be on main. Defaults to the head of main.
+        required: false
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce main branch
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Deploy only runs from refs/heads/main (got $GITHUB_REF)." >&2
+            exit 1
+          fi
+
+      - name: Check out main with full history
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Resolve and verify the SHA
+        id: sha
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          SHA="$(git rev-parse --verify "${INPUT_SHA:-HEAD}^{commit}")"
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "$SHA is not an ancestor of main; refusing to deploy." >&2
+            exit 1
+          fi
+          git checkout --detach "$SHA"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Deploying $SHA"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Apply migrations with the EF migration bundle
+        env:
+          NEON_DIRECT_CONNECTION: ${{ secrets.NEON_DIRECT_CONNECTION }}
+        run: |
+          dotnet tool restore
+          dotnet ef migrations bundle \
+            -p src/InterviewCoach.Infrastructure \
+            -s src/InterviewCoach.Api \
+            --self-contained -r linux-x64 -o artifacts/efbundle --force
+          ./artifacts/efbundle --connection "$NEON_DIRECT_CONNECTION"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Deploy the Worker and its Container
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          npm ci
+          npm run cf:build
+          npm run cf:deploy -- --var "APP_VERSION:$SHA"
+
+      - name: Smoke test /health/ready
+        env:
+          WORKER_HOST: ${{ vars.WORKER_HOST }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          if [ -z "$WORKER_HOST" ]; then
+            echo "The WORKER_HOST repository variable is not set." >&2
+            exit 1
+          fi
+          for attempt in $(seq 1 30); do
+            if body="$(curl -fsS "https://$WORKER_HOST/health/ready")" \
+              && [ "$(jq -r '.version' <<<"$body")" = "$SHA" ]; then
+              echo "Ready: $WORKER_HOST reports version $SHA."
+              exit 0
+            fi
+            echo "Attempt $attempt/30: not ready at $SHA yet."
+            sleep 10
+          done
+          echo "$WORKER_HOST never reported version $SHA within 5 minutes." >&2
+          exit 1
