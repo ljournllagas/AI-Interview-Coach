@@ -1,0 +1,60 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { Header } from "./header";
+import { Sidebar } from "./sidebar";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
+function renderShell() {
+  return render(
+    <>
+      <Sidebar />
+      <Header email="dev@example.com" />
+    </>,
+  );
+}
+
+afterEach(cleanup);
+
+describe("AppShell", () => {
+  it("nav_has_only_dashboard_and_settings", () => {
+    renderShell();
+
+    const nav = within(screen.getByRole("navigation", { name: "Main" }));
+    const links = nav.getAllByRole("link");
+
+    expect(links.map((link) => link.textContent)).toEqual(["Dashboard", "Settings"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/settings"]);
+  });
+
+  it("header_shows_email_and_sign_out", () => {
+    renderShell();
+
+    expect(screen.getByText("dev@example.com")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+  });
+
+  it("sidebar_collapses", () => {
+    renderShell();
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+
+    expect(screen.queryByText("Settings")).toBeNull();
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+  });
+
+  it("mobile_drawer_opens", async () => {
+    renderShell();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
+    expect(
+      within(screen.getByRole("dialog")).getByRole("link", { name: "Settings" }),
+    ).toBeTruthy();
+  });
+});

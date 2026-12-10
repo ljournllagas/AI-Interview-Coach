@@ -1,0 +1,27 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import SignInPage from "./page";
+
+afterEach(cleanup);
+
+describe("SignInPage", () => {
+  it("renders_button_with_return_url", async () => {
+    render(await SignInPage({ searchParams: Promise.resolve({ returnUrl: "/settings?x=1" }) }));
+
+    expect(screen.getByText("AI Interview Coach")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sign in with Google" }).getAttribute("href")).toBe(
+      "/auth/login?returnUrl=%2Fsettings%3Fx%3D1",
+    );
+  });
+
+  it("shows_error_message_on_error_param", async () => {
+    render(await SignInPage({ searchParams: Promise.resolve({ error: "1" }) }));
+
+    expect(screen.getByRole("alert").textContent).toBe("Sign-in didn't work. Please try again.");
+    expect(screen.getByRole("link", { name: "Sign in with Google" }).getAttribute("href")).toBe(
+      "/auth/login?returnUrl=%2F",
+    );
+  });
+});
