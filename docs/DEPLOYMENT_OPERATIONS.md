@@ -58,7 +58,7 @@ No `/hubs/*` route in MVP because SignalR is not required.
 
 GitHub Actions workflows:
 1. PR validation: restore/build/test .NET; lint/typecheck/test frontend; dependency scan; secret scan.
-2. Main branch deployment: build frontend and container images; require manual approval via a GitHub Environment; deploy to production; smoke test. There is no hosted development environment (D-046).
+2. Production deployment: manual `workflow_dispatch` of the Deploy workflow from `main` only; build images, apply migrations, deploy, smoke test. Merges to `main` run CI only. There is no hosted development environment (D-046).
 3. Weekly backup: run `pg_dump` from direct Neon connection, validate archive, upload to R2 backup prefix, verify object, emit success/failure alert.
 
 Do not run production deployment while an interview is active. Before deployment, check active session state; if active, defer deployment or display a controlled maintenance warning after saving progress.

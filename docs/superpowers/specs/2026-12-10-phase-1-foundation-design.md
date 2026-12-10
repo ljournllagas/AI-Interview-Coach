@@ -17,6 +17,7 @@ This is a greenfield repo: there's no application code, no database, and no depl
   - A Neon project in AWS Singapore (`ap-southeast-1`), with pooled and direct connection strings.
   - A Google OAuth 2.0 Web client whose redirect URIs cover localhost and the `workers.dev` URL.
   - A Gemini Developer API key on a billing-enabled (paid-tier) project.
+  - A CORS rule on the R2 bucket allowing `PUT` from the `workers.dev` origin and `http://localhost:3000`.
   - GitHub Actions secrets.
 - **R2** Each spike below has a record at `docs/spikes/NN-<name>.md`. The record states the pass criteria, PASS or FAIL, measured values, and anything chosen (adapter, model IDs, instance type). When a spike passes and it fixed a choice, the choice is added to `docs/DECISION_LOG.md` as a new row.
 - **R3 Spike: Container.** The .NET 10 API runs as a single Cloudflare Container instance (type `basic`) on the official .NET 10 ASP.NET runtime image. It serves `/health/live` and `/health/ready` through the Worker on the `workers.dev` URL. The record includes idle memory, cold-start time to ready, and confirmation that the Container cannot be reached except through the Worker.
@@ -28,20 +29,20 @@ This is a greenfield repo: there's no application code, no database, and no depl
   - `/api/*`, `/auth/*` and `/health/*` forwarded to the Container
 
   OpenNext is tried first. Another adapter is tried only if OpenNext fails a check.
-- **R5 Spike: Neon.** Over the pooled connection, the deployed API applies migrations and serves `/health/ready` reporting the database as ready. Over the direct connection, a manual `pg_dump` succeeds.
+- **R5 Spike: Neon.** An EF Core migration bundle, run over the direct connection, applies migrations; this is the same path R37 uses in production. The deployed API, connected over the pooled connection, then serves `/health/ready` reporting the database as ready. A manual `pg_dump` over the direct connection succeeds. The API never applies migrations itself, at startup or otherwise.
 - **R6 Spike: R2.** A temporary endpoint `POST /api/v1/_spike/upload-intent` (signed-in only) returns a presigned PUT URL. The browser uploads a test PDF directly to the private bucket. The API confirms the object exists and its size and hash match. An unsigned or public request for the object is refused.
 - **R7 Spike: Gemini text.** Using the paid key, a test runs one structured-output call per text alias, `gemini.text.economy` and `gemini.text.reasoning`. Each returns schema-valid JSON along with usage metadata. The chosen model IDs are recorded, and the ledger rate card is checked against current Gemini pricing.
 - **R8 Spike: Sign-in.** Google sign-in works on the `workers.dev` URL. After the Container restarts, the same browser stays signed in, because the Data Protection key ring is persisted.
-- **R9** If any spike fails, work stops. The FAIL record is written and the owner decides the alternative before any feature requirement (R10 onward) starts. Once R6 passes, the `_spike` endpoint is removed.
+- **R9** Spikes build only what they depend on, in final form: R10 (structure), R11 (the first migration), R13 and R16 (sign-in and the key ring). Those requirements count as met once they pass their own checks. Every other requirement from R12 onward starts only after all spikes pass. If any spike fails, work stops: the FAIL record is written, and the owner decides the alternative before anything else continues. Once R6 passes, the `_spike` endpoint is removed.
 
 ### Skeleton and schema
 
 - **R10** The repo has `src/InterviewCoach.Domain`, `src/InterviewCoach.Application`, `src/InterviewCoach.Infrastructure`, `src/InterviewCoach.Api`, `tests/` and `web/` (Next.js App Router, TypeScript, Tailwind, shadcn/ui, npm). Locally, the web dev server forwards `/api`, `/auth` and `/health` to the local API.
 - **R11** The first EF Core migration creates exactly these tables:
-  - `app_settings`: singleton; theme, `ai_consent_at`, `ai_consent_version`, `updated_at`.
+  - `app_settings`: singleton; theme, `ai_consent_at`, `ai_consent_version`, `ai_consent_withdrawn_at`, `updated_at`.
   - `developer_profile`: singleton; the R20 fields plus `updated_at`.
   - `data_protection_keys`
-  - `ai_usage_ledger`: as in `docs/database/schema.sql`, minus `session_id`.
+  - `ai_usage_ledger`: as in `docs/database/schema.sql`, minus `session_id`, plus `rate_card_version`.
   - `audit_events`
 
   The migration seeds the two singleton rows, so a first run never finds them missing. No other table from `schema.sql` is created.
@@ -59,8 +60,8 @@ This is a greenfield repo: there's no application code, no database, and no depl
 
   An expired or missing cookie makes the API return 401, and the web app sends the user to sign in, then back to the page they were on.
 - **R16** The Data Protection key ring is stored in `data_protection_keys`, encrypted with a key from `DataProtection__KeyEncryptionKey`. Cookies stay valid across Container restarts and redeploys.
-- **R17** Every state-changing API request (POST, PUT, PATCH, DELETE) requires a valid antiforgery token sent in a header. Requests without one get 400 with a Problem Details response.
-- **R18** `/auth/*` and every endpoint that calls Gemini are rate-limited per client IP. Over the limit, the response is 429.
+- **R17** Every state-changing API request (POST, PUT, PATCH, DELETE), including `POST /auth/logout`, requires a valid antiforgery token in the `X-CSRF-TOKEN` header. The web app gets the token from `GET /api/v1/bootstrap`. Requests without a valid token get 400 with a Problem Details response. Authentication is checked before antiforgery, so an expired session always gets 401, never 400.
+- **R18** `/auth/*` and every endpoint that calls Gemini are rate-limited per client IP, with limits taken from `RateLimiting` config. The client IP and the request scheme and host come from the forwarded headers the Worker sets (`CF-Connecting-IP`, `X-Forwarded-Proto`, `X-Forwarded-Host`). They're trusted only when the request arrives through the Worker binding; otherwise they're ignored. The same values build the OIDC redirect URI. Over the limit, the response is 429.
 - **R19** `GET /auth/me` returns the signed-in email. `POST /auth/logout` clears the cookie and goes to the sign-in page.
 
 ### Developer Profile, Settings, AI Consent
@@ -73,17 +74,17 @@ This is a greenfield repo: there's no application code, no database, and no depl
   - default Target Level: `junior`, `mid`, `senior`, `architect` or `ai_assessed`
 
   Invalid input returns 400 with field errors. Until piece 2 publishes Career Profiles, the default Career Profile selector is empty and disabled.
-- **R21** `GET/PUT /api/v1/settings` reads and updates the theme and returns the AI Consent state. The state is one of:
-  - `never`: never accepted
-  - `current`: the current notice version was accepted
-  - `outdated`: an older version was accepted
-  - `withdrawn`: consent was withdrawn
+- **R21** `GET/PUT /api/v1/settings` reads and updates the theme and returns the AI Consent state. The state is derived from `app_settings`, checked in this order:
+  1. `withdrawn`: `ai_consent_withdrawn_at` is set
+  2. `never`: `ai_consent_at` is null
+  3. `current`: `ai_consent_version` equals the current version
+  4. `outdated`: anything else
 - **R22** The current notice version comes from `AiConsent:CurrentVersion` in config. The notice text lives in the web app with that same version string. It names:
   - Google Gemini as the processor and the use of the paid tier
   - the data categories sent: Developer Profile fields, JD and resume content, interview plan and context, answers and transcripts, submitted code
   - that saved history is kept when consent is withdrawn
-- **R23** `POST /api/v1/settings/consent` with `{version}` records acceptance with a UTC timestamp, but only if `version` equals the current version; otherwise it returns 409. `DELETE /api/v1/settings/consent` withdraws consent. Both actions record audit events: `consent.accepted` and `consent.withdrawn`, each with the version.
-- **R24** The Gemini provider refuses to make any call unless consent state is `current`, and the API returns 403 Problem Details with code `CONSENT_REQUIRED`. When the web app receives that code, it opens a reusable AI Consent modal showing the notice with Accept and Cancel. Accept records consent; Cancel leaves the action not done.
+- **R23** `POST /api/v1/settings/consent` with `{version}` records acceptance: it sets `ai_consent_at` to the current UTC time, sets `ai_consent_version`, and clears `ai_consent_withdrawn_at`. It does this only if `version` equals the current version; otherwise it returns 409, and the web app shows "The privacy notice was updated. Reload to see the new version." `DELETE /api/v1/settings/consent` sets `ai_consent_withdrawn_at` and leaves the other columns unchanged. Both actions record audit events: `consent.accepted` and `consent.withdrawn`, each with the version.
+- **R24** The Gemini provider refuses to make any call unless consent state is `current`, and the API returns 403 Problem Details with code `CONSENT_REQUIRED`. When the web app receives that code, it opens a reusable AI Consent modal showing the notice with Accept and Cancel. Accept records consent, then automatically retries the blocked request once. Cancel leaves the action not done.
 - **R25** `GET /api/v1/bootstrap` returns:
   - the app version
   - whether the Developer Profile is complete (display name and current role are set)
@@ -105,23 +106,23 @@ This is a greenfield repo: there's no application code, no database, and no depl
 
 - **R29** `IGenerativeAIProvider`, with a Gemini REST implementation, supports structured-output text calls on the `gemini.text.economy` and `gemini.text.reasoning` aliases. Model IDs and API version come from config. Output is validated against the requested schema; invalid output is retried once with a repair instruction, then fails with a typed error.
 - **R30** Transient Gemini failures (429, 5xx, timeout) are retried at most 3 times with exponential backoff. After that, the API returns 503 Problem Details with code `AI_PROVIDER_TEMPORARILY_UNAVAILABLE`. Non-transient errors are not retried.
-- **R31** Every Gemini call that returns usage metadata writes exactly one `ai_usage_ledger` row, with:
-  - an idempotency key in `operation_id`
+- **R31** Each provider attempt that returns usage metadata writes exactly one `ai_usage_ledger` row, and that includes R29 repair calls and R30 retries. Each row has:
+  - `operation_id` = `<logical operation id>#<attempt number>`; the caller generates the logical ID once per operation, and the attempt number starts at 1
   - the task alias and model ID
   - input, output and thinking tokens
   - the raw usage metadata, without any content
-  - the estimated USD cost from the versioned rate card in config
+  - the estimated USD cost from the rate card in config (thinking tokens priced at the output rate), plus `rate_card_version`
   - the FX rate from config, and the estimated PHP cost
   - `reservation_status = reconciled`
 
-  A retried call with the same `operation_id` never writes a second row.
+  Writing a row for an `operation_id` that already exists (a retried ledger write) never creates a second row.
 - **R32** If writing the ledger row fails after retries, the AI result is still returned. A structured error log is written containing the operation ID, alias, model and token counts, so the call can be reconciled by hand.
 - **R33** No log, error message or audit event contains prompt text, response text, document content, the API key or cookie values.
 
 ### Operations
 
-- **R34** `/health/live` reports only that the process is up. `/health/ready` also checks database connectivity and that all required config is present. It fails while Neon is unreachable, while liveness stays healthy.
-- **R35** A daily in-process job deletes `audit_events` rows older than 90 days.
+- **R34** `/health/live` reports only that the process is up. `/health/ready` also checks database connectivity and that the required config is present. Required config is: the connection string, Google client ID and secret, `AllowedGoogleEmail`, `DataProtection__KeyEncryptionKey`, the Gemini API key and model IDs, `AiConsent:CurrentVersion`, the rate card and FX rate. Readiness fails while Neon is unreachable, while liveness stays healthy. While the API isn't ready (a cold start, or Neon is down), the web app shows a "Connecting…" state and retries, rather than an error page.
+- **R35** An in-process job deletes `audit_events` rows older than 90 days. It runs at API startup and every 24 hours while the API is running.
 - **R36** CI on every pull request:
   - .NET restore, build and tests
   - web lint, typecheck and tests
@@ -132,7 +133,7 @@ This is a greenfield repo: there's no application code, no database, and no depl
 - **R37** A `Deploy` GitHub Actions workflow runs only through manual `workflow_dispatch` on `main`. It:
   1. builds the images
   2. applies EF migrations as a migration bundle over the direct connection
-  3. deploys the Container, then the Worker
+  3. deploys the Worker and its Container together
   4. smoke-tests `/health/ready`, failing the run if that check fails
 
   Merges to `main` never deploy.
@@ -143,6 +144,7 @@ This is a greenfield repo: there's no application code, no database, and no depl
 - **R39** API integration tests run against PostgreSQL in Testcontainers. A test-only authentication handler stands in for Google, is registered only in the Testing environment, and a test asserts it is absent in Production.
 - **R40** Gemini adapter tests use a fake HTTP handler to cover success, schema repair, transient retry, non-transient failure, consent refusal and ledger idempotency. One opt-in live smoke test, skipped unless the owner sets an environment flag, calls real Gemini.
 - **R41** Web tests use Vitest and React Testing Library for the Settings forms and the consent modal. One Playwright smoke test, using the test auth handler locally, covers sign-in → Dashboard → edit Developer Profile → accept consent → sign out.
+- **R42** The sign-in page shows the app name and a "Sign in with Google" button. Any OIDC failure returns to the sign-in page with a generic error message and never a 500: a Google error, a user cancelling at Google, or a failed state, nonce or correlation check. The post-sign-in return URL must be a local path. Any other value is replaced with `/`.
 
 ## Decisions
 
@@ -151,7 +153,7 @@ This is a greenfield repo: there's no application code, no database, and no depl
 - The first migration creates foundation tables only; each later piece adds its own tables. (user)
 - Ledger rows include an estimated USD/PHP cost from a config rate card and FX rate, written as reconciled until piece 4 adds reservations. (user)
 - AI Consent is enforced by a server guard in the Gemini provider plus a just-in-time modal and Settings › Privacy & AI; a new notice version requires consent again. (user)
-- Production deploys only through manual `workflow_dispatch` from `main`, because private-repo environment approvals may not be available on the owner's plan. D-046 is amended to match. (user)
+- Production deploys only through manual `workflow_dispatch` from `main`, because private-repo environment approvals may not be available on the owner's plan. D-046 already says this; `docs/DEPLOYMENT_OPERATIONS.md` §6 is corrected to match. (user)
 - The Developer Profile has exactly five optional fields; `technology_profile` and `goals` from `schema.sql` are dropped. (user)
 - Navigation shows only built sections; later pieces add their own items. (user)
 - Walking skeleton first: spikes are built in the real repo structure and kept, and features start only after every spike passes. (user)
@@ -163,6 +165,9 @@ This is a greenfield repo: there's no application code, no database, and no depl
 - A ledger write failure doesn't fail the AI operation: the spend has already happened, and losing the result would waste it. A structured log keeps it reconcilable. (default)
 - A Developer Profile counts as complete when display name and current role are set; the other fields are preferences. (default)
 - Audit events in this piece: `auth.sign_in`, `auth.sign_in_denied`, `consent.accepted`, `consent.withdrawn`. (default)
+- Consent withdrawal is stored as its own column (`ai_consent_withdrawn_at`) rather than derived from audit events, because those are deleted after 90 days. (default)
+- One ledger row per billed attempt, keyed `<logical id>#<attempt>`, so every billed call is recorded, repair and retry calls included. (default)
+- Migrations are applied only by the migration bundle over the direct connection, never by the API, because Neon's pooled endpoint doesn't reliably support the session-level migration lock. (default)
 - Antiforgery uses a token sent as a header on state-changing requests (the standard SPA pattern); SameSite=Lax alone isn't relied on. (default)
 
 ## Out of scope
