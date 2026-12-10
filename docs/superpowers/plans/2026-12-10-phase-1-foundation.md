@@ -233,7 +233,7 @@ Covers: R14, R15, R17, R18 (rate limits), R19, R39, R42 (API half)
 
 **Files:**
 - Modify: `src/InterviewCoach.Api/Auth/AuthSetup.cs`, `src/InterviewCoach.Api/Auth/AuthEndpoints.cs`, `src/InterviewCoach.Api/Program.cs`
-- Create: `src/InterviewCoach.Api/Auth/ReturnUrl.cs`, `src/InterviewCoach.Api/Auth/TestAuthHandler.cs`, `src/InterviewCoach.Api/Security/AntiforgerySetup.cs`, `src/InterviewCoach.Api/Security/RateLimitingSetup.cs`
+- Create: `src/InterviewCoach.Api/Auth/ReturnUrl.cs`, `src/InterviewCoach.Api/Auth/SignInDecision.cs`, `src/InterviewCoach.Api/Auth/TestAuthHandler.cs`, `src/InterviewCoach.Api/Security/AntiforgerySetup.cs`, `src/InterviewCoach.Api/Security/RateLimitingSetup.cs`
 - Create: `src/InterviewCoach.Application/Audit/IAuditLog.cs`, `src/InterviewCoach.Infrastructure/Audit/AuditLog.cs`
 - Modify: `docs/API_SPEC.md` (auth rows → `/auth/login` and `/auth/signin-google`)
 - Test: `tests/InterviewCoach.UnitTests/Auth/ReturnUrlTests.cs`, `tests/InterviewCoach.IntegrationTests/Auth/AuthFlowTests.cs`, `tests/InterviewCoach.IntegrationTests/Security/CsrfTests.cs`, `tests/InterviewCoach.IntegrationTests/Security/RateLimitTests.cs`
