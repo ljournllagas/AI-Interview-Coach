@@ -1,6 +1,6 @@
 # Phase 1 · Piece 1 — Foundation
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-1-foundation (from main)
+**Tier:** Full · **Status:** reviewed (7/10, round 3/3) · **Branch:** phase-1-foundation (from main)
 
 Part of [Phase 1 decomposition](./2026-12-10-phase-1-decomposition.md). This piece proves the hosting, auth, database, storage and Gemini text paths end to end (a walking skeleton), then builds the shared foundation every later piece uses: app shell, single-account sign-in, Settings, AI Consent, Developer Profile, the Gemini provider adapter and the Usage Ledger. Product and domain context: `docs/` (spec pack v2.2.0), `GLOSSARY.md`, `docs/DECISION_LOG.md`, `docs/adr/`.
 
@@ -61,9 +61,9 @@ This is a greenfield repo: there's no application code, no database, and no depl
   An expired or missing cookie makes the API return 401, and the web app sends the user to sign in, then back to the page they were on.
 - **R16** The Data Protection key ring is stored in `data_protection_keys`, encrypted with a key from `DataProtection__KeyEncryptionKey`. Cookies stay valid across Container restarts and redeploys.
 - **R17** Every state-changing API request (POST, PUT, PATCH, DELETE), including `POST /auth/logout`, requires a valid antiforgery token in the `X-CSRF-TOKEN` header. The web app gets the token from `GET /api/v1/bootstrap`. Requests without a valid token get 400 with a Problem Details response. Authentication is checked before antiforgery, so an expired session always gets 401, never 400. The one exemption is the OIDC callback `/auth/signin-google`, which Google calls cross-site and which is protected by the state, nonce and correlation checks instead.
-- **R18** `/auth/*` and every endpoint that calls Gemini are rate-limited per client IP, with limits from `RateLimiting` config (defaults if missing: 10 requests per minute for `/auth/*`, 20 per minute for Gemini endpoints). Over the limit, the response is 429.
+- **R18** The sign-in endpoints (`GET /auth/login` and the OIDC callback `/auth/signin-google`) and every endpoint that calls Gemini are rate-limited per client IP, with limits from `RateLimiting` config (defaults if missing: 10 requests per minute for sign-in, 20 per minute for Gemini endpoints). `GET /auth/me` and `POST /auth/logout` aren't limited. Over the limit, the response is 429.
   - **Public origin.** The API never derives its external scheme or host from request headers. `App:PublicOrigin` config gives it: `https://<worker>.workers.dev` in production, `http://localhost:3000` in development. The OIDC redirect URI is `<PublicOrigin>/auth/signin-google`, and every redirect the API issues (after sign-in, after sign-out, on OIDC failure) is built from it, so local sign-in lands on the web app, not on the API's port.
-  - **Client IP.** When `ForwardedHeaders:TrustCfConnectingIp` is true (production only, where R3 proves the Container is reachable only through the Worker), the client IP is `CF-Connecting-IP`. Otherwise it is the TCP remote address. `X-Forwarded-*` headers are never trusted.
+  - **Client IP.** When `ForwardedHeaders:TrustCfConnectingIp` is true (production only, where R3 proves the Container is reachable only through the Worker), the client IP is `CF-Connecting-IP`. Otherwise it is the TCP remote address. `X-Forwarded-*` headers are never trusted. When the web app's server side calls the API on behalf of a browser request (Server Components, route handlers), it copies the incoming `CF-Connecting-IP` onto the API request. If the setting is true but the header is missing, the API uses the TCP remote address and logs a warning.
 - **R19** `GET /auth/me` returns the signed-in email. `POST /auth/logout` clears the cookie and goes to the sign-in page.
 
 ### Developer Profile, Settings, AI Consent
@@ -81,7 +81,7 @@ This is a greenfield repo: there's no application code, no database, and no depl
   2. `never`: `ai_consent_at` is null
   3. `current`: `ai_consent_version` equals the current version
   4. `outdated`: anything else
-- **R22** The current notice version comes from `AiConsent:CurrentVersion` in API config, which is the source of truth; `GET /api/v1/bootstrap` returns it. The web app holds notice texts keyed by version and shows the one matching the bootstrap version. If it has no text for that version, the consent modal and Settings › Privacy & AI say "The privacy notice is being updated. AI features are unavailable until then." and offer no Accept button. It names:
+- **R22** The current notice version comes from `AiConsent:CurrentVersion` in the API's committed `appsettings.json`, so it always ships with the code it belongs to; it is a date string `YYYY-MM-DD`, initially `2026-12-10`. It is the source of truth, and `GET /api/v1/bootstrap` returns it. The web app holds notice texts keyed by that exact string and shows the one matching the bootstrap version. If it has no text for that version, the consent modal and Settings › Privacy & AI say "The privacy notice is being updated. AI features are unavailable until then." and offer no Accept button. The notice names:
   - Google Gemini as the processor and the use of the paid tier
   - the data categories sent: Developer Profile fields, JD and resume content, interview plan and context, answers and transcripts, submitted code
   - that saved history is kept when consent is withdrawn
@@ -124,8 +124,8 @@ This is a greenfield repo: there's no application code, no database, and no depl
 
 ### Operations
 
-- **R34** `/health/live` reports only that the process is up. `/health/ready` also checks database connectivity and that the required config is present. Required config is: the connection string, `App:PublicOrigin`, Google client ID and secret, `AllowedGoogleEmail`, `DataProtection__KeyEncryptionKey`, the Gemini API key and model IDs, `AiConsent:CurrentVersion`, the rate card and FX rate. `Authentication` expiry and `RateLimiting` values are optional and fall back to the R15 and R18 defaults. Readiness fails while Neon is unreachable, while liveness stays healthy.
-  - **"Connecting…" state.** The web app treats a network failure or a 502, 503 or 504 from an API call as "not ready"; every other error is handled normally. Not ready shows a "Connecting…" state, whether the call came from a Server Component render or the browser: a Server Component renders a "Connecting…" shell instead of an error page. The shell polls `/health/ready` every 2 seconds and reloads the page when it returns 200. After 60 seconds it shows "The service isn't responding" with a Retry button that restarts the 60-second wait.
+- **R34** `/health/live` reports only that the process is up. Both health endpoints return the app version, which is the Git commit SHA the image was built from. `/health/ready` also checks database connectivity and that the required config is present. Required config is: the connection string, `App:PublicOrigin`, Google client ID and secret, `AllowedGoogleEmail`, `DataProtection__KeyEncryptionKey`, the Gemini API key and model IDs, `AiConsent:CurrentVersion`, the rate card and FX rate. `Authentication` expiry and `RateLimiting` values are optional and fall back to the R15 and R18 defaults. Readiness fails while Neon is unreachable, while liveness stays healthy.
+  - **"Connecting…" state.** The web app treats a network failure, or a 502, 503 or 504 response that isn't Problem Details with a `code`, as "not ready". A response with a `code` (such as R30's `AI_PROVIDER_TEMPORARILY_UNAVAILABLE`) is handled as that error, never as not ready. For page renders and reads (Server Components and browser GETs), not ready shows a "Connecting…" shell instead of an error page. The shell polls `/health/ready` every 2 seconds and reloads the page when it returns 200. After 60 seconds it shows "The service isn't responding" with a Retry button that restarts the 60-second wait. For mutations, not ready shows the form's server-error state (R28) with the user's input kept; the page never reloads.
 - **R35** An in-process job deletes `audit_events` rows older than 90 days. It runs at API startup and every 24 hours while the API is running.
 - **R36** CI on every pull request:
   - .NET restore, build and tests
@@ -134,13 +134,13 @@ This is a greenfield repo: there's no application code, no database, and no depl
   - a secret scan
 
   Any failure fails the check.
-- **R37** A `Deploy` GitHub Actions workflow runs only through manual `workflow_dispatch` on `main`. It:
+- **R37** A `Deploy` GitHub Actions workflow runs only through manual `workflow_dispatch` on `main`. It takes an optional `sha` input, defaulting to the head of `main`, and refuses any SHA that isn't an ancestor of `main`. It:
   1. builds the images
   2. applies EF migrations as a migration bundle over the direct connection
   3. deploys the Worker and its Container together
-  4. smoke-tests `/health/ready`, retrying every 10 seconds for up to 5 minutes to absorb the cold start, and fails the run if it never returns 200
+  4. smoke-tests `/health/ready`, retrying every 10 seconds for up to 5 minutes to absorb the cold start, until it returns 200 with the version equal to the deployed SHA; the run fails if that never happens
 
-  Merges to `main` never deploy. A failed smoke test doesn't roll back automatically. The recovery, documented in `docs/DEPLOYMENT_OPERATIONS.md`, is to re-dispatch Deploy for the last good commit. For that to work, every migration is backward-compatible with the previous release: expand-only, with no column drops or renames in the same release that stops using them.
+  Merges to `main` never deploy. A failed smoke test doesn't roll back automatically. The recovery, documented in `docs/DEPLOYMENT_OPERATIONS.md`, is to dispatch Deploy with `sha` set to the last good commit. For that to work, every migration is backward-compatible with the previous release: expand-only, with no column drops or renames in the same release that stops using them.
 - **R38** All secrets come from Cloudflare secrets and GitHub Actions secrets in production, and from .NET User Secrets or an untracked `.env.local` in development. No secret is committed.
 
 ### Testing
