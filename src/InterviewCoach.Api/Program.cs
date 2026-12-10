@@ -1,5 +1,6 @@
 using InterviewCoach.Api.Auth;
 using InterviewCoach.Api.Health;
+using InterviewCoach.Api.Spike;
 using InterviewCoach.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,7 @@ app.UseAuthorization();
 
 HealthEndpoints.Map(app);
 AuthEndpoints.Map(app);
+SpikeEndpoints.Map(app);
 
 app.Run();
 
