@@ -1,0 +1,70 @@
+# Starts the local stack the Playwright smoke needs: Postgres, migrations, and the API.
+# Placeholder values only; this never touches Google, Gemini or any cloud service.
+$ErrorActionPreference = "Stop"
+
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+
+$dbPort = if ($env:E2E_DB_PORT) { $env:E2E_DB_PORT } else { "55432" }
+$connection = "Host=localhost;Port=$dbPort;Database=interviewcoach;Username=postgres;Password=postgres"
+$env:ConnectionStrings__Postgres = $connection
+
+# Stop a previous run of the smoke API, so the script can be run again.
+$listener = Get-NetTCPConnection -LocalPort 5080 -State Listen -ErrorAction SilentlyContinue
+if ($listener) { $listener | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue } }
+
+# A fresh database, so the smoke always starts from the seeded rows.
+docker compose -f docker-compose.test.yml down --volumes
+docker compose -f docker-compose.test.yml up -d --wait
+if ($LASTEXITCODE -ne 0) { throw "docker compose up failed" }
+
+dotnet tool restore | Out-Null
+dotnet ef database update `
+  --project src/InterviewCoach.Infrastructure `
+  --startup-project src/InterviewCoach.Api `
+  --connection $connection
+if ($LASTEXITCODE -ne 0) { throw "database update failed" }
+
+New-Item -ItemType Directory -Force artifacts/e2e | Out-Null
+
+$env:ASPNETCORE_ENVIRONMENT = "Testing"
+$env:TestAuth__Enabled = "true"
+$env:App__PublicOrigin = "http://localhost:3000"
+$env:AllowedGoogleEmail = "owner@example.test"
+$env:Google__ClientId = "test-client"
+$env:Google__ClientSecret = "test-secret"
+$env:DataProtection__KeyEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+$env:Gemini__ApiKey = "test-gemini-key"
+$env:Gemini__EconomyModelId = "test-economy"
+$env:Gemini__ReasoningModelId = "test-reasoning"
+$env:Gemini__RateCard__Version = "test"
+${env:Gemini__RateCard__Models__test-economy__InputPerMillionUsd} = "1"
+${env:Gemini__RateCard__Models__test-economy__OutputPerMillionUsd} = "2"
+${env:Gemini__RateCard__Models__test-reasoning__InputPerMillionUsd} = "3"
+${env:Gemini__RateCard__Models__test-reasoning__OutputPerMillionUsd} = "4"
+$env:AiBudget__FxPhpPerUsd = "58"
+
+# Through cmd so the API owns its log file and this script can exit while it runs.
+$api = Start-Process cmd `
+  -ArgumentList "/c", "dotnet run --project src/InterviewCoach.Api --no-launch-profile --urls http://localhost:5080 > artifacts\e2e\api.log 2>&1" `
+  -WindowStyle Hidden `
+  -PassThru
+$api.Id | Set-Content artifacts/e2e/api.pid
+
+$ready = $false
+for ($attempt = 0; $attempt -lt 60 -and -not $ready; $attempt++) {
+  curl.exe -fsS -o NUL http://localhost:5080/health/ready 2>$null
+  if ($LASTEXITCODE -eq 0) {
+    $ready = $true
+  } else {
+    Start-Sleep -Seconds 1
+  }
+}
+
+if ($ready) {
+  Write-Host "API ready on http://localhost:5080; run: npm --prefix web run e2e"
+  exit 0
+}
+
+Get-Content artifacts/e2e/api.log -Tail 50
+exit 1

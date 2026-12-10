@@ -9,5 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Playwright specs live in e2e/ and run under `npm run e2e`, not Vitest.
+    include: ["src/**/*.test.{ts,tsx}"],
   },
 });
