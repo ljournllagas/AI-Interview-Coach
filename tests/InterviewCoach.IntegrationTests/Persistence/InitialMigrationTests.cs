@@ -1,0 +1,48 @@
+using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace InterviewCoach.IntegrationTests.Persistence;
+
+[Collection("api")]
+public sealed class InitialMigrationTests(ApiFactory api)
+{
+    [Fact]
+    public async Task Creates_exactly_foundation_tables()
+    {
+        await using var db = api.CreateDbContext();
+
+        var tables = await db.Database
+            .SqlQuery<string>($"SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name <> '__EFMigrationsHistory'")
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            ["ai_usage_ledger", "app_settings", "audit_events", "data_protection_keys", "developer_profile"],
+            tables.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Seeds_singletons()
+    {
+        await using var db = api.CreateDbContext();
+
+        var settings = await db.AppSettings.SingleAsync(TestContext.Current.CancellationToken);
+        var profile = await db.DeveloperProfiles.SingleAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, settings.Id);
+        Assert.Equal("system", settings.ThemePreference);
+        Assert.Equal(1, profile.Id);
+    }
+
+    [Fact]
+    public async Task Ledger_has_rate_card_version_and_no_session_id()
+    {
+        await using var db = api.CreateDbContext();
+
+        var columns = await db.Database
+            .SqlQuery<string>($"SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'ai_usage_ledger'")
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains("rate_card_version", columns);
+        Assert.DoesNotContain("session_id", columns);
+    }
+}
