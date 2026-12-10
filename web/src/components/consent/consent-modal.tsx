@@ -3,6 +3,13 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { getNotice } from "@/lib/consent/notices";
@@ -20,8 +27,6 @@ export function ConsentModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const notice = getNotice(version);
-
-  if (!open) return null;
 
   const accept = async () => {
     setBusy(true);
@@ -46,27 +51,35 @@ export function ConsentModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="consent-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 p-4 supports-backdrop-filter:backdrop-blur-xs"
-    >
-      <div className="flex max-h-full w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-dialog bg-card p-6 text-sm text-card-foreground shadow-overlay">
-        <h2 id="consent-title" className="font-heading text-lg font-semibold text-text-primary">
-          {notice?.heading ?? "AI Consent"}
-        </h2>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // Escape or a backdrop click closes the dialog, which declines like Cancel does.
+        if (next) return;
 
-        {notice ? (
-          notice.paragraphs.map((paragraph) => (
-            <p key={paragraph} className="text-text-secondary">
-              {paragraph}
-            </p>
-          ))
-        ) : (
-          <p className="text-text-secondary">
-            The privacy notice is being updated. AI features are unavailable until then.
-          </p>
+        setBusy(false);
+        setError(null);
+        onResult(false);
+      }}
+    >
+      <DialogContent showCloseButton={false} className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="text-lg text-text-primary">
+            {notice?.heading ?? "AI Consent"}
+          </DialogTitle>
+          {!notice && (
+            <DialogDescription>
+              The privacy notice is being updated. AI features are unavailable until then.
+            </DialogDescription>
+          )}
+        </DialogHeader>
+
+        {notice && (
+          <div className="flex flex-col gap-2 text-text-secondary">
+            {notice.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
         )}
 
         {error && (
@@ -85,7 +98,7 @@ export function ConsentModal({
             </Button>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
