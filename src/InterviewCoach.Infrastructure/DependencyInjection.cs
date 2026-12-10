@@ -1,3 +1,4 @@
+using InterviewCoach.Infrastructure.Audit;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -14,6 +15,8 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options
             .UseNpgsql(connectionString)
             .UseSnakeCaseNamingConvention());
+
+        services.AddHostedService<AuditPurgeService>();
 
         return services;
     }

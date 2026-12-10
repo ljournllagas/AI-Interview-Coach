@@ -22,14 +22,21 @@ public static class HealthEndpoints
             CancellationToken cancellationToken) =>
         {
             var databaseReady = await CanConnectAsync(db, cancellationToken);
+            var missingConfig = RequiredConfig.Missing(configuration);
+            var configReady = missingConfig.Count == 0;
+            var ready = databaseReady && configReady;
             var body = new
             {
-                status = databaseReady ? "ready" : "not_ready",
+                status = ready ? "ready" : "not_ready",
                 version = Version(configuration),
-                checks = new { database = databaseReady ? "ok" : "unreachable" },
+                checks = new
+                {
+                    database = databaseReady ? "ok" : "unreachable",
+                    config = configReady ? (object)"ok" : missingConfig,
+                },
             };
 
-            return databaseReady
+            return ready
                 ? Results.Ok(body)
                 : Results.Json(body, statusCode: StatusCodes.Status503ServiceUnavailable);
         });

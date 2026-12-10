@@ -1,0 +1,76 @@
+using InterviewCoach.Api.Health;
+using Microsoft.Extensions.Configuration;
+
+namespace InterviewCoach.UnitTests.Health;
+
+public sealed class RequiredConfigTests
+{
+    [Fact]
+    public void All_present_is_empty()
+    {
+        Assert.Empty(RequiredConfig.Missing(Configuration()));
+    }
+
+    [Fact]
+    public void Missing_model_rate_is_reported()
+    {
+        var config = Configuration(("Gemini:RateCard:Models:model-a:OutputPerMillionUsd", ""));
+
+        Assert.Equal(["Gemini:RateCard:Models:model-a"], RequiredConfig.Missing(config));
+    }
+
+    [Fact]
+    public void Optional_auth_and_rate_limit_not_required()
+    {
+        var config = Configuration(
+            ("Authentication:SlidingExpirationDays", null),
+            ("Authentication:AbsoluteExpirationDays", null),
+            ("RateLimiting:SignInPerMinute", null),
+            ("RateLimiting:GeminiPerMinute", null));
+
+        Assert.Empty(RequiredConfig.Missing(config));
+    }
+
+    [Fact]
+    public void Whitespace_value_is_missing()
+    {
+        var config = Configuration(("DataProtection:KeyEncryptionKey", "   "));
+
+        Assert.Equal(["DataProtection:KeyEncryptionKey"], RequiredConfig.Missing(config));
+    }
+
+    private static IConfiguration Configuration(params (string Key, string? Value)[] overrides)
+    {
+        var values = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Postgres"] = "Host=localhost;Database=test;Username=test;Password=test",
+            ["App:PublicOrigin"] = "http://localhost:3000",
+            ["App:Version"] = "abc123",
+            ["Google:ClientId"] = "client-id",
+            ["Google:ClientSecret"] = "client-secret",
+            ["AllowedGoogleEmail"] = "owner@example.test",
+            ["DataProtection:KeyEncryptionKey"] = Convert.ToBase64String(new byte[32]),
+            ["Authentication:SlidingExpirationDays"] = "7",
+            ["Authentication:AbsoluteExpirationDays"] = "30",
+            ["RateLimiting:SignInPerMinute"] = "10",
+            ["RateLimiting:GeminiPerMinute"] = "20",
+            ["Gemini:ApiKey"] = "gemini-key",
+            ["Gemini:EconomyModelId"] = "model-a",
+            ["Gemini:ReasoningModelId"] = "model-b",
+            ["Gemini:RateCard:Version"] = "card-1",
+            ["Gemini:RateCard:Models:model-a:InputPerMillionUsd"] = "1",
+            ["Gemini:RateCard:Models:model-a:OutputPerMillionUsd"] = "2",
+            ["Gemini:RateCard:Models:model-b:InputPerMillionUsd"] = "3",
+            ["Gemini:RateCard:Models:model-b:OutputPerMillionUsd"] = "4",
+            ["AiBudget:FxPhpPerUsd"] = "56.5",
+            ["AiConsent:CurrentVersion"] = "2026-12-10",
+        };
+
+        foreach (var (key, value) in overrides)
+        {
+            values[key] = value;
+        }
+
+        return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+    }
+}

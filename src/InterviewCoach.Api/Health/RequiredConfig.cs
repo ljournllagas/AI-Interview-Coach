@@ -1,0 +1,48 @@
+namespace InterviewCoach.Api.Health;
+
+public static class RequiredConfig
+{
+    private static readonly string[] Names =
+    [
+        "ConnectionStrings:Postgres",
+        "App:PublicOrigin",
+        "Google:ClientId",
+        "Google:ClientSecret",
+        "AllowedGoogleEmail",
+        "DataProtection:KeyEncryptionKey",
+        "Gemini:ApiKey",
+        "Gemini:EconomyModelId",
+        "Gemini:ReasoningModelId",
+        "AiConsent:CurrentVersion",
+        "Gemini:RateCard:Version",
+        "AiBudget:FxPhpPerUsd",
+    ];
+
+    public static IReadOnlyList<string> Missing(IConfiguration configuration)
+    {
+        var missing = Names
+            .Where(name => string.IsNullOrWhiteSpace(configuration[name]))
+            .ToList();
+
+        var modelIds = new[]
+            {
+                configuration["Gemini:EconomyModelId"],
+                configuration["Gemini:ReasoningModelId"],
+            }
+            .Concat(configuration.GetSection("Gemini:RateCard:Models").GetChildren().Select(model => model.Key))
+            .Where(modelId => !string.IsNullOrWhiteSpace(modelId))
+            .Distinct();
+
+        foreach (var modelId in modelIds)
+        {
+            var rates = $"Gemini:RateCard:Models:{modelId}";
+            if (string.IsNullOrWhiteSpace(configuration[$"{rates}:InputPerMillionUsd"])
+                || string.IsNullOrWhiteSpace(configuration[$"{rates}:OutputPerMillionUsd"]))
+            {
+                missing.Add(rates);
+            }
+        }
+
+        return missing;
+    }
+}

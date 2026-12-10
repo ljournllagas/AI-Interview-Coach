@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Npgsql;
 
@@ -19,6 +20,24 @@ public sealed class HealthReadyTests(ApiFactory api)
         var body = await response.Content.ReadFromJsonAsync<ReadyResponse>(TestContext.Current.CancellationToken);
         Assert.Equal("ready", body!.Status);
         Assert.Equal("ok", body.Checks.Database);
+        Assert.Equal("ok", body.Checks.Config.GetString());
+    }
+
+    [Fact]
+    public async Task Not_ready_when_key_encryption_key_is_missing()
+    {
+        using var factory = api.WithConfig(("DataProtection:KeyEncryptionKey", "  "));
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/health/ready", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<ReadyResponse>(TestContext.Current.CancellationToken);
+        Assert.Equal("not_ready", body!.Status);
+        Assert.Equal("ok", body.Checks.Database);
+        Assert.Contains(
+            "DataProtection:KeyEncryptionKey",
+            body.Checks.Config.EnumerateArray().Select(name => name.GetString()));
     }
 
     [Fact]
@@ -78,5 +97,5 @@ public sealed class HealthReadyTests(ApiFactory api)
 
     private sealed record ReadyResponse(string Status, string Version, ReadyChecks Checks);
 
-    private sealed record ReadyChecks(string Database);
+    private sealed record ReadyChecks(string Database, JsonElement Config);
 }
