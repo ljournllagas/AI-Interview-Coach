@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+TestResults/
+docs/
+tests/
+web/
+artifacts/
+*.user
+*.suo
