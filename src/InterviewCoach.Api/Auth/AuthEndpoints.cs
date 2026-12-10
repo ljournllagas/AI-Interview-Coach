@@ -1,5 +1,4 @@
 using InterviewCoach.Api.Security;
-using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 
 namespace InterviewCoach.Api.Auth;
@@ -25,13 +24,6 @@ public static class AuthEndpoints
                 ? Results.Ok(new { email })
                 : Results.Unauthorized())
             .RequireAuthorization();
-
-        // Stub: Task 9 extends this into the full bootstrap payload, keeping csrfToken (R17).
-        app.MapGet("/api/v1/bootstrap", (HttpContext context, IAntiforgery antiforgery) =>
-        {
-            var tokens = antiforgery.GetAndStoreTokens(context);
-            return Results.Ok(new { csrfToken = tokens.RequestToken });
-        }).RequireAuthorization();
 
         app.MapPost("/auth/logout", async (HttpContext context, IConfiguration configuration) =>
         {

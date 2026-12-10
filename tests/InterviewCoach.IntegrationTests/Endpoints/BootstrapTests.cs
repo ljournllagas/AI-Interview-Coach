@@ -1,0 +1,76 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+
+namespace InterviewCoach.IntegrationTests.Endpoints;
+
+[Collection("api")]
+public sealed class BootstrapTests(ApiFactory factory)
+{
+    [Fact]
+    public async Task Returns_version_completeness_consent()
+    {
+        await ResetProfileAsync();
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+        var token = await CsrfToken(client);
+
+        var empty = await GetBootstrap(client);
+        Assert.Equal("dev", empty.GetProperty("appVersion").GetString());
+        Assert.False(empty.GetProperty("profileComplete").GetBoolean());
+        Assert.Equal("2026-12-10", empty.GetProperty("consentVersion").GetString());
+        Assert.False(string.IsNullOrEmpty(empty.GetProperty("csrfToken").GetString()));
+        Assert.True(new[] { "never", "current", "outdated", "withdrawn" }
+            .Contains(empty.GetProperty("aiConsentState").GetString()));
+
+        await PutProfile(client, token, new { displayName = "Test Developer" });
+        Assert.False((await GetBootstrap(client)).GetProperty("profileComplete").GetBoolean());
+
+        await PutProfile(client, token, new { displayName = "Test Developer", currentRole = "Engineer" });
+        Assert.True((await GetBootstrap(client)).GetProperty("profileComplete").GetBoolean());
+    }
+
+    private async Task ResetProfileAsync()
+    {
+        await using var db = factory.CreateDbContext();
+        var profile = await db.DeveloperProfiles.SingleAsync(TestContext.Current.CancellationToken);
+        profile.DisplayName = null;
+        profile.CurrentRole = null;
+        profile.YearsExperience = null;
+        profile.DefaultCareerProfileKey = null;
+        profile.DefaultTargetLevel = null;
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<JsonElement> GetBootstrap(HttpClient client) =>
+        await ReadJson(await client.GetAsync("/api/v1/bootstrap", TestContext.Current.CancellationToken));
+
+    private static async Task PutProfile(HttpClient client, string token, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/developer-profile");
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        request.Content = JsonContent.Create(body);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private static HttpClient Client(WebApplicationFactory<Program> host) =>
+        host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        });
+
+    private static async Task SignInAsync(HttpClient client) =>
+        await client.GetAsync("/auth/login", TestContext.Current.CancellationToken);
+
+    private static async Task<string> CsrfToken(HttpClient client) =>
+        (await GetBootstrap(client)).GetProperty("csrfToken").GetString()!;
+
+    private static async Task<JsonElement> ReadJson(HttpResponseMessage response) =>
+        await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+}

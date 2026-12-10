@@ -1,16 +1,27 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using InterviewCoach.Api.Auth;
+using InterviewCoach.Api.Endpoints;
 using InterviewCoach.Api.Health;
 using InterviewCoach.Api.Security;
 using InterviewCoach.Api.Spike;
 using InterviewCoach.Application.Audit;
+using InterviewCoach.Application.Settings;
 using InterviewCoach.Infrastructure;
 using InterviewCoach.Infrastructure.Audit;
+using InterviewCoach.Infrastructure.DeveloperProfiles;
+using InterviewCoach.Infrastructure.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IAuditLog, AuditLog>();
+builder.Services.AddScoped<DeveloperProfileService>();
+builder.Services.AddScoped<SettingsService>();
+builder.Services.AddScoped<IAiConsentReader>(services => services.GetRequiredService<SettingsService>());
 builder.Services.AddAuth(builder.Configuration, builder.Environment);
 builder.Services.AddAuthorization();
 builder.Services.AddAppAntiforgery();
@@ -25,6 +36,9 @@ app.UseAuthorization();
 
 HealthEndpoints.Map(app);
 AuthEndpoints.Map(app);
+DeveloperProfileEndpoints.Map(app);
+SettingsEndpoints.Map(app);
+BootstrapEndpoints.Map(app);
 SpikeEndpoints.Map(app);
 
 app.Run();

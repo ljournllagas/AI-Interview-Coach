@@ -1,0 +1,22 @@
+using InterviewCoach.Domain.Settings;
+
+namespace InterviewCoach.Application.Settings;
+
+// Task 10's Gemini provider resolves this to enforce R24 without touching the database itself.
+public interface IAiConsentReader
+{
+    Task<AiConsentState> GetStateAsync(CancellationToken cancellationToken);
+}
+
+public sealed record AiConsentView(
+    AiConsentState State,
+    string? AcceptedVersion,
+    DateTimeOffset? AcceptedAt,
+    DateTimeOffset? WithdrawnAt,
+    string CurrentVersion);
+
+public sealed record SettingsView(string Theme, AiConsentView AiConsent);
+
+public sealed record ThemeUpdate(string? Theme);
+
+public sealed record ConsentAcceptance(string? Version);
