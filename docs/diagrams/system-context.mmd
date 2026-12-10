@@ -1,0 +1,10 @@
+flowchart LR
+  User[Single authorized user] --> Browser[Next.js browser app]
+  Browser --> CF[Cloudflare Worker]
+  CF --> API[ASP.NET Core API Container]
+  API --> Neon[(Neon PostgreSQL)]
+  API --> R2[(Private Cloudflare R2)]
+  API --> Gemini[Gemini text API]
+  API -->|ephemeral token| Browser
+  Browser <-->|direct WebSocket audio + transcript| Live[Gemini Live API]
+  GH[GitHub Actions] -->|weekly pg_dump| R2

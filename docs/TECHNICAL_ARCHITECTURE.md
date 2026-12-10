@@ -1,0 +1,206 @@
+# Technical Architecture
+
+**Version:** 2.1.0 | **Architecture style:** Single-user modular monolith + managed services
+
+## 1. Architecture goals
+
+- Optimize for one private user, not a future SaaS platform.
+- Preserve the selected .NET backend and Next.js frontend.
+- Minimize always-on services and operational burden.
+- Keep AI provider calls behind backend application services, except the approved direct browser-to-Gemini Live audio connection.
+- Make interview persistence and recovery reliable.
+- Make costs observable and bounded at the application layer.
+
+## 2. High-level topology
+
+```mermaid
+flowchart TB
+  B[Browser: Next.js + React + TypeScript]
+  W[Cloudflare Worker: frontend + same-origin routing]
+  C[Cloudflare Container: ASP.NET Core 10 Web API]
+  DB[(Neon PostgreSQL)]
+  R2[(Cloudflare R2: documents, backups, deletion ledger)]
+  G[Google Gemini Developer API]
+  GL[Gemini Live API]
+  GH[GitHub Actions: CI/CD + weekly pg_dump]
+
+  B --> W
+  W --> C
+  C --> DB
+  C --> R2
+  C --> G
+  C -->|issue short-lived ephemeral token| B
+  B <-->|direct WSS audio + transcripts| GL
+  B -->|transcript / answer / heartbeat REST| W
+  GH -->|weekly encrypted dump| R2
+  GH -->|deploy| W
+  GH -->|deploy container| C
+```
+
+The browser never receives the permanent Gemini API key. The backend creates a short-lived ephemeral token for the direct Live API connection. Text model calls, plan generation, document semantic extraction, answer evaluation, and final report generation run through ASP.NET Core.
+
+## 3. Component responsibilities
+
+### Next.js frontend on Cloudflare Workers
+- App shell, dashboard, setup, interview workspace, Monaco Editor, history, progress, settings.
+- Google sign-in initiation and same-origin API access.
+- Browser microphone capture and audio playback for Gemini Live.
+- Live transcript display and incremental transcript persistence.
+- Draft preservation and reconnection UX.
+- Use server components for static/initial page data where useful; client components for interview workspace, Monaco, microphone, and Live API.
+
+### Cloudflare Worker routing
+- Serve Next.js application.
+- Route `/api/*`, `/auth/*`, and `/health/*` to ASP.NET Core Container.
+- Keep API same-origin to simplify cookies and CORS.
+- Proxy requests through the Container binding/Worker-to-Container path; do not expose an unauthenticated public container origin.
+- Static assets should be served through the Workers framework adapter.
+
+### ASP.NET Core Web API (.NET 10 LTS)
+- Google OIDC and cookie authentication.
+- Profile, career-profile/competency, JD, resume, interview, transcript, evaluation, profile-scoped progress, settings, and budget APIs.
+- Interview plan creation and validation.
+- Gemini text API orchestration.
+- Gemini Live ephemeral token provisioning.
+- R2 presigned URL generation and object metadata verification.
+- Local PDF/DOCX text extraction.
+- EF Core persistence and migrations.
+- AI usage reservation, accounting, and application-side budget enforcement.
+- Basic in-process `BackgroundService` for retryable short jobs only; durable state remains in PostgreSQL.
+
+### Neon PostgreSQL
+- Authoritative transactional store for app metadata, interview state, transcripts, reports, skills, AI usage, audit events, and ASP.NET Data Protection keys.
+- Prefer Singapore (`ap-southeast-1`) when available to reduce Philippines-to-database latency.
+- Use Neon pooled connection string for the long-running API; use direct connection for `pg_dump`/restore jobs.
+- Do not put database access in the browser or Next.js Worker.
+
+### Cloudflare R2
+- Private object storage for original PDF/DOCX files and weekly PostgreSQL backups.
+- Browser-to-R2 direct uploads using short-lived presigned URLs.
+- Same bucket with separate prefixes and separate least-privilege credentials:
+  - `documents/`
+  - `backups/postgres/`
+  - `deletion-ledger/`
+- Do not serve private documents from a public bucket or public `r2.dev` URL.
+
+### Gemini
+- Cost-efficient model alias for document semantics and routine structured tasks.
+- Stronger model alias for interview planning, adaptive technical questions, code review, and final evaluations.
+- Gemini Live model alias for real-time voice.
+- Model IDs, API version, and generation settings are configuration-driven and versioned.
+- No alternative provider in MVP.
+
+## 4. Career profile architecture
+
+Career specialization is configuration/data, not a separate code path or interview engine. Implement a `CareerProfiles` domain module with versioned profile definitions, competencies, profile-to-competency mappings, skill mappings, rubric dimensions/weights, question blueprints, and optional coding-language capabilities.
+
+- `ICareerProfileRepository` (or EF-backed query service) resolves an active profile and its immutable published version.
+- `IInterviewPlanGenerator` receives the resolved profile snapshot, target level, JD/resume analysis, and user-selected mode.
+- The plan generator selects competency coverage and question types from the profile blueprint; Gemini generates content only within that validated plan.
+- Evaluation uses the rubric snapshot attached to the session. The global rubric is a fallback contract, not a substitute for profile-specific dimensions/weights.
+- Progress queries are profile-scoped. A shared skill may map to multiple profile competencies, but evidence is attributed only through explicit mappings.
+- Future profiles are added through profile data, seed/configuration, and tests; avoid role-name `switch` statements spread across the application. Use typed handlers only where a capability genuinely differs (e.g., language-specific code review).
+
+The first two published profiles are `dotnet-backend-engineer` and `ai-engineer`. `solutions-cloud-architect` and `machine-learning-engineer` may exist as planned catalog metadata but are not selectable until their competency and rubric content passes acceptance tests.
+
+## 5. Backend structure
+
+Use a modular monolith with Clean Architecture boundaries, not microservices.
+
+```text
+src/
+  InterviewCoach.Domain/
+    CareerProfiles/  Interviews/  Skills/  Documents/  Billing/
+  InterviewCoach.Application/
+    CareerProfiles/  Interviews/  Documents/  Evaluation/  Progress/  AI/  Budget/
+    Abstractions/
+  InterviewCoach.Infrastructure/
+    Persistence/  Gemini/  Storage/  DocumentParsing/  Authentication/
+  InterviewCoach.Api/
+    Endpoints/  Middleware/  Auth/  Health/
+web/
+  app/
+  features/
+    dashboard/ interviews/ history/ job-descriptions/ resumes/
+    progress/ career-profiles/ settings/
+  components/
+  lib/api-client/
+```
+
+Guidelines:
+- EF Core `DbContext` is the persistence boundary.
+- Use explicit application services and query handlers where they add clarity.
+- Do not add a generic repository abstraction over EF Core.
+- Domain entities must not reference Gemini SDK, Cloudflare SDK, or ASP.NET types.
+- Use JSONB for versioned AI payloads and flexible evaluation evidence, not as a substitute for relational modeling.
+
+## 6. Frontend implementation
+
+- Next.js App Router + React + TypeScript.
+- Tailwind CSS + shadcn/ui, styled through the approved Fluent-inspired tokens.
+- TanStack Query for server state; React state for local component state; Zustand only for genuinely cross-component client state (e.g. active interview workspace state).
+- React Hook Form + Zod for forms.
+- OpenAPI-generated TypeScript client; avoid hand-maintained duplicate DTOs.
+- Monaco Editor for C# exercises.
+- Vitest + React Testing Library; Playwright for critical end-to-end flows.
+
+### Cloudflare adapter decision
+Cloudflare currently recommends vinext for new Next.js-on-Workers projects, but documents it as beta. The OpenNext adapter has broad documented Next.js feature support but is now positioned for maintaining existing applications. For this project, keep the frontend standard Next.js and run a compatibility spike before selecting the adapter. Default to the most stable adapter that passes the actual app's App Router, SSR, Server Components, auth-cookie, streaming, and asset tests. Do not introduce vinext solely because it is newer.
+
+## 7. API and real-time design
+
+- REST API only in MVP, versioned under `/api/v1`.
+- No SignalR in MVP. Direct Gemini Live connection handles audio interaction; REST persists transcripts and session state.
+- Use lightweight polling for report generation and document-processing status.
+- Persist each completed answer immediately; periodically persist partial transcript and current question state.
+- The browser sends Live transcription events to the API with monotonically increasing sequence numbers and idempotency keys.
+- Use server-generated IDs and optimistic concurrency (`row_version`/ETag) for active session state.
+
+## 8. Interview orchestration flow
+
+1. User configures an interview.
+2. API checks AI consent and reserves estimated budget.
+3. API resolves the selected published career-profile version, snapshots its competencies/rubric/blueprint plus JD/resume versions, and builds the hidden plan with objectives, coverage, difficulty, and time allocation.
+4. API persists session and plan.
+5. For text mode, browser sends answer to API; API calls Gemini and returns next question/directive.
+6. For voice mode, API issues a constrained ephemeral token; browser connects directly to Gemini Live.
+7. Browser receives question audio and native transcript; it persists transcript segments to API.
+8. At answer/turn boundaries, API evaluates transcript using the text model, stores evidence/confidence, and returns a non-scoring next-turn directive.
+9. Browser applies the directive to the Live session as context/update content. The server remains authoritative for plan, persistence, and evaluation records; the browser is a trusted single-user client but must not be treated as a security boundary.
+10. At completion, API generates the final report, persists it, reconciles AI spend, and releases unused reservation.
+
+## 9. Gemini Live lifecycle constraints
+
+- Audio input: PCM 16-bit, 16 kHz, mono as required by the current Live API interface.
+- Audio output: PCM 16-bit, 24 kHz as documented for current conversational models.
+- WebSocket connection lifetime is about 10 minutes; handle `goAway` and reconnect before disconnect.
+- Audio-only context reaches limits at roughly 15 minutes without context compression; enable context-window compression for sessions up to 120 minutes.
+- Store latest session-resumption handle and acknowledge/replay unacknowledged client messages where supported.
+- Provider session-resumption handle is short-lived (current docs: 2 hours after termination). The app's 7-day resume window is implemented by reconstructing from persisted transcript and summary after provider state expires.
+- Default ephemeral token lifetime is short (current docs: 30 minutes for connection use; new-session start window defaults to 1 minute). Issue just-in-time, one-use tokens and refresh when required.
+- Do not persist provider resumption handles as long-term application session state after they expire; encrypt while valid and clear after expiry.
+- Provider-side session resumption may temporarily retain audio/context on Google's systems. The app stores no audio recordings; disclose this distinction in consent.
+
+## 10. Data and consistency
+
+- PostgreSQL is the source of truth.
+- R2 stores binary objects only; database stores object keys, hashes, metadata, and extracted text.
+- Use immutable resume and JD versions so historical interviews remain reproducible.
+- Version and snapshot career profiles, competencies, profile mappings, and rubrics. Historical sessions must not be affected by later profile edits.
+- Keep career-profile progress isolated by `career_profile_id`; expose cross-profile aggregation only as a future explicit feature.
+- Use JSONB for AI plan, evaluation evidence, and report payloads with explicit schema versions.
+- Use idempotency keys for answer saves, evaluation creation, report generation, and budget reservations.
+- Avoid Redis and distributed cache; use process-local memory cache only for non-sensitive, recomputable data.
+
+## 11. Reliability and failure handling
+
+- DB transient failure: bounded retry for safe operations; then return a clear error. Do not buffer unsaved data in a hidden local queue.
+- Gemini text failure: bounded exponential retry; preserve answer; mark evaluation pending and retry later.
+- Gemini Live failure: persist last transcript segment, offer reconnect or text continuation.
+- Container cold start: Worker waits for `/health/ready`; frontend shows a short reconnect/loading state.
+- If report generation fails, session remains completed with `report_status=pending/failed`; allow retry without duplicating answers.
+- Deployment: do not deploy during an active interview; if unavoidable, persist state and show maintenance/recovery UI.
+
+## 12. Explicitly excluded infrastructure
+
+No Redis, RabbitMQ, MassTransit, SignalR, separate worker container, Kubernetes, vector database, self-hosted code runner, malware-scanning SaaS, multi-tenant authorization layer, or event-bus architecture in MVP.

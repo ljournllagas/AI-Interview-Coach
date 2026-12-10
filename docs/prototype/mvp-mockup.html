@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interview Coach — MVP Prototype</title>
+<style>
+:root{--accent:#0f6cbd;--accent-hover:#115ea3;--accent-pressed:#0c3b5e;--selected:#ebf3fc;--bg:#f7f8fa;--surface:#fff;--surface-2:#f1f3f5;--text:#242424;--muted:#616b75;--border:#d8dde3;--success:#107c41;--warning:#9a6700;--danger:#c50f1f;--shadow:0 4px 12px rgba(0,0,0,.08);--radius:8px}
+[data-theme="dark"]{--bg:#17191c;--surface:#202327;--surface-2:#292e33;--text:#f3f4f6;--muted:#b4bbc3;--border:#3b424a;--selected:#18334a;--shadow:0 4px 14px rgba(0,0,0,.3);--success:#6ccb8b;--warning:#f5c46b;--danger:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI","Segoe UI Variable",Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:flex}.sidebar{width:250px;background:var(--surface);border-right:1px solid var(--border);padding:18px 12px;display:flex;flex-direction:column;flex-shrink:0}.brand{display:flex;align-items:center;gap:10px;padding:5px 10px 24px;font-size:17px;font-weight:650}.logo{width:32px;height:32px;border-radius:8px;background:var(--accent);color:white;display:grid;place-items:center;font-weight:700}.nav-label{padding:10px 12px 6px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.nav button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:var(--text);padding:10px 12px;border-radius:6px;text-align:left;margin:2px 0}.nav button:hover{background:var(--surface-2)}.nav button.active{background:var(--selected);color:var(--accent);font-weight:600;border-left:3px solid var(--accent);padding-left:9px}.nav .ico{width:18px;text-align:center;font-size:16px}.sidebar-bottom{margin-top:auto;border-top:1px solid var(--border);padding-top:14px}.main{min-width:0;flex:1}.topbar{height:58px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:5}.top-left,.top-right{display:flex;align-items:center;gap:14px}.crumb{color:var(--muted)}.avatar{width:30px;height:30px;border-radius:50%;background:var(--selected);color:var(--accent);display:grid;place-items:center;font-weight:700}.content{max-width:1220px;margin:auto;padding:30px 28px 60px}.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px}.eyebrow{color:var(--muted);font-size:12px;margin-bottom:4px}.h1{font-size:28px;line-height:1.2;font-weight:650;margin:0 0 6px}.sub{color:var(--muted);margin:0}.btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:6px;padding:9px 14px;font-weight:600;min-height:40px}.btn:hover{background:var(--surface-2)}.btn.primary{background:var(--accent);color:white;border-color:var(--accent)}.btn.primary:hover{background:var(--accent-hover)}.btn.ghost{border-color:transparent;background:transparent}.btn.small{padding:6px 10px;min-height:34px}.grid{display:grid;gap:16px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;min-width:0}.card h3{font-size:15px;margin:0 0 14px}.stat-label{color:var(--muted);font-size:12px}.stat-value{font-size:26px;font-weight:650;margin-top:5px}.stat-note{font-size:12px;color:var(--muted);margin-top:3px}.two-col{grid-template-columns:1.4fr 1fr}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.section-head h2{font-size:17px;margin:0}.list{display:flex;flex-direction:column}.list-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--border)}.list-row:first-child{border-top:0;padding-top:0}.row-main{min-width:0}.row-title{font-weight:600}.row-meta{font-size:12px;color:var(--muted);margin-top:3px}.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;background:var(--surface-2);font-size:11px;color:var(--muted);white-space:nowrap}.pill.good{color:var(--success);background:color-mix(in srgb,var(--success) 12%,var(--surface))}.pill.blue{color:var(--accent);background:var(--selected)}.quick{display:flex;flex-direction:column;gap:10px}.quick .btn{text-align:left;display:flex;justify-content:space-between;align-items:center}.screen{display:none}.screen.active{display:block}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}.field label{font-weight:600;font-size:13px}.field small{color:var(--muted)}input,select,textarea{width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:10px 11px;min-height:40px}textarea{min-height:130px;resize:vertical}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.choice-row{display:flex;gap:10px;flex-wrap:wrap}.choice{border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:12px 14px;min-width:130px;cursor:pointer}.choice.selected{border:2px solid var(--accent);background:var(--selected);padding:11px 13px}.choice strong{display:block}.choice span{font-size:12px;color:var(--muted)}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px}.question{font-size:21px;font-weight:600;line-height:1.4;margin:12px 0 20px}.answer{min-height:210px}.workspace-side .card{margin-bottom:14px}.progress{height:6px;border-radius:10px;background:var(--surface-2);overflow:hidden}.progress span{display:block;height:100%;width:42%;background:var(--accent)}.record{width:64px;height:64px;border-radius:50%;border:0;background:#d92d20;color:white;font-size:22px}.center{text-align:center}.score{font-size:38px;font-weight:700;color:var(--accent)}.bar{height:8px;background:var(--surface-2);border-radius:8px;overflow:hidden;margin:7px 0 14px}.bar span{display:block;height:100%;background:var(--accent)}.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--border)}.table th{font-size:12px;color:var(--muted);font-weight:600}.table tr:last-child td{border-bottom:0}.empty{padding:32px;text-align:center;color:var(--muted)}.notice{padding:12px 14px;border-radius:6px;background:var(--selected);color:var(--text);margin:14px 0}.tag{display:inline-block;border:1px solid var(--border);padding:4px 8px;border-radius:5px;margin:3px;color:var(--muted);font-size:12px}.mobile-menu{display:none}.muted{color:var(--muted)}.spacer{height:12px}.hidden{display:none!important}
+@media(max-width:900px){.sidebar{width:210px}.stats{grid-template-columns:repeat(2,1fr)}.two-col{grid-template-columns:1fr}.workspace{grid-template-columns:1fr}.workspace-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.workspace-side .card{margin:0}}
+@media(max-width:650px){.sidebar{display:none;position:fixed;inset:0 auto 0 0;z-index:20;width:270px;box-shadow:var(--shadow)}.sidebar.open{display:flex}.topbar{padding:0 14px}.content{padding:22px 15px 45px}.mobile-menu{display:inline-flex}.page-head{flex-direction:column}.stats{gap:10px}.stat-value{font-size:22px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.workspace-side{grid-template-columns:1fr}.table-wrap{overflow-x:auto}.h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="logo">IC</div><span>Interview Coach</span></div>
+  <div class="nav-label">Workspace</div>
+  <nav class="nav" aria-label="Main navigation">
+    <button class="active" data-page="dashboard"><span class="ico">⌂</span>Dashboard</button>
+    <button data-page="new"><span class="ico">＋</span>New Interview</button>
+    <button data-page="history"><span class="ico">◷</span>Interview History</button>
+    <button data-page="jobs"><span class="ico">▤</span>Job Descriptions</button>
+    <button data-page="resume"><span class="ico">▧</span>Resume</button>
+    <button data-page="progress"><span class="ico">▥</span>Progress &amp; Insights</button>
+  </nav>
+  <div class="sidebar-bottom nav"><button data-page="settings"><span class="ico">⚙</span>Settings</button></div>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div class="top-left"><button class="btn ghost mobile-menu" id="menuBtn" aria-label="Open navigation">☰</button><span class="crumb">Workspace</span><span class="muted">/</span><strong id="crumbTitle">Dashboard</strong></div>
+  <div class="top-right"><button class="btn small" id="themeBtn" aria-label="Toggle color theme">☾ Theme</button><span class="muted">Lj's workspace</span><div class="avatar" aria-label="Profile">LJ</div></div>
+</header>
+<div class="content">
+<section class="screen active" id="page-dashboard">
+ <div class="page-head"><div><div class="eyebrow">WEDNESDAY, DECEMBER 9</div><h1 class="h1">Good evening, Lj.</h1><p class="sub">Pick up where you left off or start a focused practice session.</p></div><button class="btn primary" data-go="new">＋ Start interview</button></div>
+ <div class="grid stats">
+  <div class="card"><div class="stat-label">Interviews completed</div><div class="stat-value">12</div><div class="stat-note">Across your career paths</div></div>
+  <div class="card"><div class="stat-label">Average interview score</div><div class="stat-value">7.8<span class="muted" style="font-size:14px"> / 10</span></div><div class="stat-note"><span class="pill good">↑ 0.6</span> vs. previous 5 sessions</div></div>
+  <div class="card"><div class="stat-label">Strongest area</div><div class="stat-value" style="font-size:21px">.NET APIs</div><div class="stat-note">Consistent technical accuracy</div></div>
+  <div class="card"><div class="stat-label">Needs attention</div><div class="stat-value" style="font-size:21px">System design</div><div class="stat-note">Practice trade-off explanations</div></div>
+ </div>
+ <div class="grid two-col">
+  <div class="card"><div class="section-head"><h2>Recent interviews</h2><button class="btn small" data-go="history">View history</button></div>
+   <div class="list">
+    <div class="list-row"><div class="row-main"><div class="row-title">Senior .NET Backend Engineer</div><div class="row-meta">Today · Voice · 32 min</div></div><div><strong>8.4</strong> <span class="pill good">Completed</span></div></div>
+    <div class="list-row"><div class="row-main"><div class="row-title">Azure Solutions Architect</div><div class="row-meta">Dec 6 · Text · 28 min</div></div><div><strong>7.6</strong> <span class="pill good">Completed</span></div></div>
+    <div class="list-row"><div class="row-main"><div class="row-title">ASP.NET Core Deep Dive</div><div class="row-meta">Dec 3 · Voice · 41 min</div></div><div><strong>7.3</strong> <span class="pill good">Completed</span></div></div>
+   </div>
+  </div>
+  <div class="card"><div class="section-head"><h2>Quick actions</h2></div><div class="quick">
+   <button class="btn" data-go="new"><span>Start a new interview</span><span>→</span></button>
+   <button class="btn" data-go="jobs"><span>Manage job descriptions</span><span>→</span></button>
+   <button class="btn" data-go="resume"><span>Update your resume</span><span>→</span></button>
+  </div><div class="notice"><strong>Suggested focus</strong><br><span class="muted">Practice explaining distributed caching trade-offs and failure modes.</span></div></div>
+ </div>
+</section>
+
+<section class="screen" id="page-new">
+ <div class="page-head"><div><div class="eyebrow">INTERVIEW SETUP</div><h1 class="h1">Configure your interview</h1><p class="sub">Choose a career path, then tailor the session to the role and skills you want to practice.</p></div></div>
+ <div class="card">
+  <div class="form-grid">
+   <div class="field"><label for="careerProfile">Career profile</label><select id="careerProfile"><option value="dotnet-backend-engineer">.NET Backend Engineer</option><option value="ai-engineer">AI Engineer</option></select><small>Progress and competency assessment are tracked separately for each career path.</small></div>
+   <div class="field"><label for="role">Target role / title</label><input id="role" value="Senior .NET Backend Engineer" placeholder="e.g. Senior AI Engineer"></div>
+   <div class="field full"><label for="jd">Job description</label><select id="jd"><option>Senior .NET Backend Engineer — saved description</option><option>Azure Solutions Architect — saved description</option><option>Paste a new job description…</option></select><small>You can reuse saved job descriptions or paste a new one.</small></div>
+   <div class="field"><label for="level">Target level</label><select id="level"><option>Senior</option><option>Junior</option><option>Mid-level</option><option>Architect</option><option>Let AI assess</option></select></div>
+   <div class="field"><label for="duration">Preferred duration</label><select id="duration"><option>30 minutes</option><option>15 minutes</option><option>45 minutes</option><option>60 minutes</option></select></div>
+   <div class="field full"><label>Interview mode</label><div class="choice-row"><div class="choice selected" data-choice="mode"><strong>◉ Voice</strong><span>Speak your answers</span></div><div class="choice" data-choice="mode"><strong>▤ Text</strong><span>Type your answers</span></div></div></div>
+   <div class="field full"><label>Session behavior</label><div class="choice-row"><div class="choice selected" data-choice="behavior"><strong>Interview mode</strong><span>Realistic interview; limited hints</span></div><div class="choice" data-choice="behavior"><strong>Learning mode</strong><span>More guidance and explanations</span></div></div></div>
+   <div class="field full"><label for="resumeSelect">Resume version <span class="muted">(optional)</span></label><select id="resumeSelect"><option>Ljourn_K_Llagas_2026.pdf — v3</option><option>Do not attach a resume</option></select></div>
+  </div>
+  <div class="notice">The interviewer adapts follow-up questions and difficulty within your selected target level. Comprehensive feedback is delivered after the session.</div>
+  <div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn" data-go="dashboard">Cancel</button><button class="btn primary" id="beginBtn">Review and start →</button></div>
+ </div>
+</section>
+
+<section class="screen" id="page-workspace">
+ <div class="page-head"><div><div class="eyebrow">LIVE INTERVIEW · SENIOR</div><h1 class="h1">Senior .NET Backend Engineer</h1><p class="sub">Voice session · Interview mode <span class="pill blue" id="liveStatus">Ready</span></p></div><button class="btn" id="endBtn">End interview</button></div>
+ <div class="workspace">
+  <div class="card">
+   <div class="section-head"><span class="pill">Question 4 · System design</span><span class="muted">Adaptive session</span></div>
+   <div class="progress"><span></span></div>
+   <div class="question">How would you design a resilient background-processing system in .NET using a message broker? Walk me through delivery guarantees, retries, and idempotency.</div>
+   <p class="muted">Take a moment to structure your answer. Explain the trade-offs behind your decisions.</p>
+   <div class="field"><label for="answer">Your answer / transcript</label><textarea class="answer" id="answer" placeholder="Your response will appear here. You can also type your answer…"></textarea></div>
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:12px"><button class="record" id="recordBtn" aria-label="Start recording">●</button><div><strong id="recordLabel">Start speaking</strong><div class="muted" id="recordHint">Microphone access is simulated in this prototype</div></div></div>
+    <button class="btn primary" id="submitAnswer">Submit answer →</button>
+   </div>
+  </div>
+  <aside class="workspace-side">
+   <div class="card"><h3>Session progress</h3><div style="font-size:24px;font-weight:650">18:42 <span class="muted" style="font-size:12px;font-weight:400">elapsed</span></div><div class="row-meta">Target duration: 30 minutes</div><div class="spacer"></div><div class="progress"><span style="width:60%"></span></div><p class="muted" style="font-size:12px">The interview adapts; question count is not fixed.</p></div>
+   <div class="card"><h3>Interview guidance</h3><p class="muted">Answer as you would in a real interview. The interviewer may ask a follow-up or gently challenge an assumption.</p><span class="pill blue">Feedback after session</span></div>
+  </aside>
+ </div>
+</section>
+
+<section class="screen" id="page-results">
+ <div class="page-head"><div><div class="eyebrow">SESSION REPORT · DECEMBER 9, 2026</div><h1 class="h1">Interview feedback</h1><p class="sub">Senior .NET Backend Engineer · Voice · 32 minutes</p></div><button class="btn" data-go="history">Back to history</button></div>
+ <div class="grid two-col">
+  <div class="card center"><div class="stat-label">Overall weighted score</div><div class="score">8.4 <span style="font-size:15px;color:var(--muted)">/ 10</span></div><span class="pill good">Strong performance</span><p class="muted">Good technical depth and clear practical examples. A few system-design trade-offs need more precision.</p></div>
+  <div class="card"><h3>Dimension scores</h3>
+   <div>Technical Accuracy <strong style="float:right">8.8</strong><div class="bar"><span style="width:88%"></span></div></div>
+   <div>Depth of Knowledge <strong style="float:right">8.5</strong><div class="bar"><span style="width:85%"></span></div></div>
+   <div>Communication &amp; Clarity <strong style="float:right">8.2</strong><div class="bar"><span style="width:82%"></span></div></div>
+   <div>Confidence &amp; Delivery <strong style="float:right">7.8</strong><div class="bar"><span style="width:78%"></span></div></div>
+   <div>Practical Application <strong style="float:right">8.3</strong><div class="bar"><span style="width:83%"></span></div></div>
+  </div>
+ </div>
+ <div class="grid two-col" style="margin-top:16px">
+  <div class="card"><h3>What went well</h3><ul><li>Explained dependency injection lifetimes accurately.</li><li>Connected API design decisions to operational concerns.</li><li>Used relevant production examples to support answers.</li></ul></div>
+  <div class="card"><h3>Priority improvements</h3><ul><li>Be more explicit about at-least-once delivery and duplicate handling.</li><li>Compare retry, dead-letter, and poison-message strategies.</li><li>Structure system-design answers before diving into details.</li></ul></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h3>Question review</h3><strong>Resilient background processing with a message broker</strong><p class="muted">Your answer showed good familiarity with queues and retries. The explanation would be stronger if you explicitly stated that consumers should be idempotent because messages may be delivered more than once.</p><div class="notice"><strong>Suggested improvement</strong><br>Describe the processing flow, acknowledge when a message is safe to complete, use bounded retries with backoff, route poison messages to a dead-letter queue, and make side effects idempotent.</div></div>
+</section>
+
+<section class="screen" id="page-history">
+ <div class="page-head"><div><div class="eyebrow">YOUR PRACTICE RECORD</div><h1 class="h1">Interview history</h1><p class="sub">Review previous sessions and the feedback you received.</p></div><button class="btn primary" data-go="new">＋ New interview</button></div>
+ <div class="card table-wrap"><table class="table"><thead><tr><th>ROLE / SESSION</th><th>DATE</th><th>MODE</th><th>DURATION</th><th>SCORE</th><th>STATUS</th></tr></thead><tbody>
+ <tr><td><strong>Senior .NET Backend Engineer</strong><div class="row-meta">System design, ASP.NET Core</div></td><td>Dec 9, 2026</td><td>Voice</td><td>32 min</td><td><strong>8.4</strong></td><td><button class="btn small" data-go="results">View report</button></td></tr>
+ <tr><td><strong>Azure Solutions Architect</strong><div class="row-meta">Azure, distributed systems</div></td><td>Dec 6, 2026</td><td>Text</td><td>28 min</td><td><strong>7.6</strong></td><td><span class="pill good">Completed</span></td></tr>
+ <tr><td><strong>ASP.NET Core Deep Dive</strong><div class="row-meta">APIs, middleware, DI</div></td><td>Dec 3, 2026</td><td>Voice</td><td>41 min</td><td><strong>7.3</strong></td><td><span class="pill good">Completed</span></td></tr>
+ <tr><td><strong>C# Language &amp; Runtime</strong><div class="row-meta">CLR, async/await, memory</div></td><td>Nov 29, 2026</td><td>Text</td><td>25 min</td><td><strong>8.0</strong></td><td><span class="pill good">Completed</span></td></tr>
+ </tbody></table></div>
+</section>
+
+<section class="screen" id="page-jobs">
+ <div class="page-head"><div><div class="eyebrow">ROLE LIBRARY</div><h1 class="h1">Job descriptions</h1><p class="sub">Save target roles and reuse them when configuring interviews.</p></div><button class="btn primary" id="addJob">＋ Add job description</button></div>
+ <div class="card"><div class="list">
+  <div class="list-row"><div class="row-main"><div class="row-title">Senior .NET Backend Engineer</div><div class="row-meta">Strada-style role profile · Updated Dec 8 · 12 extracted skills</div><span class="tag">C#</span><span class="tag">ASP.NET Core</span><span class="tag">Azure</span><span class="tag">Microservices</span></div><span class="pill good">Active</span></div>
+  <div class="list-row"><div class="row-main"><div class="row-title">Azure Solutions Architect</div><div class="row-meta">Cloud architecture role · Updated Nov 30 · 9 extracted skills</div><span class="tag">Azure</span><span class="tag">Networking</span><span class="tag">Security</span></div><span class="pill good">Active</span></div>
+ </div></div>
+ <div class="card hidden" id="jobEditor" style="margin-top:16px"><h3>New job description</h3><div class="form-grid"><div class="field"><label>Job title</label><input placeholder="e.g. Lead Backend Engineer"></div><div class="field"><label>Company (optional)</label><input placeholder="Company name"></div><div class="field full"><label>Job description</label><textarea placeholder="Paste the job description here…"></textarea></div></div><div style="text-align:right;margin-top:12px"><button class="btn" id="cancelJob">Cancel</button> <button class="btn primary" id="saveJob">Save description</button></div></div>
+</section>
+
+<section class="screen" id="page-resume">
+ <div class="page-head"><div><div class="eyebrow">YOUR DOCUMENTS</div><h1 class="h1">Resume management</h1><p class="sub">Keep resume versions organized and choose the right one for each interview.</p></div><button class="btn primary" id="uploadResume">＋ Upload resume</button></div>
+ <div class="card"><div class="list-row"><div class="row-main"><div class="row-title">Ljourn_K_Llagas_2026.pdf <span class="pill good">Current</span></div><div class="row-meta">PDF · Version 3 · Uploaded Dec 7, 2026 · 248 KB</div><div class="row-meta">Extracted text available · Last reviewed Dec 7</div></div><button class="btn small" id="viewResume">View extracted text</button></div><div class="list-row"><div class="row-main"><div class="row-title">Ljourn_K_Llagas_2025.pdf</div><div class="row-meta">PDF · Version 2 · Uploaded Aug 12, 2025 · 221 KB</div></div><span class="pill">Archived version</span></div></div>
+ <div class="notice">Historical interviews keep the exact resume version used at the time. Replacing your current resume will not alter previous reports.</div>
+</section>
+
+<section class="screen" id="page-progress">
+ <div class="page-head"><div><div class="eyebrow">LEARNING OVER TIME</div><h1 class="h1">Progress &amp; insights</h1><p class="sub">A lightweight view of your recent performance. Comparisons use similar interview levels.</p></div></div>
+ <div class="grid two-col"><div class="card"><h3>Recent overall scores</h3><div style="display:flex;align-items:end;gap:18px;height:170px;padding:10px 8px 0;border-bottom:1px solid var(--border)"><div class="center" style="flex:1"><div style="height:95px;background:#8bbce5;border-radius:5px 5px 0 0"></div><strong>7.3</strong><div class="row-meta">Dec 3</div></div><div class="center" style="flex:1"><div style="height:108px;background:#8bbce5;border-radius:5px 5px 0 0"></div><strong>7.6</strong><div class="row-meta">Dec 6</div></div><div class="center" style="flex:1"><div style="height:128px;background:var(--accent);border-radius:5px 5px 0 0"></div><strong>8.4</strong><div class="row-meta">Dec 9</div></div></div><p class="muted">Illustrative sample trend across recent sessions.</p></div>
+ <div class="card"><h3>Skill observations</h3><div class="list"><div class="list-row"><span>.NET API design</span><span class="pill good">Strong</span></div><div class="list-row"><span>Azure fundamentals</span><span class="pill good">Consistent</span></div><div class="list-row"><span>Distributed systems</span><span class="pill blue">Developing</span></div><div class="list-row"><span>System design trade-offs</span><span class="pill">Practice next</span></div></div></div></div>
+</section>
+
+<section class="screen" id="page-settings">
+ <div class="page-head"><div><div class="eyebrow">PREFERENCES</div><h1 class="h1">Settings</h1><p class="sub">Manage your profile and interview experience.</p></div></div>
+ <div class="card" style="max-width:760px"><h3>Appearance</h3><div class="field"><label for="themeSelect">Theme</label><select id="themeSelect"><option value="system">System preference</option><option value="light">Light</option><option value="dark">Dark</option></select><small>Theme selection is stored locally in this prototype.</small></div><hr style="border:0;border-top:1px solid var(--border);margin:22px 0"><h3>Developer profile</h3><div class="form-grid"><div class="field"><label>Current role</label><input value="Senior .NET Backend Developer"></div><div class="field"><label>Years of experience</label><input value="14 years"></div><div class="field full"><label>Primary technologies</label><input value="C#, .NET, ASP.NET Core, Azure, SQL, APIs"></div></div><hr style="border:0;border-top:1px solid var(--border);margin:22px 0"><h3>Privacy &amp; AI providers</h3><p class="muted">Before connecting a provider, the production app should explain which profile, resume, job description, transcript, or audio data may be sent for processing.</p><button class="btn">Review data &amp; privacy controls</button></div>
+</section>
+</div>
+</main>
+</div>
+<div id="toast" role="status" aria-live="polite" style="position:fixed;bottom:20px;right:20px;background:var(--text);color:var(--surface);padding:12px 16px;border-radius:8px;box-shadow:var(--shadow);display:none;z-index:50"></div>
+<script>
+const pages=['dashboard','new','workspace','results','history','jobs','resume','progress','settings'];
+const labels={dashboard:'Dashboard',new:'New Interview',workspace:'Interview Workspace',results:'Interview Results',history:'Interview History',jobs:'Job Descriptions',resume:'Resume',progress:'Progress & Insights',settings:'Settings'};
+function go(page){pages.forEach(p=>document.getElementById('page-'+p)?.classList.toggle('active',p===page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('crumbTitle').textContent=labels[page]||page;document.getElementById('sidebar').classList.remove('open');window.scrollTo(0,0)}
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+const toast=document.getElementById('toast');function notify(msg){toast.textContent=msg;toast.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.display='none',2600)}
+document.getElementById('menuBtn').onclick=()=>document.getElementById('sidebar').classList.toggle('open');
+function setTheme(t){const chosen=t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;document.documentElement.dataset.theme=chosen;document.getElementById('themeSelect').value=t;localStorage.setItem('coach-theme',t)}
+setTheme(localStorage.getItem('coach-theme')||'system');document.getElementById('themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');document.getElementById('themeSelect').onchange=e=>setTheme(e.target.value);
+document.querySelectorAll('.choice').forEach(c=>c.onclick=()=>{document.querySelectorAll('[data-choice="'+c.dataset.choice+'"]').forEach(x=>x.classList.remove('selected'));c.classList.add('selected')});
+document.getElementById('beginBtn').onclick=()=>{go('workspace');notify('Prototype interview started. AI and microphone are simulated.')};
+document.getElementById('endBtn').onclick=()=>{go('results');notify('Sample feedback report opened.')};
+document.getElementById('submitAnswer').onclick=()=>{const a=document.getElementById('answer');if(!a.value.trim()){notify('Add an answer before submitting.');a.focus();return}notify('Answer submitted in prototype.');a.value=''};
+let recording=false;document.getElementById('recordBtn').onclick=()=>{recording=!recording;document.getElementById('recordLabel').textContent=recording?'Recording…':'Start speaking';document.getElementById('recordHint').textContent=recording?'Recording indicator active (simulated)':'Microphone access is simulated in this prototype';document.getElementById('liveStatus').textContent=recording?'Recording':'Ready';document.getElementById('recordBtn').textContent=recording?'Ⅱ':'●'};
+document.getElementById('addJob').onclick=()=>document.getElementById('jobEditor').classList.remove('hidden');document.getElementById('cancelJob').onclick=()=>document.getElementById('jobEditor').classList.add('hidden');document.getElementById('saveJob').onclick=()=>{document.getElementById('jobEditor').classList.add('hidden');notify('Sample: job description saved locally in this prototype.')};
+document.getElementById('uploadResume').onclick=()=>notify('File upload is a visual placeholder in this prototype.');document.getElementById('viewResume').onclick=()=>notify('Extracted resume preview is a placeholder.'); 
+</script>
+</body>
+</html>

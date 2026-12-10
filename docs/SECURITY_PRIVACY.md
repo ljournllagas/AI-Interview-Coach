@@ -1,0 +1,89 @@
+# Security, Privacy, Retention, and Backup Specification
+
+## 1. Threat model
+
+The application is a private, single-user system exposed on the public internet. Its sensitive data includes resumes, job descriptions, interview transcripts, source code answers, evaluation reports, Google identity, and AI credentials. Primary threats include account takeover, exposed uploads, credential leakage, malicious document/parser input, prompt injection, CSRF, unauthorized API access, and accidental data loss.
+
+## 2. Authentication
+
+- Google OpenID Connect.
+- Exactly one configured allowlisted email.
+- Require Google's verified-email claim; normalize and compare exact email.
+- No registration, invites, roles, or user table.
+- Secure, HttpOnly, Secure-only cookie; SameSite=Lax unless OIDC flow requires a narrowly scoped exception.
+- OIDC state, nonce, PKCE, callback validation, and logout.
+- Persist ASP.NET Core Data Protection key ring in PostgreSQL so container restarts do not invalidate cookies unexpectedly.
+- Apply CSRF protection to state-changing requests.
+- Use short, configurable cookie lifetime and re-authentication for destructive operations.
+
+## 3. Network and application security
+
+- HTTPS only; HSTS in production.
+- Same-origin frontend/API routing through Cloudflare Worker.
+- Do not expose a public container endpoint that bypasses Worker controls.
+- Validate forwarded headers only from trusted Cloudflare ingress.
+- CSP, secure headers, MIME sniffing protection, and strict CORS (same-origin only where possible).
+- Rate-limit login, upload intent, token issuance, and AI endpoints.
+- Validate all input server-side; use parameterized EF Core queries.
+- Keep secrets in Cloudflare secrets and GitHub Actions secrets; use .NET User Secrets locally.
+- Rotate Google OAuth secret, Gemini API key, R2 credentials, database password, and selective field-encryption key.
+
+## 4. File upload safety
+
+- PDF and DOCX only.
+- Validate extension, MIME, and file signature; random object key; size/page-count limits.
+- Private R2 bucket; short-lived presigned URLs.
+- Parser timeouts, memory limits, decompression limits, and rejection of encrypted/malformed documents.
+- Never execute uploaded content.
+- Malware scanning is intentionally omitted from MVP. This is a residual risk; keep upload scope narrow and do not expose uploaded files publicly.
+
+## 5. AI privacy and consent
+
+- Explicit consent before first AI-powered operation.
+- Explain which data categories may be sent to Google Gemini: selected resume/JD excerpts, interview plan/context, answers/transcripts, and submitted C# code.
+- Use the paid Gemini API tier for private data. Google's pricing/terms pages state paid-tier content is not used to improve products; free-tier content may be used to improve products.
+- Provide persistent privacy notice and consent version; allow withdrawal. Withdrawal blocks future AI processing but does not silently delete saved history.
+- Never log prompts, transcripts, resume contents, code, audio, API keys, or ephemeral tokens.
+
+## 6. Encryption
+
+- TLS in transit.
+- Use platform-managed encryption at rest for Neon and R2.
+- Apply application-level AES-256-GCM only to specifically classified sensitive fields where justified; store key version and nonce/tag metadata. Do not encrypt all fields indiscriminately if it breaks search or creates unnecessary key-management complexity.
+- Keep encryption keys outside the database and separate by environment. Rotate using versioned keys and a migration process.
+- Backups inherit R2 platform encryption; restrict backup credentials separately from app credentials.
+
+## 7. Data retention
+
+- Application data is retained indefinitely until manually deleted.
+- No app-side raw audio recording retention.
+- Keep text transcripts and interview reports indefinitely.
+- Operational logs: 7 days.
+- Minimal security/audit events: 90 days.
+- AI usage metadata: retain with budget periods and audit requirements; no content payloads.
+
+## 8. Deletion
+
+- User can delete individual interview, resume, JD, or all data.
+- Delete active DB records and R2 objects immediately.
+- Write minimal deletion tombstone to R2 `deletion-ledger/` before/with deletion.
+- Backup copies can remain until their 30-day lifecycle expires.
+- After restore, replay tombstones against restored DB and R2 before allowing access.
+- Do not claim backup copies are immediately purged when the selected policy retains backup objects for 30 days.
+
+## 9. Backups and disaster recovery
+
+- Weekly `pg_dump` custom-format backup.
+- Store in the same R2 bucket as documents but under `backups/postgres/`.
+- Retain 30 days via R2 lifecycle.
+- No additional PITR dependency.
+- RPO: up to 7 days between scheduled backups (plus the time since the last successful run).
+- RTO: manual restore process; target to be measured in the first restore drill.
+- Use a dedicated, least-privilege R2 credential for the backup workflow.
+- Verify backup file exists and size is non-zero; periodically run `pg_restore --list` validation.
+- Manual restore test every 6 months.
+- Keep the deletion ledger in its own prefix so it survives a database restore.
+
+## 10. Logging and monitoring
+
+Log only operational metadata: correlation ID, route, status, latency, model alias, token/usage totals, error category, and sanitized identifiers. Do not log content. Monitor uptime, CPU, memory, API errors, database readiness, container start failures, backup success, and AI budget thresholds.

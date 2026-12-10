@@ -1,0 +1,243 @@
+# Product Specification — .NET AI Interview Coach
+
+**Version:** 2.1.0 | **Status:** Approved MVP baseline
+
+## 1. Product vision
+
+A personal, multi-specialization AI interview coach. Its primary outcome is measurable improvement in technical interview performance, technical reasoning, and clear communication across selected engineering career paths, beginning with .NET Backend Engineer and AI Engineer.
+
+The product simulates realistic interviews tailored to a selected job description and resume. It asks adaptive questions, probes gaps, reviews C# code, and produces evidence-based feedback after the session.
+
+## 2. User and product boundaries
+
+- Exactly one authorized user in MVP: the owner's configured Google account.
+- No registration, invitations, roles, multi-tenancy, sharing, billing, or public onboarding.
+- English only for MVP.
+- Time zone for display and monthly budget reset: `Asia/Manila`.
+- Store timestamps in UTC; convert only for display and local budget periods.
+- One active interview at a time.
+
+## 3. Primary goals
+
+1. Conduct realistic technical interviews across supported career profiles in text and voice.
+2. Support separate career paths with independent competency frameworks, rubrics, progress histories, and learning recommendations.
+3. Deliver complete MVP interview profiles for .NET Backend Engineer and AI Engineer.
+2. Adapt questions and follow-ups to demonstrated knowledge while maintaining planned competency coverage.
+3. Use resume and job-description context to make practice relevant.
+4. Evaluate answers consistently using versioned rubrics and evidence.
+5. Preserve complete history so progress can be compared across sessions.
+6. Identify recurring skill gaps and recommend focused learning activities.
+7. Keep operational and AI costs predictable.
+
+## 4. MVP scope
+
+### Included
+
+- Single-account Google sign-in.
+- Developer profile and interview preferences.
+- Resume upload and versioning (PDF and DOCX).
+- Job description create/edit/archive/reuse.
+- Local .NET text extraction followed by Gemini semantic analysis.
+- Interview setup: JD, optional resume, target level, text/voice, duration, interview/learning mode.
+- Text interviews.
+- Real-time voice interviews using Gemini Live and browser-to-Gemini ephemeral-token connection.
+- Native Live API input/output transcription where supported.
+- Adaptive question generation and follow-ups with backend-defined objectives and boundaries.
+- Hidden per-answer evaluation; comprehensive feedback only after interview completion.
+- Career profile selection with complete .NET Backend Engineer and AI Engineer profiles.
+- Profile-specific competencies, assessment criteria, rubric weights, question blueprints, and progress tracking.
+- C# coding exercises in Monaco Editor; Gemini code review only, no execution.
+- AI Engineer interviews covering LLMs, RAG, embeddings/vector search, agents/tool calling, evaluation, safety, deployment, MLOps, and cloud AI services through conceptual, scenario, architecture, and code-discussion questions.
+- Historical interview sessions, transcripts, reports, and progress summaries.
+- Skill catalog combining predefined skills and AI-discovered skills.
+- AI-generated learning recommendations based on recurring gaps.
+- Manual deletion of individual interviews, resumes, job descriptions, and all application data.
+- Monthly AI budget control and usage ledger.
+
+### Not included in MVP
+
+- Multi-user support, collaboration, friend sharing, public registration, roles, or admin dashboards.
+- Code compilation, code execution, test runners, or sandbox infrastructure.
+- Audio recording storage or downloadable audio.
+- Separate speech-to-text service.
+- Redis, queue service, vector database, dedicated background worker, SignalR, or microservices.
+- Full learning-content library or automatic generation of large courses.
+- Python code editor, Python execution, or automated coding tests in MVP; AI Engineer hands-on Python coding exercises are deferred, while Python concepts and code snippets can be discussed and reviewed as text.
+- Predictive hiring claims, leaderboards, social features, or complex analytics.
+- Malware scanning service.
+- Data export UI (can be added later; manual database/file backup remains operationally available).
+
+## 5. User journeys
+
+### First use
+1. Open the private application URL.
+2. Sign in with Google; only the configured, verified email is accepted.
+3. Review and accept the AI data-sharing notice before the first AI-powered operation.
+4. Complete the developer profile and optionally upload a resume or add a job description.
+5. Start a baseline interview.
+
+### Prepare an interview
+1. Select or create a job description.
+2. Select an optional resume version.
+3. Choose text or voice.
+4. Choose a career profile (e.g., .NET Backend Engineer or AI Engineer).
+5. Choose target level: Junior, Mid-level, Senior, Architect, or AI-assessed.
+6. Choose duration: 15, 30, 45, 60, 90, or 120 minutes.
+7. Choose Interview Mode or Learning Mode.
+8. Review the interview plan summary (topic coverage only; do not expose hidden scoring instructions).
+9. Start after the app confirms enough AI budget is reserved for the session.
+
+### During an interview
+- Ask one primary question at a time.
+- Adapt follow-ups and difficulty based on answers.
+- Preserve the interview's planned competency coverage.
+- Interview Mode: no numeric scores, evaluation notes, or coaching shown during the session.
+- Learning Mode: hints or explanations may be provided when requested; numeric scores and full evaluation remain post-session.
+- Warn at 90 minutes. Maximum session duration is 120 minutes.
+- User can pause or end the interview at any time.
+
+### Complete and review
+1. Persist the final answer and transcript.
+2. Generate the session report.
+3. Show overall score, dimension scores, evidence, strengths, weaknesses, improved answer examples, and recommended practice.
+4. Save all results and allow the user to reopen the complete session indefinitely.
+
+### Recover an interrupted interview
+- Save each completed answer immediately.
+- Persist active question, partial transcript, state, and summary periodically (target interval: 15–30 seconds, plus on each turn boundary).
+- Allow resume for 7 days after interruption.
+- Resume from the last successfully saved point, not from unsaved audio.
+- Reinitialize Gemini Live. If Google's resumption handle is still valid, use it; otherwise rebuild from saved transcript and summary.
+- After 7 days, the session remains readable but cannot be resumed.
+
+## 6. Interview behavior and evaluation
+
+### Orchestration
+- ASP.NET Core prepares and persists the hidden interview plan: competencies, objectives, difficulty boundaries, time allocation, coverage targets, rubric version, and adaptation rules.
+- Gemini dynamically generates questions and follow-ups within that plan.
+- Backend validates structured AI output and owns persistence, scoring records, budget checks, and session state.
+
+### Evaluation rubric
+Score each dimension from 1–10, supported by evidence:
+
+| Dimension | Weight |
+|---|---:|
+| Technical Accuracy | 35% |
+| Depth of Knowledge | 25% |
+| Communication & Clarity | 20% |
+| Confidence & Delivery | 10% |
+| Practical Application | 10% |
+
+Overall score = weighted average, rounded to one decimal. If a dimension lacks evidence, mark it Not Assessed and renormalize the remaining weights; never invent a score. Confidence & Delivery is observational only. Do not infer a person's internal confidence from accent, gender, or speaking style alone.
+
+Expectations scale with target level. Store rubric version, prompt version, model ID, and target level with each evaluation.
+
+### Post-interview report
+- Overall weighted score and dimension scores.
+- Per-question assessment with transcript, technical accuracy, evidence, missing points, and suggested improved answer.
+- Strengths and highest-priority gaps.
+- Communication/grammar suggestions separated from technical correctness.
+- Voice observations only when supported by available audio/transcript evidence.
+- Recommended next activities: explanations, official documentation, quizzes, coding exercises, real-world scenarios, and focused mock interviews.
+- Comparison with prior comparable sessions, with sample-size and rubric caveats.
+
+### Skill progress
+- Skill progress is scoped to a career profile; the same underlying skill may be mapped to more than one profile.
+- Hybrid skill catalogue: profile-defined competencies/skills plus AI-discovered skills, subject to review/normalization.
+- Five proficiency labels: Beginner, Basic, Intermediate, Advanced, Expert.
+- Store numeric confidence and evidence separately from the label.
+- Change proficiency only when evidence across sessions is sufficient; low-confidence evaluations do not automatically change proficiency.
+- Allow manual proficiency adjustment with a required explanation and preserve the AI assessment history.
+
+## 7. Career profiles and competency framework
+
+The interview engine is shared. Career specialization is data-driven and supplied through a versioned profile configuration; do not implement a separate interviewer or orchestration pipeline per role.
+
+### MVP profiles
+- **.NET Backend Engineer** — C#, ASP.NET Core, Web API, dependency injection, async/concurrency, EF Core, SQL/data modeling, testing, security, performance, distributed systems, cloud/Azure, observability, and backend/system design.
+- **AI Engineer** — Python/software engineering concepts, ML and neural-network fundamentals, LLM architecture, tokens/context, embeddings, vector search, RAG pipelines, chunking/reranking, prompt design, tool calling/agents/orchestration, model selection and cost, evaluation, hallucination mitigation, safety/guardrails, observability, latency/caching, deployment/MLOps, and cloud AI services (including Azure AI services and Gemini where relevant).
+
+### Future profiles
+Solutions/Cloud Architect and Machine Learning Engineer are planned profile definitions, not launch-ready MVP profiles. They must reuse the same profile, competency, rubric, interview-plan, and progress abstractions.
+
+### Profile contract
+Each profile has a stable key, display metadata, version, lifecycle status, target-level expectations, competencies, skill mappings, default rubric dimensions/weights, question-type blueprint, and optional coding-language capabilities. Weights and coverage are configurable per profile and may be adjusted by a selected job description; no illustrative weighting is hardcoded globally. Each interview snapshots the selected profile version and resolved competency/rubric configuration so later edits cannot change historical reports.
+
+A job description can influence competency selection and emphasis, but cannot silently change the selected career profile. The user can explicitly change the profile before the interview starts. If the JD materially conflicts with the selected profile, show a setup warning and allow the user to proceed or select another profile.
+
+### Progress and learning
+Maintain separate readiness/proficiency views per profile. Shared skills can contribute evidence to more than one profile only through explicit competency mappings; do not automatically copy a score between unrelated competencies. Learning recommendations are tagged to the profile and competency that motivated them.
+
+## 8. Coding interview requirements
+
+- Monaco Editor in the interview workspace.
+- C# only for MVP.
+- Support conceptual, code-reading, debugging, and hands-on code-writing prompts.
+- Gemini evaluates likely correctness, readability, complexity, maintainability, and .NET conventions.
+- Ask the user to explain edge cases and tests.
+- Clearly disclose that without compilation/execution the application cannot prove the code builds or passes tests.
+- Secure code execution is a later phase.
+
+## 9. Document processing
+
+- Accept PDF and DOCX only.
+- Upload directly from browser to private R2 using short-lived presigned URLs issued by the API.
+- Verify extension, MIME type, and file signature; generate random object keys.
+- Extract text/structure locally in .NET using maintained PDF and Open XML libraries.
+- Apply configurable file-size/page-count/parser-time limits; reject encrypted, malformed, or unsupported files with a useful fallback.
+- Use Gemini for semantic extraction (skills, experience, responsibilities, requirements, seniority signals) and return schema-validated JSON.
+- Cache approved structured extraction by source hash + parser/prompt/model version.
+- Preserve original file and editable extracted text.
+- No malware scanning service in MVP; this is a documented residual risk.
+
+## 10. Data retention and privacy
+
+- Interview history, transcripts, feedback, resumes, job descriptions, and extracted content are retained indefinitely until manually deleted.
+- No app-side raw audio recordings are retained.
+- Transcripts may contain sensitive personal or employer information; keep them private and exclude from logs.
+- Explain that content is sent to Google Gemini for AI features and obtain explicit consent before first AI operation.
+- Use the paid Gemini API tier for private documents and interview content; Google states paid-tier content is not used to improve products, while free-tier content may be used for product improvement.
+- Delete active DB records and R2 objects immediately on user request. Backup copies expire under the 30-day backup lifecycle. Maintain a minimal deletion tombstone in a separate R2 prefix so restored backups cannot resurrect deleted data.
+
+## 11. AI budget
+
+- Configurable monthly ceiling: ₱500–₱1,000.
+- Warning at 80% of the ceiling.
+- Reset at 00:00 on the first day of the month in `Asia/Manila`.
+- Track text, audio input, audio output, model, operation, and estimated/actual PHP cost.
+- Reserve estimated spend before beginning an interview. Do not start if the reservation cannot be made.
+- A reservation for an active interview is protected so the app does not abruptly stop a session solely because the monthly threshold is crossed by unrelated operations.
+- At the cap, block new AI work. If the active session exceeds its reserved amount, finish the current turn, save state, and pause gracefully.
+- This is an application-side cost guard, not a guarantee against provider billing lag or pricing changes. Provider billing alerts and quotas are additional safeguards.
+
+## 12. Non-functional requirements
+
+- Responsive desktop/tablet/mobile experience.
+- WCAG 2.2 AA baseline.
+- Secure HTTP-only cookies, CSRF protection, HTTPS, rate limiting, and secret management.
+- REST API versioned under `/api/v1`.
+- UTC persistence and Manila display.
+- Idempotent answer persistence, report generation, and AI usage reservations.
+- Retry transient AI failures with bounded backoff; never lose a saved answer because evaluation failed.
+- Structured operational logs only; no transcripts, resumes, code, audio, or API keys in logs.
+- Keep model IDs and prompt versions in configuration, not scattered through application code.
+
+## 13. MVP acceptance criteria
+
+- Only the configured Google account can sign in.
+- Resume and JD uploads work with validation, extraction, editing, and version preservation.
+- Text and voice interviews can be started, paused, completed, and recovered.
+- A 120-minute voice interview survives periodic Live API connection resets using compression and session resumption.
+- User transcript and AI transcript are persisted; no app-side audio files are created.
+- Interview plan controls competency coverage; Gemini adapts within its constraints.
+- No in-session score is exposed in Interview Mode.
+- Post-session report includes rubric scores and evidence.
+- C# coding exercise is reviewed without executing code.
+- Both MVP career profiles produce profile-appropriate interview plans, questions, rubric-based reports, skill evidence, and separate progress views.
+- A session stores the exact profile version and competency/rubric snapshot used.
+- A user can switch between .NET Backend Engineer and AI Engineer without losing or mixing progress between profiles.
+- AI Engineer interviews assess LLM, RAG, agents, evaluation/safety, deployment, and MLOps competencies; Python code execution is not represented as supported in MVP.
+- History is retained until manually deleted.
+- AI budget reservation, 80% warning, hard application cap, and Manila reset work.
+- Weekly backups are uploaded to R2 and a restore drill is documented.
+- Core screens meet accessibility and responsive acceptance checks.

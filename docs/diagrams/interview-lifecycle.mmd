@@ -1,0 +1,16 @@
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> Planned: budget reserve + plan persisted
+  Planned --> Active: start
+  Active --> Paused: user pause
+  Active --> Interrupted: network/browser failure
+  Active --> Finalizing: complete
+  Paused --> Active: resume
+  Interrupted --> Active: resume within 7 days
+  Interrupted --> Expired: 7-day window elapsed
+  Active --> Finalizing: 120-minute limit
+  Finalizing --> Completed: report saved
+  Finalizing --> ReportPending: report generation failed
+  ReportPending --> Completed: retry succeeds
+  Expired --> [*]
+  Completed --> [*]

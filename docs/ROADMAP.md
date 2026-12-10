@@ -1,0 +1,79 @@
+# Implementation Roadmap
+
+## Phase 0 — Technical spikes and project foundation
+
+**Goal:** Prove the selected hosting and AI paths before building product features.
+
+- Create GitHub repository and solution structure.
+- Build minimal .NET 10 ASP.NET Core container and deploy to Cloudflare Containers.
+- Verify `basic` instance memory, cold start, health checks, environment secrets, and routing through Worker.
+- Build minimal Next.js App Router app and test chosen Cloudflare adapter; test SSR, cookies, route handling, and static assets.
+- Connect .NET API to Neon Singapore using Npgsql pooled connection string.
+- Upload/download a private test file to R2 with presigned URL.
+- Test Gemini text call and structured output.
+- Test Gemini Live ephemeral token issuance, browser WSS, input/output transcription, session resumption, context compression, and 120-minute soak test.
+- Confirm paid API tier, current model IDs, project quotas, and pricing.
+- Test Google OIDC allowlist and secure cookie persistence across container restart.
+
+**Exit gate:** A browser can authenticate, call the .NET API, connect directly to Gemini Live with an ephemeral token, persist a transcript, and survive container restart/reconnect.
+
+## Phase 1 — Core application and career-profile foundation
+
+- App shell and approved design tokens.
+- Google OIDC single-account authentication.
+- Profile/settings and consent notice.
+- Data-driven career profile framework, versioned competencies, rubric definitions, and question blueprints.
+- Seed and validate two selectable MVP profiles: .NET Backend Engineer and AI Engineer.
+- Career-profile selection in interview setup and separate profile-scoped progress views.
+- JD CRUD/versioning and resume upload/versioning.
+- Local PDF/DOCX extraction and Gemini semantic analysis.
+- Interview setup and hidden plan generation.
+- Text interview flow.
+- Transcript and answer persistence.
+- Standardized evaluation and final report.
+- Interview history and manual deletion.
+
+## Phase 2 — Voice interviews and recovery
+
+- Gemini Live direct browser connection.
+- Ephemeral token issuance and locked session constraints.
+- Native input/output transcript handling.
+- Connection `goAway`, resumption, context compression, reconnect, and text fallback.
+- Periodic state checkpoints and 7-day application resume window.
+- 90-minute warning and 120-minute maximum.
+- Voice session consent disclosure about temporary provider-side state.
+
+## Phase 3 — Coding and progress
+
+- Monaco Editor integration.
+- C# coding exercise templates and prompt types for .NET Backend interviews.
+- AI Engineer Python code-snippet discussion/review as text; dedicated Python Monaco mode and profile-specific Python coding templates are a follow-on capability (no execution).
+- Gemini static code review (no execution).
+- Profile-scoped skill catalogue, proficiency history, evidence, and confidence.
+- Learning recommendations from recurring skill gaps.
+- Progress & Insights page with conservative trend comparisons.
+
+## Phase 4 — Hardening and production readiness
+
+- AI usage ledger and monthly reservation/cap.
+- Weekly GitHub Actions `pg_dump` to R2 and 30-day lifecycle.
+- Deletion tombstone replay and restore runbook.
+- Six-month restore drill checklist.
+- OWASP-focused auth, upload, CSRF, prompt-injection, and rate-limit tests.
+- Playwright end-to-end coverage for critical flows.
+- Accessibility and responsive audit.
+- Deployment health checks and rollback procedure.
+
+## Later (not MVP)
+
+- Dedicated Python coding editor/workflow and additional language-specific static review.
+- Publish complete Solutions/Cloud Architect and Machine Learning Engineer profiles using the existing framework.
+
+- Secure isolated C# execution and automated test runner.
+- Optional audio recording only if privacy requirements are reconsidered.
+- Multi-user/friend access only if explicitly approved in a future product revision.
+- Additional AI providers, advanced analytics, spaced repetition, and content library.
+
+## Release gates
+
+Do not ship production voice until the Live API 120-minute lifecycle and transcript recovery are tested. Do not ship Cloudflare Container hosting until the .NET 10 image, Worker routing, and memory/cold-start profile pass. Do not enable real resume/JD processing until paid-tier Gemini privacy settings and consent copy are verified.
