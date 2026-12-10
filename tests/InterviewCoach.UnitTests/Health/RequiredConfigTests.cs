@@ -32,6 +32,14 @@ public sealed class RequiredConfigTests
     }
 
     [Fact]
+    public void Zero_fx_rate_is_missing()
+    {
+        var config = Configuration(("AiBudget:FxPhpPerUsd", "0"));
+
+        Assert.Equal(["AiBudget:FxPhpPerUsd"], RequiredConfig.Missing(config));
+    }
+
+    [Fact]
     public void Whitespace_value_is_missing()
     {
         var config = Configuration(("DataProtection:KeyEncryptionKey", "   "));

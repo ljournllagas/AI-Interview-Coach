@@ -24,6 +24,13 @@ public static class RequiredConfig
             .Where(name => string.IsNullOrWhiteSpace(configuration[name]))
             .ToList();
 
+        // appsettings.json ships FxPhpPerUsd as 0, which would price every call at PHP 0.
+        if (!missing.Contains("AiBudget:FxPhpPerUsd")
+            && !(decimal.TryParse(configuration["AiBudget:FxPhpPerUsd"], System.Globalization.CultureInfo.InvariantCulture, out var fx) && fx > 0))
+        {
+            missing.Add("AiBudget:FxPhpPerUsd");
+        }
+
         var modelIds = new[]
             {
                 configuration["Gemini:EconomyModelId"],
