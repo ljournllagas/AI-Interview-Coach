@@ -1,0 +1,33 @@
+# Build output
+bin/
+obj/
+artifacts/
+
+# Test and trace output
+test-results/
+playwright-report/
+*.trx
+
+# Web
+node_modules/
+.next/
+.open-next/
+.wrangler/
+
+# Local secrets and environment
+.env
+.env*.local
+appsettings.*.local.json
+
+# Migration bundles
+efbundle
+efbundle.exe
+
+# IDE and OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
