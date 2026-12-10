@@ -49,7 +49,7 @@
 | D-043 | Text turns | Turn generator answers immediately (including follow-ups); evaluation runs in parallel; its Directive applies one turn later. |
 | D-044 | Document extraction | No approve step; saved user edits become the cached analysis. Correcting extracted text creates a new version only if the current version was used by an Interview (copy-on-write). |
 | D-045 | Proficiency | Separate level-independent per-skill label from the evaluator, not derived from rubric scores. Changes only after ≥3 Qualifying Assessments from ≥2 Interviews; new label = median of last 3. See `adr/0001-proficiency-separate-from-rubric-score.md`. |
-| D-046 | Deployment | No hosted dev or staging. Merge to `main` deploys to production after manual approval (GitHub Environments). Dev = localhost + Neon dev branch. |
+| D-046 | Deployment | No hosted dev or staging. Merge to `main` runs CI only; production deploys via manual `workflow_dispatch` of the Deploy workflow from `main` (works on any GitHub plan for a private repo). Dev = localhost + Neon dev branch. |
 | D-047 | Comparable Interviews | Same Career Profile, Target Level and Rubric version, Interview Mode. Others labelled "not comparable", never trended. |
 | D-048 | Discovered Skills | Added automatically after name/alias normalization, marked discovered; user can merge or hide. No approval queue. |
 | D-049 | No readiness score | "Readiness" dropped from MVP; progress = Proficiency per skill + Comparable Interview score trend. |

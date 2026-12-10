@@ -92,6 +92,16 @@ _Avoid_: Similar sessions, matching interviews
 A skill the AI identified from an answer or document that wasn't in the Career Profile's catalog; added automatically and mergeable or hideable by the user.
 _Avoid_: AI skill, custom skill
 
+### Privacy and cost
+
+**AI Consent**:
+The user's acceptance of a specific version of the notice explaining what is sent to Google Gemini; no AI operation runs without consent to the current version.
+_Avoid_: Privacy acceptance, opt-in
+
+**Usage Ledger**:
+The record of every AI provider call with its tokens and estimated cost, which the monthly AI budget is measured against.
+_Avoid_: Cost log, billing log
+
 ### The user
 
 **Developer Profile**:

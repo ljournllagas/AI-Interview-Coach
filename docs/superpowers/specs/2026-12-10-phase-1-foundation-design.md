@@ -1,0 +1,179 @@
+# Phase 1 · Piece 1 — Foundation
+
+**Tier:** Full · **Status:** draft · **Branch:** phase-1-foundation (from main)
+
+Part of [Phase 1 decomposition](./2026-12-10-phase-1-decomposition.md). This piece proves the hosting, auth, database, storage and Gemini text paths end to end (a walking skeleton), then builds the shared foundation every later piece uses: app shell, single-account sign-in, Settings, AI Consent, Developer Profile, the Gemini provider adapter and the Usage Ledger. Product and domain context: `docs/` (spec pack v2.2.0), `GLOSSARY.md`, `docs/DECISION_LOG.md`, `docs/adr/`.
+
+## Existing state
+
+This is a greenfield repo: there's no application code, no database, and no deployed environment or clients. The first EF Core migration creates the database from empty. Until production holds real data, rolling back means dropping and recreating the database. After that point, migrations follow the expand/contract rules in `docs/DEPLOYMENT_OPERATIONS.md` §7.
+
+## Requirements
+
+### Setup and spikes
+
+- **R1** `docs/setup/foundation-setup.md` is a checklist the owner completes before any spike runs. For each item it gives the steps and the exact secret or config names it produces:
+  - Cloudflare Workers Paid plan and a private R2 bucket with a least-privilege API token.
+  - A Neon project in AWS Singapore (`ap-southeast-1`), with pooled and direct connection strings.
+  - A Google OAuth 2.0 Web client whose redirect URIs cover localhost and the `workers.dev` URL.
+  - A Gemini Developer API key on a billing-enabled (paid-tier) project.
+  - GitHub Actions secrets.
+- **R2** Each spike below has a record at `docs/spikes/NN-<name>.md`. The record states the pass criteria, PASS or FAIL, measured values, and anything chosen (adapter, model IDs, instance type). When a spike passes and it fixed a choice, the choice is added to `docs/DECISION_LOG.md` as a new row.
+- **R3 Spike: Container.** The .NET 10 API runs as a single Cloudflare Container instance (type `basic`) on the official .NET 10 ASP.NET runtime image. It serves `/health/live` and `/health/ready` through the Worker on the `workers.dev` URL. The record includes idle memory, cold-start time to ready, and confirmation that the Container cannot be reached except through the Worker.
+- **R4 Spike: Next.js adapter.** The Next.js App Router app is deployed to the same Worker on `workers.dev` and must pass all of these:
+  - a server-rendered page
+  - a Server Component that reads data from the API
+  - static assets
+  - an auth cookie set by the API that reaches the browser and is sent back on later requests
+  - `/api/*`, `/auth/*` and `/health/*` forwarded to the Container
+
+  OpenNext is tried first. Another adapter is tried only if OpenNext fails a check.
+- **R5 Spike: Neon.** Over the pooled connection, the deployed API applies migrations and serves `/health/ready` reporting the database as ready. Over the direct connection, a manual `pg_dump` succeeds.
+- **R6 Spike: R2.** A temporary endpoint `POST /api/v1/_spike/upload-intent` (signed-in only) returns a presigned PUT URL. The browser uploads a test PDF directly to the private bucket. The API confirms the object exists and its size and hash match. An unsigned or public request for the object is refused.
+- **R7 Spike: Gemini text.** Using the paid key, a test runs one structured-output call per text alias, `gemini.text.economy` and `gemini.text.reasoning`. Each returns schema-valid JSON along with usage metadata. The chosen model IDs are recorded, and the ledger rate card is checked against current Gemini pricing.
+- **R8 Spike: Sign-in.** Google sign-in works on the `workers.dev` URL. After the Container restarts, the same browser stays signed in, because the Data Protection key ring is persisted.
+- **R9** If any spike fails, work stops. The FAIL record is written and the owner decides the alternative before any feature requirement (R10 onward) starts. Once R6 passes, the `_spike` endpoint is removed.
+
+### Skeleton and schema
+
+- **R10** The repo has `src/InterviewCoach.Domain`, `src/InterviewCoach.Application`, `src/InterviewCoach.Infrastructure`, `src/InterviewCoach.Api`, `tests/` and `web/` (Next.js App Router, TypeScript, Tailwind, shadcn/ui, npm). Locally, the web dev server forwards `/api`, `/auth` and `/health` to the local API.
+- **R11** The first EF Core migration creates exactly these tables:
+  - `app_settings`: singleton; theme, `ai_consent_at`, `ai_consent_version`, `updated_at`.
+  - `developer_profile`: singleton; the R20 fields plus `updated_at`.
+  - `data_protection_keys`
+  - `ai_usage_ledger`: as in `docs/database/schema.sql`, minus `session_id`.
+  - `audit_events`
+
+  The migration seeds the two singleton rows, so a first run never finds them missing. No other table from `schema.sql` is created.
+- **R12** All web visual values come from `docs/design-tokens.json`. Theme can be Light, Dark or System, is saved in `app_settings`, and is applied without a flash of the wrong theme after sign-in. Before sign-in, System is used.
+
+### Authentication
+
+- **R13** Sign-in uses Google OIDC with state, nonce and PKCE. It succeeds only when the ID token's email exactly matches `AllowedGoogleEmail` after trimming and case-normalizing both, and `email_verified` is true.
+- **R14** Any other Google account, or an unverified email, lands on a "This app is private" page with no session cookie set, and an `auth.sign_in_denied` audit event is recorded. A successful sign-in records `auth.sign_in`.
+- **R15** The session cookie has these properties:
+  - name `__Host-interviewcoach`
+  - HttpOnly and Secure
+  - SameSite=Lax
+  - 7-day sliding expiry and 30-day absolute expiry, from `Authentication` config
+
+  An expired or missing cookie makes the API return 401, and the web app sends the user to sign in, then back to the page they were on.
+- **R16** The Data Protection key ring is stored in `data_protection_keys`, encrypted with a key from `DataProtection__KeyEncryptionKey`. Cookies stay valid across Container restarts and redeploys.
+- **R17** Every state-changing API request (POST, PUT, PATCH, DELETE) requires a valid antiforgery token sent in a header. Requests without one get 400 with a Problem Details response.
+- **R18** `/auth/*` and every endpoint that calls Gemini are rate-limited per client IP. Over the limit, the response is 429.
+- **R19** `GET /auth/me` returns the signed-in email. `POST /auth/logout` clears the cookie and goes to the sign-in page.
+
+### Developer Profile, Settings, AI Consent
+
+- **R20** `GET/PUT /api/v1/developer-profile` reads and replaces the Developer Profile. All five fields are optional:
+  - display name: max 120 characters
+  - current role: max 160 characters
+  - years of experience: 0–60, one decimal
+  - default Career Profile: a Career Profile key, max 80 characters
+  - default Target Level: `junior`, `mid`, `senior`, `architect` or `ai_assessed`
+
+  Invalid input returns 400 with field errors. Until piece 2 publishes Career Profiles, the default Career Profile selector is empty and disabled.
+- **R21** `GET/PUT /api/v1/settings` reads and updates the theme and returns the AI Consent state. The state is one of:
+  - `never`: never accepted
+  - `current`: the current notice version was accepted
+  - `outdated`: an older version was accepted
+  - `withdrawn`: consent was withdrawn
+- **R22** The current notice version comes from `AiConsent:CurrentVersion` in config. The notice text lives in the web app with that same version string. It names:
+  - Google Gemini as the processor and the use of the paid tier
+  - the data categories sent: Developer Profile fields, JD and resume content, interview plan and context, answers and transcripts, submitted code
+  - that saved history is kept when consent is withdrawn
+- **R23** `POST /api/v1/settings/consent` with `{version}` records acceptance with a UTC timestamp, but only if `version` equals the current version; otherwise it returns 409. `DELETE /api/v1/settings/consent` withdraws consent. Both actions record audit events: `consent.accepted` and `consent.withdrawn`, each with the version.
+- **R24** The Gemini provider refuses to make any call unless consent state is `current`, and the API returns 403 Problem Details with code `CONSENT_REQUIRED`. When the web app receives that code, it opens a reusable AI Consent modal showing the notice with Accept and Cancel. Accept records consent; Cancel leaves the action not done.
+- **R25** `GET /api/v1/bootstrap` returns:
+  - the app version
+  - whether the Developer Profile is complete (display name and current role are set)
+  - the AI Consent state
+
+### App shell and pages
+
+- **R26** The app shell follows `docs/DESIGN_SYSTEM.md` §5: collapsible sidebar, header, and a mobile drawer. Navigation contains only Dashboard and Settings. The header shows the signed-in email and a sign-out action.
+- **R27** The Dashboard shows a welcome using the display name, or a neutral greeting without one. It shows a "Complete your Developer Profile" prompt linking to Settings while the profile is incomplete, and the AI Consent state with a link to Settings › Privacy & AI when the state is anything but `current`.
+- **R28** Settings has four sections:
+  - Appearance: theme
+  - Developer Profile: the R20 form
+  - Privacy & AI: the notice, consent state, and Accept or Withdraw
+  - Account: signed-in email and sign out
+
+  Each form shows loading, saved, validation-error and server-error states.
+
+### Gemini adapter and Usage Ledger
+
+- **R29** `IGenerativeAIProvider`, with a Gemini REST implementation, supports structured-output text calls on the `gemini.text.economy` and `gemini.text.reasoning` aliases. Model IDs and API version come from config. Output is validated against the requested schema; invalid output is retried once with a repair instruction, then fails with a typed error.
+- **R30** Transient Gemini failures (429, 5xx, timeout) are retried at most 3 times with exponential backoff. After that, the API returns 503 Problem Details with code `AI_PROVIDER_TEMPORARILY_UNAVAILABLE`. Non-transient errors are not retried.
+- **R31** Every Gemini call that returns usage metadata writes exactly one `ai_usage_ledger` row, with:
+  - an idempotency key in `operation_id`
+  - the task alias and model ID
+  - input, output and thinking tokens
+  - the raw usage metadata, without any content
+  - the estimated USD cost from the versioned rate card in config
+  - the FX rate from config, and the estimated PHP cost
+  - `reservation_status = reconciled`
+
+  A retried call with the same `operation_id` never writes a second row.
+- **R32** If writing the ledger row fails after retries, the AI result is still returned. A structured error log is written containing the operation ID, alias, model and token counts, so the call can be reconciled by hand.
+- **R33** No log, error message or audit event contains prompt text, response text, document content, the API key or cookie values.
+
+### Operations
+
+- **R34** `/health/live` reports only that the process is up. `/health/ready` also checks database connectivity and that all required config is present. It fails while Neon is unreachable, while liveness stays healthy.
+- **R35** A daily in-process job deletes `audit_events` rows older than 90 days.
+- **R36** CI on every pull request:
+  - .NET restore, build and tests
+  - web lint, typecheck and tests
+  - a dependency vulnerability scan
+  - a secret scan
+
+  Any failure fails the check.
+- **R37** A `Deploy` GitHub Actions workflow runs only through manual `workflow_dispatch` on `main`. It:
+  1. builds the images
+  2. applies EF migrations as a migration bundle over the direct connection
+  3. deploys the Container, then the Worker
+  4. smoke-tests `/health/ready`, failing the run if that check fails
+
+  Merges to `main` never deploy.
+- **R38** All secrets come from Cloudflare secrets and GitHub Actions secrets in production, and from .NET User Secrets or an untracked `.env.local` in development. No secret is committed.
+
+### Testing
+
+- **R39** API integration tests run against PostgreSQL in Testcontainers. A test-only authentication handler stands in for Google, is registered only in the Testing environment, and a test asserts it is absent in Production.
+- **R40** Gemini adapter tests use a fake HTTP handler to cover success, schema repair, transient retry, non-transient failure, consent refusal and ledger idempotency. One opt-in live smoke test, skipped unless the owner sets an environment flag, calls real Gemini.
+- **R41** Web tests use Vitest and React Testing Library for the Settings forms and the consent modal. One Playwright smoke test, using the test auth handler locally, covers sign-in → Dashboard → edit Developer Profile → accept consent → sign out.
+
+## Decisions
+
+- None of the external services exist yet; R1 is the owner's setup checklist. (user)
+- Production runs on a `workers.dev` subdomain; a custom domain comes later. (user)
+- The first migration creates foundation tables only; each later piece adds its own tables. (user)
+- Ledger rows include an estimated USD/PHP cost from a config rate card and FX rate, written as reconciled until piece 4 adds reservations. (user)
+- AI Consent is enforced by a server guard in the Gemini provider plus a just-in-time modal and Settings › Privacy & AI; a new notice version requires consent again. (user)
+- Production deploys only through manual `workflow_dispatch` from `main`, because private-repo environment approvals may not be available on the owner's plan. D-046 is amended to match. (user)
+- The Developer Profile has exactly five optional fields; `technology_profile` and `goals` from `schema.sql` are dropped. (user)
+- Navigation shows only built sections; later pieces add their own items. (user)
+- Walking skeleton first: spikes are built in the real repo structure and kept, and features start only after every spike passes. (user)
+- A failed spike stops the work and the owner decides the alternative (decomposition doc). (user)
+- OpenNext is tried first for the Next.js adapter, per the stability guidance in `docs/TECHNICAL_ARCHITECTURE.md` §6. (default)
+- npm is the web package manager, because it's installed and pnpm isn't. (default)
+- The R2 spike uses a temporary endpoint that's removed afterwards, because piece 3 owns the real upload API. (default)
+- `app_settings` omits voice preference, default duration and budget limit; the pieces that use them (Phase 2 and piece 4) add them. (default)
+- A ledger write failure doesn't fail the AI operation: the spend has already happened, and losing the result would waste it. A structured log keeps it reconcilable. (default)
+- A Developer Profile counts as complete when display name and current role are set; the other fields are preferences. (default)
+- Audit events in this piece: `auth.sign_in`, `auth.sign_in_denied`, `consent.accepted`, `consent.withdrawn`. (default)
+- Antiforgery uses a token sent as a header on state-changing requests (the standard SPA pattern); SameSite=Lax alone isn't relied on. (default)
+
+## Out of scope
+
+- AI budget reservations, the monthly cap, budget settings and the budget UI (piece 4).
+- The pre-deploy check for an active Interview (piece 4). Until then, the owner just doesn't deploy mid-Interview.
+- Application-level field encryption (D-026 "where justified"; nothing in this piece warrants it).
+- Re-authentication before destructive actions (piece 6, with deletion).
+- Career Profiles and the Career Profile list (piece 2). The default Career Profile selector stays disabled until then.
+- Gemini Live, voice preferences and Live spikes (Phase 2).
+- Nav items and pages for Interviews, History, Job Descriptions, Resume and Progress.
+- Weekly backups, R2 lifecycle rules and the restore drill (Phase 4).
+- A custom domain, staging, or a hosted development environment.
+- Any user-facing AI feature; the adapter is exercised only by tests and the spike.
