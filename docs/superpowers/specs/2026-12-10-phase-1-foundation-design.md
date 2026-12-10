@@ -1,6 +1,6 @@
 # Phase 1 · Piece 1 — Foundation
 
-**Tier:** Full · **Status:** reviewed (7/10, round 3/3) · **Branch:** phase-1-foundation (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-1-foundation (from main)
 
 Part of [Phase 1 decomposition](./2026-12-10-phase-1-decomposition.md). This piece proves the hosting, auth, database, storage and Gemini text paths end to end (a walking skeleton), then builds the shared foundation every later piece uses: app shell, single-account sign-in, Settings, AI Consent, Developer Profile, the Gemini provider adapter and the Usage Ledger. Product and domain context: `docs/` (spec pack v2.2.0), `GLOSSARY.md`, `docs/DECISION_LOG.md`, `docs/adr/`.
 
