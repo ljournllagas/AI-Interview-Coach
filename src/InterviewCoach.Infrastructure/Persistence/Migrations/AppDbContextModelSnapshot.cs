@@ -987,6 +987,78 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Interviews.AnswerEvaluation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Directive")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("directive");
+
+                    b.Property<Guid>("InterviewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("interview_id");
+
+                    b.Property<string>("JudgedLevel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("judged_level");
+
+                    b.Property<string>("ModelId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<string>("RubricVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("rubric_version");
+
+                    b.Property<string>("Scores")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValue("{}")
+                        .HasColumnName("scores");
+
+                    b.Property<Guid>("TurnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("turn_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_answer_evaluations");
+
+                    b.HasIndex("InterviewId")
+                        .HasDatabaseName("ix_answer_evaluations_interview_id");
+
+                    b.HasIndex("TurnId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_answer_evaluations_turn_id");
+
+                    b.ToTable("answer_evaluations", (string)null);
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.Interview", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1160,6 +1232,78 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_interviews_status", "status IN ('ready','active','paused','interrupted','expired','ended','abandoned')");
 
                             t.HasCheckConstraint("ck_interviews_target_level", "target_level IN ('junior','mid','senior','architect','ai_assessed')");
+                        });
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Interviews.InterviewReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("AssessedLevel")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("assessed_level");
+
+                    b.Property<bool>("CoveragePartial")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("coverage_partial");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("InterviewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("interview_id");
+
+                    b.Property<string>("ModelId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<string>("Report")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("report");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("pending")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_reports");
+
+                    b.HasIndex("InterviewId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_interview_reports_interview_id_version");
+
+                    b.ToTable("interview_reports", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_interview_reports_status", "status IN ('pending','completed','failed')");
                         });
                 });
 
@@ -1396,6 +1540,23 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_resume_versions_resumes_resume_id");
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Interviews.AnswerEvaluation", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Interviews.Interview", null)
+                        .WithMany()
+                        .HasForeignKey("InterviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_answer_evaluations_interviews_interview_id");
+
+                    b.HasOne("InterviewCoach.Domain.Interviews.InterviewTurn", null)
+                        .WithMany()
+                        .HasForeignKey("TurnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_answer_evaluations_interview_turns_turn_id");
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.Interview", b =>
                 {
                     b.HasOne("InterviewCoach.Domain.Documents.JobDescriptionVersion", null)
@@ -1423,6 +1584,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_interviews_career_profile_versions_career_profile_version_i");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Interviews.InterviewReport", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Interviews.Interview", null)
+                        .WithMany()
+                        .HasForeignKey("InterviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interview_reports_interviews_interview_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.InterviewTurn", b =>

@@ -49,6 +49,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<InterviewTurn> InterviewTurns => Set<InterviewTurn>();
 
+    public DbSet<AnswerEvaluation> AnswerEvaluations => Set<AnswerEvaluation>();
+
+    public DbSet<InterviewReport> InterviewReports => Set<InterviewReport>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 }

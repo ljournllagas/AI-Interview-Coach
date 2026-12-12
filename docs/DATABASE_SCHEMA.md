@@ -13,7 +13,7 @@
 - Store timestamps as `timestamptz` in UTC.
 - Store binary files in R2, not PostgreSQL.
 - Keep JD and resume versions immutable after use by an interview.
-- Preserve old evaluation versions; re-evaluation creates a new record.
+- Evaluations are one row per Turn, upserted by `turn_id`; a re-evaluation replaces the row instead of adding a version. Reports are versioned per Interview and keep one `pending`/`completed`/`failed` row per attempt.
 
 ## 2. Entity groups
 
@@ -23,7 +23,7 @@
 | Career profiles | `career_profiles`, `career_profile_versions`, `career_competencies`, `profile_competencies`, `profile_competency_skills` | Versioned career paths, competency catalogues, rubric and skill mappings |
 | Documents | `job_descriptions`, `job_description_versions`, `resumes`, `resume_versions`, `document_analysis_cache` | Reusable source material, immutable versions and cached analysis |
 | Interview | `interviews`, `interview_turns` | Lifecycle state, hidden plan and turns; reservations are ledger rows |
-| Evaluation | — | `answer_evaluations` and `session_reports` return with pieces 5–6 against `interview_turns`/`interviews` |
+| Evaluation | `answer_evaluations`, `interview_reports` | One upserted evaluation per answered Turn and versioned report attempts per ended Interview |
 | Skills | `skill_catalog`, `profile_competency_skills` | Skill catalogue and profile mappings; `skill_assessments` and `learning_recommendations` return with Phase 3 |
 | Cost | `ai_usage_ledger` | Monthly cap spend, reservations and actual provider usage |
 | Operations | `audit_events`, `deletion_tombstones` | Minimal audit and deletion reconciliation |
@@ -38,6 +38,8 @@
 - `profile_competency_skills` maps reusable skills to a profile competency with a relevance weight, so published versions stay immutable.
 - `interviews` requires both profile identity and the exact profile version (`career_profile_id`, `career_profile_version_id`, `profile_version_number`, `rubric_version`); a composite foreign key `(career_profile_version_id, career_profile_id)` to `career_profile_versions(id, career_profile_id)` ensures the version belongs to the named profile. The immutable document version FKs and the derived `plan jsonb` are the interview snapshot, so no duplicated profile/rubric snapshot is stored.
 - `interview_turns` stores one question and its answer per row, ordered by `(interview_id, sequence)`, with the client `answer_id` idempotency key unique per interview when set.
+- `answer_evaluations` stores the hidden per-Turn evaluation: `judged_level` (`startingLevel`), the interview's `rubric_version`, the `scores jsonb` payload (dimensions, strengths, weaknesses, improved answer), the normalized `directive jsonb` (`type`, optional `competencyKey`/`note`), `model_id` and `prompt_version`. Re-evaluation upserts by `turn_id`, so a Turn has at most one row.
+- `interview_reports` stores one row per generation attempt: `version` (first row is 1, retries use `max + 1`), `status` (`pending`/`completed`/`failed`), `report jsonb` once completed, `coverage_partial`, `assessed_level`, `model_id` and `prompt_version`. The latest version is the Interview's report.
 - `skill_assessments` and `learning_recommendations` return with Phase 3, scoped to a career profile.
 
 The database enforces referential integrity and weight bounds. Application validation additionally ensures the published profile's competency weights total 1.0, validates rubric weights, prevents editing published versions, and blocks interview creation for planned/retired profiles.
@@ -60,6 +62,7 @@ The database enforces referential integrity and weight bounds. Application valid
 - An interview stores its derived plan and lifecycle state on the `interviews` row; the referenced profile/rubric versions never change, so historical reads stay stable.
 - Profile competencies map to reusable skills through explicit mappings.
 - An interview has many turns; a turn may exist unanswered and its answer is stored on the same row.
+- An answered turn has at most one evaluation, upserted by `turn_id`; a report belongs to the interview and gains a new version per retry attempt.
 - AI usage ledger rows link to an interview through the `interview:<id>:` operation-id prefix rather than a column, and also record document analysis and other AI operations.
 - The interview's budget reservation is one `ai_usage_ledger` row per interview (`operation_id = 'interview:<id>:reservation'`, `task_alias = 'interview.reservation'`, `reservation_status = 'reserved'`), referenced by `interviews.reservation_ledger_entry_id` (`ON DELETE SET NULL`). Pause/interrupt/abandon/expiry set it to `released` with `actual_cost_php`/`reconciled_at`; resume re-reserves the same row over the remaining minutes; complete sets it to `reconciled`. No second reservation row is inserted.
 
@@ -67,7 +70,7 @@ The database enforces referential integrity and weight bounds. Application valid
 
 - Enforce one open interview with the partial unique index `ux_interviews_one_open` on `interviews ((true)) WHERE status IN ('ready','active','paused','interrupted')`.
 - Index turns uniquely by `(interview_id, sequence)` and, where set, by `(interview_id, answer_id)`; that second index is partial (`answer_id IS NOT NULL`).
-- Index evaluations by `answer_id, created_at DESC` once pieces 5–6 add them.
+- Index evaluations uniquely by `turn_id` (one row per Turn, re-evaluation upserts) and reports uniquely by `(interview_id, version)`.
 - Index skill assessments by `(career_profile_id, skill_id, assessed_at DESC)` once Phase 3 adds them.
 - Index profile versions uniquely by `(career_profile_id, version_number)` and profile competencies by `(career_profile_version_id, sort_order)`.
 - Index AI usage by `created_at`; reservation rows are found by `reservation_status` and their `interview:<id>:` operation-id prefix.

@@ -220,6 +220,40 @@ CREATE TABLE interview_turns (
 );
 CREATE UNIQUE INDEX ix_interview_turns_interview_id_answer_id
   ON interview_turns(interview_id, answer_id) WHERE answer_id IS NOT NULL;
+
+-- One Evaluation per Turn: a re-evaluation upserts the row, and the directive column is
+-- the single authoritative copy of the stored directive.
+CREATE TABLE answer_evaluations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  interview_id uuid NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
+  turn_id uuid NOT NULL REFERENCES interview_turns(id) ON DELETE CASCADE,
+  judged_level varchar(20) NOT NULL,
+  rubric_version varchar(40) NOT NULL,
+  scores jsonb NOT NULL DEFAULT '{}'::jsonb,
+  directive jsonb NULL,
+  model_id varchar(120) NOT NULL,
+  prompt_version varchar(40) NOT NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  UNIQUE(turn_id)
+);
+CREATE INDEX ix_answer_evaluations_interview_id ON answer_evaluations(interview_id);
+
+-- Reports are versioned per Interview: one row per generation attempt, latest wins.
+CREATE TABLE interview_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  interview_id uuid NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
+  version int NOT NULL,
+  status varchar(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','completed','failed')),
+  report jsonb NULL,
+  coverage_partial boolean NOT NULL DEFAULT false,
+  assessed_level varchar(20) NULL,
+  model_id varchar(120) NOT NULL,
+  prompt_version varchar(40) NOT NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  UNIQUE(interview_id, version)
+);
 CREATE TABLE skill_catalog (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   skill_key varchar(120) NOT NULL UNIQUE,
@@ -237,8 +271,7 @@ CREATE TABLE profile_competency_skills (
   PRIMARY KEY (profile_competency_id, skill_id)
 );
 
--- skill_assessments and learning_recommendations return with Phase 3, and
--- answer_evaluations/session_reports return with pieces 5-6 against interview_turns/interviews.
+-- skill_assessments and learning_recommendations return with Phase 3.
 
 CREATE TABLE ai_usage_ledger (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

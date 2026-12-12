@@ -18,6 +18,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
         Assert.Equal(
             [
                 "ai_usage_ledger",
+                "answer_evaluations",
                 "app_settings",
                 "audit_events",
                 "career_competencies",
@@ -26,6 +27,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "data_protection_keys",
                 "developer_profile",
                 "document_analysis_cache",
+                "interview_reports",
                 "interview_turns",
                 "interviews",
                 "job_description_versions",
