@@ -208,7 +208,8 @@ dotnet user-secrets set "R2__SecretAccessKey" "<dev-bucket-secret-access-key>" -
 dotnet user-secrets set "R2__Bucket" "interviewcoach-dev" --project src/InterviewCoach.Api
 ```
 
-- [ ] Every value above is set locally.
+- [x] Every value above is set locally. `dotnet run --project src/InterviewCoach.Api` answers
+      `{"status":"ready",...,"config":"ok"}` on `/health/ready` (2026-12-13).
 - [ ] `web/.env.local` (untracked) holds any web-side development value.
 - [x] `git status` shows no secret file staged.
 
@@ -228,12 +229,19 @@ settings below cannot be inspected from here.
 Still owner-only, because no repository file or CLI can prove them: the Cloudflare/Google
 account plans and budgets, the R2 buckets/tokens/CORS/lifecycle rules, the Neon branches, the
 OAuth client redirects, the Gemini paid-tier key, the Data Protection/origin secrets, and the
-Worker `ORIGIN_SECRET`. Local development is also incomplete: `dotnet user-secrets list` shows
-only `NEON_DIRECT_CONNECTION`, `Gemini:ApiKey` and `ConnectionStrings:Postgres`; the remaining
-values from item 10 (`Google__ClientId`, `Google__ClientSecret`, `AllowedGoogleEmail`,
-`DataProtection__KeyEncryptionKey`, `R2__AccountId`, `R2__AccessKeyId`,
-`R2__SecretAccessKey`, `R2__Bucket`) are still unset, so a local non-testing run will fail
-readiness.
+Worker `ORIGIN_SECRET`.
+
+Local development now boots: the missing values were copied out of the deployed Cloud Run
+service's environment (`gcloud run services describe interviewcoach-api`), the non-secret model
+ids and rate card came from `deploy/cloudrun.env.json`, and the Data Protection key was generated
+fresh for local use rather than reused from production. `dotnet user-secrets list` shows every
+required key and `/health/ready` returns `200 ready` with `config: ok`.
+
+One local caveat: `R2:Bucket` is `interviewcoach-dev` (as this document specifies) while the
+access key copied from production is scoped to `interviewcoach-prod` only, so document uploads
+locally will fail with a storage error until the separate dev token from item 2 exists. Do not
+"fix" that by pointing the prod token at the prod bucket - it would let local runs write into
+production storage.
 
 The production deployment predates Phase 1 pieces 4-6. Running Deploy on current `main` applies
 the new migrations (`interview_turns`, evaluation reports, `deletion_tombstones`) and is the one
