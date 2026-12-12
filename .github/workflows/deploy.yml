@@ -48,6 +48,8 @@ jobs:
           NEON_DIRECT_CONNECTION: ${{ secrets.NEON_DIRECT_CONNECTION }}
         run: |
           dotnet tool restore
+          # The bundle builds for linux-x64; without a restore for that runtime it fails (NETSDK1004).
+          dotnet restore src/InterviewCoach.Api -r linux-x64
           dotnet ef migrations bundle \
             -p src/InterviewCoach.Infrastructure \
             -s src/InterviewCoach.Api \
