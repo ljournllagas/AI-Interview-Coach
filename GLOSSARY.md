@@ -22,6 +22,14 @@ _Avoid_: Exchange, round
 The user's submitted text for one Turn.
 _Avoid_: Reply, response
 
+**Evaluation**:
+The hidden rubric judgment of one Turn: dimension scores with evidence, strengths, weaknesses, an improved answer, and an optional Directive.
+_Avoid_: Score, assessment, grading
+
+**Report**:
+The Interview's final scored summary, generated when it ends and versioned for retries.
+_Avoid_: Feedback, results, summary
+
 **Live Session**:
 One Gemini Live voice connection; a voice Interview may span many Live Sessions through reconnects and resumes.
 _Avoid_: Session, connection
