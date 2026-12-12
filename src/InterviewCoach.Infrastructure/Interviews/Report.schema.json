@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/report.schema.json",
+  "title": "Interview report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dimensions", "strengths", "weaknesses", "recommendedPractice"],
+  "properties": {
+    "overall": { "type": ["number", "null"] },
+    "assessedLevel": { "type": "string" },
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key"],
+        "properties": {
+          "key": { "type": "string" },
+          "displayName": { "type": "string" },
+          "score": { "type": ["number", "null"] },
+          "assessed": { "type": "boolean" },
+          "weight": { "type": "number" },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "strengths": { "type": "array", "items": { "type": "string" } },
+    "weaknesses": { "type": "array", "items": { "type": "string" } },
+    "recommendedPractice": { "type": "string" },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "coveredCompetencies": { "type": "array", "items": { "type": "string" } },
+        "missedCompetencies": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

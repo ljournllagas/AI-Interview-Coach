@@ -1,5 +1,6 @@
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Interviews;
+using InterviewCoach.Domain.Interviews;
 
 namespace InterviewCoach.IntegrationTests.Infrastructure;
 
@@ -28,7 +29,10 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
 
     public Dictionary<string, AiException> FailByOperation { get; } = new(StringComparer.Ordinal);
 
-    public Task<StructuredResult<T>> GenerateStructuredAsync<T>(
+    // Lets a test hold one operation open (for example while a superseding report version is written).
+    public Func<string, Task>? BeforeOperation { get; set; }
+
+    public async Task<StructuredResult<T>> GenerateStructuredAsync<T>(
         StructuredRequest request,
         CancellationToken cancellationToken)
     {
@@ -39,6 +43,11 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
         }
 
         var operation = Operation(request.OperationId);
+        if (BeforeOperation is not null)
+        {
+            await BeforeOperation(operation);
+        }
+
         if (FailByOperation.TryGetValue(operation, out var failure))
         {
             throw failure;
@@ -51,9 +60,14 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
 
         var respond = RespondByOperation.TryGetValue(operation, out var custom)
             ? custom
-            : operation == Operations.Eval ? Evaluation : Respond!;
+            : operation switch
+            {
+                Operations.Eval => Evaluation,
+                Operations.Report => Report,
+                _ => Respond!,
+            };
 
-        return Task.FromResult(new StructuredResult<T>((T)respond(request), "test-economy", 1));
+        return new StructuredResult<T>((T)respond(request), "test-economy", 1);
     }
 
     private static string Operation(string operationId)
@@ -69,6 +83,25 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
             [],
             [],
             "A better answer.",
+            null);
+
+    // A valid report for the seeded profile rubric; omitted dimensions normalize to unassessed.
+    private static object Report(StructuredRequest request) =>
+        new ReportModel(
+            7m,
+            InterviewTargetLevels.Mid,
+            [
+                new ReportDimensionModel(
+                    "technical_accuracy",
+                    "Technical Accuracy",
+                    8m,
+                    true,
+                    0.35m,
+                    "Evidence from the transcript."),
+            ],
+            ["A strength."],
+            ["A weakness."],
+            "Practice more.",
             null);
 
     public static class Operations

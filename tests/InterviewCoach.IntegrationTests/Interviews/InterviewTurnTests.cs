@@ -305,6 +305,7 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(2, replayBody.GetProperty("latestTurn").GetProperty("sequence").GetInt32());
 
         await PostAsync(client, token, id, "complete");
+        calls = ai.CallCount;
         var afterEnd = await AnswerAsync(client, token, id, answerId, text: null);
 
         Assert.Equal(HttpStatusCode.OK, afterEnd.StatusCode);
@@ -411,10 +412,12 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(InterviewStatuses.Ended, body.GetProperty("interview").GetProperty("status").GetString());
         Assert.Equal("The final answer.", (await ReadTurnAsync(turnId)).Answer);
         Assert.Equal(1800, (await ReadInterviewAsync(id)).ActiveSeconds);
-        Assert.Equal(1, ai.CallCount);
-        Assert.Contains(":eval:", Assert.Single(ai.Calls).OperationId);
+        Assert.Equal(2, ai.CallCount);
+        Assert.Contains(ai.Calls, call => call.OperationId.Contains(":eval:", StringComparison.Ordinal));
+        Assert.Contains(ai.Calls, call => call.OperationId.Contains(":report:", StringComparison.Ordinal));
         await using var db = Factory.CreateDbContext();
         Assert.True(await db.AnswerEvaluations.AnyAsync(row => row.TurnId == turnId, Ct));
+        Assert.True(await db.InterviewReports.AnyAsync(row => row.InterviewId == id, Ct));
         Assert.Equal("reconciled", await ReservationStatusAsync(id));
     }
 

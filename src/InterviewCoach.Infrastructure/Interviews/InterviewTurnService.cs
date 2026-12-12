@@ -17,6 +17,7 @@ public sealed class InterviewTurnService(
     InterviewBudget budget,
     InterviewSweep sweep,
     AnswerEvaluationService evaluations,
+    ReportService reports,
     TimeProvider clock)
 {
     private const int MaxAnswerLength = 20_000;
@@ -374,7 +375,7 @@ public sealed class InterviewTurnService(
             previousDirective));
     }
 
-    // Only the request whose conditional update flips 'active' to 'ended' reconciles the reservation (R3/R9).
+    // Only the request whose conditional update flips 'active' to 'ended' generates the report and reconciles (R3/R5/R9).
     private async Task EndAsync(Interview interview, DateTimeOffset now, CancellationToken ct)
     {
         var affected = await db.Database.ExecuteSqlAsync(
@@ -388,7 +389,7 @@ public sealed class InterviewTurnService(
         await db.Entry(interview).ReloadAsync(ct);
         if (affected > 0)
         {
-            await budget.ReconcileAsync(interview, ct);
+            await reports.GenerateAsync(interview, ct);
         }
     }
 

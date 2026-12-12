@@ -21,6 +21,7 @@ public sealed class InterviewService(
     InterviewSweep sweep,
     InterviewProfileSnapshot profiles,
     InterviewTurnService turns,
+    ReportService reports,
     IAiConsentReader consent,
     GeminiOptions gemini,
     TimeProvider clock)
@@ -324,35 +325,63 @@ public sealed class InterviewService(
         return Ok(await EnvelopeAsync(interview, ct));
     }
 
-    public async Task<DocumentOutcome<InterviewEnvelope>> CompleteAsync(Guid id, CancellationToken ct)
+    public async Task<DocumentOutcome<CompleteInterviewResponse>> CompleteAsync(Guid id, CancellationToken ct)
     {
         await WriteSweepAsync(ct);
         var interview = await FindAsync(id, ct);
         if (interview is null)
         {
-            return NotFound<InterviewEnvelope>();
+            return NotFound<CompleteInterviewResponse>();
+        }
+
+        if (interview.Status == InterviewStatuses.Abandoned)
+        {
+            return InvalidState<CompleteInterviewResponse>("This interview is already closed.");
+        }
+
+        // A retried complete is idempotent: it returns the current envelope and the latest report status.
+        if (interview.Status == InterviewStatuses.Ended)
+        {
+            return Ok(await CompleteResponseAsync(
+                interview,
+                await LatestReportStatusAsync(interview.Id, ct),
+                ct));
         }
 
         if (!ClosedOrExpiredStatuses.Contains(interview.Status))
         {
-            return InvalidState<InterviewEnvelope>("This interview is already closed.");
+            return InvalidState<CompleteInterviewResponse>("This interview is already closed.");
         }
 
         var now = clock.GetUtcNow();
+        var activeSeconds = interview.ActiveSeconds;
         if (interview.Status == InterviewStatuses.Active)
         {
             AddGap(interview, now, interview.DurationLimitMinutes * 60);
+            activeSeconds = interview.ActiveSeconds;
         }
 
-        interview.Status = InterviewStatuses.Ended;
-        interview.EndedAt = now;
-        interview.PausedReason = null;
-        interview.LastCheckpointAt = now;
-        interview.UpdatedAt = now;
-        await budget.ReconcileAsync(interview, ct);
-        await db.SaveChangesAsync(ct);
+        // The conditional update is the single-winner claim; only the winner generates a report (R5).
+        var affected = await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews
+            SET status = 'ended', ended_at = {now}, paused_reason = NULL,
+                last_checkpoint_at = {now}, updated_at = {now}, active_seconds = {activeSeconds}
+            WHERE id = {id} AND status IN ('ready','active','paused','interrupted','expired')
+            """,
+            ct);
 
-        return Ok(await EnvelopeAsync(interview, ct));
+        await db.Entry(interview).ReloadAsync(ct);
+        if (affected == 0)
+        {
+            return Ok(await CompleteResponseAsync(
+                interview,
+                await LatestReportStatusAsync(interview.Id, ct),
+                ct));
+        }
+
+        var report = await reports.GenerateAsync(interview, ct);
+        return Ok(await CompleteResponseAsync(interview, report.Status, ct));
     }
 
     public async Task<DocumentOutcome<InterviewEnvelope>> AbandonAsync(Guid id, CancellationToken ct)
@@ -404,12 +433,24 @@ public sealed class InterviewService(
         var ended = interview.ActiveSeconds >= interview.DurationLimitMinutes * 60;
         if (ended)
         {
-            interview.Status = InterviewStatuses.Ended;
-            interview.EndedAt = now;
-            await budget.ReconcileAsync(interview, ct);
+            var affected = await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE interviews
+                SET status = 'ended', ended_at = {now}, last_seen_at = {now},
+                    last_checkpoint_at = {now}, updated_at = {now}, active_seconds = {interview.ActiveSeconds}
+                WHERE id = {interview.Id} AND status = 'active'
+                """,
+                ct);
+            await db.Entry(interview).ReloadAsync(ct);
+            if (affected > 0)
+            {
+                await reports.GenerateAsync(interview, ct);
+            }
         }
-
-        await db.SaveChangesAsync(ct);
+        else
+        {
+            await db.SaveChangesAsync(ct);
+        }
 
         return new DocumentOutcome<HeartbeatResult>.Ok(
             new HeartbeatResult(ended, ended ? await EnvelopeAsync(interview, ct) : null));
@@ -552,6 +593,32 @@ public sealed class InterviewService(
             latestTurn,
             await budget.ReservationPhpAsync(interview.Id, ct));
     }
+
+    private async Task<CompleteInterviewResponse> CompleteResponseAsync(
+        Interview interview,
+        string? reportStatus,
+        CancellationToken ct)
+    {
+        var latestTurn = await db.InterviewTurns
+            .AsNoTracking()
+            .Where(turn => turn.InterviewId == interview.Id)
+            .OrderByDescending(turn => turn.Sequence)
+            .FirstOrDefaultAsync(ct);
+
+        return new CompleteInterviewResponse(
+            InterviewViews.Detail(interview, await budget.ReservationPhpAsync(interview.Id, ct)),
+            latestTurn is null ? null : InterviewViews.Turn(latestTurn),
+            true,
+            reportStatus);
+    }
+
+    private Task<string?> LatestReportStatusAsync(Guid interviewId, CancellationToken ct) =>
+        db.InterviewReports
+            .AsNoTracking()
+            .Where(report => report.InterviewId == interviewId)
+            .OrderByDescending(report => report.Version)
+            .Select(report => report.Status)
+            .FirstOrDefaultAsync(ct);
 
     private Task<Interview?> FindAsync(Guid id, CancellationToken ct) =>
         db.Interviews.FirstOrDefaultAsync(interview => interview.Id == id, ct);

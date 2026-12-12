@@ -88,6 +88,12 @@ public static class InterviewErrors
     public static readonly (int Status, string Code, string Detail) ConsentRequired =
         (403, "CONSENT_REQUIRED", "AI consent is required.");
 
+    public static readonly (int Status, string Code, string Detail) ReportNotFound =
+        (404, "REPORT_NOT_FOUND", "Report not found.");
+
+    public static readonly (int Status, string Code, string Detail) ReportNotFailed =
+        (409, "REPORT_NOT_FAILED", "This report can't be retried yet.");
+
     public static (int Status, string Code, string Detail) InvalidState(string detail) =>
         (409, "INTERVIEW_INVALID_STATE", detail);
 }

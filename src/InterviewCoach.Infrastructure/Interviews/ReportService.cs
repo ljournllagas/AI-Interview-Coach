@@ -1,0 +1,449 @@
+using System.Text.Json;
+using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Interviews;
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Infrastructure.Ai;
+using InterviewCoach.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace InterviewCoach.Infrastructure.Interviews;
+
+// One versioned report per Interview; the pending insert is the single-winner claim (R5/R6).
+public sealed class ReportService(
+    AppDbContext db,
+    IGenerativeAIProvider ai,
+    InterviewBudget budget,
+    InterviewSweep sweep,
+    GeminiOptions gemini,
+    TimeProvider clock)
+{
+    private static readonly TimeSpan PendingRetryAfter = TimeSpan.FromMinutes(2);
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private static readonly InterviewPlanner Planner = new();
+
+    public async Task<InterviewReport> GenerateAsync(Interview interview, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var (row, claimed) = await ClaimAsync(interview.Id, now, ct);
+        if (!claimed)
+        {
+            // Another request owns this version; return the winner without calling the model.
+            await budget.ReconcileAsync(interview, ct);
+            return row;
+        }
+
+        var turns = await db.InterviewTurns
+            .AsNoTracking()
+            .Where(turn => turn.InterviewId == interview.Id)
+            .OrderBy(turn => turn.Sequence)
+            .ToListAsync(ct);
+        if (!turns.Any(turn => !string.IsNullOrWhiteSpace(turn.Answer)))
+        {
+            // A no-answered-Turn report is failed without a model call (R5).
+            return await FinishAsync(interview, row, ReportStatuses.Failed, null, null, false, now, ct);
+        }
+
+        var rubric = await RubricSnapshot.LoadAsync(db, interview.CareerProfileVersionId, ct);
+        if (rubric is null)
+        {
+            return await FinishAsync(interview, row, ReportStatuses.Failed, null, null, false, now, ct);
+        }
+
+        var evaluations = await LoadEvaluationsAsync(interview.Id, ct);
+        var plan = ParsePlan(interview.Plan);
+        var evidence = turns
+            .Select(turn => new ReportTurnEvidence(
+                turn.Sequence,
+                turn.CompetencyKey,
+                !string.IsNullOrWhiteSpace(turn.Answer)))
+            .ToList();
+
+        ReportModel model;
+        string modelId;
+        try
+        {
+            var result = await ai.GenerateStructuredAsync<ReportModel>(
+                new StructuredRequest(
+                    ReportPrompts.OperationId(interview.Id, row.Version),
+                    TaskAliases.TextReasoning,
+                    ReportPrompts.SystemInstruction,
+                    ReportPrompts.UserContent(new ReportPromptInput(
+                        plan,
+                        interview.TargetLevel,
+                        interview.StartingLevel,
+                        interview.Mode,
+                        rubric,
+                        turns
+                            .Select(turn => new ReportPromptTurn(
+                                turn.Sequence,
+                                turn.Question,
+                                turn.Answer,
+                                turn.CompetencyKey,
+                                turn.QuestionType))
+                            .ToList(),
+                        evaluations)),
+                    ReportPrompts.SchemaJson,
+                    interview.Id),
+                ct);
+            model = result.Value;
+            modelId = result.ModelId;
+        }
+        catch (AiException)
+        {
+            // Every AI error becomes a failed row; the ended request still returns 200 (R5).
+            return await FinishAsync(interview, row, ReportStatuses.Failed, null, null, false, now, ct);
+        }
+
+        var document = ReportValidation.Normalize(
+            model,
+            rubric,
+            plan,
+            evidence,
+            evaluations,
+            interview.TargetLevel,
+            interview.StartingLevel);
+        if (document is null)
+        {
+            return await FinishAsync(interview, row, ReportStatuses.Failed, null, null, false, now, ct);
+        }
+
+        return await FinishAsync(
+            interview,
+            row,
+            ReportStatuses.Completed,
+            JsonSerializer.Serialize(document, JsonOptions),
+            document.AssessedLevel,
+            ReportValidation.IsPartial(document),
+            now,
+            ct,
+            modelId);
+    }
+
+    public async Task<DocumentOutcome<ReportView>> ReadAsync(Guid interviewId, CancellationToken ct)
+    {
+        await sweep.RunAsync(ct);
+        var interview = await db.Interviews
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == interviewId, ct);
+        if (interview is null)
+        {
+            return Failed<ReportView>(InterviewErrors.NotFound);
+        }
+
+        var report = await LatestAsync(interviewId, ct);
+        if (interview.Status != InterviewStatuses.Ended || report is null)
+        {
+            return Failed<ReportView>(InterviewErrors.ReportNotFound);
+        }
+
+        return Ok(await ViewAsync(report, ct));
+    }
+
+    public async Task<DocumentOutcome<ReportView>> RetryAsync(Guid interviewId, CancellationToken ct)
+    {
+        await sweep.RunAsync(ct);
+        var interview = await db.Interviews
+            .FirstOrDefaultAsync(row => row.Id == interviewId, ct);
+        if (interview is null)
+        {
+            return Failed<ReportView>(InterviewErrors.NotFound);
+        }
+
+        if (interview.Status != InterviewStatuses.Ended)
+        {
+            return Failed<ReportView>(InterviewErrors.ReportNotFound);
+        }
+
+        var latest = await LatestAsync(interviewId, ct);
+        var now = clock.GetUtcNow();
+        if (latest is null)
+        {
+            // The ended claim committed but the insert was lost: only this no-row case creates version 1.
+            var created = await GenerateAsync(interview, ct);
+            return Ok(await ViewAsync(created, ct));
+        }
+
+        if (latest.Status == ReportStatuses.Pending)
+        {
+            if (now - latest.CreatedAt <= PendingRetryAfter)
+            {
+                return Failed<ReportView>(InterviewErrors.ReportNotFailed);
+            }
+
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE interview_reports
+                SET status = 'failed', updated_at = {now}
+                WHERE id = {latest.Id} AND status = 'pending'
+                """,
+                ct);
+        }
+        else if (latest.Status == ReportStatuses.Failed)
+        {
+            var answered = await db.InterviewTurns
+                .AsNoTracking()
+                .AnyAsync(
+                    turn => turn.InterviewId == interviewId && turn.Answer != null && turn.Answer != "",
+                    ct);
+            if (!answered)
+            {
+                return Failed<ReportView>(InterviewErrors.ReportNotFailed);
+            }
+        }
+        else
+        {
+            return Failed<ReportView>(InterviewErrors.ReportNotFailed);
+        }
+
+        // A concurrent retry may already have superseded the row we just failed.
+        var current = await LatestAsync(interviewId, ct);
+        if (current is not null
+            && current.Version > latest.Version
+            && current.Status is ReportStatuses.Pending or ReportStatuses.Completed)
+        {
+            return Ok(await ViewAsync(current, ct));
+        }
+
+        var generated = await GenerateAsync(interview, ct);
+        return Ok(await ViewAsync(generated, ct));
+    }
+
+    public async Task<ReportView?> GetAsync(Guid interviewId, CancellationToken ct)
+    {
+        var report = await LatestAsync(interviewId, ct);
+        return report is null ? null : await ViewAsync(report, ct);
+    }
+
+    private async Task<(InterviewReport Row, bool Claimed)> ClaimAsync(
+        Guid interviewId,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var maxVersion = await db.InterviewReports
+            .Where(row => row.InterviewId == interviewId)
+            .MaxAsync(row => (int?)row.Version, ct) ?? 0;
+        var row = new InterviewReport
+        {
+            Id = Guid.NewGuid(),
+            InterviewId = interviewId,
+            Version = maxVersion + 1,
+            Status = ReportStatuses.Pending,
+            ModelId = gemini.ReasoningModelId,
+            PromptVersion = ReportPrompts.PromptVersion,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.InterviewReports.Add(row);
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return (row, true);
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            db.ChangeTracker.Clear();
+            var winner = await LatestAsync(interviewId, ct);
+            return (winner ?? row, false);
+        }
+    }
+
+    private async Task<InterviewReport> FinishAsync(
+        Interview interview,
+        InterviewReport row,
+        string status,
+        string? reportJson,
+        string? assessedLevel,
+        bool coveragePartial,
+        DateTimeOffset now,
+        CancellationToken ct,
+        string? modelId = null)
+    {
+        // A late write may only land while its row is still pending and is the latest version (R6).
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interview_reports
+            SET status = {status}, report = {reportJson}::jsonb, assessed_level = {assessedLevel},
+                coverage_partial = {coveragePartial}, updated_at = {now},
+                model_id = COALESCE({modelId}, model_id)
+            WHERE id = {row.Id}
+                AND status = 'pending'
+                AND version = (
+                    SELECT MAX(version) FROM interview_reports WHERE interview_id = {interview.Id})
+            """,
+            ct);
+
+        var latest = await LatestAsync(interview.Id, ct) ?? row;
+        // Reconcile after the row write so eval and report spend is in actual_cost_php (R9).
+        await budget.ReconcileAsync(interview, ct);
+        return latest;
+    }
+
+    private async Task<ReportView> ViewAsync(InterviewReport report, CancellationToken ct)
+    {
+        JsonElement? document = null;
+        if (report.Status == ReportStatuses.Completed && report.Report is not null)
+        {
+            using var parsed = JsonDocument.Parse(report.Report);
+            document = parsed.RootElement.Clone();
+        }
+
+        return new ReportView(
+            report.Id,
+            report.InterviewId,
+            report.Version,
+            report.Status,
+            report.AssessedLevel,
+            report.CoveragePartial,
+            document,
+            await LoadEvaluationViewsAsync(report.InterviewId, ct),
+            report.CreatedAt,
+            report.UpdatedAt);
+    }
+
+    private async Task<IReadOnlyList<ReportEvaluationView>> LoadEvaluationViewsAsync(
+        Guid interviewId,
+        CancellationToken ct)
+    {
+        var rows = await (
+            from evaluation in db.AnswerEvaluations.AsNoTracking()
+            join turn in db.InterviewTurns.AsNoTracking() on evaluation.TurnId equals turn.Id
+            where evaluation.InterviewId == interviewId
+            orderby turn.Sequence
+            select new
+            {
+                Evaluation = evaluation,
+                turn.Sequence,
+                turn.Question,
+                turn.CompetencyKey,
+            }).ToListAsync(ct);
+
+        return rows
+            .Select(row => Map(row.Evaluation, row.Sequence, row.Question, row.CompetencyKey))
+            .Where(view => view is not null)
+            .Select(view => view!)
+            .ToList();
+    }
+
+    private async Task<IReadOnlyList<EvaluationView>> LoadEvaluationsAsync(
+        Guid interviewId,
+        CancellationToken ct)
+    {
+        var rows = await (
+            from evaluation in db.AnswerEvaluations.AsNoTracking()
+            join turn in db.InterviewTurns.AsNoTracking() on evaluation.TurnId equals turn.Id
+            where evaluation.InterviewId == interviewId
+            orderby turn.Sequence
+            select new { Evaluation = evaluation, turn.CompetencyKey }).ToListAsync(ct);
+
+        return rows
+            .Select(row => EvaluationView(row.Evaluation, row.CompetencyKey))
+            .Where(view => view is not null)
+            .Select(view => view!)
+            .ToList();
+    }
+
+    private Task<InterviewReport?> LatestAsync(Guid interviewId, CancellationToken ct) =>
+        db.InterviewReports
+            .AsNoTracking()
+            .Where(row => row.InterviewId == interviewId)
+            .OrderByDescending(row => row.Version)
+            .FirstOrDefaultAsync(ct);
+
+    private static ReportEvaluationView? Map(
+        AnswerEvaluation evaluation,
+        int sequence,
+        string question,
+        string competencyKey)
+    {
+        var view = EvaluationView(evaluation, competencyKey);
+        return view is null
+            ? null
+            : new ReportEvaluationView(
+                view.TurnId,
+                sequence,
+                question,
+                view.JudgedLevel,
+                view.CompetencyKey,
+                view.Dimensions,
+                view.Strengths,
+                view.Weaknesses,
+                view.ImprovedAnswer,
+                view.Directive);
+    }
+
+    private static EvaluationView? EvaluationView(AnswerEvaluation evaluation, string competencyKey)
+    {
+        var scores = JsonSerializer.Deserialize<EvaluationScores>(evaluation.Scores, JsonOptions);
+        if (scores is null)
+        {
+            return null;
+        }
+
+        var directive = evaluation.Directive is null
+            ? EvaluationDirective.None
+            : JsonSerializer.Deserialize<EvaluationDirective>(evaluation.Directive, JsonOptions)
+                ?? EvaluationDirective.None;
+
+        return new EvaluationView(
+            evaluation.TurnId,
+            evaluation.JudgedLevel,
+            competencyKey,
+            scores.Dimensions ?? [],
+            scores.Strengths ?? [],
+            scores.Weaknesses ?? [],
+            scores.ImprovedAnswer ?? string.Empty,
+            directive);
+    }
+
+    private InterviewPlan ParsePlan(string planJson)
+    {
+        try
+        {
+            var plan = Planner.Parse(planJson);
+            if (plan.Competencies is null)
+            {
+                throw new JsonException("The plan has no competencies.");
+            }
+
+            return plan;
+        }
+        catch (Exception exception) when (exception is JsonException or ArgumentException or NotSupportedException)
+        {
+            // A seeded or mid-migration row without a plan still produces a report with empty coverage.
+            return new InterviewPlan(
+                string.Empty,
+                0,
+                string.Empty,
+                InterviewTargetLevels.Mid,
+                InterviewTargetLevels.Mid,
+                0,
+                0,
+                0,
+                InterviewPlanner.PromptVersion,
+                gemini.ReasoningModelId,
+                new Dictionary<string, decimal>(StringComparer.Ordinal),
+                new PlanDifficulty(InterviewTargetLevels.Junior, InterviewTargetLevels.Architect),
+                new AdaptationRules(0, 0),
+                []);
+        }
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);
+
+    private static DocumentOutcome<T> Failed<T>((int Status, string Code, string Detail) error) =>
+        new DocumentOutcome<T>.Failed(error.Status, error.Code, error.Detail);
+
+    private sealed record EvaluationScores(
+        IReadOnlyList<EvaluationDimension>? Dimensions,
+        string[]? Strengths,
+        string[]? Weaknesses,
+        string? ImprovedAnswer);
+}

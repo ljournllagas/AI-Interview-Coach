@@ -96,17 +96,18 @@ Upload intents reject a type other than PDF/DOCX (or an extension that does not 
 | POST | `/interviews/{id}/start` | Start a `ready` interview: generate the opening Turn and switch to `active` |
 | POST | `/interviews/{id}/heartbeat` | Keep the interview active; `204`, or `200` when it ends at the Duration limit |
 | POST | `/interviews/{id}/answers` | Save the answer to the newest unanswered Turn and generate the next Turn (idempotent by `answerId`) |
+| POST | `/interviews/{id}/turns/{turnId}/evaluate` | Run or re-run the hidden evaluation for an answered Turn; scores only after Ended |
 | POST | `/interviews/{id}/transcript-segments` | Persist ordered Live transcript segments (Phase 2 voice; not in this piece) |
 | POST | `/interviews/{id}/pause` | Pause, add the final gap and release the reservation |
 | POST | `/interviews/{id}/resume` | Resume within 7 days; re-reserve the remaining minutes |
-| POST | `/interviews/{id}/complete` | End the interview and reconcile the reservation (no report yet) |
+| POST | `/interviews/{id}/complete` | End the interview, generate the report and reconcile the reservation; a repeat is an idempotent 200 |
 | POST | `/interviews/{id}/abandon` | Abandon and release the reservation, keeping saved data |
 | GET | `/interviews/{id}/transcript` | Transcript plus the Interview detail, for any status |
-| GET | `/interviews/{id}/report` | Read report and evaluation versions (piece 5) |
-| POST | `/interviews/{id}/report/retry` | Retry report generation (piece 5) |
+| GET | `/interviews/{id}/report` | Read the latest report and its per-question evaluations (Ended only) |
+| POST | `/interviews/{id}/report/retry` | Retry a failed report, a stale pending report, or a missing version 1 |
 | DELETE | `/interviews/{id}` | Delete session and associated data; write tombstone (piece 6) |
 
-`answers/{turnId}/evaluate` arrives with piece 5 and keys on the Turn id, not the body `answerId`. This piece ships creation, reads, lifecycle, answers and transcript only.
+The evaluation route keys on the Turn id, not the body `answerId`.
 
 ### Interview creation request contract
 
@@ -133,7 +134,7 @@ Validation, in order: missing `careerProfileKey` → 400 "Choose a career profil
 
 - `GET /interviews` returns `[{ id, status, careerProfileKey, targetLevel, mode, channel, durationLimitMinutes, activeSeconds, createdAt, updatedAt }]`, newest `createdAt` first.
 - `GET /interviews/{id}` returns `{ id, status, pausedReason, careerProfileKey, profileVersionNumber, rubricVersion, targetLevel, startingLevel, targetRoleTitle, mode, channel, durationLimitMinutes, activeSeconds, coverage, reservationPhp, createdAt, startedAt, endedAt, abandonedAt, expiredAt, lastSeenAt }`. `coverage` is `[{ competencyKey, displayName, weight, minutes }]` only; plan internals, difficulty, objectives and scenario seeds stay server-side. `reservationPhp` is the held estimate while the reservation is `reserved`, and `0` once it is `released` or `reconciled`.
-- `POST /interviews/{id}/pause` (active only), `/resume` (paused or interrupted only), `/complete` (open or expired rows), `/abandon` and `/heartbeat` (active only) return the nested envelope `{ interview, latestTurn, ended }`, except heartbeat, which returns `204 No Content` normally and `200` with the envelope when it ends at the Duration limit. `ended` is true for `ended` and `abandoned`.
+- `POST /interviews/{id}/pause` (active only), `/resume` (paused or interrupted only), `/complete` (open or expired rows), `/abandon` and `/heartbeat` (active only) return the nested envelope `{ interview, latestTurn, ended }`, except heartbeat, which returns `204 No Content` normally and `200` with the envelope when it ends at the Duration limit. `ended` is true for `ended` and `abandoned`. `complete` returns `{ interview, latestTurn, ended: true, reportStatus }`, where `reportStatus` is `pending`/`completed`/`failed`, or null for an Ended interview with no report row; repeating `complete` on an Ended interview is an idempotent `200` with the latest `reportStatus`, while `abandoned` returns 409.
 - Every read, list, create and action first applies the lazy sweep: an `active` interview stale for more than two minutes becomes `interrupted`, and a `ready`, `paused` or `interrupted` interview past its 7-day checkpoint window becomes `expired`; both release the reservation. `resume` applies only the stale check first so a stale room can resume; a row past the window returns 409 `INTERVIEW_RESUME_EXPIRED` and is left `expired`, while a row already `expired` returns 409 `INTERVIEW_INVALID_STATE`.
 - Other invalid action/status combinations return 409 `INTERVIEW_INVALID_STATE` with fixed details: "Only an active interview can pause.", "Only a paused or interrupted interview can resume.", "This interview is already closed." for complete and abandon, and "Only an active interview can heartbeat.".
 - Every `/interviews/{id}` and `/interviews/{id}/*` route returns 404 `INTERVIEW_NOT_FOUND` "Interview not found." for an unknown id, before any state check.
@@ -142,17 +143,20 @@ Validation, in order: missing `careerProfileKey` → 400 "Choose a career profil
 
 - `POST /interviews/{id}/start` is allowed only on `ready`. It makes one reasoning-model call for the opening Turn, targeting the plan's highest-weight competency (ties by plan order), and then one transaction sets `started_at`, `last_seen_at`, `last_checkpoint_at`, status `active` and inserts the opening Turn. On failure the ledger still records the attempt, no Turn is written and the Interview stays `ready`. A start on an already-`active` Interview returns the newest Turn without a new call; when two starts race, the loser returns the winner's detail. Any other status returns 409 `INTERVIEW_INVALID_STATE` "Only a ready interview can start."
 - `POST /interviews/{id}/answers` accepts `{ answerId, text? }`. `answerId` is a required UUID idempotency key unique per Interview ("Provide an answer id."); it is not the Turn's id. Validation runs in this order: `answerId` → replay lookup → status → `text`.
-- A new answer requires `text` trimmed to 1–20,000 characters ("Write between 1 and 20,000 characters."), an `active` Interview, and the newest Turn unanswered. The answer is saved and committed before the AI call, so a provider failure never loses it. Not active returns 409 `INTERVIEW_INVALID_STATE` "This interview isn't active."; no unanswered newest Turn returns the same code with "There is no question to answer." The answer route adds the heartbeat gap, then `last_checkpoint_at` is set; an answer that arrives at or after the Duration limit is committed first and the Interview ends with no AI call.
+- A new answer requires `text` trimmed to 1-20,000 characters ("Write between 1 and 20,000 characters."), an `active` Interview, and the newest Turn unanswered. The answer is saved and committed before the AI call, so a provider failure never loses it. Not active returns 409 `INTERVIEW_INVALID_STATE` "This interview isn't active."; no unanswered newest Turn returns the same code with "There is no question to answer." The answer route adds the heartbeat gap, then `last_checkpoint_at` is set; an answer that arrives at or after the Duration limit is committed first, evaluates the final Turn, generates the report, then ends.
 - A replay is identified by `answerId`, ignores `text`, and works for any status (including after `ended`), returning the current envelope. A replay retries generation only when the Interview is still `active`, its reservation is `reserved` and no later Turn exists; otherwise it makes no AI call. After a failed generation, the transcript's `answerId` lets the room re-post it (Continue).
 - Each next Turn asks one reasoning call for the pre-chosen primary competency (follow-ups keep the answered competency and do not advance scheduling), validates the question/type, makes one bounded correction call, and persists the Turn. An invalid type or follow-up after correction falls back to the primary competency with the alphabetically first question type; an empty or oversized question is 502 `AI_OUTPUT_INVALID` with no Turn. When the turn's spend exceeds the reservation, the turn finishes, the reservation is released, `pausedReason` is `budget` and the status is `paused`.
 - `GET /interviews/{id}/transcript` sweeps first and returns `{ interview: <detail shape>, turns: [{ id, sequence, question, answer, answerId, competencyKey, isFollowUp, questionType, createdAt, answeredAt }] }` in sequence order for any status. `answerId` is null only for a Turn with no answer; no rubric, plan internals or scoring instructions appear.
+- `POST /interviews/{id}/turns/{turnId}/evaluate` (re)runs the hidden evaluation for an answered Turn. An unknown Interview returns 404 `INTERVIEW_NOT_FOUND`; an unknown Turn or a Turn from another Interview returns 404 `TURN_NOT_FOUND` "Turn not found."; a Turn with no answer returns 409 `TURN_NOT_ANSWERED` "Answer the turn first.". Zero usable dimensions returns 502 `AI_OUTPUT_INVALID` and writes no row. While the Interview is open the response is `{ status: "recorded" }` only; once Ended it also returns `evaluation` (`turnId`, `judgedLevel`, `competencyKey`, `dimensions`, `strengths`, `weaknesses`, `improvedAnswer`, `directive`).
+- `GET /interviews/{id}/report` runs the lazy sweep, then returns `{ id, interviewId, version, status, assessedLevel, coveragePartial, report, evaluations, createdAt, updatedAt }` for an Ended Interview; `report` is null unless `completed` and `evaluations` are ordered by Turn sequence. An open Interview or a missing row returns 404 `REPORT_NOT_FOUND` "Report not found.".
+- `POST /interviews/{id}/report/retry` runs the lazy sweep. It retries a `failed` report that has an answered Turn, or a `pending` report older than two minutes (the stale row becomes `failed` and a new `max + 1` version is generated). An Ended Interview with no report row creates version 1. Any other state returns 409 `REPORT_NOT_FAILED` "This report can't be retried yet.".
 
 ## 8. Gemini Live and evaluation
 
 | Method | Route | Purpose |
 |---|---|---|
 | POST | `/interviews/{id}/live-token` | Issue a short-lived, one-use ephemeral token with locked model/config constraints |
-| POST | `/interviews/{id}/answers/{turnId}/evaluate` | Create hidden evaluation for an answer (piece 5; the Turn id, not `answerId`) |
+| POST | `/interviews/{id}/turns/{turnId}/evaluate` | Create or retry the hidden evaluation for an answered Turn; scores only after Ended |
 | GET | `/interviews/{id}/next-turn-directive` | Retrieve backend-generated next-turn guidance when needed |
 
 Never return the permanent Gemini API key. The ephemeral token is short-lived and scoped to Live API only.
@@ -194,6 +198,10 @@ Use standard HTTP status and Problem Details. Domain error codes include:
 - `AI_PROVIDER_TEMPORARILY_UNAVAILABLE`
 - `AI_OUTPUT_INVALID`
 - `AI_PROVIDER_ERROR`
+- `TURN_NOT_FOUND`
+- `TURN_NOT_ANSWERED`
+- `REPORT_NOT_FOUND`
+- `REPORT_NOT_FAILED`
 - `CONSENT_REQUIRED`
 - `CONSENT_VERSION_MISMATCH`
 - `CONCURRENCY_CONFLICT`

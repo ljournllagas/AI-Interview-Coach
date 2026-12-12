@@ -28,6 +28,11 @@ public static class InterviewEndpoints
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/answers", Answer)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
+        group.MapPost("/{id:guid}/turns/{turnId:guid}/evaluate", Evaluate)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
+        group.MapPost("/{id:guid}/report/retry", RetryReport)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
+        group.MapGet("/{id:guid}/report", GetReport);
         group.MapGet("/{id:guid}/transcript", Transcript);
     }
 
@@ -74,6 +79,31 @@ public static class InterviewEndpoints
         DocumentResults.ToHttp(
             await service.TranscriptAsync(id, cancellationToken),
             transcript => Results.Ok(transcript));
+
+    private static async Task<IResult> Evaluate(
+        Guid id,
+        Guid turnId,
+        AnswerEvaluationService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.EvaluateAsync(id, turnId, cancellationToken),
+            evaluation => Results.Ok(evaluation));
+
+    private static async Task<IResult> GetReport(
+        Guid id,
+        ReportService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.ReadAsync(id, cancellationToken),
+            report => Results.Ok(report));
+
+    private static async Task<IResult> RetryReport(
+        Guid id,
+        ReportService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.RetryAsync(id, cancellationToken),
+            report => Results.Ok(report));
 
     private static async Task<IResult> Pause(
         Guid id,

@@ -237,7 +237,9 @@ public sealed class InterviewLifecycleTests(ApiFactory factory) : InterviewTestB
             await DetailAsync(client, token, id, "heartbeat"));
 
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(client, token, id, "complete")).StatusCode);
-        Assert.Equal("This interview is already closed.", await DetailAsync(client, token, id, "complete"));
+        var again = await PostAsync(client, token, id, "complete");
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal("failed", (await ApiClient.ReadJson(again)).GetProperty("reportStatus").GetString());
         Assert.Equal("This interview is already closed.", await DetailAsync(client, token, id, "abandon"));
     }
 
