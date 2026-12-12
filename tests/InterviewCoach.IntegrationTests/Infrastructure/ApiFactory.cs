@@ -30,8 +30,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["Gemini:RateCard:Models:test-reasoning:OutputPerMillionUsd"] = "0.4",
         ["AiBudget:FxPhpPerUsd"] = "56.5",
         ["TestAuth:Enabled"] = "true",
-        ["RateLimiting:SignInPerMinute"] = "10000",
-        ["RateLimiting:GeminiPerMinute"] = "10000",
     };
 
     public string ConnectionString => _config["ConnectionStrings:Postgres"]!;

@@ -20,13 +20,11 @@ public sealed class RequiredConfigTests
     }
 
     [Fact]
-    public void Optional_auth_and_rate_limit_not_required()
+    public void Optional_auth_not_required()
     {
         var config = Configuration(
             ("Authentication:SlidingExpirationDays", null),
-            ("Authentication:AbsoluteExpirationDays", null),
-            ("RateLimiting:SignInPerMinute", null),
-            ("RateLimiting:GeminiPerMinute", null));
+            ("Authentication:AbsoluteExpirationDays", null));
 
         Assert.Empty(RequiredConfig.Missing(config));
     }
@@ -60,8 +58,6 @@ public sealed class RequiredConfigTests
             ["DataProtection:KeyEncryptionKey"] = Convert.ToBase64String(new byte[32]),
             ["Authentication:SlidingExpirationDays"] = "7",
             ["Authentication:AbsoluteExpirationDays"] = "30",
-            ["RateLimiting:SignInPerMinute"] = "10",
-            ["RateLimiting:GeminiPerMinute"] = "20",
             ["Gemini:ApiKey"] = "gemini-key",
             ["Gemini:EconomyModelId"] = "model-a",
             ["Gemini:ReasoningModelId"] = "model-b",
