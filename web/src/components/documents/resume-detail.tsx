@@ -1,0 +1,191 @@
+"use client";
+
+import { useState } from "react";
+
+import { AnalysisPanel } from "@/components/documents/analysis-panel";
+import { InlineName } from "@/components/documents/inline-name";
+import { ResumeAnalysisForm } from "@/components/documents/resume-analysis-form";
+import { StatusBadge } from "@/components/documents/status-badge";
+import { UploadResume } from "@/components/documents/upload-resume";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import type {
+  CatalogueSkill,
+  ResumeAnalysis,
+  ResumeDetail as Detail,
+} from "@/lib/documents/types";
+
+const jsonHeaders = { "Content-Type": "application/json" };
+
+const extractionMessages: Record<string, string> = {
+  NO_TEXT: "We couldn't find any text in this file. Scanned PDFs aren't supported.",
+  TOO_LONG: "This resume is too long (over 50 pages or 50,000 characters of text).",
+  UNREADABLE: "We couldn't read this file.",
+};
+
+function messageFor(caught: unknown): string {
+  return caught instanceof ApiError && caught.fieldErrors
+    ? (Object.values(caught.fieldErrors).flat()[0] ?? "Couldn't save. Try again.")
+    : "Couldn't save. Try again.";
+}
+
+export function ResumeDetail({
+  initial,
+  catalogue,
+}: {
+  initial: Detail;
+  catalogue: CatalogueSkill[];
+}) {
+  const [resume, setResume] = useState(initial);
+  const [text, setText] = useState(initial.latestVersion.extractedText ?? "");
+  const [busy, setBusy] = useState<"text" | "status" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const persisted = async (request: Promise<Detail>) => {
+    const detail = await request;
+    setResume(detail);
+    setText(detail.latestVersion.extractedText ?? "");
+  };
+
+  const saveName = async (next: string) => {
+    await persisted(
+      apiFetch<Detail>(`/api/v1/resumes/${resume.id}`, {
+        method: "PUT",
+        headers: jsonHeaders,
+        body: JSON.stringify({ displayName: next }),
+      }),
+    );
+  };
+
+  const saveText = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusy("text");
+    setError(null);
+
+    try {
+      await persisted(
+        apiFetch<Detail>(
+          `/api/v1/resumes/${resume.id}/versions/${resume.latestVersion.id}/extracted-text`,
+          {
+            method: "PUT",
+            headers: jsonHeaders,
+            body: JSON.stringify({ text }),
+          },
+        ),
+      );
+    } catch (caught) {
+      setError(messageFor(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const toggleStatus = async () => {
+    const action = resume.status === "archived" ? "restore" : "archive";
+    setBusy("status");
+    setError(null);
+
+    try {
+      await persisted(
+        apiFetch<Detail>(`/api/v1/resumes/${resume.id}/${action}`, { method: "POST" }),
+      );
+    } catch (caught) {
+      setError(messageFor(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const extractionCompleted = resume.latestVersion.extractionStatus === "completed";
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <InlineName
+            value={resume.displayName}
+            placeholder="Untitled resume"
+            onSave={saveName}
+          />
+          <div className="flex items-center gap-3 text-sm text-text-secondary">
+            <StatusBadge status={resume.latestVersion.analysisStatus} />
+            <span>Version {resume.latestVersion.versionNumber}</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-start gap-2">
+          <UploadResume label="Upload new version" resumeId={resume.id} />
+          <Button variant="outline" disabled={busy !== null} onClick={() => void toggleStatus()}>
+            {resume.status === "archived" ? "Restore" : "Archive"}
+          </Button>
+        </div>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Extracted text</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {extractionCompleted ? (
+            <form onSubmit={saveText} className="flex flex-col gap-3">
+              <textarea
+                aria-label="Resume text"
+                value={text}
+                maxLength={50_000}
+                rows={12}
+                onChange={(event) => setText(event.target.value)}
+                className="rounded-control border border-border bg-background px-2 py-1 text-sm text-text-primary"
+              />
+              <div>
+                <Button type="submit" disabled={busy !== null}>
+                  Save text
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-text-secondary">
+                {extractionMessages[resume.latestVersion.extractionError ?? ""] ??
+                  extractionMessages.UNREADABLE}
+              </p>
+              <UploadResume label="Upload a new file" resumeId={resume.id} />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Analysis</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <AnalysisPanel
+            documentPath={`/api/v1/resumes/${resume.id}`}
+            version={resume.latestVersion}
+            textAvailable={extractionCompleted}
+            onUpdated={(detail) => {
+              const next = detail as Detail;
+              setResume(next);
+              setText(next.latestVersion.extractedText ?? "");
+            }}
+            renderForm={(analysis, onChange) => (
+              <ResumeAnalysisForm
+                analysis={analysis as ResumeAnalysis}
+                catalogue={catalogue}
+                onChange={onChange as (next: ResumeAnalysis) => void}
+              />
+            )}
+          />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

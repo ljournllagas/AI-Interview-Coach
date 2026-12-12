@@ -10,10 +10,12 @@ export function StringListEditor({
   label,
   items,
   onChange,
+  max,
 }: {
   label: string;
   items: string[];
   onChange: (items: string[]) => void;
+  max?: number;
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -38,11 +40,13 @@ export function StringListEditor({
           </Button>
         </div>
       ))}
-      <div>
-        <Button type="button" variant="outline" onClick={() => onChange([...items, ""])}>
-          Add {label.toLowerCase()}
-        </Button>
-      </div>
+      {(max === undefined || items.length < max) && (
+        <div>
+          <Button type="button" variant="outline" onClick={() => onChange([...items, ""])}>
+            Add {label.toLowerCase()}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

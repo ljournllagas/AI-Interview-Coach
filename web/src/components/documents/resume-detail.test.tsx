@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import type { ResumeAnalysis, ResumeDetail as Detail } from "@/lib/documents/types";
+
+import { ResumeDetail } from "./resume-detail";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+const analysis: ResumeAnalysis = {
+  summary: "Backend engineer",
+  senioritySignal: "senior",
+  yearsOfExperience: 5,
+  skills: [],
+  roles: [
+    {
+      title: "Developer",
+      company: "Acme",
+      startDate: "2020",
+      endDate: null,
+      highlights: [],
+    },
+  ],
+};
+
+const completed: Detail = {
+  id: "resume-1",
+  displayName: "My resume",
+  status: "active",
+  latestVersion: {
+    id: "version-1",
+    versionNumber: 1,
+    originalFileName: "cv.pdf",
+    contentType: "application/pdf",
+    fileSizeBytes: 100,
+    extractionStatus: "completed",
+    extractionError: null,
+    extractedText: "Old text",
+    analysis,
+    analysisStatus: "completed",
+    analysisEdited: false,
+    used: false,
+    updatedAt: "2026-12-12T00:00:00Z",
+  },
+};
+
+function failed(error: string): Detail {
+  return {
+    ...completed,
+    latestVersion: {
+      ...completed.latestVersion,
+      extractionStatus: "failed",
+      extractionError: error,
+      extractedText: null,
+      analysis: null,
+      analysisStatus: "pending",
+    },
+  };
+}
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("ResumeDetail", () => {
+  it.each([
+    ["NO_TEXT", "We couldn't find any text in this file. Scanned PDFs aren't supported."],
+    ["TOO_LONG", "This resume is too long (over 50 pages or 50,000 characters of text)."],
+    ["UNREADABLE", "We couldn't read this file."],
+  ])("failed_extraction_shows_R8_message_and_upload_new_file (%s)", (code, message) => {
+    render(<ResumeDetail initial={failed(code)} catalogue={[]} />);
+
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.getByLabelText("Upload a new file")).toBeTruthy();
+  });
+
+  it("failed_extraction_shows_no_analysis_panel", () => {
+    render(<ResumeDetail initial={failed("NO_TEXT")} catalogue={[]} />);
+
+    expect(screen.queryByLabelText("Summary")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Re-analyse" })).toBeNull();
+  });
+
+  it("completed_extraction_text_is_editable_and_saves", async () => {
+    apiFetchMock.mockResolvedValue({
+      ...completed,
+      latestVersion: { ...completed.latestVersion, extractedText: "New text" },
+    });
+
+    render(<ResumeDetail initial={completed} catalogue={[]} />);
+
+    const textarea = screen.getByLabelText("Resume text") as HTMLTextAreaElement;
+    expect(textarea.value).toBe("Old text");
+
+    fireEvent.change(textarea, { target: { value: "New text" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save text" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        "/api/v1/resumes/resume-1/versions/version-1/extracted-text",
+        expect.objectContaining({ method: "PUT", body: JSON.stringify({ text: "New text" }) }),
+      ),
+    );
+    await waitFor(() =>
+      expect((screen.getByLabelText("Resume text") as HTMLTextAreaElement).value).toBe("New text"),
+    );
+  });
+
+  it("offers_upload_new_version", () => {
+    render(<ResumeDetail initial={completed} catalogue={[]} />);
+
+    expect(screen.getByLabelText("Upload new version")).toBeTruthy();
+  });
+
+  it("resume_form_edits_years_and_roles", async () => {
+    apiFetchMock.mockResolvedValue(completed);
+
+    render(<ResumeDetail initial={completed} catalogue={[]} />);
+
+    fireEvent.change(screen.getByLabelText("Years of experience"), { target: { value: "" } });
+
+    for (let index = 0; index < 5; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Add highlight" }));
+    }
+
+    expect(screen.queryByRole("button", { name: "Add highlight" })).toBeNull();
+    expect(screen.getAllByLabelText(/^Highlight \d+$/)).toHaveLength(5);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(
+        JSON.parse(String(apiFetchMock.mock.calls.at(-1)?.[1]?.body)).yearsOfExperience,
+      ).toBeNull(),
+    );
+    expect(
+      JSON.parse(String(apiFetchMock.mock.calls.at(-1)?.[1]?.body)).roles[0].highlights,
+    ).toHaveLength(5);
+  });
+});

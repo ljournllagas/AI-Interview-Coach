@@ -1,0 +1,125 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import { sha256Hex } from "@/lib/documents/sha256";
+import type { ResumeDetail } from "@/lib/documents/types";
+
+const PDF = "application/pdf";
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const MAX_BYTES = 5_242_880;
+
+type UploadIntent = {
+  uploadId: string;
+  uploadUrl: string;
+  requiredHeaders: Record<string, string>;
+};
+
+class UploadFailed extends Error {}
+
+function expectedType(fileName: string): string | null {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith(".pdf")) return PDF;
+  if (lower.endsWith(".docx")) return DOCX;
+  return null;
+}
+
+function messageFor(caught: unknown): string {
+  if (caught instanceof ApiError) {
+    const fieldError = Object.values(caught.fieldErrors ?? {}).flat()[0];
+    return fieldError ?? caught.message;
+  }
+  return "Upload failed. Try again.";
+}
+
+/** Direct-to-R2 resume upload: intent, PUT with the presigned URL, then completion (R22). */
+export function UploadResume({ label, resumeId }: { label: string; resumeId?: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<"uploading" | "analysing" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const upload = async (file: File) => {
+    const type = expectedType(file.name);
+    if (!type || file.type !== type) {
+      setError("Upload a PDF or DOCX file.");
+      return;
+    }
+    if (file.size < 1 || file.size > MAX_BYTES) {
+      setError("Files can be at most 5 MB.");
+      return;
+    }
+
+    setError(null);
+    setBusy("uploading");
+
+    try {
+      const intent = await apiFetch<UploadIntent>("/api/v1/resumes/upload-intents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fileName: file.name,
+          contentType: file.type,
+          sizeBytes: file.size,
+          sha256: await sha256Hex(file),
+          resumeId,
+        }),
+      });
+
+      let response: Response;
+      try {
+        response = await fetch(intent.uploadUrl, {
+          method: "PUT",
+          headers: intent.requiredHeaders,
+          body: file,
+        });
+      } catch {
+        throw new UploadFailed();
+      }
+      if (!response.ok) throw new UploadFailed();
+
+      setBusy("analysing");
+      const detail = await apiFetch<ResumeDetail>("/api/v1/resumes/complete-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uploadId: intent.uploadId }),
+      });
+      router.push(`/resumes/${detail.id}`);
+    } catch (caught) {
+      setError(caught instanceof UploadFailed ? "Upload failed. Try again." : messageFor(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="text-sm font-medium text-text-primary">
+        {label}
+        <input
+          type="file"
+          accept=".pdf,.docx"
+          aria-label={label}
+          disabled={busy !== null}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void upload(file);
+          }}
+          className="mt-1 block text-sm text-text-secondary"
+        />
+      </label>
+      {busy && (
+        <p role="status" className="text-sm text-text-secondary">
+          {busy === "uploading" ? "Uploading…" : "Analysing…"}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
