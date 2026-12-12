@@ -143,18 +143,18 @@ Produces: `DataProtection__KeyEncryptionKey`, the origin secret.
 
 ## 8. GitHub Actions secrets and variables
 
-- [ ] In the repository's Actions secrets, add `CLOUDFLARE_API_TOKEN` (a token allowed to
+- [x] In the repository's Actions secrets, add `CLOUDFLARE_API_TOKEN` (a token allowed to
       deploy Workers) and `CLOUDFLARE_ACCOUNT_ID`.
-- [ ] Add `NEON_DIRECT_CONNECTION` (the production branch's direct key-value string).
-- [ ] Add `GCP_SA_KEY`: the full JSON of the deploy key from item 1.
-- [ ] Add the API secrets, which Deploy passes to Cloud Run as environment variables:
+- [x] Add `NEON_DIRECT_CONNECTION` (the production branch's direct key-value string).
+- [x] Add `GCP_SA_KEY`: the full JSON of the deploy key from item 1.
+- [x] Add the API secrets, which Deploy passes to Cloud Run as environment variables:
       `ConnectionStrings__Postgres` (the production branch's pooled string),
       `Google__ClientId`, `Google__ClientSecret`, `AllowedGoogleEmail`,
       `DataProtection__KeyEncryptionKey`, `Gemini__ApiKey`, `R2__AccountId`,
       `R2__AccessKeyId`, `R2__SecretAccessKey`, `R2__Bucket`, `Origin__SharedSecret`. Deploy
       fails before deploying anything if one is missing. Their values are visible in the Cloud
       Run console to anyone with access to the project.
-- [ ] In the repository's Actions **variables**, add `GCP_PROJECT_ID`, and `WORKER_HOST` - the
+- [x] In the repository's Actions **variables**, add `GCP_PROJECT_ID`, and `WORKER_HOST` - the
       Worker hostname from the CORS and OAuth steps above (`<worker>.workers.dev`, no
       `https://` prefix). The Deploy workflow's `/health/ready` smoke test reads it.
 
@@ -170,13 +170,13 @@ npx wrangler secret put ORIGIN_SECRET
 
 - [ ] Set `ORIGIN_SECRET`. Deploy sets the Worker's other values (`APP_VERSION`,
       `API_ORIGIN`); nothing else goes on the Worker.
-- [ ] Set `App__PublicOrigin` to `https://<worker>.workers.dev` in `deploy/cloudrun.env.json`
-      **before the first deploy** — the OIDC redirect URI is built from it.
-- [ ] Confirm the remaining non-secret API settings are in `deploy/cloudrun.env.json`, not
+- [x] Set `App__PublicOrigin` to `https://<worker>.workers.dev` in `deploy/cloudrun.env.json`
+      **before the first deploy** - the OIDC redirect URI is built from it.
+- [x] Confirm the remaining non-secret API settings are in `deploy/cloudrun.env.json`, not
       secrets: `Gemini__ApiVersion`, `AiConsent__CurrentVersion`,
       `Authentication__SlidingExpirationDays`, `Authentication__AbsoluteExpirationDays`.
       Deploy adds `App__Version` itself.
-- [ ] After the Gemini spike (R7), set these owner-edited values in the same file:
+- [x] After the Gemini spike (R7), set these owner-edited values in the same file:
       `Gemini__EconomyModelId`, `Gemini__ReasoningModelId`, `Gemini__RateCard__Version`,
       `Gemini__RateCard__Models__<id>__InputPerMillionUsd`,
       `Gemini__RateCard__Models__<id>__OutputPerMillionUsd`, `AiBudget__FxPhpPerUsd`.
@@ -210,4 +210,20 @@ dotnet user-secrets set "R2__Bucket" "interviewcoach-dev" --project src/Intervie
 
 - [ ] Every value above is set locally.
 - [ ] `web/.env.local` (untracked) holds any web-side development value.
-- [ ] `git status` shows no secret file staged.
+- [x] `git status` shows no secret file staged.
+
+## Verification status (2026-12-13)
+
+Repository-verifiable items are ticked: all GitHub Actions secrets/variables exist (`gh secret
+list` / `gh variable list`), and `deploy/cloudrun.env.json` contains the public origin plus every
+non-secret setting, including the owner-edited Gemini model IDs and rate card.
+
+Still owner-only, because no repository file or CLI can prove them: the Cloudflare/Google
+account plans and budgets, the R2 buckets/tokens/CORS/lifecycle rules, the Neon branches, the
+OAuth client redirects, the Gemini paid-tier key, the Data Protection/origin secrets, and the
+Worker `ORIGIN_SECRET`. Local development is also incomplete: `dotnet user-secrets list` shows
+only `NEON_DIRECT_CONNECTION`, `Gemini:ApiKey` and `ConnectionStrings:Postgres`; the remaining
+values from item 10 (`Google__ClientId`, `Google__ClientSecret`, `AllowedGoogleEmail`,
+`DataProtection__KeyEncryptionKey`, `R2__AccountId`, `R2__AccessKeyId`,
+`R2__SecretAccessKey`, `R2__Bucket`) are still unset, so a local non-testing run will fail
+readiness.
