@@ -1,6 +1,6 @@
 # Cloudflare Free hosting: API on Cloud Run
 
-**Tier:** Spec-only · **Status:** reviewed (9/10, round 3/3) · **Branch:** cf-free-hosting (from phase-1-foundation)
+**Tier:** Spec-only · **Status:** approved · **Branch:** cf-free-hosting (from phase-1-foundation)
 
 Moves production off Cloudflare Workers Paid. The Next.js Worker (and R2) stays on Cloudflare
 Workers Free; the ASP.NET Core API moves from a Cloudflare Container to Google Cloud Run. The
