@@ -105,6 +105,8 @@ export function UploadResume({ label, resumeId }: { label: string; resumeId?: st
           disabled={busy !== null}
           onChange={(event) => {
             const file = event.target.files?.[0];
+            // Clear it so retrying the same file fires change again.
+            event.target.value = "";
             if (file) void upload(file);
           }}
           className="mt-1 block text-sm text-text-secondary"

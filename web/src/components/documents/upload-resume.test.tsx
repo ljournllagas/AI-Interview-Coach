@@ -119,6 +119,7 @@ describe("UploadResume", () => {
     expect(await screen.findByText("Upload failed. Try again.")).toBeTruthy();
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
     expect(push).not.toHaveBeenCalled();
+    expect(input().value).toBe("");
   });
 
   it("upload_input_disabled_while_busy", async () => {
