@@ -15,4 +15,8 @@
     <ProjectReference Include="..\InterviewCoach.Application\InterviewCoach.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="CareerProfiles\*.schema.json" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/career-profile-version.schema.json",
+  "title": "Career Profile version file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profileKey",
+    "displayName",
+    "description",
+    "version",
+    "codingCapabilities",
+    "questionTypeMix",
+    "competencies",
+    "rubric"
+  ],
+  "properties": {
+    "profileKey": { "type": "string" },
+    "displayName": { "type": "string" },
+    "description": { "type": "string" },
+    "version": { "type": "integer" },
+    "changeNotes": { "type": "string" },
+    "codingCapabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["language", "editorMode", "staticReview", "execution"],
+        "properties": {
+          "language": { "type": "string" },
+          "editorMode": { "type": "string" },
+          "staticReview": { "type": "boolean" },
+          "execution": { "type": "boolean" }
+        }
+      }
+    },
+    "questionTypeMix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["junior", "mid", "senior", "architect"],
+      "properties": {
+        "junior": { "$ref": "#/$defs/questionTypeShares" },
+        "mid": { "$ref": "#/$defs/questionTypeShares" },
+        "senior": { "$ref": "#/$defs/questionTypeShares" },
+        "architect": { "$ref": "#/$defs/questionTypeShares" }
+      }
+    },
+    "competencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "category",
+          "displayName",
+          "description",
+          "coverageWeight",
+          "levelExpectations",
+          "skills",
+          "scenarioSeeds"
+        ],
+        "properties": {
+          "key": { "type": "string" },
+          "category": { "type": "string" },
+          "displayName": { "type": "string" },
+          "description": { "type": "string" },
+          "coverageWeight": { "type": "number" },
+          "levelExpectations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["junior", "mid", "senior", "architect"],
+            "properties": {
+              "junior": { "type": "string" },
+              "mid": { "type": "string" },
+              "senior": { "type": "string" },
+              "architect": { "type": "string" }
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["key", "relevance"],
+              "properties": {
+                "key": { "type": "string" },
+                "relevance": { "type": "number" }
+              }
+            }
+          },
+          "scenarioSeeds": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "rubric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rubricVersion", "dimensions"],
+      "properties": {
+        "rubricVersion": { "type": "string" },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "displayName", "weight", "evidenceRequirement", "anchors"],
+            "properties": {
+              "key": { "type": "string" },
+              "displayName": { "type": "string" },
+              "weight": { "type": "number" },
+              "evidenceRequirement": { "type": "string" },
+              "anchors": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["1-2", "3-4", "5-6", "7-8", "9-10"],
+                "properties": {
+                  "1-2": { "type": "string" },
+                  "3-4": { "type": "string" },
+                  "5-6": { "type": "string" },
+                  "7-8": { "type": "string" },
+                  "9-10": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "questionTypeShares": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["concept", "scenarioDesign", "diagnoseDebug", "codeReading"],
+      "properties": {
+        "concept": { "type": "number" },
+        "scenarioDesign": { "type": "number" },
+        "diagnoseDebug": { "type": "number" },
+        "codeReading": { "type": "number" }
+      }
+    }
+  }
+}
