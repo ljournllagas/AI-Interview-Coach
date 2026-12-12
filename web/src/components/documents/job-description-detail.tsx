@@ -143,6 +143,7 @@ export function JobDescriptionDetail({
         </CardHeader>
         <CardContent>
           <AnalysisPanel
+            key={job.latestVersion.updatedAt}
             documentPath={`/api/v1/job-descriptions/${job.id}`}
             version={job.latestVersion}
             textAvailable={job.latestVersion.text.trim().length > 0}

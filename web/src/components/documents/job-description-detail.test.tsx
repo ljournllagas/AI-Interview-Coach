@@ -120,6 +120,72 @@ describe("JobDescriptionDetail", () => {
     );
   });
 
+  it("text_save_refreshes_the_analysis_form_from_the_new_server_analysis", async () => {
+    apiFetchMock.mockResolvedValue({
+      ...completed,
+      latestVersion: {
+        ...completed.latestVersion,
+        updatedAt: "2026-12-12T01:00:00Z",
+      },
+    });
+
+    render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
+
+    fireEvent.change(screen.getByLabelText("Job description text"), {
+      target: { value: "Build better APIs" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save text" }));
+
+    const summary = (await screen.findByLabelText("Summary")) as HTMLTextAreaElement;
+    expect(summary.value).toBe("Build APIs");
+  });
+
+  it("text_save_refreshes_a_stale_completed_analysis_form", async () => {
+    apiFetchMock.mockResolvedValue({
+      ...completed,
+      latestVersion: {
+        ...completed.latestVersion,
+        updatedAt: "2026-12-12T01:00:00Z",
+        analysis: {
+          ...completed.latestVersion.analysis!,
+          summary: "Fresh analysis",
+        },
+      },
+    });
+
+    render(<JobDescriptionDetail initial={completed} catalogue={[]} />);
+    expect((screen.getByLabelText("Summary") as HTMLTextAreaElement).value).toBe("Build APIs");
+
+    fireEvent.change(screen.getByLabelText("Job description text"), {
+      target: { value: "Build better APIs" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save text" }));
+
+    await waitFor(() =>
+      expect((screen.getByLabelText("Summary") as HTMLTextAreaElement).value).toBe("Fresh analysis"),
+    );
+  });
+
+  it("text_save_shows_the_server_filled_title", async () => {
+    apiFetchMock.mockResolvedValue({
+      ...detail,
+      title: "Backend Engineer",
+      latestVersion: { ...detail.latestVersion, updatedAt: "2026-12-12T01:00:00Z" },
+    });
+
+    render(<JobDescriptionDetail initial={{ ...detail, title: null }} catalogue={[]} />);
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+
+    fireEvent.change(screen.getByLabelText("Job description text"), {
+      target: { value: "Build APIs" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save text" }));
+
+    await waitFor(() =>
+      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Backend Engineer"),
+    );
+  });
+
   it("skill_row_offers_catalogue_select", () => {
     render(<JobDescriptionDetail initial={completed} catalogue={catalogue} />);
 

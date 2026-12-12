@@ -14,8 +14,15 @@ export function InlineName({
   onSave: (next: string) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(value ?? "");
+  const [syncedValue, setSyncedValue] = useState(value);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // The server can fill the name (e.g. a job description's title after analysis).
+  if (value !== syncedValue) {
+    setSyncedValue(value);
+    setDraft(value ?? "");
+  }
 
   const commit = async () => {
     const next = draft.trim();

@@ -168,6 +168,7 @@ export function ResumeDetail({
         </CardHeader>
         <CardContent>
           <AnalysisPanel
+            key={resume.latestVersion.updatedAt}
             documentPath={`/api/v1/resumes/${resume.id}`}
             version={resume.latestVersion}
             textAvailable={extractionCompleted}
