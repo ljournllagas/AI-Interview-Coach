@@ -30,6 +30,10 @@ _Avoid_: Score, assessment, grading
 The Interview's final scored summary, generated on every path that ends an Interview (including a partial or no-answer ending) and versioned per retry attempt.
 _Avoid_: Feedback, results, summary
 
+**Deletion Tombstone**:
+A minimal record kept after deleting an Interview, Job Description, Resume or all data so a restored backup cannot resurrect it.
+_Avoid_: Delete log, audit trail
+
 **Live Session**:
 One Gemini Live voice connection; a voice Interview may span many Live Sessions through reconnects and resumes.
 _Avoid_: Session, connection
