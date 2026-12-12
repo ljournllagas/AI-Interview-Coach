@@ -17,6 +17,8 @@ export function BudgetForm({
 }) {
   const [budget, setBudget] = useState(String(monthlyBudgetPhp));
   const [duration, setDuration] = useState(defaultDurationMinutes);
+  const [savedBudget, setSavedBudget] = useState(monthlyBudgetPhp);
+  const [savedDuration, setSavedDuration] = useState(defaultDurationMinutes);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,15 +40,22 @@ export function BudgetForm({
 
     // Only changed fields go out, so an untouched field stays unchanged.
     const body: { monthlyBudgetPhp?: number; defaultDurationMinutes?: number } = {};
-    if (amount !== monthlyBudgetPhp) body.monthlyBudgetPhp = amount;
-    if (duration !== defaultDurationMinutes) body.defaultDurationMinutes = duration;
+    if (amount !== savedBudget) body.monthlyBudgetPhp = amount;
+    if (duration !== savedDuration) body.defaultDurationMinutes = duration;
 
     try {
-      await apiFetch("/api/v1/settings", {
+      const view = await apiFetch<{
+        monthlyBudgetPhp: number;
+        defaultDurationMinutes: number;
+      }>("/api/v1/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+      setSavedBudget(view.monthlyBudgetPhp);
+      setSavedDuration(view.defaultDurationMinutes);
+      setBudget(String(view.monthlyBudgetPhp));
+      setDuration(view.defaultDurationMinutes);
       setSaved(true);
       invalidateBootstrap();
     } catch (caught) {
@@ -73,14 +82,21 @@ export function BudgetForm({
           max={1000}
           step={1}
           value={budget}
+          aria-invalid={fieldError ? true : undefined}
+          aria-describedby={fieldError ? "monthly-budget-error" : undefined}
           onChange={(event) => {
             setBudget(event.target.value);
             setSaved(false);
+            setFieldError(null);
           }}
           className="h-10 rounded-control border border-border bg-background px-2 text-sm text-text-primary"
         />
         <p className="text-sm text-text-secondary">₱500–1,000 per month.</p>
-        {fieldError && <p className="text-sm text-danger">{fieldError}</p>}
+        {fieldError && (
+          <p id="monthly-budget-error" role="alert" className="text-sm text-danger">
+            {fieldError}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-2">

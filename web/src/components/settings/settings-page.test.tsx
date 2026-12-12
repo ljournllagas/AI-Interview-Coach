@@ -167,6 +167,56 @@ describe("SettingsPage", () => {
     );
   });
 
+  it("reverting_a_saved_value_sends_it_again_instead_of_an_empty_body", async () => {
+    mockSettings();
+    apiFetchMock
+      .mockResolvedValueOnce({ ...settingsView, monthlyBudgetPhp: 800 })
+      .mockResolvedValueOnce({ ...settingsView, monthlyBudgetPhp: 1000 });
+
+    render(await SettingsPage());
+
+    const form = budgetForm();
+    const input = screen.getByLabelText("Monthly AI budget");
+    fireEvent.change(input, { target: { value: "800" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(within(form).getByText("Saved")).toBeTruthy());
+
+    fireEvent.change(input, { target: { value: "1000" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(2));
+    expect(apiFetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/settings",
+      expect.objectContaining({ body: JSON.stringify({ monthlyBudgetPhp: 1000 }) }),
+    );
+  });
+
+  it("shows_a_server_budget_error_and_clears_it_on_edit", async () => {
+    mockSettings();
+    apiFetchMock.mockRejectedValue(
+      new ApiError(400, "One or more validation errors occurred.", undefined, {
+        monthlyBudgetPhp: ["Choose a budget between 500 and 1,000."],
+      }),
+    );
+
+    render(await SettingsPage());
+
+    const form = budgetForm();
+    const input = screen.getByLabelText("Monthly AI budget") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "800" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(within(form).getByRole("alert").textContent).toContain(
+        "Choose a budget between 500 and 1,000.",
+      ),
+    );
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+
+    fireEvent.change(input, { target: { value: "900" } });
+    expect(within(form).queryByRole("alert")).toBeNull();
+  });
+
   it("rejects_an_empty_budget_without_calling_the_api", async () => {
     mockSettings();
 
