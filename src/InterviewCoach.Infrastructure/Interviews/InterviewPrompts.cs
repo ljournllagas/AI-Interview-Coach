@@ -82,12 +82,12 @@ public static class InterviewPrompts
 
         builder.AppendLine();
         builder.AppendLine(BeginData);
-        builder.AppendLine($"Target role: {input.TargetRoleTitle}.");
-        builder.AppendLine($"Job description: {input.JobDescriptionTitle ?? "(none)"}.");
+        builder.AppendLine($"Target role: {Safe(input.TargetRoleTitle)}.");
+        builder.AppendLine($"Job description: {Safe(input.JobDescriptionTitle ?? "(none)")}.");
         foreach (var analysis in input.DocumentAnalyses)
         {
             builder.AppendLine("Document analysis:");
-            builder.AppendLine(Truncate(analysis));
+            builder.AppendLine(Safe(Truncate(analysis)));
         }
 
         var turns = input.Turns.Count > TranscriptTurnLimit
@@ -96,16 +96,16 @@ public static class InterviewPrompts
         builder.AppendLine("Transcript (most recent turns first dropped first):");
         foreach (var turn in turns)
         {
-            builder.AppendLine($"Turn {turn.Sequence}: {turn.Question}");
+            builder.AppendLine($"Turn {turn.Sequence}: {Safe(turn.Question)}");
             if (turn.Answer is not null)
             {
-                builder.AppendLine($"Answer: {turn.Answer}");
+                builder.AppendLine($"Answer: {Safe(turn.Answer)}");
             }
         }
 
         if (input.NewAnswer is not null)
         {
-            builder.AppendLine($"New answer: {input.NewAnswer}");
+            builder.AppendLine($"New answer: {Safe(input.NewAnswer)}");
         }
 
         builder.AppendLine(EndData);
@@ -124,6 +124,11 @@ public static class InterviewPrompts
 
     private static string Truncate(string value) =>
         value.Length > AnalysisCharacterLimit ? value[..AnalysisCharacterLimit] : value;
+
+    // A value must not be able to close the untrusted-data fence from inside it.
+    private static string Safe(string value) =>
+        value.Replace(BeginData, "[data marker removed]", StringComparison.Ordinal)
+            .Replace(EndData, "[data marker removed]", StringComparison.Ordinal);
 
     private static string Format(decimal value) =>
         value.ToString("0.##", CultureInfo.InvariantCulture);
