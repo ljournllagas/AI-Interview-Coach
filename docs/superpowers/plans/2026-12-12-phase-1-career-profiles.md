@@ -49,7 +49,7 @@ Covers: R6
 - Test: `tests/InterviewCoach.IntegrationTests/Persistence/CareerProfileMigrationTests.cs`
 
 **Interfaces:**
-- Produces (Domain, namespace `InterviewCoach.Domain.CareerProfiles`; all `sealed class` with `{ get; set; }` like `DeveloperProfile`; ids `Guid` with `HasDefaultValueSql("gen_random_uuid()")`; jsonb columns are `string` with `HasColumnType("jsonb")`; timestamps `DateTimeOffset`):
+- Produces (Domain, namespace `InterviewCoach.Domain.CareerProfiles`; all `public sealed class` with `{ get; set; }` like `DeveloperProfile`; ids `Guid` with `HasDefaultValueSql("gen_random_uuid()")`; jsonb columns are `string` with `HasColumnType("jsonb")`; timestamps `DateTimeOffset`):
   - `CareerProfile { Guid Id; string ProfileKey; string DisplayName; string Description; string LifecycleStatus; int? CurrentVersionNumber; DateTimeOffset CreatedAt; DateTimeOffset UpdatedAt; List<CareerProfileVersion> Versions }`
   - `CareerProfileVersion { Guid Id; Guid CareerProfileId; CareerProfile CareerProfile; int VersionNumber; string Status; string DisplayName; string Description; string QuestionBlueprint; string RubricDefinition; string RubricVersion; string CodingCapabilities; string? ChangeNotes; string ContentHash; DateTimeOffset PublishedAt; DateTimeOffset CreatedAt; List<ProfileCompetency> Competencies }`
   - `CareerCompetency { Guid Id; string CompetencyKey; string DisplayName; string Category; string Description; DateTimeOffset CreatedAt }`
@@ -108,7 +108,7 @@ Covers: R1, R2, R3, R4, R5, R11, R22
 - Test: `tests/InterviewCoach.UnitTests/CareerProfiles/CareerProfileValidatorTests.cs`, `ContentHashTests.cs`, `SeedContentTests.cs`, `RepoPaths.cs`
 
 **Interfaces:**
-- Produces (namespace `InterviewCoach.Infrastructure.CareerProfiles`):
+- Produces (namespace `InterviewCoach.Infrastructure.CareerProfiles`; every type here and in Tasks 3–4 is `public`, since the test projects consume them):
   - `sealed record SkillDefinition(string Key, string DisplayName, string Category)`
   - `sealed record CodingCapability(string Language, string EditorMode, bool StaticReview, bool Execution)`
   - `sealed record SkillRef(string Key, decimal Relevance)`
@@ -216,7 +216,7 @@ Covers: R8, R9, R10, R12, R13, R14, R23
 
 Publisher algorithm (R9–R12):
 1. `Load` the content. Any violation → return failure with all violations; no transaction opened.
-2. Open one transaction. For each file in order: skills (insert missing with `origin = "predefined"`, `status = "active"`; mismatch → R14 message), competencies (same), profile row (insert with `lifecycle_status = "active"` if missing), then the version:
+2. Open one transaction. For each file in order (call `SaveChangesAsync` after each file inside the transaction, so later files' N − 1 and "highest version" queries see rows written earlier in the run): skills (insert missing with `origin = "predefined"`, `status = "active"`; mismatch → R14 message), competencies (same), profile row (insert with `lifecycle_status = "active"` if missing), then the version:
    - exists, same hash → skip; exists, different hash → R14 hash message.
    - missing: N > 1 needs N − 1 in the DB or written earlier this run, else `<file>: v<N-1> of <profileKey> is not published; publish versions in order.`
    - R12: compare `rubric.dimensions` with N − 1's (parse its `rubric_definition`) using a deep-equality helper (arrays ordered, object properties unordered, numbers by `decimal` value); differ ⇒ `rubricVersion` must differ, equal ⇒ must be equal. Then for every earlier version with the same `rubricVersion`, dimensions must be equal. Violation message names the file and the rule.
@@ -240,7 +240,7 @@ Publisher algorithm (R9–R12):
 - `Database_version_without_file_is_left_alone` — publish v1 and v2; delete `v2.json`; publish → succeeded, v2 row still there, `current_version_number = 2`.
 - `Invalid_file_anywhere_writes_nothing` (R9) — fresh DB; break `dotnet-backend-engineer/v1.json` (rule 12) → failed; error contains `dotnet-backend-engineer/v1.json`; no rows, even for `ai-engineer`.
 
-`PublishCommandTests` (R8; configuration from `new ConfigurationBuilder().AddInMemoryCollection(...)` with only `ConnectionStrings:Postgres` — no Google/Gemini/R2/Data Protection keys):
+`PublishCommandTests` (R8; each test uses its own `await api.CreateIsolatedDatabaseAsync()` as the connection string; configuration from `new ConfigurationBuilder().AddInMemoryCollection(...)` with only `ConnectionStrings:Postgres` — no Google/Gemini/R2/Data Protection keys):
 - `Command_publishes_and_exits_zero` — `RunAsync(["--content", dir], config, out, err)` → 0; `out` contains `ai-engineer v1`.
 - `Command_with_invalid_content_exits_nonzero_with_violations` — broken file → 1; `err` contains the file and JSON path.
 - `Command_without_connection_string_fails` — empty config → 2; `err` contains `ConnectionStrings__Postgres is not set.` (Review Focus 5)
@@ -288,12 +288,12 @@ Covers: R17, R18, R19, R24 (endpoint part)
   - `sealed record CompetencyView(string Key, string Category, string DisplayName, string Description, decimal CoverageWeight, IReadOnlyDictionary<string, string> LevelExpectations, IReadOnlyList<CompetencySkillView> Skills)`
   - `sealed record RubricDimensionView(string Key, string DisplayName, decimal Weight)`
   - `sealed record CareerProfileCompetencies(string Key, int Version, string RubricVersion, IReadOnlyList<CompetencyView> Competencies, IReadOnlyList<RubricDimensionView> RubricDimensions)`
-  - `sealed class CareerProfileQueries(AppDbContext db)` (namespace `InterviewCoach.Infrastructure.CareerProfiles`): `Task<IReadOnlyList<CareerProfileSummary>> ListAsync(CancellationToken)`, `Task<CareerProfileDetail?> GetAsync(string key, CancellationToken)`, `Task<CareerProfileCompetencies?> GetCompetenciesAsync(string key, CancellationToken)`, `Task<bool> IsActiveAsync(string key, CancellationToken)`. "Current version" = the version row whose `version_number` = the profile's `current_version_number`; only `lifecycle_status = 'active'` profiles. Competencies by `sort_order`; skills by `relevance_weight` descending, then `skill_key` ordinal. `RubricDimensions` read from `rubric_definition` (`key`, `displayName`, `weight` only).
+  - `sealed class CareerProfileQueries(AppDbContext db)` (namespace `InterviewCoach.Infrastructure.CareerProfiles`): `Task<IReadOnlyList<CareerProfileSummary>> ListAsync(CancellationToken)`, `Task<CareerProfileDetail?> GetAsync(string key, CancellationToken)`, `Task<CareerProfileCompetencies?> GetCompetenciesAsync(string key, CancellationToken)`, `Task<bool> IsActiveAsync(string key, CancellationToken)`. "Current version" = the version row whose `version_number` = the profile's `current_version_number`; only `lifecycle_status = 'active'` profiles. The list is ordered in memory by `DisplayName` with `StringComparer.Ordinal` (no DB collation dependence). Competencies by `sort_order`; skills by `relevance_weight` descending, then `skill_key` ordinal. `RubricDimensions` read from `rubric_definition` (`key`, `displayName`, `weight` only).
   - Endpoints: group `/api/v1/career-profiles`, `.RequireAuthorization()`: `GET ""`, `GET "/{key}"`, `GET "/{key}/competencies"`; null → `ProblemMapping.Problem(404, "CAREER_PROFILE_NOT_FOUND", "Career Profile not found.")`.
 
 - [ ] **Step 1: Write the failing tests** (`[Collection("api")]`, same `Client`/`SignInAsync`/`ReadJson` helpers as `DeveloperProfileTests`)
 
-- `List_returns_active_profiles_by_display_name` — 200; array of 2: `[0].key == "ai-engineer"`, `[0].displayName == "AI Engineer"`, `[1].key == "dotnet-backend-engineer"`; each has `description` and `currentVersion == 1`; no other properties.
+- `List_returns_active_profiles_by_display_name` — 200; array of 2, ordinal by display name: `[0].key == "dotnet-backend-engineer"`, `[1].key == "ai-engineer"`, `[1].displayName == "AI Engineer"`; each has `description` and `currentVersion == 1`; no other properties.
 - `Detail_returns_profile` — `/dotnet-backend-engineer` → `currentVersion 1`, `rubricVersion "1"`, `publishedAt` present, `codingCapabilities[0].language == "csharp"`, `codingCapabilities[0].execution == false`.
 - `Competencies_are_in_sort_order_with_stable_skill_order` — `/dotnet-backend-engineer/competencies` → `key`, `version 1`, `rubricVersion "1"`; competency keys equal the v1 file's competency keys in file order; each competency's skill keys equal the file's skills sorted by relevance desc then key; `rubricDimensions` = the five keys with weights `0.35, 0.25, 0.20, 0.10, 0.10`, each with only `key`, `displayName`, `weight`. (Review Focus 4)
 - `Competencies_never_leak_hidden_fields` — raw response text of both profiles' `/competencies` contains none of `anchors`, `evidenceRequirement`, `scenarioSeeds`, `questionTypeMix`.
@@ -383,7 +383,7 @@ Covers: R21, R25
 
 - [ ] **Step 1: Write the failing tests**
 
-`developer-profile-form.test.tsx` (`profiles = [{ key: "ai-engineer", displayName: "AI Engineer" }, { key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" }]`; existing tests pass `careerProfiles={profiles}`):
+`developer-profile-form.test.tsx` (`profiles = [{ key: "ai-engineer", displayName: "AI Engineer" }, { key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" }]`; existing tests pass `careerProfiles={profiles}`; delete the existing `career_profile_select_disabled` test, which `lists_profiles_and_none` replaces):
 - `lists_profiles_and_none` — option texts of `getByLabelText("Default Career Profile")` are `["None", "AI Engineer", ".NET Backend Engineer"]`; select enabled; "Career Profiles arrive in a later update." absent.
 - `submits_chosen_key` — choose `dotnet-backend-engineer`, Save → `JSON.parse(apiFetchMock.mock.calls[0][1].body).defaultCareerProfileKey === "dotnet-backend-engineer"`.
 - `none_sends_null` — stored `"ai-engineer"`, choose "None", Save → `null`.
