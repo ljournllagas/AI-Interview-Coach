@@ -13,7 +13,7 @@ CREATE TABLE app_settings (
 CREATE TABLE developer_profile (
   id smallint PRIMARY KEY CHECK (id = 1),
   display_name varchar(120) NULL,
-  current_role varchar(160) NULL,
+  "current_role" varchar(160) NULL,
   years_experience numeric(4,1) NULL,
   target_level varchar(20) NULL CHECK (target_level IN ('junior','mid','senior','architect','ai_assessed')),
   technology_profile jsonb NOT NULL DEFAULT '{}'::jsonb,

@@ -23,11 +23,15 @@ public sealed class InterviewMigrationTests(ApiFactory factory)
         Assert.Equal(6, columns.Count);
 
         var indexes = await db.Database.SqlQuery<string>($"""
-            SELECT indexname FROM pg_indexes
+            SELECT indexdef FROM pg_indexes
             WHERE tablename IN ('interviews','interview_turns')
               AND indexname IN ('ux_interviews_one_open','ix_interview_turns_interview_id_sequence','ix_interview_turns_interview_id_answer_id')
             """).ToListAsync(Ct);
         Assert.Equal(3, indexes.Count);
+        Assert.Contains(indexes, def =>
+            def.Contains("ux_interviews_one_open") &&
+            def.Contains("WHERE") && def.Contains("'ready'") && def.Contains("'active'") &&
+            def.Contains("'paused'") && def.Contains("'interrupted'"));
 
         var defaults = await db.Database.SqlQuery<string>($"""
             SELECT column_default FROM information_schema.columns
@@ -38,12 +42,38 @@ public sealed class InterviewMigrationTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Rejects_invalid_status_and_settings_values()
+    {
+        await using var db = factory.CreateDbContext();
+        await using var tx = await db.Database.BeginTransactionAsync(Ct);
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM interview_turns; DELETE FROM interviews;", Ct);
+
+        var interview = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO interviews (id, career_profile_key, career_profile_id, career_profile_version_id,
+                profile_version_number, rubric_version, mode, channel, target_level, starting_level,
+                target_role_title, duration_limit_minutes, plan, last_checkpoint_at, created_at, updated_at)
+            VALUES (gen_random_uuid(), 'p', gen_random_uuid(), gen_random_uuid(), 1, 'r1',
+                'interview', 'text', 'mid', 'bogus', 'Engineer', 30, 'null'::jsonb, now(), now(), now())
+            """, [], Ct));
+        Assert.Equal("23514", interview.SqlState);
+
+        await using var db2 = factory.CreateDbContext();
+        await using var tx2 = await db2.Database.BeginTransactionAsync(Ct);
+        var settings = await Assert.ThrowsAsync<PostgresException>(() =>
+            db2.Database.ExecuteSqlRawAsync(
+                "UPDATE app_settings SET monthly_budget_php = 499 WHERE id = 1", [], Ct));
+        Assert.Equal("23514", settings.SqlState);
+    }
+
+    [Fact]
     public async Task Rejects_mismatched_profile_and_version_pair()
     {
         await using var db = factory.CreateDbContext();
         await using var tx = await db.Database.BeginTransactionAsync(Ct);
 
         await db.Database.ExecuteSqlRawAsync(
+            // Raw SQL braces are format tokens: '{{}}' becomes '{}' for jsonb.
             """
             INSERT INTO career_profiles (id, profile_key, display_name, description, lifecycle_status, current_version_number, created_at, updated_at)
             VALUES
