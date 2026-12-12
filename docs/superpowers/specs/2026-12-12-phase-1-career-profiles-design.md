@@ -86,11 +86,14 @@ Terms from `GLOSSARY.md`: Career Profile, Rubric, Target Level, Developer Profil
   7. `questionTypeMix` has all four levels, each with all four types, each share in [0, 1], summing to 1.0 within ±0.00001.
   8. Rubric dimension keys are unique; every weight is in (0, 1]; weights sum to 1.0 within ±0.00001; every dimension has non-empty `evidenceRequirement` and all five anchor bands.
   9. `rubricVersion` is a non-empty string, max 40 characters.
+  10. Every `coverageWeight`, `relevance`, question-type share and dimension `weight` has at most 5 decimal places (they are stored as `numeric(6,5)`).
+  11. Text lengths: every `displayName` (profile, competency, skill, dimension) max 160 characters; every `category` max 120; every other string non-empty with no maximum (stored as `text`).
+  12. `codingCapabilities` entries have `language` = `csharp`, `editorMode` = `static-review`, `staticReview` = `true` and `execution` = `false`; nothing else is allowed in this piece (CAREER_PROFILE_FRAMEWORK §8: no execution, no Python editor).
 - **R5** A test runs the validator over every file in `content/career-profiles/`, so CI fails on invalid seed content.
 
 ### Schema
 
-- **R6** One new EF Core migration adds these tables (names snake_case, as piece 1's naming convention produces):
+- **R6** One new EF Core migration adds these tables (names snake_case, as piece 1's naming convention produces). `display_name` columns are varchar 160, `category` columns varchar 120, descriptions and other prose `text`:
   - `career_profiles`: `id`, `profile_key` (unique, varchar 80), `display_name`, `description`, `lifecycle_status` (`planned` | `active` | `retired`, check constraint), `current_version_number` (int, null until first publish), `created_at`, `updated_at`.
   - `career_profile_versions`: `id`, `career_profile_id` (FK, restrict), `version_number`, `status` (`published` | `retired`, check constraint), `display_name`, `description`, `question_blueprint` (jsonb: the `questionTypeMix`), `rubric_definition` (jsonb: the `rubric` object), `rubric_version` (varchar 40), `coding_capabilities` (jsonb), `change_notes` (nullable), `content_hash` (varchar 64), `published_at`, `created_at`; unique `(career_profile_id, version_number)` and unique `(id, career_profile_id)` for piece 4's composite FK.
   - `career_competencies`: `id`, `competency_key` (unique, varchar 120), `display_name`, `category`, `description`, `created_at`.
@@ -104,15 +107,15 @@ Terms from `GLOSSARY.md`: Career Profile, Rubric, Target Level, Developer Profil
 ### Publisher
 
 - **R8** Running the API with `publish-career-profiles --content <dir>` (with the connection string from `ConnectionStrings__Postgres`, as the migration bundle gets it from `--connection`; the exact flag is a plan detail) runs the publisher and exits without starting the web host: exit code 0 on success, non-zero on any failure, with every violation written to stderr. It needs no Google, Gemini, R2 or Data Protection config.
-- **R9** The publisher validates every version file first (R4). If any file is invalid, it writes nothing and fails.
-- **R10** For each version file, in ascending `(profileKey, version)` order, in one transaction per file:
+- **R9** The publisher validates every version file first (R4), then applies R10–R12 to all files in one database transaction. If any file is invalid or any R10–R12 check fails, it rolls back, so the database is left exactly as it was, and fails.
+- **R10** For each version file, in ascending `(profileKey, version)` order:
   - **Skills**: every skill the file references is inserted into `skill_catalog` with `origin = predefined` if its key doesn't exist. If the key exists with a different `displayName` or `category`, the publisher fails.
   - **Competencies**: every competency is inserted into `career_competencies` if its key doesn't exist. If it exists with a different `displayName`, `category` or `description`, the publisher fails.
   - **Profile**: the `career_profiles` row is inserted if missing. Its `display_name` and `description` are updated to the latest version's, `lifecycle_status` becomes `active`, and `current_version_number` becomes the highest published version.
   - **Version**: if `(profileKey, version)` doesn't exist, the version row, its `profile_competencies` (with `sort_order` = file order) and their `profile_competency_skills` are inserted with `status = published` and `published_at` = now (UTC, from `TimeProvider`). If it exists and its `content_hash` matches, nothing changes. If the hash differs, the publisher fails: a published version is never edited.
   - **Gaps**: a version N > 1 is published only if N − 1 exists (in the database or earlier in this run); otherwise the publisher fails.
-- **R11** `content_hash` is the lowercase hex SHA-256 of the version file's JSON re-serialized in compact form with properties in file order, so whitespace and line-ending changes don't count as edits.
-- **R12** For a version N > 1: if its `rubric` object differs from version N − 1's, its `rubricVersion` must differ from N − 1's; if the `rubric` objects are equal, `rubricVersion` must be equal. Otherwise the publisher fails (D-034: the Rubric version changes only when dimensions, weights or anchors change).
+- **R11** `content_hash` is the lowercase hex SHA-256 of the version file's JSON parsed into a `JsonNode` and written back with `Utf8JsonWriter` (not indented, `JavaScriptEncoder.UnsafeRelaxedJsonEscaping`), properties in file order and number literals kept as written (`0.40` and `0.4` hash differently). Whitespace and line-ending changes don't count as edits; any other change does.
+- **R12** For a version N > 1, compare its `rubric.dimensions` with version N − 1's (from the database's `rubric_definition`, or from the N − 1 file if it is published in the same run) by deep JSON equality: array order significant, object property order ignored, numbers compared by value. If the dimensions differ, `rubricVersion` must differ from N − 1's; if they are equal, `rubricVersion` must equal N − 1's. Otherwise the publisher fails (D-034: the Rubric version changes only when dimensions, weights or anchors change). `rubricVersion` itself is excluded from the comparison.
 - **R13** Running the publisher twice on the same content is a no-op the second time (exit 0, no rows changed).
 - **R14** Failure messages say what to do: a hash mismatch names the file and says to add a new version file instead of editing a published one; a catalogue text mismatch names the key and says to use a new key.
 
@@ -139,15 +142,15 @@ All three endpoints require sign-in (as piece 1's `/api/v1/*` endpoints do) and 
 
 ### Developer Profile default
 
-- **R20** `PUT /api/v1/developer-profile` accepts `defaultCareerProfileKey` only if it is null or the key of an active Career Profile; otherwise 400 with a field error on `defaultCareerProfileKey`: "Choose a published Career Profile." This amends piece 1's R20 (max-80 check stays).
-- **R21** In Settings › Developer Profile, the "Default Career Profile" selector is enabled and lists the active Career Profiles by display name, plus a "None" option (null). The "Career Profiles arrive in a later update." text is removed. A stored key no longer active shows as "None" selected, and saving without changing it keeps it unchanged. If loading the list fails, the selector is disabled with "Career Profiles couldn't be loaded." and the rest of the form still works.
+- **R20** `PUT /api/v1/developer-profile` accepts `defaultCareerProfileKey` only if it is null, the key of an active Career Profile, or equal to the currently stored value (so saving other fields never fails because a stored key stopped being active); otherwise 400 with a field error on `defaultCareerProfileKey`: "Choose a published Career Profile." This amends piece 1's R20 (max-80 check stays).
+- **R21** In Settings › Developer Profile, the "Default Career Profile" selector is enabled and lists the active Career Profiles by display name, plus a "None" option (null). The "Career Profiles arrive in a later update." text is removed. If the stored key is not an active profile, the selector shows an extra selected option "No longer available" whose value is the stored key, so saving without touching the selector sends the stored key back (accepted by R20) and choosing "None" clears it. If loading the list fails, the selector is disabled with "Career Profiles couldn't be loaded." and the rest of the form still works.
 
 ### Tests
 
 - **R22** Each R4 rule has at least one validator unit test with a file that breaks only that rule, asserting the reported path.
 - **R23** Publisher integration tests against Postgres (Testcontainers, as piece 1's persistence tests): first publish writes the expected rows; a second run changes nothing (R13); an edited published file fails with the R14 message and leaves the database unchanged; changed catalogue text fails (R10); a v2 with a changed Rubric but the same `rubricVersion` fails (R12); a v2 without a v1 fails; an invalid file anywhere writes nothing (R9).
-- **R24** API tests: R17–R19 shapes and ordering; 404 for unknown keys; 401 when signed out; the R19 response contains no `anchors`, `evidenceRequirement`, `scenarioSeeds` or `questionTypeMix` anywhere; R20 accepts an active key and null and rejects an unknown key.
-- **R25** Web test: the selector lists profiles and "None", submits the chosen key, and shows the R21 failure state.
+- **R24** API tests: R17–R19 shapes and ordering; 404 for unknown keys; 401 when signed out; the R19 response contains no `anchors`, `evidenceRequirement`, `scenarioSeeds` or `questionTypeMix` anywhere; R20 accepts an active key, null and the unchanged stored value, and rejects any other unknown key.
+- **R25** Web test: the selector lists profiles and "None", submits the chosen key, shows "No longer available" for a stale stored key and sends it back unchanged, and shows the R21 failure state.
 
 ## Decisions
 
@@ -162,15 +165,17 @@ All three endpoints require sign-in (as piece 1's `/api/v1/*` endpoints do) and 
 - The planned profiles (`solutions-cloud-architect`, `machine-learning-engineer`) are not seeded. (user)
 - The owner reviews seed content on a private commentable page rendered from the JSON; the JSON files are the source of truth and approving this spec approves them. (user)
 - Validation rules are exactly R4's list, with a ±0.00001 tolerance on every sum. (default)
-- A published version's immutability is enforced by a content hash over re-serialized compact JSON (R11), not raw bytes, so formatting changes don't fail deploys. (default)
-- The Rubric version rule is R12: changes iff the `rubric` object changes. (default)
-- One transaction per version file; versions published in ascending order; gaps refused. (default)
+- A published version's immutability is enforced by a content hash over re-serialized compact JSON with fixed encoder settings (R11), not raw bytes, so formatting changes don't fail deploys. (default)
+- Coding capabilities are restricted to C# static review without execution (R4 rule 12). (default)
+- Weights carry at most 5 decimal places so the stored `numeric(6,5)` values still sum to 1.0. (default)
+- The Rubric version rule is R12: changes iff the dimensions (keys, names, weights, evidence requirements, anchors) change. (default)
+- One transaction for the whole publish run, so a failure anywhere leaves the database unchanged; versions published in ascending order; gaps refused. (default)
 - `lifecycle_status` becomes `active` on first publish; `current_version_number` tracks the highest published version. No retire command in this piece. (default)
 - Version rows copy `display_name` and `description` so history doesn't depend on mutable profile-row text. (default)
 - Level expectations and scenario seeds are stored per profile competency (`level_expectations`, `scenario_seeds` jsonb); the reference schema's version-level `target_level_expectations` and `assessment_criteria` columns are dropped. (default)
 - `dotnet-backend-engineer` has the C# static-review coding capability; `ai-engineer` has none (CAREER_PROFILE_FRAMEWORK §8). (default)
 - API paths use piece 1's `/api/v1` prefix and sign-in requirement. (default)
-- A stored default key that is no longer active displays as "None" but is left unchanged unless the user changes it. (default)
+- A stored default key that is no longer active displays as "No longer available" and is kept unless the user picks another option; the API accepts the unchanged stored value. (default)
 
 ## Out of scope
 
