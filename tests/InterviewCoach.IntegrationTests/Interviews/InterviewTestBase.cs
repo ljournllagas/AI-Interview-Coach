@@ -39,7 +39,8 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
             DELETE FROM interview_turns;
             DELETE FROM interviews;
             DELETE FROM ai_usage_ledger;
-            UPDATE app_settings SET monthly_budget_php = 1000, default_duration_minutes = 30,
+            UPDATE app_settings SET theme_preference = 'system',
+                monthly_budget_php = 1000, default_duration_minutes = 30,
                 ai_consent_at = now(), ai_consent_version = '2026-12-10', ai_consent_withdrawn_at = NULL;
             """,
             Ct);

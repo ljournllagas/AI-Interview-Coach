@@ -67,8 +67,8 @@ public sealed class GeminiLiveSmokeTests
         public Task RecordAsync(UsageRecord record, CancellationToken cancellationToken) =>
             Task.CompletedTask;
 
-        public Task ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
+        public Task<Guid> ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+            Task.FromResult(reservation.EntryId);
 
         public Task ReleaseAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
             Task.CompletedTask;

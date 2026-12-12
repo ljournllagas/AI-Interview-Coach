@@ -36,6 +36,14 @@ public static class SettingsEndpoints
     {
         var errors = new Dictionary<string, string[]>();
 
+        if (body.ValueKind != JsonValueKind.Object)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["body"] = ["Send a JSON object."],
+            });
+        }
+
         if (body.TryGetProperty("theme", out var theme)
             && (theme.ValueKind != JsonValueKind.String || !Themes.Contains(theme.GetString()!)))
         {

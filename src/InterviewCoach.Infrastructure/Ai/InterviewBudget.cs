@@ -83,16 +83,19 @@ public sealed class InterviewBudget(
             rateCardVersion,
             "{}");
 
+        Guid entryId;
         if (interview.ReservationLedgerEntryId is null)
         {
-            await ledger.ReserveAsync(reservation, ct);
+            entryId = await ledger.ReserveAsync(reservation, ct);
+            reservation = reservation with { EntryId = entryId };
         }
         else
         {
             await ledger.ReReserveAsync(reservation, ct);
+            entryId = interview.ReservationLedgerEntryId.Value;
         }
 
-        interview.ReservationLedgerEntryId = reservation.EntryId;
+        interview.ReservationLedgerEntryId = entryId;
         interview.ReservationSpendBaselinePhp = await TurnSpendAsync(interview.Id, ct);
         interview.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(ct);

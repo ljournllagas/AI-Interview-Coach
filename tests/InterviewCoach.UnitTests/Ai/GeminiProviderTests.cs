@@ -279,8 +279,8 @@ public sealed class GeminiProviderTests
             return Task.CompletedTask;
         }
 
-        public Task ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+        public Task<Guid> ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+            Task.FromResult(reservation.EntryId);
 
         public Task ReleaseAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
@@ -297,7 +297,7 @@ public sealed class GeminiProviderTests
         public Task RecordAsync(UsageRecord record, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("ledger is down");
 
-        public Task ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+        public Task<Guid> ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("ledger is down");
 
         public Task ReleaseAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>

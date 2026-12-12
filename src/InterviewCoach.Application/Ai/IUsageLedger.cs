@@ -4,7 +4,7 @@ public interface IUsageLedger
 {
     Task RecordAsync(UsageRecord record, CancellationToken cancellationToken);
 
-    Task ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken);
+    Task<Guid> ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken);
 
     Task ReleaseAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken);
 
