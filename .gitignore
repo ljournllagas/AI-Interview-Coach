@@ -34,3 +34,4 @@ efbundle.exe
 *.suo
 .DS_Store
 Thumbs.db
+.neon
