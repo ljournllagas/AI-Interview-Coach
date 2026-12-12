@@ -389,6 +389,11 @@ public static class CareerProfileValidator
             var dimension = parsed.Rubric.Dimensions[index];
             var path = $"$.rubric.dimensions[{index}]";
 
+            if (string.IsNullOrWhiteSpace(dimension.Key))
+            {
+                Add(violations, file, $"{path}.key", "Rubric dimension key must not be empty.");
+            }
+
             if (!dimensionKeys.Add(dimension.Key))
             {
                 Add(violations, file, $"{path}.key", $"Rubric dimension key '{dimension.Key}' is used more than once.");

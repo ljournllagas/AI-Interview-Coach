@@ -188,6 +188,14 @@ public sealed class CareerProfileValidatorTests
     }
 
     [Fact]
+    public void Rubric_dimension_key_empty()
+    {
+        var violations = Violations(root => root["rubric"]!["dimensions"]![0]!["key"] = " ");
+
+        Assert.Contains(violations, violation => violation.Path == "$.rubric.dimensions[0].key");
+    }
+
+    [Fact]
     public void Rule10_too_many_decimals()
     {
         var violations = Violations(root =>
