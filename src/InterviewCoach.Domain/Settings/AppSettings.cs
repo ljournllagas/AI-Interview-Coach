@@ -12,5 +12,9 @@ public sealed class AppSettings
 
     public DateTimeOffset? AiConsentWithdrawnAt { get; set; }
 
+    public decimal MonthlyBudgetPhp { get; set; } = 1000m;
+
+    public int DefaultDurationMinutes { get; set; } = 30;
+
     public DateTimeOffset UpdatedAt { get; set; }
 }

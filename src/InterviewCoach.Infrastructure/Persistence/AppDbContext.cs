@@ -3,6 +3,7 @@ using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.DeveloperProfiles;
 using InterviewCoach.Domain.Documents;
+using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.Settings;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +44,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ResumeVersion> ResumeVersions => Set<ResumeVersion>();
 
     public DbSet<DocumentAnalysisCacheEntry> DocumentAnalysisCache => Set<DocumentAnalysisCacheEntry>();
+
+    public DbSet<Interview> Interviews => Set<Interview>();
+
+    public DbSet<InterviewTurn> InterviewTurns => Set<InterviewTurn>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

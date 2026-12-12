@@ -1,12 +1,12 @@
 # Database Design
 
-**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 1.2 | **Application spec:** 2.1.0
+**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 1.3 | **Application spec:** 2.1.0
 
 ## 1. Design rules
 
 - Single-user schema: no `Users`, `Tenants`, or repeated `user_id` foreign keys.
 - Keep one singleton `developer_profile` and one singleton `app_settings` record.
-- Model career profiles and competencies as versioned reference data; snapshot the resolved profile configuration on every interview.
+- Model career profiles and competencies as versioned reference data; reference the exact profile and document versions on every interview and store the derived plan.
 - Keep skill evidence and recommendations scoped to a career profile; never merge proficiency across profiles implicitly.
 - Normalize core entities and lifecycle records.
 - Use JSONB for versioned AI plan/evaluation/report payloads.
@@ -22,11 +22,13 @@
 | App | `app_settings`, `developer_profile`, `data_protection_keys` | Single-user preferences and cookie key persistence |
 | Career profiles | `career_profiles`, `career_profile_versions`, `career_competencies`, `profile_competencies`, `profile_competency_skills` | Versioned career paths, competency catalogues, rubric and skill mappings |
 | Documents | `job_descriptions`, `job_description_versions`, `resumes`, `resume_versions`, `document_analysis_cache` | Reusable source material, immutable versions and cached analysis |
-| Interview | `interview_sessions`, `interview_plans`, `interview_questions`, `interview_answers` | Session state, hidden plan, questions, transcript/answers |
-| Evaluation | `answer_evaluations`, `session_reports` | Evidence-backed answer and session assessment |
-| Skills | `skill_catalog`, `skill_assessments`, `learning_recommendations` | Profile-scoped proficiency history and focused practice |
-| Cost | `ai_budget_periods`, `ai_usage_ledger` | Monthly cap, reservations, actual provider usage |
+| Interview | `interviews`, `interview_turns` | Lifecycle state, hidden plan and turns; reservations are ledger rows |
+| Evaluation | — | `answer_evaluations` and `session_reports` return with pieces 5–6 against `interview_turns`/`interviews` |
+| Skills | `skill_catalog`, `profile_competency_skills` | Skill catalogue and profile mappings; `skill_assessments` and `learning_recommendations` return with Phase 3 |
+| Cost | `ai_usage_ledger` | Monthly cap spend, reservations and actual provider usage |
 | Operations | `audit_events`, `deletion_tombstones` | Minimal audit and deletion reconciliation |
+
+`app_settings` keeps the singleton row: `monthly_budget_php numeric(10,2) NOT NULL DEFAULT 1000` (checked 500–1000) and `default_duration_minutes int NOT NULL DEFAULT 30` (checked to 15, 30, 45, 60, 90, 120). The monthly cap is read from that row; spend and reservations are computed from `ai_usage_ledger`, so no budget-period table exists.
 
 ## 3. Career profile data model
 
@@ -34,10 +36,11 @@
 - `career_profile_versions` stores immutable published configuration: question blueprint, rubric definition, rubric version, coding capabilities, and the content hash; it also copies the version's display name and description.
 - `career_competencies` stores reusable competency identities; `profile_competencies` assigns them to a specific profile version with ordering, coverage weight, level expectations, and scenario seeds.
 - `profile_competency_skills` maps reusable skills to a profile competency with a relevance weight, so published versions stay immutable.
-- `interview_sessions` requires both profile identity and profile version, plus a JSONB `profile_snapshot`. A composite foreign key ensures the selected version belongs to the selected profile.
-- `skill_assessments` and `learning_recommendations` carry `career_profile_id`; competency attribution is retained when known.
+- `interviews` requires both profile identity and the exact profile version (`career_profile_id`, `career_profile_version_id`, `profile_version_number`, `rubric_version`); a composite foreign key `(career_profile_version_id, career_profile_id)` to `career_profile_versions(id, career_profile_id)` ensures the version belongs to the named profile. The immutable document version FKs and the derived `plan jsonb` are the interview snapshot, so no duplicated profile/rubric snapshot is stored.
+- `interview_turns` stores one question and its answer per row, ordered by `(interview_id, sequence)`, with the client `answer_id` idempotency key unique per interview when set.
+- `skill_assessments` and `learning_recommendations` return with Phase 3, scoped to a career profile.
 
-The database enforces referential integrity and weight bounds. Application validation additionally ensures the published profile's competency weights total 1.0, validates rubric weights, prevents editing published versions, and blocks session creation for planned/retired profiles.
+The database enforces referential integrity and weight bounds. Application validation additionally ensures the published profile's competency weights total 1.0, validates rubric weights, prevents editing published versions, and blocks interview creation for planned/retired profiles.
 
 ## 4. Document data model
 
@@ -54,24 +57,21 @@ The database enforces referential integrity and weight bounds. Application valid
 - A job description has many immutable versions.
 - A resume has many immutable versions.
 - An interview references the exact JD version, optional resume version, and exact career-profile version used.
-- An interview plan stores a full profile/competency/rubric snapshot so historical reports remain stable after catalogue updates.
-- Profile competencies map to reusable skills through explicit mappings. Skill assessments and learning recommendations retain the originating profile and competency.
-- An interview has one hidden plan, many questions, many answers, and multiple evaluation/report versions.
-- A question can have follow-up questions through `parent_question_id`.
-- An answer can have multiple evaluations over time.
-- Skill assessments reference the source interview and evaluation evidence.
-- AI usage ledger rows can be linked to an interview but also record document analysis and other AI operations.
+- An interview stores its derived plan and lifecycle state on the `interviews` row; the referenced profile/rubric versions never change, so historical reads stay stable.
+- Profile competencies map to reusable skills through explicit mappings.
+- An interview has many turns; a turn may exist unanswered and its answer is stored on the same row.
+- AI usage ledger rows link to an interview through the `interview:<id>:` operation-id prefix rather than a column, and also record document analysis and other AI operations.
+- The interview's budget reservation is one `ai_usage_ledger` row per interview (`operation_id = 'interview:<id>:reservation'`, `task_alias = 'interview.reservation'`, `reservation_status = 'reserved'`), referenced by `interviews.reservation_ledger_entry_id` (`ON DELETE SET NULL`). Pause/interrupt/abandon/expiry set it to `released` with `actual_cost_php`/`reconciled_at`; resume re-reserves the same row over the remaining minutes; complete sets it to `reconciled`. No second reservation row is inserted.
 
 ## 6. Indexing
 
-- Index interview session by `started_at DESC`, `status`, and `resume_until`.
-- Index questions by `(session_id, sequence_no)`.
-- Index answers by `(question_id, created_at)` and `(session_id, sequence_no)`.
-- Index evaluations by `answer_id, created_at DESC`.
-- Index skill assessments by `(career_profile_id, skill_id, assessed_at DESC)`.
+- Enforce one open interview with the partial unique index `ux_interviews_one_open` on `interviews ((true)) WHERE status IN ('ready','active','paused','interrupted')`.
+- Index turns uniquely by `(interview_id, sequence)` and, where set, by `(interview_id, answer_id)`; that second index is partial (`answer_id IS NOT NULL`).
+- Index evaluations by `answer_id, created_at DESC` once pieces 5–6 add them.
+- Index skill assessments by `(career_profile_id, skill_id, assessed_at DESC)` once Phase 3 adds them.
 - Index profile versions uniquely by `(career_profile_id, version_number)` and profile competencies by `(career_profile_version_id, sort_order)`.
-- Index AI usage by `(period_start, created_at)` and `session_id`.
-- Use unique constraints for R2 object keys, version numbers, operation idempotency keys, and one budget period per month.
+- Index AI usage by `created_at`; reservation rows are found by `reservation_status` and their `interview:<id>:` operation-id prefix.
+- Use unique constraints for R2 object keys, version numbers, operation idempotency keys, and the single open interview.
 - Add PostgreSQL full-text/trigram search only when actual search needs justify it; do not add extra search infrastructure.
 
 ## 7. Migration approach

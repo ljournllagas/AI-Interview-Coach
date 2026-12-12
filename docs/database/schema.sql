@@ -3,8 +3,8 @@ CREATE TABLE app_settings (
   id smallint PRIMARY KEY CHECK (id = 1),
   theme_preference varchar(10) NOT NULL DEFAULT 'system' CHECK (theme_preference IN ('light','dark','system')),
   voice_preference jsonb NOT NULL DEFAULT '{}'::jsonb,
-  default_interview_duration_minutes int NOT NULL DEFAULT 45 CHECK (default_interview_duration_minutes BETWEEN 15 AND 120),
-  ai_budget_limit_php numeric(12,2) NOT NULL DEFAULT 750 CHECK (ai_budget_limit_php BETWEEN 500 AND 1000),
+  monthly_budget_php numeric(10,2) NOT NULL DEFAULT 1000 CHECK (monthly_budget_php BETWEEN 500 AND 1000),
+  default_duration_minutes int NOT NULL DEFAULT 30 CHECK (default_duration_minutes IN (15,30,45,60,90,120)),
   ai_consent_at timestamptz NULL,
   ai_consent_version varchar(40) NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -160,114 +160,61 @@ CREATE TABLE profile_competencies (
 CREATE INDEX ix_profile_competencies_order ON profile_competencies(career_profile_version_id, sort_order);
 
 
-CREATE TABLE interview_sessions (
+-- Interview lifecycle. One Interview row holds the lifecycle state, the hidden plan JSON
+-- and the budget reservation; a Turn is one question plus its answer. AI usage rows
+-- link to an Interview through the `interview:<id>:` operation-id prefix, not a column.
+CREATE TABLE interviews (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  career_profile_id uuid NOT NULL REFERENCES career_profiles(id) ON DELETE RESTRICT,
+  status varchar(20) NOT NULL DEFAULT 'ready' CHECK (status IN ('ready','active','paused','interrupted','expired','ended','abandoned')),
+  paused_reason varchar(20) NULL CHECK (paused_reason IN ('budget')),
+  career_profile_key varchar(100) NOT NULL,
+  career_profile_id uuid NOT NULL,
   career_profile_version_id uuid NOT NULL,
-  profile_snapshot jsonb NOT NULL,
-  job_description_version_id uuid NULL REFERENCES job_description_versions(id) ON DELETE SET NULL,
-  resume_version_id uuid NULL REFERENCES resume_versions(id) ON DELETE SET NULL,
-  mode varchar(20) NOT NULL CHECK (mode IN ('interview','learning')),
-  input_mode varchar(10) NOT NULL CHECK (input_mode IN ('text','voice')),
-  target_level varchar(20) NOT NULL CHECK (target_level IN ('junior','mid','senior','architect','ai_assessed')),
-  duration_limit_minutes int NOT NULL CHECK (duration_limit_minutes BETWEEN 1 AND 120),
-  status varchar(20) NOT NULL CHECK (status IN ('draft','planned','active','paused','interrupted','finalizing','completed','report_pending','expired','abandoned')),
+  profile_version_number int NOT NULL,
   rubric_version varchar(40) NOT NULL,
-  prompt_version varchar(40) NOT NULL,
-  model_config_version varchar(40) NOT NULL,
+  job_description_version_id uuid NULL REFERENCES job_description_versions(id) ON DELETE RESTRICT,
+  resume_version_id uuid NULL REFERENCES resume_versions(id) ON DELETE RESTRICT,
+  mode varchar(20) NOT NULL CHECK (mode IN ('interview','learning')),
+  channel varchar(20) NOT NULL CHECK (channel IN ('text','voice')),
+  target_level varchar(20) NOT NULL CHECK (target_level IN ('junior','mid','senior','architect','ai_assessed')),
+  starting_level varchar(20) NOT NULL CHECK (starting_level IN ('junior','mid','senior','architect')),
+  target_role_title varchar(200) NOT NULL,
+  duration_limit_minutes int NOT NULL CHECK (duration_limit_minutes IN (15,30,45,60,90,120)),
+  plan jsonb NOT NULL,
+  active_seconds int NOT NULL DEFAULT 0 CHECK (active_seconds >= 0),
+  reservation_spend_baseline_php numeric(12,4) NOT NULL DEFAULT 0,
+  last_seen_at timestamptz NULL,
+  last_checkpoint_at timestamptz NOT NULL,
+  reservation_ledger_entry_id uuid NULL,
   started_at timestamptz NULL,
-  completed_at timestamptz NULL,
-  last_activity_at timestamptz NOT NULL DEFAULT now(),
-  resume_until timestamptz NULL,
-  warning_90m_sent_at timestamptz NULL,
-  current_question_id uuid NULL,
-  checkpoint jsonb NOT NULL DEFAULT '{}'::jsonb,
-  rolling_summary text NULL,
-  provider_resumption_handle_enc bytea NULL,
-  provider_handle_expires_at timestamptz NULL,
-  report_status varchar(20) NOT NULL DEFAULT 'not_started' CHECK (report_status IN ('not_started','pending','completed','failed')),
-  row_version bigint NOT NULL DEFAULT 1,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
+  ended_at timestamptz NULL,
+  abandoned_at timestamptz NULL,
+  expired_at timestamptz NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
   FOREIGN KEY (career_profile_version_id, career_profile_id) REFERENCES career_profile_versions(id, career_profile_id) ON DELETE RESTRICT
 );
-CREATE INDEX ix_interview_sessions_started_at ON interview_sessions(started_at DESC);
-CREATE INDEX ix_interview_sessions_status_activity ON interview_sessions(status, last_activity_at DESC);
-CREATE INDEX ix_interview_sessions_resume_until ON interview_sessions(resume_until) WHERE status IN ('paused','interrupted');
 
-CREATE TABLE interview_plans (
+-- One open Interview at a time (D-040). The constant expression admits a single row.
+CREATE UNIQUE INDEX ux_interviews_one_open ON interviews ((true))
+  WHERE status IN ('ready','active','paused','interrupted');
+
+CREATE TABLE interview_turns (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  session_id uuid NOT NULL UNIQUE REFERENCES interview_sessions(id) ON DELETE CASCADE,
-  plan_version varchar(40) NOT NULL,
-  plan_json jsonb NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
+  interview_id uuid NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
+  sequence int NOT NULL,
+  question text NOT NULL,
+  answer text NULL,
+  competency_key varchar(120) NOT NULL,
+  is_follow_up boolean NOT NULL DEFAULT false,
+  question_type varchar(40) NOT NULL,
+  answer_id uuid NULL,
+  created_at timestamptz NOT NULL,
+  answered_at timestamptz NULL,
+  UNIQUE(interview_id, sequence)
 );
-
-CREATE TABLE interview_questions (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  session_id uuid NOT NULL REFERENCES interview_sessions(id) ON DELETE CASCADE,
-  parent_question_id uuid NULL REFERENCES interview_questions(id) ON DELETE SET NULL,
-  sequence_no int NOT NULL,
-  objective_id varchar(100) NULL,
-  skill_key varchar(120) NULL,
-  competency_key varchar(120) NULL,
-  topic varchar(160) NOT NULL,
-  difficulty smallint NOT NULL CHECK (difficulty BETWEEN 1 AND 5),
-  question_type varchar(30) NOT NULL,
-  question_text text NOT NULL,
-  status varchar(20) NOT NULL DEFAULT 'asked' CHECK (status IN ('planned','asked','answered','skipped')),
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(session_id, sequence_no)
-);
-CREATE INDEX ix_interview_questions_session_sequence ON interview_questions(session_id, sequence_no);
-
-CREATE TABLE interview_answers (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  session_id uuid NOT NULL REFERENCES interview_sessions(id) ON DELETE CASCADE,
-  question_id uuid NULL REFERENCES interview_questions(id) ON DELETE SET NULL,
-  sequence_no int NOT NULL,
-  answer_text text NULL,
-  transcript_text text NULL,
-  transcript_source varchar(20) NOT NULL DEFAULT 'typed' CHECK (transcript_source IN ('typed','live_input','corrected')),
-  transcript_segments jsonb NOT NULL DEFAULT '[]'::jsonb,
-  code_submission text NULL,
-  submitted_at timestamptz NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(session_id, sequence_no)
-);
-CREATE INDEX ix_interview_answers_session_sequence ON interview_answers(session_id, sequence_no);
-
-CREATE TABLE answer_evaluations (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  answer_id uuid NOT NULL REFERENCES interview_answers(id) ON DELETE CASCADE,
-  evaluation_version int NOT NULL DEFAULT 1,
-  rubric_version varchar(40) NOT NULL,
-  prompt_version varchar(40) NOT NULL,
-  model_id varchar(120) NOT NULL,
-  scores jsonb NOT NULL,
-  evidence jsonb NOT NULL DEFAULT '[]'::jsonb,
-  strengths jsonb NOT NULL DEFAULT '[]'::jsonb,
-  gaps jsonb NOT NULL DEFAULT '[]'::jsonb,
-  suggested_answer text NULL,
-  confidence numeric(4,3) NOT NULL CHECK (confidence BETWEEN 0 AND 1),
-  evaluation_status varchar(20) NOT NULL DEFAULT 'completed' CHECK (evaluation_status IN ('completed','low_confidence','failed')),
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(answer_id, evaluation_version)
-);
-
-CREATE TABLE session_reports (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  session_id uuid NOT NULL REFERENCES interview_sessions(id) ON DELETE CASCADE,
-  report_version int NOT NULL DEFAULT 1,
-  rubric_version varchar(40) NOT NULL,
-  model_id varchar(120) NOT NULL,
-  overall_score numeric(4,2) NULL CHECK (overall_score BETWEEN 1 AND 10),
-  dimension_scores jsonb NOT NULL,
-  report_json jsonb NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(session_id, report_version)
-);
-
+CREATE UNIQUE INDEX ix_interview_turns_interview_id_answer_id
+  ON interview_turns(interview_id, answer_id) WHERE answer_id IS NOT NULL;
 CREATE TABLE skill_catalog (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   skill_key varchar(120) NOT NULL UNIQUE,
@@ -285,56 +232,14 @@ CREATE TABLE profile_competency_skills (
   PRIMARY KEY (profile_competency_id, skill_id)
 );
 
-CREATE TABLE skill_assessments (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  skill_id uuid NOT NULL REFERENCES skill_catalog(id) ON DELETE RESTRICT,
-  career_profile_id uuid NOT NULL REFERENCES career_profiles(id) ON DELETE RESTRICT,
-  competency_id uuid NULL REFERENCES career_competencies(id) ON DELETE SET NULL,
-  session_id uuid NULL REFERENCES interview_sessions(id) ON DELETE SET NULL,
-  evaluation_id uuid NULL REFERENCES answer_evaluations(id) ON DELETE SET NULL,
-  proficiency_level varchar(20) NOT NULL CHECK (proficiency_level IN ('beginner','basic','intermediate','advanced','expert')),
-  confidence numeric(4,3) NOT NULL CHECK (confidence BETWEEN 0 AND 1),
-  evidence jsonb NOT NULL DEFAULT '[]'::jsonb,
-  source varchar(20) NOT NULL CHECK (source IN ('ai','manual')),
-  manual_reason text NULL,
-  assessed_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX ix_skill_assessments_skill_date ON skill_assessments(skill_id, assessed_at DESC);
-CREATE INDEX ix_skill_assessments_profile_date ON skill_assessments(career_profile_id, assessed_at DESC);
-
-CREATE TABLE learning_recommendations (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  career_profile_id uuid NOT NULL REFERENCES career_profiles(id) ON DELETE RESTRICT,
-  competency_id uuid NULL REFERENCES career_competencies(id) ON DELETE SET NULL,
-  skill_id uuid NULL REFERENCES skill_catalog(id) ON DELETE SET NULL,
-  title varchar(240) NOT NULL,
-  activity_type varchar(40) NOT NULL,
-  priority smallint NOT NULL CHECK (priority BETWEEN 1 AND 5),
-  rationale text NOT NULL,
-  resource_url text NULL,
-  content_json jsonb NOT NULL DEFAULT '{}'::jsonb,
-  status varchar(20) NOT NULL DEFAULT 'recommended' CHECK (status IN ('recommended','in_progress','completed','dismissed')),
-  created_at timestamptz NOT NULL DEFAULT now(),
-  completed_at timestamptz NULL
-);
-
-CREATE TABLE ai_budget_periods (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  period_start date NOT NULL UNIQUE,
-  period_end date NOT NULL,
-  limit_php numeric(12,2) NOT NULL CHECK (limit_php BETWEEN 500 AND 1000),
-  used_php numeric(12,2) NOT NULL DEFAULT 0,
-  reserved_php numeric(12,2) NOT NULL DEFAULT 0,
-  warning_sent_at timestamptz NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (used_php >= 0 AND reserved_php >= 0)
-);
+-- skill_assessments and learning_recommendations return with Phase 3, and
+-- answer_evaluations/session_reports return with pieces 5-6 against interview_turns/interviews.
 
 CREATE TABLE ai_usage_ledger (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   operation_id varchar(160) NOT NULL UNIQUE,
-  session_id uuid NULL REFERENCES interview_sessions(id) ON DELETE SET NULL,
   task_alias varchar(80) NOT NULL,
+
   provider varchar(40) NOT NULL DEFAULT 'google_gemini',
   model_id varchar(120) NOT NULL,
   input_tokens bigint NOT NULL DEFAULT 0,
@@ -353,7 +258,12 @@ CREATE TABLE ai_usage_ledger (
   reconciled_at timestamptz NULL
 );
 CREATE INDEX ix_ai_usage_period ON ai_usage_ledger(created_at);
-CREATE INDEX ix_ai_usage_session ON ai_usage_ledger(session_id);
+
+-- Reservation/turn rows link to an Interview through the operation-id prefix
+-- `interview:<id>:` (`interview:<id>:reservation`, `interview:<id>:turn:<sequence>:gen|fix:<hex>`).
+ALTER TABLE interviews
+  ADD CONSTRAINT fk_interviews_ai_usage_ledger_reservation_ledger_entry_id
+  FOREIGN KEY (reservation_ledger_entry_id) REFERENCES ai_usage_ledger(id) ON DELETE SET NULL;
 
 CREATE TABLE audit_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

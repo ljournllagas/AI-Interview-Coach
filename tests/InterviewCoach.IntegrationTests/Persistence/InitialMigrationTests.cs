@@ -26,6 +26,8 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "data_protection_keys",
                 "developer_profile",
                 "document_analysis_cache",
+                "interview_turns",
+                "interviews",
                 "job_description_versions",
                 "job_descriptions",
                 "profile_competencies",
