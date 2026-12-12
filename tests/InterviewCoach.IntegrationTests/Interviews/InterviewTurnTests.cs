@@ -687,6 +687,25 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
     }
 
     [Fact]
+    public async Task Concurrent_answers_with_different_ids_do_not_overwrite_a_turn()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SetActiveAsync(id);
+        await SeedTurnAsync(id, 1, "First question?", await HighestWeightCompetencyAsync(id));
+
+        var responses = await Task.WhenAll(
+            AnswerAsync(client, token, id, Guid.NewGuid(), "First answer."),
+            AnswerAsync(client, token, id, Guid.NewGuid(), "Second answer."));
+
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.OK);
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
+        Assert.Equal(2, await CountTurnsAsync(id));
+    }
+
+    [Fact]
     public async Task Unknown_interview_is_404_on_start_answers_and_transcript()
     {
         var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };

@@ -84,6 +84,22 @@ public sealed class SettingsBudgetTests(ApiFactory factory) : InterviewTestBase(
     }
 
     [Fact]
+    public async Task Non_object_settings_body_is_400()
+    {
+        using var host = Factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var response = await ApiClient.SendAsync(
+            client, HttpMethod.Put, "/api/v1/settings", token, Array.Empty<string>());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await ApiClient.ReadJson(response);
+        Assert.Equal(
+            "Send a JSON object.",
+            problem.GetProperty("errors").GetProperty("body")[0].GetString());
+    }
+
+    [Fact]
     public async Task Bootstrap_includes_the_budget_numbers()
     {
         await using (var db = Factory.CreateDbContext())

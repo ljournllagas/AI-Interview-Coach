@@ -446,6 +446,24 @@ describe("InterviewRoom", () => {
     expect(invalidateBootstrapMock).toHaveBeenCalledTimes(3);
   });
 
+  it("a_complete_409_already_closed_is_success_without_an_error", async () => {
+    mockApi({
+      [`POST ${interviewPath}/complete`]: () => {
+        throw new ApiError(409, "This interview is already closed.", "INTERVIEW_INVALID_STATE");
+      },
+      [`GET ${interviewPath}/transcript`]: () => transcriptOf("ended", [turn()]),
+      [`GET ${interviewPath}/report`]: noReport,
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "End interview" }));
+
+    await screen.findByText("This interview has ended.");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("abandon_refreshes_the_bootstrap", async () => {
     mockApi({
       [`POST ${interviewPath}/abandon`]: () => envelope("abandoned", turn()),
