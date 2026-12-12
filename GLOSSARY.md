@@ -108,6 +108,24 @@ _Avoid_: Similar sessions, matching interviews
 A skill the AI identified from an answer or document that wasn't in the Career Profile's catalog; added automatically and mergeable or hideable by the user.
 _Avoid_: AI skill, custom skill
 
+### Documents
+
+**Job Description**:
+A pasted job advert the user can reuse across Interviews; optional for any Interview, and kept as immutable versions once used.
+_Avoid_: JD document, posting, job post
+
+**Resume**:
+An uploaded PDF or DOCX of the user's CV, kept as versions so an Interview always points at the exact file and text it used.
+_Avoid_: CV, resume file
+
+**Document Version**:
+One immutable snapshot of a Job Description's or Resume's text and analysis; edits change it in place until an Interview uses it, then create the next version.
+_Avoid_: Revision, draft
+
+**Document Analysis**:
+The structured summary Gemini extracts from a Job Description or Resume (skills, seniority, responsibilities or roles), which the user can edit and the Interview plan reads.
+_Avoid_: Extraction, parse result, semantic analysis
+
 ### Privacy and cost
 
 **AI Consent**:
