@@ -151,9 +151,7 @@ export function DeveloperProfileForm({
           className={fieldClass}
         >
           {careerProfiles === null ? (
-            <option value={careerProfileKey}>
-              {careerProfileKey ? "No longer available" : "None"}
-            </option>
+            <option value={careerProfileKey}>{careerProfileKey || "None"}</option>
           ) : (
             <>
               <option value="">None</option>

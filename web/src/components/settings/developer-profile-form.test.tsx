@@ -159,6 +159,8 @@ describe("DeveloperProfileForm", () => {
     const select = screen.getByLabelText("Default Career Profile") as HTMLSelectElement;
 
     expect(select.disabled).toBe(true);
+    expect(select.selectedOptions[0].text).toBe("ai-engineer");
+    expect(screen.queryByText("No longer available")).toBeNull();
     expect(screen.getByText("Career Profiles couldn't be loaded.")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
