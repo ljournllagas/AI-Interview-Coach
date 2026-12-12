@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import type { JobDescriptionDetail as Detail } from "@/lib/documents/types";
+
+import { JobDescriptionDetail } from "./job-description-detail";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+const detail: Detail = {
+  id: "job-1",
+  title: "Backend Engineer",
+  company: "Acme",
+  status: "active",
+  latestVersion: {
+    id: "version-1",
+    versionNumber: 1,
+    text: "Build APIs",
+    analysis: null,
+    analysisStatus: "pending",
+    analysisEdited: false,
+    used: false,
+    updatedAt: "2026-12-12T00:00:00Z",
+  },
+};
+
+const completed: Detail = {
+  ...detail,
+  latestVersion: {
+    ...detail.latestVersion,
+    analysisStatus: "completed",
+    analysis: {
+      title: "Backend Engineer",
+      company: "Acme",
+      summary: "Build APIs",
+      seniority: "senior",
+      requiredSkills: [{ name: "C#", skillKey: null }],
+      niceToHaveSkills: [],
+      responsibilities: [],
+    },
+  },
+};
+
+const catalogue = [{ key: "efcore", displayName: "Entity Framework Core" }];
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("JobDescriptionDetail", () => {
+  it("edits_title_inline", async () => {
+    apiFetchMock.mockResolvedValue({ ...detail, title: "Staff Engineer" });
+
+    render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
+
+    const input = screen.getByLabelText("Name") as HTMLInputElement;
+    expect(input.value).toBe("Backend Engineer");
+
+    fireEvent.change(input, { target: { value: "Staff Engineer" } });
+    fireEvent.blur(input);
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        "/api/v1/job-descriptions/job-1",
+        expect.objectContaining({ method: "PUT", body: JSON.stringify({ title: "Staff Engineer" }) }),
+      ),
+    );
+  });
+
+  it("saves_text_and_shows_new_version_number", async () => {
+    apiFetchMock.mockResolvedValue({
+      ...detail,
+      latestVersion: { ...detail.latestVersion, versionNumber: 2, text: "Build better APIs" },
+    });
+
+    render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
+
+    expect(screen.getByText("Version 1")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Job description text"), {
+      target: { value: "Build better APIs" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save text" }));
+
+    await waitFor(() => expect(screen.getByText("Version 2")).toBeTruthy());
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/job-descriptions/job-1",
+      expect.objectContaining({ method: "PUT", body: JSON.stringify({ text: "Build better APIs" }) }),
+    );
+  });
+
+  it("archive_then_restore", async () => {
+    apiFetchMock.mockResolvedValueOnce({ ...detail, status: "archived" });
+
+    render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Restore" })).toBeTruthy());
+    expect(apiFetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/job-descriptions/job-1/archive",
+      expect.objectContaining({ method: "POST" }),
+    );
+
+    apiFetchMock.mockResolvedValueOnce({ ...detail, status: "active" });
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Archive" })).toBeTruthy());
+    expect(apiFetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/job-descriptions/job-1/restore",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("skill_row_offers_catalogue_select", () => {
+    render(<JobDescriptionDetail initial={completed} catalogue={catalogue} />);
+
+    const select = screen.getByLabelText("Skill 1 catalogue") as HTMLSelectElement;
+
+    expect(Array.from(select.options).map((option) => option.text)).toEqual([
+      "No catalogue skill",
+      "Entity Framework Core",
+    ]);
+  });
+
+  it("lists_every_analysis_field", () => {
+    render(<JobDescriptionDetail initial={completed} catalogue={catalogue} />);
+
+    expect(screen.getByLabelText("Title")).toBeTruthy();
+    expect(screen.getByLabelText("Company")).toBeTruthy();
+    expect(screen.getByLabelText("Summary")).toBeTruthy();
+    expect(screen.getByLabelText("Seniority")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add responsibility" })).toBeTruthy();
+  });
+});

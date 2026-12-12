@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+
+import { NewJobDescriptionForm } from "./new-job-description-form";
+
+const push = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+const detail = {
+  id: "job-9",
+  title: null,
+  company: null,
+  status: "active",
+  latestVersion: {
+    id: "version-1",
+    versionNumber: 1,
+    text: "Text",
+    analysis: null,
+    analysisStatus: "pending",
+    analysisEdited: false,
+    used: false,
+    updatedAt: "2026-12-12T00:00:00Z",
+  },
+};
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+  push.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("NewJobDescriptionForm", () => {
+  it("shows_character_count_and_posts_text_then_navigates", async () => {
+    apiFetchMock.mockResolvedValue(detail);
+    const text = "We need a .NET engineer";
+
+    render(<NewJobDescriptionForm />);
+    fireEvent.change(screen.getByLabelText("Job description text"), { target: { value: text } });
+
+    expect(screen.getByText(`${text.length} / 50,000`)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/job-descriptions/job-9"));
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/job-descriptions",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ text }) }),
+    );
+  });
+
+  it("analyse_button_disabled_while_submitting", async () => {
+    apiFetchMock.mockImplementation(() => new Promise<never>(() => {}));
+
+    render(<NewJobDescriptionForm />);
+    fireEvent.change(screen.getByLabelText("Job description text"), { target: { value: "Text" } });
+    fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+
+    const button = await screen.findByRole("button", { name: "Analysing…" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(button);
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows_server_validation_message", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(400, "One or more validation errors occurred.", undefined, {
+        text: ["Paste between 1 and 50,000 characters."],
+      }),
+    );
+
+    render(<NewJobDescriptionForm />);
+    fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+
+    await waitFor(() =>
+      expect(screen.getByText("Paste between 1 and 50,000 characters.")).toBeTruthy(),
+    );
+    expect(push).not.toHaveBeenCalled();
+  });
+});

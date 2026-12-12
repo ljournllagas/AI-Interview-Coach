@@ -1,0 +1,273 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+
+import { AnalysisPanel } from "./analysis-panel";
+
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+const path = "/api/v1/job-descriptions/job-1";
+
+const version = {
+  id: "version-1",
+  analysis: { summary: "Old summary" } as unknown,
+  analysisStatus: "completed" as const,
+  analysisEdited: false,
+};
+
+const detail = {
+  id: "job-1",
+  title: "Backend Engineer",
+  company: null,
+  status: "active",
+  latestVersion: {
+    id: "version-1",
+    versionNumber: 1,
+    text: "Build APIs",
+    analysis: { summary: "New summary" },
+    analysisStatus: "completed",
+    analysisEdited: false,
+    used: false,
+    updatedAt: "2026-12-12T00:00:00Z",
+  },
+};
+
+function renderForm(analysis: unknown, onChange: (next: unknown) => void) {
+  const summary = (analysis as { summary: string }).summary;
+
+  return (
+    <input
+      aria-label="Summary"
+      value={summary}
+      onChange={(event) => onChange({ ...(analysis as object), summary: event.target.value })}
+    />
+  );
+}
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("AnalysisPanel", () => {
+  it("completed_shows_the_form_with_save_and_reanalyse", () => {
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={version}
+        textAvailable
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText("Summary")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Re-analyse" })).toBeTruthy();
+  });
+
+  it("failed_shows_message_and_retry_uses_the_cache", async () => {
+    apiFetchMock.mockResolvedValue(detail);
+
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={{ ...version, analysisStatus: "failed" as const, analysis: null }}
+        textAvailable
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Analysis failed.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        `${path}/analyze`,
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ force: false }) }),
+      ),
+    );
+  });
+
+  it("consent_required_links_to_settings_with_retry", () => {
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={{ ...version, analysisStatus: "consent_required" as const, analysis: null }}
+        textAvailable
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Turn on AI features in/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("pending_with_text_offers_retry", () => {
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={{ ...version, analysisStatus: "pending" as const, analysis: null }}
+        textAvailable
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Analysis didn't finish.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("pending_without_text_renders_nothing", () => {
+    const { container } = render(
+      <AnalysisPanel
+        documentPath={path}
+        version={{ ...version, analysisStatus: "pending" as const, analysis: null }}
+        textAvailable={false}
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("save_puts_analysis_to_version_path", async () => {
+    apiFetchMock.mockResolvedValue(detail);
+    const onUpdated = vi.fn();
+
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={version}
+        textAvailable
+        renderForm={renderForm}
+        onUpdated={onUpdated}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Summary"), { target: { value: "New summary" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(detail));
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      `${path}/versions/version-1/analysis`,
+      expect.objectContaining({ method: "PUT" }),
+    );
+    const body = JSON.parse(apiFetchMock.mock.calls[0][1]!.body as string);
+    expect(body).toEqual({ summary: "New summary" });
+  });
+
+  it("save_failure_shows_the_field_error", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(400, "One or more validation errors occurred.", undefined, {
+        "/summary": ["This value isn't valid."],
+      }),
+    );
+
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={version}
+        textAvailable
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(screen.getByText("Couldn't save the analysis. This value isn't valid.")).toBeTruthy(),
+    );
+  });
+
+  it("reanalyse_confirms_when_edited", async () => {
+    apiFetchMock.mockResolvedValue(detail);
+
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={{ ...version, analysisEdited: true }}
+        textAvailable
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Re-analyse" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("This replaces your edits.")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Re-analyse" }));
+
+    const confirmed = await screen.findByRole("dialog");
+    fireEvent.click(within(confirmed).getByRole("button", { name: "Re-analyse" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        `${path}/analyze`,
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ force: true }) }),
+      ),
+    );
+  });
+
+  it("reanalyse_without_edits_posts_without_confirm", async () => {
+    apiFetchMock.mockResolvedValue(detail);
+
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={version}
+        textAvailable
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Re-analyse" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        `${path}/analyze`,
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ force: true }) }),
+      ),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("failed_reanalyse_keeps_existing_analysis_and_shows_message", async () => {
+    apiFetchMock.mockRejectedValue(new ApiError(503, "The AI provider is unavailable."));
+
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={version}
+        textAvailable
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Re-analyse" }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText("Re-analysis failed. Your current analysis is unchanged."),
+      ).toBeTruthy(),
+    );
+    expect((screen.getByLabelText("Summary") as HTMLInputElement).value).toBe("Old summary");
+  });
+});

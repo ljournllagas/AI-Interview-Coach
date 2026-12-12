@@ -21,14 +21,24 @@ function renderShell() {
 afterEach(cleanup);
 
 describe("AppShell", () => {
-  it("nav_has_only_dashboard_and_settings", () => {
+  it("nav_lists_every_section_in_order", () => {
     renderShell();
 
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
     const links = nav.getAllByRole("link");
 
-    expect(links.map((link) => link.textContent)).toEqual(["Dashboard", "Settings"]);
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/settings"]);
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Dashboard",
+      "Job descriptions",
+      "Resumes",
+      "Settings",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/",
+      "/job-descriptions",
+      "/resumes",
+      "/settings",
+    ]);
   });
 
   it("header_shows_email_and_sign_out", () => {
