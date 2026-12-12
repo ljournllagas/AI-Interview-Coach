@@ -67,6 +67,7 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
   // undefined until the ended room's first read settles; null means the API has no row.
   const [report, setReport] = useState<InterviewReportView | null | undefined>(undefined);
   const [reportError, setReportError] = useState<string | null>(null);
+  const [reportLoadFailed, setReportLoadFailed] = useState(false);
 
   const { interview, turns } = state;
   const id = interview.id;
@@ -85,11 +86,14 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
         .then((loaded) => {
           setReport(loaded);
           setReportError(null);
+          setReportLoadFailed(false);
         })
         .catch((caught: unknown) => {
-          setReport(null);
+          const notFound = caught instanceof ApiError && caught.code === "REPORT_NOT_FOUND";
+          setReport(notFound ? null : undefined);
+          setReportLoadFailed(!notFound);
           setReportError(
-            caught instanceof ApiError && caught.code === "REPORT_NOT_FOUND"
+            notFound
               ? null
               : caught instanceof ApiError
                 ? caught.message
@@ -258,14 +262,17 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
         <p className="text-warning">This interview is scheduled for more than 90 minutes.</p>
       )}
 
-      {interview.status === "ended" && report !== undefined && (
+      {interview.status === "ended" && (report !== undefined || reportLoadFailed) && (
         <ReportView
           key={`${report?.id ?? "none"}:${report?.version ?? 0}:${report?.status ?? "none"}`}
           interview={interview}
           report={report}
           error={reportError}
+          loadFailed={reportLoadFailed}
           hasAnsweredTurn={hasAnsweredTurn}
           onRetry={() => void retryReport()}
+          onReload={() => void loadReport()}
+          onUpdated={() => setReportError(null)}
         />
       )}
 

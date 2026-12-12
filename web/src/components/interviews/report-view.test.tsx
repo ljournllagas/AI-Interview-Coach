@@ -113,12 +113,14 @@ function report(overrides: Partial<InterviewReportView> = {}): InterviewReportVi
 }
 
 function renderReport(
-  value: InterviewReportView | null,
+  value: InterviewReportView | null | undefined,
   options: {
     interview?: Partial<InterviewDetail>;
     error?: string | null;
+    loadFailed?: boolean;
     hasAnsweredTurn?: boolean;
     onRetry?: () => void;
+    onReload?: () => void;
   } = {},
 ) {
   return render(
@@ -126,8 +128,11 @@ function renderReport(
       interview={detail(options.interview)}
       report={value}
       error={options.error ?? null}
+      loadFailed={options.loadFailed ?? false}
       hasAnsweredTurn={options.hasAnsweredTurn ?? true}
       onRetry={options.onRetry ?? vi.fn()}
+      onReload={options.onReload ?? vi.fn()}
+      onUpdated={vi.fn()}
     />,
   );
 }
@@ -254,6 +259,20 @@ describe("ReportView", () => {
     renderReport(null);
 
     expect(screen.getByText("No report is available.")).toBeTruthy();
+  });
+
+  it("a_load_failure_shows_the_error_and_try_again_without_the_no_report_copy", () => {
+    const onReload = vi.fn();
+    renderReport(undefined, {
+      error: "Couldn't load the report. Try again.",
+      loadFailed: true,
+      onReload,
+    });
+
+    expect(screen.getByText("Couldn't load the report. Try again.")).toBeTruthy();
+    expect(screen.queryByText("No report is available.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onReload).toHaveBeenCalled();
   });
 
   it("is_hidden_while_the_interview_is_active", () => {

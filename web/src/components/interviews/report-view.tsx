@@ -25,14 +25,20 @@ export function ReportView({
   interview,
   report: initialReport,
   error,
+  loadFailed,
   hasAnsweredTurn,
   onRetry,
+  onReload,
+  onUpdated,
 }: {
   interview: InterviewDetail;
-  report: InterviewReportView | null;
+  report: InterviewReportView | null | undefined;
   error: string | null;
+  loadFailed: boolean;
   hasAnsweredTurn: boolean;
   onRetry: () => void;
+  onReload: () => void;
+  onUpdated: () => void;
 }) {
   // A pending row polls itself; the room remounts this view when it hands over a newer row.
   const [live, setLive] = useState<InterviewReportView | undefined>(undefined);
@@ -47,13 +53,16 @@ export function ReportView({
       if (document.visibilityState !== "visible") return;
 
       apiFetch<InterviewReportView>(`/api/v1/interviews/${interview.id}/report`)
-        .then(setLive)
+        .then((loaded) => {
+          setLive(loaded);
+          onUpdated();
+        })
         // Keep the pending row; the next poll tries again.
         .catch(() => undefined);
     }, pollIntervalMs);
 
     return () => clearInterval(timer);
-  }, [interview.id, interview.status, pending]);
+  }, [interview.id, interview.status, pending, onUpdated]);
 
   // A pending row older than two minutes is retryable before the server notices (R10).
   useEffect(() => {
@@ -81,7 +90,18 @@ export function ReportView({
       {report?.status === "failed" && (
         <p className="text-text-secondary">The report couldn&apos;t be generated.</p>
       )}
-      {pending && <p className="text-text-secondary">Generating the report.</p>}
+      {pending && (
+        <p role="status" aria-live="polite" className="text-text-secondary">
+          Generating the report.
+        </p>
+      )}
+      {loadFailed && report === undefined && (
+        <div>
+          <Button variant="outline" onClick={onReload}>
+            Try again
+          </Button>
+        </div>
+      )}
       {report === null && <p className="text-text-secondary">No report is available.</p>}
 
       {canRetry && (
@@ -161,7 +181,7 @@ export function ReportView({
             <p className="text-text-secondary">{reportDocument.recommendedPractice}</p>
           </section>
 
-          {report !== null && report.evaluations.length > 0 && (
+          {report != null && report.evaluations.length > 0 && (
             <section>
               <h3 className="font-medium text-text-primary">Per-question evaluations</h3>
               <ul className="flex flex-col gap-3">
