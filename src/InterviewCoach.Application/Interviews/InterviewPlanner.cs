@@ -34,6 +34,11 @@ public sealed class InterviewPlanner
         }
 
         var activeMinutes = Math.Max(1, input.DurationLimitMinutes - WrapUpMinutes);
+        if (!Levels.Contains(input.TargetLevel))
+        {
+            throw new ArgumentException($"Unknown target level '{input.TargetLevel}'.", nameof(input));
+        }
+
         var startingLevel = input.TargetLevel == InterviewTargetLevels.AiAssessed
             ? InterviewTargetLevels.Mid
             : input.TargetLevel;
@@ -70,12 +75,12 @@ public sealed class InterviewPlanner
                 Math.Max(1, (int)Math.Round(minutes[index] / (decimal)MinutesPerTurn, MidpointRounding.AwayFromZero)),
                 startingLevel,
                 competency.LevelExpectations.TryGetValue(startingLevel, out var objective) ? objective : string.Empty,
-                competency.ScenarioSeeds))
+                competency.ScenarioSeeds.ToList()))
             .ToList();
 
         IReadOnlyDictionary<string, decimal> questionTypeMix =
             input.QuestionBlueprint.TryGetValue(startingLevel, out var levelMix)
-                ? levelMix
+                ? new Dictionary<string, decimal>(levelMix, StringComparer.Ordinal)
                 : new Dictionary<string, decimal>(StringComparer.Ordinal);
 
         var difficulty = input.TargetLevel == InterviewTargetLevels.AiAssessed

@@ -221,6 +221,46 @@ public sealed class InterviewPlannerTests
     }
 
     [Fact]
+    public void Selection_order_can_differ_from_profile_order_but_output_is_profile_ordered()
+    {
+        var competencies = new[]
+        {
+            Competency("c0", 0.5m, 0),
+            Competency("c1", 0.3m, 2),
+            Competency("c2", 0.2m, 1),
+        };
+        var priorTurns = new[]
+        {
+            new PriorTurnEvidence("c1", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)),
+            new PriorTurnEvidence("c2", new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero)),
+            new PriorTurnEvidence("c0", new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero)),
+        };
+
+        var plan = _planner.Build(Input(competencies, duration: 15, priorTurns: priorTurns));
+
+        Assert.Equal(new[] { "c2", "c1" }, plan.Competencies.Select(competency => competency.Key));
+    }
+
+    [Fact]
+    public void Serialised_plan_carries_profile_version_rubric_and_seeds()
+    {
+        var plan = _planner.Build(Input([Competency("c0", 1m, 0)]));
+
+        var root = JsonNode.Parse(_planner.Serialize(plan))!;
+
+        Assert.Equal(2, root["profileVersion"]!.GetValue<int>());
+        Assert.Equal("r1", root["rubricVersion"]!.GetValue<string>());
+        Assert.Equal("c0 seed", root["competencies"]![0]!["scenarioSeeds"]![0]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Unknown_target_level_is_rejected()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            _planner.Build(Input([Competency("c0", 1m, 0)], targetLevel: "staff")));
+    }
+
+    [Fact]
     public void Adaptation_rules_are_present_in_the_serialised_json()
     {
         var plan = _planner.Build(Input([Competency("c0", 1m, 0)]));
