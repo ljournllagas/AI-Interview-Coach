@@ -7,9 +7,10 @@
 - Same-origin API requests through the Cloudflare Worker.
 - JSON request/response DTOs; `application/problem+json` for errors.
 - UTC ISO-8601 timestamps.
-- Use `Idempotency-Key` for create/submit/evaluate/complete operations.
-- Use ETag/If-Match or row-version for updates to active sessions.
-- Paginate history with cursor-based pagination.
+- List routes return a bare JSON array unless the route says otherwise; cursor-based pagination arrives with history in piece 6.
+- Interview mutations (`create`, `start`, `pause`, `resume`, `complete`, `abandon`) take no `Idempotency-Key` header; the one-open rule and the lifecycle state rules make a retry safe. Answers use the body `answerId` as their idempotency key.
+- Active-session updates use conditional writes instead of `ETag`/`If-Match`: an answer and its next Turn persist only while the Interview is still active and the Turn is unanswered and newest, and a lost condition is 409 `INTERVIEW_INVALID_STATE`. Document edits use the `used_at` copy-on-write rule (§5).
+- A retried `POST /interviews` after a lost response gets 409 `INTERVIEW_ALREADY_ACTIVE`; a retried `/complete` or `/abandon` after success gets 409 `INTERVIEW_INVALID_STATE` "This interview is already closed." The client treats both as success and loads the open or closed Interview; the setup page redirects an open Interview to its room on load and the Dashboard resume card exposes it, which is the recovery path for a lost response.
 - Do not return internal prompt text, API keys, provider credentials, or hidden rubric instructions.
 
 ## 2. Authentication
@@ -27,11 +28,13 @@ The allowlisted email is configuration, not a database user record. Every state-
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/bootstrap` | App version, profile/settings completeness, feature flags |
+| GET | `/bootstrap` | App version, profile completeness, current AI consent, CSRF token and the budget summary (`capPhp`, `spentPhp`, `reservedPhp`, `remainingPhp`, `warning`) |
 | GET/PUT | `/developer-profile` | Read/update the singleton Developer Profile |
-| GET/PUT | `/settings` | Theme, voice preference, interview defaults, consent metadata |
-| GET | `/settings/ai-budget` | Current month limit, used, reserved, remaining, warning state |
-| PUT | `/settings/ai-budget` | Update cap within ₱500–₱1,000 |
+| GET/PUT | `/settings` | Theme, monthly AI budget cap, default duration and consent metadata; the response keeps the `aiConsent` object |
+| POST | `/settings/consent` | Accept the current AI notice version (`{ version }`); a stale version is 409 `CONSENT_VERSION_MISMATCH` |
+| DELETE | `/settings/consent` | Withdraw AI consent |
+
+The earlier `/settings/ai-budget` routes are superseded: `GET/PUT /settings` edits the cap (`monthlyBudgetPhp`, ₱500–₱1,000) and `GET /bootstrap` carries the live budget summary used for the 80% warning.
 
 ## 4. Career profiles and competencies
 
@@ -93,15 +96,17 @@ Upload intents reject a type other than PDF/DOCX (or an extension that does not 
 | POST | `/interviews/{id}/start` | Start a `ready` interview: generate the opening Turn and switch to `active` |
 | POST | `/interviews/{id}/heartbeat` | Keep the interview active; `204`, or `200` when it ends at the Duration limit |
 | POST | `/interviews/{id}/answers` | Save the answer to the newest unanswered Turn and generate the next Turn (idempotent by `answerId`) |
-| POST | `/interviews/{id}/transcript-segments` | Persist ordered Live transcript segments |
+| POST | `/interviews/{id}/transcript-segments` | Persist ordered Live transcript segments (Phase 2 voice; not in this piece) |
 | POST | `/interviews/{id}/pause` | Pause, add the final gap and release the reservation |
 | POST | `/interviews/{id}/resume` | Resume within 7 days; re-reserve the remaining minutes |
 | POST | `/interviews/{id}/complete` | End the interview and reconcile the reservation (no report yet) |
 | POST | `/interviews/{id}/abandon` | Abandon and release the reservation, keeping saved data |
 | GET | `/interviews/{id}/transcript` | Transcript plus the Interview detail, for any status |
-| GET | `/interviews/{id}/report` | Read report and evaluation versions |
-| POST | `/interviews/{id}/report/retry` | Retry report generation |
-| DELETE | `/interviews/{id}` | Delete session and associated data; write tombstone |
+| GET | `/interviews/{id}/report` | Read report and evaluation versions (piece 5) |
+| POST | `/interviews/{id}/report/retry` | Retry report generation (piece 5) |
+| DELETE | `/interviews/{id}` | Delete session and associated data; write tombstone (piece 6) |
+
+`answers/{turnId}/evaluate` arrives with piece 5 and keys on the Turn id, not the body `answerId`. This piece ships creation, reads, lifecycle, answers and transcript only.
 
 ### Interview creation request contract
 
@@ -147,7 +152,7 @@ Validation, in order: missing `careerProfileKey` → 400 "Choose a career profil
 | Method | Route | Purpose |
 |---|---|---|
 | POST | `/interviews/{id}/live-token` | Issue a short-lived, one-use ephemeral token with locked model/config constraints |
-| POST | `/interviews/{id}/answers/{answerId}/evaluate` | Create hidden evaluation for an answer |
+| POST | `/interviews/{id}/answers/{turnId}/evaluate` | Create hidden evaluation for an answer (piece 5; the Turn id, not `answerId`) |
 | GET | `/interviews/{id}/next-turn-directive` | Retrieve backend-generated next-turn guidance when needed |
 
 Never return the permanent Gemini API key. The ephemeral token is short-lived and scoped to Live API only.
@@ -187,7 +192,9 @@ Use standard HTTP status and Problem Details. Domain error codes include:
 - `DOCUMENT_VERSION_NOT_FOUND`
 - `DOCUMENT_VERSION_NOT_LATEST`
 - `AI_PROVIDER_TEMPORARILY_UNAVAILABLE`
+- `AI_OUTPUT_INVALID`
 - `CONSENT_REQUIRED`
+- `CONSENT_VERSION_MISMATCH`
 - `CONCURRENCY_CONFLICT`
 - `CAREER_PROFILE_NOT_FOUND`
 - `CAREER_PROFILE_NOT_PUBLISHED`

@@ -37,7 +37,7 @@ Example application abstractions:
 
 ## 4. Profile-aware interview orchestration
 
-Backend resolves the selected published career-profile version and generates a plan snapshot before interview start. The snapshot contains profile key/version, competency coverage, skill mappings, profile-specific rubric dimensions/weights, question blueprint, difficulty bounds, and time allocation. JD/resume signals can tune emphasis within the selected profile. Gemini dynamically generates questions and follow-ups only within that snapshot. Each answer transcript is persisted and evaluated with a stronger text model. The backend stores the evaluation and produces a non-scoring Directive. Evaluation runs asynchronously, so a Directive steers a later turn or topic change rather than blocking the next question (D-042, D-043).
+Backend resolves the selected published career-profile version and stores the Interview snapshot as immutable version foreign keys (career profile version and the selected Job Description/Resume versions) plus the derived plan JSON; rubric, blueprint and competency JSON are not duplicated because the referenced versions never change. The plan JSON carries competency coverage, question mix, difficulty bounds, time allocation, follow-up rules, and the turn template's `promptVersion` and `modelId`. JD/resume signals can tune emphasis within the selected profile. Gemini dynamically generates questions and follow-ups only within that snapshot. Each answer transcript is persisted and evaluated with a stronger text model. The backend stores the evaluation and produces a non-scoring Directive. Evaluation runs asynchronously, so a Directive steers a later turn or topic change rather than blocking the next question (D-042, D-043).
 
 For direct Live sessions, issue ephemeral tokens with locked model and supported connection constraints. Keep the system instruction/constraints server-controlled to the extent supported by the token API. Do not allow client-provided setup to override the application's safety or interview rules.
 
@@ -60,7 +60,7 @@ The application does not retain raw audio recordings. However, enabling Gemini L
 ## 7. Profile and evaluation consistency
 
 - Version career profiles, competency mappings, prompt templates, model configuration, rubric definitions, and output schemas.
-- Persist the exact profile and rubric snapshot with each session; never reinterpret historical sessions using the latest profile catalogue.
+- Persist the exact profile and document version foreign keys plus the derived plan JSON with each Interview; the referenced versions never change, so historical sessions are never reinterpreted using the latest profile catalogue.
 - Keep progress and learning recommendations scoped to the profile that generated the evidence.
 - Store the versions used with each interview and evaluation.
 - Use the same rubric weights for comparable sessions.
