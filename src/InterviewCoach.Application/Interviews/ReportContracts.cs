@@ -23,6 +23,7 @@ public sealed record ReportView(
     bool CoveragePartial,
     JsonElement? Report,
     IReadOnlyList<ReportEvaluationView> Evaluations,
+    IReadOnlyList<ComparableInterview> Comparable,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
 

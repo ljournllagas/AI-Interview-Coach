@@ -48,8 +48,14 @@ public static class InterviewEndpoints
             await service.DeleteInterviewAsync(id, cancellationToken),
             _ => Results.NoContent());
 
-    private static async Task<IResult> List(InterviewService service, CancellationToken cancellationToken) =>
-        Results.Ok(await service.ListAsync(cancellationToken));
+    private static async Task<IResult> List(
+        string? status,
+        string? careerProfileKey,
+        InterviewService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.ListAsync(status, careerProfileKey, cancellationToken),
+            items => Results.Ok(items));
 
     private static async Task<IResult> Create(
         CreateInterviewInput input,

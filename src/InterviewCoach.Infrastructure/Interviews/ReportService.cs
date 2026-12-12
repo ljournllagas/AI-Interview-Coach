@@ -140,7 +140,7 @@ public sealed class ReportService(
             return Failed<ReportView>(InterviewErrors.ReportNotFound);
         }
 
-        return Ok(await ViewAsync(report, ct));
+        return Ok(await ViewAsync(report, interview, ct));
     }
 
     public async Task<DocumentOutcome<ReportView>> RetryAsync(Guid interviewId, CancellationToken ct)
@@ -164,7 +164,7 @@ public sealed class ReportService(
         {
             // The ended claim committed but the insert was lost: only this no-row case creates version 1.
             var created = await GenerateAsync(interview, ct);
-            return Ok(await ViewAsync(created, ct));
+            return Ok(await ViewAsync(created, interview, ct));
         }
 
         if (latest.Status == ReportStatuses.Pending)
@@ -205,17 +205,20 @@ public sealed class ReportService(
             && current.Version > latest.Version
             && current.Status is ReportStatuses.Pending or ReportStatuses.Completed)
         {
-            return Ok(await ViewAsync(current, ct));
+            return Ok(await ViewAsync(current, interview, ct));
         }
 
         var generated = await GenerateAsync(interview, ct);
-        return Ok(await ViewAsync(generated, ct));
+        return Ok(await ViewAsync(generated, interview, ct));
     }
 
     public async Task<ReportView?> GetAsync(Guid interviewId, CancellationToken ct)
     {
+        var interview = await db.Interviews
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == interviewId, ct);
         var report = await LatestAsync(interviewId, ct);
-        return report is null ? null : await ViewAsync(report, ct);
+        return interview is null || report is null ? null : await ViewAsync(report, interview, ct);
     }
 
     private async Task<(InterviewReport Row, bool Claimed)> ClaimAsync(
@@ -283,7 +286,10 @@ public sealed class ReportService(
         return latest;
     }
 
-    private async Task<ReportView> ViewAsync(InterviewReport report, CancellationToken ct)
+    private async Task<ReportView> ViewAsync(
+        InterviewReport report,
+        Interview interview,
+        CancellationToken ct)
     {
         JsonElement? document = null;
         if (report.Status == ReportStatuses.Completed && report.Report is not null)
@@ -301,8 +307,73 @@ public sealed class ReportService(
             report.CoveragePartial,
             document,
             await LoadEvaluationViewsAsync(report.InterviewId, ct),
+            await ComparableAsync(interview, report, ct),
             report.CreatedAt,
             report.UpdatedAt);
+    }
+
+    // Comparables are read-time only: same profile, level, rubric and mode, latest completed report each (R9).
+    private async Task<IReadOnlyList<ComparableInterview>> ComparableAsync(
+        Interview interview,
+        InterviewReport latest,
+        CancellationToken ct)
+    {
+        if (interview.Mode != InterviewModes.Interview
+            || interview.TargetLevel == InterviewTargetLevels.AiAssessed
+            || latest.Status != ReportStatuses.Completed)
+        {
+            return [];
+        }
+
+        var rows = await (
+            from report in db.InterviewReports.AsNoTracking()
+            join candidate in db.Interviews.AsNoTracking() on report.InterviewId equals candidate.Id
+            where candidate.Status == InterviewStatuses.Ended
+                && candidate.Id != interview.Id
+                && candidate.CareerProfileKey == interview.CareerProfileKey
+                && candidate.TargetLevel == interview.TargetLevel
+                && candidate.RubricVersion == interview.RubricVersion
+                && candidate.Mode == InterviewModes.Interview
+                && candidate.EndedAt != null
+            select new { Report = report, Candidate = candidate })
+            .ToListAsync(ct);
+
+        return ComparableRules.Select(
+            interview.Id,
+            interview.CareerProfileKey,
+            interview.TargetLevel,
+            interview.RubricVersion,
+            rows.Select(row => new ComparableCandidate(
+                row.Candidate.Id,
+                row.Candidate.CareerProfileKey,
+                row.Candidate.TargetLevel,
+                row.Candidate.RubricVersion,
+                row.Candidate.Mode,
+                row.Report.Version,
+                row.Report.Status,
+                row.Candidate.EndedAt,
+                ReadOverall(row.Report.Report))));
+    }
+
+    private static decimal? ReadOverall(string? report)
+    {
+        if (report is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var parsed = JsonDocument.Parse(report);
+            return parsed.RootElement.TryGetProperty("overall", out var overall)
+                && overall.TryGetDecimal(out var value)
+                    ? value
+                    : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private async Task<IReadOnlyList<ReportEvaluationView>> LoadEvaluationViewsAsync(

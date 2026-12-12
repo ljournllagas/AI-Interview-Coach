@@ -39,17 +39,20 @@ public sealed record InterviewDetail(
     DateTimeOffset? ExpiredAt,
     DateTimeOffset? LastSeenAt);
 
-public sealed record InterviewSummary(
+public sealed record InterviewHistoryItem(
     Guid Id,
     string Status,
     string CareerProfileKey,
+    string CareerProfileDisplayName,
     string TargetLevel,
     string Mode,
     string Channel,
     int DurationLimitMinutes,
     int ActiveSeconds,
+    DateTimeOffset? ClosedAt,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? ReportStatus);
 
 public sealed record TurnView(
     Guid Id,

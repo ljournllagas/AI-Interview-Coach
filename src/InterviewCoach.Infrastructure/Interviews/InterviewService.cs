@@ -474,27 +474,74 @@ public sealed class InterviewService(
             InterviewViews.Detail(interview, await budget.ReservationPhpAsync(id, ct)));
     }
 
-    public async Task<IReadOnlyList<InterviewSummary>> ListAsync(CancellationToken ct)
+    public async Task<DocumentOutcome<IReadOnlyList<InterviewHistoryItem>>> ListAsync(
+        string? status,
+        string? careerProfileKey,
+        CancellationToken ct)
     {
+        var filter = string.IsNullOrEmpty(status) ? "all" : status;
+        var errors = new Dictionary<string, string[]>();
+        if (filter is not ("all" or InterviewStatuses.Ended or InterviewStatuses.Abandoned or InterviewStatuses.Expired))
+        {
+            errors["status"] = ["Use all, ended, abandoned or expired."];
+        }
+
+        var profileKey = string.IsNullOrEmpty(careerProfileKey) ? null : careerProfileKey;
+        if (profileKey is not null
+            && !await db.CareerProfiles.AnyAsync(profile => profile.ProfileKey == profileKey, ct))
+        {
+            errors["careerProfileKey"] = ["Choose a career profile."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return new DocumentOutcome<IReadOnlyList<InterviewHistoryItem>>.Invalid(errors);
+        }
+
         await WriteSweepAsync(ct);
-        var interviews = await db.Interviews
+        var query = db.Interviews
             .AsNoTracking()
+            .Where(interview => filter == "all" || interview.Status == filter);
+        if (profileKey is not null)
+        {
+            query = query.Where(interview => interview.CareerProfileKey == profileKey);
+        }
+
+        // One row per Interview: each Interview is a row, and only the latest report version's status shows (R6).
+        var rows = await query
             .OrderByDescending(interview => interview.CreatedAt)
+            .Select(interview => new
+            {
+                Interview = interview,
+                DisplayName = db.CareerProfileVersions
+                    .Where(version => version.Id == interview.CareerProfileVersionId)
+                    .Select(version => version.DisplayName)
+                    .FirstOrDefault(),
+                ReportStatus = db.InterviewReports
+                    .Where(report => report.InterviewId == interview.Id)
+                    .OrderByDescending(report => report.Version)
+                    .Select(report => report.Status)
+                    .FirstOrDefault(),
+            })
             .ToListAsync(ct);
 
-        return interviews
-            .Select(interview => new InterviewSummary(
-                interview.Id,
-                interview.Status,
-                interview.CareerProfileKey,
-                interview.TargetLevel,
-                interview.Mode,
-                interview.Channel,
-                interview.DurationLimitMinutes,
-                interview.ActiveSeconds,
-                interview.CreatedAt,
-                interview.UpdatedAt))
-            .ToList();
+        return new DocumentOutcome<IReadOnlyList<InterviewHistoryItem>>.Ok(
+            rows
+                .Select(row => new InterviewHistoryItem(
+                    row.Interview.Id,
+                    row.Interview.Status,
+                    row.Interview.CareerProfileKey,
+                    row.DisplayName ?? row.Interview.CareerProfileKey,
+                    row.Interview.TargetLevel,
+                    row.Interview.Mode,
+                    row.Interview.Channel,
+                    row.Interview.DurationLimitMinutes,
+                    row.Interview.ActiveSeconds,
+                    row.Interview.EndedAt ?? row.Interview.AbandonedAt ?? row.Interview.ExpiredAt,
+                    row.Interview.CreatedAt,
+                    row.Interview.UpdatedAt,
+                    row.ReportStatus))
+                .ToList());
     }
 
     private static Dictionary<string, string[]> Validate(CreateInterviewInput input)
