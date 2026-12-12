@@ -75,6 +75,8 @@ the Google Cloud project ID (`GCP_PROJECT_ID`) and the deploy key (`GCP_SA_KEY`)
 - [ ] Create a second R2 API token for `interviewcoach-dev` with Object Read & Write scoped to
       that bucket only.
 - [ ] For each token, record its access key ID and secret access key.
+- [ ] On both buckets, add an object lifecycle rule that deletes objects with prefix
+      `incoming/` 1 day after upload.
 
 Produces per bucket: `R2__AccountId`, `R2__AccessKeyId`, `R2__SecretAccessKey`,
 `R2__Bucket` (`interviewcoach-prod` in production, `interviewcoach-dev` in development).

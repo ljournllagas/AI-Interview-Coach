@@ -1,4 +1,6 @@
+using InterviewCoach.Application.Documents;
 using InterviewCoach.Infrastructure.Audit;
+using InterviewCoach.Infrastructure.Documents;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -17,6 +19,16 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
 
         services.AddHostedService<AuditPurgeService>();
+
+        var r2 = configuration.GetSection("R2");
+        services.AddSingleton(new R2Options
+        {
+            AccountId = r2["AccountId"] ?? string.Empty,
+            AccessKeyId = r2["AccessKeyId"] ?? string.Empty,
+            SecretAccessKey = r2["SecretAccessKey"] ?? string.Empty,
+            Bucket = r2["Bucket"] ?? string.Empty,
+        });
+        services.AddSingleton<IDocumentStorage, R2DocumentStorage>();
 
         return services;
     }

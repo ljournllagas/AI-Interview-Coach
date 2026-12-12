@@ -31,6 +31,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["Gemini:RateCard:Models:test-reasoning:InputPerMillionUsd"] = "0.3",
         ["Gemini:RateCard:Models:test-reasoning:OutputPerMillionUsd"] = "0.4",
         ["AiBudget:FxPhpPerUsd"] = "56.5",
+        ["R2:AccountId"] = "test-account",
+        ["R2:AccessKeyId"] = "test-key",
+        ["R2:SecretAccessKey"] = "test-secret",
+        ["R2:Bucket"] = "test-bucket",
         ["TestAuth:Enabled"] = "true",
     };
 

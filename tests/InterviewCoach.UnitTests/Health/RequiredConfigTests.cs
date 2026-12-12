@@ -38,6 +38,20 @@ public sealed class RequiredConfigTests
     }
 
     [Fact]
+    public void Missing_r2_configuration_is_reported()
+    {
+        var config = Configuration(
+            ("R2:AccountId", ""),
+            ("R2:AccessKeyId", ""),
+            ("R2:SecretAccessKey", ""),
+            ("R2:Bucket", ""));
+
+        Assert.Equal(
+            ["R2:AccountId", "R2:AccessKeyId", "R2:SecretAccessKey", "R2:Bucket"],
+            RequiredConfig.Missing(config));
+    }
+
+    [Fact]
     public void Whitespace_value_is_missing()
     {
         var config = Configuration(("DataProtection:KeyEncryptionKey", "   "));
@@ -68,6 +82,10 @@ public sealed class RequiredConfigTests
             ["Gemini:RateCard:Models:model-b:OutputPerMillionUsd"] = "4",
             ["AiBudget:FxPhpPerUsd"] = "56.5",
             ["AiConsent:CurrentVersion"] = "2026-12-10",
+            ["R2:AccountId"] = "test-account",
+            ["R2:AccessKeyId"] = "test-key",
+            ["R2:SecretAccessKey"] = "test-secret",
+            ["R2:Bucket"] = "test-bucket",
         };
 
         foreach (var (key, value) in overrides)

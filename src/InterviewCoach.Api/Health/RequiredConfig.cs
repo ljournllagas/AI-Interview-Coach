@@ -16,6 +16,10 @@ public static class RequiredConfig
         "AiConsent:CurrentVersion",
         "Gemini:RateCard:Version",
         "AiBudget:FxPhpPerUsd",
+        "R2:AccountId",
+        "R2:AccessKeyId",
+        "R2:SecretAccessKey",
+        "R2:Bucket",
     ];
 
     public static IReadOnlyList<string> Missing(IConfiguration configuration)
