@@ -9,7 +9,7 @@
 - UTC ISO-8601 timestamps.
 - List routes return a bare JSON array unless the route says otherwise; cursor-based pagination arrives with history in piece 6.
 - Interview mutations (`create`, `start`, `pause`, `resume`, `complete`, `abandon`) take no `Idempotency-Key` header; the one-open rule and the lifecycle state rules make a retry safe. Answers use the body `answerId` as their idempotency key.
-- Active-session updates use conditional writes instead of `ETag`/`If-Match`: an answer and its next Turn persist only while the Interview is still active and the Turn is unanswered and newest, and a lost condition is 409 `INTERVIEW_INVALID_STATE`. Document edits use the `used_at` copy-on-write rule (§5).
+- Active-session updates use conditional writes instead of `ETag`/`If-Match`: an answer is written only while the Interview is still active and the Turn is unanswered and newest; the next Turn is inserted after re-reading the active status inside the transaction. A lost condition is 409 `INTERVIEW_INVALID_STATE`. Document edits use the `used_at` copy-on-write rule (§5).
 - A retried `POST /interviews` after a lost response gets 409 `INTERVIEW_ALREADY_ACTIVE`; a retried `/complete` or `/abandon` after success gets 409 `INTERVIEW_INVALID_STATE` "This interview is already closed." The client treats both as success and loads the open or closed Interview; the setup page redirects an open Interview to its room on load and the Dashboard resume card exposes it, which is the recovery path for a lost response.
 - Do not return internal prompt text, API keys, provider credentials, or hidden rubric instructions.
 
@@ -127,7 +127,7 @@ Upload intents reject a type other than PDF/DOCX (or an extension that does not 
 
 `201 Created` returns the nested envelope `{ interview, latestTurn: null, ended: false }`, where `interview` is the detail shape below. Creation makes no AI call, reserves `reservationPhp`, marks the selected document versions `used_at` (a later edit copies the version), and requires the current AI consent (403 `CONSENT_REQUIRED`).
 
-Validation, in order: missing `careerProfileKey` → 400 "Choose a career profile."; an unknown or unpublished profile → 404 `CAREER_PROFILE_NOT_FOUND`; `targetLevel`/`mode`/`channel` → "Choose a target level." / "Choose interview or learning." / "Choose text or voice."; `voice` → "Voice isn't available yet."; a bad duration → "Choose a duration."; an unknown or wrong-kind document version id → 404 `DOCUMENT_VERSION_NOT_FOUND`; `targetRoleTitle` over 200 characters → "Use at most 200 characters."; missing consent → 403 `CONSENT_REQUIRED`. An open interview (`ready`, `active`, `paused`, `interrupted`) returns 409 `INTERVIEW_ALREADY_ACTIVE` after the lazy sweep, and a reservation that does not fit returns 409 `AI_BUDGET_LIMIT_REACHED`. A version whose Document Analysis is not `completed` is accepted with no weighting and no analysis text; archived documents remain usable. A missing `targetRoleTitle` defaults to the Job Description title, then the analysed title, then the Career Profile display name.
+Validation, in order: missing `careerProfileKey` → 400 "Choose a career profile."; an unknown or unpublished profile → 404 `CAREER_PROFILE_NOT_FOUND`; `targetLevel`/`mode`/`channel` → "Choose a target level." / "Choose interview or learning." / "Choose text or voice."; `voice` → "Voice isn't available yet."; a bad duration → "Choose a duration."; `targetRoleTitle` over 200 characters → "Use at most 200 characters."; an unknown or wrong-kind document version id → 404 `DOCUMENT_VERSION_NOT_FOUND`; missing consent → 403 `CONSENT_REQUIRED`. An open interview (`ready`, `active`, `paused`, `interrupted`) returns 409 `INTERVIEW_ALREADY_ACTIVE` after the lazy sweep, and a reservation that does not fit returns 409 `AI_BUDGET_LIMIT_REACHED`. A version whose Document Analysis is not `completed` is accepted with no weighting and no analysis text; archived documents remain usable. A missing `targetRoleTitle` defaults to the Job Description title, then the analysed title, then the Career Profile display name.
 
 ### Interview read and lifecycle routes
 
@@ -193,6 +193,7 @@ Use standard HTTP status and Problem Details. Domain error codes include:
 - `DOCUMENT_VERSION_NOT_LATEST`
 - `AI_PROVIDER_TEMPORARILY_UNAVAILABLE`
 - `AI_OUTPUT_INVALID`
+- `AI_PROVIDER_ERROR`
 - `CONSENT_REQUIRED`
 - `CONSENT_VERSION_MISMATCH`
 - `CONCURRENCY_CONFLICT`

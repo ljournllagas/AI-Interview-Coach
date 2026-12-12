@@ -198,6 +198,12 @@ CREATE TABLE interviews (
 CREATE UNIQUE INDEX ux_interviews_one_open ON interviews ((true))
   WHERE status IN ('ready','active','paused','interrupted');
 
+CREATE INDEX ix_interviews_career_profile_version_id_career_profile_id
+  ON interviews(career_profile_version_id, career_profile_id);
+CREATE INDEX ix_interviews_job_description_version_id ON interviews(job_description_version_id);
+CREATE INDEX ix_interviews_reservation_ledger_entry_id ON interviews(reservation_ledger_entry_id);
+CREATE INDEX ix_interviews_resume_version_id ON interviews(resume_version_id);
+
 CREATE TABLE interview_turns (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   interview_id uuid NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,

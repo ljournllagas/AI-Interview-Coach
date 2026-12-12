@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
-import type { InterviewEnvelope } from "@/lib/interviews/types";
+import type { InterviewEnvelope, InterviewSummary } from "@/lib/interviews/types";
+import { openInterviewStatuses } from "@/lib/interviews/types";
 
 import { useConsentGate } from "./consent-gate";
 
@@ -98,6 +99,20 @@ export function NewInterviewForm({
       invalidateBootstrap();
       router.push(`/interviews/${envelope.interview.id}`);
     } catch (caught) {
+      if (caught instanceof ApiError && caught.code === "INTERVIEW_ALREADY_ACTIVE") {
+        try {
+          const open = (await apiFetch<InterviewSummary[]>("/api/v1/interviews")).find((row) =>
+            openInterviewStatuses.includes(row.status),
+          );
+          if (open) {
+            router.push(`/interviews/${open.id}`);
+            return;
+          }
+        } catch {
+          // Fall through to the message when the recovery read fails.
+        }
+      }
+
       const fieldMessage =
         caught instanceof ApiError && caught.fieldErrors
           ? Object.values(caught.fieldErrors)[0]?.[0]

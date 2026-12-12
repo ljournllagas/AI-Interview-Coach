@@ -205,4 +205,36 @@ describe("NewInterviewForm", () => {
     ).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
   });
+
+  it("redirects_to_the_open_interview_after_a_lost_create_response", async () => {
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === "/api/v1/interviews" && (init?.method ?? "GET") === "GET") {
+        return [
+          {
+            id: "open-1",
+            status: "active",
+            careerProfileKey: "ai-engineer",
+            targetLevel: "mid",
+            mode: "interview",
+            channel: "text",
+            durationLimitMinutes: 30,
+            activeSeconds: 10,
+            createdAt: "2026-12-12T00:00:00Z",
+            updatedAt: "2026-12-12T00:01:00Z",
+          },
+        ] as never;
+      }
+
+      throw new ApiError(
+        409,
+        "Finish or abandon your open interview first.",
+        "INTERVIEW_ALREADY_ACTIVE",
+      );
+    });
+
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Create interview" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/open-1"));
+  });
 });
