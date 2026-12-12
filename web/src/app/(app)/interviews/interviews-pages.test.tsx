@@ -1,0 +1,267 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Bootstrap } from "@/lib/api/client";
+import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { serverApiJson } from "@/lib/api/server-fetch";
+import type { InterviewDetail, InterviewSummary } from "@/lib/interviews/types";
+
+import InterviewPage from "./[id]/page";
+import NewInterviewPage from "./new/page";
+
+const push = vi.fn();
+const refresh = vi.fn();
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-pathname": "/interviews/new" }),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`redirect:${url}`);
+  },
+  notFound: () => {
+    throw new Error("notFound");
+  },
+  useRouter: () => ({ push, refresh }),
+}));
+
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+  getBootstrap: vi.fn(async () => ({ consentVersion: "2026-12-10" })),
+}));
+
+vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+
+const serverApiJsonMock = vi.mocked(serverApiJson);
+const apiFetchMock = vi.mocked(apiFetch);
+const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
+
+const bootstrap: Bootstrap = {
+  appVersion: "dev",
+  profileComplete: true,
+  aiConsentState: "current",
+  consentVersion: "2026-12-10",
+  csrfToken: "token",
+  budget: {
+    capPhp: 1000,
+    spentPhp: 100,
+    reservedPhp: 12.5,
+    remainingPhp: 887.5,
+    warning: false,
+  },
+};
+
+const interview: InterviewDetail = {
+  id: "interview-1",
+  status: "ready",
+  pausedReason: null,
+  careerProfileKey: "dotnet-backend-engineer",
+  profileVersionNumber: 1,
+  rubricVersion: "r1",
+  targetLevel: "senior",
+  startingLevel: "senior",
+  targetRoleTitle: "",
+  mode: "interview",
+  channel: "text",
+  durationLimitMinutes: 30,
+  activeSeconds: 0,
+  coverage: [
+    {
+      competencyKey: "system-design",
+      displayName: "System Design",
+      weight: 0.25,
+      minutes: 8,
+    },
+    {
+      competencyKey: "csharp",
+      displayName: "C# and .NET",
+      weight: 0.75,
+      minutes: 19,
+    },
+  ],
+  reservationPhp: 12.5,
+  createdAt: "2026-12-12T00:00:00Z",
+  startedAt: null,
+  endedAt: null,
+  abandonedAt: null,
+  expiredAt: null,
+  lastSeenAt: null,
+};
+
+function summary(status: InterviewSummary["status"]): InterviewSummary {
+  return {
+    id: "interview-1",
+    status,
+    careerProfileKey: "dotnet-backend-engineer",
+    targetLevel: "senior",
+    mode: "interview",
+    channel: "text",
+    durationLimitMinutes: 30,
+    activeSeconds: 0,
+    createdAt: "2026-12-12T00:00:00Z",
+    updatedAt: "2026-12-12T00:01:00Z",
+  };
+}
+
+function mockSetupApis(interviews: InterviewSummary[]) {
+  serverApiJsonMock.mockImplementation(async (path: string) => {
+    switch (path) {
+      case "/api/v1/interviews":
+        return interviews as never;
+      case "/api/v1/career-profiles":
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: "Dotnet Backend Engineer",
+            description: "",
+            currentVersion: 1,
+          },
+        ] as never;
+      case "/api/v1/developer-profile":
+        return {
+          displayName: "Ada",
+          currentRole: "Engineer",
+          yearsExperience: 4.5,
+          defaultCareerProfileKey: "dotnet-backend-engineer",
+          defaultTargetLevel: "senior",
+        } as never;
+      case "/api/v1/settings":
+        return { theme: "system", monthlyBudgetPhp: 1000, defaultDurationMinutes: 60 } as never;
+      case "/api/v1/job-descriptions":
+        return [] as never;
+      case "/api/v1/resumes":
+        return [] as never;
+      default:
+        throw new Error(`unexpected path: ${path}`);
+    }
+  });
+}
+
+function mockInterviewApis(status: InterviewDetail["status"] = "ready") {
+  serverApiJsonMock.mockImplementation(async (path: string) => {
+    if (path === "/api/v1/interviews/interview-1") {
+      return { ...interview, status } as never;
+    }
+    if (path === "/api/v1/bootstrap") return bootstrap as never;
+
+    throw new Error(`unexpected path: ${path}`);
+  });
+}
+
+beforeEach(() => {
+  serverApiJsonMock.mockReset();
+  apiFetchMock.mockReset();
+  invalidateBootstrapMock.mockReset();
+  push.mockReset();
+  refresh.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("NewInterviewPage", () => {
+  it("redirects_to_the_open_interview_instead_of_the_form", async () => {
+    mockSetupApis([summary("ready")]);
+
+    await expect(NewInterviewPage()).rejects.toThrow("redirect:/interviews/interview-1");
+  });
+
+  it("renders_the_form_preselected_from_the_server_data", async () => {
+    mockSetupApis([]);
+
+    render(await NewInterviewPage());
+
+    expect(screen.getByRole("heading", { name: "New interview" })).toBeTruthy();
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer",
+    );
+    expect((screen.getByLabelText("Duration") as HTMLSelectElement).value).toBe("60");
+  });
+
+  it("signed_out_redirects_to_signin_with_the_return_url", async () => {
+    serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
+
+    await expect(NewInterviewPage()).rejects.toThrow(
+      "redirect:/signin?returnUrl=%2Finterviews%2Fnew",
+    );
+  });
+
+  it("not_ready_renders_the_connecting_shell", async () => {
+    serverApiJsonMock.mockRejectedValue(new NotReadyError());
+
+    render(await NewInterviewPage());
+
+    expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+});
+
+describe("InterviewPage", () => {
+  it("ready_review_lists_coverage_start_abandon_and_the_budget", async () => {
+    mockInterviewApis("ready");
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+
+    expect(screen.getByRole("heading", { name: "Interview" })).toBeTruthy();
+    expect(screen.getByText("System Design")).toBeTruthy();
+    expect(screen.getByText("8 min")).toBeTruthy();
+    expect(screen.getByText("25%")).toBeTruthy();
+    expect(screen.getByText("C# and .NET")).toBeTruthy();
+    expect(screen.getByText("Reserved ₱12.50 for this interview.")).toBeTruthy();
+    expect(screen.getByText("₱887.50 remaining this month.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Abandon" })).toBeTruthy();
+  });
+
+  it("shows_the_budget_warning_when_the_bootstrap_warning_is_set", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interviews/interview-1") return interview as never;
+      if (path === "/api/v1/bootstrap") {
+        return { ...bootstrap, budget: { ...bootstrap.budget, warning: true } } as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+
+    expect(screen.getByText("You've used at least 80% of this month's AI budget.")).toBeTruthy();
+  });
+
+  it("a_failed_start_keeps_the_ready_review_and_shows_the_message", async () => {
+    mockInterviewApis("ready");
+    apiFetchMock.mockRejectedValue(
+      new ApiError(
+        409,
+        "The monthly AI budget doesn't have room for this interview.",
+        "AI_BUDGET_LIMIT_REACHED",
+      ),
+    );
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    expect(
+      await screen.findByText("The monthly AI budget doesn't have room for this interview."),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("unknown_interview_renders_not_found", async () => {
+    serverApiJsonMock.mockRejectedValue(new ApiError(404, "Interview not found.", "INTERVIEW_NOT_FOUND"));
+
+    await expect(
+      InterviewPage({ params: Promise.resolve({ id: "missing" }) }),
+    ).rejects.toThrow("notFound");
+  });
+
+  it("signed_out_redirects_to_signin", async () => {
+    serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
+
+    await expect(
+      InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }),
+    ).rejects.toThrow("redirect:/signin?returnUrl=%2Finterviews%2Fnew");
+  });
+});

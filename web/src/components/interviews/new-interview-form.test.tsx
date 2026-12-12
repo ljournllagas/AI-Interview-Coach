@@ -1,0 +1,208 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
+import type { InterviewEnvelope } from "@/lib/interviews/types";
+
+import { NewInterviewForm } from "./new-interview-form";
+
+const push = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+  getBootstrap: vi.fn(async () => ({ consentVersion: "2026-12-10" })),
+}));
+
+const apiFetchMock = vi.mocked(apiFetch);
+const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
+
+const profiles = [
+  { key: "dotnet-backend-engineer", displayName: "Dotnet Backend Engineer" },
+  { key: "ai-engineer", displayName: "AI Engineer" },
+];
+
+const developerProfile = {
+  defaultCareerProfileKey: "dotnet-backend-engineer",
+  defaultTargetLevel: "senior",
+};
+
+const jobDescriptions: JobDescriptionSummary[] = [
+  {
+    id: "jd-1",
+    title: "Senior Engineer",
+    company: null,
+    status: "active",
+    latestVersionNumber: 2,
+    analysisStatus: "completed",
+    updatedAt: "2026-12-12T00:00:00Z",
+  },
+];
+
+const resumes: ResumeSummary[] = [
+  {
+    id: "r-1",
+    displayName: "Ada Resume",
+    status: "active",
+    latestVersionNumber: 3,
+    extractionStatus: "completed",
+    analysisStatus: "completed",
+    updatedAt: "2026-12-12T00:00:00Z",
+  },
+];
+
+const envelope: InterviewEnvelope = {
+  interview: {
+    id: "interview-1",
+    status: "ready",
+    pausedReason: null,
+    careerProfileKey: "dotnet-backend-engineer",
+    profileVersionNumber: 1,
+    rubricVersion: "r1",
+    targetLevel: "senior",
+    startingLevel: "senior",
+    targetRoleTitle: "",
+    mode: "interview",
+    channel: "text",
+    durationLimitMinutes: 60,
+    activeSeconds: 0,
+    coverage: [],
+    reservationPhp: 12.5,
+    createdAt: "2026-12-12T00:00:00Z",
+    startedAt: null,
+    endedAt: null,
+    abandonedAt: null,
+    expiredAt: null,
+    lastSeenAt: null,
+  },
+  latestTurn: null,
+  ended: false,
+};
+
+function renderForm() {
+  render(
+    <NewInterviewForm
+      profiles={profiles}
+      developerProfile={developerProfile}
+      defaultDurationMinutes={60}
+      jobDescriptions={jobDescriptions}
+      resumes={resumes}
+    />,
+  );
+}
+
+function lastPost() {
+  const call = apiFetchMock.mock.calls.find(
+    ([, init]) => (init?.method ?? "GET") === "POST",
+  );
+  return {
+    path: call?.[0],
+    body: JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>,
+  };
+}
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+  invalidateBootstrapMock.mockReset();
+  push.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("NewInterviewForm", () => {
+  it("preselects_the_developer_profile_defaults_and_settings_duration", () => {
+    renderForm();
+
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer",
+    );
+    expect((screen.getByLabelText("Target Level") as HTMLSelectElement).value).toBe("senior");
+    expect((screen.getByLabelText("Duration") as HTMLSelectElement).value).toBe("60");
+  });
+
+  it("offers_text_only_and_never_voice", () => {
+    renderForm();
+
+    expect(screen.getByText("Text")).toBeTruthy();
+    expect(screen.queryByText("Voice")).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Channel" })).toBeNull();
+  });
+
+  it("makes_both_documents_selectable", () => {
+    renderForm();
+
+    const jobDescription = screen.getByLabelText("Job description") as HTMLSelectElement;
+    expect([...jobDescription.options].map((option) => option.textContent)).toEqual([
+      "None",
+      "Senior Engineer",
+    ]);
+
+    const resume = screen.getByLabelText("Resume") as HTMLSelectElement;
+    expect([...resume.options].map((option) => option.textContent)).toEqual([
+      "None",
+      "Ada Resume",
+    ]);
+  });
+
+  it("resolves_the_latest_document_versions_creates_and_navigates", async () => {
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === "/api/v1/job-descriptions/jd-1") {
+        return { id: "jd-1", latestVersion: { id: "jdv-2" } } as never;
+      }
+      if (path === "/api/v1/resumes/r-1") {
+        return { id: "r-1", latestVersion: { id: "rv-3" } } as never;
+      }
+      if (path === "/api/v1/interviews" && init?.method === "POST") {
+        return envelope as never;
+      }
+      throw new Error(`unexpected call: ${init?.method ?? "GET"} ${path}`);
+    });
+
+    renderForm();
+    fireEvent.change(screen.getByLabelText("Job description"), { target: { value: "jd-1" } });
+    fireEvent.change(screen.getByLabelText("Resume"), { target: { value: "r-1" } });
+    fireEvent.change(screen.getByLabelText("Target role title"), {
+      target: { value: "Staff Engineer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create interview" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/interview-1"));
+
+    const { path, body } = lastPost();
+    expect(path).toBe("/api/v1/interviews");
+    expect(body).toMatchObject({
+      careerProfileKey: "dotnet-backend-engineer",
+      targetLevel: "senior",
+      mode: "interview",
+      channel: "text",
+      durationLimitMinutes: 60,
+      jobDescriptionVersionId: "jdv-2",
+      resumeVersionId: "rv-3",
+      targetRoleTitle: "Staff Engineer",
+    });
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+  });
+
+  it("shows_the_already_active_message_verbatim", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(
+        409,
+        "Finish or abandon your open interview first.",
+        "INTERVIEW_ALREADY_ACTIVE",
+      ),
+    );
+
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Create interview" }));
+
+    expect(
+      await screen.findByText("Finish or abandon your open interview first."),
+    ).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+  });
+});

@@ -1,0 +1,64 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+
+import { ConnectingShell } from "@/components/connecting-shell";
+import { NewInterviewForm } from "@/components/interviews/new-interview-form";
+import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { serverApiJson } from "@/lib/api/server-fetch";
+import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
+import { openInterviewStatuses, type InterviewSummary } from "@/lib/interviews/types";
+
+type CareerProfileOption = { key: string; displayName: string };
+type DeveloperProfile = {
+  defaultCareerProfileKey: string | null;
+  defaultTargetLevel: string | null;
+};
+type SettingsView = { defaultDurationMinutes: number };
+
+export default async function NewInterviewPage() {
+  const path = (await headers()).get("x-pathname") ?? "/interviews/new";
+  let interviews: InterviewSummary[];
+  let profiles: CareerProfileOption[];
+  let developerProfile: DeveloperProfile;
+  let settings: SettingsView;
+  let jobDescriptions: JobDescriptionSummary[];
+  let resumes: ResumeSummary[];
+
+  try {
+    [interviews, profiles, developerProfile, settings, jobDescriptions, resumes] =
+      await Promise.all([
+        serverApiJson<InterviewSummary[]>("/api/v1/interviews"),
+        serverApiJson<CareerProfileOption[]>("/api/v1/career-profiles"),
+        serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
+        serverApiJson<SettingsView>("/api/v1/settings"),
+        serverApiJson<JobDescriptionSummary[]>("/api/v1/job-descriptions"),
+        serverApiJson<ResumeSummary[]>("/api/v1/resumes"),
+      ]);
+  } catch (error) {
+    // Pages and layouts render concurrently, so this page needs the same two guards.
+    if (error instanceof UnauthorizedError) {
+      redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
+    }
+    if (error instanceof NotReadyError) return <ConnectingShell />;
+
+    throw error;
+  }
+
+  const openInterview = interviews.find((interview) =>
+    openInterviewStatuses.includes(interview.status),
+  );
+  if (openInterview) redirect(`/interviews/${openInterview.id}`);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="font-heading text-2xl font-semibold text-text-primary">New interview</h1>
+      <NewInterviewForm
+        profiles={profiles}
+        developerProfile={developerProfile}
+        defaultDurationMinutes={settings.defaultDurationMinutes}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+      />
+    </div>
+  );
+}
