@@ -1,5 +1,6 @@
 using InterviewCoach.Domain.Ai;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,9 +15,9 @@ public sealed class InterviewBudgetTests(ApiFactory factory) : InterviewTestBase
         await using var db = Factory.CreateDbContext();
         var budget = Budget(db);
 
-        Assert.Equal(0.81m, budget.ReservationCost(30));
-        Assert.Equal(0.41m, budget.ReservationCost(15));
-        Assert.Equal(3.25m, budget.ReservationCost(120));
+        Assert.Equal(1.25m, budget.ReservationCost(30));
+        Assert.Equal(0.63m, budget.ReservationCost(15));
+        Assert.Equal(5.02m, budget.ReservationCost(120));
     }
 
     [Fact]
@@ -95,13 +96,13 @@ public sealed class InterviewBudgetTests(ApiFactory factory) : InterviewTestBase
         Assert.Equal("test-reasoning", row.ModelId);
         Assert.Equal(0, row.InputTokens);
         Assert.Equal(0, row.OutputTokens);
-        Assert.Equal(0.81m, row.EstimatedCostPhp);
-        Assert.Equal(0.81m / 56.5m, row.EstimatedCostUsd, 7);
+        Assert.Equal(1.25m, row.EstimatedCostPhp);
+        Assert.Equal(1.25m / 56.5m, row.EstimatedCostUsd, 7);
         Assert.Equal(56.5m, row.FxPhpPerUsd);
         Assert.Equal("test-card", row.RateCardVersion);
         Assert.Equal("reserved", row.ReservationStatus);
         Assert.Null(row.ReconciledAt);
-        Assert.Equal(0.81m, await budget.ReservationPhpAsync(interview.Id, Ct));
+        Assert.Equal(1.25m, await budget.ReservationPhpAsync(interview.Id, Ct));
 
         await budget.ReleaseAsync(interview, Ct);
 
@@ -118,8 +119,8 @@ public sealed class InterviewBudgetTests(ApiFactory factory) : InterviewTestBase
         row = await ReadRowAsync(operationId);
         Assert.Equal("reserved", row.ReservationStatus);
         Assert.Null(row.ReconciledAt);
-        Assert.Equal(0.41m, row.EstimatedCostPhp);
-        Assert.Equal(0.41m / 56.5m, row.EstimatedCostUsd, 7);
+        Assert.Equal(0.63m, row.EstimatedCostPhp);
+        Assert.Equal(0.63m / 56.5m, row.EstimatedCostUsd, 7);
         Assert.Equal(
             1,
             await Factory.CreateDbContext().AiUsageLedger.CountAsync(e => e.OperationId == operationId, Ct));
@@ -156,7 +157,7 @@ public sealed class InterviewBudgetTests(ApiFactory factory) : InterviewTestBase
     }
 
     [Fact]
-    public async Task Protected_only_when_ready_or_active_with_a_reserved_row()
+    public async Task Protected_when_reserved_even_paused()
     {
         await using var db = Factory.CreateDbContext();
         var entryId = Guid.NewGuid();
@@ -168,15 +169,83 @@ public sealed class InterviewBudgetTests(ApiFactory factory) : InterviewTestBase
             DateTimeOffset.UtcNow,
             "reserved",
             "interview.reservation");
-        var ready = await SeedInterviewAsync(db, InterviewStatuses.Ready, entryId);
+        var paused = await SeedInterviewAsync(db, InterviewStatuses.Paused, entryId);
+
+        Assert.True(await Budget(db).IsProtectedAsync(paused.Id, Ct));
+    }
+
+    [Fact]
+    public async Task Protected_when_latest_report_failed()
+    {
+        await using var db = Factory.CreateDbContext();
+        var interview = await SeedInterviewAsync(db, InterviewStatuses.Ended);
+        AddReport(db, interview.Id, version: 1, ReportStatuses.Failed);
+        await db.SaveChangesAsync(Ct);
         var budget = Budget(db);
 
-        Assert.True(await budget.IsProtectedAsync(ready.Id, Ct));
+        Assert.True(await budget.IsProtectedAsync(interview.Id, Ct));
 
-        ready.Status = InterviewStatuses.Paused;
+        AddReport(db, interview.Id, version: 2, ReportStatuses.Completed);
         await db.SaveChangesAsync(Ct);
 
-        Assert.False(await budget.IsProtectedAsync(ready.Id, Ct));
+        Assert.False(await budget.IsProtectedAsync(interview.Id, Ct));
+    }
+
+    [Fact]
+    public async Task Not_protected_when_reconciled_without_report()
+    {
+        await using var db = Factory.CreateDbContext();
+        var entryId = Guid.NewGuid();
+        await InsertLedgerRowAsync(
+            db,
+            entryId,
+            "interview:reconciled:reservation",
+            0.81m,
+            DateTimeOffset.UtcNow,
+            "reconciled",
+            "interview.reservation");
+        var ended = await SeedInterviewAsync(db, InterviewStatuses.Ended, entryId);
+
+        Assert.False(await Budget(db).IsProtectedAsync(ended.Id, Ct));
+    }
+
+    [Fact]
+    public async Task Spend_includes_turn_eval_and_report_rows()
+    {
+        await using var db = Factory.CreateDbContext();
+        var interview = await SeedInterviewAsync(db);
+        var other = Guid.NewGuid();
+        await InsertLedgerRowAsync(
+            db, Guid.NewGuid(), $"interview:{interview.Id}:turn:1:gen:abcdef01", 1m, DateTimeOffset.UtcNow);
+        await InsertLedgerRowAsync(
+            db, Guid.NewGuid(), $"interview:{interview.Id}:eval:{Guid.NewGuid()}:gen:abcdef02", 2m, DateTimeOffset.UtcNow);
+        await InsertLedgerRowAsync(
+            db, Guid.NewGuid(), $"interview:{interview.Id}:report:1:gen:abcdef03", 3m, DateTimeOffset.UtcNow);
+        await InsertLedgerRowAsync(
+            db, Guid.NewGuid(), $"interview:{other}:turn:1:gen:abcdef04", 9m, DateTimeOffset.UtcNow);
+        var budget = Budget(db);
+
+        await budget.ReserveAsync(interview, 30, Ct);
+        await budget.ReleaseAsync(interview, Ct);
+
+        var row = await ReadRowAsync($"interview:{interview.Id}:reservation");
+        Assert.Equal(6m, row.ActualCostPhp);
+    }
+
+    private static void AddReport(AppDbContext db, Guid interviewId, int version, string status)
+    {
+        var now = DateTimeOffset.UtcNow;
+        db.InterviewReports.Add(new InterviewReport
+        {
+            Id = Guid.NewGuid(),
+            InterviewId = interviewId,
+            Version = version,
+            Status = status,
+            ModelId = "test-reasoning",
+            PromptVersion = "report-1",
+            CreatedAt = now,
+            UpdatedAt = now,
+        });
     }
 
     private async Task<AiUsageLedgerEntry> ReadRowAsync(string operationId)

@@ -40,7 +40,7 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
         Assert.Equal("text", interview.GetProperty("channel").GetString());
         Assert.Equal(30, interview.GetProperty("durationLimitMinutes").GetInt32());
         Assert.Equal(0, interview.GetProperty("activeSeconds").GetInt32());
-        Assert.Equal(0.81m, interview.GetProperty("reservationPhp").GetDecimal());
+        Assert.Equal(1.25m, interview.GetProperty("reservationPhp").GetDecimal());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("latestTurn").ValueKind);
         Assert.False(body.GetProperty("ended").GetBoolean());
         Assert.NotEmpty(interview.GetProperty("coverage").EnumerateArray());
@@ -56,8 +56,8 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
         Assert.Equal("test-reasoning", ledger.ModelId);
         Assert.Equal(0, ledger.InputTokens);
         Assert.Equal(0, ledger.OutputTokens);
-        Assert.Equal(0.81m, ledger.EstimatedCostPhp);
-        Assert.Equal(0.81m / 56.5m, ledger.EstimatedCostUsd, 7);
+        Assert.Equal(1.25m, ledger.EstimatedCostPhp);
+        Assert.Equal(1.25m / 56.5m, ledger.EstimatedCostUsd, 7);
         Assert.Equal(56.5m, ledger.FxPhpPerUsd);
         Assert.Equal("test-card", ledger.RateCardVersion);
         Assert.Equal("reserved", ledger.ReservationStatus);

@@ -55,7 +55,7 @@ public sealed class InterviewReadTests(ApiFactory factory) : InterviewTestBase(f
 
         Assert.Equal(id, detail.GetProperty("id").GetGuid());
         Assert.Equal("mid", detail.GetProperty("startingLevel").GetString());
-        Assert.Equal(0.81m, detail.GetProperty("reservationPhp").GetDecimal());
+        Assert.Equal(1.25m, detail.GetProperty("reservationPhp").GetDecimal());
         var coverage = detail.GetProperty("coverage").EnumerateArray().ToList();
         Assert.NotEmpty(coverage);
         var first = coverage[0];
@@ -76,14 +76,14 @@ public sealed class InterviewReadTests(ApiFactory factory) : InterviewTestBase(f
         var (client, token) = await ApiClient.SignedInAsync(host);
 
         var reconciledId = IdOf(await CreateAsync(client, token));
-        Assert.Equal(0.81m, await ReservationPhpAsync(client, reconciledId));
+        Assert.Equal(1.25m, await ReservationPhpAsync(client, reconciledId));
         await ExecuteAsync(
             $"UPDATE interviews SET status = 'active', last_seen_at = now() WHERE id = {reconciledId}");
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(client, token, reconciledId, "complete")).StatusCode);
         Assert.Equal(0m, await ReservationPhpAsync(client, reconciledId));
 
         var releasedId = IdOf(await CreateAsync(client, token));
-        Assert.Equal(0.81m, await ReservationPhpAsync(client, releasedId));
+        Assert.Equal(1.25m, await ReservationPhpAsync(client, releasedId));
         await ExecuteAsync(
             $"UPDATE interviews SET status = 'active', last_seen_at = now() WHERE id = {releasedId}");
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(client, token, releasedId, "pause")).StatusCode);

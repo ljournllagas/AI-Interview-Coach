@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/evaluation.schema.json",
+  "title": "Answer evaluation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dimensions", "strengths", "weaknesses", "improvedAnswer"],
+  "properties": {
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key"],
+        "properties": {
+          "key": { "type": "string" },
+          "displayName": { "type": "string" },
+          "score": { "type": ["number", "null"] },
+          "assessed": { "type": "boolean" },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "strengths": { "type": "array", "items": { "type": "string" } },
+    "weaknesses": { "type": "array", "items": { "type": "string" } },
+    "improvedAnswer": { "type": "string" },
+    "directive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string" },
+        "competencyKey": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

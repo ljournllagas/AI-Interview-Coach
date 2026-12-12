@@ -44,7 +44,7 @@ public sealed class InterviewLifecycleTests(ApiFactory factory) : InterviewTestB
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var interview = (await ApiClient.ReadJson(response)).GetProperty("interview");
         Assert.Equal(InterviewStatuses.Active, interview.GetProperty("status").GetString());
-        Assert.Equal(0.81m, interview.GetProperty("reservationPhp").GetDecimal());
+        Assert.Equal(1.25m, interview.GetProperty("reservationPhp").GetDecimal());
         Assert.Equal("reserved", await ReservationStatusAsync(id));
     }
 
@@ -311,7 +311,7 @@ public sealed class InterviewLifecycleTests(ApiFactory factory) : InterviewTestB
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var interview = (await ApiClient.ReadJson(response)).GetProperty("interview");
         Assert.Equal(InterviewStatuses.Active, interview.GetProperty("status").GetString());
-        Assert.Equal(0.81m, interview.GetProperty("reservationPhp").GetDecimal());
+        Assert.Equal(1.25m, interview.GetProperty("reservationPhp").GetDecimal());
         var row = await ReadInterviewAsync(id);
         Assert.Equal(5m, row.ReservationSpendBaselinePhp);
         Assert.Equal("reserved", await ReservationStatusAsync(id));

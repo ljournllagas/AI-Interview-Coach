@@ -129,18 +129,33 @@ public sealed class InterviewBudget(
 
     public async Task<bool> IsProtectedAsync(Guid interviewId, CancellationToken ct)
     {
+        // A held reservation or an unfinished report must stay callable, even at the monthly cap (R9).
         var interview = await db.Interviews
             .AsNoTracking()
-            .FirstOrDefaultAsync(row => row.Id == interviewId, ct);
+            .Where(row => row.Id == interviewId)
+            .Select(row => new { row.ReservationLedgerEntryId })
+            .FirstOrDefaultAsync(ct);
+        if (interview is null)
+        {
+            return false;
+        }
 
-        return interview is
-            {
-                Status: InterviewStatuses.Ready or InterviewStatuses.Active,
-                ReservationLedgerEntryId: { } entryId,
-            }
+        if (interview.ReservationLedgerEntryId is { } entryId
             && await db.AiUsageLedger.AnyAsync(
                 entry => entry.Id == entryId && entry.ReservationStatus == "reserved",
-                ct);
+                ct))
+        {
+            return true;
+        }
+
+        var latestReport = await db.InterviewReports
+            .AsNoTracking()
+            .Where(report => report.InterviewId == interviewId)
+            .OrderByDescending(report => report.Version)
+            .Select(report => report.Status)
+            .FirstOrDefaultAsync(ct);
+
+        return latestReport is ReportStatuses.Pending or ReportStatuses.Failed;
     }
 
     public async Task<decimal> ReservationPhpAsync(Guid interviewId, CancellationToken ct) =>
@@ -171,10 +186,16 @@ public sealed class InterviewBudget(
         await db.SaveChangesAsync(ct);
     }
 
-    private Task<decimal> TurnSpendAsync(Guid interviewId, CancellationToken ct) =>
-        db.AiUsageLedger
-            .Where(entry => entry.OperationId.StartsWith($"interview:{interviewId}:turn:"))
+    private Task<decimal> TurnSpendAsync(Guid interviewId, CancellationToken ct)
+    {
+        var prefix = $"interview:{interviewId}:";
+
+        return db.AiUsageLedger
+            .Where(entry => entry.OperationId.StartsWith(prefix + "turn:")
+                || entry.OperationId.StartsWith(prefix + "eval:")
+                || entry.OperationId.StartsWith(prefix + "report:"))
             .SumAsync(entry => entry.EstimatedCostPhp, ct);
+    }
 
     private static (DateTimeOffset Start, DateTimeOffset End) ManilaMonth(DateTimeOffset now)
     {

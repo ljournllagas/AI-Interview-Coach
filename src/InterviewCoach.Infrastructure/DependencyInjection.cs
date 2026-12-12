@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<JobDescriptionService>();
         services.AddScoped<ResumeService>();
         services.AddScoped<InterviewTurnService>();
+        services.AddScoped<AnswerEvaluationService>();
 
         return services;
     }
