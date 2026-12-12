@@ -197,6 +197,34 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
     }
 
     [Fact]
+    public async Task Unknown_profile_is_rejected_before_other_field_validation()
+    {
+        using var host = Factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var response = await SendAsync(client, token, Body(careerProfileKey: "nope", targetLevel: "expert"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("CAREER_PROFILE_NOT_FOUND", (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Concurrent_creates_produce_one_201_and_one_409()
+    {
+        using var host = Factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var responses = await Task.WhenAll(
+            SendAsync(client, token, Body()),
+            SendAsync(client, token, Body()));
+
+        var statuses = responses.Select(response => (int)response.StatusCode).Order().ToArray();
+        Assert.Equal([201, 409], statuses);
+        await using var db = Factory.CreateDbContext();
+        Assert.Equal(1, await db.Interviews.CountAsync(Ct));
+    }
+
+    [Fact]
     public async Task Create_marks_the_selected_document_versions_used()
     {
         var jobVersionId = await SeedJobAsync("Staff Engineer", "Analysed Staff Engineer");

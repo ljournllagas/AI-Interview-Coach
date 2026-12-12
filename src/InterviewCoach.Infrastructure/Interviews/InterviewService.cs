@@ -45,13 +45,23 @@ public sealed class InterviewService(
         CreateInterviewInput input,
         CancellationToken ct)
     {
+        ProfileSnapshot? snapshot = null;
+        if (!string.IsNullOrWhiteSpace(input.CareerProfileKey))
+        {
+            snapshot = await profiles.LoadAsync(input.CareerProfileKey, ct);
+            if (snapshot is null)
+            {
+                return Failed<InterviewEnvelope>(InterviewErrors.CareerProfileNotFound);
+            }
+        }
+
         var errors = Validate(input);
         if (errors.Count > 0)
         {
             return new DocumentOutcome<InterviewEnvelope>.Invalid(errors);
         }
 
-        var snapshot = await profiles.LoadAsync(input.CareerProfileKey!, ct);
+        snapshot ??= await profiles.LoadAsync(input.CareerProfileKey!, ct);
         if (snapshot is null)
         {
             return Failed<InterviewEnvelope>(InterviewErrors.CareerProfileNotFound);
@@ -159,7 +169,7 @@ public sealed class InterviewService(
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        catch (DbUpdateException exception) when (IsOneOpenViolation(exception))
         {
             await transaction.RollbackAsync(ct);
             return Failed<InterviewEnvelope>(InterviewErrors.AlreadyActive);
@@ -225,7 +235,7 @@ public sealed class InterviewService(
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
         }
-        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        catch (DbUpdateException exception) when (IsOpeningTurnConflict(exception))
         {
             // A concurrent start won the opening Turn; return its detail.
             await transaction.RollbackAsync(ct);
@@ -336,6 +346,7 @@ public sealed class InterviewService(
 
         interview.Status = InterviewStatuses.Ended;
         interview.EndedAt = now;
+        interview.PausedReason = null;
         interview.LastCheckpointAt = now;
         interview.UpdatedAt = now;
         await budget.ReconcileAsync(interview, ct);
@@ -361,6 +372,7 @@ public sealed class InterviewService(
         var now = clock.GetUtcNow();
         interview.Status = InterviewStatuses.Abandoned;
         interview.AbandonedAt = now;
+        interview.PausedReason = null;
         interview.LastCheckpointAt = now;
         interview.UpdatedAt = now;
         await budget.ReleaseAsync(interview, ct);
@@ -568,8 +580,19 @@ public sealed class InterviewService(
         await db.SaveChangesAsync(ct);
     }
 
-    private static bool IsUniqueViolation(DbUpdateException exception) =>
-        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+    private static bool IsOneOpenViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ux_interviews_one_open",
+        };
+
+    private static bool IsOpeningTurnConflict(DbUpdateException exception) =>
+        exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ix_interview_turns_interview_id_sequence",
+        };
 
     private static DocumentOutcome<T> Failed<T>((int Status, string Code, string Detail) error) =>
         new DocumentOutcome<T>.Failed(error.Status, error.Code, error.Detail);
