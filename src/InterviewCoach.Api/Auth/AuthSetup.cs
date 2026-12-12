@@ -95,6 +95,8 @@ public static class AuthSetup
             options.Scope.Add("openid");
             options.Scope.Add("email");
             options.CallbackPath = CallbackPath;
+            // Keep Google's claim names: the sign-in check and /auth/me read "email", not ClaimTypes.Email.
+            options.MapInboundClaims = false;
 
             // The Container reaches this app over plain http behind the Worker; the callback is a
             // top-level GET with response_mode=query, so temp cookies must be Secure and Lax anyway.

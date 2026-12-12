@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
@@ -57,6 +58,17 @@ public sealed class LoginChallengeTests(ApiFactory factory)
         var nonce = cookies.Single(c => c.StartsWith(".AspNetCore.OpenIdConnect.Nonce.", StringComparison.Ordinal));
         Assert.Contains("secure", nonce, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=lax", nonce, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Google_claims_keep_their_jwt_names()
+    {
+        // The sign-in check reads "email" and "email_verified"; the default claim mapping renames
+        // "email" to ClaimTypes.Email, which denied every real sign-in as not_allowed.
+        using var host = GoogleHost();
+        var options = host.Services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(AuthSetup.GoogleScheme);
+
+        Assert.False(options.MapInboundClaims);
     }
 
     [Fact]
