@@ -14,6 +14,8 @@ public static class InterviewEndpoints
         group.MapPost("", Create)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapGet("/{id:guid}", Get);
+        group.MapPost("/{id:guid}/start", Start)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/pause", Pause)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/resume", Resume)
@@ -24,6 +26,9 @@ public static class InterviewEndpoints
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/heartbeat", Heartbeat)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
+        group.MapPost("/{id:guid}/answers", Answer)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
+        group.MapGet("/{id:guid}/transcript", Transcript);
     }
 
     private static async Task<IResult> List(InterviewService service, CancellationToken cancellationToken) =>
@@ -44,6 +49,31 @@ public static class InterviewEndpoints
         DocumentResults.ToHttp(
             await service.GetAsync(id, cancellationToken),
             detail => Results.Ok(detail));
+
+    private static async Task<IResult> Start(
+        Guid id,
+        InterviewService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.StartAsync(id, cancellationToken),
+            envelope => Results.Ok(envelope));
+
+    private static async Task<IResult> Answer(
+        Guid id,
+        AnswerInput input,
+        InterviewTurnService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.AnswerAsync(id, input, cancellationToken),
+            envelope => Results.Ok(envelope));
+
+    private static async Task<IResult> Transcript(
+        Guid id,
+        InterviewTurnService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.TranscriptAsync(id, cancellationToken),
+            transcript => Results.Ok(transcript));
 
     private static async Task<IResult> Pause(
         Guid id,

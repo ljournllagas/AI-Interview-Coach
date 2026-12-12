@@ -3,6 +3,7 @@ using InterviewCoach.Domain.Documents;
 using InterviewCoach.Infrastructure.Audit;
 using InterviewCoach.Infrastructure.Documents;
 using InterviewCoach.Infrastructure.Documents.Extraction;
+using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -38,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<AnalysisFlow>();
         services.AddScoped<JobDescriptionService>();
         services.AddScoped<ResumeService>();
+        services.AddScoped<InterviewTurnService>();
 
         return services;
     }

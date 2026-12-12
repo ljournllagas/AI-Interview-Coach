@@ -20,6 +20,7 @@ public sealed class InterviewService(
     InterviewBudget budget,
     InterviewSweep sweep,
     InterviewProfileSnapshot profiles,
+    InterviewTurnService turns,
     IAiConsentReader consent,
     GeminiOptions gemini,
     TimeProvider clock)
@@ -158,7 +159,7 @@ public sealed class InterviewService(
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException exception) when (IsOneOpenViolation(exception))
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
             await transaction.RollbackAsync(ct);
             return Failed<InterviewEnvelope>(InterviewErrors.AlreadyActive);
@@ -169,6 +170,75 @@ public sealed class InterviewService(
 
         return new DocumentOutcome<InterviewEnvelope>.Ok(
             new InterviewEnvelope(InterviewViews.Detail(interview, reservationPhp), null, false));
+    }
+
+    public async Task<DocumentOutcome<InterviewEnvelope>> StartAsync(Guid id, CancellationToken ct)
+    {
+        await WriteSweepAsync(ct);
+        var interview = await FindAsync(id, ct);
+        if (interview is null)
+        {
+            return NotFound<InterviewEnvelope>();
+        }
+
+        if (interview.Status == InterviewStatuses.Active)
+        {
+            return Ok(await EnvelopeAsync(interview, ct));
+        }
+
+        if (interview.Status != InterviewStatuses.Ready)
+        {
+            return InvalidState<InterviewEnvelope>("Only a ready interview can start.");
+        }
+
+        OpeningTurnDraft opening;
+        try
+        {
+            opening = await turns.GenerateOpeningAsync(interview, ct);
+        }
+        catch (AiException error)
+        {
+            return new DocumentOutcome<InterviewEnvelope>.AiFailed(error);
+        }
+
+        var now = clock.GetUtcNow();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        interview.Status = InterviewStatuses.Active;
+        interview.StartedAt = now;
+        interview.LastSeenAt = now;
+        interview.LastCheckpointAt = now;
+        interview.UpdatedAt = now;
+        db.InterviewTurns.Add(new InterviewTurn
+        {
+            Id = Guid.NewGuid(),
+            InterviewId = interview.Id,
+            Sequence = 1,
+            Question = opening.Question,
+            CompetencyKey = opening.CompetencyKey,
+            IsFollowUp = opening.IsFollowUp,
+            QuestionType = opening.QuestionType,
+            CreatedAt = now,
+        });
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            // A concurrent start won the opening Turn; return its detail.
+            await transaction.RollbackAsync(ct);
+            await db.Entry(interview).ReloadAsync(ct);
+            return Ok(await EnvelopeAsync(interview, ct));
+        }
+
+        if (await budget.IsOverReservedAsync(interview, ct))
+        {
+            await PauseForBudgetAsync(interview, ct);
+        }
+
+        return Ok(await EnvelopeAsync(interview, ct));
     }
 
     public Task WriteSweepAsync(CancellationToken ct) => sweep.RunAsync(ct);
@@ -486,7 +556,19 @@ public sealed class InterviewService(
         interview.ActiveSeconds = capSeconds is { } cap ? Math.Min(total, cap) : total;
     }
 
-    private static bool IsOneOpenViolation(DbUpdateException exception) =>
+    private async Task PauseForBudgetAsync(Interview interview, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        interview.Status = InterviewStatuses.Paused;
+        interview.PausedReason = InterviewPausedReasons.Budget;
+        interview.LastSeenAt = now;
+        interview.LastCheckpointAt = now;
+        interview.UpdatedAt = now;
+        await budget.ReleaseAsync(interview, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
         exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     private static DocumentOutcome<T> Failed<T>((int Status, string Code, string Detail) error) =>

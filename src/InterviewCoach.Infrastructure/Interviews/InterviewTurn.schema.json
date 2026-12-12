@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/interview-turn.schema.json",
+  "title": "Interview turn",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["question", "isFollowUp", "questionType"],
+  "properties": {
+    "question": { "type": "string" },
+    "isFollowUp": { "type": "boolean" },
+    "questionType": { "type": "string" }
+  }
+}

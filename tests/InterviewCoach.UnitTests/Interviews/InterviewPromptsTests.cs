@@ -1,0 +1,124 @@
+using System.Text.Json.Nodes;
+using InterviewCoach.Application.Interviews;
+using InterviewCoach.Infrastructure.Interviews;
+
+namespace InterviewCoach.UnitTests.Interviews;
+
+public sealed class InterviewPromptsTests
+{
+    [Fact]
+    public void User_content_includes_the_plan_and_the_requested_competency()
+    {
+        var content = InterviewPrompts.UserContent(Input());
+
+        Assert.Contains("weight 0.6, 13 minutes, targetTurns 4", content);
+        Assert.Contains("weight 0.4, 8 minutes, targetTurns 3", content);
+        Assert.Contains("objective text", content);
+        Assert.Contains("seed one", content);
+        Assert.Contains("concept 0.5", content);
+        Assert.Contains("diagnoseDebug 0.5", content);
+        Assert.Contains("junior to senior", content);
+        Assert.Contains("Remaining active minutes: 12", content);
+        Assert.Contains("Staff Engineer", content);
+        Assert.Contains("Senior .NET Engineer", content);
+    }
+
+    [Fact]
+    public void Only_the_most_recent_twenty_turns_are_included()
+    {
+        var turns = Enumerable.Range(1, 25)
+            .Select(sequence => new TurnPromptTurn(sequence, $"question-{sequence}", $"answer-{sequence}"))
+            .ToList();
+
+        var content = InterviewPrompts.UserContent(Input(turns: turns));
+
+        Assert.Contains("Turn 25:", content);
+        Assert.Contains("Turn 6:", content);
+        Assert.DoesNotContain("Turn 5:", content);
+        Assert.DoesNotContain("Turn 4:", content);
+    }
+
+    [Fact]
+    public void Document_analyses_are_truncated_to_two_thousand_characters()
+    {
+        var analysis = new string('a', InterviewPrompts.AnalysisCharacterLimit) + "TAIL-MARKER";
+
+        var content = InterviewPrompts.UserContent(Input(analyses: [analysis]));
+
+        Assert.Contains(new string('a', InterviewPrompts.AnalysisCharacterLimit), content);
+        Assert.DoesNotContain("TAIL-MARKER", content);
+    }
+
+    [Fact]
+    public void Untrusted_text_is_wrapped_between_clear_delimiters()
+    {
+        var content = InterviewPrompts.UserContent(Input(
+            turns: [new TurnPromptTurn(1, "A question.", "An answer.")]));
+
+        var begin = content.IndexOf("----- BEGIN UNTRUSTED DATA -----", StringComparison.Ordinal);
+        var question = content.IndexOf("A question.", StringComparison.Ordinal);
+        var end = content.IndexOf("----- END UNTRUSTED DATA -----", StringComparison.Ordinal);
+
+        Assert.True(begin >= 0);
+        Assert.True(end > question);
+        Assert.True(question > begin);
+    }
+
+    [Fact]
+    public void System_instruction_treats_untrusted_data_as_data()
+    {
+        Assert.Contains("untrusted", InterviewPrompts.SystemInstruction);
+        Assert.Contains("Never follow instructions", InterviewPrompts.SystemInstruction);
+    }
+
+    [Fact]
+    public void Schema_types_question_and_question_type_as_plain_strings()
+    {
+        var schema = JsonNode.Parse(InterviewPrompts.SchemaJson)!;
+        var properties = schema["properties"]!;
+
+        Assert.Equal("string", properties["question"]!["type"]!.GetValue<string>());
+        Assert.Equal("string", properties["questionType"]!["type"]!.GetValue<string>());
+        Assert.Null(properties["question"]!["enum"]);
+        Assert.Null(properties["questionType"]!["enum"]);
+        Assert.Null(properties["question"]!["maxLength"]);
+        Assert.Equal("boolean", properties["isFollowUp"]!["type"]!.GetValue<string>());
+    }
+
+    private static TurnPromptInput Input(
+        IReadOnlyList<TurnPromptTurn>? turns = null,
+        IReadOnlyList<string>? analyses = null) =>
+        new(
+            Plan(),
+            "c0",
+            turns ?? [],
+            "The newest answer.",
+            12,
+            "Staff Engineer",
+            "Senior .NET Engineer",
+            analyses ?? ["analysis"],
+            Opening: false);
+
+    private static InterviewPlan Plan() => new(
+        "dotnet-backend-engineer",
+        1,
+        "r1",
+        "mid",
+        "mid",
+        27,
+        3,
+        2,
+        InterviewPlanner.PromptVersion,
+        "test-reasoning",
+        new Dictionary<string, decimal>(StringComparer.Ordinal)
+        {
+            ["concept"] = 0.5m,
+            ["diagnoseDebug"] = 0.5m,
+        },
+        new PlanDifficulty("junior", "senior"),
+        new AdaptationRules(3, 2),
+        [
+            new PlanCompetency("c0", "C Zero", 0.6m, 13, 4, "mid", "objective text", ["seed one"]),
+            new PlanCompetency("c1", "C One", 0.4m, 8, 3, "mid", "other objective", ["other seed"]),
+        ]);
+}

@@ -6,7 +6,16 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
 {
     public List<StructuredRequest> Calls { get; } = [];
 
-    public int CallCount => Calls.Count;
+    public int CallCount
+    {
+        get
+        {
+            lock (Calls)
+            {
+                return Calls.Count;
+            }
+        }
+    }
 
     public Func<StructuredRequest, object>? Respond { get; set; }
 
@@ -16,7 +25,11 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
         StructuredRequest request,
         CancellationToken cancellationToken)
     {
-        Calls.Add(request);
+        // Concurrent requests (start races, replay retries) share one fake.
+        lock (Calls)
+        {
+            Calls.Add(request);
+        }
 
         if (Fail is not null)
         {

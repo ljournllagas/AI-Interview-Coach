@@ -90,15 +90,15 @@ Upload intents reject a type other than PDF/DOCX (or an extension that does not 
 | POST | `/interviews` | Create a `ready` interview, reserve budget, mark the selected document versions used, build the hidden plan |
 | GET | `/interviews` | List interviews, newest first |
 | GET | `/interviews/{id}` | Interview detail with the coverage summary and the held reservation |
-| POST | `/interviews/{id}/start` | Start session and set active state |
+| POST | `/interviews/{id}/start` | Start a `ready` interview: generate the opening Turn and switch to `active` |
 | POST | `/interviews/{id}/heartbeat` | Keep the interview active; `204`, or `200` when it ends at the Duration limit |
-| POST | `/interviews/{id}/answers` | Persist completed text answer or transcript turn (idempotent) |
+| POST | `/interviews/{id}/answers` | Save the answer to the newest unanswered Turn and generate the next Turn (idempotent by `answerId`) |
 | POST | `/interviews/{id}/transcript-segments` | Persist ordered Live transcript segments |
 | POST | `/interviews/{id}/pause` | Pause, add the final gap and release the reservation |
 | POST | `/interviews/{id}/resume` | Resume within 7 days; re-reserve the remaining minutes |
 | POST | `/interviews/{id}/complete` | End the interview and reconcile the reservation (no report yet) |
 | POST | `/interviews/{id}/abandon` | Abandon and release the reservation, keeping saved data |
-| GET | `/interviews/{id}/transcript` | Read transcript |
+| GET | `/interviews/{id}/transcript` | Transcript plus the Interview detail, for any status |
 | GET | `/interviews/{id}/report` | Read report and evaluation versions |
 | POST | `/interviews/{id}/report/retry` | Retry report generation |
 | DELETE | `/interviews/{id}` | Delete session and associated data; write tombstone |
@@ -132,6 +132,15 @@ Validation, in order: missing `careerProfileKey` → 400 "Choose a career profil
 - Every read, list, create and action first applies the lazy sweep: an `active` interview stale for more than two minutes becomes `interrupted`, and a `ready`, `paused` or `interrupted` interview past its 7-day checkpoint window becomes `expired`; both release the reservation. `resume` applies only the stale check first so a stale room can resume; a row past the window returns 409 `INTERVIEW_RESUME_EXPIRED` and is left `expired`, while a row already `expired` returns 409 `INTERVIEW_INVALID_STATE`.
 - Other invalid action/status combinations return 409 `INTERVIEW_INVALID_STATE` with fixed details: "Only an active interview can pause.", "Only a paused or interrupted interview can resume.", "This interview is already closed." for complete and abandon, and "Only an active interview can heartbeat.".
 - Every `/interviews/{id}` and `/interviews/{id}/*` route returns 404 `INTERVIEW_NOT_FOUND` "Interview not found." for an unknown id, before any state check.
+
+### Interview start, answers and transcript
+
+- `POST /interviews/{id}/start` is allowed only on `ready`. It makes one reasoning-model call for the opening Turn, targeting the plan's highest-weight competency (ties by plan order), and then one transaction sets `started_at`, `last_seen_at`, `last_checkpoint_at`, status `active` and inserts the opening Turn. On failure the ledger still records the attempt, no Turn is written and the Interview stays `ready`. A start on an already-`active` Interview returns the newest Turn without a new call; when two starts race, the loser returns the winner's detail. Any other status returns 409 `INTERVIEW_INVALID_STATE` "Only a ready interview can start."
+- `POST /interviews/{id}/answers` accepts `{ answerId, text? }`. `answerId` is a required UUID idempotency key unique per Interview ("Provide an answer id."); it is not the Turn's id. Validation runs in this order: `answerId` → replay lookup → status → `text`.
+- A new answer requires `text` trimmed to 1–20,000 characters ("Write between 1 and 20,000 characters."), an `active` Interview, and the newest Turn unanswered. The answer is saved and committed before the AI call, so a provider failure never loses it. Not active returns 409 `INTERVIEW_INVALID_STATE` "This interview isn't active."; no unanswered newest Turn returns the same code with "There is no question to answer." The answer route adds the heartbeat gap, then `last_checkpoint_at` is set; an answer that arrives at or after the Duration limit is committed first and the Interview ends with no AI call.
+- A replay is identified by `answerId`, ignores `text`, and works for any status (including after `ended`), returning the current envelope. A replay retries generation only when the Interview is still `active`, its reservation is `reserved` and no later Turn exists; otherwise it makes no AI call. After a failed generation, the transcript's `answerId` lets the room re-post it (Continue).
+- Each next Turn asks one reasoning call for the pre-chosen primary competency (follow-ups keep the answered competency and do not advance scheduling), validates the question/type, makes one bounded correction call, and persists the Turn. An invalid type or follow-up after correction falls back to the primary competency with the alphabetically first question type; an empty or oversized question is 502 `AI_OUTPUT_INVALID` with no Turn. When the turn's spend exceeds the reservation, the turn finishes, the reservation is released, `pausedReason` is `budget` and the status is `paused`.
+- `GET /interviews/{id}/transcript` sweeps first and returns `{ interview: <detail shape>, turns: [{ id, sequence, question, answer, answerId, competencyKey, isFollowUp, questionType, createdAt, answeredAt }] }` in sequence order for any status. `answerId` is null only for a Turn with no answer; no rubric, plan internals or scoring instructions appear.
 
 ## 8. Gemini Live and evaluation
 

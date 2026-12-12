@@ -1,0 +1,409 @@
+using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Interviews;
+using InterviewCoach.Domain.Documents;
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Infrastructure.Ai;
+using InterviewCoach.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace InterviewCoach.Infrastructure.Interviews;
+
+// Answer persistence, the one reasoning call per turn and the hard-limit/budget outcomes (R7).
+public sealed class InterviewTurnService(
+    AppDbContext db,
+    IGenerativeAIProvider ai,
+    InterviewBudget budget,
+    InterviewSweep sweep,
+    TimeProvider clock)
+{
+    private const int MaxAnswerLength = 20_000;
+
+    private static readonly InterviewPlanner Planner = new();
+
+    public async Task<OpeningTurnDraft> GenerateOpeningAsync(Interview interview, CancellationToken ct)
+    {
+        var plan = Planner.Parse(interview.Plan);
+        var competency = plan.Competencies
+            .OrderByDescending(item => item.Weight)
+            .First();
+        var prompt = await BuildPromptAsync(
+            interview, plan, competency.Key, [], newAnswer: null, plan.ActiveMinutes, opening: true, ct);
+        var decision = await GenerateAsync(
+            interview, plan, competency.Key, answeredCompetency: null, followUpsUsed: 0, sequence: 1, opening: true, prompt, ct);
+
+        return new OpeningTurnDraft(
+            decision.Question, decision.CompetencyKey, decision.IsFollowUp, decision.QuestionType);
+    }
+
+    public async Task<DocumentOutcome<InterviewEnvelope>> AnswerAsync(
+        Guid interviewId,
+        AnswerInput input,
+        CancellationToken ct)
+    {
+        if (!Guid.TryParse(input.AnswerId, out var answerId))
+        {
+            return Invalid<InterviewEnvelope>("answerId", "Provide an answer id.");
+        }
+
+        await sweep.RunAsync(ct);
+        var interview = await db.Interviews.FirstOrDefaultAsync(row => row.Id == interviewId, ct);
+        if (interview is null)
+        {
+            return Failed<InterviewEnvelope>(InterviewErrors.NotFound);
+        }
+
+        var replay = await db.InterviewTurns
+            .AsNoTracking()
+            .SingleOrDefaultAsync(turn => turn.InterviewId == interviewId && turn.AnswerId == answerId, ct);
+        if (replay is not null)
+        {
+            return await ReplayAsync(interview, replay, ct);
+        }
+
+        if (interview.Status != InterviewStatuses.Active)
+        {
+            return InvalidState<InterviewEnvelope>("This interview isn't active.");
+        }
+
+        var text = input.Text?.Trim();
+        if (string.IsNullOrEmpty(text) || text.Length > MaxAnswerLength)
+        {
+            return Invalid<InterviewEnvelope>("text", "Write between 1 and 20,000 characters.");
+        }
+
+        var newest = await db.InterviewTurns
+            .Where(turn => turn.InterviewId == interviewId)
+            .OrderByDescending(turn => turn.Sequence)
+            .FirstOrDefaultAsync(ct);
+        if (newest is null || newest.Answer is not null)
+        {
+            return InvalidState<InterviewEnvelope>("There is no question to answer.");
+        }
+
+        var now = clock.GetUtcNow();
+        AddGap(interview, now);
+        interview.LastSeenAt = now;
+        interview.LastCheckpointAt = now;
+        interview.UpdatedAt = now;
+        var hardLimit = interview.ActiveSeconds >= interview.DurationLimitMinutes * 60;
+
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        {
+            var affected = await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE interview_turns
+                SET answer = {text}, answer_id = {answerId}, answered_at = {now}
+                WHERE id = {newest.Id}
+                    AND answer IS NULL
+                    AND NOT EXISTS (
+                        SELECT 1 FROM interview_turns later
+                        WHERE later.interview_id = {interviewId} AND later.sequence > {newest.Sequence})
+                    AND EXISTS (
+                        SELECT 1 FROM interviews active
+                        WHERE active.id = {interviewId} AND active.status = 'active')
+                """,
+                ct);
+            if (affected == 0)
+            {
+                await transaction.RollbackAsync(ct);
+                return InvalidState<InterviewEnvelope>("There is no question to answer.");
+            }
+
+            if (hardLimit)
+            {
+                interview.Status = InterviewStatuses.Ended;
+                interview.EndedAt = now;
+                await budget.ReconcileAsync(interview, ct);
+            }
+
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+
+        if (hardLimit)
+        {
+            return Ok(await EnvelopeAsync(interview, ct));
+        }
+
+        newest.Answer = text;
+        newest.AnsweredAt = now;
+        newest.AnswerId = answerId;
+        return await GenerateNextAsync(interview, newest, text, ct);
+    }
+
+    public async Task<DocumentOutcome<TranscriptView>> TranscriptAsync(Guid interviewId, CancellationToken ct)
+    {
+        await sweep.RunAsync(ct);
+        var interview = await db.Interviews
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == interviewId, ct);
+        if (interview is null)
+        {
+            return Failed<TranscriptView>(InterviewErrors.NotFound);
+        }
+
+        var turns = await db.InterviewTurns
+            .AsNoTracking()
+            .Where(turn => turn.InterviewId == interviewId)
+            .OrderBy(turn => turn.Sequence)
+            .ToListAsync(ct);
+
+        return Ok(new TranscriptView(
+            InterviewViews.Detail(interview, await budget.ReservationPhpAsync(interviewId, ct)),
+            turns.Select(InterviewViews.Turn).ToList()));
+    }
+
+    private async Task<DocumentOutcome<InterviewEnvelope>> ReplayAsync(
+        Interview interview,
+        InterviewTurn replay,
+        CancellationToken ct)
+    {
+        var hasLater = await db.InterviewTurns
+            .AnyAsync(turn => turn.InterviewId == interview.Id && turn.Sequence > replay.Sequence, ct);
+        if (interview.Status == InterviewStatuses.Active
+            && !hasLater
+            && await IsReservedAsync(interview, ct))
+        {
+            return await GenerateNextAsync(interview, replay, replay.Answer ?? string.Empty, ct);
+        }
+
+        return Ok(await EnvelopeAsync(interview, ct));
+    }
+
+    private async Task<DocumentOutcome<InterviewEnvelope>> GenerateNextAsync(
+        Interview interview,
+        InterviewTurn answered,
+        string answerText,
+        CancellationToken ct)
+    {
+        var plan = Planner.Parse(interview.Plan);
+        var turns = await db.InterviewTurns
+            .AsNoTracking()
+            .Where(turn => turn.InterviewId == interview.Id)
+            .OrderBy(turn => turn.Sequence)
+            .ToListAsync(ct);
+
+        var requested = Planner.NextCompetency(
+            plan,
+            turns.Select(turn => new PlanTurnEvidence(turn.CompetencyKey, turn.IsFollowUp)).ToList());
+        var answeredCompetency = answered.CompetencyKey;
+        var followUpsUsed = turns.Count(turn => turn.IsFollowUp && turn.CompetencyKey == answeredCompetency);
+        var sequence = answered.Sequence + 1;
+        var remainingMinutes = Math.Max(
+            0,
+            (int)Math.Ceiling((interview.DurationLimitMinutes * 60 - interview.ActiveSeconds) / 60m));
+
+        var prompt = await BuildPromptAsync(
+            interview,
+            plan,
+            requested,
+            turns,
+            answerText,
+            remainingMinutes,
+            opening: false,
+            ct);
+
+        TurnDecision decision;
+        try
+        {
+            decision = await GenerateAsync(
+                interview, plan, requested, answeredCompetency, followUpsUsed, sequence, opening: false, prompt, ct);
+        }
+        catch (AiException error)
+        {
+            return new DocumentOutcome<InterviewEnvelope>.AiFailed(error);
+        }
+
+        var now = clock.GetUtcNow();
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        {
+            await db.Entry(interview).ReloadAsync(ct);
+            if (interview.Status != InterviewStatuses.Active)
+            {
+                await transaction.RollbackAsync(ct);
+                return Ok(await EnvelopeAsync(interview, ct));
+            }
+
+            var turn = new InterviewTurn
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interview.Id,
+                Sequence = sequence,
+                Question = decision.Question,
+                CompetencyKey = decision.CompetencyKey,
+                IsFollowUp = decision.IsFollowUp,
+                QuestionType = decision.QuestionType,
+                CreatedAt = now,
+            };
+            db.InterviewTurns.Add(turn);
+            interview.UpdatedAt = now;
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+            {
+                await transaction.RollbackAsync(ct);
+                await db.Entry(interview).ReloadAsync(ct);
+                return Ok(await EnvelopeAsync(interview, ct));
+            }
+        }
+
+        if (await budget.IsOverReservedAsync(interview, ct))
+        {
+            await PauseForBudgetAsync(interview, ct);
+        }
+
+        return Ok(await EnvelopeAsync(interview, ct));
+    }
+
+    private async Task<TurnDecision> GenerateAsync(
+        Interview interview,
+        InterviewPlan plan,
+        string requestedCompetency,
+        string? answeredCompetency,
+        int followUpsUsed,
+        int sequence,
+        bool opening,
+        string prompt,
+        CancellationToken ct)
+    {
+        var request = new StructuredRequest(
+            $"interview:{interview.Id}:turn:{sequence}:gen:{Suffix()}",
+            TaskAliases.TextReasoning,
+            InterviewPrompts.SystemInstruction,
+            prompt,
+            InterviewPrompts.SchemaJson,
+            interview.Id);
+
+        var result = await ai.GenerateStructuredAsync<TurnModel>(request, ct);
+        var decision = TurnValidation.Decide(
+            result.Value, plan, requestedCompetency, answeredCompetency, followUpsUsed, opening, corrected: false);
+        if (decision.Disposition == TurnDisposition.Correct)
+        {
+            var correction = request with
+            {
+                OperationId = $"interview:{interview.Id}:turn:{sequence}:fix:{Suffix()}",
+                UserContent = request.UserContent
+                    + "\n\nYour previous question was rejected. Ask the requested competency with an allowed "
+                    + "question type and at most 2,000 characters.",
+            };
+            result = await ai.GenerateStructuredAsync<TurnModel>(correction, ct);
+            decision = TurnValidation.Decide(
+                result.Value, plan, requestedCompetency, answeredCompetency, followUpsUsed, opening, corrected: true);
+        }
+
+        return decision.Disposition == TurnDisposition.Failed
+            ? throw new AiOutputInvalidException()
+            : decision;
+    }
+
+    private async Task<string> BuildPromptAsync(
+        Interview interview,
+        InterviewPlan plan,
+        string requestedCompetency,
+        IReadOnlyList<InterviewTurn> turns,
+        string? newAnswer,
+        int remainingMinutes,
+        bool opening,
+        CancellationToken ct)
+    {
+        string? jobTitle = null;
+        var analyses = new List<string>();
+        if (interview.JobDescriptionVersionId is { } jobVersionId
+            && await db.JobDescriptionVersions.AsNoTracking()
+                .FirstOrDefaultAsync(version => version.Id == jobVersionId, ct) is { } jobVersion)
+        {
+            jobTitle = await db.JobDescriptions.AsNoTracking()
+                .Where(job => job.Id == jobVersion.JobDescriptionId)
+                .Select(job => job.Title)
+                .FirstOrDefaultAsync(ct);
+            if (jobVersion is { AnalysisStatus: AnalysisStatuses.Completed, Analysis: { } analysis })
+            {
+                analyses.Add(analysis);
+            }
+        }
+
+        if (interview.ResumeVersionId is { } resumeVersionId
+            && await db.ResumeVersions.AsNoTracking()
+                .FirstOrDefaultAsync(version => version.Id == resumeVersionId, ct) is
+                { AnalysisStatus: AnalysisStatuses.Completed, Analysis: { } resumeAnalysis })
+        {
+            analyses.Add(resumeAnalysis);
+        }
+
+        return InterviewPrompts.UserContent(new TurnPromptInput(
+            plan,
+            requestedCompetency,
+            turns.Select(turn => new TurnPromptTurn(turn.Sequence, turn.Question, turn.Answer)).ToList(),
+            newAnswer,
+            remainingMinutes,
+            interview.TargetRoleTitle,
+            jobTitle,
+            analyses,
+            opening));
+    }
+
+    private async Task PauseForBudgetAsync(Interview interview, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        interview.Status = InterviewStatuses.Paused;
+        interview.PausedReason = InterviewPausedReasons.Budget;
+        interview.LastSeenAt = now;
+        interview.LastCheckpointAt = now;
+        interview.UpdatedAt = now;
+        await budget.ReleaseAsync(interview, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private Task<bool> IsReservedAsync(Interview interview, CancellationToken ct) =>
+        interview.ReservationLedgerEntryId is { } entryId
+            ? db.AiUsageLedger.AnyAsync(
+                entry => entry.Id == entryId && entry.ReservationStatus == "reserved", ct)
+            : Task.FromResult(false);
+
+    private async Task<InterviewEnvelope> EnvelopeAsync(Interview interview, CancellationToken ct)
+    {
+        var latestTurn = await db.InterviewTurns
+            .AsNoTracking()
+            .Where(turn => turn.InterviewId == interview.Id)
+            .OrderByDescending(turn => turn.Sequence)
+            .FirstOrDefaultAsync(ct);
+
+        return InterviewViews.Envelope(
+            interview,
+            latestTurn,
+            await budget.ReservationPhpAsync(interview.Id, ct));
+    }
+
+    private static void AddGap(Interview interview, DateTimeOffset now)
+    {
+        if (interview.LastSeenAt is not { } lastSeen)
+        {
+            return;
+        }
+
+        var gap = (int)Math.Clamp((now - lastSeen).TotalSeconds, 0, 60);
+        interview.ActiveSeconds += gap;
+    }
+
+    private static string Suffix() => Guid.NewGuid().ToString("N")[..8];
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);
+
+    private static DocumentOutcome<T> Failed<T>((int Status, string Code, string Detail) error) =>
+        new DocumentOutcome<T>.Failed(error.Status, error.Code, error.Detail);
+
+    private static DocumentOutcome<T> Invalid<T>(string key, string message) =>
+        new DocumentOutcome<T>.Invalid(new Dictionary<string, string[]> { [key] = [message] });
+
+    private static DocumentOutcome<T> InvalidState<T>(string detail) =>
+        Failed<T>(InterviewErrors.InvalidState(detail));
+}

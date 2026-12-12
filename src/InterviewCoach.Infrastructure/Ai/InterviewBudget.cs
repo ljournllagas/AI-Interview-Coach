@@ -107,6 +107,26 @@ public sealed class InterviewBudget(
     public Task ReconcileAsync(Interview interview, CancellationToken ct) =>
         StampAsync(interview, released: false, ct);
 
+    public async Task<bool> IsOverReservedAsync(Interview interview, CancellationToken ct)
+    {
+        if (interview.ReservationLedgerEntryId is not { } entryId)
+        {
+            return false;
+        }
+
+        var reserved = await db.AiUsageLedger
+            .AsNoTracking()
+            .Where(entry => entry.Id == entryId && entry.ReservationStatus == "reserved")
+            .Select(entry => (decimal?)entry.EstimatedCostPhp)
+            .FirstOrDefaultAsync(ct);
+        if (reserved is not { } amount)
+        {
+            return false;
+        }
+
+        return await TurnSpendAsync(interview.Id, ct) - interview.ReservationSpendBaselinePhp > amount;
+    }
+
     public async Task<bool> IsProtectedAsync(Guid interviewId, CancellationToken ct)
     {
         var interview = await db.Interviews
