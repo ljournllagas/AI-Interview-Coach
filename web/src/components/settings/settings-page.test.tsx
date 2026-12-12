@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 
@@ -23,9 +24,53 @@ vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
+const apiFetchMock = vi.mocked(apiFetch);
+const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
+
+const settingsView = {
+  theme: "system" as const,
+  monthlyBudgetPhp: 1000,
+  defaultDurationMinutes: 30,
+  aiConsent: {
+    state: "never" as const,
+    acceptedVersion: null,
+    acceptedAt: null,
+    withdrawnAt: null,
+    currentVersion: "1",
+  },
+};
+
+function mockSettings() {
+  serverApiJsonMock.mockImplementation(async (path: string) => {
+    switch (path) {
+      case "/api/v1/settings":
+        return settingsView as never;
+      case "/api/v1/developer-profile":
+        return {
+          displayName: "Ada",
+          currentRole: "Engineer",
+          yearsExperience: 4.5,
+          defaultCareerProfileKey: "ai-engineer",
+          defaultTargetLevel: "senior",
+        } as never;
+      case "/auth/me":
+        return { email: "ada@example.com" } as never;
+      case "/api/v1/career-profiles":
+        return [] as never;
+      default:
+        throw new Error(`unexpected path: ${path}`);
+    }
+  });
+}
+
+function budgetForm() {
+  return screen.getByLabelText("Monthly AI budget").closest("form")!;
+}
 
 beforeEach(() => {
   serverApiJsonMock.mockReset();
+  apiFetchMock.mockReset();
+  invalidateBootstrapMock.mockReset();
 });
 
 afterEach(cleanup);
@@ -43,16 +88,7 @@ describe("SettingsPage", () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       switch (path) {
         case "/api/v1/settings":
-          return {
-            theme: "system",
-            aiConsent: {
-              state: "never",
-              acceptedVersion: null,
-              acceptedAt: null,
-              withdrawnAt: null,
-              currentVersion: "1",
-            },
-          } as never;
+          return settingsView as never;
         case "/api/v1/developer-profile":
           return {
             displayName: "Ada",
@@ -74,5 +110,73 @@ describe("SettingsPage", () => {
 
     expect(screen.getByText("Career Profiles couldn't be loaded.")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Save" }).length).toBeGreaterThan(0);
+  });
+
+  it("renders_budget_and_duration_and_keeps_the_privacy_card", async () => {
+    mockSettings();
+
+    render(await SettingsPage());
+
+    expect((screen.getByLabelText("Monthly AI budget") as HTMLInputElement).value).toBe("1000");
+    expect((screen.getByLabelText("Default interview duration") as HTMLSelectElement).value).toBe(
+      "30",
+    );
+    expect(screen.getByText("Privacy & AI")).toBeTruthy();
+  });
+
+  it("saves_the_budget_alone_and_refreshes_bootstrap", async () => {
+    mockSettings();
+    apiFetchMock.mockResolvedValue({ ...settingsView, monthlyBudgetPhp: 800 });
+
+    render(await SettingsPage());
+
+    const form = budgetForm();
+    fireEvent.change(screen.getByLabelText("Monthly AI budget"), { target: { value: "800" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(within(form).getByText("Saved")).toBeTruthy());
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/settings",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify({ monthlyBudgetPhp: 800 }),
+      }),
+    );
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+  });
+
+  it("saves_the_duration_alone", async () => {
+    mockSettings();
+    apiFetchMock.mockResolvedValue({ ...settingsView, defaultDurationMinutes: 60 });
+
+    render(await SettingsPage());
+
+    const form = budgetForm();
+    fireEvent.change(screen.getByLabelText("Default interview duration"), {
+      target: { value: "60" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(within(form).getByText("Saved")).toBeTruthy());
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/settings",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify({ defaultDurationMinutes: 60 }),
+      }),
+    );
+  });
+
+  it("rejects_an_empty_budget_without_calling_the_api", async () => {
+    mockSettings();
+
+    render(await SettingsPage());
+
+    const form = budgetForm();
+    fireEvent.change(screen.getByLabelText("Monthly AI budget"), { target: { value: "" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(await within(form).findByText("Choose a budget between 500 and 1,000.")).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
   });
 });

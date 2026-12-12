@@ -31,14 +31,26 @@ describe("AppShell", () => {
       "Dashboard",
       "Job descriptions",
       "Resumes",
+      "New interview",
       "Settings",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/job-descriptions",
       "/resumes",
+      "/interviews/new",
       "/settings",
     ]);
+  });
+
+  it("new_interview_item_sits_between_resumes_and_settings_and_has_an_icon", () => {
+    renderShell();
+
+    const nav = within(screen.getByRole("navigation", { name: "Main" }));
+    const link = nav.getByRole("link", { name: "New interview" });
+
+    expect(link.getAttribute("href")).toBe("/interviews/new");
+    expect(link.querySelector("svg")).toBeTruthy();
   });
 
   it("header_shows_email_and_sign_out", () => {

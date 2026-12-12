@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { openInterviewStatuses, type InterviewSummary } from "@/lib/interviews/types";
 
 
 const consentLabels = {
@@ -21,11 +22,13 @@ export default async function DashboardPage() {
   const path = (await headers()).get("x-pathname") ?? "/";
   let profile: DeveloperProfile;
   let bootstrap: Bootstrap;
+  let interviews: InterviewSummary[];
 
   try {
-    [profile, bootstrap] = await Promise.all([
+    [profile, bootstrap, interviews] = await Promise.all([
       serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
       serverApiJson<Bootstrap>("/api/v1/bootstrap"),
+      serverApiJson<InterviewSummary[]>("/api/v1/interviews"),
     ]);
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
@@ -38,12 +41,39 @@ export default async function DashboardPage() {
   }
 
   const displayName = profile.displayName?.trim();
+  const openInterview = interviews.find((interview) =>
+    openInterviewStatuses.includes(interview.status),
+  );
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="font-heading text-2xl font-semibold text-text-primary">
         {displayName ? `Welcome back, ${displayName}` : "Welcome back"}
       </h1>
+
+      {openInterview ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <Link href={`/interviews/${openInterview.id}`}>Resume interview</Link>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-text-secondary">
+            {openInterview.careerProfileKey} · {openInterview.durationLimitMinutes} minutes
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <Link href="/interviews/new">Start a new interview</Link>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-text-secondary">
+            Pick a Career Profile and duration, then answer the questions at your own pace.
+          </CardContent>
+        </Card>
+      )}
 
       {!bootstrap.profileComplete && (
         <Card>

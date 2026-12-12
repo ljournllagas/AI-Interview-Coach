@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, FileText, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
+import { BriefcaseBusiness, FileText, LayoutDashboard, MessagesSquare, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -11,6 +11,7 @@ export const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/job-descriptions", label: "Job descriptions", icon: BriefcaseBusiness },
   { href: "/resumes", label: "Resumes", icon: FileText },
+  { href: "/interviews/new", label: "New interview", icon: MessagesSquare },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 

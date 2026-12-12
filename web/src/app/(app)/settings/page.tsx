@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { AccountSection } from "@/components/settings/account-section";
 import { AppearanceForm, type Theme } from "@/components/settings/appearance-form";
+import { BudgetForm } from "@/components/settings/budget-form";
 import { DeveloperProfileForm, type CareerProfileOption, type DeveloperProfile } from "@/components/settings/developer-profile-form";
 import { PrivacySection, type AiConsent } from "@/components/settings/privacy-section";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,12 @@ import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 
 
-type SettingsView = { theme: Theme; aiConsent: AiConsent };
+type SettingsView = {
+  theme: Theme;
+  monthlyBudgetPhp: number;
+  defaultDurationMinutes: number;
+  aiConsent: AiConsent;
+};
 
 export default async function SettingsPage() {
   const path = (await headers()).get("x-pathname") ?? "/settings";
@@ -60,6 +66,18 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <DeveloperProfileForm initialProfile={profile} careerProfiles={careerProfiles} />
+        </CardContent>
+      </Card>
+
+      <Card id="ai-budget" className="scroll-mt-6">
+        <CardHeader>
+          <CardTitle>AI Budget</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <BudgetForm
+            monthlyBudgetPhp={settings.monthlyBudgetPhp}
+            defaultDurationMinutes={settings.defaultDurationMinutes}
+          />
         </CardContent>
       </Card>
 

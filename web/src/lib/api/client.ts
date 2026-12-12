@@ -1,3 +1,5 @@
+import type { BudgetStatus } from "@/lib/interviews/types";
+
 import { apiErrorFrom, isNotReady, NotReadyError, readJson, UnauthorizedError } from "./errors";
 
 export type Bootstrap = {
@@ -6,6 +8,7 @@ export type Bootstrap = {
   aiConsentState: "never" | "current" | "outdated" | "withdrawn";
   consentVersion: string;
   csrfToken: string;
+  budget: BudgetStatus;
 };
 
 let bootstrapRequest: Promise<Bootstrap> | undefined;

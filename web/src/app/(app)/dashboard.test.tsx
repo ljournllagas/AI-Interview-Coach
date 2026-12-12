@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Bootstrap } from "@/lib/api/client";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import type { InterviewSummary } from "@/lib/interviews/types";
 
 import DashboardPage from "./page";
 
@@ -27,11 +28,38 @@ const bootstrap: Bootstrap = {
   aiConsentState: "never",
   consentVersion: "2026-12-10",
   csrfToken: "token",
+  budget: {
+    capPhp: 1000,
+    spentPhp: 120,
+    reservedPhp: 30,
+    remainingPhp: 850,
+    warning: false,
+  },
 };
 
-function apiReturns(displayName: string | null, overrides: Partial<Bootstrap> = {}) {
+function interview(status: InterviewSummary["status"]): InterviewSummary {
+  return {
+    id: "6f9619ff-8b86-d011-b42d-00cf4fc964ff",
+    status,
+    careerProfileKey: "dotnet-backend-engineer",
+    targetLevel: "mid",
+    mode: "interview",
+    channel: "text",
+    durationLimitMinutes: 30,
+    activeSeconds: 60,
+    createdAt: "2026-12-12T00:00:00Z",
+    updatedAt: "2026-12-12T00:01:00Z",
+  };
+}
+
+function apiReturns(
+  displayName: string | null,
+  overrides: Partial<Bootstrap> = {},
+  interviews: InterviewSummary[] = [],
+) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/developer-profile") return { displayName };
+    if (path === "/api/v1/interviews") return interviews;
     return { ...bootstrap, ...overrides };
   });
 }
@@ -90,5 +118,36 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: "AI Consent: Withdrawn" }).getAttribute("href")).toBe(
       "/settings#privacy",
     );
+  });
+
+  it("offers_a_new_interview_entry_point_without_an_open_interview", async () => {
+    apiReturns("Ada");
+
+    render(await DashboardPage());
+
+    expect(screen.getByRole("link", { name: "Start a new interview" }).getAttribute("href")).toBe(
+      "/interviews/new",
+    );
+    expect(screen.queryByRole("link", { name: /Resume interview/ })).toBeNull();
+  });
+
+  it("treats_a_closed_interview_as_no_open_interview", async () => {
+    apiReturns("Ada", {}, [interview("ended")]);
+
+    render(await DashboardPage());
+
+    expect(screen.getByRole("link", { name: "Start a new interview" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Resume interview/ })).toBeNull();
+  });
+
+  it("resumes_the_open_interview", async () => {
+    apiReturns("Ada", {}, [interview("paused")]);
+
+    render(await DashboardPage());
+
+    expect(screen.getByRole("link", { name: "Resume interview" }).getAttribute("href")).toBe(
+      `/interviews/${interview("paused").id}`,
+    );
+    expect(screen.queryByRole("link", { name: "Start a new interview" })).toBeNull();
   });
 });
