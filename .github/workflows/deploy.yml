@@ -54,22 +54,82 @@ jobs:
             --self-contained -r linux-x64 -o artifacts/efbundle --force
           ./artifacts/efbundle --connection "$NEON_DIRECT_CONNECTION"
 
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy the API to Cloud Run
+        id: api
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+          ConnectionStrings__Postgres: ${{ secrets.ConnectionStrings__Postgres }}
+          Google__ClientId: ${{ secrets.Google__ClientId }}
+          Google__ClientSecret: ${{ secrets.Google__ClientSecret }}
+          AllowedGoogleEmail: ${{ secrets.AllowedGoogleEmail }}
+          DataProtection__KeyEncryptionKey: ${{ secrets.DataProtection__KeyEncryptionKey }}
+          Gemini__ApiKey: ${{ secrets.Gemini__ApiKey }}
+          R2__AccountId: ${{ secrets.R2__AccountId }}
+          R2__AccessKeyId: ${{ secrets.R2__AccessKeyId }}
+          R2__SecretAccessKey: ${{ secrets.R2__SecretAccessKey }}
+          R2__Bucket: ${{ secrets.R2__Bucket }}
+          Origin__SharedSecret: ${{ secrets.Origin__SharedSecret }}
+        run: |
+          names='["ConnectionStrings__Postgres","Google__ClientId","Google__ClientSecret",
+            "AllowedGoogleEmail","DataProtection__KeyEncryptionKey","Gemini__ApiKey",
+            "R2__AccountId","R2__AccessKeyId","R2__SecretAccessKey","R2__Bucket",
+            "Origin__SharedSecret"]'
+          missing="$(jq -rn --argjson names "$names" \
+            '[$names[] | select(($ENV[.] // "") == "")] | join(", ")')"
+          if [ -n "$missing" ]; then
+            echo "Missing Actions secrets: $missing" >&2
+            exit 1
+          fi
+
+          # The env file holds secrets: owner-only, and removed however the step ends.
+          umask 077
+          env_file="$RUNNER_TEMP/cloudrun.env.json"
+          trap 'rm -f "$env_file"' EXIT
+          jq --argjson names "$names" --arg sha "$SHA" \
+            '. + {App__Version: $sha} + ([$names[] | {(.): $ENV[.]}] | add)' \
+            deploy/cloudrun.env.json > "$env_file"
+
+          gcloud run deploy interviewcoach-api \
+            --source . \
+            --region asia-southeast1 \
+            --env-vars-file "$env_file" \
+            --allow-unauthenticated \
+            --min-instances 0 \
+            --max-instances 1 \
+            --cpu 1 \
+            --memory 1Gi \
+            --port 8080 \
+            --quiet
+
+          url="$(gcloud run services describe interviewcoach-api \
+            --region asia-southeast1 --format 'value(status.url)')"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Deploy the Worker and its Container
+      - name: Deploy the Worker
         working-directory: web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SHA: ${{ steps.sha.outputs.sha }}
+          API_ORIGIN: ${{ steps.api.outputs.url }}
         run: |
           npm ci
           npm run cf:build
-          npm run cf:deploy -- --var "APP_VERSION:$SHA"
+          npm run cf:deploy -- --var "APP_VERSION:$SHA" --var "API_ORIGIN:$API_ORIGIN"
 
       - name: Smoke test /health/ready
         env:

@@ -13,6 +13,7 @@ node_modules/
 .next/
 .open-next/
 .wrangler/
+.vitest/
 
 # Local secrets and environment
 .env

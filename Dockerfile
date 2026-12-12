@@ -1,4 +1,4 @@
-# Multi-stage build for the API image run as a Cloudflare Container.
+# Multi-stage build for the API image run on Google Cloud Run.
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
