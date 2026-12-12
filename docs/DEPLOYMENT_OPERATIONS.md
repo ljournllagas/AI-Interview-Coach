@@ -99,7 +99,7 @@ The deploy publishes the Career Profiles in `content/career-profiles/` immediate
 migration bundle and before the API deploy, over the same direct Neon connection:
 
 ```bash
-dotnet run --project src/InterviewCoach.Api -c Release -- publish-career-profiles --content content/career-profiles
+dotnet run --project src/InterviewCoach.Api -c Release -- publish-career-profiles --content "$GITHUB_WORKSPACE/content/career-profiles"
 ```
 
 The step validates every version file and writes, in one transaction, only the versions that
@@ -110,11 +110,13 @@ To run it locally against the Neon `dev` branch, pass the dev direct connection 
 `ConnectionStrings__Postgres`:
 
 ```bash
-ConnectionStrings__Postgres="<dev direct connection>" dotnet run --project src/InterviewCoach.Api -- publish-career-profiles --content content/career-profiles
+ConnectionStrings__Postgres="<dev direct connection>" dotnet run --project src/InterviewCoach.Api -- publish-career-profiles --content "$PWD/content/career-profiles"
 ```
 
 or keep it in user secrets
 (`dotnet user-secrets set "ConnectionStrings:Postgres" "<dev direct connection>" -p src/InterviewCoach.Api`).
+`--content` must be an absolute path (or resolved from the repo root): `dotnet run --project`
+sets the working directory to the project folder, not the repository root.
 The command needs no Google, Gemini, R2 or Data Protection configuration.
 
 A published version never changes: add `v<N+1>.json`, never edit a published file. If the

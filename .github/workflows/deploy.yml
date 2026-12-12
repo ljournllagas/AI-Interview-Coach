@@ -59,7 +59,7 @@ jobs:
       - name: Publish Career Profiles
         env:
           ConnectionStrings__Postgres: ${{ secrets.NEON_DIRECT_CONNECTION }}
-        run: dotnet run --project src/InterviewCoach.Api -c Release -- publish-career-profiles --content content/career-profiles
+        run: dotnet run --project src/InterviewCoach.Api -c Release -- publish-career-profiles --content "$GITHUB_WORKSPACE/content/career-profiles"
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
