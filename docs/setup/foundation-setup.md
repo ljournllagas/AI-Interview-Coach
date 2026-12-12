@@ -218,6 +218,13 @@ Repository-verifiable items are ticked: all GitHub Actions secrets/variables exi
 list` / `gh variable list`), and `deploy/cloudrun.env.json` contains the public origin plus every
 non-secret setting, including the owner-edited Gemini model IDs and rate card.
 
+Production is live and serving from this configuration: the Deploy workflow succeeded twice on
+2026-12-12 (runs `48948381033`, `48936035185`), and on 2026-12-13
+`https://interviewcoach.ljournllagas.workers.dev/` returns 200 while
+`/api/v1/bootstrap` returns 401 signed out. That success proves the Cloudflare, Google Cloud,
+Neon and R2 credentials the workflow consumes all resolve, even though the individual console
+settings below cannot be inspected from here.
+
 Still owner-only, because no repository file or CLI can prove them: the Cloudflare/Google
 account plans and budgets, the R2 buckets/tokens/CORS/lifecycle rules, the Neon branches, the
 OAuth client redirects, the Gemini paid-tier key, the Data Protection/origin secrets, and the
@@ -227,3 +234,7 @@ values from item 10 (`Google__ClientId`, `Google__ClientSecret`, `AllowedGoogleE
 `DataProtection__KeyEncryptionKey`, `R2__AccountId`, `R2__AccessKeyId`,
 `R2__SecretAccessKey`, `R2__Bucket`) are still unset, so a local non-testing run will fail
 readiness.
+
+The production deployment predates Phase 1 pieces 4-6. Running Deploy on current `main` applies
+the new migrations (`interview_turns`, evaluation reports, `deletion_tombstones`) and is the one
+remaining Phase 1 action; it needs the owner because it migrates the production database.
