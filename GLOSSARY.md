@@ -72,6 +72,22 @@ _Avoid_: Next-turn guidance, instruction
 A versioned definition of an engineering career path (e.g. .NET Backend Engineer, AI Engineer) that supplies competencies, rubric and question blueprint to the shared interview engine.
 _Avoid_: Profile, role, track
 
+**Career Profile version**:
+One immutable, published configuration of a Career Profile; a change is always a new version, never an edit.
+_Avoid_: Profile revision, draft
+
+**Competency**:
+A stable, profile-specific unit of interview coverage with a coverage weight, level expectations, skills and scenario seeds; grouped under one of the profile's weighted competency groups.
+_Avoid_: Topic, area
+
+**Skill**:
+An entry in the shared skill catalogue that competencies of any Career Profile map to explicitly.
+_Avoid_: Competency, tag
+
+**Scenario Seed**:
+A short situation for a competency that the interviewer adapts into a question; guidance, not a fixed question.
+_Avoid_: Question template, sample question
+
 **Rubric**:
 The versioned set of scoring dimensions, weights and anchors carried inside a Career Profile version and used to score an Interview.
 _Avoid_: Global rubric, fallback rubric
