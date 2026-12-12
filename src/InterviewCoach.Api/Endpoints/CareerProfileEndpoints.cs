@@ -1,0 +1,37 @@
+using InterviewCoach.Api.Errors;
+using InterviewCoach.Infrastructure.CareerProfiles;
+
+namespace InterviewCoach.Api.Endpoints;
+
+public static class CareerProfileEndpoints
+{
+    public static void Map(IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/v1/career-profiles").RequireAuthorization();
+
+        group.MapGet("", async (CareerProfileQueries queries, CancellationToken cancellationToken) =>
+            Results.Ok(await queries.ListAsync(cancellationToken)));
+
+        group.MapGet("/{key}", async (
+                string key,
+                CareerProfileQueries queries,
+                CancellationToken cancellationToken) =>
+            await queries.GetAsync(key, cancellationToken) is { } profile
+                ? Results.Ok(profile)
+                : NotFound());
+
+        group.MapGet("/{key}/competencies", async (
+                string key,
+                CareerProfileQueries queries,
+                CancellationToken cancellationToken) =>
+            await queries.GetCompetenciesAsync(key, cancellationToken) is { } competencies
+                ? Results.Ok(competencies)
+                : NotFound());
+    }
+
+    private static IResult NotFound() =>
+        ProblemMapping.Problem(
+            StatusCodes.Status404NotFound,
+            "CAREER_PROFILE_NOT_FOUND",
+            "Career Profile not found.");
+}

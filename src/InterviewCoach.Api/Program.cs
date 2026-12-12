@@ -11,6 +11,7 @@ using InterviewCoach.Application.Settings;
 using InterviewCoach.Infrastructure;
 using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Audit;
+using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.DeveloperProfiles;
 using InterviewCoach.Infrastructure.Settings;
 
@@ -32,6 +33,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IAuditLog, AuditLog>();
 builder.Services.AddScoped<DeveloperProfileService>();
+builder.Services.AddScoped<CareerProfileQueries>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<IAiConsentReader>(services => services.GetRequiredService<SettingsService>());
 
@@ -57,6 +59,7 @@ app.UseAuthorization();
 HealthEndpoints.Map(app);
 AuthEndpoints.Map(app);
 DeveloperProfileEndpoints.Map(app);
+CareerProfileEndpoints.Map(app);
 SettingsEndpoints.Map(app);
 BootstrapEndpoints.Map(app);
 

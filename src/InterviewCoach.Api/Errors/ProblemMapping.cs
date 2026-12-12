@@ -26,7 +26,7 @@ public static class ProblemMapping
         _ => throw new ArgumentOutOfRangeException(nameof(exception), exception, "Not an AI error."),
     };
 
-    private static IResult Problem(int statusCode, string code, string detail) =>
+    public static IResult Problem(int statusCode, string code, string detail) =>
         TypedResults.Problem(
             title: code,
             detail: detail,
