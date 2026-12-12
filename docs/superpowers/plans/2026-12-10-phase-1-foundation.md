@@ -47,7 +47,7 @@ Covers: R1, R2
 - Create: `docs/setup/foundation-setup.md`
 - Create: `docs/spikes/01-container.md`, `02-nextjs-adapter.md`, `03-neon.md`, `04-r2.md`, `05-gemini-text.md`, `06-sign-in.md`
 
-- [ ] **Step 1: Write `docs/setup/foundation-setup.md`.** Write one checkbox section per R1 item, in this order:
+- [x] **Step 1: Write `docs/setup/foundation-setup.md`.** Write one checkbox section per R1 item, in this order:
   1. Cloudflare Workers Paid plan.
   2. R2 buckets `interviewcoach-prod` and `interviewcoach-dev`, each with its own Object Read & Write token scoped to that bucket only. Each produces `R2__AccountId`, `R2__AccessKeyId`, `R2__SecretAccessKey` and `R2__Bucket`.
   3. A CORS rule on each bucket: `PUT` from `https://<worker>.workers.dev` on prod, and from `http://localhost:3000` on dev. Allowed header `content-type`.
@@ -60,8 +60,8 @@ Covers: R1, R2
   10. Local dev: `dotnet user-secrets set` for each dev value on `src/InterviewCoach.Api`.
 
   Each item lists the steps and the exact names it produces. Use placeholders only; never real values.
-- [ ] **Step 2: Write the six spike records.** Each record is a template with these headings: `Pass criteria` (copied verbatim from the spike's R3–R8), `Result: PENDING`, `Measured`, `Choices`, `Notes`. The Container record's `Measured` section lists idle memory, cold start to ready, and the unreachable-except-through-Worker check. The adapter record lists the five R4 checks as a checklist.
-- [ ] **Step 3: Commit.** `git add docs/setup docs/spikes && git commit -m "docs(foundation): owner setup checklist and spike records (R1, R2)"`
+- [x] **Step 2: Write the six spike records.** Each record is a template with these headings: `Pass criteria` (copied verbatim from the spike's R3–R8), `Result: PENDING`, `Measured`, `Choices`, `Notes`. The Container record's `Measured` section lists idle memory, cold start to ready, and the unreachable-except-through-Worker check. The adapter record lists the five R4 checks as a checklist.
+- [x] **Step 3: Commit.** `git add docs/setup docs/spikes && git commit -m "docs(foundation): owner setup checklist and spike records (R1, R2)"`
 
 ### Task 2: Repo skeleton and health endpoints
 
@@ -78,11 +78,11 @@ Covers: R10; also the version and liveness parts of R34 that the spikes need
 - Produces: `GET /health/live` → `200 {"status":"live","version":"<App:Version or \"dev\">"}`. `HealthEndpoints.Map(IEndpointRouteBuilder app)`; Task 3 adds `/health/ready` to it.
 - Produces: `public partial class Program` for `WebApplicationFactory<Program>`.
 
-- [ ] **Step 1: Write the failing test.** `HealthLiveTests.Live_returns_status_and_version`: start the factory with `App:Version=abc123`; `GET /health/live` returns 200 and a JSON body with `status == "live"` and `version == "abc123"`.
-- [ ] **Step 2: Run it.** `dotnet test tests/InterviewCoach.IntegrationTests --filter HealthLiveTests` should FAIL (the project or endpoint is missing).
-- [ ] **Step 3: Implement.** Create the projects and `HealthEndpoints.Map` with the `/health/live` handler. `appsettings.json` holds every non-secret config name from Global Constraints: empty strings for the model IDs, `AiConsent:CurrentVersion: "2026-12-10"`, `Gemini:ApiVersion: "v1beta"`, `App:PublicOrigin: ""`. `appsettings.Development.json` sets `App:PublicOrigin` to `http://localhost:3000`.
-- [ ] **Step 4: Run all tests.** `dotnet test` should PASS. Then run `npm --prefix web run build` and `npm --prefix web run lint`; both should succeed.
-- [ ] **Step 5: Commit.** `git commit -m "feat(foundation): repo skeleton, health live, web app (R10)"`
+- [x] **Step 1: Write the failing test.** `HealthLiveTests.Live_returns_status_and_version`: start the factory with `App:Version=abc123`; `GET /health/live` returns 200 and a JSON body with `status == "live"` and `version == "abc123"`.
+- [x] **Step 2: Run it.** `dotnet test tests/InterviewCoach.IntegrationTests --filter HealthLiveTests` should FAIL (the project or endpoint is missing).
+- [x] **Step 3: Implement.** Create the projects and `HealthEndpoints.Map` with the `/health/live` handler. `appsettings.json` holds every non-secret config name from Global Constraints: empty strings for the model IDs, `AiConsent:CurrentVersion: "2026-12-10"`, `Gemini:ApiVersion: "v1beta"`, `App:PublicOrigin: ""`. `appsettings.Development.json` sets `App:PublicOrigin` to `http://localhost:3000`.
+- [x] **Step 4: Run all tests.** `dotnet test` should PASS. Then run `npm --prefix web run build` and `npm --prefix web run lint`; both should succeed.
+- [x] **Step 5: Commit.** `git commit -m "feat(foundation): repo skeleton, health live, web app (R10)"`
 
 ### Task 3: Persistence, first migration, readiness
 
@@ -117,17 +117,17 @@ Covers: R11, R5 (the code half; the run happens in Task 7)
   It exposes `CreateDbContext()` and `WithConfig(params (string Key, string? Value)[])` for per-test config overrides. Every later integration test uses it via `[Collection("api")]`.
 - Produces: `GET /health/ready` → 200 `{"status":"ready","version":...,"checks":{"database":"ok"}}`, or 503 with the failing check named (`"database":"unreachable"`). Task 11 adds the `config` check.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `InitialMigrationTests.Creates_exactly_foundation_tables`: the public-schema table names from `information_schema.tables`, excluding `__EFMigrationsHistory`, equal exactly `{app_settings, developer_profile, data_protection_keys, ai_usage_ledger, audit_events}`.
   - `InitialMigrationTests.Seeds_singletons`: one `app_settings` row with id 1 and theme `system`, and one `developer_profile` row with id 1.
   - `InitialMigrationTests.Ledger_has_rate_card_version_and_no_session_id`: checked through `information_schema.columns`.
   - `HealthReadyTests.Ready_when_database_reachable` returns 200.
   - `HealthReadyTests.Not_ready_but_live_when_database_unreachable`: with the connection string overridden to port 1, `/health/ready` returns 503 and `/health/live` returns 200.
   - `HealthReadyTests.Api_startup_does_not_migrate`: a fresh empty database plus factory startup means `__EFMigrationsHistory` doesn't exist.
-- [ ] **Step 2: Run them.** `dotnet test tests/InterviewCoach.IntegrationTests --filter "InitialMigrationTests|HealthReadyTests"` should FAIL.
-- [ ] **Step 3: Implement.** Add the entities, configurations and `AppDbContext`. Then `dotnet tool restore && dotnet ef migrations add InitialFoundation -p src/InterviewCoach.Infrastructure -s src/InterviewCoach.Api -o Persistence/Migrations`. For `/health/ready`, use `db.Database.CanConnectAsync()` with a 3-second timeout.
-- [ ] **Step 4: Verify.** Re-run Step 2's command and expect PASS. Then `dotnet ef migrations bundle -p src/InterviewCoach.Infrastructure -s src/InterviewCoach.Api --self-contained -r linux-x64 -o artifacts/efbundle --force` should succeed. Delete `artifacts/` after this; it's git-ignored.
-- [ ] **Step 5: Commit.** `git commit -m "feat(foundation): first migration and readiness (R11, R5)"`
+- [x] **Step 2: Run them.** `dotnet test tests/InterviewCoach.IntegrationTests --filter "InitialMigrationTests|HealthReadyTests"` should FAIL.
+- [x] **Step 3: Implement.** Add the entities, configurations and `AppDbContext`. Then `dotnet tool restore && dotnet ef migrations add InitialFoundation -p src/InterviewCoach.Infrastructure -s src/InterviewCoach.Api -o Persistence/Migrations`. For `/health/ready`, use `db.Database.CanConnectAsync()` with a 3-second timeout.
+- [x] **Step 4: Verify.** Re-run Step 2's command and expect PASS. Then `dotnet ef migrations bundle -p src/InterviewCoach.Infrastructure -s src/InterviewCoach.Api --self-contained -r linux-x64 -o artifacts/efbundle --force` should succeed. Delete `artifacts/` after this; it's git-ignored.
+- [x] **Step 5: Commit.** `git commit -m "feat(foundation): first migration and readiness (R11, R5)"`
 
 ### Task 4: Sign-in core: OIDC, allow-list, key ring, public origin, client IP
 
@@ -146,7 +146,7 @@ Covers: R13, R16, R18 (Public origin and Client IP bullets only)
 - Produces: `GET /auth/login?returnUrl=` → Challenge(`Google`). For now `returnUrl` is passed through as-is, and Task 8 adds sanitizing. A successful sign-in lands on `{PublicOrigin}{returnUrl}`, defaulting to `{PublicOrigin}/`.
 - Produces: `GET /auth/me` → `200 {"email": "<signed-in email>"}`, or 401 when signed out. The cookie scheme's `OnRedirectToLogin` returns 401 rather than redirecting, for every request. This is R19's read half, pulled forward as the R8 spike probe (allowed by R9: sign-in in final form). Task 8 adds logout and the remaining cookie rules.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `AllowedEmailPolicyTests`: `(" Me@Example.COM ", true, "me@example.com") → true`; `("me@example.com", false, …) → false`; `("me@example.com.evil", true, "me@example.com") → false`; `(null, true, …) → false`.
   - `AesGcmXmlEncryptorTests.Round_trips_and_ciphertext_hides_key`: encrypting then decrypting `<key><secret>abc</secret></key>` returns the same XML, and the encrypted XML doesn't contain `abc`.
   - `ClientIpResolverTests`: trust on with header `CF-Connecting-IP: 203.0.113.9` gives `203.0.113.9`; trust off with that header gives the remote IP; trust on with no header gives the remote IP plus one warning logged; `X-Forwarded-For` is ignored in every case.
@@ -154,13 +154,13 @@ Covers: R13, R16, R18 (Public origin and Client IP bullets only)
   - `LoginChallengeTests.Oidc_temp_cookies_are_secure_lax`: the challenge response's `Set-Cookie` headers for `.AspNetCore.Correlation.*` and `.AspNetCore.OpenIdConnect.Nonce.*` each contain `secure` and `samesite=lax`, even though the test request is http.
   - `LoginChallengeTests.Me_is_401_when_signed_out`: `GET /auth/me` with no cookie returns 401 with no `Location` header.
   - `KeyRingPersistenceTests.Keys_survive_new_host_instance`: protect a payload with factory A, then unprotect it with a second factory against the same database and the same `DataProtection:KeyEncryptionKey`. It succeeds, and the `data_protection_keys.xml` text doesn't contain `<masterKey` in plaintext.
-- [ ] **Step 2: Run them.** `dotnet test --filter "AllowedEmailPolicy|AesGcmXmlEncryptor|ClientIpResolver|LoginChallenge|KeyRingPersistence"` should FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run them.** `dotnet test --filter "AllowedEmailPolicy|AesGcmXmlEncryptor|ClientIpResolver|LoginChallenge|KeyRingPersistence"` should FAIL.
+- [x] **Step 3: Implement.**
   - OIDC: Authority `https://accounts.google.com`, `ResponseType=code`, `UsePkce=true`, `ResponseMode=query`, scopes `openid email`, `CallbackPath=/auth/signin-google`. `CorrelationCookie` and `NonceCookie` use `SecurePolicy=Always` and `SameSite=Lax`: the Container sees plain http behind the Worker, and the callback is a top-level GET with `response_mode=query`. In `OnRedirectToIdentityProvider`, set `RedirectUri = $"{PublicOrigin}/auth/signin-google"`. In `OnTokenValidated`, check `AllowedEmailPolicy` against the `email` and `email_verified` claims. On success, add an `issued_at` claim (current UTC, ISO-8601) to the principal and let the handler sign in. On failure, call `context.HandleResponse()` and redirect to `{PublicOrigin}/private` without signing in. Task 8 moves this into `SignInDecision`.
   - Data Protection: `PersistKeysToDbContext<AppDbContext>()`, `SetApplicationName("InterviewCoach")`, and `KeyManagementOptions.XmlEncryptor = new AesGcmXmlEncryptor(key)`. The decryptor resolves the key from `IConfiguration` through its `IServiceProvider` constructor.
   - Readiness doesn't check `KeyEncryptionKey` yet (Task 11), but startup throws if it's present and not 32 bytes.
-- [ ] **Step 4: Run them again.** Re-run Step 2's command and expect PASS.
-- [ ] **Step 5: Commit.** `git commit -m "feat(auth): Google OIDC core, allow-list, persisted key ring, public origin, client IP (R13, R16, R18)"`
+- [x] **Step 4: Run them again.** Re-run Step 2's command and expect PASS.
+- [x] **Step 5: Commit.** `git commit -m "feat(auth): Google OIDC core, allow-list, persisted key ring, public origin, client IP (R13, R16, R18)"`
 
 ### Task 5: Container, Worker and Next.js adapter
 
@@ -177,14 +177,14 @@ Covers: R3, R4 (built and verified locally; deployed in Task 7); R18 (web forwar
 - Produces: `web/wrangler.jsonc`, with a `vars` block holding `APP_VERSION: "dev"` and placeholder values for `docs/setup/foundation-setup.md` item 9's non-secret names, `main: "worker.ts"`, `compatibility_flags: ["nodejs_compat"]`, the assets binding from OpenNext, `containers: [{ class_name: "ApiContainer", image: "../Dockerfile", instance_type: "basic", max_instances: 1 }]`, a durable object binding `API` → `ApiContainer`, and the matching `migrations` entry.
 - Produces: `serverApiFetch(path: string, init?: RequestInit): Promise<Response>` in `web/src/lib/api/server-fetch.ts`, server-only. In production (a Cloudflare context is present) it calls `env.API` through `getContainer`; in development it calls `http://localhost:5080`. It always copies the incoming `cookie` and `cf-connecting-ip` headers from `next/headers`. Tasks 12–14 build on it.
 
-- [ ] **Step 1: Write the failing test.** `server-fetch.test.ts`: with `next/headers` mocked to return `cookie: a=b` and `cf-connecting-ip: 203.0.113.9`, and global `fetch` mocked in dev mode, `serverApiFetch("/health/live")` calls `http://localhost:5080/health/live` with both headers.
-- [ ] **Step 2: Run it.** `npm --prefix web run test -- server-fetch` should FAIL. Add Vitest first if `create-next-app` didn't: `vitest`, `@vitejs/plugin-react`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, and a `"test": "vitest run"` script.
-- [ ] **Step 3: Implement** the files above. `web/src/app/spike/page.tsx` is a Server Component that renders the JSON from `serverApiFetch("/health/live")`, served dynamically. Add npm scripts `"cf:build": "opennextjs-cloudflare build"`, `"cf:preview": "opennextjs-cloudflare preview"` and `"cf:deploy": "wrangler deploy"` (npm runs scripts from `web/`, so `wrangler.jsonc` resolves; add `wrangler` as a devDependency).
-- [ ] **Step 4: Verify.**
+- [x] **Step 1: Write the failing test.** `server-fetch.test.ts`: with `next/headers` mocked to return `cookie: a=b` and `cf-connecting-ip: 203.0.113.9`, and global `fetch` mocked in dev mode, `serverApiFetch("/health/live")` calls `http://localhost:5080/health/live` with both headers.
+- [x] **Step 2: Run it.** `npm --prefix web run test -- server-fetch` should FAIL. Add Vitest first if `create-next-app` didn't: `vitest`, `@vitejs/plugin-react`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, and a `"test": "vitest run"` script.
+- [x] **Step 3: Implement** the files above. `web/src/app/spike/page.tsx` is a Server Component that renders the JSON from `serverApiFetch("/health/live")`, served dynamically. Add npm scripts `"cf:build": "opennextjs-cloudflare build"`, `"cf:preview": "opennextjs-cloudflare preview"` and `"cf:deploy": "wrangler deploy"` (npm runs scripts from `web/`, so `wrangler.jsonc` resolves; add `wrangler` as a devDependency).
+- [x] **Step 4: Verify.**
   - `npm --prefix web run test` should PASS.
   - `docker build -t interviewcoach-api .` should succeed, and `docker run --rm -d -p 8080:8080 -e App__Version=local interviewcoach-api` followed by `curl localhost:8080/health/live` should return `{"status":"live","version":"local"}` (stop the container afterwards).
   - `npm --prefix web run cf:build` should succeed.
-- [ ] **Step 5: Commit.** `git commit -m "feat(hosting): API container image, Worker routing, OpenNext build, server fetch (R3, R4, R18)"`
+- [x] **Step 5: Commit.** `git commit -m "feat(hosting): API container image, Worker routing, OpenNext build, server fetch (R3, R4, R18)"`
 
 ### Task 6: Spike harnesses for R2 and Gemini
 
@@ -197,10 +197,10 @@ Covers: R6, R7 (harness code only; runs are in Task 7)
 **Interfaces:**
 - Produces (temporary): `POST /api/v1/_spike/upload-intent`, which requires an authenticated user. Body `{fileName, sizeBytes, sha256}`; response `{objectKey, uploadUrl}`, a presigned `PUT` URL valid for 10 minutes, created with `AWSSDK.S3` against `https://<R2:AccountId>.r2.cloudflarestorage.com` (`ForcePathStyle`). `POST /api/v1/_spike/upload-confirm {objectKey, sizeBytes, sha256}` returns `{exists, sizeMatches, hashMatches}`; the hash check downloads the object and hashes it.
 
-- [ ] **Step 1: Write the test.** `GeminiTextSpikeTests.Structured_output_per_alias`, skipped unless the env var `GEMINI_LIVE=1`: for each of `Gemini:EconomyModelId` and `Gemini:ReasoningModelId`, a raw `HttpClient` POST to `generateContent` with `responseMimeType: application/json` and a `responseJsonSchema` of `{"type":"object","properties":{"ok":{"type":"boolean"}},"required":["ok"]}` returns JSON with `ok` set, and `usageMetadata.promptTokenCount > 0`. Write the model ID and token counts to the test output (no content).
-- [ ] **Step 2: Implement** the spike endpoints and a minimal upload page: a file input, then intent, then `fetch(uploadUrl, {method: "PUT"})`, then confirm, with the three booleans displayed.
-- [ ] **Step 3: Verify.** `dotnet test` should PASS, with the Gemini spike test skipped. `npm --prefix web run build` should succeed.
-- [ ] **Step 4: Commit.** `git commit -m "feat(spike): R2 upload and Gemini text spike harnesses (R6, R7)"`
+- [x] **Step 1: Write the test.** `GeminiTextSpikeTests.Structured_output_per_alias`, skipped unless the env var `GEMINI_LIVE=1`: for each of `Gemini:EconomyModelId` and `Gemini:ReasoningModelId`, a raw `HttpClient` POST to `generateContent` with `responseMimeType: application/json` and a `responseJsonSchema` of `{"type":"object","properties":{"ok":{"type":"boolean"}},"required":["ok"]}` returns JSON with `ok` set, and `usageMetadata.promptTokenCount > 0`. Write the model ID and token counts to the test output (no content).
+- [x] **Step 2: Implement** the spike endpoints and a minimal upload page: a file input, then intent, then `fetch(uploadUrl, {method: "PUT"})`, then confirm, with the three booleans displayed.
+- [x] **Step 3: Verify.** `dotnet test` should PASS, with the Gemini spike test skipped. `npm --prefix web run build` should succeed.
+- [x] **Step 4: Commit.** `git commit -m "feat(spike): R2 upload and Gemini text spike harnesses (R6, R7)"`
 
 ### Task 7: Owner spike gate (an autonomous executor stops here)
 
@@ -208,24 +208,24 @@ Covers: R2, R3, R4, R5, R6, R7, R8, R9
 
 This task needs the owner and the real accounts from `docs/setup/foundation-setup.md`. An executor with no owner present marks it `blocked: owner gate` and stops. Tasks 8–16 don't start until every record says PASS.
 
-- [ ] **Step 1:** The owner completes the setup checklist.
-- [ ] **Step 2: Deploy** from PowerShell on the owner's Windows machine:
+- [x] **Step 1:** The owner completes the setup checklist.
+- [x] **Step 2: Deploy** from PowerShell on the owner's Windows machine:
   1. `dotnet ef migrations bundle -p src/InterviewCoach.Infrastructure -s src/InterviewCoach.Api --self-contained -r win-x64 -o artifacts/efbundle.exe --force`
   2. `artifacts/efbundle.exe --connection $env:NEON_DIRECT_CONNECTION`
   3. `npm --prefix web run cf:build`
   4. `npm --prefix web run cf:deploy -- --var "APP_VERSION:$(git rev-parse HEAD)"`. Task 5 defines `cf:deploy` as `wrangler deploy`, run from `web/`, so `wrangler.jsonc` and its relative paths resolve.
 
   Task 16's CI builds the bundle for `linux-x64` instead.
-- [ ] **Step 3: Run each spike and fill its record.**
+- [x] **Step 3: Run each spike and fill its record.**
   - R3: memory, cold start, and the direct-reach refusal.
   - R4: the five checks.
   - R5: ready shows database `ok`, and `pg_dump` over the direct URL succeeds.
   - R6: the upload page shows true/true/true, and an unsigned `GET` on the object is refused.
   - R7: `GEMINI_LIVE=1 dotnet test --filter GeminiTextSpikeTests`, with the model IDs recorded and the rate card checked.
   - R8: open `https://<worker>.workers.dev/auth/login?returnUrl=/health/live`, sign in with the allowed account, then open `/auth/me`, which shows the email. Restart the container deterministically by deploying a new image: make a throwaway commit (`git commit --allow-empty -m "spike: restart"`) and repeat Step 2's item 4 with the new SHA, then confirm `/health/live` reports that SHA (the container reads `App__Version` only at start, so a new SHA proves a restart). If it still reports the old SHA, the container wasn't replaced: wait 31 minutes with no traffic (past `sleepAfter = "30m"`), then confirm the new SHA. Open `/auth/me` again in the same browser, and it still shows the email. A denied account lands on `/private`, which is a 404 until Task 13 builds it; the only check there is that no cookie is set.
-- [ ] **Step 4:** For each passing spike that fixed a choice (adapter, model IDs, instance type), add a row to `docs/DECISION_LOG.md`.
-- [ ] **Step 5: If any spike fails, stop.** Write the FAIL record, and let the owner pick the alternative (spec R9).
-- [ ] **Step 6: When all spikes pass,** delete `SpikeEndpoints.cs` and `web/src/app/spike/upload/`, then commit `chore(spike): spikes passed, remove _spike endpoints (R2–R9)`. Keep `web/src/app/spike/page.tsx` out of production: delete it too.
+- [x] **Step 4:** For each passing spike that fixed a choice (adapter, model IDs, instance type), add a row to `docs/DECISION_LOG.md`.
+- [x] **Step 5: If any spike fails, stop.** _(n/a: all spikes passed)_ Write the FAIL record, and let the owner pick the alternative (spec R9).
+- [x] **Step 6: When all spikes pass,** delete `SpikeEndpoints.cs` and `web/src/app/spike/upload/`, then commit `chore(spike): spikes passed, remove _spike endpoints (R2–R9)`. Keep `web/src/app/spike/page.tsx` out of production: delete it too.
 
 ## Phase B: features (Tasks 8–16, only after Task 7)
 
@@ -249,7 +249,7 @@ Covers: R14, R15, R17, R18 (rate limits), R19, R39, R42 (API half)
 - Produces: `GET /api/v1/bootstrap` must include a `csrfToken` field (Task 9 owns the rest of bootstrap; this task adds an `/api/v1/bootstrap` stub returning `{csrfToken}` that Task 9 extends). Antiforgery header name `X-CSRF-TOKEN`.
 - Produces: rate-limit policies `"sign-in"` and `"gemini"`, partitioned by `ClientIpResolver.Resolve`. Task 10 applies `"gemini"` to AI endpoints.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `ReturnUrlTests` (theory): `"/settings?x=1"` → same; and `null`, `""`, `"//evil.com"`, `"/\\evil.com"`, `"https://evil.com"`, `"%2F%2Fevil.com"`, `"settings"` → `"/"`.
   - `AuthFlowTests`:
     - `Allowed_sign_in_sets_host_cookie_and_audits`: the `Set-Cookie` header has name `__Host-interviewcoach`, `httponly`, `secure`, `samesite=lax` and `path=/`, and an `auth.sign_in` row exists.
@@ -269,15 +269,15 @@ Covers: R14, R15, R17, R18 (rate limits), R19, R39, R42 (API half)
   - `RateLimitTests.Sign_in_limited_per_ip_me_not_limited`: with `RateLimiting:SignInPerMinute=2`, the third `/auth/login` returns 429, and 5 calls to `/auth/me` don't.
   - `RateLimitTests.Callback_limited_per_ip`: with `RateLimiting:SignInPerMinute=2` and `TestAuth:Enabled=false`, three `GET /auth/signin-google?state=bad` calls: the first two give 302 and the third gives 429.
   - `RateLimitTests.Limits_partitioned_by_cf_connecting_ip`: with `ForwardedHeaders:TrustCfConnectingIp=true` and the limit at 2, two calls from `CF-Connecting-IP: 203.0.113.1` plus one from `203.0.113.2` all succeed.
-- [ ] **Step 2: Run them.** `dotnet test --filter "ReturnUrl|AuthFlow|Csrf|RateLimit"` should FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run them.** `dotnet test --filter "ReturnUrl|AuthFlow|Csrf|RateLimit"` should FAIL.
+- [x] **Step 3: Implement.**
   - `SignInDecision`: `static Task<bool> ApplyAsync(HttpContext ctx, string? email, bool emailVerified, CancellationToken ct)`. It runs `AllowedEmailPolicy`, writes `auth.sign_in` or `auth.sign_in_denied`, and returns whether the sign-in is allowed; it never signs in itself. The OIDC `OnTokenValidated` calls it. If it returns true, add `issued_at` (Task 4) and let the OIDC handler sign in; if false, `HandleResponse()` and redirect to `{PublicOrigin}/private`. `TestAuthHandler` calls it too. If it returns true, the handler builds a principal with `email` and `issued_at`, calls `SignInAsync("Cookies", …)` and redirects to `{PublicOrigin}{returnUrl}`; if false, it redirects to `{PublicOrigin}/private`.
   - Cookie: `SlidingExpiration = true` and `ExpireTimeSpan` = sliding days. Enforce the absolute limit in `OnValidatePrincipal`: read the `issued_at` claim (not `IssuedUtc`, which resets on renewal) and reject the principal when it's older than the absolute days. `OnRedirectToLogin` returns 401, and so does `OnRedirectToAccessDenied`.
   - Antiforgery: `AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN")`, validated by an endpoint filter on POST, PUT, PATCH and DELETE, applied after authorization (so missing auth gives 401 first). Mark `/auth/signin-google` exempt; it's handled by the OIDC middleware, not an endpoint.
   - `OnRemoteFailure` and `OnAccessDenied` call `HandleResponse()` and redirect to `{PublicOrigin}/signin?error=1`.
   - Rate limiting: `AddRateLimiter` with fixed-window limiters, and a global `PartitionedRateLimiter` keyed on `ClientIpResolver.Resolve`. Its partition function picks the `"sign-in"` limit when the request path is `/auth/login` or `/auth/signin-google`. The `"gemini"` limit comes from endpoint metadata (`.RequireRateLimiting("gemini")`), and everything else gets no limiter. `app.UseRateLimiter()` runs before `UseAuthentication()`, so the OIDC middleware's callback is limited too. Rejections return 429.
-- [ ] **Step 4: Run them again.** Re-run Step 2's command and expect PASS. Update the `docs/API_SPEC.md` auth rows.
-- [ ] **Step 5: Commit.** `git commit -m "feat(auth): denial, cookie lifetime, CSRF, rate limits, logout, OIDC failures, test handler (R14, R15, R17, R18, R19, R39, R42)"`
+- [x] **Step 4: Run them again.** Re-run Step 2's command and expect PASS. Update the `docs/API_SPEC.md` auth rows.
+- [x] **Step 5: Commit.** `git commit -m "feat(auth): denial, cookie lifetime, CSRF, rate limits, logout, OIDC failures, test handler (R14, R15, R17, R18, R19, R39, R42)"`
 
 ### Task 9: Developer Profile, Settings, AI Consent and bootstrap API
 
@@ -296,7 +296,7 @@ Covers: R20, R21, R22 (API), R23 (API), R25
   - `POST /api/v1/settings/consent` takes `{version}`. It returns 204, or 409 Problem Details with code `CONSENT_VERSION_MISMATCH`. `DELETE /api/v1/settings/consent` returns 204.
   - `GET /api/v1/bootstrap` → `{appVersion, profileComplete, aiConsentState, consentVersion, csrfToken}`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `AiConsentStateTests` covers all four R21 rows, plus withdrawn-wins-even-when-version-current.
   - `DeveloperProfileTests`:
     - `Put_then_get_round_trips`.
@@ -309,10 +309,10 @@ Covers: R20, R21, R22 (API), R23 (API), R25
     - `Withdraw_sets_withdrawn_only_and_audits`.
     - `State_transitions_never_current_withdrawn_current`.
   - `BootstrapTests.Returns_version_completeness_consent`: `profileComplete` is false until both display name and current role are set, and `consentVersion == "2026-12-10"`.
-- [ ] **Step 2: Run them.** `dotnet test --filter "AiConsentState|DeveloperProfileTests|SettingsTests|ConsentTests|BootstrapTests"` should FAIL.
-- [ ] **Step 3: Implement.** Use the minimal-API endpoint groups under `/api/v1`, with `.RequireAuthorization()` and the Task 8 CSRF filter. Validate through `IValidatableObject` or explicit checks that return `TypedResults.ValidationProblem`. "One decimal" means `value * 10` is an integer.
-- [ ] **Step 4: Run them again.** Re-run Step 2's command and expect PASS.
-- [ ] **Step 5: Commit.** `git commit -m "feat(settings): Developer Profile, Settings, AI Consent, bootstrap API (R20–R23, R25)"`
+- [x] **Step 2: Run them.** `dotnet test --filter "AiConsentState|DeveloperProfileTests|SettingsTests|ConsentTests|BootstrapTests"` should FAIL.
+- [x] **Step 3: Implement.** Use the minimal-API endpoint groups under `/api/v1`, with `.RequireAuthorization()` and the Task 8 CSRF filter. Validate through `IValidatableObject` or explicit checks that return `TypedResults.ValidationProblem`. "One decimal" means `value * 10` is an integer.
+- [x] **Step 4: Run them again.** Re-run Step 2's command and expect PASS.
+- [x] **Step 5: Commit.** `git commit -m "feat(settings): Developer Profile, Settings, AI Consent, bootstrap API (R20–R23, R25)"`
 
 ### Task 10: Gemini adapter and Usage Ledger
 
@@ -342,7 +342,7 @@ Covers: R24 (server guard), R29, R30, R31, R32, R33, R40
 - Output that fails `JsonSchema.Net` validation gets one repair call (the original request plus an instruction to return only valid JSON for the schema). If that also fails, throw `AiOutputInvalidException`.
 - Ledger writes: `INSERT … ON CONFLICT (operation_id) DO NOTHING`, retried 3 times. After that, log at Error level with `{OperationId, TaskAlias, ModelId, InputTokens, OutputTokens, ThinkingTokens}` and still return the AI result.
 
-- [ ] **Step 1: Write the failing tests.** Use a fake `HttpMessageHandler` and `FakeTimeProvider`.
+- [x] **Step 1: Write the failing tests.** Use a fake `HttpMessageHandler` and `FakeTimeProvider`.
   - `GeminiProviderTests`:
     - `Success_returns_value_and_records_one_row`: operation `op1#1`, alias, model, token counts, `reservation_status` reconciled, cost from the rate card, `rate_card_version`, FX and PHP cost.
     - `Invalid_then_repaired_records_two_rows`: `#1` and `#2`.
@@ -357,10 +357,10 @@ Covers: R24 (server guard), R29, R30, R31, R32, R33, R40
   - `RateCardTests.Thinking_priced_as_output`: 1M input at $1, plus 1M output and 1M thinking at $2, gives $5.
   - `UsageLedgerTests.Duplicate_operation_id_creates_one_row` (sequential), and `Concurrent_same_operation_id_one_row_no_exception` (parallel, `Task.WhenAll` of 2).
   - `GeminiLiveSmokeTests`: skipped unless `GEMINI_LIVE=1`; one economy call through the real provider succeeds.
-- [ ] **Step 2: Run them.** `dotnet test --filter "GeminiProvider|RateCard|UsageLedger"` should FAIL.
-- [ ] **Step 3: Implement.** Request: `POST {base}/{ApiVersion}/models/{modelId}:generateContent`, with header `x-goog-api-key`, `systemInstruction`, `contents`, and `generationConfig.responseMimeType="application/json"` with `responseJsonSchema`. Read usage from `promptTokenCount`, `candidatesTokenCount` and `thoughtsTokenCount`. Register the provider through `AddHttpClient` with a 60s timeout.
-- [ ] **Step 4: Run them again.** Re-run Step 2's command and expect PASS.
-- [ ] **Step 5: Commit.** `git commit -m "feat(ai): Gemini structured-output adapter, consent guard, Usage Ledger (R24, R29–R33, R40)"`
+- [x] **Step 2: Run them.** `dotnet test --filter "GeminiProvider|RateCard|UsageLedger"` should FAIL.
+- [x] **Step 3: Implement.** Request: `POST {base}/{ApiVersion}/models/{modelId}:generateContent`, with header `x-goog-api-key`, `systemInstruction`, `contents`, and `generationConfig.responseMimeType="application/json"` with `responseJsonSchema`. Read usage from `promptTokenCount`, `candidatesTokenCount` and `thoughtsTokenCount`. Register the provider through `AddHttpClient` with a 60s timeout.
+- [x] **Step 4: Run them again.** Re-run Step 2's command and expect PASS.
+- [x] **Step 5: Commit.** `git commit -m "feat(ai): Gemini structured-output adapter, consent guard, Usage Ledger (R24, R29–R33, R40)"`
 
 ### Task 11: Readiness config check and audit purge
 
@@ -375,16 +375,16 @@ Covers: R34 (API half), R35
 - Produces: `static IReadOnlyList<string> RequiredConfig.Missing(IConfiguration c)`, which returns the names that are missing or whitespace from this list: `ConnectionStrings:Postgres`, `App:PublicOrigin`, `Google:ClientId`, `Google:ClientSecret`, `AllowedGoogleEmail`, `DataProtection:KeyEncryptionKey`, `Gemini:ApiKey`, `Gemini:EconomyModelId`, `Gemini:ReasoningModelId`, `AiConsent:CurrentVersion`, `Gemini:RateCard:Version`, `AiBudget:FxPhpPerUsd`, plus a `Gemini:RateCard:Models:<id>` entry for each configured model ID. `/health/ready` adds `"config": "ok"`, or the missing names; names only, never values.
 - Produces: `AuditPurgeService` runs once at start, then on a 24h `PeriodicTimer` using the injected `TimeProvider`. It runs `ExecuteDeleteAsync` on `created_at < now - 90 days`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `RequiredConfigTests.All_present_is_empty`.
   - `Missing_model_rate_is_reported`.
   - `Optional_auth_and_rate_limit_not_required`.
   - `AuditPurgeTests.Deletes_older_than_90_days_on_start_keeps_newer`: seed rows at 91 and 89 days old, start the host, and only the 89-day row remains.
   - `Runs_again_after_24h`: advance the `FakeTimeProvider` by 24h, and a newly aged row is deleted.
-- [ ] **Step 2: Run them.** `dotnet test --filter "RequiredConfig|AuditPurge"` should FAIL.
-- [ ] **Step 3: Implement** the files above.
-- [ ] **Step 4: Run them again.** Re-run Step 2's command and expect PASS. Then run the full `dotnet test`.
-- [ ] **Step 5: Commit.** `git commit -m "feat(ops): readiness config check, 90-day audit purge (R34, R35)"`
+- [x] **Step 2: Run them.** `dotnet test --filter "RequiredConfig|AuditPurge"` should FAIL.
+- [x] **Step 3: Implement** the files above.
+- [x] **Step 4: Run them again.** Re-run Step 2's command and expect PASS. Then run the full `dotnet test`.
+- [x] **Step 5: Commit.** `git commit -m "feat(ops): readiness config check, 90-day audit purge (R34, R35)"`
 
 ### Task 12: Web foundation: tokens, theme, API client, Connecting state
 
@@ -409,7 +409,7 @@ Covers: R12, R15 (web redirect), R34 (web half)
 - Produces: `<ConnectingShell />`, a client component. It polls `/health/ready` every 2000 ms and calls `location.reload()` on a 200. After 60 000 ms it shows "The service isn't responding" with a Retry button that restarts the wait.
 - Produces: `<html data-theme="light|dark|system">`. The root layout reads the theme with `serverApiJson("/api/v1/settings")` when the session cookie is present, and otherwise (or on any error) uses `system`. CSS applies dark tokens for `[data-theme=dark]` and for `[data-theme=system]` inside `@media (prefers-color-scheme: dark)`, so there's no flash and no script.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `client.test.ts`:
     - `adds_csrf_header_on_put`.
     - `no_csrf_on_get`.
@@ -420,10 +420,10 @@ Covers: R12, R15 (web redirect), R34 (web half)
     - `400_maps_field_errors`.
   - `connecting-shell.test.tsx`, with fake timers: `reloads_when_ready`, and `shows_retry_after_60s_and_retry_restarts`.
   - `build-tokens.test.ts.generated_css_matches_committed`: running the generator to a string equals the committed `tokens.css`. The output includes every leaf value of `color.palette`, `color.semantic.light`, `color.semantic.dark`, `spacing.scale`, `radius` and `shadows` (except `shadows.guidance`, which must be absent), and each `color.semantic.dark` key appears inside both dark selectors.
-- [ ] **Step 2: Run them.** `npm --prefix web run test` should FAIL.
-- [ ] **Step 3: Implement.** Map the generated CSS variables into the Tailwind v4 `@theme` in `globals.css`. Add `"tokens": "node scripts/build-tokens.mjs"`.
-- [ ] **Step 4: Verify.** `npm --prefix web run test` should PASS, and so should `npm --prefix web run lint` and `npx --prefix web tsc --noEmit -p web`.
-- [ ] **Step 5: Commit.** `git commit -m "feat(web): design tokens, theme without flash, API client, Connecting state (R12, R15, R34)"`
+- [x] **Step 2: Run them.** `npm --prefix web run test` should FAIL.
+- [x] **Step 3: Implement.** Map the generated CSS variables into the Tailwind v4 `@theme` in `globals.css`. Add `"tokens": "node scripts/build-tokens.mjs"`.
+- [x] **Step 4: Verify.** `npm --prefix web run test` should PASS, and so should `npm --prefix web run lint` and `npx --prefix web tsc --noEmit -p web`.
+- [x] **Step 5: Commit.** `git commit -m "feat(web): design tokens, theme without flash, API client, Connecting state (R12, R15, R34)"`
 
 ### Task 13: Sign-in page, private page, app shell, Dashboard
 
@@ -448,16 +448,16 @@ Covers: R26, R27, R42 (web half), R19 (sign-out action), R14 (private page)
   - Incomplete prompt: "Complete your Developer Profile", linking to `/settings#developer-profile`.
   - Consent prompt when the state isn't `current`: "AI Consent: {Never given|Outdated|Withdrawn}", linking to `/settings#privacy`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - Sign-in: `renders_button_with_return_url` and `shows_error_message_on_error_param`.
   - App shell: `nav_has_only_dashboard_and_settings`, `header_shows_email_and_sign_out`, `sidebar_collapses`, `mobile_drawer_opens`.
   - `middleware.test.ts.sets_x_pathname_with_search`.
   - `app-layout.test.tsx`: `unauthorized_redirects_to_signin_with_return_url`, with `redirect` mocked, `x-pathname` set to `/settings?x=1`, and the expected target `/signin?returnUrl=%2Fsettings%3Fx%3D1`; and `not_ready_renders_connecting_shell`.
   - Dashboard: `greets_by_display_name`, `neutral_greeting_without_name`, `shows_profile_prompt_when_incomplete`, `hides_profile_prompt_when_complete`, `shows_consent_link_unless_current`.
-- [ ] **Step 2: Run them.** `npm --prefix web run test` should FAIL.
-- [ ] **Step 3: Implement.** Use shadcn components (`button`, `sheet`, `card`, `separator`) added through `npx shadcn@latest add`.
-- [ ] **Step 4: Verify.** `npm --prefix web run test`, lint and typecheck should all PASS.
-- [ ] **Step 5: Commit.** `git commit -m "feat(web): sign-in, private page, app shell, Dashboard (R14, R19, R26, R27, R42)"`
+- [x] **Step 2: Run them.** `npm --prefix web run test` should FAIL.
+- [x] **Step 3: Implement.** Use shadcn components (`button`, `sheet`, `card`, `separator`) added through `npx shadcn@latest add`.
+- [x] **Step 4: Verify.** `npm --prefix web run test`, lint and typecheck should all PASS.
+- [x] **Step 5: Commit.** `git commit -m "feat(web): sign-in, private page, app shell, Dashboard (R14, R19, R26, R27, R42)"`
 
 ### Task 14: Settings page and AI Consent modal
 
@@ -475,7 +475,7 @@ Covers: R22 (web), R23 (web), R24 (web), R28, R41 (Vitest part)
 - Settings sections have anchors `#appearance`, `#developer-profile`, `#privacy` and `#account`. Each form has loading, saved ("Saved"), validation-error (per-field messages from `fieldErrors`) and server-error ("Couldn't save. Your changes are still here; try again.") states. A `NotReadyError` on save shows the server-error state and keeps the input.
 - The default Career Profile `<select>` is empty and disabled, with the helper text "Career Profiles arrive in a later update."
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `appearance-form`: `saves_theme_and_shows_saved`, which also asserts that `document.documentElement.dataset.theme` equals the saved value afterwards. The form sets that attribute itself after a successful `PUT`, while the server render sets it on the next load.
   - `settings-page.test.tsx.renders_connecting_shell_when_not_ready`: with `serverApiJson` mocked to throw `NotReadyError`, the page renders `<ConnectingShell/>`.
   - `developer-profile-form`:
@@ -493,10 +493,10 @@ Covers: R22 (web), R23 (web), R24 (web), R28, R41 (Vitest part)
     - `retries_once_after_accept`: the call count is 2.
     - `cancel_returns_undefined_no_retry`.
     - `second_consent_required_not_retried_again`: the call count stays 2.
-- [ ] **Step 2: Run them.** `npm --prefix web run test` should FAIL.
-- [ ] **Step 3: Implement** the files above.
-- [ ] **Step 4: Verify.** Tests, lint and typecheck should all PASS.
-- [ ] **Step 5: Commit.** `git commit -m "feat(web): Settings and AI Consent modal (R22–R24, R28, R41)"`
+- [x] **Step 2: Run them.** `npm --prefix web run test` should FAIL.
+- [x] **Step 3: Implement** the files above.
+- [x] **Step 4: Verify.** Tests, lint and typecheck should all PASS.
+- [x] **Step 5: Commit.** `git commit -m "feat(web): Settings and AI Consent modal (R22–R24, R28, R41)"`
 
 ### Task 15: Playwright smoke
 
@@ -513,15 +513,15 @@ Covers: R41 (Playwright part)
 
   Because test auth is on, the OIDC handler is registered but never contacted.
 
-- [ ] **Step 1: Write the test.** `foundation-smoke.spec.ts`:
+- [x] **Step 1: Write the test.** `foundation-smoke.spec.ts`:
   1. Go to `/`, which redirects to `/signin`.
   2. Click "Sign in with Google"; the test handler lands on the Dashboard showing "Welcome back".
   3. Open Settings and fill display name "Ada" and current role "Engineer". Save shows "Saved".
   4. The Dashboard shows "Welcome back, Ada" and no profile prompt.
   5. In Settings › Privacy, Accept, and the state shows current.
   6. Sign out lands on `/signin`.
-- [ ] **Step 2: Run it.** `scripts/e2e-up.sh` then `npm --prefix web run e2e` should PASS. `playwright.config.ts` `webServer` starts `npm run dev`.
-- [ ] **Step 3: Commit.** `git commit -m "test(e2e): foundation Playwright smoke (R41)"`
+- [x] **Step 2: Run it.** `scripts/e2e-up.sh` then `npm --prefix web run e2e` should PASS. `playwright.config.ts` `webServer` starts `npm run dev`.
+- [x] **Step 3: Commit.** `git commit -m "test(e2e): foundation Playwright smoke (R41)"`
 
 ### Task 16: CI, Deploy workflow, deploy docs
 
@@ -544,9 +544,9 @@ Covers: R36, R37, R38
 
   The `<worker>` host comes from the repo variable `WORKER_HOST`, and the R1 checklist gains that line.
 
-- [ ] **Step 1:** Write both workflows and `.gitleaks.toml`.
-- [ ] **Step 2: Verify locally.**
+- [x] **Step 1:** Write both workflows and `.gitleaks.toml`.
+- [x] **Step 2: Verify locally.**
   - `npx --yes @action-validator/cli .github/workflows/ci.yml` and the same for `deploy.yml` should both validate. If the tool is unavailable, use `actionlint` via `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest`.
   - `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --no-git` should report no leaks.
-- [ ] **Step 3:** Update `docs/DEPLOYMENT_OPERATIONS.md` and add the `WORKER_HOST` line to `docs/setup/foundation-setup.md`.
-- [ ] **Step 4: Commit.** `git commit -m "ci: PR checks and manual Deploy workflow with sha rollback (R36–R38)"`
+- [x] **Step 3:** Update `docs/DEPLOYMENT_OPERATIONS.md` and add the `WORKER_HOST` line to `docs/setup/foundation-setup.md`.
+- [x] **Step 4: Commit.** `git commit -m "ci: PR checks and manual Deploy workflow with sha rollback (R36–R38)"`
