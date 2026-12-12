@@ -1,6 +1,6 @@
 # Phase 1 · Piece 5 — Evaluation, Directives and Report
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-1-evaluation-report (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-1-evaluation-report (from main)
 
 Part of [Phase 1 decomposition](./2026-12-10-phase-1-decomposition.md), building on pieces 1–4 on `main`. Adds the hidden per-answer evaluation, one-turn-lag Directives, the rubric-scored report, report retry, and the report view. Product context: `docs/PRODUCT_SPEC.md` §6, `docs/API_SPEC.md` §8, `docs/AI_INTEGRATION.md`, `docs/DECISION_LOG.md` (D-034, D-038, D-041, D-043), `docs/adr/0002-async-voice-directives.md`, `GLOSSARY.md`.
 
