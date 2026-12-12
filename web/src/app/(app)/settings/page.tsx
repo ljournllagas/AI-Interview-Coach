@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { AccountSection } from "@/components/settings/account-section";
 import { AppearanceForm, type Theme } from "@/components/settings/appearance-form";
-import { DeveloperProfileForm, type DeveloperProfile } from "@/components/settings/developer-profile-form";
+import { DeveloperProfileForm, type CareerProfileOption, type DeveloperProfile } from "@/components/settings/developer-profile-form";
 import { PrivacySection, type AiConsent } from "@/components/settings/privacy-section";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
@@ -17,17 +17,20 @@ export default async function SettingsPage() {
   const path = (await headers()).get("x-pathname") ?? "/settings";
   let settings: SettingsView;
   let profile: DeveloperProfile;
+  let careerProfiles: CareerProfileOption[] | null;
   let email: string;
 
   try {
-    const [settingsView, developerProfile, me] = await Promise.all([
+    const [settingsView, developerProfile, me, profileOptions] = await Promise.all([
       serverApiJson<SettingsView>("/api/v1/settings"),
       serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
       serverApiJson<{ email: string }>("/auth/me"),
+      serverApiJson<CareerProfileOption[]>("/api/v1/career-profiles").catch(() => null),
     ]);
     settings = settingsView;
     profile = developerProfile;
     email = me.email;
+    careerProfiles = profileOptions;
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
     if (error instanceof UnauthorizedError) {
@@ -56,7 +59,7 @@ export default async function SettingsPage() {
           <CardTitle>Developer Profile</CardTitle>
         </CardHeader>
         <CardContent>
-          <DeveloperProfileForm initialProfile={profile} />
+          <DeveloperProfileForm initialProfile={profile} careerProfiles={careerProfiles} />
         </CardContent>
       </Card>
 

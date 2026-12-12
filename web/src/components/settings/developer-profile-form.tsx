@@ -14,6 +14,8 @@ export type DeveloperProfile = {
   defaultTargetLevel: string | null;
 };
 
+export type CareerProfileOption = { key: string; displayName: string };
+
 const targetLevels = [
   { value: "junior", label: "Junior" },
   { value: "mid", label: "Mid" },
@@ -25,11 +27,20 @@ const targetLevels = [
 const fieldClass =
   "h-10 rounded-control border border-border bg-background px-2 text-sm text-text-primary";
 
-export function DeveloperProfileForm({ initialProfile }: { initialProfile: DeveloperProfile }) {
+export function DeveloperProfileForm({
+  initialProfile,
+  careerProfiles,
+}: {
+  initialProfile: DeveloperProfile;
+  careerProfiles: CareerProfileOption[] | null;
+}) {
   const [displayName, setDisplayName] = useState(initialProfile.displayName ?? "");
   const [currentRole, setCurrentRole] = useState(initialProfile.currentRole ?? "");
   const [yearsExperience, setYearsExperience] = useState(
     initialProfile.yearsExperience?.toString() ?? "",
+  );
+  const [careerProfileKey, setCareerProfileKey] = useState(
+    initialProfile.defaultCareerProfileKey ?? "",
   );
   const [defaultTargetLevel, setDefaultTargetLevel] = useState(
     initialProfile.defaultTargetLevel ?? "",
@@ -54,8 +65,10 @@ export function DeveloperProfileForm({ initialProfile }: { initialProfile: Devel
           displayName: displayName.trim() || null,
           currentRole: currentRole.trim() || null,
           yearsExperience: yearsExperience === "" ? null : Number(yearsExperience),
-          // The selector is disabled until Career Profiles ship, so keep whatever is stored.
-          defaultCareerProfileKey: initialProfile.defaultCareerProfileKey,
+          defaultCareerProfileKey:
+            careerProfiles === null
+              ? initialProfile.defaultCareerProfileKey
+              : careerProfileKey || null,
           defaultTargetLevel: defaultTargetLevel || null,
         }),
       });
@@ -131,16 +144,35 @@ export function DeveloperProfileForm({ initialProfile }: { initialProfile: Devel
         </label>
         <select
           id="career-profile"
-          disabled
-          value=""
-          aria-describedby="career-profile-help"
+          disabled={careerProfiles === null}
+          value={careerProfileKey}
+          onChange={(event) => setCareerProfileKey(event.target.value)}
+          aria-describedby={careerProfiles === null ? "career-profile-help" : undefined}
           className={fieldClass}
         >
-          <option value="">No Career Profile</option>
+          {careerProfiles === null ? (
+            <option value={careerProfileKey}>
+              {careerProfileKey ? "No longer available" : "None"}
+            </option>
+          ) : (
+            <>
+              <option value="">None</option>
+              {careerProfiles.map(({ key, displayName }) => (
+                <option key={key} value={key}>
+                  {displayName}
+                </option>
+              ))}
+              {careerProfileKey && !careerProfiles.some(({ key }) => key === careerProfileKey) && (
+                <option value={careerProfileKey}>No longer available</option>
+              )}
+            </>
+          )}
         </select>
-        <p id="career-profile-help" className="text-sm text-text-muted">
-          Career Profiles arrive in a later update.
-        </p>
+        {careerProfiles === null && (
+          <p id="career-profile-help" className="text-sm text-text-muted">
+            Career Profiles couldn&apos;t be loaded.
+          </p>
+        )}
         {messages("defaultCareerProfileKey")}
       </div>
 
