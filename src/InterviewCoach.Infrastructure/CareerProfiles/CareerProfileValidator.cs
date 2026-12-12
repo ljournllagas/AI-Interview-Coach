@@ -106,6 +106,15 @@ public static class CareerProfileValidator
             return violations;
         }
 
+        // JSON Schema treats 1.0 as an integer, and huge numbers still fit "integer"; both fail deserialization.
+        if (node["version"] is not JsonValue versionValue
+            || !versionValue.TryGetValue<int>(out var version)
+            || version < 1)
+        {
+            violations.Add(new ContentViolation(relativePath, "$.version", "Version must be a positive integer."));
+            return violations;
+        }
+
         var parsed = JsonSerializer.Deserialize<CareerProfileVersionFile>(node.ToJsonString(), SerializerOptions);
         if (parsed is null)
         {

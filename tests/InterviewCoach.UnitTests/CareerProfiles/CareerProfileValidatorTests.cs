@@ -60,6 +60,16 @@ public sealed class CareerProfileValidatorTests
     }
 
     [Fact]
+    public void Rule_version_non_integer_is_reported()
+    {
+        var violations = Violations(root => root["version"] = 1.0m);
+
+        Assert.Contains(
+            violations,
+            violation => violation.Path == "$.version" && violation.Message.Contains("positive integer"));
+    }
+
+    [Fact]
     public void Rule3_duplicate_competency_key()
     {
         var violations = Violations(root =>
