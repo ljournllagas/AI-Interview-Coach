@@ -87,12 +87,24 @@ public async Task Interviews_have_columns_indexes_checks_and_settings_defaults()
 }
 ```
 
-Also assert the `ck_interviews_status` and `ux_interviews_one_open` definitions via `pg_constraint`/`pg_indexes`; a duplicate open insert may be covered in Task 4's service tests.
+Also assert the composite FK rejects a mismatched pair with SQLSTATE `23503`:
+
+```csharp
+var exception = await Assert.ThrowsAsync<PostgresException>(() =>
+    db.Database.ExecuteSqlRawAsync("""
+        INSERT INTO interviews (id, career_profile_key, career_profile_id, career_profile_version_id,
+            profile_version_number, rubric_version, mode, channel, target_level, starting_level,
+            target_role_title, duration_limit_minutes, plan, last_checkpoint_at, created_at, updated_at)
+        VALUES (gen_random_uuid(), 'dotnet-backend-engineer', gen_random_uuid(), gen_random_uuid(), 1,
+            'r1', 'interview', 'text', 'mid', 'mid', 'Engineer', 30, '{}', now(), now(), now())
+        """, Ct));
+Assert.Equal("23503", exception.SqlState);
+```
 
 - [ ] **Step 2: Run** `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~InterviewMigrationTests"`. Expected: FAIL (relations/columns missing).
 
 - [ ] **Step 3: Implement** the entities and configurations. Configuration details:
-  - `InterviewConfiguration`: check constraints on `status`, `paused_reason IN ('budget')`, `mode`, `channel`, `target_level`, `starting_level`, `duration_limit_minutes IN (15,30,45,60,90,120)`, `active_seconds >= 0`; lengths (`career_profile_key` 100, `rubric_version` 40, `target_role_title` 200); `Plan` as `jsonb`; FKs as in the spec; partial unique index via `migrationBuilder.Sql("CREATE UNIQUE INDEX ux_interviews_one_open ON interviews ((true)) WHERE status IN ('ready','active','paused','interrupted');")` in the generated migration (put it after `CreateTable`).
+  - `InterviewConfiguration`: check constraints on `status`, `paused_reason IN ('budget')`, `mode`, `channel`, `target_level`, `starting_level`, `duration_limit_minutes IN (15,30,45,60,90,120)`, `active_seconds >= 0`; lengths (`career_profile_key` 100, `rubric_version` 40, `target_role_title` 200); database defaults `status 'ready'`, `active_seconds 0`, `reservation_spend_baseline_php 0` (`numeric(12,4)`); `Plan` as `jsonb`; FKs as in the spec; partial unique index via `migrationBuilder.Sql("CREATE UNIQUE INDEX ux_interviews_one_open ON interviews ((true)) WHERE status IN ('ready','active','paused','interrupted');")` in the generated migration (put it after `CreateTable`).
   - `InterviewTurnConfiguration`: `question`/`answer` as `text`, `competency_key` 120, `question_type` 40, unique indexes, cascade FK.
   - `AppSettingsConfiguration`: `monthly_budget_php` precision `(10,2)` default 1000 with check 500–1000; `default_duration_minutes` default 30 with the six-value check. Existing seed row needs no backfill beyond defaults.
 - [ ] **Step 4: Generate the migration** `dotnet ef migrations add Interviews --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`, then add the partial index SQL by hand to the migration and its `Down` (`DROP INDEX ux_interviews_one_open` before dropping tables).
@@ -124,24 +136,30 @@ public sealed record JobDescriptionSignals(string? Title, IReadOnlyList<string> 
 public sealed record PlanInput(string ProfileKey, int ProfileVersion, string RubricVersion,
     string TargetLevel, IReadOnlyList<PlanCompetencySource> Competencies, JobDescriptionSignals? JobSignals,
     IReadOnlyList<PriorTurnEvidence> PriorTurns, int DurationLimitMinutes, string ReasoningModelId,
-    IReadOnlyDictionary<string, decimal> QuestionTypeMix);
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, decimal>> QuestionBlueprint);
+public sealed record AdaptationRules(int WrapUpMinutes, int FollowUpCapPerCompetency);
 public sealed record InterviewPlan(string ProfileKey, int ProfileVersion, string RubricVersion,
     string TargetLevel, string StartingLevel, int ActiveMinutes, int WrapUpMinutes, int FollowUpCapPerCompetency,
     string PromptVersion, string ModelId, IReadOnlyDictionary<string, decimal> QuestionTypeMix,
-    PlanDifficulty Difficulty, IReadOnlyList<PlanCompetency> Competencies);
+    PlanDifficulty Difficulty, AdaptationRules AdaptationRules, IReadOnlyList<PlanCompetency> Competencies);
 public sealed record PlanDifficulty(string MinLevel, string MaxLevel);
 public sealed record PlanCompetency(string Key, string DisplayName, decimal Weight, int Minutes,
     int TargetTurns, string TargetLevel, string Objective, IReadOnlyList<string> ScenarioSeeds);
+public sealed record PlanTurnEvidence(string CompetencyKey, bool IsFollowUp);
 
 public sealed class InterviewPlanner
 {
     public const string PromptVersion = "interview-turn-1";
     public InterviewPlan Build(PlanInput input);          // throws ArgumentException on empty competencies
     public string Serialize(InterviewPlan plan);          // camelCase JSON, matches Global Constraints
+    public string NextCompetency(InterviewPlan plan, IReadOnlyList<PlanTurnEvidence> turns);
 }
 ```
 
-- [ ] **Step 1: Write the failing tests** covering: subset of 6 selects `slots=5` for a 30-minute Interview with least-recent-first order; never-answered before oldest; ties by weight then profile order; JD boost uses only non-null `skillKey` matches, distinct, max two each, clamps at 1.7× (`1.25² × 1.10²` → 1.7); normalised weights sum to 1; minutes sum to `activeMinutes` with 1-minute floor; `targetTurns = max(1, round(minutes / 3))`; `ai_assessed` starts `mid` with `junior..architect` difficulty; mix flattened from the provided `questionTypeMix` for `startingLevel`; serialised keys are camelCase and `promptVersion`/`modelId` present.
+`NextCompetency` implements R3: largest `targetTurns - primaryAnsweredTurns`, ties weight desc then plan order; once every target is met, fewest primary Turns, ties weight desc then plan order. Follow-ups are not counted.
+
+
+- [ ] **Step 1: Write the failing tests** covering: subset of 6 selects `slots=5` for a 30-minute Interview with least-recent-first order; never-answered before oldest; ties by weight then profile order; JD boost uses only non-null `skillKey` matches, distinct, max two each, clamps at 1.7× (`1.25² × 1.10²` → 1.7); normalised weights sum to 1; minutes sum to `activeMinutes` with 1-minute floor; `targetTurns = max(1, round(minutes / 3))`; `ai_assessed` starts `mid` with `junior..architect` difficulty; `senior` gets the `senior` blueprint entry and `ai_assessed` gets `mid`; `adaptationRules` is present in the serialised JSON; `NextCompetency` picks largest remaining target turns, ignores follow-up Turns, breaks ties by weight then plan order, and switches to fewest-primary-Turns after targets are met; serialised keys are camelCase and `promptVersion`/`modelId` present.
 - [ ] **Step 2: Run** `dotnet test tests/InterviewCoach.UnitTests --filter "FullyQualifiedName~InterviewPlannerTests"`. Expected: FAIL (types missing).
 - [ ] **Step 3: Implement** `InterviewPlanner` exactly per Global Constraints. Use `decimal` for weights, largest-remainder with profile-order tie-break, and `JsonSerializerOptions(JsonSerializerDefaults.Web)` for `Serialize`.
 - [ ] **Step 4: Run** the Step 2 command. Expected: PASS.
@@ -163,7 +181,7 @@ public sealed class InterviewPlanner
 - Modify: `src/InterviewCoach.Api/Endpoints/{SettingsEndpoints.cs, BootstrapEndpoints.cs}`
 - Modify: `src/InterviewCoach.Api/Errors/ProblemMapping.cs`
 - Modify: `src/InterviewCoach.Infrastructure/DependencyInjection.cs`
-- Test: `tests/InterviewCoach.UnitTests/Ai/{InterviewBudgetFormulaTests.cs, AiBudgetGuardTests.cs}`, `tests/InterviewCoach.IntegrationTests/Interviews/{SettingsBudgetTests.cs, BudgetGuardTests.cs}`
+- Test: `tests/InterviewCoach.UnitTests/Ai/{InterviewBudgetFormulaTests.cs, AiBudgetGuardTests.cs}`, `tests/InterviewCoach.IntegrationTests/Interviews/{SettingsBudgetTests.cs, BudgetGuardTests.cs}`, `tests/InterviewCoach.UnitTests/Ai/GeminiProviderTests.cs` (modify for the new guard dependency)
 
 **Interfaces:**
 - Consumes: `ai_usage_ledger`, `app_settings`, `GeminiOptions.RateCard`, `TaskAliases.TextReasoning`.
@@ -186,7 +204,7 @@ public sealed class AiBudgetOptions
 }
 
 public sealed class InterviewBudget(AppDbContext db, AiBudgetOptions options, GeminiOptions gemini,
-    RateCard rateCard, IAiBudgetGuard guard, TimeProvider clock)
+    RateCard rateCard, TimeProvider clock)
 {
     public Task<BudgetStatus> GetStatusAsync(CancellationToken ct);      // cap, spent, reserved, remaining, warning
     public decimal ReservationCost(int durationMinutes);                  // formula above
@@ -200,14 +218,15 @@ public sealed record BudgetStatus(decimal CapPhp, decimal SpentPhp, decimal Rese
 
 public sealed class AiBudgetLimitReachedException : AiException;   // fixed detail chosen by caller
 
+// The PUT endpoint binds the raw JSON body so an omitted field and an explicit null differ.
+public sealed record SettingsUpdate(JsonElement Body);
 public sealed record SettingsView(string Theme, decimal MonthlyBudgetPhp, int DefaultDurationMinutes, AiConsentView AiConsent);
-public sealed record SettingsUpdate(string? Theme, decimal? MonthlyBudgetPhp, int? DefaultDurationMinutes);
 ```
 
 - [ ] **Step 1: Write failing unit tests** for the formula (30 min at known rates → exact ₱), month boundary in Manila, cap with reservation, `remainingPhp` clamping at 0, 80% warning, and guard behaviour: a call with `InterviewId` whose reservation is `reserved` passes even when `spent ≥ cap`; a null id at the cap throws; a released reservation at the cap throws.
-- [ ] **Step 2: Write failing integration tests:** `GET /settings` returns theme + budget + duration + `aiConsent`; `PUT /settings` accepts partial updates, rejects `monthlyBudgetPhp=499`/`1001` and nulls, and returns the full view; bootstrap returns `budget` with the right numbers; a direct `IAiBudgetGuard.EnsureCanSpendAsync` call with a `reserved` Interview row at the cap succeeds, with a null id at the cap throws `AiBudgetLimitReachedException`, and with a `released` reservation at the cap throws. Seed ledger rows with `db.Database.ExecuteSqlRawAsync` for the spend.
+- [ ] **Step 2: Write failing integration tests:** `GET /settings` returns theme + budget + duration + `aiConsent`; `PUT /settings` accepts partial updates, rejects `{"monthlyBudgetPhp":null}`, `{"theme":null}`, 499 and 1001, and returns the full view; bootstrap returns `budget` with the right numbers; a direct `IAiBudgetGuard.EnsureCanSpendAsync` call with a `reserved` Interview row at the cap succeeds, with a null id at the cap throws `AiBudgetLimitReachedException`, and with a `released` reservation at the cap throws; a reserved row created last month still counts in `reservedPhp`; `Document_analysis_at_cap_stores_failed` seeds spend at the cap, calls a document analyse endpoint and asserts 2xx with `analysisStatus = "failed"` (not 409).
 - [ ] **Step 3: Run** both filters. Expected: FAIL.
-- [ ] **Step 4: Implement.** `UsageLedger` gains `ReserveAsync`/`ReleaseAsync`/`ReconcileAsync` writing the full reservation row via SQL (do not reuse `RecordAsync`); aggregates exclude `task_alias='interview.reservation'` and join `reserved` rows through `interviews.reservation_ledger_entry_id`. `GeminiProvider` calls the guard before the first attempt; `StructuredRequest.InterviewId` is threaded from callers. Add `AiBudgetLimitReachedException : AiException` and its `ProblemMapping` case. Extend `SettingsService`/contracts/endpoints/bootstrap.
+- [ ] **Step 4: Implement.** `UsageLedger` gains `ReserveAsync`/`ReleaseAsync`/`ReconcileAsync` writing the full reservation row via SQL (do not reuse `RecordAsync`); aggregates exclude `task_alias='interview.reservation'` and join `reserved` rows through `interviews.reservation_ledger_entry_id`. `GeminiProvider` calls the guard before the first attempt; `StructuredRequest.InterviewId` is threaded from callers. `AiBudgetGuard` depends on `InterviewBudget` (not the reverse). Add `AiBudgetLimitReachedException : AiException` and its `ProblemMapping` case. The settings endpoint binds `SettingsUpdate(JsonElement)` and rejects an explicit `null` for any present field, while an absent field stays unchanged; extend `SettingsService` with `UpdateAsync(JsonElement body, CancellationToken)`; extend `SettingsView` and bootstrap.
 - [ ] **Step 5: Run** both filters, then `dotnet test .`. Expected: PASS.
 - [ ] **Step 6: Commit:** `feat(interviews): budget reservation, cap guard and settings (R4)`
 
@@ -218,7 +237,7 @@ public sealed record SettingsUpdate(string? Theme, decimal? MonthlyBudgetPhp, in
 **Covers:** R2, R5 (pause/resume/complete/abandon), R6, R8, R9, R11 (error codes)
 
 **Files:**
-- Create: `src/InterviewCoach.Application/Interviews/InterviewContracts.cs`
+- Create: `src/InterviewCoach.Application/Interviews/{InterviewContracts.cs, InterviewViews.cs}`
 - Create: `src/InterviewCoach.Infrastructure/Interviews/{InterviewService.cs, InterviewSweep.cs, InterviewProfileSnapshot.cs}`
 - Create: `src/InterviewCoach.Api/Endpoints/InterviewEndpoints.cs`
 - Modify: `src/InterviewCoach.Api/Program.cs`, `src/InterviewCoach.Infrastructure/DependencyInjection.cs`
@@ -248,6 +267,13 @@ public sealed record TurnView(Guid Id, int Sequence, string Question, string? An
     DateTimeOffset? AnsweredAt);
 public sealed record InterviewEnvelope(InterviewDetail Interview, TurnView? LatestTurn, bool Ended);
 
+public static class InterviewViews
+{
+    public static InterviewDetail Detail(Interview interview);                  // parses plan coverage only
+    public static TurnView Turn(InterviewTurn turn);
+    public static InterviewEnvelope Envelope(Interview interview, InterviewTurn? latestTurn);
+}
+
 public sealed class InterviewService
 {
     public Task<DocumentOutcome<InterviewEnvelope>> CreateAsync(CreateInterviewInput input, CancellationToken ct);
@@ -256,20 +282,21 @@ public sealed class InterviewService
     public Task<DocumentOutcome<InterviewEnvelope>> ResumeAsync(Guid id, CancellationToken ct);
     public Task<DocumentOutcome<InterviewEnvelope>> CompleteAsync(Guid id, CancellationToken ct);
     public Task<DocumentOutcome<InterviewEnvelope>> AbandonAsync(Guid id, CancellationToken ct);
+    public Task<DocumentOutcome<InterviewEnvelope>> HeartbeatAsync(Guid id, CancellationToken ct);  // 204 or 200 body
     public Task<DocumentOutcome<InterviewDetail>> GetAsync(Guid id, CancellationToken ct);
     public Task<IReadOnlyList<InterviewSummary>> ListAsync(CancellationToken ct);
 }
 ```
 
-`StartAsync` is added in Task 5, once `InterviewTurnService` can generate the opening Turn.
+`StartAsync` is added in Task 5, once `InterviewTurnService` can generate the opening Turn. `InterviewViews` is the single detail mapper both services use, avoiding a cycle.
 
 `DocumentOutcome`/`DocumentErrors`/`DocumentResults.ToHttp` are reused; add `InterviewErrors` constants in the endpoint file.
 
 - [ ] **Step 1: Write failing create tests:** 201 envelope; voice → validation; bad level/mode/duration; unknown profile → 404; wrong-kind version id → 404; consent → 403; reservation shortfall → 409; open Interview → 409; double create → one 201 one 409; reservation row exists with every column; selected versions get `used_at`; no AI call.
-- [ ] **Step 2: Write failing lifecycle tests:** pause adds gap/releases/clears reason; resume stale→interrupted first; resume past window expires then 409; stale sweep on read/list/transcript; complete from paused keeps released and stamps actual; abandon; one-open; 401; antiforgery. (Start, heartbeat, and turn endpoints arrive with Task 5.)
+- [ ] **Step 2: Write failing lifecycle tests:** pause adds gap/releases/clears reason; resume stale→interrupted first; resume past window expires then 409; stale sweep on read/list/transcript; complete from paused keeps released and stamps actual; abandon; heartbeat 204 normally and 200 when it ends, `heartbeat_ends_at_duration_limit`; `resume_does_not_immediately_pause` (long pause, resume, then a normal turn keeps it active); one-open; 401; antiforgery.
 - [ ] **Step 3: Write failing read tests:** list shape and `createdAt` ordering; detail coverage only; transcript envelope; 404 on every id route.
 - [ ] **Step 4: Run** `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~Interview"`. Expected: FAIL.
-- [ ] **Step 5: Implement** the service, sweep, snapshot mapping and endpoints. `InterviewProfileSnapshot` loads the published `CareerProfileVersion` and its competencies **via `AppDbContext`** (`CareerProfileVersions.Include(version => version.Competencies).ThenInclude(competency => competency.Skills)`) because `CareerProfileQueries` views expose no version id or skill keys; it builds `PlanInput` (prior turns from closed Interviews for the same `career_profile_key`), calls `InterviewPlanner`, and supplies the JD signals from a completed analysis.
+- [ ] **Step 5: Implement** the service, sweep, snapshot mapping and endpoints. `InterviewProfileSnapshot` loads the published `CareerProfileVersion` and its competencies **via `AppDbContext`** (`CareerProfileVersions.Include(version => version.Competencies).ThenInclude(competency => competency.Skills)`) because the read views expose no version id, `scenario_seeds` or `question_blueprint`, and re-implements the "currently published, active version" lookup against `CareerProfile.LifecycleStatus`/`CurrentVersionNumber`; it builds `PlanInput` (prior turns from closed Interviews for the same `career_profile_key`, full per-level question blueprint parsed from `QuestionBlueprint`), calls `InterviewPlanner`, and supplies the JD signals from a completed analysis.
 - [ ] **Step 6: Register** services and endpoints; run Step 4, then `dotnet test .`. Expected: PASS.
 - [ ] **Step 7: Update** `docs/API_SPEC.md` §7/§11 for these routes and codes.
 - [ ] **Step 8: Commit:** `feat(interviews): creation and lifecycle (R2, R5, R6)`
@@ -281,8 +308,10 @@ public sealed class InterviewService
 **Covers:** R7, R5 (start), R12, R11 (turn docs)
 
 **Files:**
+- Create: `src/InterviewCoach.Application/Interviews/InterviewTurnContracts.cs`
 - Create: `src/InterviewCoach.Infrastructure/Interviews/{InterviewTurnService.cs, InterviewPrompts.cs, TurnModel.cs}`
-- Create: `src/InterviewCoach.Infrastructure/Interviews/InterviewTurnSchema.json`
+- Create: `src/InterviewCoach.Infrastructure/Interviews/InterviewTurn.schema.json`
+- Modify: `src/InterviewCoach.Infrastructure/InterviewCoach.Infrastructure.csproj` (embed `Interviews\*.schema.json`)
 - Modify: `src/InterviewCoach.Infrastructure/Interviews/InterviewService.cs` (add `StartAsync`)
 - Modify: `src/InterviewCoach.Api/Endpoints/InterviewEndpoints.cs`
 - Modify: `src/InterviewCoach.Infrastructure/DependencyInjection.cs`
@@ -293,8 +322,8 @@ public sealed class InterviewService
 - Produces:
 
 ```csharp
-public sealed record AnswerInput(string? AnswerId, string? Text);
-public sealed record TurnModel(string Question, bool IsFollowUp, string QuestionType);
+public sealed record AnswerInput(string? AnswerId, string? Text);   // Application/Interviews/InterviewTurnContracts.cs
+public sealed record TurnModel(string Question, bool IsFollowUp, string QuestionType);  // Infrastructure/Interviews/TurnModel.cs
 
 public sealed class InterviewTurnService
 {
@@ -302,16 +331,16 @@ public sealed class InterviewTurnService
     public Task<DocumentOutcome<InterviewEnvelope>> AnswerAsync(Guid interviewId, AnswerInput input, CancellationToken ct);
     public Task<DocumentOutcome<TranscriptView>> TranscriptAsync(Guid interviewId, CancellationToken ct);
 }
-public sealed record TranscriptView(InterviewDetail Interview, IReadOnlyList<TurnView> Turns);
+public sealed record TranscriptView(InterviewDetail Interview, IReadOnlyList<TurnView> Turns); // same file; built with InterviewViews
 
 // added to InterviewService in this task
 public Task<DocumentOutcome<InterviewEnvelope>> StartAsync(Guid id, CancellationToken ct);
 ```
 
 - [ ] **Step 1: Write failing unit tests:** prompt includes plan weights/minutes/target turns, the requested competency objective/seeds, question mix, difficulty, remaining minutes, role/JD titles, only last 20 turns and analyses cut at 2,000; schema types `question`/`questionType` as strings; response validation rejects empty, >2,000, unknown type; follow-up keeps answered competency; cap violation falls back; alphabetically first type fallback.
-- [ ] **Step 2: Write failing integration tests:** start→active with opening turn; failed start leaves ready and records the attempt; start on active returns 200 with the newest turn; answer saves before AI; idempotent replay before/after end; replay ignores text; retry only when active+reserved+no later turn; no generation when paused/expired/unreserved; wrong 409 details; heartbeat 204 normally and 200 when it ends; hard-limit answer committed then Ended with no AI; wrap-up prompt at ≤3 min; over-reservation pauses with `paused_reason='budget'`; unique ledger rows for gen/fix/retry; concurrent same-answer retry persists one turn; transcript `answerId` enables recovery after reload; provider failure leaves answer saved; consent 403; 401/antiforgery.
+- [ ] **Step 2: Write failing integration tests:** start→active with opening turn; failed start leaves ready and records the attempt; start on active returns 200 with the newest turn; answer saves before AI; `answers_advance_last_seen_exactly_once` (two heartbeats around an answer add each interval once); idempotent replay before/after end; replay ignores text; retry only when active+reserved+no later turn; `replay_after_reload_generates_once`; no generation when paused/expired/unreserved; wrong 409 details; hard-limit answer committed then Ended with no AI; wrap-up prompt at ≤3 min; `over_reservation_pauses_with_budget_reason`; unique ledger rows for gen/fix/retry; concurrent same-answer retry persists one turn; `follow_up_keeps_answered_competency`; transcript `answerId` enables recovery after reload; provider failure leaves answer saved; consent 403; 401/antiforgery.
 - [ ] **Step 3: Run** `dotnet test --filter "FullyQualifiedName~InterviewTurn"` plus the unit filters. Expected: FAIL.
-- [ ] **Step 4: Implement.** Server picks the primary competency (R3 scheduling over primary turns only), generates `interview:<id>:turn:<n>:gen:<hex8>`, validates, corrects once (`:fix:`), persists; `AnswerAsync` follows the R7 order and conditional writes; `TranscriptAsync` sweeps and returns the envelope; `InterviewService.StartAsync` calls `GenerateOpeningAsync` first and only then transitions to Active (R5). Use the reasoning alias and `StructuredRequest.InterviewId`.
+- [ ] **Step 4: Implement.** Server picks the primary competency via `InterviewPlanner.NextCompetency(plan, turns)` over primary turns only, generates `interview:<id>:turn:<n>:gen:<hex8>`, validates, corrects once (`:fix:`), persists; `AnswerAsync` follows the R7 order and conditional writes; `TranscriptAsync` sweeps and returns the envelope; `InterviewService.StartAsync` calls `GenerateOpeningAsync` first and only then transitions to Active (R5). Use the reasoning alias and `StructuredRequest.InterviewId`.
 - [ ] **Step 5: Run** the same filters, then `dotnet test .`. Expected: PASS.
 - [ ] **Step 6: Update** `docs/API_SPEC.md` §7 for answers/heartbeat/transcript and the `answerId` note.
 - [ ] **Step 7: Commit:** `feat(interviews): text turn loop with idempotent answers (R7)`
@@ -325,16 +354,16 @@ public Task<DocumentOutcome<InterviewEnvelope>> StartAsync(Guid id, Cancellation
 **Files:**
 - Modify: `web/src/lib/api/client.ts` (`Bootstrap.budget`)
 - Create: `web/src/lib/interviews/types.ts`
-- Modify: `web/src/app/(app)/settings/page.tsx`
+- Modify: `web/src/app/(app)/settings/page.tsx`, `web/src/components/settings/settings-page.test.tsx`
 - Modify: `web/src/components/app-shell/sidebar.tsx`, `web/src/components/app-shell/app-shell.test.tsx`
 - Modify: `web/src/app/(app)/dashboard.test.tsx`/`page.tsx` for the resume card CTA
-- Test: `web/src/app/(app)/settings/settings-page.test.tsx` (create), `web/src/components/app-shell/app-shell.test.tsx`, `web/src/app/(app)/dashboard.test.tsx`
+- Test: `web/src/components/settings/settings-page.test.tsx`, `web/src/components/app-shell/app-shell.test.tsx`, `web/src/app/(app)/dashboard.test.tsx`
 
 **Interfaces:**
 - Produces: `web/src/lib/interviews/types.ts` with `InterviewStatus`, `InterviewDetail`, `TurnView`, `InterviewEnvelope`, `CreateInterviewInput`, `BudgetStatus` matching the API camelCase; bootstrap `budget: BudgetStatus`; sidebar item `{ href: "/interviews/new", label: "New interview" }` between Resumes and Settings.
 
-- [ ] **Step 1: Write failing tests:** bootstrap type carries budget; settings page renders budget/duration controls, saves partial updates, keeps the Privacy card, rejects null client-side; sidebar/nav list includes "New interview"; dashboard offers the CTA when no open Interview (mock `GET /interviews`).
-- [ ] **Step 2: Run** `npx vitest run src/app/\(app\)/settings src/components/app-shell src/app/\(app\)/dashboard`. Expected: FAIL.
+- [ ] **Step 1: Write failing tests:** bootstrap type carries budget; settings page renders budget/duration controls, saves partial updates, keeps the Privacy card, rejects null client-side; sidebar/nav list includes "New interview"; dashboard shows the CTA when no open Interview and the resume card when one exists (mock `GET /interviews`).
+- [ ] **Step 2: Run** `npx vitest run src/components/settings src/components/app-shell src/app/\(app\)/dashboard`. Expected: FAIL.
 - [ ] **Step 3: Implement** types, controls (number 500–1000, select durations), `invalidateBootstrap()` after save, sidebar item and dashboard CTA.
 - [ ] **Step 4: Run** Step 2, then `npx vitest run`, `npx tsc --noEmit`. Expected: PASS.
 - [ ] **Step 5: Commit:** `feat(web): interview budget settings and entry point (R10)`
@@ -352,9 +381,9 @@ public Task<DocumentOutcome<InterviewEnvelope>> StartAsync(Guid id, Cancellation
 
 **Interfaces:**
 - Consumes: `GET /api/v1/career-profiles`, `GET /api/v1/developer-profile`, `GET /api/v1/job-descriptions`, `/resumes`, `GET /api/v1/interviews`, `POST /api/v1/interviews`, detail/start/abandon.
-- Produces: setup form preselected from the Developer Profile defaults and `defaultDurationMinutes`; redirect to `/interviews/[id]` when an open Interview exists; after create navigate to the room's `ready` state; budget copy uses `reservationPhp` + bootstrap `remainingPhp`/`warning`.
+- Produces: setup form preselected from the Developer Profile defaults and `defaultDurationMinutes`; redirect to `/interviews/[id]` when an open Interview exists; after create navigate to the room's `ready` state; `invalidateBootstrap()` after create, start and abandon; budget copy uses `reservationPhp` + bootstrap `remainingPhp`/`warning`.
 
-- [ ] **Step 1: Write failing tests:** new page redirects on an open Interview; form defaults; voice not offered; both documents selectable and latest version resolved via detail; create navigates; ready review shows coverage rows, Start, Abandon; Start failure shows the fixed message and stays ready; Start success renders the opening turn; 409 messages shown verbatim.
+- [ ] **Step 1: Write failing tests:** new page redirects on an open Interview; form defaults; voice not offered; both documents selectable and latest version resolved via detail; create navigates and invalidates bootstrap; ready review shows coverage rows, Start, Abandon; Start failure shows the fixed message and stays ready; Start success renders the opening turn and invalidates bootstrap; 409 messages shown verbatim.
 - [ ] **Step 2: Run** `npx vitest run src/components/interviews src/app/\(app\)/interviews`. Expected: FAIL.
 - [ ] **Step 3: Implement** the pages/components using `serverApiJson` for reads and `apiFetch` for mutations, with the existing guards (401 redirect, not-ready shell, 404).
 - [ ] **Step 4: Run** Step 2, `npx vitest run`, `npx tsc --noEmit`, `npx eslint src/components/interviews src/app/\(app\)/interviews`. Expected: PASS.
@@ -373,9 +402,9 @@ public Task<DocumentOutcome<InterviewEnvelope>> StartAsync(Guid id, Cancellation
 
 **Interfaces:**
 - Consumes: `GET /interviews/{id}/transcript`, `POST /answers`, `/heartbeat`, `/pause`, `/resume`, `/complete`, `/abandon`, `withConsent`.
-- Produces: room states per R10; 5-second transcript poll while active/visible; heartbeat every 20s and on visibility change with the 200 end body; answers keep `answerId` on failure and Continue on active newest-answered; budget-paused message; 90-minute warning; transcript `answerId` recovery.
+- Produces: room states per R10; 5-second transcript poll while active/visible; heartbeat every 20s and on visibility change with the 200 end body; answers keep `answerId` on failure and Continue on active newest-answered; `invalidateBootstrap()` after every successful answer/pause/resume/complete/abandon; budget-paused message; 90-minute warning; transcript `answerId` recovery.
 
-- [ ] **Step 1: Write failing tests:** active room submits text, disables while busy and renders the next question; provider failure keeps text/`answerId` and Retry re-posts same id; Continue appears only for active+reserved newest answered and reloads; paused/interrupted show Resume/Abandon; expired/ended read-only; budget-paused copy; heartbeat interval and 200 end transition; 409 triggers refresh; poll stops when hidden; consent modal path retries once.
+- [ ] **Step 1: Write failing tests:** active room submits text, disables while busy and renders the next question; provider failure keeps text/`answerId` and Retry re-posts same id; Continue appears only for active+reserved newest answered and reloads; paused/interrupted show Resume/Abandon; expired/ended read-only; budget-paused copy; heartbeat interval and 200 end transition; a successful answer/pause/resume/complete/abandon calls `invalidateBootstrap()`; 409 triggers refresh; poll stops when hidden; consent modal path retries once.
 - [ ] **Step 2: Run** `npx vitest run src/components/interviews`. Expected: FAIL.
 - [ ] **Step 3: Implement** with a single state object from the transcript envelope; use fake timers in tests; no new polling library.
 - [ ] **Step 4: Run** Step 2, `npx vitest run`, `npx tsc --noEmit`, `npx eslint src/components/interviews src/app/\(app\)/interviews`. Expected: PASS.
