@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type {
+  CompleteInterviewResponse,
   InterviewDetail,
   InterviewEnvelope,
+  InterviewReportView,
   InterviewStatus,
   TranscriptView,
   TurnView,
@@ -80,9 +82,58 @@ function envelope(
   };
 }
 
+function completeResponse(
+  reportStatus: CompleteInterviewResponse["reportStatus"] = "pending",
+): CompleteInterviewResponse {
+  return {
+    interview: detail("ended", { endedAt: "2026-12-12T00:30:00Z" }),
+    latestTurn: turn({ answer: "I chose Postgres." }),
+    ended: true,
+    reportStatus,
+  };
+}
+
 function transcriptOf(status: InterviewStatus, turns: TurnView[], overrides: Partial<InterviewDetail> = {}): TranscriptView {
   return { interview: detail(status, overrides), turns };
 }
+
+function reportView(overrides: Partial<InterviewReportView> = {}): InterviewReportView {
+  return {
+    id: "report-1",
+    interviewId: "interview-1",
+    version: 1,
+    status: "completed",
+    assessedLevel: "senior",
+    coveragePartial: false,
+    report: {
+      overall: 7.4,
+      assessedLevel: "senior",
+      dimensions: [
+        {
+          key: "system-design",
+          displayName: "System design",
+          score: 8,
+          assessed: true,
+          weight: 0.25,
+          evidence: "Chose a shared database and justified the trade-off.",
+        },
+      ],
+      strengths: ["Explains trade-offs clearly"],
+      weaknesses: ["Rarely mentions monitoring"],
+      improvedAnswers: [{ turnId: "turn-1", example: "Mention the read replica lag." }],
+      recommendedPractice: "Practice failure-mode walkthroughs.",
+      coverage: { coveredCompetencies: ["system-design"], missedCompetencies: [] },
+    },
+    evaluations: [],
+    createdAt: "2026-12-12T00:30:00Z",
+    updatedAt: "2026-12-12T00:30:05Z",
+    ...overrides,
+  };
+}
+
+const noReport = () => {
+  throw new ApiError(404, "Report not found.", "REPORT_NOT_FOUND");
+};
 
 type Handler = (init?: RequestInit) => unknown;
 
@@ -278,6 +329,10 @@ describe("InterviewRoom", () => {
   it("ended_and_abandoned_are_read_only", () => {
     const savedTurn = turn({ answer: "I chose Postgres.", answerId: "answer-1" });
 
+    mockApi({
+      [`GET ${interviewPath}/report`]: noReport,
+    });
+
     renderRoom(transcriptOf("ended", [savedTurn]));
     expect(screen.getByText(savedTurn.question)).toBeTruthy();
     expect(screen.getByText("This interview has ended.")).toBeTruthy();
@@ -319,6 +374,7 @@ describe("InterviewRoom", () => {
       },
       [`GET ${interviewPath}/transcript`]: () =>
         transcriptOf(ended ? "ended" : "active", [turn()]),
+      [`GET ${interviewPath}/report`]: noReport,
     });
 
     renderRoom(transcriptOf("active", [turn()]));
@@ -362,7 +418,9 @@ describe("InterviewRoom", () => {
     mockApi({
       [`POST ${interviewPath}/pause`]: () => envelope("paused", turn()),
       [`POST ${interviewPath}/resume`]: () => envelope("active", turn()),
-      [`POST ${interviewPath}/complete`]: () => envelope("ended", turn({ answer: "I chose Postgres." })),
+      [`POST ${interviewPath}/complete`]: () =>
+        envelope("ended", turn({ answer: "I chose Postgres." })),
+      [`GET ${interviewPath}/report`]: noReport,
     });
 
     renderRoom(transcriptOf("active", [turn()]));
@@ -424,6 +482,7 @@ describe("InterviewRoom", () => {
         polls += 1;
         return transcriptOf("ended", [turn({ answer: "I chose Postgres." })]);
       },
+      [`GET ${interviewPath}/report`]: noReport,
     });
 
     renderRoom(transcriptOf("active", [turn()]));
@@ -480,6 +539,7 @@ describe("InterviewRoom", () => {
   it("asks_for_confirmation_before_ending", async () => {
     mockApi({
       [`POST ${interviewPath}/complete`]: () => envelope("ended", turn()),
+      [`GET ${interviewPath}/report`]: noReport,
     });
 
     renderRoom(transcriptOf("active", [turn()]));
@@ -528,5 +588,83 @@ describe("InterviewRoom", () => {
     const bodies = requestBodies(`${interviewPath}/answers`);
     expect(bodies).toHaveLength(2);
     expect(bodies[1].answerId).toBe(bodies[0].answerId);
+  });
+
+  it("the_ended_room_renders_the_report", async () => {
+    mockApi({
+      [`GET ${interviewPath}/report`]: () => reportView(),
+    });
+
+    renderRoom(
+      transcriptOf("ended", [
+        turn({ answer: "I chose Postgres.", answerId: "answer-1" }),
+      ]),
+    );
+
+    expect(await screen.findByText("Overall score: 7.4")).toBeTruthy();
+    expect(screen.getByText("Explains trade-offs clearly")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(`${interviewPath}/report`);
+  });
+
+  it("shows_no_report_copy_when_the_report_row_is_missing", async () => {
+    mockApi({
+      [`GET ${interviewPath}/report`]: noReport,
+    });
+
+    renderRoom(transcriptOf("ended", [turn({ answer: "I chose Postgres.", answerId: "answer-1" })]));
+
+    expect(await screen.findByText("No report is available.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows_no_scores_or_report_while_the_interview_is_active", () => {
+    renderRoom(
+      transcriptOf("active", [turn({ answer: "I chose Postgres.", answerId: "answer-1" })]),
+    );
+
+    expect(screen.queryByText(/Overall score/)).toBeNull();
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => path === `${interviewPath}/report`),
+    ).toBe(false);
+  });
+
+  it("complete_fetches_the_report_after_ending", async () => {
+    mockApi({
+      [`POST ${interviewPath}/complete`]: () => completeResponse("pending"),
+      [`GET ${interviewPath}/report`]: () =>
+        reportView({ status: "pending", report: null, evaluations: [] }),
+    });
+
+    renderRoom(transcriptOf("active", [turn({ answer: "I chose Postgres.", answerId: "answer-1" })]));
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "End interview" }));
+
+    expect(await screen.findByText("Generating the report.")).toBeTruthy();
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => path === `${interviewPath}/report`),
+    ).toBe(true);
+  });
+
+  it("a_failed_report_retries_and_refreshes", async () => {
+    mockApi({
+      [`GET ${interviewPath}/report`]: () => reportView({ status: "failed", report: null, evaluations: [] }),
+      [`POST ${interviewPath}/report/retry`]: () => reportView(),
+    });
+
+    renderRoom(transcriptOf("ended", [turn({ answer: "I chose Postgres.", answerId: "answer-1" })]));
+
+    expect(await screen.findByText("The report couldn't be generated.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Overall score: 7.4")).toBeTruthy();
+    expect(
+      apiFetchMock.mock.calls.some(
+        ([path, init]) =>
+          path === `${interviewPath}/report/retry` && (init?.method ?? "GET") === "POST",
+      ),
+    ).toBe(true);
   });
 });

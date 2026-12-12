@@ -113,3 +113,58 @@ export type AnswerInput = {
   answerId: string;
   text?: string;
 };
+
+export type ReportDimension = {
+  key: string;
+  displayName: string;
+  score: number | null;
+  assessed: boolean;
+  weight: number;
+  evidence: string;
+};
+
+export type ReportEvaluation = {
+  turnId: string;
+  sequence: number;
+  question: string;
+  judgedLevel: string;
+  competencyKey: string;
+  dimensions: Omit<ReportDimension, "weight">[];
+  strengths: string[];
+  weaknesses: string[];
+  improvedAnswer: string;
+  directive: { type: string; competencyKey: string | null; note: string | null };
+};
+
+/** The stored report document; the server computes overall, coverage and improved answers. */
+export type InterviewReportDocument = {
+  overall: number;
+  assessedLevel: string;
+  dimensions: ReportDimension[];
+  strengths: string[];
+  weaknesses: string[];
+  improvedAnswers: { turnId: string; example: string }[];
+  recommendedPractice: string;
+  coverage: { coveredCompetencies: string[]; missedCompetencies: string[] };
+};
+
+export type InterviewReportView = {
+  id: string;
+  interviewId: string;
+  version: number;
+  status: "pending" | "completed" | "failed";
+  assessedLevel: string | null;
+  coveragePartial: boolean;
+  report: InterviewReportDocument | null;
+  evaluations: ReportEvaluation[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Only complete returns this shape; the other lifecycle routes keep InterviewEnvelope. */
+export type CompleteInterviewResponse = {
+  interview: InterviewDetail;
+  latestTurn: TurnView | null;
+  ended: boolean;
+  reportStatus: "pending" | "completed" | "failed" | null;
+};

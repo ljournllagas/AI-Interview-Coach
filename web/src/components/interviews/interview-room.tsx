@@ -14,7 +14,9 @@ import {
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type {
+  CompleteInterviewResponse,
   InterviewEnvelope,
+  InterviewReportView,
   InterviewStatus,
   TranscriptView,
 } from "@/lib/interviews/types";
@@ -22,6 +24,7 @@ import type {
 import { AnswerForm } from "./answer-form";
 import { useConsentGate } from "./consent-gate";
 import { startHeartbeat } from "./heartbeat";
+import { ReportView } from "./report-view";
 
 type Action = "pause" | "resume" | "complete" | "abandon";
 type Busy = "answer" | Action | null;
@@ -61,6 +64,9 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
+  // undefined until the ended room's first read settles; null means the API has no row.
+  const [report, setReport] = useState<InterviewReportView | null | undefined>(undefined);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   const { interview, turns } = state;
   const id = interview.id;
@@ -72,6 +78,48 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
       // The next poll tries again; a failed read must not hide the current transcript.
     }
   }, [id]);
+
+  const loadReport = useCallback(
+    () =>
+      apiFetch<InterviewReportView>(`/api/v1/interviews/${id}/report`)
+        .then((loaded) => {
+          setReport(loaded);
+          setReportError(null);
+        })
+        .catch((caught: unknown) => {
+          setReport(null);
+          setReportError(
+            caught instanceof ApiError && caught.code === "REPORT_NOT_FOUND"
+              ? null
+              : caught instanceof ApiError
+                ? caught.message
+                : "Couldn't load the report. Try again.",
+          );
+        }),
+    [id],
+  );
+
+  useEffect(() => {
+    if (interview.status !== "ended") return;
+
+    void loadReport();
+  }, [interview.status, loadReport]);
+
+  const retryReport = async () => {
+    setReportError(null);
+
+    try {
+      setReport(
+        await apiFetch<InterviewReportView>(`/api/v1/interviews/${id}/report/retry`, {
+          method: "POST",
+        }),
+      );
+    } catch (caught) {
+      setReportError(
+        caught instanceof ApiError ? caught.message : "Couldn't retry the report. Try again.",
+      );
+    }
+  };
 
   useEffect(() => {
     if (interview.status !== "active") return;
@@ -145,12 +193,14 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
     setError(null);
 
     try {
-      const envelope = await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/${action}`, {
-        method: "POST",
-      });
+      const path = `/api/v1/interviews/${id}/${action}`;
+      const response =
+        action === "complete"
+          ? await apiFetch<CompleteInterviewResponse>(path, { method: "POST" })
+          : await apiFetch<InterviewEnvelope>(path, { method: "POST" });
 
       invalidateBootstrap();
-      setState((current) => applyEnvelope(current, envelope));
+      setState((current) => applyEnvelope(current, response));
     } catch (caught) {
       if (
         caught instanceof ApiError &&
@@ -185,6 +235,7 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
       ? newest.answerId
       : null;
   const message = statusCopy[interview.status];
+  const hasAnsweredTurn = turns.some((turn) => turn.answer !== null);
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
@@ -205,6 +256,17 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
       )}
       {interview.durationLimitMinutes > 90 && (
         <p className="text-warning">This interview is scheduled for more than 90 minutes.</p>
+      )}
+
+      {interview.status === "ended" && report !== undefined && (
+        <ReportView
+          key={`${report?.id ?? "none"}:${report?.version ?? 0}:${report?.status ?? "none"}`}
+          interview={interview}
+          report={report}
+          error={reportError}
+          hasAnsweredTurn={hasAnsweredTurn}
+          onRetry={() => void retryReport()}
+        />
       )}
 
       {answering && (
