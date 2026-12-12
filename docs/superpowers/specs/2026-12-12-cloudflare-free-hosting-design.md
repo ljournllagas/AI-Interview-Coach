@@ -6,8 +6,9 @@ Moves production off Cloudflare Workers Paid. The Next.js Worker (and R2) stays 
 Workers Free; the ASP.NET Core API moves from a Cloudflare Container to Google Cloud Run. The
 Worker proxies `/api/*`, `/auth/*` and `/health/*` to Cloud Run over HTTPS, and a shared-secret
 header keeps the public Cloud Run URL from being used directly. Rate limiting is removed. Amends
-[Phase 1 · Piece 1 — Foundation](./2026-12-10-phase-1-foundation-design.md) (R18 struck, R3/R36–R38
-hosting changed) and decision D-004.
+[Phase 1 · Piece 1 — Foundation](./2026-12-10-phase-1-foundation-design.md) (R18's rate-limit and
+client-IP parts struck, its public-origin rule kept; hosting in R1, R3, R4, R8, R16, R37, R38 changed;
+see R12) and decision D-004.
 
 The app has a single user (the owner), who signs in with Google and must match
 `AllowedGoogleEmail`.
@@ -91,21 +92,24 @@ The app has a single user (the owner), who signs in with Google and must match
 
 - **R10** `docs/setup/foundation-setup.md` replaces "Cloudflare Workers Paid plan" with the
   Workers Free plan plus a Google Cloud section, in this order:
-  1. create the project and enable Cloud Run, Cloud Build and Artifact Registry;
+  1. create the project and enable Cloud Run, Cloud Build, Artifact Registry and Compute Engine
+     (Compute Engine creates the default compute service account steps 3–4 use);
   2. create the Docker repository `cloud-run-source-deploy` in `asia-southeast1` before any
      deploy (the name `--source` deploys use, so they push to it instead of trying to create
      it), with a cleanup policy keeping the 3 newest versions;
   3. grant the default compute service account `roles/run.builder` (Cloud Build runs as it);
   4. create the deploy service account with `roles/run.admin`,
      `roles/cloudbuild.builds.editor`, `roles/artifactregistry.writer`, `roles/storage.admin`,
-     and `roles/iam.serviceAccountUser` on the default compute service account; download its
+     `roles/serviceusage.serviceUsageConsumer`, and `roles/iam.serviceAccountUser` on the default compute service account; download its
      key into the `GCP_SA_KEY` secret;
   5. a US$1 billing budget alert on the billing account.
   The Gemini item (§6) adds setting a spend cap on the Gemini key's Google Cloud project. The
   origin secret item says: generate it once with `openssl rand -base64 32`; put the same value
   in the Worker secret `ORIGIN_SECRET` and the GitHub secret `Origin__SharedSecret`; a mismatch
-  makes every API call `403`; to rotate, update both, then run Deploy (which updates Cloud Run,
-  then the Worker), expecting `403`s for the minute between. Its Worker-secrets section shrinks
+  makes every API call `403`; to rotate, update the GitHub secret first, then run Deploy, and
+  run `wrangler secret put ORIGIN_SECRET` only once the Deploy log shows the new Cloud Run
+  revision live (before the Worker step finishes); API calls get `403` from then until the
+  Worker secret is updated, a window of seconds rather than the length of the build. Its Worker-secrets section shrinks
   to `ORIGIN_SECRET`, and its GitHub-secrets section lists the R8 secrets plus `GCP_SA_KEY` and
   `vars.GCP_PROJECT_ID`. The `RateLimiting__*` and `ForwardedHeaders__TrustCfConnectingIp`
   items go.
@@ -114,7 +118,7 @@ The app has a single user (the owner), who signs in with Google and must match
   the setup checklist for one-time steps), §6 (Deploy usage reads the new secrets and vars) and
   §10 (Cloud Run free allowance and the GCP budget alert) describe the new setup.
   `docs/DECISION_LOG.md` gets D-050 (supersedes D-004's hosting line; records the removal of rate
-  limiting and why), and its qualification §3 ("Cloudflare Container hosting requires a .NET
+  limiting and why; the public-origin rule stays), and its qualification §3 ("Cloudflare Container hosting requires a .NET
   proof of concept") is restated for Cloud Run. `docs/PRODUCT_SPEC.md` §217,
   `docs/API_SPEC.md` (sign-in rate limit / `429`), `docs/SECURITY_PRIVACY.md`,
   `docs/ROADMAP.md`, the security-tests line of `docs/IMPLEMENTATION_CHECKLIST.md`, and the
@@ -122,8 +126,11 @@ The app has a single user (the owner), who signs in with Google and must match
   `docs/COST_MODEL.md` and `docs/README.md` drop rate limiting and Cloudflare Containers / Workers
   Paid in favour of Workers Free + Cloud Run.
 - **R12** The foundation spec (`2026-12-10-phase-1-foundation-design.md`) is amended in place,
-  each change marked `(amended by 2026-12-12-cloudflare-free-hosting)`: R18 struck; R34 stops
-  naming `RateLimiting` as optional config; R1, R3, R4, R8, R37 and R38 say Workers Free, Cloud
+  each change marked `(amended by 2026-12-12-cloudflare-free-hosting)`: in R18 the rate-limit
+  sentence and the **Client IP** sub-bullet are struck, and the **Public origin** sub-bullet
+  stays in force (behind the proxy the API sees the `*.run.app` host, so every redirect must keep
+  coming from `App:PublicOrigin`); R9's reference becomes "the public-origin rule of R18"; R34
+  stops naming `RateLimiting` as optional config; R1, R3, R4, R8, R16, R37 and R38 say Workers Free, Cloud
   Run, Worker proxy and GitHub-secrets instead of Workers Paid, Container and Cloudflare secrets.
   The new R3 spike pass criteria are: the API image (same `Dockerfile`) runs on Cloud Run in
   `asia-southeast1`; `/health/live` and `/health/ready` answer through the Worker on
