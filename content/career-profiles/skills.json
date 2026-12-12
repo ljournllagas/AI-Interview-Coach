@@ -1,0 +1,552 @@
+[
+  {
+    "key": "context-windows",
+    "displayName": "Context windows",
+    "category": "AI and ML"
+  },
+  {
+    "key": "embeddings",
+    "displayName": "Embeddings",
+    "category": "AI and ML"
+  },
+  {
+    "key": "fine-tuning-vs-prompting",
+    "displayName": "Fine-tuning versus prompting",
+    "category": "AI and ML"
+  },
+  {
+    "key": "llm-limitations",
+    "displayName": "LLM limitations",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ml-metrics",
+    "displayName": "Classification and regression metrics",
+    "category": "AI and ML"
+  },
+  {
+    "key": "model-selection",
+    "displayName": "Model selection",
+    "category": "AI and ML"
+  },
+  {
+    "key": "neural-network-basics",
+    "displayName": "Neural network basics",
+    "category": "AI and ML"
+  },
+  {
+    "key": "overfitting-generalization",
+    "displayName": "Overfitting and generalization",
+    "category": "AI and ML"
+  },
+  {
+    "key": "sampling-decoding",
+    "displayName": "Sampling and decoding parameters",
+    "category": "AI and ML"
+  },
+  {
+    "key": "supervised-unsupervised-learning",
+    "displayName": "Supervised and unsupervised learning",
+    "category": "AI and ML"
+  },
+  {
+    "key": "tokenization",
+    "displayName": "Tokenization",
+    "category": "AI and ML"
+  },
+  {
+    "key": "transformer-architecture",
+    "displayName": "Transformer architecture",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ci-cd",
+    "displayName": "CI/CD pipelines",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "cloud-compute-models",
+    "displayName": "Cloud compute models",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "containerization",
+    "displayName": "Containers",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "cost-management",
+    "displayName": "Cloud cost management",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "distributed-tracing",
+    "displayName": "Distributed tracing",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "incident-response",
+    "displayName": "Incident response and debugging in production",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "infrastructure-configuration",
+    "displayName": "Environment and infrastructure configuration",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "load-capacity-planning",
+    "displayName": "Load testing and capacity planning",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "metrics-alerting",
+    "displayName": "Metrics and alerting",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "performance-profiling",
+    "displayName": "Performance profiling",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "rate-limiting-quotas",
+    "displayName": "Rate limits and quotas",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "scalability",
+    "displayName": "Horizontal and vertical scaling",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "structured-logging",
+    "displayName": "Structured logging",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "constraints-integrity",
+    "displayName": "Constraints and referential integrity",
+    "category": "Data"
+  },
+  {
+    "key": "data-formats-serialization",
+    "displayName": "Data formats and serialization",
+    "category": "Data"
+  },
+  {
+    "key": "data-validation-cleaning",
+    "displayName": "Data validation and cleaning",
+    "category": "Data"
+  },
+  {
+    "key": "efcore-change-tracking",
+    "displayName": "EF Core change tracking and concurrency",
+    "category": "Data"
+  },
+  {
+    "key": "efcore-modeling",
+    "displayName": "EF Core model configuration",
+    "category": "Data"
+  },
+  {
+    "key": "efcore-query-translation",
+    "displayName": "EF Core query translation and loading",
+    "category": "Data"
+  },
+  {
+    "key": "query-plans",
+    "displayName": "Query plans and tuning",
+    "category": "Data"
+  },
+  {
+    "key": "relational-modeling",
+    "displayName": "Relational modeling and normalization",
+    "category": "Data"
+  },
+  {
+    "key": "schema-migrations",
+    "displayName": "Schema migrations",
+    "category": "Data"
+  },
+  {
+    "key": "sql-indexing",
+    "displayName": "Indexing",
+    "category": "Data"
+  },
+  {
+    "key": "sql-querying",
+    "displayName": "SQL querying",
+    "category": "Data"
+  },
+  {
+    "key": "transactions-isolation",
+    "displayName": "Transactions and isolation levels",
+    "category": "Data"
+  },
+  {
+    "key": "background-processing",
+    "displayName": "Background processing",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "caching",
+    "displayName": "Caching and invalidation",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "consistency-models",
+    "displayName": "Consistency models",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "distributed-transactions-sagas",
+    "displayName": "Sagas and compensation",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "idempotency",
+    "displayName": "Idempotency",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "message-queues-pubsub",
+    "displayName": "Message queues and pub/sub",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "microservices-tradeoffs",
+    "displayName": "Monolith and microservice trade-offs",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "outbox-pattern",
+    "displayName": "Transactional outbox",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "resilience-patterns",
+    "displayName": "Timeouts, retries and circuit breakers",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "service-boundaries",
+    "displayName": "Service boundaries and modularity",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "workflow-state-machines",
+    "displayName": "Workflows and state machines",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "agent-loops-planning",
+    "displayName": "Agent loops and planning",
+    "category": "LLM applications"
+  },
+  {
+    "key": "agent-memory-state",
+    "displayName": "Agent memory and state",
+    "category": "LLM applications"
+  },
+  {
+    "key": "guardrails-content-safety",
+    "displayName": "Guardrails and content safety",
+    "category": "LLM applications"
+  },
+  {
+    "key": "hallucination-mitigation",
+    "displayName": "Hallucination mitigation",
+    "category": "LLM applications"
+  },
+  {
+    "key": "llm-as-judge",
+    "displayName": "LLM-as-judge and graded evaluation",
+    "category": "LLM applications"
+  },
+  {
+    "key": "llm-evaluation-datasets",
+    "displayName": "Evaluation datasets",
+    "category": "LLM applications"
+  },
+  {
+    "key": "llm-latency-caching",
+    "displayName": "LLM latency and caching",
+    "category": "LLM applications"
+  },
+  {
+    "key": "llm-observability",
+    "displayName": "LLM observability and tracing",
+    "category": "LLM applications"
+  },
+  {
+    "key": "llm-provider-apis",
+    "displayName": "LLM provider APIs and SDKs",
+    "category": "LLM applications"
+  },
+  {
+    "key": "model-versioning-rollout",
+    "displayName": "Model and prompt versioning and rollout",
+    "category": "LLM applications"
+  },
+  {
+    "key": "multi-agent-patterns",
+    "displayName": "Multi-agent patterns",
+    "category": "LLM applications"
+  },
+  {
+    "key": "online-evaluation-feedback",
+    "displayName": "Online evaluation and user feedback",
+    "category": "LLM applications"
+  },
+  {
+    "key": "prompt-design",
+    "displayName": "Prompt design",
+    "category": "LLM applications"
+  },
+  {
+    "key": "prompt-injection-defense",
+    "displayName": "Prompt injection defense",
+    "category": "LLM applications"
+  },
+  {
+    "key": "streaming-responses",
+    "displayName": "Streaming responses",
+    "category": "LLM applications"
+  },
+  {
+    "key": "structured-outputs",
+    "displayName": "Structured outputs and schema validation",
+    "category": "LLM applications"
+  },
+  {
+    "key": "token-cost-budgeting",
+    "displayName": "Token cost and budgeting",
+    "category": "LLM applications"
+  },
+  {
+    "key": "tool-function-calling",
+    "displayName": "Tool and function calling",
+    "category": "LLM applications"
+  },
+  {
+    "key": "async-await",
+    "displayName": "async/await and Task",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "cancellation",
+    "displayName": "Cancellation and timeouts",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "csharp-type-system",
+    "displayName": "C# type system and generics",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "dotnet-garbage-collection",
+    "displayName": ".NET garbage collection",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "idisposable-resource-management",
+    "displayName": "IDisposable and resource lifetime",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "linq",
+    "displayName": "LINQ",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "memory-allocation-spans",
+    "displayName": "Allocation, Span<T> and pooling",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "nullable-reference-types",
+    "displayName": "Nullable reference types",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "parallelism-channels",
+    "displayName": "Parallelism and channels",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "python-async",
+    "displayName": "Python asyncio",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "python-language",
+    "displayName": "Python language fundamentals",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "python-packaging-environments",
+    "displayName": "Python packaging and environments",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "records-and-immutability",
+    "displayName": "Records and immutability",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "thread-safety-synchronization",
+    "displayName": "Thread safety and synchronization",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "type-hints-pydantic",
+    "displayName": "Type hints and Pydantic models",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "code-review-practice",
+    "displayName": "Code review",
+    "category": "Quality and security"
+  },
+  {
+    "key": "injection-prevention",
+    "displayName": "Injection prevention",
+    "category": "Quality and security"
+  },
+  {
+    "key": "integration-testing",
+    "displayName": "Integration testing",
+    "category": "Quality and security"
+  },
+  {
+    "key": "owasp-top-10",
+    "displayName": "OWASP Top 10",
+    "category": "Quality and security"
+  },
+  {
+    "key": "privacy-data-protection",
+    "displayName": "Privacy and data protection",
+    "category": "Quality and security"
+  },
+  {
+    "key": "refactoring-maintainability",
+    "displayName": "Refactoring and maintainability",
+    "category": "Quality and security"
+  },
+  {
+    "key": "secrets-management",
+    "displayName": "Secrets management",
+    "category": "Quality and security"
+  },
+  {
+    "key": "solid-design-principles",
+    "displayName": "Design principles and coupling",
+    "category": "Quality and security"
+  },
+  {
+    "key": "test-doubles",
+    "displayName": "Test doubles and isolation",
+    "category": "Quality and security"
+  },
+  {
+    "key": "unit-testing",
+    "displayName": "Unit testing",
+    "category": "Quality and security"
+  },
+  {
+    "key": "chunking-strategies",
+    "displayName": "Chunking strategies",
+    "category": "Retrieval"
+  },
+  {
+    "key": "document-ingestion",
+    "displayName": "Document ingestion and parsing",
+    "category": "Retrieval"
+  },
+  {
+    "key": "grounding-citations",
+    "displayName": "Grounding and citations",
+    "category": "Retrieval"
+  },
+  {
+    "key": "hybrid-search",
+    "displayName": "Hybrid keyword and vector search",
+    "category": "Retrieval"
+  },
+  {
+    "key": "metadata-filtering",
+    "displayName": "Metadata filtering",
+    "category": "Retrieval"
+  },
+  {
+    "key": "reranking",
+    "displayName": "Reranking",
+    "category": "Retrieval"
+  },
+  {
+    "key": "retrieval-evaluation",
+    "displayName": "Retrieval evaluation",
+    "category": "Retrieval"
+  },
+  {
+    "key": "vector-search",
+    "displayName": "Vector search and ANN indexes",
+    "category": "Retrieval"
+  },
+  {
+    "key": "api-versioning",
+    "displayName": "API versioning and compatibility",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "aspnet-middleware-pipeline",
+    "displayName": "ASP.NET Core middleware pipeline",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "authentication-oidc",
+    "displayName": "Authentication with OAuth 2.0 and OIDC",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "authorization-policies",
+    "displayName": "Authorization policies",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "configuration-options",
+    "displayName": "Configuration and options",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "dependency-injection",
+    "displayName": "Dependency injection and lifetimes",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "error-contracts-problem-details",
+    "displayName": "Error contracts and Problem Details",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "http-client-resilience",
+    "displayName": "HTTP clients, retries and backoff",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "input-validation",
+    "displayName": "Input validation",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "rest-api-design",
+    "displayName": "REST API design",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "session-token-security",
+    "displayName": "Cookies, tokens and session security",
+    "category": "Web and APIs"
+  }
+]

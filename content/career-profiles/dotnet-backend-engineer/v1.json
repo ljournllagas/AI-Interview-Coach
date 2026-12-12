@@ -1,0 +1,713 @@
+{
+  "profileKey": "dotnet-backend-engineer",
+  "displayName": ".NET Backend Engineer",
+  "description": "Backend engineering on .NET: C# and the runtime, ASP.NET Core APIs, data and EF Core, distributed systems, quality and security, and running services in the cloud.",
+  "version": 1,
+  "changeNotes": "Initial published version.",
+  "codingCapabilities": [
+    {
+      "language": "csharp",
+      "editorMode": "static-review",
+      "staticReview": true,
+      "execution": false
+    }
+  ],
+  "questionTypeMix": {
+    "junior": {
+      "concept": 0.4,
+      "scenarioDesign": 0.2,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.15
+    },
+    "mid": {
+      "concept": 0.25,
+      "scenarioDesign": 0.3,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.2
+    },
+    "senior": {
+      "concept": 0.15,
+      "scenarioDesign": 0.4,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.2
+    },
+    "architect": {
+      "concept": 0.1,
+      "scenarioDesign": 0.55,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.15
+    }
+  },
+  "competencies": [
+    {
+      "key": "dotnet.csharp-type-system",
+      "category": "C# and .NET runtime",
+      "displayName": "C# type system and language features",
+      "description": "Value and reference types, generics, records, pattern matching, nullable reference types and LINQ, and choosing between them.",
+      "coverageWeight": 0.07,
+      "levelExpectations": {
+        "junior": "Explains value versus reference types, boxing, generics and nullable warnings, and writes correct LINQ for simple queries.",
+        "mid": "Chooses records, structs or classes deliberately, uses generic constraints and pattern matching, and spots deferred-execution LINQ bugs.",
+        "senior": "Designs type-safe APIs with generics and nullability that make invalid states hard to represent, and explains the runtime cost of each choice.",
+        "architect": "Sets language and type conventions for a codebase, judging when abstractions or generics cost more in readability than they return."
+      },
+      "skills": [
+        {
+          "key": "csharp-type-system",
+          "relevance": 1.0
+        },
+        {
+          "key": "nullable-reference-types",
+          "relevance": 1.0
+        },
+        {
+          "key": "records-and-immutability",
+          "relevance": 0.6
+        },
+        {
+          "key": "linq",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A LINQ query over an IEnumerable runs the database call three times and returns different counts each time.",
+        "A shared DTO is a mutable class and two handlers change it concurrently; decide whether to make it a record, a struct or keep it a class.",
+        "Nullable warnings were suppressed across a project with the null-forgiving operator, and a NullReferenceException reaches production."
+      ]
+    },
+    {
+      "key": "dotnet.memory-gc",
+      "category": "C# and .NET runtime",
+      "displayName": "Memory management and the garbage collector",
+      "description": "How the .NET GC works, allocation pressure, Span<T> and pooling, IDisposable and resource lifetime.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Explains managed heap, garbage collection generations at a high level, and why IDisposable and using exist.",
+        "mid": "Identifies allocation hot spots, uses using/await using correctly, and explains when Span<T> or ArrayPool helps.",
+        "senior": "Diagnoses memory growth and GC pauses from dumps and counters, and reduces allocations on hot paths without hurting readability.",
+        "architect": "Sets GC and memory policy for a service fleet (server versus workstation GC, container limits) and trades latency against throughput."
+      },
+      "skills": [
+        {
+          "key": "dotnet-garbage-collection",
+          "relevance": 1.0
+        },
+        {
+          "key": "memory-allocation-spans",
+          "relevance": 1.0
+        },
+        {
+          "key": "idisposable-resource-management",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An API's memory grows steadily under load until the container is killed; the heap dump shows millions of strings from request logging.",
+        "A hot JSON parsing path allocates heavily and p99 latency spikes during Gen 2 collections."
+      ]
+    },
+    {
+      "key": "dotnet.async-concurrency",
+      "category": "C# and .NET runtime",
+      "displayName": "Async and concurrency",
+      "description": "async/await, Task, thread pool behaviour, cancellation, synchronization and parallelism.",
+      "coverageWeight": 0.07,
+      "levelExpectations": {
+        "junior": "Writes async methods correctly end to end, awaits instead of blocking, and passes CancellationToken through.",
+        "mid": "Explains sync-over-async deadlocks and thread-pool starvation, protects shared state, and chooses between Task.WhenAll, Parallel.ForEachAsync and channels.",
+        "senior": "Designs concurrent processing with bounded parallelism, back-pressure and cancellation, and diagnoses starvation or race conditions from evidence.",
+        "architect": "Chooses concurrency models across services (in-process parallelism versus queues versus scale-out) and their failure modes."
+      },
+      "skills": [
+        {
+          "key": "async-await",
+          "relevance": 1.0
+        },
+        {
+          "key": "thread-safety-synchronization",
+          "relevance": 1.0
+        },
+        {
+          "key": "cancellation",
+          "relevance": 0.6
+        },
+        {
+          "key": "parallelism-channels",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Requests hang under load after a library call was wrapped in .Result inside a controller.",
+        "A background job fans out 10,000 HTTP calls with Task.WhenAll and the downstream service starts rejecting requests.",
+        "Two requests update an in-memory cache dictionary at the same time and the cache occasionally returns stale or corrupted entries."
+      ]
+    },
+    {
+      "key": "dotnet.aspnet-pipeline-di",
+      "category": "ASP.NET Core and API engineering",
+      "displayName": "ASP.NET Core pipeline, hosting and dependency injection",
+      "description": "Middleware order, minimal APIs and controllers, DI lifetimes, configuration and options, hosted services.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains the middleware pipeline and the three DI lifetimes, and registers and resolves services correctly.",
+        "mid": "Orders middleware deliberately, avoids captive dependencies, binds configuration to options, and writes a hosted service safely.",
+        "senior": "Structures a service's composition root, configuration and startup for testability, and diagnoses lifetime and ordering bugs.",
+        "architect": "Sets cross-service conventions for hosting, configuration and composition, and weighs framework features against custom infrastructure."
+      },
+      "skills": [
+        {
+          "key": "aspnet-middleware-pipeline",
+          "relevance": 1.0
+        },
+        {
+          "key": "dependency-injection",
+          "relevance": 1.0
+        },
+        {
+          "key": "configuration-options",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A scoped DbContext is injected into a singleton cache service and users start seeing each other's data.",
+        "Authentication middleware was registered after endpoint routing and some endpoints are reachable without a cookie."
+      ]
+    },
+    {
+      "key": "dotnet.api-design-validation",
+      "category": "ASP.NET Core and API engineering",
+      "displayName": "HTTP API design and validation",
+      "description": "Resource and contract design, status codes, validation, error contracts, versioning and backward compatibility.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Designs simple REST endpoints with correct verbs and status codes and validates input.",
+        "mid": "Designs consistent error contracts (Problem Details), pagination and filtering, and validates at the boundary.",
+        "senior": "Evolves a public API without breaking clients, plans versioning and deprecation, and designs idempotent write operations.",
+        "architect": "Sets API standards across teams and decides between REST, gRPC and messaging for each integration."
+      },
+      "skills": [
+        {
+          "key": "rest-api-design",
+          "relevance": 1.0
+        },
+        {
+          "key": "input-validation",
+          "relevance": 1.0
+        },
+        {
+          "key": "api-versioning",
+          "relevance": 0.6
+        },
+        {
+          "key": "error-contracts-problem-details",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A mobile client breaks after a field was renamed in a response; design how the API should have evolved.",
+        "An order endpoint returns 200 with an error message in the body for validation failures and 500 for business rule violations."
+      ]
+    },
+    {
+      "key": "dotnet.authn-authz",
+      "category": "ASP.NET Core and API engineering",
+      "displayName": "Authentication and authorization",
+      "description": "Cookie and token authentication, OAuth 2.0 and OIDC flows, authorization policies and session security.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains authentication versus authorization, cookies versus bearer tokens, and protects endpoints with [Authorize] or RequireAuthorization.",
+        "mid": "Configures OIDC sign-in, writes policy-based authorization, and handles CSRF and token expiry correctly.",
+        "senior": "Designs authentication for browser, service-to-service and mobile clients, including token lifetimes, rotation and revocation.",
+        "architect": "Sets identity architecture across systems (identity provider, trust boundaries, tenant isolation) and its threat model."
+      },
+      "skills": [
+        {
+          "key": "authentication-oidc",
+          "relevance": 1.0
+        },
+        {
+          "key": "authorization-policies",
+          "relevance": 1.0
+        },
+        {
+          "key": "session-token-security",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A SPA stores access tokens in localStorage and the security team asks for an alternative.",
+        "Users can read another user's invoice by changing the id in the URL even though every endpoint requires sign-in."
+      ]
+    },
+    {
+      "key": "dotnet.relational-modeling",
+      "category": "SQL, data modeling, and EF Core",
+      "displayName": "Relational data modeling",
+      "description": "Normalization, keys, constraints, referential integrity and schema evolution.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Models entities with primary and foreign keys and explains basic normalization.",
+        "mid": "Chooses constraints, unique indexes and data types deliberately, and writes safe schema migrations.",
+        "senior": "Models complex domains (history, versioning, soft delete, multi-tenancy) and plans zero-downtime expand/contract migrations.",
+        "architect": "Decides data ownership and storage technology across services, and governs schema change at organisation scale."
+      },
+      "skills": [
+        {
+          "key": "relational-modeling",
+          "relevance": 1.0
+        },
+        {
+          "key": "constraints-integrity",
+          "relevance": 1.0
+        },
+        {
+          "key": "schema-migrations",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A product table needs a full price history for audit while the current price stays fast to read.",
+        "A column must be renamed on a table with 50 million rows without downtime."
+      ]
+    },
+    {
+      "key": "dotnet.sql-query-performance",
+      "category": "SQL, data modeling, and EF Core",
+      "displayName": "SQL, indexing and query performance",
+      "description": "Writing SQL, indexes, reading query plans, transactions and isolation levels.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Writes correct joins, aggregates and filters, and explains what an index is for.",
+        "mid": "Designs composite indexes for real queries, reads a query plan, and explains isolation levels and common anomalies.",
+        "senior": "Diagnoses slow queries and lock contention from plans and wait statistics, and fixes them with indexing, rewriting or isolation changes.",
+        "architect": "Sets data access and performance strategy for a platform: read replicas, partitioning, archiving and their consistency costs."
+      },
+      "skills": [
+        {
+          "key": "sql-querying",
+          "relevance": 1.0
+        },
+        {
+          "key": "sql-indexing",
+          "relevance": 1.0
+        },
+        {
+          "key": "query-plans",
+          "relevance": 0.6
+        },
+        {
+          "key": "transactions-isolation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A dashboard query that took 50 ms now takes 8 seconds after the orders table passed 20 million rows.",
+        "Two concurrent checkouts both reserve the last item in stock."
+      ]
+    },
+    {
+      "key": "dotnet.efcore-data-access",
+      "category": "SQL, data modeling, and EF Core",
+      "displayName": "EF Core data access",
+      "description": "Model configuration, query translation, loading strategies, change tracking, concurrency and migrations with EF Core.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Configures entities, writes LINQ queries that EF Core translates, and runs migrations.",
+        "mid": "Avoids N+1 queries, chooses tracking versus no-tracking and projections, and handles optimistic concurrency.",
+        "senior": "Diagnoses EF Core performance from generated SQL, uses bulk updates, compiled queries or raw SQL where they help, and keeps the model maintainable.",
+        "architect": "Decides where an ORM fits and where it does not across a system, and sets data access conventions for teams."
+      },
+      "skills": [
+        {
+          "key": "efcore-modeling",
+          "relevance": 1.0
+        },
+        {
+          "key": "efcore-query-translation",
+          "relevance": 1.0
+        },
+        {
+          "key": "efcore-change-tracking",
+          "relevance": 0.6
+        },
+        {
+          "key": "schema-migrations",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A list page issues 201 SQL queries to show 200 orders with their customer names.",
+        "Two admins edit the same product and the last save silently overwrites the first."
+      ]
+    },
+    {
+      "key": "dotnet.messaging-async-workflows",
+      "category": "Distributed systems and backend architecture",
+      "displayName": "Messaging and asynchronous workflows",
+      "description": "Queues and pub/sub, background processing, delivery guarantees, retries and dead-lettering.",
+      "coverageWeight": 0.07,
+      "levelExpectations": {
+        "junior": "Explains why a queue decouples producers and consumers, and what at-least-once delivery means.",
+        "mid": "Implements consumers that handle retries, poison messages and dead-letter queues, and uses an outbox to publish reliably.",
+        "senior": "Designs event-driven workflows with ordering, back-pressure and replay, and diagnoses message loss or duplication.",
+        "architect": "Chooses messaging topology and technology for a platform and governs event contracts across teams."
+      },
+      "skills": [
+        {
+          "key": "message-queues-pubsub",
+          "relevance": 1.0
+        },
+        {
+          "key": "background-processing",
+          "relevance": 1.0
+        },
+        {
+          "key": "outbox-pattern",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An order is saved but the 'order placed' event is sometimes never published after a crash.",
+        "A malformed message makes a consumer crash and retry forever, blocking every message behind it."
+      ]
+    },
+    {
+      "key": "dotnet.consistency-idempotency",
+      "category": "Distributed systems and backend architecture",
+      "displayName": "Consistency, idempotency and caching",
+      "description": "Consistency models, idempotent operations, sagas and compensation, caching and invalidation.",
+      "coverageWeight": 0.07,
+      "levelExpectations": {
+        "junior": "Explains what idempotency means and why retries need it, and uses a cache for simple read-heavy data.",
+        "mid": "Implements idempotency keys, chooses cache expiry and invalidation, and explains eventual consistency to a product owner.",
+        "senior": "Designs multi-step business transactions with sagas and compensation, and reasons about consistency under partial failure.",
+        "architect": "Sets consistency guarantees per domain across a platform and the cost each guarantee imposes."
+      },
+      "skills": [
+        {
+          "key": "idempotency",
+          "relevance": 1.0
+        },
+        {
+          "key": "consistency-models",
+          "relevance": 1.0
+        },
+        {
+          "key": "distributed-transactions-sagas",
+          "relevance": 0.6
+        },
+        {
+          "key": "caching",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A payment provider times out and the client retries; the customer is charged twice.",
+        "A product price changes but the catalogue page shows the old price for an hour from the cache."
+      ]
+    },
+    {
+      "key": "dotnet.service-architecture",
+      "category": "Distributed systems and backend architecture",
+      "displayName": "Service architecture and system design",
+      "description": "Service boundaries, modular monolith versus microservices, resilience patterns and backend system design.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Explains layering and separation of concerns in a single service.",
+        "mid": "Defines module boundaries inside a service, and applies timeouts, retries and circuit breakers to dependencies.",
+        "senior": "Designs a backend system end to end with clear boundaries, failure isolation and a migration path, and justifies monolith versus microservices.",
+        "architect": "Shapes system architecture across many teams: boundaries aligned to the organisation, platform capabilities and long-term evolution."
+      },
+      "skills": [
+        {
+          "key": "service-boundaries",
+          "relevance": 1.0
+        },
+        {
+          "key": "microservices-tradeoffs",
+          "relevance": 1.0
+        },
+        {
+          "key": "resilience-patterns",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A team wants to split a 5-year-old monolith into 12 microservices in one quarter.",
+        "One slow downstream service makes every endpoint of the API time out."
+      ]
+    },
+    {
+      "key": "dotnet.automated-testing",
+      "category": "Testing, security, and code quality",
+      "displayName": "Automated testing",
+      "description": "Unit and integration tests, test doubles, test data and what to test at which level.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Writes clear unit tests with arrange-act-assert and explains what makes a test useful.",
+        "mid": "Chooses unit versus integration tests deliberately, uses test doubles without over-mocking, and tests against a real database where it matters.",
+        "senior": "Designs a test strategy for a service that is fast, reliable and catches regressions, and fixes flaky tests at the root.",
+        "architect": "Sets testing strategy and quality gates across teams, weighing coverage against delivery speed."
+      },
+      "skills": [
+        {
+          "key": "unit-testing",
+          "relevance": 1.0
+        },
+        {
+          "key": "integration-testing",
+          "relevance": 1.0
+        },
+        {
+          "key": "test-doubles",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A test suite takes 40 minutes and fails randomly about one run in five.",
+        "Every unit test mocks the repository, the suite is green, and a broken SQL query still reaches production."
+      ]
+    },
+    {
+      "key": "dotnet.secure-coding",
+      "category": "Testing, security, and code quality",
+      "displayName": "Secure coding",
+      "description": "OWASP risks, injection prevention, secrets management, and data protection in backend code.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains SQL injection and XSS, uses parameterised queries, and keeps secrets out of source code.",
+        "mid": "Applies OWASP Top 10 mitigations in an API, stores secrets in a secret store, and validates and encodes untrusted input.",
+        "senior": "Threat-models a feature, finds security defects in review, and designs data protection (encryption, key rotation, least privilege).",
+        "architect": "Sets secure development practice and security architecture across a platform, including incident readiness."
+      },
+      "skills": [
+        {
+          "key": "owasp-top-10",
+          "relevance": 1.0
+        },
+        {
+          "key": "injection-prevention",
+          "relevance": 1.0
+        },
+        {
+          "key": "secrets-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "privacy-data-protection",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A connection string with a production password is found in a public repository's git history.",
+        "A search endpoint builds SQL by concatenating the query string."
+      ]
+    },
+    {
+      "key": "dotnet.code-quality-review",
+      "category": "Testing, security, and code quality",
+      "displayName": "Code quality and code review",
+      "description": "Readable, maintainable C#, refactoring, design principles and reviewing others' code.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Writes readable code with clear names and small methods, and responds constructively to review feedback.",
+        "mid": "Refactors safely under test, applies design principles pragmatically, and gives specific, actionable review comments.",
+        "senior": "Spots correctness, concurrency and security defects in review, and improves a codebase's design incrementally.",
+        "architect": "Sets code quality standards and review culture for an organisation, and decides when to pay down technical debt."
+      },
+      "skills": [
+        {
+          "key": "code-review-practice",
+          "relevance": 1.0
+        },
+        {
+          "key": "refactoring-maintainability",
+          "relevance": 1.0
+        },
+        {
+          "key": "solid-design-principles",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Review a 300-line controller action that validates input, calls three services and writes to the database.",
+        "A class has grown to 2,000 lines and every change to it breaks something else."
+      ]
+    },
+    {
+      "key": "dotnet.cloud-deployment",
+      "category": "Cloud, observability, performance, and reliability",
+      "displayName": "Cloud deployment and delivery",
+      "description": "Containers, CI/CD, cloud compute models, configuration per environment and safe releases.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains what a container image is and how a CI pipeline builds, tests and deploys an app.",
+        "mid": "Builds a deployment pipeline with environment-specific configuration and secrets, and chooses a compute model for a service.",
+        "senior": "Designs safe releases (blue/green, canary, rollback), database migration ordering and environment parity.",
+        "architect": "Sets cloud platform strategy: compute choices, landing zones, cost and governance across teams."
+      },
+      "skills": [
+        {
+          "key": "containerization",
+          "relevance": 1.0
+        },
+        {
+          "key": "ci-cd",
+          "relevance": 1.0
+        },
+        {
+          "key": "cloud-compute-models",
+          "relevance": 0.6
+        },
+        {
+          "key": "infrastructure-configuration",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A release that includes a database migration fails halfway and the previous version cannot start against the new schema.",
+        "Choose between a serverless container platform, a Kubernetes cluster and a VM for a low-traffic internal API."
+      ]
+    },
+    {
+      "key": "dotnet.observability-operations",
+      "category": "Cloud, observability, performance, and reliability",
+      "displayName": "Observability and operations",
+      "description": "Structured logging, metrics, distributed tracing, alerting and production incident response.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Writes useful structured log messages and explains logs versus metrics versus traces.",
+        "mid": "Instruments a service with OpenTelemetry, defines meaningful metrics and alerts, and correlates logs across a request.",
+        "senior": "Leads diagnosis of a production incident from telemetry, defines SLOs, and reduces alert noise.",
+        "architect": "Sets observability standards and incident management practice across services."
+      },
+      "skills": [
+        {
+          "key": "structured-logging",
+          "relevance": 1.0
+        },
+        {
+          "key": "metrics-alerting",
+          "relevance": 1.0
+        },
+        {
+          "key": "distributed-tracing",
+          "relevance": 0.6
+        },
+        {
+          "key": "incident-response",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Users report intermittent 502 errors and the logs show nothing at the time.",
+        "The on-call engineer gets 300 alerts a week and has started ignoring them."
+      ]
+    },
+    {
+      "key": "dotnet.performance-reliability",
+      "category": "Cloud, observability, performance, and reliability",
+      "displayName": "Performance, scalability and reliability",
+      "description": "Profiling, load testing, scaling strategies, rate limiting and designing for failure.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains latency versus throughput and measures before optimising.",
+        "mid": "Profiles a slow endpoint, load-tests a service, and applies caching or rate limiting where they fit.",
+        "senior": "Plans capacity, designs for horizontal scaling and graceful degradation, and sets latency budgets.",
+        "architect": "Sets reliability and performance targets across a platform and balances them against cost."
+      },
+      "skills": [
+        {
+          "key": "performance-profiling",
+          "relevance": 1.0
+        },
+        {
+          "key": "load-capacity-planning",
+          "relevance": 1.0
+        },
+        {
+          "key": "scalability",
+          "relevance": 0.6
+        },
+        {
+          "key": "rate-limiting-quotas",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A p99 latency regression appears after an EF Core and .NET upgrade, with no code changes in the endpoint.",
+        "Traffic is expected to grow tenfold for a product launch in six weeks."
+      ]
+    }
+  ],
+  "rubric": {
+    "rubricVersion": "1",
+    "dimensions": [
+      {
+        "key": "technical_accuracy",
+        "displayName": "Technical Accuracy",
+        "weight": 0.35,
+        "evidenceRequirement": "A technical claim, design or code explanation about .NET, C#, data or backend systems that can be checked as right or wrong.",
+        "anchors": {
+          "1-2": "For the Target Level, core claims about C#, .NET, data or backend behaviour are wrong, or the proposed code or design would not work.",
+          "3-4": "For the Target Level, several significant errors or misconceptions (for example about async, GC, transactions or HTTP semantics) undermine the answer.",
+          "5-6": "For the Target Level, the answer is mostly correct with minor errors or imprecise statements that would not cause a production defect.",
+          "7-8": "For the Target Level, the answer is correct, including edge cases a careful engineer would raise, with at most trivial slips.",
+          "9-10": "For the Target Level, the answer is correct and precise throughout, including subtle runtime, concurrency or data behaviour, and corrects common misconceptions."
+        }
+      },
+      {
+        "key": "depth_of_knowledge",
+        "displayName": "Depth of Knowledge",
+        "weight": 0.25,
+        "evidenceRequirement": "An explanation of why or how something works, or a trade-off between options, beyond naming a feature.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer only names technologies or repeats definitions, with no understanding of how they work.",
+          "3-4": "For the Target Level, the answer describes what a feature does but not why, or how it fails, or when to avoid it.",
+          "5-6": "For the Target Level, the answer explains how the main mechanism works and names the obvious trade-off.",
+          "7-8": "For the Target Level, the answer explains internals and failure modes (for example thread-pool behaviour, query plans, delivery guarantees) and compares alternatives with reasons.",
+          "9-10": "For the Target Level, the answer connects mechanisms across layers (runtime, framework, database, network), anticipates second-order effects and knows where the limits of each approach are."
+        }
+      },
+      {
+        "key": "communication_clarity",
+        "displayName": "Communication & Clarity",
+        "weight": 0.2,
+        "evidenceRequirement": "An answer long enough to show structure: an explanation, a design walk-through or a justified choice. A one-line factual reply is Not Assessed.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer is hard to follow: no structure, key terms misused, and the listener cannot tell what was claimed.",
+          "3-4": "For the Target Level, the main point can be found but is buried; the order jumps around and terms are vague or inconsistent.",
+          "5-6": "For the Target Level, the answer is understandable with some effort: a recognisable structure, mostly precise terms, occasional rambling or gaps in the reasoning chain.",
+          "7-8": "For the Target Level, the answer leads with the point, follows a clear order, uses precise terms and states assumptions; a listener could repeat the argument.",
+          "9-10": "For the Target Level, the answer is concise and well ordered, adapts depth to the question, signposts trade-offs and makes a complex idea easy to follow without losing accuracy."
+        }
+      },
+      {
+        "key": "confidence_delivery",
+        "displayName": "Confidence & Delivery",
+        "weight": 0.1,
+        "evidenceRequirement": "Observable behaviour in the answer only: whether it commits to a position, states uncertainty honestly and recovers from a challenge. Never inferred from accent, gender, writing style or speaking style. Not Assessed when the answer gives nothing to observe.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer avoids committing to anything, or asserts guesses as facts with no sign of uncertainty, and collapses when challenged.",
+          "3-4": "For the Target Level, the answer hedges most claims or overstates weak ones; when challenged it abandons its position without reasoning.",
+          "5-6": "For the Target Level, the answer commits to a position on familiar ground and hedges elsewhere, sometimes without saying why.",
+          "7-8": "For the Target Level, the answer commits to a clear position, separates what it knows from what it is assuming, and holds or revises the position with reasons when challenged.",
+          "9-10": "For the Target Level, the answer is decisive where evidence supports it, explicit about uncertainty where it does not, and handles a challenge by testing the claim rather than defending it."
+        }
+      },
+      {
+        "key": "practical_application",
+        "displayName": "Practical Application",
+        "weight": 0.1,
+        "evidenceRequirement": "An answer applied to a concrete situation: the scenario given, code, or the candidate's own experience.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer stays abstract and offers nothing a team could act on in the scenario.",
+          "3-4": "For the Target Level, the proposal is generic or ignores the scenario's stated constraints.",
+          "5-6": "For the Target Level, the proposal fits the scenario and would work, but misses operational concerns such as migration, rollout or monitoring.",
+          "7-8": "For the Target Level, the proposal fits the constraints, is sequenced realistically, and covers testing, rollout and how to verify it worked.",
+          "9-10": "For the Target Level, the proposal is what an experienced engineer would ship: pragmatic, incremental, with clear risk handling and evidence from real experience."
+        }
+      }
+    ]
+  }
+}
