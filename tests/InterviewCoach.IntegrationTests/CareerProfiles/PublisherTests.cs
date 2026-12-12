@@ -182,6 +182,8 @@ public sealed class PublisherTests(ApiFactory api)
         var result = await publisher.PublishAsync(content, Ct);
 
         Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, error =>
+            error.Contains("rubric dimensions changed but rubricVersion is unchanged"));
         Assert.False(await HasVersionAsync(db, "ai-engineer", 2));
     }
 
@@ -201,6 +203,8 @@ public sealed class PublisherTests(ApiFactory api)
         var result = await publisher.PublishAsync(content, Ct);
 
         Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, error =>
+            error.Contains("rubric dimensions are unchanged but rubricVersion changed"));
         Assert.False(await HasVersionAsync(db, "ai-engineer", 2));
     }
 
