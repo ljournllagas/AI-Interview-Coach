@@ -36,6 +36,24 @@ public sealed class ReportService(
             return row;
         }
 
+        try
+        {
+            return await GenerateClaimedAsync(interview, row, now, ct);
+        }
+        catch (Exception)
+        {
+            // A version must never stay pending with a held reservation, whatever ended generation (R5/R9).
+            return await FinishAsync(
+                interview, row, ReportStatuses.Failed, null, null, false, now, CancellationToken.None);
+        }
+    }
+
+    private async Task<InterviewReport> GenerateClaimedAsync(
+        Interview interview,
+        InterviewReport row,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
         var turns = await db.InterviewTurns
             .AsNoTracking()
             .Where(turn => turn.InterviewId == interview.Id)

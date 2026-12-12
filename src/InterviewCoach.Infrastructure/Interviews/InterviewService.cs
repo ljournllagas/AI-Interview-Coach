@@ -435,7 +435,8 @@ public sealed class InterviewService(
                 ct));
         }
 
-        var report = await reports.GenerateAsync(interview, ct);
+        // The end is committed, so the report finishes even when the request that ended it goes away.
+        var report = await reports.GenerateAsync(interview, CancellationToken.None);
         return Ok(await CompleteResponseAsync(interview, report.Status, ct));
     }
 
@@ -509,7 +510,8 @@ public sealed class InterviewService(
             await db.Entry(interview).ReloadAsync(ct);
             if (affected > 0)
             {
-                await reports.GenerateAsync(interview, ct);
+                // The end is committed, so the report finishes even when the request that ended it goes away.
+                await reports.GenerateAsync(interview, CancellationToken.None);
             }
         }
         else

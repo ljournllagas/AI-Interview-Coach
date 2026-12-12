@@ -476,6 +476,119 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
     }
 
     [Fact]
+    public async Task Cancelled_report_generation_fails_the_report_and_reconciles_the_reservation()
+    {
+        var ai = new FakeAiProvider
+        {
+            RespondByOperation =
+            {
+                [FakeAiProvider.Operations.Report] = _ => throw new OperationCanceledException(),
+            },
+        };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+
+        var response = await PostAsync(client, token, id, "complete");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("failed", (await ApiClient.ReadJson(response)).GetProperty("reportStatus").GetString());
+        Assert.Equal(ReportStatuses.Failed, Assert.Single(await ReportRowsAsync(id)).Status);
+        await using var db = Factory.CreateDbContext();
+        Assert.Equal(
+            "reconciled",
+            await db.AiUsageLedger.AsNoTracking()
+                .Where(entry => entry.OperationId == $"interview:{id}:reservation")
+                .Select(entry => entry.ReservationStatus)
+                .SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Unexpected_report_generation_failure_still_reconciles_the_reservation()
+    {
+        var ai = new FakeAiProvider
+        {
+            RespondByOperation =
+            {
+                [FakeAiProvider.Operations.Report] = _ => throw new InvalidOperationException("boom"),
+            },
+        };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+
+        var response = await PostAsync(client, token, id, "complete");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(ReportStatuses.Failed, Assert.Single(await ReportRowsAsync(id)).Status);
+        await using var db = Factory.CreateDbContext();
+        Assert.Equal(
+            "reconciled",
+            await db.AiUsageLedger.AsNoTracking()
+                .Where(entry => entry.OperationId == $"interview:{id}:reservation")
+                .Select(entry => entry.ReservationStatus)
+                .SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Cancelling_the_complete_request_still_finishes_the_report_row()
+    {
+        var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ai = new FakeAiProvider
+        {
+            BeforeOperation = async operation =>
+            {
+                if (operation == FakeAiProvider.Operations.Report)
+                {
+                    entered.TrySetResult(true);
+                    await release.Task;
+                }
+            },
+        };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+
+        using var cancelled = new CancellationTokenSource();
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post, $"/api/v1/interviews/{id}/complete");
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        var completion = client.SendAsync(request, cancelled.Token);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+
+        // The user closes the tab while the report model call is still running.
+        await cancelled.CancelAsync();
+        release.TrySetResult(true);
+        try
+        {
+            await completion;
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException)
+        {
+            // The browser is gone; the server-side generation is what the assertions cover.
+        }
+
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(15);
+        IReadOnlyList<InterviewReport> rows = [];
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            rows = await ReportRowsAsync(id);
+            if (rows.Count > 0 && rows[0].Status != ReportStatuses.Pending)
+            {
+                break;
+            }
+
+            await Task.Delay(50, Ct);
+        }
+
+        Assert.NotEqual(ReportStatuses.Pending, Assert.Single(rows).Status);
+    }
+
+    [Fact]
     public async Task Report_retries_at_the_cap()
     {
         var ai = new FakeAiProvider();
