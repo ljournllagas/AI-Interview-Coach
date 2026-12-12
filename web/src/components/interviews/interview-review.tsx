@@ -19,6 +19,18 @@ const actionLabels: Record<Action, { idle: string; busy: string }> = {
   abandon: { idle: "Abandon", busy: "Abandoning…" },
 };
 
+const levelLabels: Record<string, string> = {
+  junior: "Junior",
+  mid: "Mid-level",
+  senior: "Senior",
+  architect: "Architect",
+  ai_assessed: "AI assessed",
+};
+
+function levelLabel(level: string): string {
+  return levelLabels[level] ?? level;
+}
+
 /** The ready review: the plan summary, the held budget, Start and Abandon. */
 export function InterviewReview({
   interview,
@@ -66,7 +78,7 @@ export function InterviewReview({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-text-secondary">
-          {interview.careerProfileKey} · {interview.targetLevel} ·{" "}
+          {interview.targetRoleTitle} · {levelLabel(interview.targetLevel)} ·{" "}
           {interview.durationLimitMinutes} minutes
         </p>
 

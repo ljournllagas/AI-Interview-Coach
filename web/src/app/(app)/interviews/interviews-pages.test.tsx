@@ -284,6 +284,36 @@ describe("InterviewPage", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it("a_successful_start_refreshes_and_invalidates_bootstrap", async () => {
+    mockInterviewApis("ready");
+    apiFetchMock.mockResolvedValue({
+      interview: { ...interview, status: "active" },
+      latestTurn: null,
+      ended: false,
+    });
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+  });
+
+  it("a_successful_abandon_refreshes_and_invalidates_bootstrap", async () => {
+    mockInterviewApis("ready");
+    apiFetchMock.mockResolvedValue({
+      interview: { ...interview, status: "abandoned" },
+      latestTurn: null,
+      ended: true,
+    });
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    fireEvent.click(screen.getByRole("button", { name: "Abandon" }));
+
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+  });
+
   it("unknown_interview_renders_not_found", async () => {
     serverApiJsonMock.mockRejectedValue(new ApiError(404, "Interview not found.", "INTERVIEW_NOT_FOUND"));
 

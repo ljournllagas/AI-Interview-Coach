@@ -23,6 +23,7 @@ export function useConsentGate() {
     setVersion((await getBootstrap()).consentVersion);
     setOpen(true);
 
+    pending.current?.(false);
     return new Promise<boolean>((resolve) => {
       pending.current = resolve;
     });

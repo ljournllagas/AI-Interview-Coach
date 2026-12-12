@@ -44,9 +44,11 @@ export function NewInterviewForm({
 }) {
   const router = useRouter();
   const { run, consent } = useConsentGate();
-  const [careerProfileKey, setCareerProfileKey] = useState(
-    developerProfile.defaultCareerProfileKey ?? "",
-  );
+  const initialProfileKey = developerProfile.defaultCareerProfileKey
+    && profiles.some((profile) => profile.key === developerProfile.defaultCareerProfileKey)
+    ? developerProfile.defaultCareerProfileKey
+    : "";
+  const [careerProfileKey, setCareerProfileKey] = useState(initialProfileKey);
   const [targetLevel, setTargetLevel] = useState(developerProfile.defaultTargetLevel ?? "");
   const [duration, setDuration] = useState(defaultDurationMinutes);
   const [mode, setMode] = useState("interview");
