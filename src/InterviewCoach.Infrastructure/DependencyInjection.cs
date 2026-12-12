@@ -1,6 +1,8 @@
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Domain.Documents;
 using InterviewCoach.Infrastructure.Audit;
 using InterviewCoach.Infrastructure.Documents;
+using InterviewCoach.Infrastructure.Documents.Extraction;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,10 +31,13 @@ public static class DependencyInjection
             Bucket = r2["Bucket"] ?? string.Empty,
         });
         services.AddSingleton<IDocumentStorage, R2DocumentStorage>();
+        services.AddSingleton(new ResumeTextExtractor(DocumentLimits.ExtractionTimeout));
+        services.AddSingleton<UploadTokens>();
 
         services.AddScoped<DocumentAnalyzer>();
         services.AddScoped<AnalysisFlow>();
         services.AddScoped<JobDescriptionService>();
+        services.AddScoped<ResumeService>();
 
         return services;
     }

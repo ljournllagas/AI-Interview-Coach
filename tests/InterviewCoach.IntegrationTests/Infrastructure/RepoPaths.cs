@@ -4,6 +4,8 @@ internal static class RepoPaths
 {
     public static string CareerProfileContent => Find("content/career-profiles");
 
+    public static string DocumentFixtures => Find("tests/InterviewCoach.UnitTests/Documents/Fixtures");
+
     private static string Find(string relativePath)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)

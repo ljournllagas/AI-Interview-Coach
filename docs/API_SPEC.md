@@ -66,18 +66,22 @@ Analysis statuses: `pending`, `completed`, `failed`, `consent_required`. Error c
 
 ## 6. Resumes and R2 uploads
 
+Resume files are PDF or DOCX, at most 5 MB (5,242,880 bytes); extracted text is 1–50,000 characters after trimming and is rejected rather than truncated. `displayName` is 1–200 characters after trimming.
+
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/resumes` | List resume records and versions |
-| POST | `/resumes/upload-intents` | Create R2 presigned upload intent |
-| POST | `/resumes/{id}/complete-upload` | Verify object metadata/hash and start local extraction |
-| GET | `/resumes/{id}` | Read resume metadata and extracted text |
-| PUT | `/resumes/{id}/versions/{versionId}/extracted-text` | Correct extracted text |
-| POST | `/resumes/{id}/analyze` | Gemini semantic extraction |
-| POST | `/resumes/{id}/archive` | Archive resume |
-| DELETE | `/resumes/{id}` | Delete resume and R2 objects |
+| GET | `/resumes?status=active\|archived` | List resumes (default `active`), newest `updatedAt` first: `{ id, displayName, status, latestVersionNumber, extractionStatus, analysisStatus, updatedAt }` |
+| POST | `/resumes/upload-intents` | `{ fileName, contentType, sizeBytes, sha256, resumeId? }` returns `{ uploadId, uploadUrl, requiredHeaders: { "Content-Type": … }, expiresAt }`: a presigned PUT to `incoming/<uuid>` valid 10 minutes. Nothing is written to the database. |
+| POST | `/resumes/complete-upload` | `{ uploadId }` takes no `{id}`; verifies size, SHA-256 and file signature, extracts text, stores the file and version, then analyses it; returns the detail shape with 201 (200 on a replay) |
+| GET | `/resumes/{id}` | Detail: `{ id, displayName, status, latestVersion: { id, versionNumber, originalFileName, contentType, fileSizeBytes, extractionStatus, extractionError, extractedText, analysis, analysisStatus, analysisEdited, used, updatedAt } }`. No R2 URL or object key is returned. |
+| PUT | `/resumes/{id}` | `{ displayName }` renames the resume |
+| PUT | `/resumes/{id}/versions/{versionId}/extracted-text` | `{ text }` edits the extracted text on the latest version (copy-on-write) and re-runs analysis |
+| PUT | `/resumes/{id}/versions/{versionId}/analysis` | Replace the analysis on the latest version; validated against the analysis schema and catalogue |
+| POST | `/resumes/{id}/analyze` | `{ force }` runs analysis on the latest version (Retry when false, Re-analyse when true) |
+| POST | `/resumes/{id}/archive` | Archive; returns the detail shape |
+| POST | `/resumes/{id}/restore` | Restore; returns the detail shape |
 
-Upload intent response contains a short-lived `uploadUrl`, required headers, opaque `objectKey`, and expiry. Browser uploads directly to R2. API verifies completion before processing.
+Upload intents reject a type other than PDF/DOCX (or an extension that does not match it) with `UPLOAD_INVALID_TYPE`, a size of 0 or over 5 MB with `UPLOAD_TOO_LARGE`, and an unknown `resumeId` with `RESUME_NOT_FOUND`. `complete-upload` rejects an invalid or expired token, or a missing object, size mismatch or hash mismatch, with `UPLOAD_INVALID`, and a signature mismatch with `UPLOAD_INVALID_TYPE`; a rejected object is deleted. Extraction outcomes are in `extractionStatus`/`extractionError`: `NO_TEXT`, `TOO_LONG` or `UNREADABLE`, and the file is kept. Editing extracted text or analysing a resume whose extraction did not complete returns `DOCUMENT_EXTRACTION_FAILED`; editing a non-latest version returns `DOCUMENT_VERSION_NOT_LATEST`. Edits apply the same copy-on-write rule as §5, and a resume's file is copied to the new version's own key. Gemini failures never fail the request.
 
 ## 7. Interviews
 
@@ -153,7 +157,12 @@ Use standard HTTP status and Problem Details. Domain error codes include:
 - `INTERVIEW_ALREADY_ACTIVE`
 - `UPLOAD_INVALID_TYPE`
 - `UPLOAD_TOO_LARGE`
+- `UPLOAD_INVALID`
 - `DOCUMENT_EXTRACTION_FAILED`
+- `JOB_DESCRIPTION_NOT_FOUND`
+- `RESUME_NOT_FOUND`
+- `DOCUMENT_VERSION_NOT_FOUND`
+- `DOCUMENT_VERSION_NOT_LATEST`
 - `AI_PROVIDER_TEMPORARILY_UNAVAILABLE`
 - `CONSENT_REQUIRED`
 - `CONCURRENCY_CONFLICT`
