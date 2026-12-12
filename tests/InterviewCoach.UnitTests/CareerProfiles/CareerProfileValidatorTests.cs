@@ -90,6 +90,16 @@ public sealed class CareerProfileValidatorTests
     }
 
     [Fact]
+    public void Rule3_wrong_prefix_and_invalid_character_report_two_violations()
+    {
+        var violations = Violations(root => root["competencies"]![0]!["key"] = "ai.thing!");
+
+        Assert.Equal(
+            2,
+            violations.Count(violation => violation.Path == "$.competencies[0].key"));
+    }
+
+    [Fact]
     public void Rule4_weights_do_not_sum_to_one()
     {
         var violations = Violations(root =>

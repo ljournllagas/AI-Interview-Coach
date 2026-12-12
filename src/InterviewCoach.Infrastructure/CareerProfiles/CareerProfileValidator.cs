@@ -225,12 +225,13 @@ public static class CareerProfileValidator
             var competency = parsed.Competencies[index];
             var path = $"$.competencies[{index}]";
 
-            // Rule 3: key uniqueness, prefix, charset and length.
+            // Rule 3: key uniqueness, prefix, charset and length (each checked independently).
             if (!competency.Key.StartsWith(prefix, StringComparison.Ordinal))
             {
                 Add(violations, file, $"{path}.key", $"Competency key '{competency.Key}' must start with '{prefix}'.");
             }
-            else if (competency.Key.Length > MaxCompetencyKeyLength || !CompetencyKey.IsMatch(competency.Key))
+
+            if (competency.Key.Length > MaxCompetencyKeyLength || !CompetencyKey.IsMatch(competency.Key))
             {
                 Add(violations, file, $"{path}.key", $"Competency key '{competency.Key}' must be lowercase with '.' and '-' only, at most {MaxCompetencyKeyLength} characters.");
             }
