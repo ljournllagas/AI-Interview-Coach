@@ -8,35 +8,10 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  "containers": [
-    {
-      "class_name": "ApiContainer",
-      "image": "../Dockerfile",
-      "instance_type": "basic",
-      "max_instances": 1
-    }
-  ],
-  "durable_objects": {
-    "bindings": [{ "name": "API", "class_name": "ApiContainer" }]
-  },
-  "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["ApiContainer"] }
-  ],
+  // API settings live in deploy/cloudrun.env.json; Deploy sets both values below.
+  // An empty API_ORIGIN (local `cf:preview`) proxies to the local API on port 5080.
   "vars": {
     "APP_VERSION": "dev",
-    "App__PublicOrigin": "https://<worker>.workers.dev",
-    "Gemini__ApiVersion": "v1beta",
-    "AiConsent__CurrentVersion": "2026-12-10",
-    "Authentication__SlidingExpirationDays": "7",
-    "Authentication__AbsoluteExpirationDays": "30",
-    "ForwardedHeaders__TrustCfConnectingIp": "true",
-    "RateLimiting__SignInPerMinute": "10",
-    "RateLimiting__GeminiPerMinute": "20",
-    // Owner-edited after the Gemini spike (R7); the model IDs and rate-card entries
-    // for Gemini__RateCard__Models__<id>__* are added then too.
-    "Gemini__EconomyModelId": "",
-    "Gemini__ReasoningModelId": "",
-    "Gemini__RateCard__Version": "",
-    "AiBudget__FxPhpPerUsd": "0"
+    "API_ORIGIN": ""
   }
 }

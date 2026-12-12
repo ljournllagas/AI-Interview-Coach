@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { headersMock } = vi.hoisted(() => ({ headersMock: vi.fn() }));
+const { headersMock, cloudflareEnv } = vi.hoisted(() => ({
+  headersMock: vi.fn(),
+  cloudflareEnv: { current: undefined as Record<string, string> | undefined },
+}));
 
 vi.mock("next/headers", () => ({ headers: headersMock }));
 vi.mock("@opennextjs/cloudflare", () => ({
   getCloudflareContext: () => {
-    throw new Error("no Cloudflare context");
+    if (!cloudflareEnv.current) throw new Error("no Cloudflare context");
+    return { env: cloudflareEnv.current };
   },
 }));
 
@@ -22,9 +26,43 @@ describe("serverApiFetch", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     headersMock.mockReset();
+    cloudflareEnv.current = undefined;
   });
 
-  it("calls the local API with the incoming cookie and client IP in development", async () => {
+  function stubFetch() {
+    const fetchMock = vi
+      .fn<(url: string, init?: RequestInit) => Promise<Response>>()
+      .mockImplementation(async () => new Response('{"status":"live"}'));
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("calls API_ORIGIN with the origin secret and cookie on Cloudflare", async () => {
+    cloudflareEnv.current = { API_ORIGIN: "https://api.example", ORIGIN_SECRET: "s3cret" };
+    const fetchMock = stubFetch();
+
+    await serverApiFetch("/api/v1/settings");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    const forwarded = init?.headers as Headers;
+    expect(url).toBe("https://api.example/api/v1/settings");
+    expect(forwarded.get("x-origin-auth")).toBe("s3cret");
+    expect(forwarded.get("cookie")).toBe("a=b");
+    expect(forwarded.has("cf-connecting-ip")).toBe(false);
+  });
+
+  it("calls the local API without the origin header when API_ORIGIN is empty", async () => {
+    cloudflareEnv.current = { API_ORIGIN: "", ORIGIN_SECRET: "s3cret" };
+    const fetchMock = stubFetch();
+
+    await serverApiFetch("/health/live");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://localhost:5080/health/live");
+    expect((init?.headers as Headers).has("x-origin-auth")).toBe(false);
+  });
+
+  it("calls the local API with the incoming cookie in development", async () => {
     const fetchMock = vi
       .fn<(url: string, init?: RequestInit) => Promise<Response>>()
       .mockImplementation(async () => new Response('{"status":"live"}'));
@@ -39,7 +77,7 @@ describe("serverApiFetch", () => {
     const forwarded = init?.headers as Headers;
     expect(url).toBe("http://localhost:5080/health/live");
     expect(forwarded.get("cookie")).toBe("a=b");
-    expect(forwarded.get("cf-connecting-ip")).toBe("203.0.113.9");
+    expect(forwarded.has("cf-connecting-ip")).toBe(false);
   });
 });
 

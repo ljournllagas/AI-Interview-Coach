@@ -4,18 +4,13 @@ import { headers } from "next/headers";
 import { apiErrorFrom, isNotReady, NotReadyError, readJson, UnauthorizedError } from "./errors";
 
 const devApiOrigin = "http://localhost:5080";
-const containerRequestOrigin = "https://api.internal";
 
-type ContainerNamespace = {
-  getByName(name: string): { fetch(request: Request): Promise<Response> };
-};
-
-type CloudflareEnv = { API: ContainerNamespace };
+type CloudflareEnv = { API_ORIGIN?: string; ORIGIN_SECRET?: string };
 
 /**
- * Calls the API from a Server Component or route handler, forwarding the browser's
- * cookie and Cloudflare client IP. In production the request goes to the API container;
- * in development it goes to the local API port.
+ * Calls the API from a Server Component or route handler, forwarding the browser's cookie.
+ * On Cloudflare the request goes to the API on Cloud Run with the origin secret; in
+ * development (or with an empty API_ORIGIN) it goes to the local API port.
  */
 export async function serverApiFetch(path: string, init?: RequestInit): Promise<Response> {
   const incoming = await headers();
@@ -24,11 +19,6 @@ export async function serverApiFetch(path: string, init?: RequestInit): Promise<
   const cookie = incoming.get("cookie");
   if (cookie) forwarded.set("cookie", cookie);
 
-  const clientIp = incoming.get("cf-connecting-ip");
-  if (clientIp) forwarded.set("cf-connecting-ip", clientIp);
-
-  const requestInit: RequestInit = { ...init, headers: forwarded };
-
   let env: CloudflareEnv | undefined;
   try {
     env = getCloudflareContext().env as CloudflareEnv;
@@ -36,15 +26,12 @@ export async function serverApiFetch(path: string, init?: RequestInit): Promise<
     // No Cloudflare context: `next dev` on Node.
   }
 
-  if (env?.API) {
-    // shortcut: call the binding directly instead of @cloudflare/containers' getContainer,
-    // which imports cloudflare:workers and cannot run in the Node-based next build.
-    return env.API.getByName("singleton").fetch(
-      new Request(`${containerRequestOrigin}${path}`, requestInit),
-    );
+  if (env?.API_ORIGIN) {
+    forwarded.set("x-origin-auth", env.ORIGIN_SECRET ?? "");
+    return fetch(`${env.API_ORIGIN}${path}`, { ...init, headers: forwarded });
   }
 
-  return fetch(`${devApiOrigin}${path}`, requestInit);
+  return fetch(`${devApiOrigin}${path}`, { ...init, headers: forwarded });
 }
 
 /**
