@@ -229,6 +229,41 @@ describe("InterviewPage", () => {
     expect(screen.getByText("You've used at least 80% of this month's AI budget.")).toBeTruthy();
   });
 
+  it("an_active_interview_renders_the_room_from_the_transcript", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interviews/interview-1") return { ...interview, status: "active" } as never;
+      if (path === "/api/v1/bootstrap") return bootstrap as never;
+      if (path === "/api/v1/interviews/interview-1/transcript") {
+        return {
+          interview: { ...interview, status: "active" },
+          turns: [
+            {
+              id: "turn-1",
+              sequence: 1,
+              question: "Walk me through a recent design decision.",
+              answer: null,
+              answerId: null,
+              competencyKey: "system-design",
+              isFollowUp: false,
+              questionType: "system_design",
+              createdAt: "2026-12-12T00:01:00Z",
+              answeredAt: null,
+            },
+          ],
+        } as never;
+      }
+
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+
+    expect(screen.getByText("Walk me through a recent design decision.")).toBeTruthy();
+    expect(screen.getByLabelText("Your answer")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+  });
+
   it("a_failed_start_keeps_the_ready_review_and_shows_the_message", async () => {
     mockInterviewApis("ready");
     apiFetchMock.mockRejectedValue(

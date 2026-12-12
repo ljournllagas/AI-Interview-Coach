@@ -1,0 +1,528 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import type {
+  InterviewDetail,
+  InterviewEnvelope,
+  InterviewStatus,
+  TranscriptView,
+  TurnView,
+} from "@/lib/interviews/types";
+
+import { InterviewRoom } from "./interview-room";
+
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+  getBootstrap: vi.fn(async () => ({ consentVersion: "2026-12-10" })),
+}));
+
+const apiFetchMock = vi.mocked(apiFetch);
+const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
+
+const interviewPath = "/api/v1/interviews/interview-1";
+
+function detail(status: InterviewStatus, overrides: Partial<InterviewDetail> = {}): InterviewDetail {
+  return {
+    id: "interview-1",
+    status,
+    pausedReason: null,
+    careerProfileKey: "dotnet-backend-engineer",
+    profileVersionNumber: 1,
+    rubricVersion: "r1",
+    targetLevel: "senior",
+    startingLevel: "senior",
+    targetRoleTitle: "",
+    mode: "interview",
+    channel: "text",
+    durationLimitMinutes: 30,
+    activeSeconds: 60,
+    coverage: [],
+    reservationPhp: 12.5,
+    createdAt: "2026-12-12T00:00:00Z",
+    startedAt: "2026-12-12T00:01:00Z",
+    endedAt: null,
+    abandonedAt: null,
+    expiredAt: null,
+    lastSeenAt: "2026-12-12T00:02:00Z",
+    ...overrides,
+  };
+}
+
+function turn(overrides: Partial<TurnView> = {}): TurnView {
+  return {
+    id: "turn-1",
+    sequence: 1,
+    question: "Walk me through a recent design decision.",
+    answer: null,
+    answerId: null,
+    competencyKey: "system-design",
+    isFollowUp: false,
+    questionType: "system_design",
+    createdAt: "2026-12-12T00:01:00Z",
+    answeredAt: null,
+    ...overrides,
+  };
+}
+
+function envelope(
+  status: InterviewStatus,
+  latestTurn: TurnView | null = null,
+  overrides: Partial<InterviewDetail> = {},
+): InterviewEnvelope {
+  return {
+    interview: detail(status, overrides),
+    latestTurn,
+    ended: status === "ended" || status === "abandoned",
+  };
+}
+
+function transcriptOf(status: InterviewStatus, turns: TurnView[], overrides: Partial<InterviewDetail> = {}): TranscriptView {
+  return { interview: detail(status, overrides), turns };
+}
+
+type Handler = (init?: RequestInit) => unknown;
+
+function mockApi(routes: Record<string, Handler>) {
+  apiFetchMock.mockImplementation((async (path: string, init?: RequestInit) => {
+    const key = `${(init?.method ?? "GET").toUpperCase()} ${path}`;
+    const handler = routes[key];
+    if (!handler) throw new Error(`unexpected call: ${key}`);
+
+    return handler(init);
+  }) as never);
+}
+
+function requestBodies(path: string) {
+  return apiFetchMock.mock.calls
+    .filter(([called]) => called === path)
+    .map(([, init]) => JSON.parse(String(init?.body)) as { answerId: string; text?: string });
+}
+
+function renderRoom(transcript: TranscriptView) {
+  return render(<InterviewRoom transcript={transcript} />);
+}
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+  invalidateBootstrapMock.mockReset();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe("InterviewRoom", () => {
+  it("submits_an_answer_disables_the_form_while_busy_and_renders_the_next_question", async () => {
+    let resolveAnswer!: (value: InterviewEnvelope) => void;
+    const nextTurn = turn({ id: "turn-2", sequence: 2, question: "What would you change about it?" });
+
+    mockApi({
+      [`GET ${interviewPath}/transcript`]: () =>
+        transcriptOf("active", [
+          turn({ answer: "I chose Postgres.", answerId: "answer-1", answeredAt: "2026-12-12T00:03:00Z" }),
+          nextTurn,
+        ]),
+      [`POST ${interviewPath}/answers`]: () =>
+        new Promise<InterviewEnvelope>((resolve) => {
+          resolveAnswer = resolve;
+        }),
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "I chose Postgres." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Sending…" }).hasAttribute("disabled")).toBe(true);
+
+    await act(async () => {
+      resolveAnswer(envelope("active", nextTurn));
+    });
+
+    expect(await screen.findByText(nextTurn.question)).toBeTruthy();
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("");
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+
+    const [body] = requestBodies(`${interviewPath}/answers`);
+    expect(body).toEqual({ answerId: expect.any(String), text: "I chose Postgres." });
+  });
+
+  it("a_provider_failure_keeps_the_text_and_retry_reposts_the_same_answer_id", async () => {
+    const nextTurn = turn({ id: "turn-2", sequence: 2, question: "What would you change about it?" });
+    const savedTurn = turn({
+      answer: "I chose Postgres.",
+      answerId: "answer-1",
+      answeredAt: "2026-12-12T00:03:00Z",
+    });
+    let attempts = 0;
+
+    mockApi({
+      [`GET ${interviewPath}/transcript`]: () => transcriptOf("active", [savedTurn, ...(attempts > 1 ? [nextTurn] : [])]),
+      [`POST ${interviewPath}/answers`]: () => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw new ApiError(502, "The AI provider couldn't be reached.", "AI_PROVIDER_ERROR");
+        }
+
+        return envelope("active", nextTurn);
+      },
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "I chose Postgres." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    expect(
+      await screen.findByText("The AI provider couldn't be reached."),
+    ).toBeTruthy();
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe(
+      "I chose Postgres.",
+    );
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => path === `${interviewPath}/transcript`),
+    ).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText(nextTurn.question)).toBeTruthy();
+
+    const bodies = requestBodies(`${interviewPath}/answers`);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual({ answerId: bodies[0].answerId });
+  });
+
+  it("continue_replays_the_newest_answer_and_reloads", async () => {
+    const nextTurn = turn({ id: "turn-2", sequence: 2, question: "What would you change about it?" });
+    const savedTurn = turn({
+      answer: "I chose Postgres.",
+      answerId: "answer-1",
+      answeredAt: "2026-12-12T00:03:00Z",
+    });
+
+    mockApi({
+      [`POST ${interviewPath}/answers`]: () => envelope("active", nextTurn),
+      [`GET ${interviewPath}/transcript`]: () => transcriptOf("active", [savedTurn, nextTurn]),
+    });
+
+    renderRoom(transcriptOf("active", [savedTurn]));
+    expect(screen.queryByLabelText("Your answer")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByText(nextTurn.question)).toBeTruthy();
+    expect(requestBodies(`${interviewPath}/answers`)).toEqual([{ answerId: "answer-1" }]);
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+  });
+
+  it("continue_is_hidden_when_the_interview_is_paused_or_the_reservation_is_released", () => {
+    const savedTurn = turn({
+      answer: "I chose Postgres.",
+      answerId: "answer-1",
+      answeredAt: "2026-12-12T00:03:00Z",
+    });
+
+    renderRoom(transcriptOf("paused", [savedTurn]));
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+
+    cleanup();
+    renderRoom(transcriptOf("active", [savedTurn], { reservationPhp: 0 }));
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+  });
+
+  it("paused_and_interrupted_offer_resume_end_and_abandon_with_the_transcript", () => {
+    const savedTurn = turn({ answer: "I chose Postgres.", answerId: "answer-1" });
+
+    renderRoom(transcriptOf("paused", [savedTurn]));
+    expect(screen.getByText(savedTurn.question)).toBeTruthy();
+    expect(screen.getByText("This interview is paused.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "End" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Abandon" })).toBeTruthy();
+    expect(screen.queryByLabelText("Your answer")).toBeNull();
+
+    cleanup();
+    renderRoom(transcriptOf("interrupted", [savedTurn]));
+    expect(screen.getByText("The interview was interrupted. Resume to continue.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "End" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Abandon" })).toBeTruthy();
+  });
+
+  it("expired_is_a_read_only_transcript_that_can_still_be_ended_or_abandoned", () => {
+    const savedTurn = turn({ answer: "I chose Postgres.", answerId: "answer-1" });
+
+    renderRoom(transcriptOf("expired", [savedTurn]));
+
+    expect(screen.getByText(savedTurn.question)).toBeTruthy();
+    expect(screen.getByText("This interview expired.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "End" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Abandon" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByLabelText("Your answer")).toBeNull();
+  });
+
+  it("ended_and_abandoned_are_read_only", () => {
+    const savedTurn = turn({ answer: "I chose Postgres.", answerId: "answer-1" });
+
+    renderRoom(transcriptOf("ended", [savedTurn]));
+    expect(screen.getByText(savedTurn.question)).toBeTruthy();
+    expect(screen.getByText("This interview has ended.")).toBeTruthy();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+
+    cleanup();
+    renderRoom(transcriptOf("abandoned", [savedTurn]));
+    expect(screen.getByText("This interview was abandoned.")).toBeTruthy();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("shows_the_budget_paused_copy", () => {
+    renderRoom(transcriptOf("paused", [turn()], { pausedReason: "budget" }));
+
+    expect(screen.getByText("The AI budget for this interview ran out. It is paused.")).toBeTruthy();
+  });
+
+  it("warns_about_the_ninety_minute_duration_only_when_it_is_exceeded", () => {
+    const savedTurn = turn({ answer: "I chose Postgres.", answerId: "answer-1" });
+
+    renderRoom(transcriptOf("paused", [savedTurn], { durationLimitMinutes: 90 }));
+    expect(screen.queryByText(/more than 90 minutes/)).toBeNull();
+
+    cleanup();
+    renderRoom(transcriptOf("paused", [savedTurn], { durationLimitMinutes: 120 }));
+    expect(
+      screen.getByText("This interview is scheduled for more than 90 minutes."),
+    ).toBeTruthy();
+  });
+
+  it("heartbeats_every_twenty_seconds_and_a_200_body_ends_the_interview", async () => {
+    vi.useFakeTimers();
+    let ended = false;
+
+    mockApi({
+      [`POST ${interviewPath}/heartbeat`]: () => {
+        ended = true;
+        return envelope("ended", null, { endedAt: "2026-12-12T00:30:00Z" });
+      },
+      [`GET ${interviewPath}/transcript`]: () =>
+        transcriptOf(ended ? "ended" : "active", [turn()]),
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+
+    expect(
+      apiFetchMock.mock.calls.some(
+        ([path, init]) =>
+          path === `${interviewPath}/heartbeat` && (init?.method ?? "GET") === "POST",
+      ),
+    ).toBe(true);
+    expect(screen.getByText("This interview has ended.")).toBeTruthy();
+    expect(screen.queryByLabelText("Your answer")).toBeNull();
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+  });
+
+  it("heartbeats_immediately_when_visibility_changes", async () => {
+    mockApi({
+      [`POST ${interviewPath}/heartbeat`]: () => undefined,
+      [`GET ${interviewPath}/transcript`]: () => transcriptOf("active", [turn()]),
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        `${interviewPath}/heartbeat`,
+        expect.objectContaining({ method: "POST" }),
+      ),
+    );
+  });
+
+  it("pause_resume_and_complete_refresh_the_bootstrap", async () => {
+    mockApi({
+      [`POST ${interviewPath}/pause`]: () => envelope("paused", turn()),
+      [`POST ${interviewPath}/resume`]: () => envelope("active", turn()),
+      [`POST ${interviewPath}/complete`]: () => envelope("ended", turn({ answer: "I chose Postgres." })),
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await screen.findByText("This interview is paused.");
+    expect(invalidateBootstrapMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    await screen.findByRole("button", { name: "Pause" });
+    expect(invalidateBootstrapMock).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "End interview" }));
+
+    await screen.findByText("This interview has ended.");
+    expect(invalidateBootstrapMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("abandon_refreshes_the_bootstrap", async () => {
+    mockApi({
+      [`POST ${interviewPath}/abandon`]: () => envelope("abandoned", turn()),
+    });
+
+    renderRoom(transcriptOf("paused", [turn()]));
+    fireEvent.click(screen.getByRole("button", { name: "Abandon" }));
+
+    await screen.findByText("This interview was abandoned.");
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+  });
+
+  it("a_409_refreshes_the_transcript", async () => {
+    mockApi({
+      [`POST ${interviewPath}/answers`]: () => {
+        throw new ApiError(409, "This interview isn't active.", "INTERVIEW_INVALID_STATE");
+      },
+      [`GET ${interviewPath}/transcript`]: () => transcriptOf("paused", [turn()]),
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+    fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "An answer" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    expect(await screen.findByText("This interview isn't active.")).toBeTruthy();
+    await screen.findByText("This interview is paused.");
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => path === `${interviewPath}/transcript`),
+    ).toBe(true);
+  });
+
+  it("polls_the_transcript_every_five_seconds_and_applies_the_new_status", async () => {
+    vi.useFakeTimers();
+    let polls = 0;
+
+    mockApi({
+      [`GET ${interviewPath}/transcript`]: () => {
+        polls += 1;
+        return transcriptOf("ended", [turn({ answer: "I chose Postgres." })]);
+      },
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+
+    expect(polls).toBe(1);
+    expect(screen.getByText("This interview has ended.")).toBeTruthy();
+  });
+
+  it("stops_polling_while_the_tab_is_hidden", async () => {
+    vi.useFakeTimers();
+    let polls = 0;
+
+    mockApi({
+      [`GET ${interviewPath}/transcript`]: () => {
+        polls += 1;
+        return transcriptOf("active", [turn()]);
+      },
+    });
+
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "hidden",
+    });
+
+    try {
+      renderRoom(transcriptOf("active", [turn()]));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(polls).toBe(0);
+
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => "visible",
+      });
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_000);
+      });
+      expect(polls).toBe(1);
+    } finally {
+      Reflect.deleteProperty(document, "visibilityState");
+    }
+  });
+
+  it("asks_for_confirmation_before_ending", async () => {
+    mockApi({
+      [`POST ${interviewPath}/complete`]: () => envelope("ended", turn()),
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("End this interview?")).toBeTruthy();
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => path === `${interviewPath}/complete`),
+    ).toBe(false);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "End interview" }));
+
+    await screen.findByText("This interview has ended.");
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => path === `${interviewPath}/complete`),
+    ).toBe(true);
+  });
+
+  it("consent_retry_reposts_the_same_answer_id", async () => {
+    const nextTurn = turn({ id: "turn-2", sequence: 2, question: "What would you change about it?" });
+    let attempts = 0;
+
+    mockApi({
+      [`POST ${interviewPath}/answers`]: () => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED");
+        }
+
+        return envelope("active", nextTurn);
+      },
+      [`POST /api/v1/settings/consent`]: () => ({}),
+      [`GET ${interviewPath}/transcript`]: () => transcriptOf("active", [nextTurn]),
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+    fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "An answer" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
+
+    expect(await screen.findByText(nextTurn.question)).toBeTruthy();
+
+    const bodies = requestBodies(`${interviewPath}/answers`);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1].answerId).toBe(bodies[0].answerId);
+  });
+});
