@@ -25,7 +25,8 @@ Terms from `GLOSSARY.md`: Job Description, Resume, Document Version, Document An
   - Both version tables drop `semantic_analysis`'s `'{}'` default for a nullable `analysis jsonb`, add `analysis_status varchar(20) NOT NULL` checked to the four Analysis status values, `analysis_edited boolean NOT NULL DEFAULT false`, `text_hash char(64) NULL` (SHA-256 of the analysed text), `used_at timestamptz NULL` and `updated_at timestamptz NOT NULL`.
   - `job_description_versions` drops `extracted_text` and `source_hash` (pasted text is `raw_text`; its hash is `text_hash`).
   - `resume_versions.extraction_status` keeps its four values; `resume_versions.extraction_error varchar(40) NULL` holds the failure code (R8).
-  - `document_analysis_cache(id, kind varchar(20) CHECK IN ('job_description','resume'), text_hash char(64), parser_version varchar(40), prompt_version varchar(40), model_id varchar(120), analysis jsonb NOT NULL, created_at, updated_at)` with a unique index on `(kind, text_hash, parser_version, prompt_version, model_id)`.
+  - Both version tables keep `parser_version`, `prompt_version` and `model_id`; R12 and R15 fill them with `text_hash`, so a version always records the cache key its analysis belongs to.
+  - `document_analysis_cache(id, kind varchar(20) CHECK IN ('job_description','resume'), text_hash char(64), parser_version varchar(40), prompt_version varchar(40), model_id varchar(120), analysis jsonb NOT NULL, edited boolean NOT NULL DEFAULT false, created_at, updated_at)` with a unique index on `(kind, text_hash, parser_version, prompt_version, model_id)`.
   - `DATABASE_SCHEMA.md` and `schema.sql` are updated to match.
 
 ### Job Descriptions
@@ -34,7 +35,7 @@ Terms from `GLOSSARY.md`: Job Description, Resume, Document Version, Document An
 - **R3** `GET /api/v1/job-descriptions?status=active|archived` (default `active`) returns `[{ id, title, company, status, latestVersionNumber, analysisStatus, updatedAt }]`, newest `updatedAt` first. `title` is null when unset.
 - **R4** `GET /api/v1/job-descriptions/{id}` returns `{ id, title, company, status, latestVersion: { id, versionNumber, text, analysis, analysisStatus, analysisEdited, used, updatedAt } }`; 404 `JOB_DESCRIPTION_NOT_FOUND` for an unknown id.
 - **R5** `PUT /api/v1/job-descriptions/{id}` with any of `{ title, company, text }`:
-  - `title`/`company` (≤200 characters each, empty clears) update the Job Description; setting `title` sets `title_is_user_set`.
+  - An absent or null field is unchanged. `title`/`company` (≤200 characters each after trimming) update the Job Description. A non-empty `title` sets `title_is_user_set`; an empty `title` clears it and resets `title_is_user_set` to false, so the next analysis may fill it. An empty `company` clears it.
   - `text` (R2 limits) applies copy-on-write (R14) and re-runs analysis (R12) when the text hash changes; unchanged text does nothing.
   - Returns the detail shape.
 
@@ -46,34 +47,36 @@ Terms from `GLOSSARY.md`: Job Description, Resume, Document Version, Document An
 - **R7** `POST /api/v1/resumes/complete-upload` with `{ uploadId }`:
   - Rejects an invalid or expired token with 400 `UPLOAD_INVALID` "This upload expired. Choose the file again.".
   - Reads the object; a missing object, a size or SHA-256 mismatch, or a size over 5 MB fails with 400 `UPLOAD_INVALID` and deletes the object.
-  - Copies it to `resumes/<resumeId>/<versionId><ext>` and deletes `incoming/<uuid>`.
+  - Checks the file signature: a PDF starts with `%PDF-`, a DOCX with the zip header `PK\x03\x04`; a mismatch with the declared type fails with 400 `UPLOAD_INVALID_TYPE` and deletes the object.
+  - Order: copy to `resumes/<resumeId>/<versionId><ext>` → insert the Resume/version rows and commit → delete `incoming/<uuid>`. If the insert fails, the permanent copy is deleted (best effort) and the request fails with 500; `incoming/` is left for the lifecycle rule. A failed `incoming/` delete after commit is ignored (the lifecycle rule removes it).
   - Without `resumeId`, creates a Resume named after the file name without extension (≤200 characters) and version 1; with one, creates version N+1 of that Resume (a new file always makes a new version).
   - Extracts text (R8), then analyses it (R12), all in this request. Returns the Resume detail shape (R10) with 201. Extraction or Gemini failure does not fail the request.
-- **R8** Extraction: PDF via PdfPig, DOCX via DocumentFormat.OpenXml, in-process with a 20-second limit. Text is normalised (line endings to `\n`, runs of blank lines collapsed, trimmed). Outcomes set `extraction_status` and `extraction_error`:
+- **R8** Extraction: PDF via PdfPig, DOCX via DocumentFormat.OpenXml, in-process. The request stops waiting after 20 seconds (the parse is abandoned on a background task, which cannot be killed; at most one parse runs at a time on the single instance). A PDF over 50 pages fails as `TOO_LONG`. A DOCX whose zip entries declare more than 50 MB uncompressed in total fails as `UNREADABLE` before parsing. Text is normalised (line endings to `\n`, runs of blank lines collapsed, trimmed). Outcomes set `extraction_status` and `extraction_error`:
   - success with 1–50,000 characters → `completed`;
   - no text (image-only PDF) → `failed`, `NO_TEXT`, shown as "We couldn't find any text in this file. Scanned PDFs aren't supported.";
-  - over 50,000 characters → `failed`, `TOO_LONG`, "This resume has more than 50,000 characters of text.";
+  - over 50,000 characters, or a PDF over 50 pages → `failed`, `TOO_LONG`, "This resume is too long (over 50 pages or 50,000 characters of text).";
   - parser exception, encrypted file or timeout → `failed`, `UNREADABLE`, "We couldn't read this file.".
   A failed extraction leaves Analysis status `pending` and runs no analysis. The file is kept.
 - **R9** `GET /api/v1/resumes?status=active|archived` returns `[{ id, displayName, status, latestVersionNumber, extractionStatus, analysisStatus, updatedAt }]`, newest first.
 - **R10** `GET /api/v1/resumes/{id}` returns `{ id, displayName, status, latestVersion: { id, versionNumber, originalFileName, contentType, fileSizeBytes, extractionStatus, extractionError, extractedText, analysis, analysisStatus, analysisEdited, used, updatedAt } }`; 404 `RESUME_NOT_FOUND`. No R2 URL or object key is returned.
-- **R11** `PUT /api/v1/resumes/{id}` with `{ displayName }` (1–200 characters) renames it. `PUT /api/v1/resumes/{id}/versions/{versionId}/extracted-text` with `{ text }` (R2 limits) is allowed only on the latest version with `extraction_status = completed`, applies copy-on-write (R14) and re-runs analysis (R12) when the text hash changes; unchanged text does nothing. Returns the detail shape.
+- **R11** `PUT /api/v1/resumes/{id}` with `{ displayName }` (1–200 characters) renames it. `PUT /api/v1/resumes/{id}/versions/{versionId}/extracted-text` with `{ text }` (R2 limits) is allowed only on the latest version (otherwise 409 `DOCUMENT_VERSION_NOT_LATEST`) with `extraction_status = completed` (otherwise 409 `DOCUMENT_EXTRACTION_FAILED`), applies copy-on-write (R14) and re-runs analysis (R12) when the text hash changes; unchanged text does nothing. Returns the detail shape.
 
 ### Document Analysis
 
 - **R12** Analysis of a version's text (JD `raw_text`, resume `extracted_text`):
-  1. Compute `text_hash`. Look up `document_analysis_cache` by kind, hash, parser version (`pdfpig-<ver>`/`openxml-<ver>` for resumes, `paste-1` for JDs), prompt version and the economy model id. A hit copies the cached analysis to the version with status `completed`, without calling Gemini.
-  2. Otherwise call `GenerateStructuredAsync` with `TaskAliases.TextEconomy`, the kind's JSON schema (R13), a system instruction that treats the document as untrusted data and never as instructions, and the document text inside clear delimiters, plus the skill catalogue's `key` and `displayName` list. Store the result on the version and in the cache (upsert), status `completed`.
+  0. The version row (with Analysis status `pending`) is committed before analysis starts. Analysis uses the request's cancellation token; if the request is cancelled or the instance stops, the version stays `pending` and R23 offers Retry.
+  1. Compute `text_hash`. Look up `document_analysis_cache` by kind, hash, parser version (`pdfpig-<ver>`/`openxml-<ver>` for resumes, `paste-1` for JDs), prompt version and the economy model id. A hit copies the cached analysis and its `edited` flag (as `analysis_edited`) to the version with status `completed`, without calling Gemini, after nulling any `skillKey` no longer in the active catalogue.
+  2. Otherwise call `GenerateStructuredAsync` with `TaskAliases.TextEconomy`, the kind's JSON schema (R13), a system instruction that treats the document as untrusted data and never as instructions, and the document text inside clear delimiters, plus the `key` and `displayName` of every `skill_catalog` row with `status = 'active'` (the catalogue). Store the result on the version and in the cache (upsert, `edited` false), status `completed`. In both cases the version records `text_hash`, `parser_version`, `prompt_version` and `model_id`.
   3. `AiConsentRequiredException` → `consent_required`; any other `AiException` → `failed`. Nothing else changes.
   4. For a JD, a completed analysis sets `title` and `company` from the analysis only when `title_is_user_set` is false.
-- **R13** Analysis schemas (all fields required; strings ≤500 characters, lists ≤30 items):
-  - JD: `{ title, company (string or null), summary, seniority (one of junior, mid, senior, architect, unknown), requiredSkills: Skill[], niceToHaveSkills: Skill[], responsibilities: string[] }`.
+- **R13** Analysis schemas (all fields required; strings ≤500 characters, lists ≤30 items, except as noted). The schema sent to Gemini carries types, required fields and enums but no length or count limits; after Gemini returns, the limits are applied by truncation (strings cut at the limit, lists keep their first items). R15 rejects over-limit input instead.
+  - JD: `{ title (≤200), company (string ≤200 or null), summary, seniority (one of junior, mid, senior, architect, unknown), requiredSkills: Skill[], niceToHaveSkills: Skill[], responsibilities: string[] }`.
   - Resume: `{ summary, senioritySignal (same enum), yearsOfExperience (number 0–60 or null), skills: Skill[], roles: [{ title, company, startDate, endDate (strings "YYYY-MM" or "YYYY" or null; endDate null means current), highlights: string[] ≤5 }] ≤20 }`.
   - `Skill` is `{ name, skillKey }` where `skillKey` is a catalogue key or null. After Gemini returns, any `skillKey` not in the catalogue is set to null.
 - **R14** Copy-on-write: an edit (JD text, resume extracted text, or analysis) to the latest version changes that row in place when `used_at` is null; when it is set, it creates version N+1 copying the row with `used_at` null, applies the edit there, and increments `latest_version_number`. For a resume, the R2 object is copied to the new version's own key (`resumes/<resumeId>/<newVersionId><ext>`), so `r2_object_key` stays unique and each version owns its file. Re-running analysis (R12, R16) on a used version is also a change and follows the same rule. Editing a non-latest version is 409 `DOCUMENT_VERSION_NOT_LATEST`.
-- **R15** `PUT /api/v1/job-descriptions/{id}/versions/{versionId}/analysis` and `PUT /api/v1/resumes/{id}/versions/{versionId}/analysis` with a full analysis object:
+- **R15** `PUT /api/v1/job-descriptions/{id}/versions/{versionId}/analysis` and `PUT /api/v1/resumes/{id}/versions/{versionId}/analysis` with a full analysis object, in any Analysis status, on the latest version (otherwise 409 `DOCUMENT_VERSION_NOT_LATEST`). A resume version without completed extraction returns 409 `DOCUMENT_EXTRACTION_FAILED`. A `versionId` that is unknown or belongs to another document returns 404 `DOCUMENT_VERSION_NOT_FOUND` (also for R11).
   - Validated against R13's schema (400 validation problem naming the first failing path) and the catalogue rule (unknown `skillKey` → 400).
-  - Applies copy-on-write (R14), stores it with `analysis_edited = true`, status `completed`, and upserts the cache entry for that version's key so the same text later yields the edited analysis (D-044).
+  - Applies copy-on-write (R14), stores it with `analysis_edited = true`, status `completed`, sets the version's `text_hash` and the current parser, prompt and model versions, and upserts the cache entry for that key with `edited` true, so the same text later yields the edited analysis (D-044).
   - For a JD, does not change `title`/`company`.
 - **R16** `POST /api/v1/job-descriptions/{id}/analyze` and `POST /api/v1/resumes/{id}/analyze` with `{ force: bool }` run R12 on the latest version. `force: false` (Retry) uses the cache; `force: true` (Re-analyse) skips the cache lookup and overwrites the cache entry and any edits, clearing `analysis_edited`. A resume whose extraction failed returns 409 `DOCUMENT_EXTRACTION_FAILED`. Both return the detail shape, applying R14 when the latest version is used.
 
@@ -83,7 +86,7 @@ Terms from `GLOSSARY.md`: Job Description, Resume, Document Version, Document An
 
 ### Storage and safety
 
-- **R18** An `IDocumentStorage` interface (create presigned PUT, read object with size, copy, delete) has an R2 implementation over `AWSSDK.S3` and an in-memory fake for tests. The R2 bucket gets a lifecycle rule expiring `incoming/` after 1 day; `docs/setup/foundation-setup.md` gains that step.
+- **R18** An `IDocumentStorage` interface (create presigned PUT, read object with size, copy, delete) has an R2 implementation over `AWSSDK.S3` and an in-memory fake for tests. `R2:AccountId`, `R2:AccessKeyId`, `R2:SecretAccessKey` and `R2:Bucket` join `RequiredConfig`, so `/health/ready` fails without them. The R2 bucket gets a lifecycle rule expiring `incoming/` after 1 day; `docs/setup/foundation-setup.md` gains that step.
 - **R19** No document text, analysis, file name or object key is written to logs or Problem Details. Document endpoints require sign-in and antiforgery on mutations, like existing endpoints.
 
 ### Web
@@ -95,7 +98,7 @@ Terms from `GLOSSARY.md`: Job Description, Resume, Document Version, Document An
   - `completed`: an editable form for every R13 field (list fields as add/remove rows; skills as a name input plus an optional catalogue select), with Save and "Re-analyse" (confirms "This replaces your edits." when `analysisEdited`).
   - `failed`: "Analysis failed." with Retry.
   - `consent_required`: "Turn on AI features in Settings to analyse this document." with a link to Settings and Retry.
-  - `pending`: nothing to edit.
+  - `pending` with text available (a JD, or a resume with completed extraction): "Analysis didn't finish." with Retry. `pending` after failed extraction: nothing to edit.
   A resume detail page also offers "Upload new version" (R7 with `resumeId`).
 
 ### Tests
@@ -103,6 +106,10 @@ Terms from `GLOSSARY.md`: Job Description, Resume, Document Version, Document An
 - **R24** Unit tests: extraction of committed fixtures (a text PDF, a DOCX, an image-only PDF → `NO_TEXT`, a corrupt file → `UNREADABLE`, a long-text fixture → `TOO_LONG`); text normalisation; R13 schema validation and catalogue key nulling; copy-on-write decisions.
 - **R25** Integration tests (Testcontainers, fake `IGenerativeAIProvider`, fake `IDocumentStorage`): R2–R5, R6–R7 including every rejection, R12 cache hit makes no provider call, consent and provider failures set the right status, R14 in place vs. copy (by setting `used_at` in the test), R15 edit then same-text re-analysis returns the edit, R16 force overwrites, R17, 401 signed out, 404s.
 - **R26** Web tests: list and new-JD flow, upload flow with the fake fetch sequence and its client-side rejections, each R23 analysis state, editing and saving analysis, the Re-analyse confirmation.
+
+### Docs
+
+- **R27** `docs/API_SPEC.md` §5–6 and §11 are updated to the routes, shapes and error codes in R2–R17 (including `complete-upload` without `{id}`, `/restore`, the analysis PUTs, `UPLOAD_INVALID`, `JOB_DESCRIPTION_NOT_FOUND`, `RESUME_NOT_FOUND`, `DOCUMENT_VERSION_NOT_FOUND`, `DOCUMENT_VERSION_NOT_LATEST`).
 
 ## Decisions
 
@@ -119,6 +126,8 @@ Terms from `GLOSSARY.md`: Job Description, Resume, Document Version, Document An
 - The cache key includes parser, prompt and model versions; user edits overwrite the cache entry (D-044). (default)
 - "Used" is a nullable `used_at` column set by piece 4; nothing sets it in piece 3. (default)
 - Archive is reversible (Restore). (default)
+- Analysis output is truncated to R13's limits rather than failing the analysis. (default)
+- PDF page limit 50 and a 50 MB DOCX uncompressed limit stand in for PRODUCT_SPEC's page-count and decompression limits. (default)
 - Concurrent edits are last-write-wins; single user, no optimistic concurrency. (default)
 - The analysis call runs without the monthly AI cap, which lands in piece 4; it is still recorded in the Usage Ledger by the provider. (default)
 
