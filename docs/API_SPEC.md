@@ -10,7 +10,7 @@
 - List routes return a bare JSON array unless the route says otherwise; cursor-based pagination arrives with history in piece 6.
 - Interview mutations (`create`, `start`, `pause`, `resume`, `complete`, `abandon`) take no `Idempotency-Key` header; the one-open rule and the lifecycle state rules make a retry safe. Answers use the body `answerId` as their idempotency key.
 - Active-session updates use conditional writes instead of `ETag`/`If-Match`: an answer is written only while the Interview is still active and the Turn is unanswered and newest; the next Turn is inserted after re-reading the active status inside the transaction. A lost condition is 409 `INTERVIEW_INVALID_STATE`. Document edits use the `used_at` copy-on-write rule (§5).
-- A retried `POST /interviews` after a lost response gets 409 `INTERVIEW_ALREADY_ACTIVE`; a retried `/complete` or `/abandon` after success gets 409 `INTERVIEW_INVALID_STATE` "This interview is already closed." The client treats both as success and loads the open or closed Interview; the setup page redirects an open Interview to its room on load and the Dashboard resume card exposes it, which is the recovery path for a lost response.
+- A retried `POST /interviews` after a lost response gets 409 `INTERVIEW_ALREADY_ACTIVE`; a retried `/complete` after success is an idempotent `200` with the latest `reportStatus`, and a retried `/abandon` gets 409 `INTERVIEW_INVALID_STATE` "This interview is already closed." The client treats a 409 as success and loads the open or closed Interview; the setup page redirects an open Interview to its room on load and the Dashboard resume card exposes it, which is the recovery path for a lost response.
 - Do not return internal prompt text, API keys, provider credentials, or hidden rubric instructions.
 
 ## 2. Authentication
@@ -157,7 +157,6 @@ Validation, in order: missing `careerProfileKey` → 400 "Choose a career profil
 |---|---|---|
 | POST | `/interviews/{id}/live-token` | Issue a short-lived, one-use ephemeral token with locked model/config constraints |
 | POST | `/interviews/{id}/turns/{turnId}/evaluate` | Create or retry the hidden evaluation for an answered Turn; scores only after Ended |
-| GET | `/interviews/{id}/next-turn-directive` | Retrieve backend-generated next-turn guidance when needed |
 
 Never return the permanent Gemini API key. The ephemeral token is short-lived and scoped to Live API only.
 

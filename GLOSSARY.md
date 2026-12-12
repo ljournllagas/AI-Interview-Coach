@@ -23,11 +23,11 @@ The user's submitted text for one Turn.
 _Avoid_: Reply, response
 
 **Evaluation**:
-The hidden rubric judgment of one Turn: dimension scores with evidence, strengths, weaknesses, an improved answer, and an optional Directive.
+The hidden rubric judgment of one answered Turn: dimension scores with evidence, strengths, weaknesses, an improved answer, and an optional Directive stored on the same Evaluation. A Turn may stay unanswered, and an unanswered Turn has no Evaluation; a re-evaluation replaces the row instead of adding a version.
 _Avoid_: Score, assessment, grading
 
 **Report**:
-The Interview's final scored summary, generated when it ends and versioned for retries.
+The Interview's final scored summary, generated on every path that ends an Interview (including a partial or no-answer ending) and versioned per retry attempt.
 _Avoid_: Feedback, results, summary
 
 **Live Session**:
@@ -91,7 +91,7 @@ An answer given after the interviewer provided a hint or explanation in Learning
 _Avoid_: Assisted answer
 
 **Directive**:
-Backend guidance, produced from the evaluation of an answer, that steers the interviewer's next topic or difficulty without revealing a score.
+Backend guidance produced by an Evaluation and stored on it, steering a later turn's topic or difficulty without revealing a score; its private note is never shown or sent to a prompt.
 _Avoid_: Next-turn guidance, instruction
 
 ### Career paths and scoring

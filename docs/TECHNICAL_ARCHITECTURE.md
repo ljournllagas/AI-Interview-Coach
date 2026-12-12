@@ -162,11 +162,11 @@ Cloudflare currently recommends vinext for new Next.js-on-Workers projects, but 
 2. API checks AI consent and reserves estimated budget.
 3. API resolves the selected published career-profile version, snapshots its competencies/rubric/blueprint plus JD/resume versions, and builds the hidden plan with objectives, coverage, difficulty, and time allocation.
 4. API persists session and plan.
-5. For text mode, browser sends answer to API; API calls Gemini and returns next question/directive.
+5. For text mode, browser sends answer to API; API saves it, then returns the next question.
 6. For voice mode, API issues a constrained ephemeral token; browser connects directly to Gemini Live.
 7. Browser receives question audio and native transcript; it persists transcript segments to API.
-8. At answer/turn boundaries, API evaluates transcript using the text model, stores evidence/confidence, and returns a non-scoring next-turn directive.
-9. Browser applies the directive to the Live session as context/update content. The server remains authoritative for plan, persistence, and evaluation records; the browser is a trusted single-user client but must not be treated as a security boundary.
+8. At answer/turn boundaries, the API saves the answer, then generates the next question and evaluates the answered Turn in parallel; the evaluation runs in a child scope with its own `AppDbContext` and stores evidence and a non-scoring directive.
+9. The server applies a stored directive to a later turn (one completed turn of lag, never the immediate next question); the browser never receives scores or directives. The server remains authoritative for plan, persistence, and evaluation records; the browser is a trusted single-user client but must not be treated as a security boundary.
 10. At completion, API generates the final report, persists it, reconciles AI spend, and releases unused reservation.
 
 ## 9. Gemini Live lifecycle constraints
@@ -195,10 +195,10 @@ Cloudflare currently recommends vinext for new Next.js-on-Workers projects, but 
 ## 11. Reliability and failure handling
 
 - DB transient failure: bounded retry for safe operations; then return a clear error. Do not buffer unsaved data in a hidden local queue.
-- Gemini text failure: bounded exponential retry; preserve answer; mark evaluation pending and retry later.
+- Gemini text failure: bounded exponential retry; preserve the answer; a failed evaluation writes no row and can be retried from the Turn's evaluate route.
 - Gemini Live failure: persist last transcript segment, offer reconnect or text continuation.
 - Cloud Run cold start: Worker waits for `/health/ready`; frontend shows a short reconnect/loading state.
-- If report generation fails, session remains completed with `report_status=pending/failed`; allow retry without duplicating answers.
+- If report generation fails, the Interview stays ended with the latest report `pending`/`failed`; allow retry without duplicating answers.
 - Deployment: do not deploy during an active interview; if unavoidable, persist state and show maintenance/recovery UI.
 
 ## 12. Explicitly excluded infrastructure

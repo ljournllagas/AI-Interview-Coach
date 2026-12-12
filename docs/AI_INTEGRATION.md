@@ -32,12 +32,12 @@ Example application abstractions:
 - Use JSON schema / typed structured output where supported.
 - Validate all AI outputs server-side with strict DTO validation.
 - Reject unknown profile/competency/skill IDs, competencies outside the session snapshot, invalid difficulty jumps, invalid profile-specific scores/weights, missing evidence, or malformed output.
-- Retry malformed structured output once with a repair instruction; if still invalid, preserve the answer and mark evaluation pending.
+- Retry malformed structured output once with a repair instruction; if still invalid, keep the answer and write no evaluation for that Turn, so the failure surfaces as an unassessed report dimension.
 - Never trust model-generated IDs, object keys, SQL, URLs, or authorization decisions.
 
 ## 4. Profile-aware interview orchestration
 
-Backend resolves the selected published career-profile version and stores the Interview snapshot as immutable version foreign keys (career profile version and the selected Job Description/Resume versions) plus the derived plan JSON. The plan is a derived snapshot — selected competency weights, objectives and seeds, question mix, difficulty, time allocation and follow-up rules — not a copy of the rubric or blueprint; the referenced versions never change. The plan JSON carries competency coverage, question mix, difficulty bounds, time allocation, follow-up rules, and the turn template's `promptVersion` and `modelId`. JD/resume signals can tune emphasis within the selected profile. Gemini dynamically generates questions and follow-ups only within that snapshot. Each answer transcript is persisted and evaluated with a stronger text model. The backend stores the evaluation and produces a non-scoring Directive. Evaluation runs asynchronously, so a Directive steers a later turn or topic change rather than blocking the next question (D-042, D-043).
+Backend resolves the selected published career-profile version and stores the Interview snapshot as immutable version foreign keys (career profile version and the selected Job Description/Resume versions) plus the derived plan JSON. The plan is a derived snapshot — selected competency weights, objectives and seeds, question mix, difficulty, time allocation and follow-up rules — not a copy of the rubric or blueprint; the referenced versions never change. The plan JSON carries competency coverage, question mix, difficulty bounds, time allocation, follow-up rules, and the turn template's `promptVersion` and `modelId`. JD/resume signals can tune emphasis within the selected profile. Gemini dynamically generates questions and follow-ups only within that snapshot. Each answer transcript is persisted, then the next question and the evaluation of the answered Turn run as two provider calls in parallel — the evaluation in its own child DI scope with its own `AppDbContext`, so neither blocks the answer response. The backend upserts the Evaluation, which holds the scores plus a non-scoring Directive. The Directive is stored on the Evaluation, and a new question sees only directives one completed turn behind, so a Directive steers a later turn or topic change rather than the immediate next question (D-042, D-043).
 
 For direct Live sessions, issue ephemeral tokens with locked model and supported connection constraints. Keep the system instruction/constraints server-controlled to the extent supported by the token API. Do not allow client-provided setup to override the application's safety or interview rules.
 
@@ -66,7 +66,9 @@ The application does not retain raw audio recordings. However, enabling Gemini L
 - Use the same rubric weights for comparable sessions.
 - Evaluate every answer internally; reveal complete scores and coaching only after interview completion.
 - Confidence-aware scoring: low confidence is retained as uncertain evidence and excluded from automatic skill-level changes.
-- Re-evaluation creates a new immutable evaluation version.
+- A Turn has exactly one Evaluation: a re-evaluation upserts the row by `turn_id` instead of adding an immutable version.
+- The Report is generated on every path that ends an Interview (complete, the hard-limit answer, the hard-limit heartbeat), one row per attempt versioned per retry, with `promptVersion` `report-1`.
+- The report prompt receives the transcript and every stored Evaluation (scores, evidence and improved answers); a Directive's private `note` is never rendered into a prompt or a question.
 
 ## 8. Prompt injection and content safety
 
