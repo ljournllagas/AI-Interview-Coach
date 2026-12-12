@@ -12,6 +12,7 @@ using InterviewCoach.Infrastructure;
 using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Audit;
 using InterviewCoach.Infrastructure.CareerProfiles;
+using InterviewCoach.Infrastructure.Deletion;
 using InterviewCoach.Infrastructure.DeveloperProfiles;
 using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.Settings;
@@ -52,6 +53,8 @@ builder.Services.AddScoped<IAiBudgetGuard, AiBudgetGuard>();
 builder.Services.AddScoped<InterviewProfileSnapshot>();
 builder.Services.AddScoped<InterviewSweep>();
 builder.Services.AddScoped<InterviewService>();
+builder.Services.AddScoped<DeletionTombstoneWriter>();
+builder.Services.AddScoped<DeletionService>();
 
 builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
     client => client.Timeout = TimeSpan.FromSeconds(60));
@@ -77,6 +80,7 @@ SkillEndpoints.Map(app);
 InterviewEndpoints.Map(app);
 SettingsEndpoints.Map(app);
 BootstrapEndpoints.Map(app);
+DeletionEndpoints.Map(app);
 
 app.Run();
 return 0;

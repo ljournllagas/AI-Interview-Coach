@@ -1,5 +1,6 @@
 using InterviewCoach.Api.Security;
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Infrastructure.Deletion;
 using InterviewCoach.Infrastructure.Documents;
 
 namespace InterviewCoach.Api.Endpoints;
@@ -33,7 +34,18 @@ public static class ResumeEndpoints
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/restore", Restore)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
+        group.MapDelete("/{id:guid}", Delete)
+            .AddEndpointFilter<AntiforgerySetup.Filter>()
+            .AddEndpointFilter<RecentSignIn.Filter>();
     }
+
+    private static async Task<IResult> Delete(
+        Guid id,
+        DeletionService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.DeleteResumeAsync(id, cancellationToken),
+            _ => Results.NoContent());
 
     private static async Task<IResult> List(
         string? status,

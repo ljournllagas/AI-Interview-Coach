@@ -7,14 +7,21 @@ namespace InterviewCoach.IntegrationTests.Infrastructure;
 public static class ApiClient
 {
     public static async Task<(HttpClient Client, string CsrfToken)> SignedInAsync(
-        WebApplicationFactory<Program> host)
+        WebApplicationFactory<Program> host,
+        string? issuedAt = null)
     {
         var client = host.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
             BaseAddress = new Uri("https://localhost"),
         });
-        await client.GetAsync("/auth/login", TestContext.Current.CancellationToken);
+        using var login = new HttpRequestMessage(HttpMethod.Get, "/auth/login");
+        if (issuedAt is not null)
+        {
+            login.Headers.Add("X-Test-Issued-At", issuedAt);
+        }
+
+        await client.SendAsync(login, TestContext.Current.CancellationToken);
         var token = await CsrfToken(client);
         return (client, token);
     }

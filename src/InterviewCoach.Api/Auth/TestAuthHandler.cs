@@ -39,7 +39,13 @@ public sealed class TestAuthHandler(
             return;
         }
 
-        var issuedAt = context.RequestServices.GetService<TimeProvider>()?.GetUtcNow() ?? DateTimeOffset.UtcNow;
+        var issuedAt = DateTimeOffset.TryParse(
+            context.Request.Headers["X-Test-Issued-At"].ToString(),
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.RoundtripKind,
+            out var requestedIssuedAt)
+            ? requestedIssuedAt
+            : context.RequestServices.GetService<TimeProvider>()?.GetUtcNow() ?? DateTimeOffset.UtcNow;
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim("email", email!),

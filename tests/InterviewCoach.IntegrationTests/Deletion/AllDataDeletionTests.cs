@@ -1,0 +1,208 @@
+using System.Net;
+using System.Text.Json;
+using InterviewCoach.Domain.Audit;
+using InterviewCoach.Domain.Deletion;
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace InterviewCoach.IntegrationTests.Deletion;
+
+[Collection("api")]
+public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(factory)
+{
+    [Fact]
+    public async Task Delete_all_empties_user_data_and_keeps_integrity_records()
+    {
+        Guid reservationId = Guid.NewGuid();
+        Guid resumeId;
+        int skillCount;
+        int profileCount;
+        await using (var db = Factory.CreateDbContext())
+        {
+            await SeedReservationAsync(db, reservationId);
+            var interview = await SeedInterviewAsync(
+                db, InterviewStatuses.Active, reservationEntryId: reservationId);
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interview.Id,
+                Sequence = 1,
+                Question = "Q",
+                CompetencyKey = "c",
+                QuestionType = "opening",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            await SeedJobDescriptionAsync(db, Hash('a'));
+            resumeId = await SeedResumeAsync(db, Hash('b'));
+            await SeedCacheAsync(db, "resume", Hash('b'));
+            db.DeletionTombstones.Add(new DeletionTombstone
+            {
+                Id = Guid.NewGuid(),
+                EntityType = "interview",
+                EntityId = Guid.NewGuid().ToString(),
+                DeletedAt = DateTimeOffset.UtcNow,
+            });
+            db.AuditEvents.Add(new AuditEvent
+            {
+                Id = Guid.NewGuid(),
+                EventType = "auth.sign_in",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            db.DataProtectionKeys.Add(new DataProtectionKey { FriendlyName = "test", Xml = "<key/>" });
+
+            var profile = await db.DeveloperProfiles.SingleAsync(Ct);
+            profile.DisplayName = "Ada";
+            profile.CurrentRole = "Engineer";
+            profile.YearsExperience = 5;
+            profile.DefaultCareerProfileKey = "ai-engineer";
+            profile.DefaultTargetLevel = "mid";
+
+            var settings = await db.AppSettings.SingleAsync(Ct);
+            settings.ThemePreference = "dark";
+            settings.MonthlyBudgetPhp = 500;
+            settings.DefaultDurationMinutes = 45;
+            await db.SaveChangesAsync(Ct);
+
+            skillCount = await db.SkillCatalog.CountAsync(Ct);
+            profileCount = await db.CareerProfiles.CountAsync(Ct);
+        }
+
+        var resumeObject = Assert.Single(Storage.Objects.Keys);
+        using var host = Host();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var response = await ApiClient.SendAsync(
+            client, HttpMethod.Delete, "/api/v1/data", token, new { confirm = "DELETE" });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        await using var check = Factory.CreateDbContext();
+        Assert.False(await check.Interviews.AnyAsync(Ct));
+        Assert.False(await check.InterviewTurns.AnyAsync(Ct));
+        Assert.False(await check.JobDescriptions.AnyAsync(Ct));
+        Assert.False(await check.JobDescriptionVersions.AnyAsync(Ct));
+        Assert.False(await check.Resumes.AnyAsync(row => row.Id == resumeId, Ct));
+        Assert.False(await check.ResumeVersions.AnyAsync(Ct));
+        Assert.False(await check.DocumentAnalysisCache.AnyAsync(Ct));
+        Assert.False(Storage.Objects.ContainsKey(resumeObject));
+
+        var reservation = await check.AiUsageLedger.SingleAsync(entry => entry.Id == reservationId, Ct);
+        Assert.Equal("released", reservation.ReservationStatus);
+
+        Assert.True(await check.DeletionTombstones.AnyAsync(tombstone => tombstone.EntityType == "interview", Ct));
+        var tombstone = await check.DeletionTombstones.SingleAsync(entry => entry.EntityType == "all", Ct);
+        Assert.StartsWith($"deletion-ledger/{tombstone.DeletedAt:yyyy}/{tombstone.DeletedAt:MM}/all/", tombstone.R2LedgerKey);
+        using var payload = JsonDocument.Parse(Storage.Objects[tombstone.R2LedgerKey!]);
+        Assert.Equal("all", payload.RootElement.GetProperty("entityType").GetString());
+        Assert.Equal(tombstone.EntityId, payload.RootElement.GetProperty("entityId").GetString());
+        Assert.True(await check.AuditEvents.AnyAsync(entry => entry.EventType == "auth.sign_in", Ct));
+        Assert.True(await check.AuditEvents.AnyAsync(entry => entry.EventType == "data.deleted", Ct));
+
+        var emptyProfile = await check.DeveloperProfiles.SingleAsync(Ct);
+        Assert.Null(emptyProfile.DisplayName);
+        Assert.Null(emptyProfile.CurrentRole);
+        Assert.Null(emptyProfile.YearsExperience);
+        Assert.Null(emptyProfile.DefaultCareerProfileKey);
+        Assert.Null(emptyProfile.DefaultTargetLevel);
+
+        var resetSettings = await check.AppSettings.SingleAsync(Ct);
+        Assert.Equal("system", resetSettings.ThemePreference);
+        Assert.Equal(1000m, resetSettings.MonthlyBudgetPhp);
+        Assert.Equal(30, resetSettings.DefaultDurationMinutes);
+        Assert.Null(resetSettings.AiConsentAt);
+        Assert.Null(resetSettings.AiConsentVersion);
+        Assert.Null(resetSettings.AiConsentWithdrawnAt);
+
+        Assert.Equal(skillCount, await check.SkillCatalog.CountAsync(Ct));
+        Assert.Equal(profileCount, await check.CareerProfiles.CountAsync(Ct));
+        Assert.True(await check.DataProtectionKeys.AnyAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Wrong_confirm_is_400_and_writes_nothing()
+    {
+        Guid interviewId;
+        int skillCount;
+        await using (var db = Factory.CreateDbContext())
+        {
+            interviewId = (await SeedInterviewAsync(db, InterviewStatuses.Ended)).Id;
+            skillCount = await db.SkillCatalog.CountAsync(Ct);
+        }
+
+        using var host = Host();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        foreach (var body in new object[] { new { confirm = "delete" }, new { } })
+        {
+            var response = await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/data", token, body);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var problem = await ApiClient.ReadJson(response);
+            Assert.Equal("CONFIRMATION_REQUIRED", problem.GetProperty("code").GetString());
+            Assert.Equal("Type DELETE to confirm.", problem.GetProperty("detail").GetString());
+        }
+
+        await using var check = Factory.CreateDbContext();
+        Assert.True(await check.Interviews.AnyAsync(row => row.Id == interviewId, Ct));
+        Assert.False(await check.DeletionTombstones.AnyAsync(Ct));
+        Assert.Empty(Storage.Objects);
+        Assert.Equal(skillCount, await check.SkillCatalog.CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Tombstone_write_failure_is_502_and_touches_nothing()
+    {
+        Guid reservationId = Guid.NewGuid();
+        Guid interviewId;
+        await using (var db = Factory.CreateDbContext())
+        {
+            await SeedReservationAsync(db, reservationId);
+            interviewId = (await SeedInterviewAsync(
+                db, InterviewStatuses.Active, reservationEntryId: reservationId)).Id;
+        }
+
+        Storage.FailWrites = true;
+        using var host = Host();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var response = await ApiClient.SendAsync(
+            client, HttpMethod.Delete, "/api/v1/data", token, new { confirm = "DELETE" });
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(
+            "DELETION_TOMBSTONE_FAILED", (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
+        await using var check = Factory.CreateDbContext();
+        Assert.True(await check.Interviews.AnyAsync(row => row.Id == interviewId, Ct));
+        Assert.Equal(
+            "reserved", (await check.AiUsageLedger.SingleAsync(entry => entry.Id == reservationId, Ct)).ReservationStatus);
+        Assert.False(await check.DeletionTombstones.AnyAsync(Ct));
+        Assert.Empty(Storage.Objects);
+    }
+
+    [Fact]
+    public async Task Object_delete_failure_is_502_and_keeps_rows()
+    {
+        Guid interviewId;
+        await using (var db = Factory.CreateDbContext())
+        {
+            interviewId = (await SeedInterviewAsync(db, InterviewStatuses.Ended)).Id;
+            await SeedResumeAsync(db, Hash('a'));
+        }
+
+        Storage.FailDeletes = true;
+        using var host = Host();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var response = await ApiClient.SendAsync(
+            client, HttpMethod.Delete, "/api/v1/data", token, new { confirm = "DELETE" });
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(
+            "DELETION_STORAGE_FAILED", (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
+        await using var check = Factory.CreateDbContext();
+        Assert.True(await check.Interviews.AnyAsync(row => row.Id == interviewId, Ct));
+        Assert.True(await check.Resumes.AnyAsync(Ct));
+        Assert.False(await check.DeletionTombstones.AnyAsync(Ct));
+        Assert.Equal(2, Storage.Objects.Count); // the resume file plus the accepted orphan tombstone
+    }
+}

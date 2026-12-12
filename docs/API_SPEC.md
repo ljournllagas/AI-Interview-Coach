@@ -62,10 +62,11 @@ Job description text is 1–50,000 characters after trimming (stored trimmed); `
 | POST | `/job-descriptions/{id}/analyze` | `{ force }` runs analysis (Retry when false, Re-analyse when true) and returns the detail shape |
 | POST | `/job-descriptions/{id}/archive` | Archive; returns the detail shape |
 | POST | `/job-descriptions/{id}/restore` | Restore; returns the detail shape |
+| DELETE | `/job-descriptions/{id}` | Delete the document and all its versions; purges matching analysis cache rows; `204` |
 
 Edits apply copy-on-write, not "a new immutable version on every PUT": an edit to the latest version changes that version in place while `used_at` is null, and creates version N+1 (copying the row) once it has been used. Editing a non-latest version is `DOCUMENT_VERSION_NOT_LATEST`. Text changes re-run analysis; with identical text (ignoring outer whitespace) the request changes nothing. Gemini failures never fail the request: the version is saved as `failed` or `consent_required` and Retry re-runs it. A JD's `title`/`company` are filled from the analysis until the user sets the title; an empty `title` clears that and lets the next analysis fill it again.
 
-Analysis statuses: `pending`, `completed`, `failed`, `consent_required`. Error codes: `JOB_DESCRIPTION_NOT_FOUND` (404), `DOCUMENT_VERSION_NOT_FOUND` (404), `DOCUMENT_VERSION_NOT_LATEST` (409), and the existing AI codes from `ProblemMapping` when a Re-analyse fails over a good analysis. Validation problems name `text`, `title`, `company` or the first failing analysis path.
+Analysis statuses: `pending`, `completed`, `failed`, `consent_required`. Error codes: `JOB_DESCRIPTION_NOT_FOUND` (404), `DOCUMENT_VERSION_NOT_FOUND` (404), `DOCUMENT_VERSION_NOT_LATEST` (409), `DOCUMENT_IN_USE` (409, an existing Interview references one of its versions), `REAUTH_REQUIRED` (403, sign-in older than 15 minutes), `DELETION_TOMBSTONE_FAILED` (502), `DELETION_STORAGE_FAILED` (502), and the existing AI codes from `ProblemMapping` when a Re-analyse fails over a good analysis. Validation problems name `text`, `title`, `company` or the first failing analysis path.
 
 ## 6. Resumes and R2 uploads
 
@@ -83,8 +84,9 @@ Resume files are PDF or DOCX, at most 5 MB (5,242,880 bytes); extracted text is 
 | POST | `/resumes/{id}/analyze` | `{ force }` runs analysis on the latest version (Retry when false, Re-analyse when true) |
 | POST | `/resumes/{id}/archive` | Archive; returns the detail shape |
 | POST | `/resumes/{id}/restore` | Restore; returns the detail shape |
+| DELETE | `/resumes/{id}` | Delete the resume, its versions, their R2 objects and matching analysis cache rows; `204` |
 
-Upload intents reject a type other than PDF/DOCX (or an extension that does not match it) with `UPLOAD_INVALID_TYPE`, a size of 0 or over 5 MB with `UPLOAD_TOO_LARGE`, and an unknown `resumeId` with `RESUME_NOT_FOUND`. `complete-upload` rejects an invalid or expired token, or a missing object, size mismatch or hash mismatch, with `UPLOAD_INVALID`, and a signature mismatch with `UPLOAD_INVALID_TYPE`; a rejected object is deleted. Extraction outcomes are in `extractionStatus`/`extractionError`: `NO_TEXT`, `TOO_LONG` or `UNREADABLE`, and the file is kept. Editing extracted text or analysing a resume whose extraction did not complete returns `DOCUMENT_EXTRACTION_FAILED`; editing a non-latest version returns `DOCUMENT_VERSION_NOT_LATEST`. Edits apply the same copy-on-write rule as §5, and a resume's file is copied to the new version's own key. Gemini failures never fail the request.
+Upload intents reject a type other than PDF/DOCX (or an extension that does not match it) with `UPLOAD_INVALID_TYPE`, a size of 0 or over 5 MB with `UPLOAD_TOO_LARGE`, and an unknown `resumeId` with `RESUME_NOT_FOUND`. `complete-upload` rejects an invalid or expired token, or a missing object, size mismatch or hash mismatch, with `UPLOAD_INVALID`, and a signature mismatch with `UPLOAD_INVALID_TYPE`; a rejected object is deleted. Extraction outcomes are in `extractionStatus`/`extractionError`: `NO_TEXT`, `TOO_LONG` or `UNREADABLE`, and the file is kept. Editing extracted text or analysing a resume whose extraction did not complete returns `DOCUMENT_EXTRACTION_FAILED`; editing a non-latest version returns `DOCUMENT_VERSION_NOT_LATEST`. Edits apply the same copy-on-write rule as §5, and a resume's file is copied to the new version's own key. Gemini failures never fail the request. `DELETE /resumes/{id}` rejects a resume an existing Interview references with 409 `DOCUMENT_IN_USE`, and a failed object delete aborts with 502 `DELETION_STORAGE_FAILED` before any row is deleted.
 
 ## 7. Interviews
 
@@ -105,7 +107,7 @@ Upload intents reject a type other than PDF/DOCX (or an extension that does not 
 | GET | `/interviews/{id}/transcript` | Transcript plus the Interview detail, for any status |
 | GET | `/interviews/{id}/report` | Read the latest report and its per-question evaluations (Ended only) |
 | POST | `/interviews/{id}/report/retry` | Retry a failed report, a stale pending report, or a missing version 1 |
-| DELETE | `/interviews/{id}` | Delete session and associated data; write tombstone (piece 6) |
+| DELETE | `/interviews/{id}` | Delete a closed (`ended`, `abandoned`, `expired`) interview and its turns, evaluations and reports; `204` |
 
 The evaluation route keys on the Turn id, not the body `answerId`.
 
@@ -138,6 +140,7 @@ Validation, in order: missing `careerProfileKey` → 400 "Choose a career profil
 - Every read, list, create and action first applies the lazy sweep: an `active` interview stale for more than two minutes becomes `interrupted`, and a `ready`, `paused` or `interrupted` interview past its 7-day checkpoint window becomes `expired`; both release the reservation. `resume` applies only the stale check first so a stale room can resume; a row past the window returns 409 `INTERVIEW_RESUME_EXPIRED` and is left `expired`, while a row already `expired` returns 409 `INTERVIEW_INVALID_STATE`.
 - Other invalid action/status combinations return 409 `INTERVIEW_INVALID_STATE` with fixed details: "Only an active interview can pause.", "Only a paused or interrupted interview can resume.", "This interview is already closed." for complete and abandon, and "Only an active interview can heartbeat.".
 - Every `/interviews/{id}` and `/interviews/{id}/*` route returns 404 `INTERVIEW_NOT_FOUND` "Interview not found." for an unknown id, before any state check.
+- `DELETE /interviews/{id}` runs the lazy sweep first, then returns 404 `INTERVIEW_NOT_FOUND` for an unknown id and 409 `INTERVIEW_NOT_CLOSED` "Finish or abandon the interview first." for an open one; a repeat delete of the same id is 404. An accepted delete writes the R2 tombstone, removes the row (turns, evaluations and reports cascade), keeps the usage ledger and audit events, and clears `used_at` on document versions this was the last Interview to reference. It returns `204` with no body.
 
 ### Interview start, answers and transcript
 
@@ -169,7 +172,9 @@ Never return the permanent Gemini API key. The ephemeral token is short-lived an
 | PUT | `/progress/skills/{skillId}/manual-level` | Manual proficiency change with explanation; request must include career profile context |
 | GET | `/learning-recommendations?careerProfileKey={key}` | Prioritized learning activities for a career profile |
 | POST | `/learning-recommendations/{id}/complete` | Mark activity complete |
-| DELETE | `/data` | Delete all application data after explicit confirmation |
+| DELETE | `/data` | Delete all application data; body `{ "confirm": "DELETE" }` |
+
+Every deletion route (interview, job description, resume, all data) requires a sign-in from the last 15 minutes: the cookie's `issued_at` claim must be no older than 15 minutes, otherwise the request is 403 `REAUTH_REQUIRED` "Sign in again to continue." and nothing is deleted or tombstoned. A wrong or missing `confirm` is 400 `CONFIRMATION_REQUIRED` "Type DELETE to confirm." and writes nothing. An accepted deletion writes the R2 tombstone (`deletion-ledger/YYYY/MM/<type>/<id>.json`) first, then the R2 files, then one transaction with the row deletes, the tombstone row and an id-only audit event. `DELETE /data` removes every interview (releasing a held reservation first), job description, resume and its R2 objects, and every analysis cache row, empties the Developer Profile in place, resets settings (theme `system`, budget 1,000, duration 30) and clears consent; it keeps the usage ledger, audit events, deletion tombstones, data protection keys, the skill catalogue and career-profile data. All deletions return `204` with no body.
 
 ## 10. Health endpoints
 
@@ -204,6 +209,12 @@ Use standard HTTP status and Problem Details. Domain error codes include:
 - `CONSENT_REQUIRED`
 - `CONSENT_VERSION_MISMATCH`
 - `CONCURRENCY_CONFLICT`
+- `INTERVIEW_NOT_CLOSED`
+- `DOCUMENT_IN_USE`
+- `CONFIRMATION_REQUIRED`
+- `REAUTH_REQUIRED`
+- `DELETION_TOMBSTONE_FAILED`
+- `DELETION_STORAGE_FAILED`
 - `CAREER_PROFILE_NOT_FOUND`
 - `CAREER_PROFILE_NOT_PUBLISHED`
 - `CAREER_PROFILE_VERSION_UNAVAILABLE`
