@@ -542,6 +542,46 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Deletion.DeletionTombstone", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("DeletedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("entity_type");
+
+                    b.Property<string>("R2LedgerKey")
+                        .HasColumnType("text")
+                        .HasColumnName("r2_ledger_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_deletion_tombstones");
+
+                    b.HasIndex("EntityType", "EntityId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_deletion_tombstones_entity_type_entity_id");
+
+                    b.ToTable("deletion_tombstones", (string)null);
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.DeveloperProfiles.DeveloperProfile", b =>
                 {
                     b.Property<short>("Id")

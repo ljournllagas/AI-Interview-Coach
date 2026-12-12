@@ -322,3 +322,7 @@ CREATE TABLE deletion_tombstones (
   r2_ledger_key text NULL,
   UNIQUE(entity_type, entity_id)
 );
+
+-- Deletion ledger: one row per deleted item, written before the rows are removed.
+-- entity_type is one of 'interview', 'job_description', 'resume' or 'all';
+-- r2_ledger_key mirrors the deletion-ledger/YYYY/MM/<segment>/<id>.json object.

@@ -1,6 +1,7 @@
 using InterviewCoach.Domain.Ai;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.CareerProfiles;
+using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.DeveloperProfiles;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
@@ -20,6 +21,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<AiUsageLedgerEntry> AiUsageLedger => Set<AiUsageLedgerEntry>();
 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+
+    public DbSet<DeletionTombstone> DeletionTombstones => Set<DeletionTombstone>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 

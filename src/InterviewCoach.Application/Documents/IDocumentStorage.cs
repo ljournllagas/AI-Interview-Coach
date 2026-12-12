@@ -6,6 +6,8 @@ public interface IDocumentStorage
 
     Task<StoredObject?> ReadAsync(string key, long maxBytes, CancellationToken cancellationToken);
 
+    Task WriteAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken);
+
     Task CopyAsync(string sourceKey, string destinationKey, CancellationToken cancellationToken);
 
     Task DeleteAsync(string key, CancellationToken cancellationToken);

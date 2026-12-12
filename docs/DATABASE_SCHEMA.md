@@ -30,6 +30,8 @@
 
 `app_settings` keeps the singleton row: `monthly_budget_php numeric(10,2) NOT NULL DEFAULT 1000` (checked 500–1000) and `default_duration_minutes int NOT NULL DEFAULT 30` (checked to 15, 30, 45, 60, 90, 120). The monthly cap is read from that row; spend and reservations are computed from `ai_usage_ledger`, so no budget-period table exists.
 
+`deletion_tombstones` is the deletion ledger: `entity_type` (`interview`, `job_description`, `resume`, `all`), `entity_id`, `deleted_at` and the mirrored `r2_ledger_key`, unique on `(entity_type, entity_id)` so a replayed delete is idempotent. Tombstone rows survive every data deletion.
+
 ## 3. Career profile data model
 
 - `career_profiles` is the stable identity/catalogue row (e.g., `dotnet-backend-engineer`, `ai-engineer`).
@@ -65,6 +67,7 @@ The database enforces referential integrity and weight bounds. Application valid
 - An answered turn has at most one evaluation, upserted by `turn_id`; a report belongs to the interview and gains a new version per retry attempt.
 - AI usage ledger rows link to an interview through the `interview:<id>:` operation-id prefix rather than a column, and also record document analysis and other AI operations.
 - The interview's budget reservation is one `ai_usage_ledger` row per interview (`operation_id = 'interview:<id>:reservation'`, `task_alias = 'interview.reservation'`, `reservation_status = 'reserved'`), referenced by `interviews.reservation_ledger_entry_id` (`ON DELETE SET NULL`). Pause/interrupt/abandon/expiry set it to `released` with `actual_cost_php`/`reconciled_at`; resume re-reserves the same row over the remaining minutes; complete sets it to `reconciled`. No second reservation row is inserted.
+- A `deletion_tombstones` row is written before the deleted item's rows are removed and is never deleted with them; its `r2_ledger_key` points at the `deletion-ledger/YYYY/MM/<segment>/<id>.json` object a restore replays. The table has no foreign keys, so it holds ids for rows that no longer exist.
 
 ## 6. Indexing
 
@@ -83,4 +86,6 @@ EF Core migrations are the source of truth. `database/schema.sql` is a reviewabl
 
 ## 8. Backup and deletion behavior
 
-Weekly `pg_dump` backups are stored in R2 under `backups/postgres/` for 30 days. Deletion tombstones are stored separately under `deletion-ledger/`. After a restore, replay tombstones before reopening the application so records deleted after the backup are not resurrected.
+Weekly `pg_dump` backups are stored in R2 under `backups/postgres/` for 30 days. Deletion tombstones are stored separately under `deletion-ledger/` (`deletion-ledger/YYYY/MM/<segment>/<id>.json`, UTC, segment one of `interviews`, `job-descriptions`, `resumes`, `all`). After a restore, replay tombstones before reopening the application so records deleted after the backup are not resurrected.
+
+A deletion writes its tombstone before it deletes rows, but only after every existence, status, in-use and confirmation check passes: a rejected request (404/409/400) writes no R2 object and no row. Deleting data never deletes its tombstones — they are the ledger the replay reads.

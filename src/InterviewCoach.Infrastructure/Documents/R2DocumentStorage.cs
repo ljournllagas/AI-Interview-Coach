@@ -57,6 +57,20 @@ public sealed class R2DocumentStorage : IDocumentStorage
         return new StoredObject(size, buffer.ToArray());
     }
 
+    public async Task WriteAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken)
+    {
+        using var stream = new MemoryStream(content, writable: false);
+        await client.Value.PutObjectAsync(
+            new PutObjectRequest
+            {
+                BucketName = options.Bucket,
+                Key = key,
+                InputStream = stream,
+                ContentType = contentType,
+            },
+            cancellationToken);
+    }
+
     public async Task CopyAsync(string sourceKey, string destinationKey, CancellationToken cancellationToken)
     {
         await client.Value.CopyObjectAsync(

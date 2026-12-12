@@ -463,6 +463,9 @@ public sealed class ResumeUploadTests(ApiFactory factory)
         public Task<StoredObject?> ReadAsync(string key, long maxBytes, CancellationToken cancellationToken) =>
             inner.ReadAsync(key, maxBytes, cancellationToken);
 
+        public Task WriteAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken) =>
+            inner.WriteAsync(key, content, contentType, cancellationToken);
+
         public async Task CopyAsync(string sourceKey, string destinationKey, CancellationToken cancellationToken)
         {
             await inner.CopyAsync(sourceKey, destinationKey, cancellationToken);
