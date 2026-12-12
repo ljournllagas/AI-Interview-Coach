@@ -17,7 +17,7 @@
 flowchart TB
   B[Browser: Next.js + React + TypeScript]
   W[Cloudflare Worker: frontend + same-origin routing]
-  C[Cloudflare Container: ASP.NET Core 10 Web API]
+  C[Google Cloud Run: ASP.NET Core 10 Web API]
   DB[(Neon PostgreSQL)]
   R2[(Cloudflare R2: documents, backups, deletion ledger)]
   G[Google Gemini Developer API]
@@ -34,7 +34,7 @@ flowchart TB
   B -->|transcript / answer / heartbeat REST| W
   GH -->|weekly encrypted dump| R2
   GH -->|deploy| W
-  GH -->|deploy container| C
+  GH -->|deploy from source| C
 ```
 
 The browser never receives the permanent Gemini API key. The backend creates a short-lived ephemeral token for the direct Live API connection. Text model calls, plan generation, document semantic extraction, answer evaluation, and final report generation run through ASP.NET Core.
@@ -51,9 +51,9 @@ The browser never receives the permanent Gemini API key. The backend creates a s
 
 ### Cloudflare Worker routing
 - Serve Next.js application.
-- Route `/api/*`, `/auth/*`, and `/health/*` to ASP.NET Core Container.
+- Proxy `/api/*`, `/auth/*`, and `/health/*` to the ASP.NET Core API on Cloud Run with `fetch()`, redirects passed back unchanged.
 - Keep API same-origin to simplify cookies and CORS.
-- Proxy requests through the Container binding/Worker-to-Container path; do not expose an unauthenticated public container origin.
+- Add the `X-Origin-Auth` shared secret to every proxied request; the API rejects any request without it, so the public Cloud Run URL cannot be used directly.
 - Static assets should be served through the Workers framework adapter.
 
 ### ASP.NET Core Web API (.NET 10 LTS)
@@ -197,7 +197,7 @@ Cloudflare currently recommends vinext for new Next.js-on-Workers projects, but 
 - DB transient failure: bounded retry for safe operations; then return a clear error. Do not buffer unsaved data in a hidden local queue.
 - Gemini text failure: bounded exponential retry; preserve answer; mark evaluation pending and retry later.
 - Gemini Live failure: persist last transcript segment, offer reconnect or text continuation.
-- Container cold start: Worker waits for `/health/ready`; frontend shows a short reconnect/loading state.
+- Cloud Run cold start: Worker waits for `/health/ready`; frontend shows a short reconnect/loading state.
 - If report generation fails, session remains completed with `report_status=pending/failed`; allow retry without duplicating answers.
 - Deployment: do not deploy during an active interview; if unavoidable, persist state and show maintenance/recovery UI.
 

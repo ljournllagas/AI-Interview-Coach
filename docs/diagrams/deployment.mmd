@@ -1,11 +1,10 @@
 flowchart TB
   subgraph Cloudflare
     Worker[Workers: Next.js + same-origin routing]
-    Container[Containers: ASP.NET Core 10 API]
     R2[(R2 private bucket)]
-    Worker --> Container
   end
   subgraph Google
+    API[Cloud Run: ASP.NET Core 10 API]
     Gemini[Gemini Developer API]
     Live[Gemini Live API]
   end
@@ -13,11 +12,12 @@ flowchart TB
     DB[(PostgreSQL: Singapore region preferred)]
   end
   Browser[Browser] --> Worker
-  Container --> DB
-  Container --> R2
-  Container --> Gemini
-  Container -->|ephemeral token| Browser
+  Worker -->|fetch + X-Origin-Auth| API
+  API --> DB
+  API --> R2
+  API --> Gemini
+  API -->|ephemeral token| Browser
   Browser <-->|direct WSS| Live
   GitHub[GitHub Actions] -->|deploy + weekly backup| Worker
-  GitHub --> Container
+  GitHub --> API
   GitHub --> R2

@@ -12,7 +12,7 @@ The application is a private, single-user system exposed on the public internet.
 - No registration, invites, roles, or user table.
 - Secure, HttpOnly, Secure-only cookie; SameSite=Lax unless OIDC flow requires a narrowly scoped exception.
 - OIDC state, nonce, PKCE, callback validation, and logout.
-- Persist ASP.NET Core Data Protection key ring in PostgreSQL so container restarts do not invalidate cookies unexpectedly.
+- Persist ASP.NET Core Data Protection key ring in PostgreSQL so API instance restarts do not invalidate cookies unexpectedly.
 - Apply CSRF protection to state-changing requests.
 - Use short, configurable cookie lifetime and re-authentication for destructive operations.
 
@@ -20,12 +20,11 @@ The application is a private, single-user system exposed on the public internet.
 
 - HTTPS only; HSTS in production.
 - Same-origin frontend/API routing through Cloudflare Worker.
-- Do not expose a public container endpoint that bypasses Worker controls.
+- The API's Cloud Run URL is public, so the API rejects every request without the Worker's `X-Origin-Auth` shared secret (D-050).
 - Validate forwarded headers only from trusted Cloudflare ingress.
 - CSP, secure headers, MIME sniffing protection, and strict CORS (same-origin only where possible).
-- Rate-limit login, upload intent, token issuance, and AI endpoints.
 - Validate all input server-side; use parameterized EF Core queries.
-- Keep secrets in Cloudflare secrets and GitHub Actions secrets; use .NET User Secrets locally.
+- Keep secrets in GitHub Actions secrets (passed to Cloud Run as environment variables) and the Worker secret `ORIGIN_SECRET`; use .NET User Secrets locally.
 - Rotate Google OAuth secret, Gemini API key, R2 credentials, database password, and selective field-encryption key.
 
 ## 4. File upload safety

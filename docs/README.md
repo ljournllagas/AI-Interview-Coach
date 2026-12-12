@@ -29,7 +29,7 @@ A private, single-user, multi-specialization AI Interview Coach. The MVP include
 
 - Frontend: Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Monaco Editor.
 - Frontend hosting: Cloudflare Workers.
-- Backend: ASP.NET Core Web API on .NET 10 LTS, hosted in Cloudflare Containers.
+- Backend: ASP.NET Core Web API on .NET 10 LTS, hosted on Google Cloud Run behind the Cloudflare Worker (Workers Free).
 - Database: Neon PostgreSQL, preferably AWS Singapore (`ap-southeast-1`) if offered for the project.
 - ORM: EF Core + Npgsql.
 - Files: Cloudflare R2.

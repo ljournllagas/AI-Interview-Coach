@@ -10,14 +10,14 @@ The chosen ₱500–₱1,000 monthly ceiling applies to Gemini API usage. It doe
 
 | Service | Current published pricing reference | Planning guidance |
 |---|---|---|
-| Cloudflare Workers Paid | $5/month account minimum | Required for Containers; includes baseline Worker allowances |
-| Cloudflare Containers | Usage-based CPU, memory, disk; some monthly allowances included with Workers Paid | Start at `basic`; actual cost depends on provisioned memory-hours and active CPU |
+| Cloudflare Workers Free | $0; 100,000 requests/day, 10 ms CPU per request, 3 MB gzipped Worker | Hosts Next.js and proxies the API (D-050); move to Workers Paid ($5/month) only if the CPU limit bites |
+| Google Cloud Run | Monthly free allowance (published: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests); Cloud Build and Artifact Registry (0.5 GB) free allowances | Scale to zero, max 1 instance; likely $0 for one user. Verify the allowance applies in `asia-southeast1` at setup; a US$1 budget alert catches overages |
 | Cloudflare R2 Standard | 10 GB-month and request allowances included; egress free | Likely $0 at MVP scale; standard storage rate for new subscriptions changes to $0.0185/GB-month on Jan 1, 2027 |
 | Neon Free | 100 CU-hours/project/month, 1 GB storage, 5 GB egress | Start Free if usage fits; scale to Launch only when necessary |
 | Neon Launch | $0.106/CU-hour and $0.35/GB-month | Usage-based; published typical spend is about $15/month for an intermittent 1 GB workload, not a guaranteed bill |
 | GitHub Actions | Depends on repository plan/minutes | Weekly backup and CI may fit included minutes; check account allowance |
 
-At a planning exchange assumption of ₱58.50 per USD, Cloudflare's $5 Workers Paid base is approximately ₱293/month before Container overages. Neon may be $0 at Free-plan usage or usage-based on Launch. Domain cost is separate and depends on registrar/TLD. These are estimates, not quotes.
+Hosting is planned at $0: Workers Free plus Cloud Run's free allowance. If Workers Paid becomes necessary, its $5 base is approximately ₱293/month at a planning exchange assumption of ₱58.50 per USD. Neon may be $0 at Free-plan usage or usage-based on Launch. Domain cost is separate and depends on registrar/TLD. These are estimates, not quotes.
 
 ## 3. Gemini Live published rate example
 
@@ -78,4 +78,4 @@ The application cap is an estimate-based guard. Provider billing can lag, rates 
 
 ## 7. Monthly review
 
-Review actual Gemini usage per operation, cost per interview, average audio input/output minutes, Neon CU-hours, Container memory-hours/CPU time, R2 storage, and backup success. Adjust budget reservations based on measured P50/P90 costs after the first 10–20 interviews.
+Review actual Gemini usage per operation, cost per interview, average audio input/output minutes, Neon CU-hours, Cloud Run vCPU-seconds/GiB-seconds, R2 storage, and backup success. Adjust budget reservations based on measured P50/P90 costs after the first 10–20 interviews.

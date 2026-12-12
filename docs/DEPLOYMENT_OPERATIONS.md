@@ -13,7 +13,7 @@
 |---|---|
 | `/` and frontend routes | Next.js Worker |
 | `/_next/*` or framework asset path | Next.js Worker/static asset pipeline |
-| `/api/*` | ASP.NET Core Container through Worker binding |
+| `/api/*` | ASP.NET Core API on Google Cloud Run, proxied by the Worker |
 | `/auth/*` | ASP.NET Core OIDC/cookie endpoints through Worker |
 | `/health/*` | API health endpoints through Worker |
 
@@ -21,14 +21,25 @@ No `/hubs/*` route in MVP because SignalR is not required.
 
 ## 3. Cloudflare setup
 
-- Workers Paid plan (Containers require paid-plan usage allowances).
-- Cloudflare Worker hosts Next.js and routes API calls to Container.
-- Container uses custom Dockerfile with official .NET 10 ASP.NET runtime image.
-- Start with `basic` instance (1/4 vCPU, 1 GiB RAM, 4 GB disk); validate memory/CPU under PDF parsing and interview load. Move to `standard-1` only if measurements require it.
-- Container scale-to-zero/cold-start behavior must be tested. Keep it awake during an active interview with lightweight authenticated heartbeat requests; otherwise allow idle sleep.
-- Container placement should be as close as practical to Neon Singapore if placement controls are available.
+- Workers **Free** plan (D-050). Free limits that matter: 3 MB gzipped Worker (the build is
+  about 1.2 MB), 10 ms CPU per request, 100,000 requests per day. If server-rendered pages start
+  failing on the CPU limit, move to Workers Paid.
+- The Worker hosts Next.js and proxies `/api/*`, `/auth/*` and `/health/*` to the API with
+  `fetch()`, passing redirects and `Set-Cookie` back unchanged.
+- The API runs on **Google Cloud Run** in `asia-southeast1` (next to Neon Singapore), built by
+  Cloud Build from the repo's `Dockerfile` (official .NET 10 ASP.NET runtime image): 1 vCPU,
+  1 GiB, min 0 / max 1 instances, so it scales to zero when idle. Validate memory under PDF
+  parsing and interview load. Keep it awake during an active interview with lightweight
+  authenticated heartbeat requests through the Worker; otherwise allow idle sleep.
+- **Origin lock.** The `*.run.app` URL is public, so the API rejects (`403`) every request
+  without the `X-Origin-Auth` header holding the shared secret; the Worker adds it. In
+  Production, a missing secret makes the API reject everything.
 - R2 private bucket with separate prefixes and least-privilege access keys.
-- Store all secrets as Cloudflare secrets, never in source control.
+- Secrets live in GitHub Actions secrets and reach Cloud Run as environment variables at
+  deploy; the Worker holds only `ORIGIN_SECRET`. Never in source control. Non-secret API
+  settings are in `deploy/cloudrun.env.json`.
+- One-time setup (Google Cloud project, deploy service account, image repository and cleanup
+  policy, budget alert, secrets): `docs/setup/foundation-setup.md`.
 
 ## 4. Neon setup
 
@@ -37,7 +48,7 @@ No `/hubs/*` route in MVP because SignalR is not required.
 - Use Launch only when usage, monitoring, restore window, or reliability needs justify the usage-based cost.
 - API uses pooled endpoint with Npgsql; `pg_dump` uses direct endpoint.
 - Set conservative connection pool maximum, command timeout, connection timeout, and transient retry policy.
-- Keep minimum compute low; allow scale-to-zero if cold-start latency is acceptable. For active interviews, the API heartbeat keeps the application container warm, not necessarily the database if the DB has no traffic.
+- Keep minimum compute low; allow scale-to-zero if cold-start latency is acceptable. For active interviews, the API heartbeat keeps the Cloud Run instance warm, not necessarily the database if the DB has no traffic.
 
 ## 5. R2 structure
 
@@ -67,13 +78,18 @@ GitHub Actions workflows:
 2. `sha` is optional. Leave it empty to deploy the head of `main`, or paste the full SHA of an
    earlier commit that is already on `main` (a rollback). Any SHA that is not an ancestor of
    `main` is refused before anything is built.
-3. The run applies the migration bundle over the direct Neon connection, deploys the Worker and
-   its Container, then polls `/health/ready` every 10 seconds for up to 5 minutes until it
+3. The run applies the migration bundle over the direct Neon connection, deploys the API to
+   Cloud Run from source, deploys the Worker with the Cloud Run URL as `API_ORIGIN`, then polls `/health/ready` every 10 seconds for up to 5 minutes until it
    reports the deployed SHA. It fails if that never happens.
 
-The Worker hostname for the smoke test comes from the repository variable `WORKER_HOST`. The
-run reads the Actions secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and
-`NEON_DIRECT_CONNECTION`; no secret is stored in the workflow.
+The Worker hostname for the smoke test comes from the repository variable `WORKER_HOST`, and
+the Google Cloud project from `GCP_PROJECT_ID`. The run reads the Actions secrets
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `NEON_DIRECT_CONNECTION`, `GCP_SA_KEY` and
+the API secrets listed in `docs/setup/foundation-setup.md` item 8; it stops before deploying
+if any API secret is missing. No secret is stored in the workflow or the repository.
+
+Rollback by `sha` works for commits from the Cloud Run change onward; older commits carry the
+Cloudflare Containers config, which cannot deploy on Workers Free.
 
 Do not run production deployment while an interview is active. Before deployment, check active session state; if active, defer deployment or display a controlled maintenance warning after saving progress.
 
@@ -93,7 +109,7 @@ Do not run production deployment while an interview is active. Before deployment
 - `/health/live`: process alive.
 - `/health/ready`: configuration and database ready.
 - Basic Cloudflare metrics and logs plus structured .NET logs.
-- Alert on outage, elevated API errors, repeated container start failure, DB connection failure, backup failure, and AI budget 80%/100% threshold.
+- Alert on outage, elevated API errors, repeated Cloud Run instance start failure, DB connection failure, backup failure, and AI budget 80%/100% threshold.
 - No full distributed tracing platform required initially.
 
 ## 9. Recovery runbook
@@ -132,5 +148,8 @@ Do not run production deployment while an interview is active. Before deployment
 - Set Cloudflare spending alerts/limits separately from application AI budget.
 - Review Neon CU-hour/storage usage monthly.
 - Monitor R2 storage and request counts.
-- Keep app API container at smallest instance that passes load/memory tests.
-- No idle worker/container service beyond the API and frontend.
+- Keep the Cloud Run service at the smallest size that passes load/memory tests, scaled to
+  zero when idle, so usage stays inside the Cloud Run free allowance. A US$1 budget alert on the
+  Google Cloud billing account catches anything outside it.
+- Workers Free and R2's free allowance cover the frontend; no Cloudflare plan charge.
+- No idle worker or service beyond the API and frontend.

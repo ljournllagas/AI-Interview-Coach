@@ -7,7 +7,7 @@
 | D-001 | Single user only | Confirmed. One configured Google email; no registration, invitations, roles, tenants, or user management. |
 | D-002 | Frontend | Next.js + React + TypeScript; Tailwind CSS + shadcn/ui; Monaco Editor. |
 | D-003 | Frontend hosting | Cloudflare Workers. Adapter is a release-gated implementation choice: vinext is Cloudflare's current recommendation but beta; OpenNext has broad support. |
-| D-004 | Backend | ASP.NET Core Web API on .NET 10 LTS in Cloudflare Containers. |
+| D-004 | Backend | ASP.NET Core Web API on .NET 10 LTS. ~~In Cloudflare Containers.~~ Hosting superseded by D-050. |
 | D-005 | Database | Neon PostgreSQL; Singapore region if available. |
 | D-006 | File storage | Cloudflare R2; browser direct uploads via presigned URLs. |
 | D-007 | AI provider | Google Gemini Developer API only in MVP. |
@@ -53,6 +53,7 @@
 | D-047 | Comparable Interviews | Same Career Profile, Target Level and Rubric version, Interview Mode. Others labelled "not comparable", never trended. |
 | D-048 | Discovered Skills | Added automatically after name/alias normalization, marked discovered; user can merge or hide. No approval queue. |
 | D-049 | No readiness score | "Readiness" dropped from MVP; progress = Proficiency per skill + Comparable Interview score trend. |
+| D-050 | Free hosting | Cloudflare Workers Free hosts Next.js and proxies `/api/*`, `/auth/*`, `/health/*` to the API on Google Cloud Run (`asia-southeast1`, scale to zero, max 1 instance), because Containers need Workers Paid. The public Cloud Run URL is locked by a shared-secret `X-Origin-Auth` header. Secrets are GitHub Actions secrets passed to Cloud Run env vars; deploys use a service-account key and `gcloud run deploy --source`. Rate limiting is removed (single user behind Google sign-in, an email allowlist and the origin lock); the public-origin redirect rule stays. See `superpowers/specs/2026-12-12-cloudflare-free-hosting-design.md`. |
 
 ## Important technical qualifications
 
@@ -67,8 +68,8 @@ Current Gemini Live documentation describes provider resumption tokens valid for
 ### 2. No app audio recording is not the same as no provider-side transient audio state
 Gemini Live session resumption may temporarily retain session context including audio prompts and model outputs on Google's systems. Consent must disclose this. If the requirement becomes zero audio retention anywhere, disable provider session resumption and accept reduced continuity.
 
-### 3. Cloudflare Container hosting requires a .NET proof of concept
-Cloudflare Containers accepts Dockerfile-built images and documents HTTP/WebSocket forwarding. The product docs do not constitute a Microsoft .NET-specific managed hosting guarantee. Build and test the official .NET 10 Linux container image, memory use, cold start, health checks, Npgsql connectivity, and deployment before committing to production.
+### 3. Cloud Run hosting behind a Worker requires a proof of concept
+Cloud Run runs any Dockerfile-built image, but this app reaches it through a Cloudflare Worker `fetch()` proxy rather than a private binding (D-050). Build and test the official .NET 10 Linux image on Cloud Run, memory use, cold start, health checks, Npgsql connectivity to Neon Singapore, the OIDC redirect and cookie round trip through the proxy, the origin lock, and deployment before committing to production. Workers Free's 10 ms CPU limit per request must be watched for server-rendered pages.
 
 ### 4. Next.js adapter is not locked to a beta
 Cloudflare recommends vinext for new Workers deployments but identifies it as beta. Keep standard Next.js and choose the adapter after compatibility tests. Do not couple app logic to the adapter.
@@ -80,9 +81,8 @@ The app can reserve, estimate, and stop new requests, but provider invoice timin
 
 - Cloudflare Next.js guide: https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/
 - Cloudflare OpenNext guide: https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/
-- Cloudflare Containers limits: https://developers.cloudflare.com/containers/platform/limits/
-- Cloudflare Containers pricing: https://developers.cloudflare.com/containers/platform/pricing/
-- Cloudflare Container WebSocket example: https://developers.cloudflare.com/containers/examples/websocket/
+- Cloudflare Workers limits (checked 12 Dec 2026): https://developers.cloudflare.com/workers/platform/limits/
+- Google Cloud Run pricing and free tier: https://cloud.google.com/run/pricing
 - Cloudflare Workers pricing: https://developers.cloudflare.com/workers/platform/pricing/
 - Cloudflare R2 pricing: https://developers.cloudflare.com/r2/pricing/
 - Gemini Live overview: https://ai.google.dev/gemini-api/docs/live

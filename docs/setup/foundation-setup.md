@@ -4,17 +4,67 @@ Owner-only setup that must be complete before any spike runs (R1). Every value b
 placeholder — never record a real secret, connection string or account in this file.
 
 Tick each item only when the names it produces have been set in the place it says.
-Production secrets go to the Worker and GitHub Actions secrets; development values go to
+Production secrets go to GitHub Actions secrets (and the one Worker secret, `ORIGIN_SECRET`); development values go to
 `dotnet user-secrets` on `src/InterviewCoach.Api` and to an untracked `web/.env.local`.
 
-## 1. Cloudflare Workers Paid plan
+## 1. Cloudflare Workers Free plan and Google Cloud project
 
-- [ ] The Cloudflare account is on the Workers Paid plan (Containers and cron triggers need it).
+Cloudflare (the Worker and R2):
+
+- [ ] The Cloudflare account is on the Workers Free plan; nothing here needs Workers Paid.
 - [ ] Note the account ID (used by `CLOUDFLARE_ACCOUNT_ID` and `R2__AccountId`).
-- [ ] Confirm the account is allowed to create Containers.
 
-Produces: a paid Workers plan on the account whose ID later becomes `R2__AccountId` and
-`CLOUDFLARE_ACCOUNT_ID`.
+Google Cloud (the API on Cloud Run), in this order:
+
+1. [ ] Create a project with billing enabled and note its ID. Enable the APIs (Compute Engine
+       creates the default compute service account the next steps use):
+       ```
+       gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
+         artifactregistry.googleapis.com compute.googleapis.com --project <project-id>
+       ```
+2. [ ] Create the image repository that `gcloud run deploy --source` pushes to, before any
+       deploy, and keep only the 3 newest images (the free Artifact Registry allowance is
+       0.5 GB):
+       ```
+       gcloud artifacts repositories create cloud-run-source-deploy \
+         --repository-format docker --location asia-southeast1 --project <project-id>
+       cat > policy.json <<'EOF'
+       [{"name": "keep-3", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 3}},
+        {"name": "delete-rest", "action": {"type": "Delete"}, "condition": {"tagState": "any"}}]
+       EOF
+       gcloud artifacts repositories set-cleanup-policies cloud-run-source-deploy \
+         --location asia-southeast1 --policy policy.json --no-dry-run --project <project-id>
+       ```
+3. [ ] Let Cloud Build (which runs as the default compute service account) build and deploy:
+       ```
+       gcloud projects add-iam-policy-binding <project-id> \
+         --member serviceAccount:<project-number>-compute@developer.gserviceaccount.com \
+         --role roles/run.builder
+       ```
+4. [ ] Create the deploy service account, grant it only these roles, and download its key:
+       ```
+       gcloud iam service-accounts create github-deploy --project <project-id>
+       for role in roles/run.admin roles/cloudbuild.builds.editor \
+         roles/artifactregistry.writer roles/storage.admin \
+         roles/serviceusage.serviceUsageConsumer; do
+         gcloud projects add-iam-policy-binding <project-id> \
+           --member serviceAccount:github-deploy@<project-id>.iam.gserviceaccount.com \
+           --role "$role"
+       done
+       gcloud iam service-accounts add-iam-policy-binding \
+         <project-number>-compute@developer.gserviceaccount.com \
+         --member serviceAccount:github-deploy@<project-id>.iam.gserviceaccount.com \
+         --role roles/iam.serviceAccountUser --project <project-id>
+       gcloud iam service-accounts keys create github-deploy.json \
+         --iam-account github-deploy@<project-id>.iam.gserviceaccount.com
+       ```
+       The key goes into `GCP_SA_KEY` (item 8); then delete the local file. A leaked key can
+       deploy to the project: if that is ever suspected, delete the key and create a new one.
+5. [ ] On the billing account, create a budget of US$1 with email alerts, so any charge
+       outside the Cloud Run free allowance is noticed.
+
+Produces: a Workers Free account whose ID becomes `R2__AccountId` and `CLOUDFLARE_ACCOUNT_ID`;
+the Google Cloud project ID (`GCP_PROJECT_ID`) and the deploy key (`GCP_SA_KEY`).
 
 ## 2. R2 buckets and least-privilege tokens
 
@@ -72,6 +122,8 @@ Produces: `Google__ClientId`, `Google__ClientSecret`, `AllowedGoogleEmail`.
 - [ ] On a billing-enabled (paid-tier) Google AI project, create a Gemini Developer API key.
 - [ ] Confirm the project is on the paid tier; the free tier is not used.
 - [ ] Record the key.
+- [ ] Set a spend cap (or a budget with alerts) on that Google AI project. The API has no
+      runtime limit on Gemini calls until the AI budget hard stop ships.
 
 Produces: `Gemini__ApiKey`.
 
@@ -80,52 +132,60 @@ Produces: `Gemini__ApiKey`.
 - [ ] Generate a 32-byte key: `openssl rand -base64 32`.
 - [ ] Record the base64 output. It encrypts the Data Protection key ring.
 
-Produces: `DataProtection__KeyEncryptionKey`.
+- [ ] Generate the origin secret the same way, `openssl rand -base64 32`, and record it. The
+      Worker sends it to the API on every call; the same value goes in the Worker secret
+      `ORIGIN_SECRET` (item 9) and the Actions secret `Origin__SharedSecret` (item 8). A
+      mismatch makes every API call return `403`.
 
-## 8. GitHub Actions secrets
+Produces: `DataProtection__KeyEncryptionKey`, the origin secret.
+
+## 8. GitHub Actions secrets and variables
 
 - [ ] In the repository's Actions secrets, add `CLOUDFLARE_API_TOKEN` (a token allowed to
-      deploy the Worker and its Container).
-- [ ] Add `CLOUDFLARE_ACCOUNT_ID`.
+      deploy Workers) and `CLOUDFLARE_ACCOUNT_ID`.
 - [ ] Add `NEON_DIRECT_CONNECTION` (the production branch's direct key-value string).
-- [ ] In the repository's Actions **variables**, add `WORKER_HOST` - the Worker hostname from
-      the CORS and OAuth steps above (`<worker>.workers.dev`, no `https://` prefix). The Deploy
-      workflow's `/health/ready` smoke test reads it.
+- [ ] Add `GCP_SA_KEY`: the full JSON of the deploy key from item 1.
+- [ ] Add the API secrets, which Deploy passes to Cloud Run as environment variables:
+      `ConnectionStrings__Postgres` (the production branch's pooled string),
+      `Google__ClientId`, `Google__ClientSecret`, `AllowedGoogleEmail`,
+      `DataProtection__KeyEncryptionKey`, `Gemini__ApiKey`, `R2__AccountId`,
+      `R2__AccessKeyId`, `R2__SecretAccessKey`, `R2__Bucket`, `Origin__SharedSecret`. Deploy
+      fails before deploying anything if one is missing. Their values are visible in the Cloud
+      Run console to anyone with access to the project.
+- [ ] In the repository's Actions **variables**, add `GCP_PROJECT_ID`, and `WORKER_HOST` - the
+      Worker hostname from the CORS and OAuth steps above (`<worker>.workers.dev`, no
+      `https://` prefix). The Deploy workflow's `/health/ready` smoke test reads it.
 
-Produces: the three secrets the Deploy workflow reads (R37), plus the repo variable it uses for
-the smoke test. No secret is ever committed.
+Produces: every secret and variable the Deploy workflow reads. No secret is ever committed.
 
-## 9. Cloudflare Worker secrets and vars
+## 9. Cloudflare Worker secret and API settings
 
-Run from `web/`, one command per secret, pasting the value at the prompt:
+Run from `web/`, pasting the origin secret from item 7 at the prompt:
 
 ```
-npx wrangler secret put ConnectionStrings__Postgres
-npx wrangler secret put Google__ClientId
-npx wrangler secret put Google__ClientSecret
-npx wrangler secret put AllowedGoogleEmail
-npx wrangler secret put DataProtection__KeyEncryptionKey
-npx wrangler secret put Gemini__ApiKey
-npx wrangler secret put R2__AccountId
-npx wrangler secret put R2__AccessKeyId
-npx wrangler secret put R2__SecretAccessKey
-npx wrangler secret put R2__Bucket
+npx wrangler secret put ORIGIN_SECRET
 ```
 
-- [ ] Set all ten secrets above.
-- [ ] Set `App__PublicOrigin` to `https://<worker>.workers.dev` in `web/wrangler.jsonc`
-      `vars` **before the first deploy** — the OIDC redirect URI is built from it.
-- [ ] Confirm the remaining non-secret production values are Worker `vars` in
-      `web/wrangler.jsonc`, not secrets: `App__Version`, `Gemini__ApiVersion`,
-      `AiConsent__CurrentVersion`, `Authentication__SlidingExpirationDays`,
-      `Authentication__AbsoluteExpirationDays`, `ForwardedHeaders__TrustCfConnectingIp`,
-      `RateLimiting__SignInPerMinute`, `RateLimiting__GeminiPerMinute`.
-- [ ] After the Gemini spike (R7), set these owner-edited vars: `Gemini__EconomyModelId`,
-      `Gemini__ReasoningModelId`, `Gemini__RateCard__Version`,
+- [ ] Set `ORIGIN_SECRET`. Deploy sets the Worker's other values (`APP_VERSION`,
+      `API_ORIGIN`); nothing else goes on the Worker.
+- [ ] Set `App__PublicOrigin` to `https://<worker>.workers.dev` in `deploy/cloudrun.env.json`
+      **before the first deploy** — the OIDC redirect URI is built from it.
+- [ ] Confirm the remaining non-secret API settings are in `deploy/cloudrun.env.json`, not
+      secrets: `Gemini__ApiVersion`, `AiConsent__CurrentVersion`,
+      `Authentication__SlidingExpirationDays`, `Authentication__AbsoluteExpirationDays`.
+      Deploy adds `App__Version` itself.
+- [ ] After the Gemini spike (R7), set these owner-edited values in the same file:
+      `Gemini__EconomyModelId`, `Gemini__ReasoningModelId`, `Gemini__RateCard__Version`,
       `Gemini__RateCard__Models__<id>__InputPerMillionUsd`,
       `Gemini__RateCard__Models__<id>__OutputPerMillionUsd`, `AiBudget__FxPhpPerUsd`.
 
-Produces: every production config and secret the API reads, set on the Worker.
+To rotate the origin secret: update `Origin__SharedSecret` in GitHub, run Deploy, and run
+`npx wrangler secret put ORIGIN_SECRET` with the new value any time after the Deploy log shows
+the new Cloud Run revision live. API calls return `403` from that moment until the Worker
+secret is updated.
+
+Produces: every production config and secret the API reads, set on Cloud Run through Deploy,
+and the one Worker secret.
 
 ## 10. Local development values
 

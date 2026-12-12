@@ -7,10 +7,10 @@
 - [ ] Establish environment-specific secrets and configuration.
 
 ## Technical proof of concept
-- [ ] Deploy .NET 10 container to Cloudflare Containers.
+- [ ] Deploy the .NET 10 container to Google Cloud Run behind the Worker.
 - [ ] Verify 1 GiB instance memory and cold-start profile.
 - [ ] Route `/api/*` through Worker to API.
-- [ ] Verify Google OIDC callback and cookie persistence after container restart.
+- [ ] Verify Google OIDC callback and cookie persistence after an API instance restart.
 - [ ] Connect Neon pooled endpoint using Npgsql.
 - [ ] Verify R2 presigned upload from browser.
 - [ ] Verify Gemini paid API text call and structured output.
@@ -44,7 +44,7 @@
 - [ ] Weekly pg_dump to R2 and 30-day lifecycle.
 - [ ] Restore validation and tombstone replay.
 - [ ] Restore drill every six months.
-- [ ] Security tests: OIDC allowlist, CSRF, cookie flags, rate limits, upload validation, prompt injection.
+- [ ] Security tests: OIDC allowlist, CSRF, cookie flags, origin lock, upload validation, prompt injection.
 - [ ] Accessibility and responsive tests.
 - [ ] End-to-end critical path tests.
 - [ ] Production health and backup alerts.

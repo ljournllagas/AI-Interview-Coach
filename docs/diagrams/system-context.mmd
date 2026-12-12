@@ -1,7 +1,7 @@
 flowchart LR
   User[Single authorized user] --> Browser[Next.js browser app]
   Browser --> CF[Cloudflare Worker]
-  CF --> API[ASP.NET Core API Container]
+  CF -->|origin secret| API[ASP.NET Core API on Cloud Run]
   API --> Neon[(Neon PostgreSQL)]
   API --> R2[(Private Cloudflare R2)]
   API --> Gemini[Gemini text API]

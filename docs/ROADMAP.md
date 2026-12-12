@@ -5,7 +5,7 @@
 **Goal:** Prove the selected hosting and AI paths before building product features.
 
 - Create GitHub repository and solution structure.
-- Build minimal .NET 10 ASP.NET Core container and deploy to Cloudflare Containers.
+- Build minimal .NET 10 ASP.NET Core container and deploy it to Google Cloud Run behind the Cloudflare Worker.
 - Verify `basic` instance memory, cold start, health checks, environment secrets, and routing through Worker.
 - Build minimal Next.js App Router app and test chosen Cloudflare adapter; test SSR, cookies, route handling, and static assets.
 - Connect .NET API to Neon Singapore using Npgsql pooled connection string.
@@ -13,9 +13,9 @@
 - Test Gemini text call and structured output.
 - Test Gemini Live ephemeral token issuance, browser WSS, input/output transcription, session resumption, context compression, and 120-minute soak test.
 - Confirm paid API tier, current model IDs, project quotas, and pricing.
-- Test Google OIDC allowlist and secure cookie persistence across container restart.
+- Test Google OIDC allowlist and secure cookie persistence across API instance restart.
 
-**Exit gate:** A browser can authenticate, call the .NET API, connect directly to Gemini Live with an ephemeral token, persist a transcript, and survive container restart/reconnect.
+**Exit gate:** A browser can authenticate, call the .NET API, connect directly to Gemini Live with an ephemeral token, persist a transcript, and survive API instance restart/reconnect.
 
 ## Phase 1 — Core application and career-profile foundation
 
@@ -59,7 +59,7 @@
 - Weekly GitHub Actions `pg_dump` to R2 and 30-day lifecycle.
 - Deletion tombstone replay and restore runbook.
 - Six-month restore drill checklist.
-- OWASP-focused auth, upload, CSRF, prompt-injection, and rate-limit tests.
+- OWASP-focused auth, origin-lock, upload, CSRF, and prompt-injection tests.
 - Playwright end-to-end coverage for critical flows.
 - Accessibility and responsive audit.
 - Deployment health checks and rollback procedure.
@@ -76,4 +76,4 @@
 
 ## Release gates
 
-Do not ship production voice until the Live API 120-minute lifecycle and transcript recovery are tested. Do not ship Cloudflare Container hosting until the .NET 10 image, Worker routing, and memory/cold-start profile pass. Do not enable real resume/JD processing until paid-tier Gemini privacy settings and consent copy are verified.
+Do not ship production voice until the Live API 120-minute lifecycle and transcript recovery are tested. Do not ship Cloud Run hosting until the .NET 10 image, Worker proxying, and memory/cold-start profile pass. Do not enable real resume/JD processing until paid-tier Gemini privacy settings and consent copy are verified.

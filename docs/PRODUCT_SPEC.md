@@ -214,7 +214,7 @@ Maintain separate proficiency views per profile (no readiness score in MVP). Sha
 
 - Responsive desktop/tablet/mobile experience.
 - WCAG 2.2 AA baseline.
-- Secure HTTP-only cookies, CSRF protection, HTTPS, rate limiting, and secret management.
+- Secure HTTP-only cookies, CSRF protection, HTTPS, an origin-locked API, and secret management.
 - REST API versioned under `/api/v1`.
 - UTC persistence and Manila display.
 - Idempotent answer persistence, report generation, and AI usage reservations.

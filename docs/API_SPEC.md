@@ -21,7 +21,7 @@
 | POST | `/auth/logout` | Clear local auth cookie and redirect to the sign-in page |
 | GET | `/auth/me` | Current authenticated email; 401 when signed out or expired |
 
-The allowlisted email is configuration, not a database user record. Every state-changing request (POST, PUT, PATCH, DELETE) requires the antiforgery token from `GET /api/v1/bootstrap` in the `X-CSRF-TOKEN` header; missing or invalid tokens get 400, and an expired session gets 401 first. Sign-in endpoints are rate-limited per client IP and return 429 over the limit.
+The allowlisted email is configuration, not a database user record. Every state-changing request (POST, PUT, PATCH, DELETE) requires the antiforgery token from `GET /api/v1/bootstrap` in the `X-CSRF-TOKEN` header; missing or invalid tokens get 400, and an expired session gets 401 first. Every API request must come through the Worker, which adds the origin secret header; any other request gets 403. There is no rate limiting (D-050).
 
 ## 3. Bootstrap and profile
 

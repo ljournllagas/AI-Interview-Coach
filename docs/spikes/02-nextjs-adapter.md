@@ -11,7 +11,8 @@
 > - a Server Component that reads data from the API
 > - static assets
 > - an auth cookie set by the API that reaches the browser and is sent back on later requests
-> - `/api/*`, `/auth/*` and `/health/*` forwarded to the Container
+> - `/api/*`, `/auth/*` and `/health/*` forwarded to the API on Cloud Run
+> - the Worker bundle within the Workers Free 3 MB gzip limit
 >
 > OpenNext is tried first. Another adapter is tried only if OpenNext fails a check.
 
@@ -23,7 +24,8 @@
 - [ ] Server Component reads data from the API
 - [ ] Static assets load
 - [ ] An auth cookie set by the API reaches the browser and is sent back on later requests
-- [ ] `/api/*`, `/auth/*` and `/health/*` are forwarded to the Container
+- [ ] `/api/*`, `/auth/*` and `/health/*` are forwarded to the API on Cloud Run
+- [ ] Worker bundle within 3 MB gzip (1.22 MB measured locally on 2026-12-12)
 
 ## Choices
 

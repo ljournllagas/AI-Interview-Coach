@@ -13,27 +13,28 @@ This is a greenfield repo: there's no application code, no database, and no depl
 ### Setup and spikes
 
 - **R1** `docs/setup/foundation-setup.md` is a checklist the owner completes before any spike runs. For each item it gives the steps and the exact secret or config names it produces:
-  - Cloudflare Workers Paid plan and two private R2 buckets, production and development, each with its own least-privilege API token.
+  - Cloudflare Workers Free plan, a Google Cloud project for Cloud Run, *(amended by 2026-12-12-cloudflare-free-hosting)* and two private R2 buckets, production and development, each with its own least-privilege API token.
   - A Neon project in AWS Singapore (`ap-southeast-1`) with a `main` branch for production and a `dev` branch for local development, each with pooled and direct connection strings. Local development never uses production data.
   - A Google OAuth 2.0 Web client whose redirect URIs are exactly `http://localhost:3000/auth/signin-google` and `https://<worker>.workers.dev/auth/signin-google`.
   - A Gemini Developer API key on a billing-enabled (paid-tier) project.
   - A CORS rule allowing `PUT` from the `workers.dev` origin on the production bucket, and from `http://localhost:3000` on the development bucket.
   - GitHub Actions secrets.
 - **R2** Each spike below has a record at `docs/spikes/NN-<name>.md`. The record states the pass criteria, PASS or FAIL, measured values, and anything chosen (adapter, model IDs, instance type). When a spike passes and it fixed a choice, the choice is added to `docs/DECISION_LOG.md` as a new row.
-- **R3 Spike: Container.** The .NET 10 API runs as a single Cloudflare Container instance (type `basic`) on the official .NET 10 ASP.NET runtime image. It serves `/health/live` and `/health/ready` through the Worker on the `workers.dev` URL. The record includes idle memory, cold-start time to ready, and confirmation that the Container cannot be reached except through the Worker.
+- **R3 Spike: API hosting.** *(amended by 2026-12-12-cloudflare-free-hosting)* The API image (the repo's `Dockerfile`, official .NET 10 ASP.NET runtime image) runs on Google Cloud Run in `asia-southeast1`. `/health/live` and `/health/ready` answer through the Worker on the `workers.dev` URL with the deployed SHA. A direct call to the `*.run.app` URL without the `X-Origin-Auth` header gets `403`. The record includes idle memory and cold-start time to ready.
 - **R4 Spike: Next.js adapter.** The Next.js App Router app is deployed to the same Worker on `workers.dev` and must pass all of these:
   - a server-rendered page
   - a Server Component that reads data from the API
   - static assets
   - an auth cookie set by the API that reaches the browser and is sent back on later requests
-  - `/api/*`, `/auth/*` and `/health/*` forwarded to the Container
+  - `/api/*`, `/auth/*` and `/health/*` forwarded to the API on Cloud Run *(amended by 2026-12-12-cloudflare-free-hosting)*
+  - the Worker bundle within the Workers Free 3 MB gzip limit *(amended by 2026-12-12-cloudflare-free-hosting)*
 
   OpenNext is tried first. Another adapter is tried only if OpenNext fails a check.
 - **R5 Spike: Neon.** An EF Core migration bundle, run over the direct connection, applies migrations; this is the same path R37 uses in production. The deployed API, connected over the pooled connection, then serves `/health/ready` reporting the database as ready. A manual `pg_dump` over the direct connection succeeds. The API never applies migrations itself, at startup or otherwise.
 - **R6 Spike: R2.** A temporary endpoint `POST /api/v1/_spike/upload-intent` (signed-in only) returns a presigned PUT URL. The browser uploads a test PDF directly to the private bucket. The API confirms the object exists and its size and hash match. An unsigned or public request for the object is refused.
 - **R7 Spike: Gemini text.** Using the paid key, a test runs one structured-output call per text alias, `gemini.text.economy` and `gemini.text.reasoning`. Each returns schema-valid JSON along with usage metadata. The chosen model IDs are recorded, and the ledger rate card is checked against current Gemini pricing.
-- **R8 Spike: Sign-in.** Google sign-in works on the `workers.dev` URL. After the Container restarts, the same browser stays signed in, because the Data Protection key ring is persisted.
-- **R9** Spikes build only what they depend on, in final form: R10 (structure), R11 (the first migration), R13, R16 and the public-origin and client-IP rules of R18 (sign-in, the key ring and the redirect URI). Those requirements count as met once they pass their own checks. Every other requirement from R12 onward starts only after all spikes pass. If any spike fails, work stops: the FAIL record is written, and the owner decides the alternative before anything else continues. Once R6 passes, the `_spike` endpoint is removed.
+- **R8 Spike: Sign-in.** Google sign-in works on the `workers.dev` URL. After the API instance restarts (forced by deploying a new Cloud Run revision), *(amended by 2026-12-12-cloudflare-free-hosting)* the same browser stays signed in, because the Data Protection key ring is persisted.
+- **R9** Spikes build only what they depend on, in final form: R10 (structure), R11 (the first migration), R13, R16 and the public-origin rule of R18 *(amended by 2026-12-12-cloudflare-free-hosting)* (sign-in, the key ring and the redirect URI). Those requirements count as met once they pass their own checks. Every other requirement from R12 onward starts only after all spikes pass. If any spike fails, work stops: the FAIL record is written, and the owner decides the alternative before anything else continues. Once R6 passes, the `_spike` endpoint is removed.
 
 ### Skeleton and schema
 
@@ -59,11 +60,11 @@ This is a greenfield repo: there's no application code, no database, and no depl
   - 7-day sliding expiry and 30-day absolute expiry, from `Authentication` config; if those values are missing, these defaults apply
 
   An expired or missing cookie makes the API return 401, and the web app sends the user to sign in, then back to the page they were on.
-- **R16** The Data Protection key ring is stored in `data_protection_keys`, encrypted with a key from `DataProtection__KeyEncryptionKey`. Cookies stay valid across Container restarts and redeploys.
+- **R16** The Data Protection key ring is stored in `data_protection_keys`, encrypted with a key from `DataProtection__KeyEncryptionKey`. Cookies stay valid across API instance restarts and redeploys. *(amended by 2026-12-12-cloudflare-free-hosting)*
 - **R17** Every state-changing API request (POST, PUT, PATCH, DELETE), including `POST /auth/logout`, requires a valid antiforgery token in the `X-CSRF-TOKEN` header. The web app gets the token from `GET /api/v1/bootstrap`. Requests without a valid token get 400 with a Problem Details response. Authentication is checked before antiforgery, so an expired session always gets 401, never 400. The one exemption is the OIDC callback `/auth/signin-google`, which Google calls cross-site and which is protected by the state, nonce and correlation checks instead.
-- **R18** The sign-in endpoints (`GET /auth/login` and the OIDC callback `/auth/signin-google`) and every endpoint that calls Gemini are rate-limited per client IP, with limits from `RateLimiting` config (defaults if missing: 10 requests per minute for sign-in, 20 per minute for Gemini endpoints). `GET /auth/me` and `POST /auth/logout` aren't limited. Over the limit, the response is 429.
+- **R18** ~~The sign-in endpoints (`GET /auth/login` and the OIDC callback `/auth/signin-google`) and every endpoint that calls Gemini are rate-limited per client IP, with limits from `RateLimiting` config (defaults if missing: 10 requests per minute for sign-in, 20 per minute for Gemini endpoints). `GET /auth/me` and `POST /auth/logout` aren't limited. Over the limit, the response is 429.~~ Rate limiting removed; the public-origin rule below stays in force. *(amended by 2026-12-12-cloudflare-free-hosting)*
   - **Public origin.** The API never derives its external scheme or host from request headers. `App:PublicOrigin` config gives it: `https://<worker>.workers.dev` in production, `http://localhost:3000` in development. The OIDC redirect URI is `<PublicOrigin>/auth/signin-google`, and every redirect the API issues (after sign-in, after sign-out, on OIDC failure) is built from it, so local sign-in lands on the web app, not on the API's port.
-  - **Client IP.** When `ForwardedHeaders:TrustCfConnectingIp` is true (production only, where R3 proves the Container is reachable only through the Worker), the client IP is `CF-Connecting-IP`. Otherwise it is the TCP remote address. `X-Forwarded-*` headers are never trusted. When the web app's server side calls the API on behalf of a browser request (Server Components, route handlers), it copies the incoming `CF-Connecting-IP` onto the API request. If the setting is true but the header is missing, the API uses the TCP remote address and logs a warning.
+  - ~~**Client IP.** When `ForwardedHeaders:TrustCfConnectingIp` is true (production only, where R3 proves the Container is reachable only through the Worker), the client IP is `CF-Connecting-IP`. Otherwise it is the TCP remote address. `X-Forwarded-*` headers are never trusted. When the web app's server side calls the API on behalf of a browser request (Server Components, route handlers), it copies the incoming `CF-Connecting-IP` onto the API request. If the setting is true but the header is missing, the API uses the TCP remote address and logs a warning.~~ Struck with rate limiting. *(amended by 2026-12-12-cloudflare-free-hosting)*
 - **R19** `GET /auth/me` returns the signed-in email. `POST /auth/logout` clears the cookie and goes to the sign-in page.
 
 ### Developer Profile, Settings, AI Consent
@@ -124,7 +125,7 @@ This is a greenfield repo: there's no application code, no database, and no depl
 
 ### Operations
 
-- **R34** `/health/live` reports only that the process is up. Both health endpoints return the app version, which is the Git commit SHA the image was built from. `/health/ready` also checks database connectivity and that the required config is present. Required config is: the connection string, `App:PublicOrigin`, Google client ID and secret, `AllowedGoogleEmail`, `DataProtection__KeyEncryptionKey`, the Gemini API key and model IDs, `AiConsent:CurrentVersion`, the rate card and FX rate. `Authentication` expiry and `RateLimiting` values are optional and fall back to the R15 and R18 defaults. Readiness fails while Neon is unreachable, while liveness stays healthy.
+- **R34** `/health/live` reports only that the process is up. Both health endpoints return the app version, which is the Git commit SHA the image was built from. `/health/ready` also checks database connectivity and that the required config is present. Required config is: the connection string, `App:PublicOrigin`, Google client ID and secret, `AllowedGoogleEmail`, `DataProtection__KeyEncryptionKey`, the Gemini API key and model IDs, `AiConsent:CurrentVersion`, the rate card and FX rate. `Authentication` expiry values are optional and fall back to the R15 defaults. *(amended by 2026-12-12-cloudflare-free-hosting)* Readiness fails while Neon is unreachable, while liveness stays healthy.
   - **"Connecting…" state.** The web app treats a network failure, or a 502, 503 or 504 response that isn't Problem Details with a `code`, as "not ready". A response with a `code` (such as R30's `AI_PROVIDER_TEMPORARILY_UNAVAILABLE`) is handled as that error, never as not ready. For page renders and reads (Server Components and browser GETs), not ready shows a "Connecting…" shell instead of an error page. The shell polls `/health/ready` every 2 seconds and reloads the page when it returns 200. After 60 seconds it shows "The service isn't responding" with a Retry button that restarts the 60-second wait. For mutations, not ready shows the form's server-error state (R28) with the user's input kept; the page never reloads.
 - **R35** An in-process job deletes `audit_events` rows older than 90 days. It runs at API startup and every 24 hours while the API is running.
 - **R36** CI on every pull request:
@@ -135,13 +136,13 @@ This is a greenfield repo: there's no application code, no database, and no depl
 
   Any failure fails the check.
 - **R37** A `Deploy` GitHub Actions workflow runs only through manual `workflow_dispatch` on `main`. It takes an optional `sha` input, defaulting to the head of `main`, and refuses any SHA that isn't an ancestor of `main`. It:
-  1. builds the images
-  2. applies EF migrations as a migration bundle over the direct connection
-  3. deploys the Worker and its Container together
+  1. applies EF migrations as a migration bundle over the direct connection
+  2. deploys the API to Cloud Run from source (Cloud Build builds the image)
+  3. deploys the Worker with the Cloud Run URL as `API_ORIGIN` *(amended by 2026-12-12-cloudflare-free-hosting)*
   4. smoke-tests `/health/ready`, retrying every 10 seconds for up to 5 minutes to absorb the cold start, until it returns 200 with the version equal to the deployed SHA; the run fails if that never happens
 
   Merges to `main` never deploy. A failed smoke test doesn't roll back automatically. The recovery, documented in `docs/DEPLOYMENT_OPERATIONS.md`, is to dispatch Deploy with `sha` set to the last good commit. For that to work, every migration is backward-compatible with the previous release: expand-only, with no column drops or renames in the same release that stops using them.
-- **R38** All secrets come from Cloudflare secrets and GitHub Actions secrets in production, and from .NET User Secrets or an untracked `.env.local` in development. No secret is committed.
+- **R38** All secrets come from GitHub Actions secrets (passed to Cloud Run as env vars) and the Worker secret `ORIGIN_SECRET` in production, *(amended by 2026-12-12-cloudflare-free-hosting)* and from .NET User Secrets or an untracked `.env.local` in development. No secret is committed.
 
 ### Testing
 
