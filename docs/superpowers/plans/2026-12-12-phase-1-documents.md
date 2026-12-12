@@ -34,7 +34,7 @@
   - `title`, `company` → "Use at most 200 characters."
   - `displayName` → "Use between 1 and 200 characters."
   - `status` query → "Use active or archived."
-  - `fileName` (empty or over 255 characters) → "Choose a file."
+  - `fileName` (empty or whitespace-only; no upper limit, since only the 200-character display name is capped) → "Choose a file."
   - `sha256` (not 64 hex characters) → "Invalid file hash."
   - analysis → key is the first failing JSON Pointer (`/` for the root), message "This value isn't valid." or, for an unknown `skillKey`, "Choose a skill from the catalogue."
 - **Exact UI copy** (spec R21–R23):
@@ -365,7 +365,7 @@
    - `DocumentPrompts.SystemInstruction`
    - `UserContent(text, catalogue)`
    - `AnalysisSchemas.GeminiSchema(kind)`
-   Then normalise, serialize, and upsert the cache row with `INSERT … ON CONFLICT ON CONSTRAINT`/index `ux_document_analysis_cache_key` `DO UPDATE SET analysis, edited = false, updated_at`. Return `Edited` false.
+   Then normalise, serialize, and upsert the cache row with `INSERT … ON CONFLICT (kind, text_hash, parser_version, prompt_version, model_id) DO UPDATE SET analysis, edited = false, updated_at` (it is a unique index, not a constraint, so `ON CONFLICT ON CONSTRAINT` would fail). Return `Edited` false.
 4. Catch `AiException` → return a run with `Error` set.
 
 `SaveEditAsync` upserts with `edited = true` and returns the key.
@@ -424,6 +424,7 @@
 - Modify: `src/InterviewCoach.Api/Program.cs` (map both endpoint groups), `src/InterviewCoach.Infrastructure/DependencyInjection.cs` (scoped `JobDescriptionService`)
 - Modify: `tests/InterviewCoach.IntegrationTests/Infrastructure/ApiFactory.cs` (add `WithDocumentFakes`)
 - Create: `tests/InterviewCoach.IntegrationTests/Infrastructure/ApiClient.cs`
+- Modify: `tests/InterviewCoach.IntegrationTests/Endpoints/ConsentTests.cs` (use `ApiClient` instead of its private helpers)
 - Modify: `docs/API_SPEC.md` §4 (skills) and §5
 - Test: `tests/InterviewCoach.IntegrationTests/Documents/{JobDescriptionEndpointTests.cs, SkillEndpointTests.cs}`
 
@@ -459,12 +460,13 @@
     - `Invalid` → `TypedResults.ValidationProblem`
     - `AiFailed` → `ProblemMapping.ToProblem`
   - `ApiFactory.WithDocumentFakes(FakeAiProvider ai, InMemoryDocumentStorage storage)` uses `ConfigureTestServices` to `RemoveAll<IGenerativeAIProvider>()` and `RemoveAll<IDocumentStorage>()` and register both fakes as singletons.
-  - `ApiClient` (tests): `static Task<(HttpClient Client, string CsrfToken)> SignedInAsync(WebApplicationFactory<Program> host)` and `static Task<HttpResponseMessage> SendAsync(HttpClient, HttpMethod, string path, string? token, object? body)`, lifted from the private helpers in `Endpoints/ConsentTests.cs:98-135`.
+  - `ApiClient` (tests): `static Task<(HttpClient Client, string CsrfToken)> SignedInAsync(WebApplicationFactory<Program> host)` and `static Task<HttpResponseMessage> SendAsync(HttpClient, HttpMethod, string path, string? token, object? body)`, lifted from the private helpers in `Endpoints/ConsentTests.cs` (`Client`, `SignInAsync`, `CsrfToken`, `Send`, about lines 151–195); switch `ConsentTests` to use them.
   - Routes:
     - `GET /api/v1/skills` → `[{ key, displayName }]`
     - `/api/v1/job-descriptions`: `GET ""`, `POST ""` (201 + `Location`), `GET /{id:guid}`, `PUT /{id:guid}`, `PUT /{id:guid}/versions/{versionId:guid}/analysis`, `POST /{id:guid}/analyze`, `POST /{id:guid}/archive`, `POST /{id:guid}/restore`
 
 **Service rules not already in the spec:**
+- `public const string ParserVersion = "paste-1";` on `JobDescriptionService`; every JD analysis run and save passes it.
 - Validate every field before changing anything.
 - `UpdateAsync` applies `title`/`company` first, then text. When the trimmed text's hash differs:
   - `CopyOnWrite.Decide` → `InPlace` sets the text on the latest row; `Copy` inserts N+1 with the new text.
@@ -541,6 +543,7 @@
   - scoped `ResumeService`
 - Modify: `docs/API_SPEC.md` §6 and §11
 - Test: `tests/InterviewCoach.IntegrationTests/Documents/{ResumeUploadTests.cs, ResumeEndpointTests.cs}`; fixtures read from `tests/InterviewCoach.UnitTests/Documents/Fixtures/` via `RepoPaths`
+- Modify: `tests/InterviewCoach.IntegrationTests/Infrastructure/RepoPaths.cs` (add `public static string DocumentFixtures => Find("tests/InterviewCoach.UnitTests/Documents/Fixtures");`)
 
 **Interfaces:**
 - Consumes:
@@ -580,6 +583,7 @@
   - The extension check is case-insensitive on `Path.GetExtension(fileName)`.
   - `.pdf` ↔ `application/pdf`; `.docx` ↔ the OpenXml type.
   - Check order: type → size → `resumeId`.
+- Parser version for any resume analysis (complete-upload, Analyze, analysis save, extracted-text edit): `ResumeTextExtractor.PdfParserVersion` when the version's `ContentType` is `application/pdf`, else `DocxParserVersion`. Never read it from the row, which `ResetForNewText` nulls. JDs pass `JobDescriptionService.ParserVersion` = `"paste-1"` (a `const` on that service).
 - On completion, `fileName` is reduced to its base name. It is split on both `/` and `\`, because `Path.GetFileName` on Linux ignores `\`.
 - `OriginalFileName` stores that base name. The display name is the base name without extension, trimmed, cut to 200, with "Untitled resume" if empty (Ruling c).
 - `ReadAsync(key, DocumentLimits.MaxFileBytes)`.
