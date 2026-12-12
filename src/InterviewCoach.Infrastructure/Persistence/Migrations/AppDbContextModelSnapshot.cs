@@ -209,6 +209,336 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_events", (string)null);
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.CareerCompetency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("CompetencyKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("competency_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("display_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_career_competencies");
+
+                    b.HasIndex("CompetencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_career_competencies_competency_key");
+
+                    b.ToTable("career_competencies", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.CareerProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CurrentVersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_version_number");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("LifecycleStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("lifecycle_status");
+
+                    b.Property<string>("ProfileKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("profile_key");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_career_profiles");
+
+                    b.HasIndex("ProfileKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_career_profiles_profile_key");
+
+                    b.ToTable("career_profiles", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_career_profiles_lifecycle_status", "lifecycle_status IN ('planned','active','retired')");
+                        });
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.CareerProfileVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("CareerProfileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("career_profile_id");
+
+                    b.Property<string>("ChangeNotes")
+                        .HasColumnType("text")
+                        .HasColumnName("change_notes");
+
+                    b.Property<string>("CodingCapabilities")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("coding_capabilities");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("content_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("display_name");
+
+                    b.Property<DateTimeOffset>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<string>("QuestionBlueprint")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("question_blueprint");
+
+                    b.Property<string>("RubricDefinition")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rubric_definition");
+
+                    b.Property<string>("RubricVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("rubric_version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_career_profile_versions");
+
+                    b.HasIndex("CareerProfileId", "VersionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_career_profile_versions_career_profile_id_version_number");
+
+                    b.HasIndex("Id", "CareerProfileId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_career_profile_versions_id_career_profile_id");
+
+                    b.ToTable("career_profile_versions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_career_profile_versions_status", "status IN ('published','retired')");
+                        });
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.ProfileCompetency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("CareerProfileVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("career_profile_version_id");
+
+                    b.Property<Guid>("CompetencyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("competency_id");
+
+                    b.Property<decimal>("CoverageWeight")
+                        .HasPrecision(6, 5)
+                        .HasColumnType("numeric(6,5)")
+                        .HasColumnName("coverage_weight");
+
+                    b.Property<string>("LevelExpectations")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("level_expectations");
+
+                    b.Property<string>("ScenarioSeeds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("scenario_seeds");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_profile_competencies");
+
+                    b.HasIndex("CompetencyId")
+                        .HasDatabaseName("ix_profile_competencies_competency_id");
+
+                    b.HasIndex("CareerProfileVersionId", "CompetencyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_profile_competencies_career_profile_version_id_competency_id");
+
+                    b.HasIndex("CareerProfileVersionId", "SortOrder")
+                        .HasDatabaseName("ix_profile_competencies_career_profile_version_id_sort_order");
+
+                    b.ToTable("profile_competencies", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_profile_competencies_coverage_weight", "coverage_weight >= 0 AND coverage_weight <= 1");
+                        });
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.ProfileCompetencySkill", b =>
+                {
+                    b.Property<Guid>("ProfileCompetencyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("profile_competency_id");
+
+                    b.Property<Guid>("SkillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("skill_id");
+
+                    b.Property<decimal>("RelevanceWeight")
+                        .HasPrecision(6, 5)
+                        .HasColumnType("numeric(6,5)")
+                        .HasColumnName("relevance_weight");
+
+                    b.HasKey("ProfileCompetencyId", "SkillId")
+                        .HasName("pk_profile_competency_skills");
+
+                    b.HasIndex("SkillId")
+                        .HasDatabaseName("ix_profile_competency_skills_skill_id");
+
+                    b.ToTable("profile_competency_skills", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_profile_competency_skills_relevance_weight", "relevance_weight >= 0 AND relevance_weight <= 1");
+                        });
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.SkillCatalogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origin");
+
+                    b.Property<string>("SkillKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("skill_key");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("active")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_skill_catalog");
+
+                    b.HasIndex("SkillKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_skill_catalog_skill_key");
+
+                    b.ToTable("skill_catalog", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_skill_catalog_origin", "origin IN ('predefined','ai_discovered','user_added')");
+
+                            t.HasCheckConstraint("ck_skill_catalog_status", "status IN ('active','merged','archived')");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.DeveloperProfiles.DeveloperProfile", b =>
                 {
                     b.Property<short>("Id")
@@ -334,6 +664,71 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasName("pk_data_protection_keys");
 
                     b.ToTable("data_protection_keys", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.CareerProfileVersion", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.CareerProfiles.CareerProfile", "CareerProfile")
+                        .WithMany("Versions")
+                        .HasForeignKey("CareerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_career_profile_versions_career_profiles_career_profile_id");
+
+                    b.Navigation("CareerProfile");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.ProfileCompetency", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.CareerProfiles.CareerProfileVersion", null)
+                        .WithMany("Competencies")
+                        .HasForeignKey("CareerProfileVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_profile_competencies_career_profile_versions_career_profile");
+
+                    b.HasOne("InterviewCoach.Domain.CareerProfiles.CareerCompetency", "Competency")
+                        .WithMany()
+                        .HasForeignKey("CompetencyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_profile_competencies_career_competencies_competency_id");
+
+                    b.Navigation("Competency");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.ProfileCompetencySkill", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.CareerProfiles.ProfileCompetency", null)
+                        .WithMany("Skills")
+                        .HasForeignKey("ProfileCompetencyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_profile_competency_skills_profile_competencies_profile_comp");
+
+                    b.HasOne("InterviewCoach.Domain.CareerProfiles.SkillCatalogEntry", "Skill")
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_profile_competency_skills_skill_catalog_skill_id");
+
+                    b.Navigation("Skill");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.CareerProfile", b =>
+                {
+                    b.Navigation("Versions");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.CareerProfileVersion", b =>
+                {
+                    b.Navigation("Competencies");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.ProfileCompetency", b =>
+                {
+                    b.Navigation("Skills");
                 });
 #pragma warning restore 612, 618
         }

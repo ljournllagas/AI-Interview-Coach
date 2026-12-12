@@ -7,7 +7,7 @@ namespace InterviewCoach.IntegrationTests.Persistence;
 public sealed class InitialMigrationTests(ApiFactory api)
 {
     [Fact]
-    public async Task Creates_exactly_foundation_tables()
+    public async Task Creates_exactly_expected_tables()
     {
         await using var db = api.CreateDbContext();
 
@@ -16,7 +16,19 @@ public sealed class InitialMigrationTests(ApiFactory api)
             .ToListAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["ai_usage_ledger", "app_settings", "audit_events", "data_protection_keys", "developer_profile"],
+            [
+                "ai_usage_ledger",
+                "app_settings",
+                "audit_events",
+                "career_competencies",
+                "career_profile_versions",
+                "career_profiles",
+                "data_protection_keys",
+                "developer_profile",
+                "profile_competencies",
+                "profile_competency_skills",
+                "skill_catalog",
+            ],
             tables.Order(StringComparer.Ordinal));
     }
 
