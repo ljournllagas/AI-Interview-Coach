@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Bootstrap } from "@/lib/api/client";
 import { serverApiJson } from "@/lib/api/server-fetch";
-import type { InterviewSummary } from "@/lib/interviews/types";
+import type { InterviewHistoryItem } from "@/lib/interviews/types";
 
 import DashboardPage from "./page";
 
@@ -37,25 +37,28 @@ const bootstrap: Bootstrap = {
   },
 };
 
-function interview(status: InterviewSummary["status"]): InterviewSummary {
+function interview(status: InterviewHistoryItem["status"]): InterviewHistoryItem {
   return {
     id: "6f9619ff-8b86-d011-b42d-00cf4fc964ff",
     status,
     careerProfileKey: "dotnet-backend-engineer",
+    careerProfileDisplayName: "Dotnet Backend Engineer",
     targetLevel: "mid",
     mode: "interview",
     channel: "text",
     durationLimitMinutes: 30,
     activeSeconds: 60,
+    closedAt: null,
     createdAt: "2026-12-12T00:00:00Z",
     updatedAt: "2026-12-12T00:01:00Z",
+    reportStatus: null,
   };
 }
 
 function apiReturns(
   displayName: string | null,
   overrides: Partial<Bootstrap> = {},
-  interviews: InterviewSummary[] = [],
+  interviews: InterviewHistoryItem[] = [],
 ) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/developer-profile") return { displayName };

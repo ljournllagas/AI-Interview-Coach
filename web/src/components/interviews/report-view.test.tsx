@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import type {
+  ComparableInterview,
   InterviewDetail,
   InterviewReportDocument,
   InterviewReportView,
@@ -96,6 +97,15 @@ function document(overrides: Partial<InterviewReportDocument> = {}): InterviewRe
   };
 }
 
+function comparable(overrides: Partial<ComparableInterview> = {}): ComparableInterview {
+  return {
+    interviewId: "interview-9",
+    endedAt: "2026-12-10T16:30:00Z",
+    overall: 6.8,
+    ...overrides,
+  };
+}
+
 function report(overrides: Partial<InterviewReportView> = {}): InterviewReportView {
   return {
     id: "report-1",
@@ -106,6 +116,7 @@ function report(overrides: Partial<InterviewReportView> = {}): InterviewReportVi
     coveragePartial: false,
     report: document(),
     evaluations: [evaluation()],
+    comparable: [],
     createdAt: "2026-12-12T00:30:00Z",
     updatedAt: "2026-12-12T00:30:05Z",
     ...overrides,
@@ -313,5 +324,63 @@ describe("ReportView", () => {
     });
 
     expect(screen.getByRole("alert").textContent).toBe("This report can't be retried yet.");
+  });
+
+  it("renders_comparable_interviews_with_the_sample_size_caveat", () => {
+    renderReport(
+      report({
+        comparable: [
+          comparable(),
+          comparable({ interviewId: "interview-10", endedAt: "2026-12-08T02:00:00Z", overall: 7.25 }),
+        ],
+      }),
+      { interview: { targetLevel: "senior" } },
+    );
+
+    expect(screen.getByRole("heading", { name: "Comparable interviews" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Compared with 2 interviews using the same Career Profile, Target Level and rubric version.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Dec 11, 2026/).closest("li")?.textContent).toContain("6.8");
+    expect(screen.getByText(/Dec 8, 2026/).closest("li")?.textContent).toContain("7.3");
+  });
+
+  it("uses_the_singular_caveat_for_one_comparable", () => {
+    renderReport(report({ comparable: [comparable()] }), { interview: { targetLevel: "senior" } });
+
+    expect(
+      screen.getByText(
+        "Compared with 1 interview using the same Career Profile, Target Level and rubric version.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("hides_comparables_for_learning_mode_or_an_ai_assessed_target", () => {
+    renderReport(report({ comparable: [comparable()] }), {
+      interview: { mode: "learning", targetLevel: "senior" },
+    });
+    expect(screen.queryByRole("heading", { name: "Comparable interviews" })).toBeNull();
+
+    cleanup();
+    renderReport(report({ comparable: [comparable()] }), {
+      interview: { targetLevel: "ai_assessed" },
+    });
+    expect(screen.queryByRole("heading", { name: "Comparable interviews" })).toBeNull();
+  });
+
+  it("hides_comparables_unless_the_current_report_is_completed", () => {
+    renderReport(report({ status: "failed", report: null, evaluations: [], comparable: [comparable()] }), {
+      interview: { targetLevel: "senior" },
+    });
+
+    expect(screen.queryByRole("heading", { name: "Comparable interviews" })).toBeNull();
+  });
+
+  it("renders_nothing_for_an_empty_comparable_list", () => {
+    renderReport(report(), { interview: { targetLevel: "senior" } });
+
+    expect(screen.queryByRole("heading", { name: "Comparable interviews" })).toBeNull();
   });
 });

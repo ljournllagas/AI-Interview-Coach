@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
+import { formatManilaDate } from "@/lib/dates";
 import type { InterviewDetail, InterviewReportView } from "@/lib/interviews/types";
 
 const pollIntervalMs = 5_000;
@@ -78,6 +79,13 @@ export function ReportView({
 
   const reportDocument = report?.report ?? null;
   const canRetry = hasAnsweredTurn && (report?.status === "failed" || (pending && stalePending));
+  // R9: Learning Mode, AI-assessed and unfinished reports never show comparables.
+  const comparables =
+    report?.status === "completed" &&
+    interview.mode !== "learning" &&
+    interview.targetLevel !== "ai_assessed"
+      ? report.comparable
+      : [];
 
   return (
     <section aria-label="Interview report" className="flex flex-col gap-4">
@@ -204,6 +212,25 @@ export function ReportView({
             </section>
           )}
         </>
+      )}
+
+      {comparables.length > 0 && (
+        <section>
+          <h3 className="font-medium text-text-primary">Comparable interviews</h3>
+          <p className="text-text-secondary">
+            Compared with {comparables.length}{" "}
+            {comparables.length === 1 ? "interview" : "interviews"} using the same Career Profile,
+            Target Level and rubric version.
+          </p>
+          <ul className="text-text-secondary">
+            {comparables.map((comparable) => (
+              <li key={comparable.interviewId}>
+                <time dateTime={comparable.endedAt}>{formatManilaDate(comparable.endedAt)}</time> ·{" "}
+                {comparable.overall.toFixed(1)}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </section>
   );

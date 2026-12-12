@@ -6,7 +6,7 @@ import { NewInterviewForm } from "@/components/interviews/new-interview-form";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
-import { openInterviewStatuses, type InterviewSummary } from "@/lib/interviews/types";
+import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
 
 type CareerProfileOption = { key: string; displayName: string };
 type DeveloperProfile = {
@@ -17,7 +17,7 @@ type SettingsView = { defaultDurationMinutes: number };
 
 export default async function NewInterviewPage() {
   const path = (await headers()).get("x-pathname") ?? "/interviews/new";
-  let interviews: InterviewSummary[];
+  let interviews: InterviewHistoryItem[];
   let profiles: CareerProfileOption[];
   let developerProfile: DeveloperProfile;
   let settings: SettingsView;
@@ -27,7 +27,7 @@ export default async function NewInterviewPage() {
   try {
     [interviews, profiles, developerProfile, settings, jobDescriptions, resumes] =
       await Promise.all([
-        serverApiJson<InterviewSummary[]>("/api/v1/interviews"),
+        serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews"),
         serverApiJson<CareerProfileOption[]>("/api/v1/career-profiles"),
         serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
         serverApiJson<SettingsView>("/api/v1/settings"),

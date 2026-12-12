@@ -125,6 +125,7 @@ function reportView(overrides: Partial<InterviewReportView> = {}): InterviewRepo
       coverage: { coveredCompetencies: ["system-design"], missedCompetencies: [] },
     },
     evaluations: [],
+    comparable: [],
     createdAt: "2026-12-12T00:30:00Z",
     updatedAt: "2026-12-12T00:30:05Z",
     ...overrides,

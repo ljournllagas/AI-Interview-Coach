@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
-import { openInterviewStatuses, type InterviewSummary } from "@/lib/interviews/types";
+import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
 
 
 const consentLabels = {
@@ -22,13 +22,13 @@ export default async function DashboardPage() {
   const path = (await headers()).get("x-pathname") ?? "/";
   let profile: DeveloperProfile;
   let bootstrap: Bootstrap;
-  let interviews: InterviewSummary[];
+  let interviews: InterviewHistoryItem[];
 
   try {
     [profile, bootstrap, interviews] = await Promise.all([
       serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
       serverApiJson<Bootstrap>("/api/v1/bootstrap"),
-      serverApiJson<InterviewSummary[]>("/api/v1/interviews"),
+      serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews"),
     ]);
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.

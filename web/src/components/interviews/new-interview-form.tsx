@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
-import type { InterviewEnvelope, InterviewSummary } from "@/lib/interviews/types";
+import type { InterviewEnvelope, InterviewHistoryItem } from "@/lib/interviews/types";
 import { openInterviewStatuses } from "@/lib/interviews/types";
 
 import { useConsentGate } from "./consent-gate";
@@ -101,7 +101,7 @@ export function NewInterviewForm({
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === "INTERVIEW_ALREADY_ACTIVE") {
         try {
-          const open = (await apiFetch<InterviewSummary[]>("/api/v1/interviews")).find((row) =>
+          const open = (await apiFetch<InterviewHistoryItem[]>("/api/v1/interviews")).find((row) =>
             openInterviewStatuses.includes(row.status),
           );
           if (open) {

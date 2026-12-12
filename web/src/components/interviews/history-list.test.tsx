@@ -1,0 +1,172 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { UnauthorizedError } from "@/lib/api/errors";
+import { serverApiJson } from "@/lib/api/server-fetch";
+import type { InterviewHistoryItem } from "@/lib/interviews/types";
+
+import InterviewsPage from "@/app/(app)/interviews/page";
+
+import { HistoryList } from "./history-list";
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-pathname": "/interviews" }),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`redirect:${url}`);
+  },
+}));
+
+vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+
+const serverApiJsonMock = vi.mocked(serverApiJson);
+
+function item(overrides: Partial<InterviewHistoryItem> = {}): InterviewHistoryItem {
+  return {
+    id: "interview-1",
+    status: "ended",
+    careerProfileKey: "dotnet-backend-engineer",
+    careerProfileDisplayName: "Dotnet Backend Engineer",
+    targetLevel: "senior",
+    mode: "interview",
+    channel: "text",
+    durationLimitMinutes: 30,
+    activeSeconds: 90,
+    closedAt: "2026-12-12T16:30:00Z",
+    createdAt: "2026-12-12T15:00:00Z",
+    updatedAt: "2026-12-12T16:30:00Z",
+    reportStatus: "completed",
+    ...overrides,
+  };
+}
+
+const profiles = [
+  { key: "dotnet-backend-engineer", displayName: "Dotnet Backend Engineer" },
+  { key: "frontend-engineer", displayName: "Frontend Engineer" },
+];
+
+function renderHistory(
+  items: InterviewHistoryItem[],
+  options: { status?: "all" | "ended" | "abandoned" | "expired"; careerProfileKey?: string | null } = {},
+) {
+  return render(
+    <HistoryList
+      items={items}
+      profiles={profiles}
+      status={options.status ?? "all"}
+      careerProfileKey={options.careerProfileKey ?? null}
+    />,
+  );
+}
+
+beforeEach(() => {
+  serverApiJsonMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("HistoryList", () => {
+  it("renders_each_interview_with_its_fields_and_room_link", () => {
+    renderHistory([item()]);
+
+    const link = within(screen.getByRole("list", { name: "Interview history" })).getByRole("link");
+
+    expect(link.getAttribute("href")).toBe("/interviews/interview-1");
+    expect(link.textContent).toContain("Senior");
+    expect(link.textContent).toContain("Interview");
+    expect(link.textContent).toContain("Ended");
+    expect(link.textContent).toContain("Completed");
+    expect(link.textContent).toContain("Dec 13, 2026");
+  });
+
+  it("falls_back_to_created_at_when_the_interview_never_closed", () => {
+    renderHistory([item({ id: "interview-2", status: "paused", closedAt: null, reportStatus: null })]);
+
+    const link = within(screen.getByRole("list", { name: "Interview history" })).getByRole("link");
+
+    expect(link.textContent).toContain("Dec 12, 2026");
+    expect(link.textContent).toContain("—");
+  });
+
+  it("keeps_the_career_profile_options_independent_of_the_filtered_rows", () => {
+    renderHistory([item()], { status: "ended" });
+
+    expect(screen.getAllByRole("link", { name: "Dotnet Backend Engineer" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Frontend Engineer" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /Dotnet Backend Engineer/ })).toHaveLength(2);
+  });
+
+  it("filter_links_keep_the_other_filter", () => {
+    renderHistory([item()], { status: "abandoned", careerProfileKey: "frontend-engineer" });
+
+    expect(
+      screen.getByRole("link", { name: "Ended" }).getAttribute("href"),
+    ).toBe("/interviews?status=ended&careerProfileKey=frontend-engineer");
+    expect(
+      screen.getByRole("link", { name: "All" }).getAttribute("href"),
+    ).toBe("/interviews?careerProfileKey=frontend-engineer");
+    expect(
+      screen.getByRole("link", { name: "Frontend Engineer" }).getAttribute("href"),
+    ).toBe("/interviews?status=abandoned");
+  });
+
+  it("shows_a_message_when_no_interview_matches", () => {
+    renderHistory([], { status: "abandoned" });
+
+    expect(screen.getByText("No interviews match this filter.")).toBeTruthy();
+  });
+});
+
+describe("InterviewsPage", () => {
+  it("fetches_options_unfiltered_and_rows_with_the_filters", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interviews") {
+        return [item(), item({ id: "interview-2", status: "abandoned", careerProfileKey: "frontend-engineer", careerProfileDisplayName: "Frontend Engineer", closedAt: null })] as never;
+      }
+      if (path === "/api/v1/interviews?status=abandoned&careerProfileKey=frontend-engineer") {
+        return [item({ id: "interview-2", status: "abandoned", careerProfileKey: "frontend-engineer", careerProfileDisplayName: "Frontend Engineer", closedAt: null })] as never;
+      }
+
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(
+      await InterviewsPage({
+        searchParams: Promise.resolve({
+          status: "abandoned",
+          careerProfileKey: "frontend-engineer",
+        }),
+      }),
+    );
+
+    const rows = within(screen.getByRole("list", { name: "Interview history" }));
+    expect(rows.getAllByRole("link")).toHaveLength(1);
+    expect(rows.getByRole("link").getAttribute("href")).toBe("/interviews/interview-2");
+
+    const filters = within(screen.getByRole("navigation", { name: "Interview filters" }));
+    expect(filters.getByRole("link", { name: "Frontend Engineer" })).toBeTruthy();
+    expect(filters.getByRole("link", { name: "Dotnet Backend Engineer" })).toBeTruthy();
+  });
+
+  it("fetches_only_once_without_filters", async () => {
+    serverApiJsonMock.mockResolvedValue([item()] as never);
+
+    render(await InterviewsPage({ searchParams: Promise.resolve({}) }));
+
+    expect(serverApiJsonMock).toHaveBeenCalledTimes(1);
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interviews");
+    const list = within(screen.getByRole("list", { name: "Interview history" }));
+    expect(list.getByRole("link").getAttribute("href")).toBe("/interviews/interview-1");
+  });
+
+  it("signed_out_redirects_to_signin_with_the_return_url", async () => {
+    serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
+
+    await expect(InterviewsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      "redirect:/signin?returnUrl=%2Finterviews",
+    );
+  });
+});

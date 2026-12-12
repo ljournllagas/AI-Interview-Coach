@@ -6,7 +6,7 @@ import type { Bootstrap } from "@/lib/api/client";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
-import type { InterviewDetail, InterviewSummary } from "@/lib/interviews/types";
+import type { InterviewDetail, InterviewHistoryItem } from "@/lib/interviews/types";
 
 import InterviewPage from "./[id]/page";
 import NewInterviewPage from "./new/page";
@@ -92,22 +92,25 @@ const interview: InterviewDetail = {
   lastSeenAt: null,
 };
 
-function summary(status: InterviewSummary["status"]): InterviewSummary {
+function summary(status: InterviewHistoryItem["status"]): InterviewHistoryItem {
   return {
     id: "interview-1",
     status,
     careerProfileKey: "dotnet-backend-engineer",
+    careerProfileDisplayName: "Dotnet Backend Engineer",
     targetLevel: "senior",
     mode: "interview",
     channel: "text",
     durationLimitMinutes: 30,
     activeSeconds: 0,
+    closedAt: null,
     createdAt: "2026-12-12T00:00:00Z",
     updatedAt: "2026-12-12T00:01:00Z",
+    reportStatus: null,
   };
 }
 
-function mockSetupApis(interviews: InterviewSummary[]) {
+function mockSetupApis(interviews: InterviewHistoryItem[]) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     switch (path) {
       case "/api/v1/interviews":

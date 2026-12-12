@@ -31,6 +31,7 @@ describe("AppShell", () => {
       "Dashboard",
       "Job descriptions",
       "Resumes",
+      "Interviews",
       "New interview",
       "Settings",
     ]);
@@ -38,9 +39,18 @@ describe("AppShell", () => {
       "/",
       "/job-descriptions",
       "/resumes",
+      "/interviews",
       "/interviews/new",
       "/settings",
     ]);
+  });
+
+  it("interviews_item_links_to_the_history", () => {
+    renderShell();
+
+    const nav = within(screen.getByRole("navigation", { name: "Main" }));
+
+    expect(nav.getByRole("link", { name: "Interviews" }).getAttribute("href")).toBe("/interviews");
   });
 
   it("new_interview_item_sits_between_resumes_and_settings_and_has_an_icon", () => {

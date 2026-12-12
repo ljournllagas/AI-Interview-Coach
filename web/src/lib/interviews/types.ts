@@ -61,17 +61,26 @@ export type InterviewDetail = {
   lastSeenAt: string | null;
 };
 
-export type InterviewSummary = {
+export type InterviewHistoryItem = {
   id: string;
   status: InterviewStatus;
   careerProfileKey: string;
+  careerProfileDisplayName: string;
   targetLevel: InterviewLevel;
   mode: InterviewMode;
   channel: InterviewChannel;
   durationLimitMinutes: number;
   activeSeconds: number;
+  closedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  reportStatus: "pending" | "completed" | "failed" | null;
+};
+
+export type ComparableInterview = {
+  interviewId: string;
+  endedAt: string;
+  overall: number;
 };
 
 export type TurnView = {
@@ -157,6 +166,7 @@ export type InterviewReportView = {
   coveragePartial: boolean;
   report: InterviewReportDocument | null;
   evaluations: ReportEvaluation[];
+  comparable: ComparableInterview[];
   createdAt: string;
   updatedAt: string;
 };
