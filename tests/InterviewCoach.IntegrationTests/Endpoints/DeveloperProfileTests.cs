@@ -28,7 +28,7 @@ public sealed class DeveloperProfileTests(ApiFactory factory)
                 displayName = "Test Developer",
                 currentRole = "Engineer",
                 yearsExperience = 3.5m,
-                defaultCareerProfileKey = "dotnet-backend",
+                defaultCareerProfileKey = "dotnet-backend-engineer",
                 defaultTargetLevel = "senior",
             });
 
@@ -39,7 +39,7 @@ public sealed class DeveloperProfileTests(ApiFactory factory)
         Assert.Equal("Test Developer", body.GetProperty("displayName").GetString());
         Assert.Equal("Engineer", body.GetProperty("currentRole").GetString());
         Assert.Equal(3.5m, body.GetProperty("yearsExperience").GetDecimal());
-        Assert.Equal("dotnet-backend", body.GetProperty("defaultCareerProfileKey").GetString());
+        Assert.Equal("dotnet-backend-engineer", body.GetProperty("defaultCareerProfileKey").GetString());
         Assert.Equal("senior", body.GetProperty("defaultTargetLevel").GetString());
     }
 
@@ -90,6 +90,115 @@ public sealed class DeveloperProfileTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Put_accepts_active_key()
+    {
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+        var token = await CsrfToken(client);
+
+        var put = await Send(
+            client,
+            HttpMethod.Put,
+            "/api/v1/developer-profile",
+            token,
+            new { defaultCareerProfileKey = "ai-engineer" });
+
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        var body = await ReadJson(put);
+        Assert.Equal("ai-engineer", body.GetProperty("defaultCareerProfileKey").GetString());
+
+        await Send(client, HttpMethod.Put, "/api/v1/developer-profile", token, new { });
+    }
+
+    [Fact]
+    public async Task Put_accepts_null_key()
+    {
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+        var token = await CsrfToken(client);
+
+        var put = await Send(
+            client,
+            HttpMethod.Put,
+            "/api/v1/developer-profile",
+            token,
+            new { defaultCareerProfileKey = (string?)null });
+
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+    }
+
+    [Fact]
+    public async Task Put_rejects_unknown_key()
+    {
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+        var token = await CsrfToken(client);
+
+        var put = await Send(
+            client,
+            HttpMethod.Put,
+            "/api/v1/developer-profile",
+            token,
+            new { defaultCareerProfileKey = "rust-engineer" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, put.StatusCode);
+        var body = await ReadJson(put);
+        Assert.Equal(
+            "Choose a published Career Profile.",
+            body.GetProperty("errors").GetProperty("defaultCareerProfileKey")[0].GetString());
+    }
+
+    [Fact]
+    public async Task Put_accepts_unchanged_stored_key()
+    {
+        await SetStoredKeyAsync("legacy-key");
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+        var token = await CsrfToken(client);
+
+        var put = await Send(
+            client,
+            HttpMethod.Put,
+            "/api/v1/developer-profile",
+            token,
+            new { displayName = "Legacy Saver", defaultCareerProfileKey = "legacy-key" });
+
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        var body = await ReadJson(put);
+        Assert.Equal("Legacy Saver", body.GetProperty("displayName").GetString());
+        Assert.Equal("legacy-key", body.GetProperty("defaultCareerProfileKey").GetString());
+
+        await Send(client, HttpMethod.Put, "/api/v1/developer-profile", token, new { });
+    }
+
+    [Fact]
+    public async Task Put_rejects_changing_to_another_unknown_key()
+    {
+        await SetStoredKeyAsync("legacy-key");
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+        var token = await CsrfToken(client);
+
+        var put = await Send(
+            client,
+            HttpMethod.Put,
+            "/api/v1/developer-profile",
+            token,
+            new { defaultCareerProfileKey = "other-key" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, put.StatusCode);
+        var body = await ReadJson(put);
+        Assert.True(body.GetProperty("errors").TryGetProperty("defaultCareerProfileKey", out _));
+
+        await Send(client, HttpMethod.Put, "/api/v1/developer-profile", token, new { });
+    }
+
+    [Fact]
     public async Task Put_without_token_is_400()
     {
         using var host = factory.WithConfig();
@@ -102,6 +211,14 @@ public sealed class DeveloperProfileTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    private async Task SetStoredKeyAsync(string key)
+    {
+        await using var db = factory.CreateDbContext();
+        var profile = await db.DeveloperProfiles.FirstAsync(TestContext.Current.CancellationToken);
+        profile.DefaultCareerProfileKey = key;
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
     private static HttpClient Client(WebApplicationFactory<Program> host) =>

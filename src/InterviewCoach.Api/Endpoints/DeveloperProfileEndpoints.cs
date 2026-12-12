@@ -1,5 +1,6 @@
 using InterviewCoach.Api.Security;
 using InterviewCoach.Application.DeveloperProfiles;
+using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.DeveloperProfiles;
 
 namespace InterviewCoach.Api.Endpoints;
@@ -20,9 +21,20 @@ public static class DeveloperProfileEndpoints
     private static async Task<IResult> Update(
         DeveloperProfileInput input,
         DeveloperProfileService profiles,
+        CareerProfileQueries careerProfiles,
         CancellationToken cancellationToken)
     {
         var errors = input.Validate();
+        if (!errors.ContainsKey("defaultCareerProfileKey") && input.DefaultCareerProfileKey is { } key)
+        {
+            var stored = await profiles.GetAsync(cancellationToken);
+            if (key != stored.DefaultCareerProfileKey
+                && !await careerProfiles.IsActiveAsync(key, cancellationToken))
+            {
+                errors["defaultCareerProfileKey"] = ["Choose a published Career Profile."];
+            }
+        }
+
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
