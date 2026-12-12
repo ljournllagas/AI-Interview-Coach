@@ -19,6 +19,8 @@ public sealed class CareerProfileTests(ApiFactory factory)
     [Fact]
     public async Task List_returns_active_profiles_by_display_name()
     {
+        var files = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent).Files
+            .ToDictionary(file => file.Content.ProfileKey, file => file.Content);
         using var host = factory.WithConfig();
         using var client = Client(host);
         await SignInAsync(client);
@@ -30,36 +32,20 @@ public sealed class CareerProfileTests(ApiFactory factory)
         Assert.Equal(2, body.GetArrayLength());
         Assert.Equal("dotnet-backend-engineer", body[0].GetProperty("key").GetString());
         Assert.Equal("ai-engineer", body[1].GetProperty("key").GetString());
-        Assert.Equal("AI Engineer", body[1].GetProperty("displayName").GetString());
         foreach (var profile in body.EnumerateArray())
         {
-            Assert.False(string.IsNullOrWhiteSpace(profile.GetProperty("description").GetString()));
-            Assert.Equal(1, profile.GetProperty("currentVersion").GetInt32());
-            Assert.Equal(4, profile.EnumerateObject().Count());
+            var expected = files[profile.GetProperty("key").GetString()!];
+            Assert.Equal(
+                ["currentVersion", "description", "displayName", "key"],
+                profile.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(expected.DisplayName, profile.GetProperty("displayName").GetString());
+            Assert.Equal(expected.Description, profile.GetProperty("description").GetString());
+            Assert.Equal(expected.Version, profile.GetProperty("currentVersion").GetInt32());
         }
     }
 
     [Fact]
     public async Task Detail_returns_profile()
-    {
-        using var host = factory.WithConfig();
-        using var client = Client(host);
-        await SignInAsync(client);
-
-        var response = await client.GetAsync("/api/v1/career-profiles/dotnet-backend-engineer", Ct);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await ReadJson(response);
-        Assert.Equal(1, body.GetProperty("currentVersion").GetInt32());
-        Assert.Equal("1", body.GetProperty("rubricVersion").GetString());
-        Assert.NotEqual(JsonValueKind.Null, body.GetProperty("publishedAt").ValueKind);
-        var capability = body.GetProperty("codingCapabilities")[0];
-        Assert.Equal("csharp", capability.GetProperty("language").GetString());
-        Assert.False(capability.GetProperty("execution").GetBoolean());
-    }
-
-    [Fact]
-    public async Task Competencies_are_in_sort_order_with_stable_skill_order()
     {
         var file = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent).Files
             .Single(loaded => loaded.Content.ProfileKey == "dotnet-backend-engineer")
@@ -68,13 +54,57 @@ public sealed class CareerProfileTests(ApiFactory factory)
         using var client = Client(host);
         await SignInAsync(client);
 
+        var response = await client.GetAsync("/api/v1/career-profiles/dotnet-backend-engineer", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await ReadJson(response);
+        Assert.Equal(
+            ["codingCapabilities", "currentVersion", "description", "displayName", "key", "publishedAt", "rubricVersion"],
+            body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(file.ProfileKey, body.GetProperty("key").GetString());
+        Assert.Equal(file.DisplayName, body.GetProperty("displayName").GetString());
+        Assert.Equal(file.Description, body.GetProperty("description").GetString());
+        Assert.Equal(file.Version, body.GetProperty("currentVersion").GetInt32());
+        Assert.Equal(file.Rubric.RubricVersion, body.GetProperty("rubricVersion").GetString());
+        Assert.NotEqual(JsonValueKind.Null, body.GetProperty("publishedAt").ValueKind);
+
+        var capabilities = body.GetProperty("codingCapabilities");
+        Assert.Equal(file.CodingCapabilities.Count, capabilities.GetArrayLength());
+        var capability = capabilities[0];
+        Assert.Equal(
+            ["editorMode", "execution", "language", "staticReview"],
+            capability.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        var expectedCapability = file.CodingCapabilities[0];
+        Assert.Equal(expectedCapability.Language, capability.GetProperty("language").GetString());
+        Assert.Equal(expectedCapability.EditorMode, capability.GetProperty("editorMode").GetString());
+        Assert.Equal(expectedCapability.StaticReview, capability.GetProperty("staticReview").GetBoolean());
+        Assert.Equal(expectedCapability.Execution, capability.GetProperty("execution").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Competencies_are_in_sort_order_with_stable_skill_order()
+    {
+        var file = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent).Files
+            .Single(loaded => loaded.Content.ProfileKey == "dotnet-backend-engineer")
+            .Content;
+        CareerProfileValidator.ValidateSkills(
+            File.ReadAllText(Path.Combine(RepoPaths.CareerProfileContent, "skills.json")),
+            out var skills);
+        var skillCatalog = skills.ToDictionary(skill => skill.Key, StringComparer.Ordinal);
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+
         var response = await client.GetAsync("/api/v1/career-profiles/dotnet-backend-engineer/competencies", Ct);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJson(response);
-        Assert.Equal("dotnet-backend-engineer", body.GetProperty("key").GetString());
-        Assert.Equal(1, body.GetProperty("version").GetInt32());
-        Assert.Equal("1", body.GetProperty("rubricVersion").GetString());
+        Assert.Equal(
+            ["competencies", "key", "rubricDimensions", "rubricVersion", "version"],
+            body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(file.ProfileKey, body.GetProperty("key").GetString());
+        Assert.Equal(file.Version, body.GetProperty("version").GetInt32());
+        Assert.Equal(file.Rubric.RubricVersion, body.GetProperty("rubricVersion").GetString());
 
         var competencies = body.GetProperty("competencies");
         Assert.Equal(file.Competencies.Count, competencies.GetArrayLength());
@@ -82,15 +112,36 @@ public sealed class CareerProfileTests(ApiFactory factory)
         {
             var expected = file.Competencies[index];
             var actual = competencies[index];
+            Assert.Equal(
+                ["category", "coverageWeight", "description", "displayName", "key", "levelExpectations", "skills"],
+                actual.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
             Assert.Equal(expected.Key, actual.GetProperty("key").GetString());
+            Assert.Equal(expected.Category, actual.GetProperty("category").GetString());
+            Assert.Equal(expected.DisplayName, actual.GetProperty("displayName").GetString());
+            Assert.Equal(expected.Description, actual.GetProperty("description").GetString());
+            Assert.Equal(expected.CoverageWeight, actual.GetProperty("coverageWeight").GetDecimal());
+
+            var expectedLevels = expected.LevelExpectations.OrderBy(level => level.Key, StringComparer.Ordinal);
+            var actualLevels = actual.GetProperty("levelExpectations").EnumerateObject()
+                .OrderBy(level => level.Name, StringComparer.Ordinal);
+            Assert.Equal(expectedLevels.Select(level => level.Key), actualLevels.Select(level => level.Name));
+            Assert.Equal(expectedLevels.Select(level => level.Value), actualLevels.Select(level => level.Value.GetString()));
 
             var expectedSkills = expected.Skills
                 .OrderByDescending(skill => skill.Relevance)
                 .ThenBy(skill => skill.Key, StringComparer.Ordinal)
                 .Select(skill => skill.Key);
-            var actualSkills = actual.GetProperty("skills").EnumerateArray()
-                .Select(skill => skill.GetProperty("key").GetString());
-            Assert.Equal(expectedSkills, actualSkills);
+            var actualSkills = actual.GetProperty("skills").EnumerateArray().ToList();
+            Assert.Equal(expectedSkills, actualSkills.Select(skill => skill.GetProperty("key").GetString()));
+            Assert.All(actualSkills, skill =>
+            {
+                Assert.Equal(
+                    ["category", "displayName", "key"],
+                    skill.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+                var definition = skillCatalog[skill.GetProperty("key").GetString()!];
+                Assert.Equal(definition.DisplayName, skill.GetProperty("displayName").GetString());
+                Assert.Equal(definition.Category, skill.GetProperty("category").GetString());
+            });
         }
 
         var dimensions = body.GetProperty("rubricDimensions");
@@ -102,7 +153,9 @@ public sealed class CareerProfileTests(ApiFactory factory)
             dimensions.EnumerateArray().Select(dimension => dimension.GetProperty("weight").GetDecimal()));
         Assert.All(dimensions.EnumerateArray(), dimension =>
         {
-            Assert.Equal(3, dimension.EnumerateObject().Count());
+            Assert.Equal(
+                ["displayName", "key", "weight"],
+                dimension.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
             Assert.False(string.IsNullOrWhiteSpace(dimension.GetProperty("displayName").GetString()));
         });
     }
