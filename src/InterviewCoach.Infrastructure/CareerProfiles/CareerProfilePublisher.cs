@@ -19,8 +19,6 @@ public sealed class CareerProfilePublisher(AppDbContext db, TimeProvider clock)
         }
 
         var skillDefinitions = content.Skills.ToDictionary(skill => skill.Key, StringComparer.Ordinal);
-        var skillCatalog = await db.SkillCatalog.ToDictionaryAsync(skill => skill.SkillKey, StringComparer.Ordinal, cancellationToken);
-        var competencies = await db.CareerCompetencies.ToDictionaryAsync(competency => competency.CompetencyKey, StringComparer.Ordinal, cancellationToken);
         var profiles = new Dictionary<string, CareerProfile>(StringComparer.Ordinal);
         var profilesWithNewVersions = new HashSet<string>(StringComparer.Ordinal);
         var errors = new List<string>();
@@ -28,6 +26,9 @@ public sealed class CareerProfilePublisher(AppDbContext db, TimeProvider clock)
         var now = clock.GetUtcNow();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var skillCatalog = await db.SkillCatalog.ToDictionaryAsync(skill => skill.SkillKey, StringComparer.Ordinal, cancellationToken);
+        var competencies = await db.CareerCompetencies.ToDictionaryAsync(competency => competency.CompetencyKey, StringComparer.Ordinal, cancellationToken);
 
         foreach (var file in content.Files)
         {
