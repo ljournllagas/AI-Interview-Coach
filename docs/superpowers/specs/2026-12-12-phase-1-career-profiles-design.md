@@ -1,6 +1,6 @@
 # Phase 1 · Piece 2 — Career Profiles + seed content
 
-**Tier:** Full · **Status:** reviewed (8/10, round 2/3) · **Branch:** phase-1-career-profiles (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-1-career-profiles (from main)
 
 Part of [Phase 1 decomposition](./2026-12-10-phase-1-decomposition.md), building on [Piece 1 — Foundation](./2026-12-10-phase-1-foundation-design.md) (shipped on `main`). This piece adds versioned, data-driven Career Profiles: the schema, a validating publisher, the seed content for `dotnet-backend-engineer` and `ai-engineer`, a read-only API, and the Developer Profile's default Career Profile selector. Product and domain context: `docs/CAREER_PROFILE_FRAMEWORK.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql` (reference, not authoritative: EF migrations are), `docs/API_SPEC.md` §4, `docs/AI_INTERVIEWER_GUIDELINES.md` §7, `GLOSSARY.md`, `docs/DECISION_LOG.md` (D-029, D-030, D-031, D-034, D-036, D-047).
 
