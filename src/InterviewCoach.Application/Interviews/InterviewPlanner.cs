@@ -1,0 +1,205 @@
+using System.Text.Json;
+using InterviewCoach.Domain.Interviews;
+
+namespace InterviewCoach.Application.Interviews;
+
+public sealed class InterviewPlanner
+{
+    public const string PromptVersion = "interview-turn-1";
+
+    private const int WrapUpMinutes = 3;
+    private const int FollowUpCapPerCompetency = 2;
+    private const int MinutesPerSlot = 5;
+    private const int MinutesPerTurn = 3;
+    private const decimal RequiredBoost = 1.25m;
+    private const decimal NiceToHaveBoost = 1.10m;
+    private const decimal MaxBoost = 1.7m;
+
+    private static readonly string[] Levels =
+    [
+        InterviewTargetLevels.Junior,
+        InterviewTargetLevels.Mid,
+        InterviewTargetLevels.Senior,
+        InterviewTargetLevels.Architect,
+    ];
+
+    private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
+
+    public InterviewPlan Build(PlanInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        if (input.Competencies.Count == 0)
+        {
+            throw new ArgumentException("A plan needs at least one competency.", nameof(input));
+        }
+
+        var activeMinutes = Math.Max(1, input.DurationLimitMinutes - WrapUpMinutes);
+        var startingLevel = input.TargetLevel == InterviewTargetLevels.AiAssessed
+            ? InterviewTargetLevels.Mid
+            : input.TargetLevel;
+        var latestAnsweredAt = LatestAnsweredAt(input.PriorTurns);
+
+        var selected = input.Competencies
+            .OrderBy(competency => latestAnsweredAt.TryGetValue(competency.Key, out var answeredAt)
+                ? answeredAt
+                : DateTimeOffset.MinValue)
+            .ThenByDescending(competency => competency.CoverageWeight)
+            .ThenBy(competency => competency.SortOrder)
+            .Take(Math.Max(1, activeMinutes / MinutesPerSlot))
+            .OrderBy(competency => competency.SortOrder)
+            .ToList();
+
+        var rawWeights = selected
+            .Select(competency => competency.CoverageWeight * BoostMultiplier(competency, input.JobSignals))
+            .ToList();
+        var rawTotal = rawWeights.Sum();
+        if (rawTotal <= 0m)
+        {
+            throw new ArgumentException("Competency coverage weights must sum to a positive value.", nameof(input));
+        }
+
+        var weights = rawWeights.Select(weight => weight / rawTotal).ToList();
+        var minutes = AllocateMinutes(weights, activeMinutes);
+
+        var competencies = selected
+            .Select((competency, index) => new PlanCompetency(
+                competency.Key,
+                competency.DisplayName,
+                weights[index],
+                minutes[index],
+                Math.Max(1, (int)Math.Round(minutes[index] / (decimal)MinutesPerTurn, MidpointRounding.AwayFromZero)),
+                startingLevel,
+                competency.LevelExpectations.TryGetValue(startingLevel, out var objective) ? objective : string.Empty,
+                competency.ScenarioSeeds))
+            .ToList();
+
+        IReadOnlyDictionary<string, decimal> questionTypeMix =
+            input.QuestionBlueprint.TryGetValue(startingLevel, out var levelMix)
+                ? levelMix
+                : new Dictionary<string, decimal>(StringComparer.Ordinal);
+
+        var difficulty = input.TargetLevel == InterviewTargetLevels.AiAssessed
+            ? new PlanDifficulty(Levels[0], Levels[^1])
+            : ClampedDifficulty(startingLevel);
+
+        return new InterviewPlan(
+            input.ProfileKey,
+            input.ProfileVersion,
+            input.RubricVersion,
+            input.TargetLevel,
+            startingLevel,
+            activeMinutes,
+            WrapUpMinutes,
+            FollowUpCapPerCompetency,
+            PromptVersion,
+            input.ReasoningModelId,
+            questionTypeMix,
+            difficulty,
+            new AdaptationRules(WrapUpMinutes, FollowUpCapPerCompetency),
+            competencies);
+    }
+
+    public string Serialize(InterviewPlan plan) => JsonSerializer.Serialize(plan, SerializerOptions);
+
+    public InterviewPlan Parse(string planJson) =>
+        JsonSerializer.Deserialize<InterviewPlan>(planJson, SerializerOptions)
+        ?? throw new ArgumentException("The plan JSON is empty.", nameof(planJson));
+
+    public string NextCompetency(InterviewPlan plan, IReadOnlyList<PlanTurnEvidence> turns)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+
+        var counts = plan.Competencies
+            .Select((competency, index) => new
+            {
+                Competency = competency,
+                Index = index,
+                PrimaryTurns = turns.Count(turn => !turn.IsFollowUp && turn.CompetencyKey == competency.Key),
+            })
+            .ToList();
+
+        var open = counts.Where(entry => entry.Competency.TargetTurns > entry.PrimaryTurns).ToList();
+        var ordered = open.Count > 0
+            ? open.OrderByDescending(entry => entry.Competency.TargetTurns - entry.PrimaryTurns)
+            : counts.OrderBy(entry => entry.PrimaryTurns);
+
+        return ordered
+            .ThenByDescending(entry => entry.Competency.Weight)
+            .ThenBy(entry => entry.Index)
+            .First()
+            .Competency
+            .Key;
+    }
+
+    private static Dictionary<string, DateTimeOffset> LatestAnsweredAt(IReadOnlyList<PriorTurnEvidence> priorTurns)
+    {
+        var latest = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+        foreach (var turn in priorTurns)
+        {
+            if (!latest.TryGetValue(turn.CompetencyKey, out var current) || turn.AnsweredAt > current)
+            {
+                latest[turn.CompetencyKey] = turn.AnsweredAt;
+            }
+        }
+
+        return latest;
+    }
+
+    private static decimal BoostMultiplier(PlanCompetencySource competency, JobDescriptionSignals? signals)
+    {
+        if (signals is null || competency.SkillKeys.Count == 0)
+        {
+            return 1m;
+        }
+
+        var skills = new HashSet<string>(competency.SkillKeys, StringComparer.Ordinal);
+        var requiredKeys = signals.RequiredSkillKeys
+            .Where(key => !string.IsNullOrEmpty(key))
+            .ToHashSet(StringComparer.Ordinal);
+        var required = Math.Min(2, requiredKeys.Count(skills.Contains));
+        var niceToHave = Math.Min(2, signals.NiceToHaveSkillKeys
+            .Where(key => !string.IsNullOrEmpty(key) && !requiredKeys.Contains(key))
+            .Distinct(StringComparer.Ordinal)
+            .Count(skills.Contains));
+
+        return Math.Min(Power(RequiredBoost, required) * Power(NiceToHaveBoost, niceToHave), MaxBoost);
+    }
+
+    private static List<int> AllocateMinutes(IReadOnlyList<decimal> weights, int activeMinutes)
+    {
+        var remaining = activeMinutes - weights.Count;
+        var quotas = weights.Select(weight => remaining * weight).ToList();
+        var minutes = quotas.Select(quota => 1 + (int)Math.Floor(quota)).ToList();
+
+        var leftover = activeMinutes - minutes.Sum();
+        var remainderOrder = Enumerable.Range(0, weights.Count)
+            .OrderByDescending(index => quotas[index] - Math.Floor(quotas[index]))
+            .ThenBy(index => index)
+            .ToList();
+        for (var index = 0; index < leftover; index++)
+        {
+            minutes[remainderOrder[index % remainderOrder.Count]]++;
+        }
+
+        return minutes;
+    }
+
+    private static PlanDifficulty ClampedDifficulty(string level)
+    {
+        var index = Math.Max(0, Array.IndexOf(Levels, level));
+        return new PlanDifficulty(
+            Levels[Math.Max(0, index - 1)],
+            Levels[Math.Min(Levels.Length - 1, index + 1)]);
+    }
+
+    private static decimal Power(decimal value, int exponent)
+    {
+        var result = 1m;
+        for (var index = 0; index < exponent; index++)
+        {
+            result *= value;
+        }
+
+        return result;
+    }
+}

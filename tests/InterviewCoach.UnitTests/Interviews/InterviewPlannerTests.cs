@@ -1,0 +1,404 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using InterviewCoach.Application.Interviews;
+
+namespace InterviewCoach.UnitTests.Interviews;
+
+public sealed class InterviewPlannerTests
+{
+    private const string Reasoner = "gemini-3-pro-preview";
+
+    private static readonly Dictionary<string, IReadOnlyDictionary<string, decimal>> Blueprint = new(StringComparer.Ordinal)
+    {
+        ["junior"] = new Dictionary<string, decimal>(StringComparer.Ordinal)
+        {
+            ["concept"] = 0.6m,
+            ["scenarioDesign"] = 0.4m,
+        },
+        ["mid"] = new Dictionary<string, decimal>(StringComparer.Ordinal)
+        {
+            ["concept"] = 0.5m,
+            ["diagnoseDebug"] = 0.5m,
+        },
+        ["senior"] = new Dictionary<string, decimal>(StringComparer.Ordinal)
+        {
+            ["scenarioDesign"] = 0.75m,
+            ["codeReading"] = 0.25m,
+        },
+        ["architect"] = new Dictionary<string, decimal>(StringComparer.Ordinal)
+        {
+            ["codeReading"] = 1m,
+        },
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> Expectations = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["junior"] = "junior text",
+        ["mid"] = "mid text",
+        ["senior"] = "senior text",
+        ["architect"] = "architect text",
+    };
+
+    private readonly InterviewPlanner _planner = new();
+
+    [Fact]
+    public void Subset_keeps_five_of_six_least_recent_first()
+    {
+        var competencies = Enumerable.Range(0, 6).Select(index => Competency($"c{index}", 0.1m, index)).ToList();
+        var start = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var priorTurns = Enumerable.Range(0, 6)
+            .Select(index => new PriorTurnEvidence($"c{index}", start.AddHours(index)))
+            .ToList();
+
+        var plan = _planner.Build(Input(competencies, priorTurns: priorTurns));
+
+        Assert.Equal(27, plan.ActiveMinutes);
+        Assert.Equal(new[] { "c0", "c1", "c2", "c3", "c4" }, plan.Competencies.Select(competency => competency.Key));
+    }
+
+    [Fact]
+    public void Never_answered_competency_comes_before_the_oldest_evidence()
+    {
+        var competencies = new[]
+        {
+            Competency("c0", 0.1m, 0),
+            Competency("c1", 0.1m, 1),
+            Competency("c2", 0.1m, 2),
+        };
+        var priorTurns = new[]
+        {
+            new PriorTurnEvidence("c1", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)),
+            new PriorTurnEvidence("c2", new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero)),
+        };
+
+        var plan = _planner.Build(Input(competencies, duration: 15, priorTurns: priorTurns));
+
+        Assert.Equal(12, plan.ActiveMinutes);
+        Assert.Equal(new[] { "c0", "c1" }, plan.Competencies.Select(competency => competency.Key));
+    }
+
+    [Fact]
+    public void Subset_ties_break_by_weight_then_profile_order()
+    {
+        var competencies = new[]
+        {
+            Competency("c0", 0.3m, 0),
+            Competency("c1", 0.3m, 1),
+            Competency("c2", 0.1m, 2),
+        };
+
+        var plan = _planner.Build(Input(competencies, duration: 15));
+
+        Assert.Equal(new[] { "c0", "c1" }, plan.Competencies.Select(competency => competency.Key));
+    }
+
+    [Fact]
+    public void Weights_are_normalised_to_one()
+    {
+        var competencies = Enumerable.Range(0, 5)
+            .Select(index => Competency($"c{index}", 0.17m + (index * 0.03m), index))
+            .ToList();
+
+        var plan = _planner.Build(Input(competencies));
+
+        var sum = plan.Competencies.Sum(competency => competency.Weight);
+        Assert.InRange(sum, 1m - 0.000001m, 1m + 0.000001m);
+        Assert.All(plan.Competencies, competency => Assert.True(competency.Weight > 0m));
+    }
+
+    [Fact]
+    public void Job_description_boost_uses_at_most_two_required_and_two_nice_to_have_keys()
+    {
+        var requiredPlan = _planner.Build(Input(
+            [
+                Competency("a", 0.5m, 0, ["s1", "s2", "s3"]),
+                Competency("b", 0.5m, 1),
+            ],
+            jobSignals: new JobDescriptionSignals("Engineer", ["s1", "s2", "s3", "s3"], ["unmapped"])));
+        var nicePlan = _planner.Build(Input(
+            [
+                Competency("a", 0.5m, 0, ["s1", "s2", "s3"]),
+                Competency("b", 0.5m, 1),
+            ],
+            jobSignals: new JobDescriptionSignals("Engineer", ["s1"], ["s2", "s3", "unmapped"])));
+
+        Assert.Equal(1.5625m, Math.Round(requiredPlan.Competencies[0].Weight / requiredPlan.Competencies[1].Weight, 5));
+        Assert.Equal(1.5125m, Math.Round(nicePlan.Competencies[0].Weight / nicePlan.Competencies[1].Weight, 5));
+    }
+
+    [Fact]
+    public void Job_description_boost_is_clamped_at_one_point_seven()
+    {
+        var plan = _planner.Build(Input(
+            [
+                Competency("a", 0.5m, 0, ["s1", "s2", "s3", "s4"]),
+                Competency("b", 0.5m, 1),
+            ],
+            jobSignals: new JobDescriptionSignals("Engineer", ["s1", "s2"], ["s3", "s4"])));
+
+        Assert.Equal(1.7m, Math.Round(plan.Competencies[0].Weight / plan.Competencies[1].Weight, 5));
+    }
+
+    [Fact]
+    public void A_key_in_both_job_description_lists_counts_only_as_required()
+    {
+        var plan = _planner.Build(Input(
+            [
+                Competency("a", 0.5m, 0, ["s1", "s2"]),
+                Competency("b", 0.5m, 1),
+            ],
+            jobSignals: new JobDescriptionSignals("Engineer", ["s1"], ["s1", "s2"])));
+
+        Assert.Equal(1.375m, Math.Round(plan.Competencies[0].Weight / plan.Competencies[1].Weight, 5));
+    }
+
+    [Fact]
+    public void Null_job_description_skill_keys_are_ignored()
+    {
+        var plan = _planner.Build(Input(
+            [
+                Competency("a", 0.5m, 0, ["s1"]),
+                Competency("b", 0.5m, 1),
+            ],
+            jobSignals: new JobDescriptionSignals(
+                "Engineer",
+                new List<string> { null!, "s1" },
+                new List<string> { null! })));
+
+        Assert.Equal(1.25m, Math.Round(plan.Competencies[0].Weight / plan.Competencies[1].Weight, 5));
+    }
+
+    [Fact]
+    public void Minutes_sum_to_active_minutes_with_the_one_minute_floor()
+    {
+        var plan = _planner.Build(Input(
+            [
+                Competency("c0", 0.5m, 0),
+                Competency("c1", 0.3m, 1),
+                Competency("c2", 0.2m, 2),
+            ]));
+
+        Assert.Equal(27, plan.Competencies.Sum(competency => competency.Minutes));
+        Assert.Equal(new[] { 13, 8, 6 }, plan.Competencies.Select(competency => competency.Minutes));
+        Assert.Equal(new[] { 4, 3, 2 }, plan.Competencies.Select(competency => competency.TargetTurns));
+    }
+
+    [Fact]
+    public void Small_weight_still_gets_one_minute()
+    {
+        var plan = _planner.Build(Input(
+            [
+                Competency("big", 0.98m, 0),
+                Competency("small", 0.02m, 1),
+            ]));
+
+        Assert.Equal(new[] { 26, 1 }, plan.Competencies.Select(competency => competency.Minutes));
+        Assert.Equal(new[] { 9, 1 }, plan.Competencies.Select(competency => competency.TargetTurns));
+    }
+
+    [Fact]
+    public void Ai_assessed_starts_mid_with_the_full_difficulty_range()
+    {
+        var plan = _planner.Build(Input([Competency("c0", 1m, 0)], targetLevel: "ai_assessed"));
+
+        Assert.Equal("ai_assessed", plan.TargetLevel);
+        Assert.Equal("mid", plan.StartingLevel);
+        Assert.Equal(new PlanDifficulty("junior", "architect"), plan.Difficulty);
+        Assert.Equal(new[] { "concept", "diagnoseDebug" }, plan.QuestionTypeMix.Keys);
+        Assert.Equal("mid", plan.Competencies[0].TargetLevel);
+        Assert.Equal("mid text", plan.Competencies[0].Objective);
+    }
+
+    [Fact]
+    public void Senior_uses_the_senior_blueprint_and_one_step_difficulty()
+    {
+        var plan = _planner.Build(Input([Competency("c0", 1m, 0)], targetLevel: "senior"));
+
+        Assert.Equal("senior", plan.StartingLevel);
+        Assert.Equal(new PlanDifficulty("mid", "architect"), plan.Difficulty);
+        Assert.Equal(new[] { "scenarioDesign", "codeReading" }, plan.QuestionTypeMix.Keys);
+        Assert.Equal("senior text", plan.Competencies[0].Objective);
+    }
+
+    [Fact]
+    public void Adaptation_rules_are_present_in_the_serialised_json()
+    {
+        var plan = _planner.Build(Input([Competency("c0", 1m, 0)]));
+
+        var root = JsonNode.Parse(_planner.Serialize(plan))!;
+
+        Assert.Equal(3, root["wrapUpMinutes"]!.GetValue<int>());
+        Assert.Equal(2, root["followUpCapPerCompetency"]!.GetValue<int>());
+        Assert.Equal(3, root["adaptationRules"]!["wrapUpMinutes"]!.GetValue<int>());
+        Assert.Equal(2, root["adaptationRules"]!["followUpCapPerCompetency"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void Parse_round_trips_through_re_serialised_json()
+    {
+        var plan = _planner.Build(Input(
+            [
+                Competency("c0", 0.6m, 0),
+                Competency("c1", 0.4m, 1),
+            ]));
+
+        var json = _planner.Serialize(plan);
+        var parsed = _planner.Parse(json);
+
+        Assert.Equal(json, _planner.Serialize(parsed));
+        Assert.Equal("mid", parsed.StartingLevel);
+        Assert.Equal("c0", parsed.Competencies[0].Key);
+        Assert.Equal(new AdaptationRules(3, 2), parsed.AdaptationRules);
+    }
+
+    [Fact]
+    public void Parse_rejects_invalid_json()
+    {
+        Assert.Throws<JsonException>(() => _planner.Parse("{"));
+    }
+
+    [Fact]
+    public void The_same_input_always_produces_the_same_json()
+    {
+        var input = Input(
+            [
+                Competency("c0", 0.6m, 0, ["s1"]),
+                Competency("c1", 0.4m, 1),
+            ],
+            jobSignals: new JobDescriptionSignals("Engineer", ["s1"], []),
+            priorTurns: [new PriorTurnEvidence("c0", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero))]);
+
+        var first = _planner.Serialize(_planner.Build(input));
+        var second = _planner.Serialize(_planner.Build(input));
+
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
+    public void Serialised_json_is_camel_case_with_prompt_and_model_ids()
+    {
+        var plan = _planner.Build(Input([Competency("c0", 1m, 0)]));
+
+        var root = JsonNode.Parse(_planner.Serialize(plan))!;
+
+        Assert.NotNull(root["profileKey"]);
+        Assert.Null(root["ProfileKey"]);
+        Assert.NotNull(root["competencies"]![0]!["targetTurns"]);
+        Assert.Null(root["competencies"]![0]!["TargetTurns"]);
+        Assert.Equal(InterviewPlanner.PromptVersion, root["promptVersion"]!.GetValue<string>());
+        Assert.Equal(Reasoner, root["modelId"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Build_rejects_an_empty_competency_list()
+    {
+        Assert.Throws<ArgumentException>(() => _planner.Build(Input([])));
+    }
+
+    [Fact]
+    public void Next_competency_uses_the_largest_remaining_target_turns()
+    {
+        var plan = SchedulingPlan(("a", 0.2m, 3), ("b", 0.5m, 2), ("c", 0.3m, 2));
+        var turns = new[] { new PlanTurnEvidence("b", false), new PlanTurnEvidence("c", false) };
+
+        Assert.Equal("a", _planner.NextCompetency(plan, turns));
+    }
+
+    [Fact]
+    public void Next_competency_ties_break_by_weight_then_plan_order()
+    {
+        var byWeight = SchedulingPlan(("a", 0.2m, 2), ("b", 0.5m, 2), ("c", 0.3m, 2));
+        var byOrder = SchedulingPlan(("a", 0.4m, 2), ("b", 0.4m, 2), ("c", 0.2m, 2));
+
+        Assert.Equal("b", _planner.NextCompetency(byWeight, []));
+        Assert.Equal("a", _planner.NextCompetency(byOrder, []));
+    }
+
+    [Fact]
+    public void Next_competency_switches_to_fewest_primary_turns_after_targets_are_met()
+    {
+        var plan = SchedulingPlan(("a", 0.5m, 1), ("b", 0.3m, 1), ("c", 0.2m, 1));
+        var turns = new[]
+        {
+            new PlanTurnEvidence("a", false),
+            new PlanTurnEvidence("a", false),
+            new PlanTurnEvidence("b", false),
+            new PlanTurnEvidence("c", false),
+        };
+
+        Assert.Equal("b", _planner.NextCompetency(plan, turns));
+    }
+
+    [Fact]
+    public void Next_competency_ignores_follow_up_turns()
+    {
+        var plan = SchedulingPlan(("a", 0.4m, 4), ("b", 0.6m, 2));
+        var turns = new[]
+        {
+            new PlanTurnEvidence("a", false),
+            new PlanTurnEvidence("a", true),
+            new PlanTurnEvidence("a", true),
+        };
+
+        Assert.Equal("a", _planner.NextCompetency(plan, turns));
+    }
+
+    private static PlanInput Input(
+        IReadOnlyList<PlanCompetencySource> competencies,
+        string targetLevel = "mid",
+        int duration = 30,
+        JobDescriptionSignals? jobSignals = null,
+        IReadOnlyList<PriorTurnEvidence>? priorTurns = null) =>
+        new(
+            "dotnet-backend-engineer",
+            2,
+            "r1",
+            targetLevel,
+            competencies,
+            jobSignals,
+            priorTurns ?? [],
+            duration,
+            Reasoner,
+            Blueprint);
+
+    private static PlanCompetencySource Competency(
+        string key,
+        decimal weight,
+        int sortOrder,
+        IReadOnlyList<string>? skillKeys = null) =>
+        new(
+            key,
+            $"{key} name",
+            weight,
+            Expectations,
+            [$"{key} seed"],
+            skillKeys ?? [],
+            sortOrder);
+
+    private static InterviewPlan SchedulingPlan(params (string Key, decimal Weight, int TargetTurns)[] competencies) =>
+        new(
+            "dotnet-backend-engineer",
+            1,
+            "r1",
+            "mid",
+            "mid",
+            27,
+            3,
+            2,
+            InterviewPlanner.PromptVersion,
+            Reasoner,
+            new Dictionary<string, decimal>(),
+            new PlanDifficulty("junior", "architect"),
+            new AdaptationRules(3, 2),
+            competencies
+                .Select(competency => new PlanCompetency(
+                    competency.Key,
+                    competency.Key,
+                    competency.Weight,
+                    5,
+                    competency.TargetTurns,
+                    "mid",
+                    string.Empty,
+                    []))
+                .ToList());
+}
