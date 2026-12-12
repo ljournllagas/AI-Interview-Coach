@@ -42,7 +42,8 @@ The browser never receives the permanent Gemini API key. The backend creates a s
 ## 3. Component responsibilities
 
 ### Next.js frontend on Cloudflare Workers
-- App shell, dashboard, setup, interview workspace, Monaco Editor, history, progress, settings.
+- App shell, dashboard, setup, interview workspace, Monaco Editor, interview history at `/interviews`, progress, settings.
+- There is no separate History page: `/interviews` is the full history list (status and Career Profile filters) and `/interviews/[id]` is the transcript and report view, including the Delete action on a closed Interview.
 - Google sign-in initiation and same-origin API access.
 - Browser microphone capture and audio playback for Gemini Live.
 - Live transcript display and incremental transcript persistence.
@@ -66,6 +67,7 @@ The browser never receives the permanent Gemini API key. The backend creates a s
 - Local PDF/DOCX text extraction.
 - EF Core persistence and migrations.
 - AI usage reservation, accounting, and application-side budget enforcement.
+- Deletion orchestration: recent sign-in check, R2 tombstone, R2 file deletes, then one DB transaction.
 - Basic in-process `BackgroundService` for retryable short jobs only; durable state remains in PostgreSQL.
 
 ### Neon PostgreSQL
@@ -119,12 +121,10 @@ src/
   InterviewCoach.Api/
     Endpoints/  Middleware/  Auth/  Health/
 web/
-  app/
-  features/
-    dashboard/ interviews/ history/ job-descriptions/ resumes/
-    progress/ career-profiles/ settings/
-  components/
-  lib/api-client/
+  src/
+    app/            # (app) shell: dashboard, interviews, job-descriptions, resumes, settings; signin
+    components/     # app-shell, consent, deletion, documents, interviews, settings, ui
+    lib/            # api, consent, documents, interviews, dates, utils
 ```
 
 Guidelines:
@@ -190,6 +190,7 @@ Cloudflare currently recommends vinext for new Next.js-on-Workers projects, but 
 - Keep career-profile progress isolated by `career_profile_id`; expose cross-profile aggregation only as a future explicit feature.
 - Use JSONB for AI plan, evaluation evidence, and report payloads with explicit schema versions.
 - Use idempotency keys for answer saves, evaluation creation, report generation, and budget reservations.
+- Deletion writes the R2 tombstone (`deletion-ledger/YYYY/MM/<type>/<id>.json`) before removing rows, deletes Resume files next, then removes rows, inserts the tombstone row and writes an id-only audit event in one transaction. A tombstone or file-delete failure aborts with 502 before any row changes; the tombstone unique key makes a concurrent or replayed write a no-op.
 - Avoid Redis and distributed cache; use process-local memory cache only for non-sensitive, recomputable data.
 
 ## 11. Reliability and failure handling

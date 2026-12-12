@@ -14,7 +14,7 @@ The application is a private, single-user system exposed on the public internet.
 - OIDC state, nonce, PKCE, callback validation, and logout.
 - Persist ASP.NET Core Data Protection key ring in PostgreSQL so API instance restarts do not invalidate cookies unexpectedly.
 - Apply CSRF protection to state-changing requests.
-- Use short, configurable cookie lifetime and re-authentication for destructive operations.
+- Use short, configurable cookie lifetime and re-authentication for destructive operations: every deletion route requires a sign-in from the last 15 minutes (the cookie's `issued_at` claim), otherwise it returns 403 `REAUTH_REQUIRED` with nothing deleted.
 
 ## 3. Network and application security
 
@@ -63,11 +63,14 @@ The application is a private, single-user system exposed on the public internet.
 
 ## 8. Deletion
 
-- User can delete individual interview, resume, JD, or all data.
+- User can delete an individual interview, resume or job description, or all data.
+- Every deletion route requires a sign-in from the last 15 minutes (cookie `issued_at` claim); an older sign-in gets 403 `REAUTH_REQUIRED` and nothing is deleted or tombstoned. `DELETE /data` also requires the typed `{ "confirm": "DELETE" }` body.
 - Delete active DB records and R2 objects immediately.
-- Write minimal deletion tombstone to R2 `deletion-ledger/` before/with deletion.
+- Write the minimal deletion tombstone to R2 under `deletion-ledger/YYYY/MM/<type>/<id>.json` (`type` = `interviews`, `job-descriptions`, `resumes` or `all`) **before** deleting rows, and only after every existence, status, in-use and confirmation check passes. A rejected request writes nothing. The tombstone is ids only (`entityType`, `entityId`, `deletedAt`); it never carries document text, file names or object keys.
+- R2 file deletion is not best-effort. A Resume or all-data deletion deletes every version's object before the DB rows commit; if any object delete fails the request aborts with 502 `DELETION_STORAGE_FAILED` and no rows are deleted (files already deleted stay gone, and the already-written tombstone is an accepted orphan). A failed tombstone write aborts with 502 `DELETION_TOMBSTONE_FAILED` before anything is deleted.
+- Deletions never delete their tombstones; the tombstone table and R2 ledger are the deletion ledger.
 - Backup copies can remain until their 30-day lifecycle expires.
-- After restore, replay tombstones against restored DB and R2 before allowing access.
+- After restore, replay tombstones against the restored DB and R2 before allowing access: treat an item as deleted when its tombstone's `deletedAt` is newer than the backup timestamp.
 - Do not claim backup copies are immediately purged when the selected policy retains backup objects for 30 days.
 
 ## 9. Backups and disaster recovery

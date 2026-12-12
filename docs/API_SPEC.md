@@ -7,7 +7,7 @@
 - Same-origin API requests through the Cloudflare Worker.
 - JSON request/response DTOs; `application/problem+json` for errors.
 - UTC ISO-8601 timestamps.
-- List routes return a bare JSON array unless the route says otherwise; cursor-based pagination arrives with history in piece 6.
+- List routes return a bare JSON array unless the route says otherwise. Pagination is deferred: no list route is paginated yet, and interview history returns the full filtered list.
 - Interview mutations (`create`, `start`, `pause`, `resume`, `complete`, `abandon`) take no `Idempotency-Key` header; the one-open rule and the lifecycle state rules make a retry safe. Answers use the body `answerId` as their idempotency key.
 - Active-session updates use conditional writes instead of `ETag`/`If-Match`: an answer is written only while the Interview is still active and the Turn is unanswered and newest; the next Turn is inserted after re-reading the active status inside the transaction. A lost condition is 409 `INTERVIEW_INVALID_STATE`. Document edits use the `used_at` copy-on-write rule (§5).
 - A retried `POST /interviews` after a lost response gets 409 `INTERVIEW_ALREADY_ACTIVE`; a retried `/complete` after success is an idempotent `200` with the latest `reportStatus`, and a retried `/abandon` gets 409 `INTERVIEW_INVALID_STATE` "This interview is already closed." The client treats a 409 as success and loads the open or closed Interview; the setup page redirects an open Interview to its room on load and the Dashboard resume card exposes it, which is the recovery path for a lost response.
@@ -22,7 +22,7 @@
 | POST | `/auth/logout` | Clear local auth cookie and redirect to the sign-in page |
 | GET | `/auth/me` | Current authenticated email; 401 when signed out or expired |
 
-The allowlisted email is configuration, not a database user record. Every state-changing request (POST, PUT, PATCH, DELETE) requires the antiforgery token from `GET /api/v1/bootstrap` in the `X-CSRF-TOKEN` header; missing or invalid tokens get 400, and an expired session gets 401 first. Every API request must come through the Worker, which adds the origin secret header; any other request gets 403. There is no rate limiting (D-050).
+The allowlisted email is configuration, not a database user record. Every state-changing request (POST, PUT, PATCH, DELETE) requires the antiforgery token from `GET /api/v1/bootstrap` in the `X-CSRF-TOKEN` header; missing or invalid tokens get 400, and an expired session gets 401 first. Every deletion route additionally requires a sign-in from the last 15 minutes: the cookie's `issued_at` claim must be no older than 15 minutes, otherwise the request is 403 `REAUTH_REQUIRED` and nothing is deleted. Every API request must come through the Worker, which adds the origin secret header; any other request gets 403. There is no rate limiting (D-050).
 
 ## 3. Bootstrap and profile
 
@@ -36,6 +36,8 @@ The allowlisted email is configuration, not a database user record. Every state-
 
 The earlier `/settings/ai-budget` routes are superseded: `GET/PUT /settings` edits the cap (`monthlyBudgetPhp`, ₱500–₱1,000) and `GET /bootstrap` carries the live budget summary used for the 80% warning.
 
+`DELETE /data` (§9) resets the singleton Developer Profile and `app_settings` in place. The next `GET /bootstrap` therefore returns `profileComplete: false` (the profile's name and current role are cleared) with `aiConsentState: never` (all three consent columns are null), and `GET /settings` returns the defaults: theme `system`, monthly cap ₱1,000 and default duration 30 minutes.
+
 ## 4. Career profiles and competencies
 
 | Method | Route | Purpose |
@@ -43,10 +45,10 @@ The earlier `/settings/ai-budget` routes are superseded: `GET/PUT /settings` edi
 | GET | `/career-profiles` | List selectable profiles and lifecycle status |
 | GET | `/career-profiles/{profileKey}` | Read profile metadata and current published version |
 | GET | `/career-profiles/{profileKey}/competencies` | Read competencies, skill mappings, and rubric dimensions for the published version |
-| GET | `/career-profiles/{profileKey}/versions/{version}` | Read an immutable profile version for audit/history |
+| GET | `/career-profiles/{profileKey}/versions/{version}` | Read an immutable profile version for audit/history — **deferred, not implemented in Phase 1** |
 | GET | `/skills` | List active skill catalogue entries (`key`, `displayName`) for skill selects |
 
-Only published/active profiles are selectable for new interviews. Planned profiles may be returned as `planned` metadata but cannot be used to create sessions. Profile authoring/admin APIs are not required for the single-user MVP; initial profile data is shipped through reviewed seed data/migrations.
+Only published/active profiles are selectable for new interviews. Planned profiles may be returned as `planned` metadata but cannot be used to create sessions. Profile authoring/admin APIs are not required for the single-user MVP; initial profile data is shipped through reviewed seed data/migrations. `GET /career-profiles/{profileKey}/versions/{version}` is deferred (not implemented in Phase 1): Interview creation resolves and snapshots the published version server-side, and no client route reads profile versions.
 
 ## 5. Job descriptions
 

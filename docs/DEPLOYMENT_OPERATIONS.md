@@ -56,13 +56,17 @@ No `/hubs/*` route in MVP because SignalR is not required.
 <private-bucket>/
   documents/resumes/<random-object-id>/<version>
   backups/postgres/YYYY/MM/<timestamp>.dump
-  deletion-ledger/YYYY/MM/<tombstone-id>.json
+  deletion-ledger/YYYY/MM/interviews/<id>.json
+  deletion-ledger/YYYY/MM/job-descriptions/<id>.json
+  deletion-ledger/YYYY/MM/resumes/<id>.json
+  deletion-ledger/YYYY/MM/all/<tombstone-id>.json
 ```
 
 - Browser upload: API issues short-lived presigned PUT URL; browser uploads direct to R2; API verifies metadata/hash.
 - No public read access.
 - Lifecycle rule: `backups/postgres/` expires after 30 days.
 - Do not expire `documents/` automatically; retain until manual deletion.
+- Deletion tombstones use the typed dated layout `deletion-ledger/YYYY/MM/<type>/<id>.json`; `<type>` is `interviews`, `job-descriptions`, `resumes` or `all`, and the `YYYY/MM` segment is the UTC date of the object's `deletedAt`. Each object is `{ entityType, entityId, deletedAt }` (ids only).
 - Keep deletion ledger at least as long as backups that could resurrect deleted records.
 
 ## 6. CI/CD
@@ -154,7 +158,7 @@ Do not run production deployment while an interview is active. Before deployment
 1. Freeze app writes and disable production access.
 2. Select latest valid `.dump` object from `backups/postgres/`.
 3. Restore to a new/clean Neon branch/database using `pg_restore`.
-4. Apply R2 deletion-ledger tombstones after backup timestamp.
+4. Apply R2 deletion-ledger tombstones after the backup timestamp: list `deletion-ledger/`, read each object's `deletedAt`, and for every tombstone newer than the dump delete the matching rows and R2 objects before reopening access.
 5. Verify row counts, latest interview timestamp, and object references.
 6. Run health checks and critical read/write smoke tests.
 7. Point API to restored DB, then reopen application.
