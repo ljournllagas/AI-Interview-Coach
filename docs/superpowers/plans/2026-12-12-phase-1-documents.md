@@ -460,7 +460,7 @@
     - `Invalid` → `TypedResults.ValidationProblem`
     - `AiFailed` → `ProblemMapping.ToProblem`
   - `ApiFactory.WithDocumentFakes(FakeAiProvider ai, InMemoryDocumentStorage storage)` uses `ConfigureTestServices` to `RemoveAll<IGenerativeAIProvider>()` and `RemoveAll<IDocumentStorage>()` and register both fakes as singletons.
-  - `ApiClient` (tests): `static Task<(HttpClient Client, string CsrfToken)> SignedInAsync(WebApplicationFactory<Program> host)` and `static Task<HttpResponseMessage> SendAsync(HttpClient, HttpMethod, string path, string? token, object? body)`, lifted from the private helpers in `Endpoints/ConsentTests.cs` (`Client`, `SignInAsync`, `CsrfToken`, `Send`, about lines 151–195); switch `ConsentTests` to use them.
+  - `ApiClient` (tests): `static Task<(HttpClient Client, string CsrfToken)> SignedInAsync(WebApplicationFactory<Program> host)` and `static Task<HttpResponseMessage> SendAsync(HttpClient, HttpMethod, string path, string? token, object? body)`, lifted from the private helpers in `Endpoints/ConsentTests.cs` (`Client`, `SignInAsync`, `CsrfToken`, `Send`, about lines 157–189); `ReadJson` stays in `ConsentTests` and `ApiClient` gets its own private copy; switch `ConsentTests` to use them.
   - Routes:
     - `GET /api/v1/skills` → `[{ key, displayName }]`
     - `/api/v1/job-descriptions`: `GET ""`, `POST ""` (201 + `Location`), `GET /{id:guid}`, `PUT /{id:guid}`, `PUT /{id:guid}/versions/{versionId:guid}/analysis`, `POST /{id:guid}/analyze`, `POST /{id:guid}/archive`, `POST /{id:guid}/restore`
