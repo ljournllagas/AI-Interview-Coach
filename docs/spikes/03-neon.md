@@ -10,18 +10,19 @@
 > `pg_dump` over the direct connection succeeds. The API never applies migrations itself, at
 > startup or otherwise.
 
-## Result: PENDING
+## Result: PASS (2026-12-12)
 
 ## Measured
 
-- Migration bundle applied migrations over the direct connection: pending
-- `/health/ready` on the deployed API, pooled connection: pending
-- `pg_dump` over the direct connection: pending
-- `__EFMigrationsHistory` absent before the bundle ran (the API did not migrate): pending
+- Migration bundle applied migrations over the direct connection: yes, `20261210074759_InitialFoundation` in deploy run 48928040399 (the linux-x64 bundle needed `dotnet restore -r linux-x64` first, NETSDK1004)
+- `/health/ready` on the deployed API, pooled connection: database `ok`
+- `pg_dump` over the direct connection: succeeded (`postgres:18` client, 6 tables in the schema dump)
+- `__EFMigrationsHistory` absent before the bundle ran (the API did not migrate): the API was first deployed after the bundle ran (run 48927746163 failed before the API step), and no code path calls `Migrate()`
 
 ## Choices
 
 - Connection modes: pooled for the API, direct for the migration bundle and `pg_dump`
+- Project `winter-poetry-67185116` (aws-ap-southeast-1, Postgres 18): branch `production` for prod, `dev` for local
 
 ## Notes
 

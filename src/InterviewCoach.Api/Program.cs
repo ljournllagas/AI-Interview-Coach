@@ -4,7 +4,6 @@ using InterviewCoach.Api.Auth;
 using InterviewCoach.Api.Endpoints;
 using InterviewCoach.Api.Health;
 using InterviewCoach.Api.Security;
-using InterviewCoach.Api.Spike;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Audit;
 using InterviewCoach.Application.Settings;
@@ -49,7 +48,6 @@ AuthEndpoints.Map(app);
 DeveloperProfileEndpoints.Map(app);
 SettingsEndpoints.Map(app);
 BootstrapEndpoints.Map(app);
-SpikeEndpoints.Map(app);
 
 app.Run();
 

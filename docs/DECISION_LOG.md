@@ -54,6 +54,9 @@
 | D-048 | Discovered Skills | Added automatically after name/alias normalization, marked discovered; user can merge or hide. No approval queue. |
 | D-049 | No readiness score | "Readiness" dropped from MVP; progress = Proficiency per skill + Comparable Interview score trend. |
 | D-050 | Free hosting | Cloudflare Workers Free hosts Next.js and proxies `/api/*`, `/auth/*`, `/health/*` to the API on Google Cloud Run (`asia-southeast1`, scale to zero, max 1 instance), because Containers need Workers Paid. The public Cloud Run URL is locked by a shared-secret `X-Origin-Auth` header. Secrets are GitHub Actions secrets passed to Cloud Run env vars; deploys use a service-account key and `gcloud run deploy --source`. Rate limiting is removed (single user behind Google sign-in, an email allowlist and the origin lock); the public-origin redirect rule stays. See `superpowers/specs/2026-12-12-cloudflare-free-hosting-design.md`. |
+| D-051 | Next.js adapter | `@opennextjs/cloudflare`, with `cacheComponents` off: Cache Components hung every page on workerd. Spike 02 passed on it (`docs/spikes/02-nextjs-adapter.md`). |
+| D-052 | Gemini text models | `gemini.text.economy` = `gemini-3.5-flash-lite`; `gemini.text.reasoning` = `gemini-4-hydrogen`; rate card `2026-12-12`. `gemini-3.8-flash` rejected: 503 high demand on 2 of 3 calls and a price doubling on 2027-01-01. See `docs/spikes/05-gemini-text.md`. |
+| D-053 | Cloud Run instance | 1 vCPU, 1 GiB, min 0 / max 1; measured idle memory about 140–180 MiB and cold start 2.7–4.0 s (`docs/spikes/01-container.md`). |
 
 ## Important technical qualifications
 

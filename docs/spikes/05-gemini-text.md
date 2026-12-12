@@ -9,20 +9,21 @@
 > along with usage metadata. The chosen model IDs are recorded, and the ledger rate card is
 > checked against current Gemini pricing.
 
-## Result: PENDING
+## Result: PASS (2026-12-12)
 
 ## Measured
 
-- `gemini.text.economy`: schema-valid JSON with usage metadata — pending
-- `gemini.text.reasoning`: schema-valid JSON with usage metadata — pending
-- Rate card checked against current Gemini pricing — pending
+- `gemini.text.economy`: schema-valid JSON with usage metadata (`gemini-3.5-flash-lite`, promptTokenCount 6, candidatesTokenCount 9, about 1 s)
+- `gemini.text.reasoning`: schema-valid JSON with usage metadata (`gemini-4-hydrogen`, promptTokenCount 189, candidatesTokenCount 22, about 4 s)
+- Rate card checked against current Gemini pricing: yes, paid Standard tier on 2026-12-12
 
 ## Choices
 
-- `Gemini__EconomyModelId`: pending
-- `Gemini__ReasoningModelId`: pending
-- `Gemini__ApiVersion`: `v1beta` (planned)
-- `Gemini__RateCard__Version` and per-model input/output rates: pending
+- `Gemini__EconomyModelId`: `gemini-3.5-flash-lite` (stable; $0.30 in / $2.50 out per 1M tokens)
+- `Gemini__ReasoningModelId`: `gemini-4-hydrogen` (no stability label on the models page; $1.50 in / $7.50 out per 1M tokens)
+- `Gemini__ApiVersion`: `v1beta`
+- `Gemini__RateCard__Version`: `2026-12-12`, with the rates above
+- Rejected: `gemini-3.8-flash`. It failed 2 of 3 calls (and one full spike run) with 503 "This model is currently experiencing high demand", took 27–41 s for a one-line reply, and its price doubles on 2027-01-01.
 
 ## Notes
 

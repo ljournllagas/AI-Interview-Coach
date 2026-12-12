@@ -12,18 +12,19 @@
 >
 > *(Amended by 2026-12-12-cloudflare-free-hosting: was a Cloudflare Container.)*
 
-## Result: PENDING
+## Result: PASS (2026-12-12)
 
 ## Measured
 
-- Idle memory: pending
-- Cold start to ready: pending
-- Direct `*.run.app` call without the header returns 403: pending
+- Idle memory: 14–18% of 1 GiB (about 140–180 MiB), Cloud Monitoring `container/memory/utilizations`, revisions 00001–00004
+- Cold start to ready: 2.7–4.0 s (`container/startup_latencies`: 3.39, 3.98, 3.75, 2.70 s)
+- Direct `*.run.app` call without the header returns 403: yes (`/health/live` → 403)
+- `/health/live` and `/health/ready` through the Worker report the deployed SHA: yes (`f52cf15`, ready with database and config `ok`)
 
 ## Choices
 
-- Cloud Run: 1 vCPU, 1 GiB, min 0 / max 1 instances (change only if the measured idle memory does not fit)
-- Runtime image: the official .NET 10 ASP.NET runtime image (exact tag to be recorded here)
+- Cloud Run: 1 vCPU, 1 GiB, min 0 / max 1 instances (idle memory fits with wide margin)
+- Runtime image: `mcr.microsoft.com/dotnet/aspnet:10.0` (built by Cloud Build from the repo `Dockerfile`)
 
 ## Notes
 
