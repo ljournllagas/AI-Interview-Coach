@@ -16,7 +16,7 @@
 
 ## Global Constraints
 
-- **Tombstone keys:** `deletion-ledger/YYYY/MM/<type>/<id>.json` (UTC `YYYY/MM`), `type` ∈ `interview`, `job_description`, `resume`, `all`; body `{ entityType, entityId, deletedAt }`, `application/json`.
+- **Tombstone keys:** `deletion-ledger/YYYY/MM/<segment>/<id>.json` (UTC) where segment is `interviews`, `job-descriptions`, `resumes`, `all`; the stored `entity_type` is the separate singular value `interview`, `job_description`, `resume`, `all`. Body `{ entityType, entityId, deletedAt }`, `application/json`.
 - **Order:** validate (404/409/400) → tombstone R2 write → R2 object deletes → DB transaction (deletes + tombstone row + audit). Rejections write nothing. Tombstone row upsert is idempotent.
 - **Errors:** `INTERVIEW_NOT_CLOSED` 409 "Finish or abandon the interview first."; `DOCUMENT_IN_USE` 409 "This document is used by an interview."; `CONFIRMATION_REQUIRED` 400 "Type DELETE to confirm."; `REAUTH_REQUIRED` 403 "Sign in again to continue."; `DELETION_TOMBSTONE_FAILED` 502 "Couldn't record the deletion. Try again."; `DELETION_STORAGE_FAILED` 502 "Couldn't delete the files. Try again.".
 - **Re-auth:** every DELETE route requires `issued_at` within 15 minutes.
@@ -63,19 +63,21 @@
 - Create: `src/InterviewCoach.Application/Deletion/DeletionContracts.cs`
 - Create: `src/InterviewCoach.Infrastructure/Deletion/{DeletionService.cs, DeletionTombstoneWriter.cs}`
 - Create: `src/InterviewCoach.Api/Security/RecentSignIn.cs` (endpoint filter)
-- Modify: `src/InterviewCoach.Api/Endpoints/{InterviewEndpoints.cs, JobDescriptionEndpoints.cs, ResumeEndpoints.cs}`, `Program.cs`, `Infrastructure/DependencyInjection.cs`, `Application/Documents/DocumentErrors.cs` (new codes) or `InterviewErrors`
+- Create: `src/InterviewCoach.Api/Endpoints/DeletionEndpoints.cs` (the `/api/v1/data` route)
+- Modify: `src/InterviewCoach.Api/Endpoints/{InterviewEndpoints.cs, JobDescriptionEndpoints.cs, ResumeEndpoints.cs}`, `Program.cs`, `Infrastructure/DependencyInjection.cs`, `src/InterviewCoach.Api/Auth/TestAuthHandler.cs` (honour an `X-Test-Issued-At` header)
+- Create: `src/InterviewCoach.Application/Deletion/DeletionErrors.cs` (all four new codes)
 - Test: `tests/InterviewCoach.IntegrationTests/Deletion/{InterviewDeletionTests.cs, DocumentDeletionTests.cs, AllDataDeletionTests.cs, RecentSignInTests.cs}`
 
 **Interfaces:**
 - `DeletionService` methods `Task<DocumentOutcome<bool>> DeleteInterviewAsync(Guid id, ct)`, `DeleteJobDescriptionAsync(Guid id, ct)`, `DeleteResumeAsync(Guid id, ct)`, `DeleteAllAsync(ct)`.
-- `DeletionTombstoneWriter.WriteAsync(string entityType, string entityId, ct)` returns `(Guid rowId, string key)`; throws `DeletionTombstoneFailedException`.
+- `DeletionTombstoneWriter.WriteAsync(string segment, string entityType, string entityId, ct)` returns `(Guid tombstoneId, string key)`; it writes only the R2 object — the DB row is inserted by `DeletionService` inside the delete transaction.
 - `RecentSignIn.Filter` reads `SignInDecision.IssuedAtClaim`; older than 15 min → 403 `REAUTH_REQUIRED`.
-- Tests sign in with a factory that lets them set `issued_at` (extend `ApiClient.SignedInAsync` with an optional age or a test cookie override).
+- Tests sign in normally and send `X-Test-Issued-At` (a test-only header handled by `TestAuthHandler`) to mint an old `issued_at`; production ignores the header.
 - Audit codes `interview.deleted`, `document.deleted`, `data.deleted`.
 
-- [ ] **Step 1:** failing tests per R12: tombstone success at the dated typed key; rejection writes zero rows/objects; re-auth old cookie; closed/open/404; repeat idempotent; JD/resume objects+versions+cache; in-use 409; FailWrites/FailDeletes pairings; all-data (profile empty, settings reset, open interview reservations released, keeps, confirm).
+- [ ] **Step 1:** failing tests per R12: tombstone success at the dated typed key; rejection writes zero rows/objects; re-auth via an old `X-Test-Issued-At`; the sweep runs before the status check; closed/open/404; a repeated delete is 404 with exactly one tombstone row/object; **resume** objects+versions+cache (JD has no R2 object, only versions+cache); in-use 409; FailWrites/FailDeletes pairings; all-data (profile empty, settings reset, open interview reservations released, keeps, confirm).
 - [ ] **Step 2:** run `--filter "FullyQualifiedName~Deletion|FullyQualifiedName~RecentSignIn"` → FAIL.
-- [ ] **Step 3:** implement the writer/service/filter/routes/DI.
+- [ ] **Step 3:** implement the writer/service/filter/routes/DI; `DeleteInterviewAsync` runs `InterviewSweep.RunAsync` before its status check.
 - [ ] **Step 4:** run filter, then `dotnet test .` → PASS.
 - [ ] **Step 5:** update `docs/API_SPEC.md` §5/§6/§7/§9/§11.
 - [ ] **Step 6:** commit `feat(deletion): tombstones, re-auth and delete routes (R2-R5)`.
@@ -95,7 +97,7 @@
 **Interfaces:**
 - `InterviewHistoryItem(Guid Id, string Status, string CareerProfileKey, string CareerProfileDisplayName, string TargetLevel, string Mode, string Channel, int DurationLimitMinutes, int ActiveSeconds, DateTimeOffset? ClosedAt, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string? ReportStatus)`.
 - `ComparableInterview(Guid InterviewId, DateTimeOffset EndedAt, decimal Overall)`; `ReportView` gains `IReadOnlyList<ComparableInterview> Comparable`.
-- `ComparableRules.Select(IReadOnlyList<ComparableCandidate> candidates)` → newest 10, latest completed per interview, excludes AI-assessed/learning/current.
+- `ComparableCandidate(Guid InterviewId, string CareerProfileKey, string TargetLevel, string RubricVersion, string Mode, DateTimeOffset EndedAt, int ReportVersion, string ReportStatus, decimal? Overall)`; `ComparableRules.Select(currentInterviewId, string careerProfileKey, string targetLevel, string rubricVersion, bool currentCompleted, IReadOnlyList<ComparableCandidate> candidates)` filters profile/level/rubric/mode/current, keeps each Interview's latest completed version, sorts by `EndedAt` desc, takes 10. `ReportService` supplies candidates from a DB query; the unit test calls the pure helper.
 
 - [ ] **Step 1:** failing tests: history filters/one row/closedAt/null status/open rows/version display name; comparable selection/collapse/gate/empty for learning+AI-assessed.
 - [ ] **Step 2:** run filters → FAIL.
