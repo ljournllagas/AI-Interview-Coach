@@ -1,7 +1,9 @@
+using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Testcontainers.PostgreSql;
 
 namespace InterviewCoach.IntegrationTests.Infrastructure;
@@ -41,11 +43,41 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
+
+        var published = await new CareerProfilePublisher(db, TimeProvider.System)
+            .PublishAsync(RepoPaths.CareerProfileContent, CancellationToken.None);
+        if (!published.Succeeded)
+        {
+            throw new InvalidOperationException(string.Join(Environment.NewLine, published.Errors));
+        }
     }
 
-    public AppDbContext CreateDbContext() => new(
+    public async Task<string> CreateIsolatedDatabaseAsync()
+    {
+        var databaseName = $"test_{Guid.NewGuid():N}";
+        await using (var connection = new NpgsqlConnection(_postgres.GetConnectionString()))
+        {
+            await connection.OpenAsync();
+            await using var command = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", connection);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var connectionString = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString())
+        {
+            Database = databaseName,
+        }.ConnectionString;
+
+        await using var db = CreateDbContext(connectionString);
+        await db.Database.MigrateAsync();
+
+        return connectionString;
+    }
+
+    public AppDbContext CreateDbContext() => CreateDbContext(ConnectionString);
+
+    public AppDbContext CreateDbContext(string connectionString) => new(
         new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql(ConnectionString)
+            .UseNpgsql(connectionString)
             .UseSnakeCaseNamingConvention()
             .Options);
 

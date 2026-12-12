@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using InterviewCoach.Api.Auth;
+using InterviewCoach.Api.CareerProfiles;
 using InterviewCoach.Api.Endpoints;
 using InterviewCoach.Api.Health;
 using InterviewCoach.Api.Security;
@@ -12,6 +13,16 @@ using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Audit;
 using InterviewCoach.Infrastructure.DeveloperProfiles;
 using InterviewCoach.Infrastructure.Settings;
+
+// Before the host builder, so the command reads no Google, Gemini, R2 or Data Protection config.
+if (args is ["publish-career-profiles", .. var rest])
+{
+    var configuration = new ConfigurationBuilder()
+        .AddUserSecrets<Program>(optional: true)
+        .AddEnvironmentVariables()
+        .Build();
+    return await PublishCareerProfilesCommand.RunAsync(rest, configuration, Console.Out, Console.Error);
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -50,5 +61,6 @@ SettingsEndpoints.Map(app);
 BootstrapEndpoints.Map(app);
 
 app.Run();
+return 0;
 
 public partial class Program;

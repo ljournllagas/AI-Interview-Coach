@@ -100,10 +100,10 @@ public sealed class CareerProfileMigrationTests(ApiFactory api)
             Ct);
 
         var mappings = await db.Database
-            .SqlQuery<long>($"SELECT count(*) FROM profile_competency_skills")
+            .SqlQuery<long>($"SELECT count(*) FROM profile_competency_skills WHERE profile_competency_id = '44444444-4444-4444-4444-444444444444'")
             .ToListAsync(Ct);
         var skills = await db.Database
-            .SqlQuery<long>($"SELECT count(*) FROM skill_catalog")
+            .SqlQuery<long>($"SELECT count(*) FROM skill_catalog WHERE id = '55555555-5555-5555-5555-555555555555'")
             .ToListAsync(Ct);
 
         Assert.Equal(0, Assert.Single(mappings));
