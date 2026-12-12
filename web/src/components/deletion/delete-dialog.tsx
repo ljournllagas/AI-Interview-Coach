@@ -77,7 +77,15 @@ export function DeleteDialog({
 
   return (
     <>
-      <Button variant="outline" disabled={busy} onClick={() => setOpen(true)}>
+      <Button
+        variant="outline"
+        disabled={busy}
+        onClick={() => {
+          setError(null);
+          setReauth(false);
+          setOpen(true);
+        }}
+      >
         Delete
       </Button>
 
