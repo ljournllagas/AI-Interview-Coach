@@ -33,14 +33,14 @@ public static partial class CareerProfileContentLoader
 
         foreach (var directory in Directory.EnumerateDirectories(contentDirectory).Order(StringComparer.Ordinal))
         {
-            foreach (var path in Directory.EnumerateFiles(directory, "v*.json").Order(StringComparer.Ordinal))
+            foreach (var path in Directory.EnumerateFiles(directory).Order(StringComparer.Ordinal))
             {
                 var fileName = Path.GetFileName(path);
                 var relativePath = $"{Path.GetFileName(directory)}/{fileName}";
 
                 if (!VersionFileName().IsMatch(fileName))
                 {
-                    violations.Add(new ContentViolation(relativePath, "$", $"File name '{fileName}' must be v<N>.json where N is a version number."));
+                    violations.Add(new ContentViolation(relativePath, "$", $"File name '{fileName}' must be v<N>.json where N is a positive integer with no leading zeros."));
                     continue;
                 }
 
@@ -64,6 +64,6 @@ public static partial class CareerProfileContentLoader
         return new ContentSet(skills, files, violations);
     }
 
-    [GeneratedRegex("^v[0-9]+\\.json$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^v[1-9][0-9]*\\.json$", RegexOptions.CultureInvariant)]
     private static partial Regex VersionFileName();
 }
