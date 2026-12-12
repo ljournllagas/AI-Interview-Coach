@@ -10,7 +10,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 
-export const instant = false;
 
 type SettingsView = { theme: Theme; aiConsent: AiConsent };
 

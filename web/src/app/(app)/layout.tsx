@@ -9,7 +9,6 @@ import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 
 // The session decides what renders, so this layout is never prerendered.
-export const instant = false;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get("x-pathname") ?? "/";

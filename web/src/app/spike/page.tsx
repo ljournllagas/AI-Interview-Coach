@@ -1,7 +1,6 @@
 import { serverApiFetch } from "@/lib/api/server-fetch";
 
 // Read the API on every request instead of prerendering the page at build time.
-export const instant = false;
 
 export default async function SpikePage() {
   const response = await serverApiFetch("/health/live");

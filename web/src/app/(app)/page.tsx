@@ -8,7 +8,6 @@ import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 
-export const instant = false;
 
 const consentLabels = {
   never: "Never given",

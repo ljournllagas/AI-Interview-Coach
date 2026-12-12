@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 const apiOrigin = "http://localhost:5080";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: false,
+  partialPrefetching: false,
   turbopack: {
     rules: {
       "*.css": {

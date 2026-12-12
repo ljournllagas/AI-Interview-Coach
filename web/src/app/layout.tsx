@@ -5,7 +5,6 @@ import { serverApiJson } from "@/lib/api/server-fetch";
 import "./globals.css";
 
 // The theme comes from the API on every request, so this layout is never prerendered.
-export const instant = false;
 
 const sessionCookie = "__Host-interviewcoach";
 
