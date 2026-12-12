@@ -510,6 +510,7 @@ public sealed class InterviewService(
         // One row per Interview: each Interview is a row, and only the latest report version's status shows (R6).
         var rows = await query
             .OrderByDescending(interview => interview.CreatedAt)
+        .ThenBy(interview => interview.Id)
             .Select(interview => new
             {
                 Interview = interview,

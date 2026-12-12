@@ -329,6 +329,7 @@ public sealed class ReportService(
             from report in db.InterviewReports.AsNoTracking()
             join candidate in db.Interviews.AsNoTracking() on report.InterviewId equals candidate.Id
             where candidate.Status == InterviewStatuses.Ended
+                && report.Status == ReportStatuses.Completed
                 && candidate.Id != interview.Id
                 && candidate.CareerProfileKey == interview.CareerProfileKey
                 && candidate.TargetLevel == interview.TargetLevel

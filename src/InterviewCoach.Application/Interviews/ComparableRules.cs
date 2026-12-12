@@ -39,6 +39,7 @@ public static class ComparableRules
             .GroupBy(candidate => candidate.InterviewId)
             .Select(group => group.MaxBy(candidate => candidate.ReportVersion)!)
             .OrderByDescending(candidate => candidate.EndedAt!.Value)
+        .ThenBy(candidate => candidate.InterviewId)
             .Take(Limit)
             .Select(candidate => new ComparableInterview(
                 candidate.InterviewId,

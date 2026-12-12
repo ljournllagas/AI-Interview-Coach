@@ -27,6 +27,8 @@ public sealed class ComparableTests(ApiFactory factory) : InterviewTestBase(fact
         await AddReportAsync(await SeedAsync(level: InterviewTargetLevels.Senior), 1, ReportStatuses.Completed, 9m);
         await AddReportAsync(await SeedAsync(profile: "ai-engineer"), 1, ReportStatuses.Completed, 9m);
         await AddReportAsync(await SeedAsync(mode: InterviewModes.Learning), 1, ReportStatuses.Completed, 9m);
+        var abandoned = await SeedAsync(status: InterviewStatuses.Abandoned);
+        await AddReportAsync(abandoned, 1, ReportStatuses.Completed, 9m);
         await AddReportAsync(
             await SeedAsync(level: InterviewTargetLevels.AiAssessed),
             1,
@@ -143,7 +145,8 @@ public sealed class ComparableTests(ApiFactory factory) : InterviewTestBase(fact
         string profile = Profile,
         string level = InterviewTargetLevels.Mid,
         string mode = InterviewModes.Interview,
-        DateTimeOffset? endedAt = null)
+        DateTimeOffset? endedAt = null,
+        string status = InterviewStatuses.Ended)
     {
         await using var db = Factory.CreateDbContext();
         var profileRow = await db.CareerProfiles.SingleAsync(row => row.ProfileKey == profile, Ct);
@@ -155,7 +158,7 @@ public sealed class ComparableTests(ApiFactory factory) : InterviewTestBase(fact
         var interview = new Interview
         {
             Id = Guid.NewGuid(),
-            Status = InterviewStatuses.Ended,
+            Status = status,
             EndedAt = endedAt ?? Newest,
             CareerProfileKey = profile,
             CareerProfileId = profileRow.Id,
