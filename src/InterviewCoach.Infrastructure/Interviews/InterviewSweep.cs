@@ -53,19 +53,33 @@ public sealed class InterviewSweep(AppDbContext db, InterviewBudget budget, Time
 
     private async Task InterruptAsync(Interview interview, DateTimeOffset now, CancellationToken ct)
     {
-        interview.Status = InterviewStatuses.Interrupted;
-        interview.UpdatedAt = now;
-        await budget.ReleaseAsync(interview, ct);
-        await db.SaveChangesAsync(ct);
+        // Only the request whose conditional update flips the status it read interrupts and releases.
+        var affected = await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews SET status = 'interrupted', updated_at = {now}
+            WHERE id = {interview.Id} AND status = 'active'
+            """,
+            ct);
+        await db.Entry(interview).ReloadAsync(ct);
+        if (affected > 0)
+        {
+            await budget.ReleaseAsync(interview, ct);
+        }
     }
 
     private async Task ExpireAsync(Interview interview, DateTimeOffset now, CancellationToken ct)
     {
-        interview.Status = InterviewStatuses.Expired;
-        interview.ExpiredAt = now;
-        interview.UpdatedAt = now;
-        await budget.ReleaseAsync(interview, ct);
-        await db.SaveChangesAsync(ct);
+        var affected = await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews SET status = 'expired', expired_at = {now}, updated_at = {now}
+            WHERE id = {interview.Id} AND status = {interview.Status}
+            """,
+            ct);
+        await db.Entry(interview).ReloadAsync(ct);
+        if (affected > 0)
+        {
+            await budget.ReleaseAsync(interview, ct);
+        }
     }
 
     private static bool IsStale(Interview interview, DateTimeOffset now) =>

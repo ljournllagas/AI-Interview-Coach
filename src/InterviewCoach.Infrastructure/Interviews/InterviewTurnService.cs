@@ -127,7 +127,22 @@ public sealed class InterviewTurnService(
                         : "This interview isn't active.");
             }
 
-            await db.SaveChangesAsync(ct);
+            // The stamp is conditional, so a transition that commits after the answer never regresses.
+            var stamped = await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE interviews
+                SET last_seen_at = {now}, last_checkpoint_at = {now}, updated_at = {now},
+                    active_seconds = {interview.ActiveSeconds}
+                WHERE id = {interviewId} AND status = 'active'
+                """,
+                ct);
+            if (stamped == 0)
+            {
+                await transaction.RollbackAsync(ct);
+                await db.Entry(interview).ReloadAsync(ct);
+                return InvalidState<InterviewEnvelope>("This interview isn't active.");
+            }
+
             await transaction.CommitAsync(ct);
         }
 
@@ -259,7 +274,7 @@ public sealed class InterviewTurnService(
         var now = clock.GetUtcNow();
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
-            await db.Entry(interview).ReloadAsync(ct);
+            await LockAsync(interview, ct);
             if (interview.Status != InterviewStatuses.Active)
             {
                 await transaction.RollbackAsync(ct);
@@ -410,9 +425,19 @@ public sealed class InterviewTurnService(
         }
     }
 
+    // Holds the Interview row until the transaction ends, so a pause or complete that commits after the
+    // model call cannot leave a new question on a closed interview (R3/R6).
+    private async Task LockAsync(Interview interview, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM interviews WHERE id = {interview.Id} FOR UPDATE", ct);
+        await db.Entry(interview).ReloadAsync(ct);
+    }
+
     private async Task PauseForBudgetAsync(Interview interview, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var affected = await db.Database.ExecuteSqlAsync(
             $"""
             UPDATE interviews
@@ -423,12 +448,14 @@ public sealed class InterviewTurnService(
             ct);
         if (affected == 0)
         {
+            await transaction.RollbackAsync(ct);
             await db.Entry(interview).ReloadAsync(ct);
             return;
         }
 
         await db.Entry(interview).ReloadAsync(ct);
         await budget.ReleaseAsync(interview, ct);
+        await transaction.CommitAsync(ct);
     }
 
     private Task<bool> IsReservedAsync(Interview interview, CancellationToken ct) =>

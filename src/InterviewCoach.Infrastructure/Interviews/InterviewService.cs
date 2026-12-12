@@ -214,11 +214,26 @@ public sealed class InterviewService(
 
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        interview.Status = InterviewStatuses.Active;
-        interview.StartedAt = now;
-        interview.LastSeenAt = now;
-        interview.LastCheckpointAt = now;
-        interview.UpdatedAt = now;
+
+        // The conditional update is the single-winner claim over the model call, so an abandon that won
+        // in that window is never re-opened and no Turn lands on a closed interview.
+        var affected = await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews
+            SET status = 'active', started_at = {now}, last_seen_at = {now},
+                last_checkpoint_at = {now}, updated_at = {now}
+            WHERE id = {id} AND status = 'ready'
+            """,
+            ct);
+        await db.Entry(interview).ReloadAsync(ct);
+        if (affected == 0)
+        {
+            await transaction.RollbackAsync(ct);
+            return interview.Status == InterviewStatuses.Active
+                ? Ok(await EnvelopeAsync(interview, ct))
+                : InvalidState<InterviewEnvelope>("Only a ready interview can start.");
+        }
+
         db.InterviewTurns.Add(new InterviewTurn
         {
             Id = Guid.NewGuid(),
@@ -269,14 +284,27 @@ public sealed class InterviewService(
         }
 
         var now = clock.GetUtcNow();
-        AddGap(interview, now);
-        interview.Status = InterviewStatuses.Paused;
-        interview.PausedReason = null;
-        interview.LastSeenAt = now;
-        interview.LastCheckpointAt = now;
-        interview.UpdatedAt = now;
+        var activeSeconds = GappedActiveSeconds(interview, now);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // The conditional update is the single-winner claim; only the winner releases the reservation.
+        var affected = await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews
+            SET status = 'paused', paused_reason = NULL, active_seconds = {activeSeconds},
+                last_seen_at = {now}, last_checkpoint_at = {now}, updated_at = {now}
+            WHERE id = {id} AND status = 'active'
+            """,
+            ct);
+        await db.Entry(interview).ReloadAsync(ct);
+        if (affected == 0)
+        {
+            await transaction.RollbackAsync(ct);
+            return InvalidState<InterviewEnvelope>("Only an active interview can pause.");
+        }
+
         await budget.ReleaseAsync(interview, ct);
-        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
 
         return Ok(await EnvelopeAsync(interview, ct));
     }
@@ -294,12 +322,25 @@ public sealed class InterviewService(
             && OpenStatuses.Contains(interview.Status)
             && now - interview.LastCheckpointAt > ResumeWindow)
         {
-            interview.Status = InterviewStatuses.Expired;
-            interview.ExpiredAt = now;
-            interview.UpdatedAt = now;
-            await budget.ReleaseAsync(interview, ct);
-            await db.SaveChangesAsync(ct);
-            return Failed<InterviewEnvelope>(InterviewErrors.ResumeExpired);
+            await using var expiredTransaction = await db.Database.BeginTransactionAsync(ct);
+            // Only the request whose conditional update flips the read status expires and releases it.
+            var expired = await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE interviews SET status = 'expired', expired_at = {now}, updated_at = {now}
+                WHERE id = {id} AND status = {interview.Status}
+                """,
+                ct);
+            await db.Entry(interview).ReloadAsync(ct);
+            if (expired > 0)
+            {
+                await budget.ReleaseAsync(interview, ct);
+            }
+
+            await expiredTransaction.CommitAsync(ct);
+            if (interview.Status == InterviewStatuses.Expired)
+            {
+                return Failed<InterviewEnvelope>(InterviewErrors.ResumeExpired);
+            }
         }
 
         if (interview.Status is not (InterviewStatuses.Paused or InterviewStatuses.Interrupted))
@@ -314,13 +355,25 @@ public sealed class InterviewService(
             return Failed<InterviewEnvelope>(InterviewErrors.BudgetLimitReached);
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // The conditional update is the single-winner claim, so only the winner re-reserves.
+        var affected = await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews
+            SET status = 'active', paused_reason = NULL, last_seen_at = {now},
+                last_checkpoint_at = {now}, updated_at = {now}
+            WHERE id = {id} AND status IN ('paused','interrupted')
+            """,
+            ct);
+        await db.Entry(interview).ReloadAsync(ct);
+        if (affected == 0)
+        {
+            await transaction.RollbackAsync(ct);
+            return InvalidState<InterviewEnvelope>("Only a paused or interrupted interview can resume.");
+        }
+
         await budget.ReserveAsync(interview, remainingMinutes, ct);
-        interview.Status = InterviewStatuses.Active;
-        interview.PausedReason = null;
-        interview.LastSeenAt = now;
-        interview.LastCheckpointAt = now;
-        interview.UpdatedAt = now;
-        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
 
         return Ok(await EnvelopeAsync(interview, ct));
     }
@@ -354,12 +407,9 @@ public sealed class InterviewService(
         }
 
         var now = clock.GetUtcNow();
-        var activeSeconds = interview.ActiveSeconds;
-        if (interview.Status == InterviewStatuses.Active)
-        {
-            AddGap(interview, now, interview.DurationLimitMinutes * 60);
-            activeSeconds = interview.ActiveSeconds;
-        }
+        var activeSeconds = interview.Status == InterviewStatuses.Active
+            ? GappedActiveSeconds(interview, now, interview.DurationLimitMinutes * 60)
+            : interview.ActiveSeconds;
 
         // The conditional update is the single-winner claim; only the winner generates a report (R5).
         var affected = await db.Database.ExecuteSqlAsync(
@@ -404,13 +454,26 @@ public sealed class InterviewService(
         }
 
         var now = clock.GetUtcNow();
-        interview.Status = InterviewStatuses.Abandoned;
-        interview.AbandonedAt = now;
-        interview.PausedReason = null;
-        interview.LastCheckpointAt = now;
-        interview.UpdatedAt = now;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // The conditional update is the single-winner claim, so an end that already won is never overwritten.
+        var affected = await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews
+            SET status = 'abandoned', abandoned_at = {now}, paused_reason = NULL,
+                last_checkpoint_at = {now}, updated_at = {now}
+            WHERE id = {id} AND status IN ('ready','active','paused','interrupted','expired')
+            """,
+            ct);
+        await db.Entry(interview).ReloadAsync(ct);
+        if (affected == 0)
+        {
+            await transaction.RollbackAsync(ct);
+            return InvalidState<InterviewEnvelope>("This interview is already closed.");
+        }
+
         await budget.ReleaseAsync(interview, ct);
-        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
 
         return Ok(await EnvelopeAsync(interview, ct));
     }
@@ -430,19 +493,16 @@ public sealed class InterviewService(
         }
 
         var now = clock.GetUtcNow();
-        AddGap(interview, now);
-        interview.LastSeenAt = now;
-        interview.LastCheckpointAt = now;
-        interview.UpdatedAt = now;
+        var activeSeconds = GappedActiveSeconds(interview, now);
 
-        var ended = interview.ActiveSeconds >= interview.DurationLimitMinutes * 60;
+        var ended = activeSeconds >= interview.DurationLimitMinutes * 60;
         if (ended)
         {
             var affected = await db.Database.ExecuteSqlAsync(
                 $"""
                 UPDATE interviews
                 SET status = 'ended', ended_at = {now}, last_seen_at = {now},
-                    last_checkpoint_at = {now}, updated_at = {now}, active_seconds = {interview.ActiveSeconds}
+                    last_checkpoint_at = {now}, updated_at = {now}, active_seconds = {activeSeconds}
                 WHERE id = {interview.Id} AND status = 'active'
                 """,
                 ct);
@@ -454,7 +514,20 @@ public sealed class InterviewService(
         }
         else
         {
-            await db.SaveChangesAsync(ct);
+            // The timestamp write is conditional so a concurrent transition is never overwritten.
+            var affected = await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE interviews
+                SET last_seen_at = {now}, last_checkpoint_at = {now}, updated_at = {now},
+                    active_seconds = {activeSeconds}
+                WHERE id = {interview.Id} AND status = 'active'
+                """,
+                ct);
+            await db.Entry(interview).ReloadAsync(ct);
+            if (affected == 0)
+            {
+                return InvalidState<HeartbeatResult>("Only an active interview can heartbeat.");
+            }
         }
 
         return new DocumentOutcome<HeartbeatResult>.Ok(
@@ -676,28 +749,40 @@ public sealed class InterviewService(
     private Task<Interview?> FindAsync(Guid id, CancellationToken ct) =>
         db.Interviews.FirstOrDefaultAsync(interview => interview.Id == id, ct);
 
-    private static void AddGap(Interview interview, DateTimeOffset now, int? capSeconds = null)
+    private static int GappedActiveSeconds(Interview interview, DateTimeOffset now, int? capSeconds = null)
     {
         if (interview.LastSeenAt is not { } lastSeen)
         {
-            return;
+            return interview.ActiveSeconds;
         }
 
         var gap = (int)Math.Clamp((now - lastSeen).TotalSeconds, 0, 60);
         var total = interview.ActiveSeconds + gap;
-        interview.ActiveSeconds = capSeconds is { } cap ? Math.Min(total, cap) : total;
+        return capSeconds is { } cap ? Math.Min(total, cap) : total;
     }
 
     private async Task PauseForBudgetAsync(Interview interview, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        interview.Status = InterviewStatuses.Paused;
-        interview.PausedReason = InterviewPausedReasons.Budget;
-        interview.LastSeenAt = now;
-        interview.LastCheckpointAt = now;
-        interview.UpdatedAt = now;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var affected = await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews
+            SET status = 'paused', paused_reason = 'budget', last_seen_at = {now},
+                last_checkpoint_at = {now}, updated_at = {now}
+            WHERE id = {interview.Id} AND status = 'active'
+            """,
+            ct);
+        if (affected == 0)
+        {
+            await transaction.RollbackAsync(ct);
+            await db.Entry(interview).ReloadAsync(ct);
+            return;
+        }
+
+        await db.Entry(interview).ReloadAsync(ct);
         await budget.ReleaseAsync(interview, ct);
-        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     private static bool IsOneOpenViolation(DbUpdateException exception) =>
