@@ -34,7 +34,7 @@ public sealed class InterviewPlanner
         }
 
         var activeMinutes = Math.Max(1, input.DurationLimitMinutes - WrapUpMinutes);
-        if (!Levels.Contains(input.TargetLevel))
+        if (input.TargetLevel != InterviewTargetLevels.AiAssessed && !Levels.Contains(input.TargetLevel))
         {
             throw new ArgumentException($"Unknown target level '{input.TargetLevel}'.", nameof(input));
         }
