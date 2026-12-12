@@ -141,13 +141,30 @@ public sealed class InterviewTurnService(
         if (hardLimit)
         {
             // The evaluation row commits before the ended claim, so the report includes the final Turn (R3).
-            await evaluation;
-            await EndAsync(interview, now, ct);
+            // A failed evaluation must never stop the hard-limit end.
+            try
+            {
+                await evaluation;
+            }
+            catch (Exception)
+            {
+                // The evaluation is optional; the end is not.
+            }
+
+            await EndAsync(interview, now, CancellationToken.None);
             return Ok(await EnvelopeAsync(interview, ct));
         }
 
         var outcome = await GenerateNextAsync(interview, newest, text, ct);
-        await evaluation;
+        try
+        {
+            await evaluation;
+        }
+        catch (Exception)
+        {
+            // A failed evaluation never fails the answer (R3).
+        }
+
         return outcome;
     }
 
