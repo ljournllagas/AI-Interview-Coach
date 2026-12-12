@@ -10,18 +10,20 @@ export function AnswerForm({
   onChange,
   onSubmit,
   busy,
+  locked = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
   busy: boolean;
+  locked?: boolean;
 }) {
   return (
     <form
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit();
+        if (!locked) onSubmit();
       }}
     >
       <label htmlFor="interview-answer" className="text-sm font-medium text-text-primary">
@@ -32,7 +34,7 @@ export function AnswerForm({
         rows={6}
         maxLength={maxAnswerLength}
         value={value}
-        disabled={busy}
+        disabled={busy || locked}
         onChange={(event) => onChange(event.target.value)}
         className="rounded-control border border-border bg-background p-2 text-sm text-text-primary"
       />
@@ -40,7 +42,7 @@ export function AnswerForm({
         {value.length} / {maxAnswerLength.toLocaleString("en-US")}
       </p>
       <div>
-        <Button type="submit" disabled={busy || value.trim() === ""}>
+        <Button type="submit" disabled={busy || locked || value.trim() === ""}>
           {busy ? "Sending…" : "Send answer"}
         </Button>
       </div>

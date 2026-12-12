@@ -118,7 +118,12 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
         }),
       );
 
-      if (!envelope) return;
+      if (!envelope) {
+        // Consent was declined after the answer was already saved; keep it replayable.
+        await refresh();
+        setPendingAnswerId(answerId);
+        return;
+      }
 
       invalidateBootstrap();
       setPendingAnswerId(null);
@@ -147,6 +152,15 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
       invalidateBootstrap();
       setState((current) => applyEnvelope(current, envelope));
     } catch (caught) {
+      if (
+        caught instanceof ApiError &&
+        caught.status === 409 &&
+        (action === "complete" || action === "abandon")
+      ) {
+        // A retried close after a lost response is success.
+        await refresh();
+        return;
+      }
       if (caught instanceof ApiError && caught.status === 409) await refresh();
       setError(
         caught instanceof ApiError
@@ -197,12 +211,8 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
         <AnswerForm
           value={draft}
           onChange={setDraft}
+          locked={pendingAnswerId !== null}
           onSubmit={() => {
-            if (pendingAnswerId !== null) {
-              void send(pendingAnswerId);
-              return;
-            }
-
             const text = draft.trim();
             if (text !== "") void send(crypto.randomUUID(), text);
           }}
@@ -224,7 +234,7 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
         </p>
       )}
 
-      {pendingAnswerId !== null && busy === null && (
+      {pendingAnswerId !== null && busy === null && interview.status === "active" && (
         <div>
           <Button variant="outline" onClick={() => void send(pendingAnswerId)}>
             Retry

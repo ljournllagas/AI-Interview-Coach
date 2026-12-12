@@ -187,6 +187,10 @@ describe("InterviewRoom", () => {
     expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe(
       "I chose Postgres.",
     );
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "Send answer" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
     expect(
       apiFetchMock.mock.calls.some(([path]) => path === `${interviewPath}/transcript`),
     ).toBe(true);
