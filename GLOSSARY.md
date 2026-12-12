@@ -15,7 +15,7 @@ The hidden, persisted coverage and timing rules an Interview follows, generated 
 _Avoid_: Blueprint, rubric, outline
 
 **Turn**:
-One interviewer question and its answer in a text Interview; a follow-up is a Turn on the same Competency.
+One interviewer question, its Answer once given, and that exchange's metadata; a Turn may exist unanswered.
 _Avoid_: Exchange, round
 
 **Answer**:
