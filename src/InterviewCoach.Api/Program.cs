@@ -60,6 +60,8 @@ HealthEndpoints.Map(app);
 AuthEndpoints.Map(app);
 DeveloperProfileEndpoints.Map(app);
 CareerProfileEndpoints.Map(app);
+JobDescriptionEndpoints.Map(app);
+SkillEndpoints.Map(app);
 SettingsEndpoints.Map(app);
 BootstrapEndpoints.Map(app);
 

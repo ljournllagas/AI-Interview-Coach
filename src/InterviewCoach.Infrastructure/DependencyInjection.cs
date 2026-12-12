@@ -32,6 +32,7 @@ public static class DependencyInjection
 
         services.AddScoped<DocumentAnalyzer>();
         services.AddScoped<AnalysisFlow>();
+        services.AddScoped<JobDescriptionService>();
 
         return services;
     }

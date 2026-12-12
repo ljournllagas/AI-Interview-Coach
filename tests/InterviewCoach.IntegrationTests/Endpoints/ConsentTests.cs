@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using InterviewCoach.IntegrationTests.Infrastructure;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Endpoints;
@@ -18,11 +17,9 @@ public sealed class ConsentTests(ApiFactory factory)
     {
         await SeedConsentAsync(Older, "2025-01-01", Older.AddDays(1));
         using var host = factory.WithConfig();
-        using var client = Client(host);
-        await SignInAsync(client);
-        var token = await CsrfToken(client);
+        var (client, token) = await ApiClient.SignedInAsync(host);
 
-        var response = await Send(client, HttpMethod.Post, "/api/v1/settings/consent", token,
+        var response = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/settings/consent", token,
             new { version = Current });
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -48,11 +45,9 @@ public sealed class ConsentTests(ApiFactory factory)
     public async Task Accept_stale_version_is_409_CONSENT_VERSION_MISMATCH()
     {
         using var host = factory.WithConfig();
-        using var client = Client(host);
-        await SignInAsync(client);
-        var token = await CsrfToken(client);
+        var (client, token) = await ApiClient.SignedInAsync(host);
 
-        var response = await Send(client, HttpMethod.Post, "/api/v1/settings/consent", token,
+        var response = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/settings/consent", token,
             new { version = "2025-01-01" });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -65,11 +60,9 @@ public sealed class ConsentTests(ApiFactory factory)
     {
         await SeedConsentAsync(Older, Current, null);
         using var host = factory.WithConfig();
-        using var client = Client(host);
-        await SignInAsync(client);
-        var token = await CsrfToken(client);
+        var (client, token) = await ApiClient.SignedInAsync(host);
 
-        var response = await Send(client, HttpMethod.Delete, "/api/v1/settings/consent", token, null);
+        var response = await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/settings/consent", token, null);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
@@ -94,26 +87,24 @@ public sealed class ConsentTests(ApiFactory factory)
     {
         await SeedConsentAsync(null, null, null);
         using var host = factory.WithConfig();
-        using var client = Client(host);
-        await SignInAsync(client);
-        var token = await CsrfToken(client);
+        var (client, token) = await ApiClient.SignedInAsync(host);
 
         Assert.Equal("never", await State(client));
 
         Assert.Equal(
             HttpStatusCode.NoContent,
-            (await Send(client, HttpMethod.Post, "/api/v1/settings/consent", token, new { version = Current }))
+            (await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/settings/consent", token, new { version = Current }))
                 .StatusCode);
         Assert.Equal("current", await State(client));
 
         Assert.Equal(
             HttpStatusCode.NoContent,
-            (await Send(client, HttpMethod.Delete, "/api/v1/settings/consent", token, null)).StatusCode);
+            (await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/settings/consent", token, null)).StatusCode);
         Assert.Equal("withdrawn", await State(client));
 
         Assert.Equal(
             HttpStatusCode.NoContent,
-            (await Send(client, HttpMethod.Post, "/api/v1/settings/consent", token, new { version = Current }))
+            (await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/settings/consent", token, new { version = Current }))
                 .StatusCode);
         Assert.Equal("current", await State(client));
     }
@@ -124,8 +115,7 @@ public sealed class ConsentTests(ApiFactory factory)
     public async Task Consent_without_token_is_400(string method)
     {
         using var host = factory.WithConfig();
-        using var client = Client(host);
-        await SignInAsync(client);
+        var (client, _) = await ApiClient.SignedInAsync(host);
         using var request = new HttpRequestMessage(new HttpMethod(method), "/api/v1/settings/consent");
         if (method == "POST")
         {
@@ -153,40 +143,6 @@ public sealed class ConsentTests(ApiFactory factory)
 
     private static async Task<JsonElement> GetSettings(HttpClient client) =>
         await ReadJson(await client.GetAsync("/api/v1/settings", TestContext.Current.CancellationToken));
-
-    private static HttpClient Client(WebApplicationFactory<Program> host) =>
-        host.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false,
-            BaseAddress = new Uri("https://localhost"),
-        });
-
-    private static async Task SignInAsync(HttpClient client) =>
-        await client.GetAsync("/auth/login", TestContext.Current.CancellationToken);
-
-    private static async Task<string> CsrfToken(HttpClient client)
-    {
-        var response = await client.GetAsync("/api/v1/bootstrap", TestContext.Current.CancellationToken);
-        var body = await ReadJson(response);
-        return body.GetProperty("csrfToken").GetString()!;
-    }
-
-    private static async Task<HttpResponseMessage> Send(
-        HttpClient client,
-        HttpMethod method,
-        string path,
-        string token,
-        object? body)
-    {
-        using var request = new HttpRequestMessage(method, path);
-        request.Headers.Add("X-CSRF-TOKEN", token);
-        if (body is not null)
-        {
-            request.Content = JsonContent.Create(body);
-        }
-
-        return await client.SendAsync(request, TestContext.Current.CancellationToken);
-    }
 
     private static async Task<JsonElement> ReadJson(HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);

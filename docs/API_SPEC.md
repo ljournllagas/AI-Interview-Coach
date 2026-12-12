@@ -41,20 +41,28 @@ The allowlisted email is configuration, not a database user record. Every state-
 | GET | `/career-profiles/{profileKey}` | Read profile metadata and current published version |
 | GET | `/career-profiles/{profileKey}/competencies` | Read competencies, skill mappings, and rubric dimensions for the published version |
 | GET | `/career-profiles/{profileKey}/versions/{version}` | Read an immutable profile version for audit/history |
+| GET | `/skills` | List active skill catalogue entries (`key`, `displayName`) for skill selects |
 
 Only published/active profiles are selectable for new interviews. Planned profiles may be returned as `planned` metadata but cannot be used to create sessions. Profile authoring/admin APIs are not required for the single-user MVP; initial profile data is shipped through reviewed seed data/migrations.
 
 ## 5. Job descriptions
 
+Job description text is 1–50,000 characters after trimming (stored trimmed); `title` and `company` are at most 200 characters each after trimming.
+
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/job-descriptions` | List active and archived JDs |
-| POST | `/job-descriptions` | Create JD and initial version |
-| GET | `/job-descriptions/{id}` | Read JD and latest version |
-| PUT | `/job-descriptions/{id}` | Update and create a new immutable version |
-| POST | `/job-descriptions/{id}/analyze` | Run/re-run semantic extraction |
-| POST | `/job-descriptions/{id}/archive` | Archive JD |
-| DELETE | `/job-descriptions/{id}` | Delete JD and associated versions after confirmation |
+| GET | `/job-descriptions?status=active\|archived` | List documents (default `active`), newest `updatedAt` first: `{ id, title, company, status, latestVersionNumber, analysisStatus, updatedAt }` |
+| POST | `/job-descriptions` | `{ text }` creates the document and version 1, analyses it, and returns the detail shape with 201 and `Location` |
+| GET | `/job-descriptions/{id}` | Detail: `{ id, title, company, status, latestVersion: { id, versionNumber, text, analysis, analysisStatus, analysisEdited, used, updatedAt } }` |
+| PUT | `/job-descriptions/{id}` | `{ title, company, text }`, each optional; absent/null fields are unchanged; returns the detail shape |
+| PUT | `/job-descriptions/{id}/versions/{versionId}/analysis` | Replace the analysis on the latest version; validated against the analysis schema and catalogue |
+| POST | `/job-descriptions/{id}/analyze` | `{ force }` runs analysis (Retry when false, Re-analyse when true) and returns the detail shape |
+| POST | `/job-descriptions/{id}/archive` | Archive; returns the detail shape |
+| POST | `/job-descriptions/{id}/restore` | Restore; returns the detail shape |
+
+Edits apply copy-on-write, not "a new immutable version on every PUT": an edit to the latest version changes that version in place while `used_at` is null, and creates version N+1 (copying the row) once it has been used. Editing a non-latest version is `DOCUMENT_VERSION_NOT_LATEST`. Text changes re-run analysis; with identical text (ignoring outer whitespace) the request changes nothing. Gemini failures never fail the request: the version is saved as `failed` or `consent_required` and Retry re-runs it. A JD's `title`/`company` are filled from the analysis until the user sets the title; an empty `title` clears that and lets the next analysis fill it again.
+
+Analysis statuses: `pending`, `completed`, `failed`, `consent_required`. Error codes: `JOB_DESCRIPTION_NOT_FOUND` (404), `DOCUMENT_VERSION_NOT_FOUND` (404), `DOCUMENT_VERSION_NOT_LATEST` (409), and the existing AI codes from `ProblemMapping` when a Re-analyse fails over a good analysis. Validation problems name `text`, `title`, `company` or the first failing analysis path.
 
 ## 6. Resumes and R2 uploads
 

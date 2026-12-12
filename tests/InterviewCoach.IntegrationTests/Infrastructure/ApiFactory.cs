@@ -1,8 +1,13 @@
+using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Documents;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -102,6 +107,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             }
         });
     }
+
+    public WebApplicationFactory<Program> WithDocumentFakes(
+        FakeAiProvider ai,
+        InMemoryDocumentStorage storage) =>
+        WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IGenerativeAIProvider>();
+            services.RemoveAll<IDocumentStorage>();
+            services.AddSingleton<IGenerativeAIProvider>(ai);
+            services.AddSingleton<IDocumentStorage>(storage);
+        }));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

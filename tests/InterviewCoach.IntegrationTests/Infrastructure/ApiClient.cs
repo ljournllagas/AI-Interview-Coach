@@ -1,0 +1,52 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace InterviewCoach.IntegrationTests.Infrastructure;
+
+public static class ApiClient
+{
+    public static async Task<(HttpClient Client, string CsrfToken)> SignedInAsync(
+        WebApplicationFactory<Program> host)
+    {
+        var client = host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        });
+        await client.GetAsync("/auth/login", TestContext.Current.CancellationToken);
+        var token = await CsrfToken(client);
+        return (client, token);
+    }
+
+    public static async Task<HttpResponseMessage> SendAsync(
+        HttpClient client,
+        HttpMethod method,
+        string path,
+        string? token,
+        object? body)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        if (token is not null)
+        {
+            request.Headers.Add("X-CSRF-TOKEN", token);
+        }
+
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    public static async Task<JsonElement> ReadJson(HttpResponseMessage response) =>
+        await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+
+    private static async Task<string> CsrfToken(HttpClient client)
+    {
+        var response = await client.GetAsync("/api/v1/bootstrap", TestContext.Current.CancellationToken);
+        var body = await ReadJson(response);
+        return body.GetProperty("csrfToken").GetString()!;
+    }
+}
