@@ -99,12 +99,32 @@ public sealed class InterviewPromptsTests
         Assert.Contains("[data marker removed]", content);
     }
 
+    [Fact]
+    public void A_previous_directive_renders_its_type_and_key_but_never_the_note()
+    {
+        var content = InterviewPrompts.UserContent(Input(
+            directive: new EvaluationDirective(EvaluationDirectiveTypes.Topic, "c1", "a private note")));
+
+        Assert.Contains("Directive: topic for c1.", content);
+        Assert.DoesNotContain("a private note", content);
+    }
+
+    [Fact]
+    public void The_effective_difficulty_band_is_rendered_instead_of_the_plan_band()
+    {
+        var content = InterviewPrompts.UserContent(Input(difficulty: new PlanDifficulty("mid", "architect")));
+
+        Assert.Contains("Difficulty: mid to architect.", content);
+    }
+
     private static int Count(string value, string token) =>
         (value.Length - value.Replace(token, string.Empty, StringComparison.Ordinal).Length) / token.Length;
 
     private static TurnPromptInput Input(
         IReadOnlyList<TurnPromptTurn>? turns = null,
-        IReadOnlyList<string>? analyses = null) =>
+        IReadOnlyList<string>? analyses = null,
+        PlanDifficulty? difficulty = null,
+        EvaluationDirective? directive = null) =>
         new(
             Plan(),
             "c0",
@@ -114,7 +134,9 @@ public sealed class InterviewPromptsTests
             "Staff Engineer",
             "Senior .NET Engineer",
             analyses ?? ["analysis"],
-            Opening: false);
+            Opening: false,
+            difficulty ?? Plan().Difficulty,
+            directive);
 
     private static InterviewPlan Plan() => new(
         "dotnet-backend-engineer",

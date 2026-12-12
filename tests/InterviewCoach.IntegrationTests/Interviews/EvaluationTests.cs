@@ -16,7 +16,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
     [Fact]
     public async Task Evaluate_upserts_one_row_by_turn_with_the_starting_level()
     {
-        var ai = new FakeAiProvider { Respond = _ => Model() };
+        var ai = Eval();
         var (interviewId, turnId) = await SeedAsync();
 
         var outcome = await EvaluateAsync(ai, interviewId, turnId, recordLedger: true);
@@ -54,11 +54,11 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
     [Fact]
     public async Task Retry_replaces_the_same_row()
     {
-        var ai = new FakeAiProvider { Respond = _ => Model("first evidence") };
+        var ai = Eval("first evidence");
         var (interviewId, turnId) = await SeedAsync();
         await EvaluateAsync(ai, interviewId, turnId);
 
-        ai.Respond = _ => Model("second evidence");
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model("second evidence");
         var outcome = await EvaluateAsync(ai, interviewId, turnId);
 
         Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(outcome);
@@ -72,7 +72,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
     [Fact]
     public async Task An_unknown_turn_or_a_turn_from_another_interview_is_404()
     {
-        var ai = new FakeAiProvider { Respond = _ => Model() };
+        var ai = Eval();
         var (interviewId, _) = await SeedAsync();
         var (otherInterviewId, otherTurnId) = await SeedAsync(InterviewStatuses.Ended);
 
@@ -88,7 +88,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
     [Fact]
     public async Task An_unanswered_turn_is_409()
     {
-        var ai = new FakeAiProvider { Respond = _ => Model() };
+        var ai = Eval();
         var (interviewId, turnId) = await SeedAsync(answer: null);
 
         var outcome = await EvaluateAsync(ai, interviewId, turnId);
@@ -103,15 +103,13 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
     [Fact]
     public async Task Zero_usable_dimensions_is_502_and_writes_no_row()
     {
-        var ai = new FakeAiProvider
-        {
-            Respond = _ => new EvaluationModel(
-                [new EvaluationDimensionModel("made_up_key", null, 8m, true, "evidence")],
-                [],
-                [],
-                "a better answer",
-                null),
-        };
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => new EvaluationModel(
+            [new EvaluationDimensionModel("made_up_key", null, 8m, true, "evidence")],
+            [],
+            [],
+            "a better answer",
+            null);
         var (interviewId, turnId) = await SeedAsync();
 
         var outcome = await EvaluateAsync(ai, interviewId, turnId);
@@ -121,6 +119,35 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.Equal("AI_OUTPUT_INVALID", failed.Code);
         await using var db = Factory.CreateDbContext();
         Assert.False(await db.AnswerEvaluations.AnyAsync(evaluation => evaluation.TurnId == turnId, Ct));
+    }
+
+    [Fact]
+    public async Task Zero_usable_dimensions_leaves_an_existing_row_untouched()
+    {
+        var (interviewId, turnId) = await SeedAsync();
+        var first = await EvaluateAsync(new FakeAiProvider(), interviewId, turnId);
+        Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(first);
+
+        string before;
+        await using (var db = Factory.CreateDbContext())
+        {
+            before = (await db.AnswerEvaluations.SingleAsync(row => row.TurnId == turnId, Ct)).Scores;
+        }
+
+        var bad = new FakeAiProvider();
+        bad.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => new EvaluationModel(
+            [new EvaluationDimensionModel("made_up_key", null, 8m, true, "evidence")],
+            [],
+            [],
+            "a better answer",
+            null);
+        var second = await EvaluateAsync(bad, interviewId, turnId);
+        Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Failed>(second);
+
+        await using (var db = Factory.CreateDbContext())
+        {
+            Assert.Equal(before, (await db.AnswerEvaluations.SingleAsync(row => row.TurnId == turnId, Ct)).Scores);
+        }
     }
 
     [Fact]
@@ -134,7 +161,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
     [Fact]
     public async Task An_ended_interview_returns_the_view_and_Get_reads_it_back()
     {
-        var ai = new FakeAiProvider { Respond = _ => Model() };
+        var ai = Eval();
         var (interviewId, turnId) = await SeedAsync(InterviewStatuses.Ended);
 
         var outcome = await EvaluateAsync(ai, interviewId, turnId);
@@ -164,11 +191,11 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         var ai = new FakeAiProvider();
         var competencyKey = await ProfileCompetencyAsync(interviewId);
         var secondTurnId = await SeedTurnAsync(interviewId, 2, "A second question?");
-        ai.Respond = _ => Model(directive: new EvaluationDirectiveModel(
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model(directive: new EvaluationDirectiveModel(
             EvaluationDirectiveTypes.Topic, competencyKey, "a private note"));
         await EvaluateAsync(ai, interviewId, firstTurnId);
 
-        ai.Respond = _ => Model(directive: new EvaluationDirectiveModel(
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model(directive: new EvaluationDirectiveModel(
             EvaluationDirectiveTypes.Difficulty, null, null));
         await EvaluateAsync(ai, interviewId, secondTurnId);
 
@@ -269,6 +296,13 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         db.InterviewTurns.Add(turn);
         await db.SaveChangesAsync(Ct);
         return turn.Id;
+    }
+
+    private static FakeAiProvider Eval(string evidence = "A measurable claim.")
+    {
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model(evidence);
+        return ai;
     }
 
     private static EvaluationModel Model(

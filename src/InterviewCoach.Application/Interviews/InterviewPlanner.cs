@@ -5,7 +5,7 @@ namespace InterviewCoach.Application.Interviews;
 
 public sealed class InterviewPlanner
 {
-    public const string PromptVersion = "interview-turn-1";
+    public const string PromptVersion = "interview-turn-2";
 
     private const int WrapUpMinutes = 3;
     private const int FollowUpCapPerCompetency = 2;
@@ -110,7 +110,10 @@ public sealed class InterviewPlanner
         JsonSerializer.Deserialize<InterviewPlan>(planJson, SerializerOptions)
         ?? throw new ArgumentException("The plan JSON is empty.", nameof(planJson));
 
-    public string NextCompetency(InterviewPlan plan, IReadOnlyList<PlanTurnEvidence> turns)
+    public string NextCompetency(
+        InterviewPlan plan,
+        IReadOnlyList<PlanTurnEvidence> turns,
+        EvaluationDirective? directive = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
 
@@ -123,6 +126,15 @@ public sealed class InterviewPlanner
             })
             .ToList();
 
+        // A topic directive from an earlier evaluation steers one primary Turn, but only while its target has turns left (R3).
+        if (directive?.Type == EvaluationDirectiveTypes.Topic
+            && directive.CompetencyKey is { } key
+            && counts.FirstOrDefault(entry =>
+                entry.Competency.Key == key && entry.Competency.TargetTurns > entry.PrimaryTurns) is { } targeted)
+        {
+            return targeted.Competency.Key;
+        }
+
         var open = counts.Where(entry => entry.Competency.TargetTurns > entry.PrimaryTurns).ToList();
         var ordered = open.Count > 0
             ? open.OrderByDescending(entry => entry.Competency.TargetTurns - entry.PrimaryTurns)
@@ -134,6 +146,22 @@ public sealed class InterviewPlanner
             .First()
             .Competency
             .Key;
+    }
+
+    // A difficulty directive moves that Turn's band one step up, clamped; ai_assessed already spans every level (R3).
+    public static PlanDifficulty EffectiveDifficulty(InterviewPlan plan, EvaluationDirective? directive)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+
+        if (directive?.Type != EvaluationDirectiveTypes.Difficulty
+            || plan.TargetLevel == InterviewTargetLevels.AiAssessed)
+        {
+            return plan.Difficulty;
+        }
+
+        return new PlanDifficulty(
+            Step(plan.Difficulty.MinLevel),
+            Step(plan.Difficulty.MaxLevel));
     }
 
     private static Dictionary<string, DateTimeOffset> LatestAnsweredAt(IReadOnlyList<PriorTurnEvidence> priorTurns)
@@ -195,6 +223,12 @@ public sealed class InterviewPlanner
         return new PlanDifficulty(
             Levels[Math.Max(0, index - 1)],
             Levels[Math.Min(Levels.Length - 1, index + 1)]);
+    }
+
+    private static string Step(string level)
+    {
+        var index = Math.Max(0, Array.IndexOf(Levels, level));
+        return Levels[Math.Min(Levels.Length - 1, index + 1)];
     }
 
     private static decimal Power(decimal value, int exponent)

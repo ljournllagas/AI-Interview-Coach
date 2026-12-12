@@ -15,7 +15,9 @@ public sealed record TurnPromptInput(
     string TargetRoleTitle,
     string? JobDescriptionTitle,
     IReadOnlyList<string> DocumentAnalyses,
-    bool Opening);
+    bool Opening,
+    PlanDifficulty Difficulty,
+    EvaluationDirective? PreviousDirective = null);
 
 // Builds the one prompt per turn; every candidate-supplied value is wrapped as untrusted data (R7, R12).
 public static class InterviewPrompts
@@ -71,8 +73,16 @@ public static class InterviewPrompts
         builder.AppendLine(
             "Question mix: "
             + string.Join(", ", plan.QuestionTypeMix.Select(entry => $"{entry.Key} {Format(entry.Value)}")));
-        builder.AppendLine($"Difficulty: {plan.Difficulty.MinLevel} to {plan.Difficulty.MaxLevel}.");
+        builder.AppendLine($"Difficulty: {input.Difficulty.MinLevel} to {input.Difficulty.MaxLevel}.");
         builder.AppendLine($"Follow-up cap per competency: {plan.FollowUpCapPerCompetency}.");
+
+        // Only the type and rubric-validated key steer the Turn; the evaluation's note is never rendered (R3).
+        if (input.PreviousDirective is { Type: not EvaluationDirectiveTypes.None } directive)
+        {
+            builder.AppendLine(directive.CompetencyKey is null
+                ? $"Directive: {directive.Type}."
+                : $"Directive: {directive.Type} for {directive.CompetencyKey}.");
+        }
 
         var requested = plan.Competencies.First(competency => competency.Key == input.RequestedCompetency);
         builder.AppendLine("Requested competency:");

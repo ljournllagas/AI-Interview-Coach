@@ -383,6 +383,61 @@ public sealed class InterviewPlannerTests
         Assert.Equal("a", _planner.NextCompetency(plan, turns));
     }
 
+    [Fact]
+    public void Next_competency_honours_an_in_plan_topic_directive_with_turns_left()
+    {
+        var plan = SchedulingPlan(("a", 0.9m, 4), ("b", 0.5m, 3));
+        var turns = new[] { new PlanTurnEvidence("a", false) };
+        var directive = new EvaluationDirective(EvaluationDirectiveTypes.Topic, "b", "a private note");
+
+        Assert.Equal("a", _planner.NextCompetency(plan, turns));
+        Assert.Equal("b", _planner.NextCompetency(plan, turns, directive));
+    }
+
+    [Fact]
+    public void A_topic_directive_outside_the_plan_or_past_its_target_does_not_change_the_choice()
+    {
+        var plan = SchedulingPlan(("a", 0.9m, 4), ("b", 0.5m, 1));
+        var turns = new[] { new PlanTurnEvidence("b", false) };
+        var unknown = new EvaluationDirective(EvaluationDirectiveTypes.Topic, "zzz", null);
+        var exhausted = new EvaluationDirective(EvaluationDirectiveTypes.Topic, "b", null);
+
+        Assert.Equal("a", _planner.NextCompetency(plan, turns, unknown));
+        Assert.Equal("a", _planner.NextCompetency(plan, turns, exhausted));
+    }
+
+    [Fact]
+    public void A_difficulty_directive_shifts_both_bounds_one_step_and_clamps()
+    {
+        var mid = _planner.Build(Input([Competency("c0", 1m, 0)]));
+        var architect = _planner.Build(Input([Competency("c0", 1m, 0)], targetLevel: "architect"));
+
+        Assert.Equal(new PlanDifficulty("junior", "senior"), mid.Difficulty);
+        Assert.Equal(new PlanDifficulty("mid", "architect"), InterviewPlanner.EffectiveDifficulty(mid, Difficulty()));
+        Assert.Equal(
+            new PlanDifficulty("architect", "architect"),
+            InterviewPlanner.EffectiveDifficulty(architect, Difficulty()));
+    }
+
+    [Fact]
+    public void A_difficulty_directive_leaves_ai_assessed_and_none_unchanged()
+    {
+        var aiAssessed = _planner.Build(Input([Competency("c0", 1m, 0)], targetLevel: "ai_assessed"));
+        var mid = _planner.Build(Input([Competency("c0", 1m, 0)]));
+
+        Assert.Equal(aiAssessed.Difficulty, InterviewPlanner.EffectiveDifficulty(aiAssessed, Difficulty()));
+        Assert.Equal(mid.Difficulty, InterviewPlanner.EffectiveDifficulty(mid, EvaluationDirective.None));
+    }
+
+    [Fact]
+    public void The_turn_template_is_prompt_version_two()
+    {
+        Assert.Equal("interview-turn-2", InterviewPlanner.PromptVersion);
+    }
+
+    private static EvaluationDirective Difficulty() =>
+        new(EvaluationDirectiveTypes.Difficulty, null, null);
+
     private static PlanInput Input(
         IReadOnlyList<PlanCompetencySource> competencies,
         string targetLevel = "mid",

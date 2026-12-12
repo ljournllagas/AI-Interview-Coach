@@ -411,8 +411,99 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(InterviewStatuses.Ended, body.GetProperty("interview").GetProperty("status").GetString());
         Assert.Equal("The final answer.", (await ReadTurnAsync(turnId)).Answer);
         Assert.Equal(1800, (await ReadInterviewAsync(id)).ActiveSeconds);
-        Assert.Equal(0, ai.CallCount);
+        Assert.Equal(1, ai.CallCount);
+        Assert.Contains(":eval:", Assert.Single(ai.Calls).OperationId);
+        await using var db = Factory.CreateDbContext();
+        Assert.True(await db.AnswerEvaluations.AnyAsync(row => row.TurnId == turnId, Ct));
         Assert.Equal("reconciled", await ReservationStatusAsync(id));
+    }
+
+    [Fact]
+    public async Task An_answer_evaluates_the_turn_in_its_own_scope()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SetActiveAsync(id);
+        var turnId = await SeedTurnAsync(id, 1, "First question?", await HighestWeightCompetencyAsync(id));
+
+        var response = await AnswerAsync(client, token, id, Guid.NewGuid(), "An answer.");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(2, ai.CallCount);
+        await using var db = Factory.CreateDbContext();
+        Assert.True(await db.AnswerEvaluations.AnyAsync(row => row.TurnId == turnId, Ct));
+    }
+
+    [Fact]
+    public async Task A_replay_never_starts_an_evaluation()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SetActiveAsync(id);
+        await SeedTurnAsync(id, 1, "First question?", await HighestWeightCompetencyAsync(id));
+        var answerId = Guid.NewGuid();
+        ai.Fail = new InterviewCoach.Application.Ai.AiProviderException();
+        await AnswerAsync(client, token, id, answerId, "Stored answer.");
+        ai.Fail = null;
+        var evaluations = EvalCallCount(ai);
+
+        var replay = await AnswerAsync(client, token, id, answerId, text: null);
+
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        Assert.Equal(evaluations, EvalCallCount(ai));
+        await using var db = Factory.CreateDbContext();
+        Assert.False(await db.AnswerEvaluations.AnyAsync(row => row.InterviewId == id, Ct));
+    }
+
+    [Fact]
+    public async Task A_topic_directive_from_turn_one_reaches_turn_three_only()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SetActiveAsync(id);
+        await SetPlanAsync(id, DirectivePlan());
+        var first = await SeedTurnAsync(id, 1, "First question?", "a");
+
+        await AnswerAsync(client, token, id, Guid.NewGuid(), "The first answer.");
+        Assert.DoesNotContain("Directive:", TurnPrompt(ai, 2));
+
+        await SeedEvaluationAsync(
+            id, first, new EvaluationDirectiveModel(EvaluationDirectiveTypes.Topic, "c", "a private note"));
+
+        var response = await AnswerAsync(client, token, id, Guid.NewGuid(), "The second answer.");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            "c",
+            (await ApiClient.ReadJson(response)).GetProperty("latestTurn").GetProperty("competencyKey").GetString());
+        var third = TurnPrompt(ai, 3);
+        Assert.Contains("Directive: topic for c.", third);
+        Assert.DoesNotContain("a private note", third);
+    }
+
+    [Fact]
+    public async Task A_difficulty_directive_shifts_the_next_question_band_one_step()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SetActiveAsync(id);
+        await SetPlanAsync(id, DirectivePlan());
+        var first = await SeedTurnAsync(id, 1, "First question?", "a", answer: "The first answer.");
+        await SeedEvaluationAsync(
+            id, first, new EvaluationDirectiveModel(EvaluationDirectiveTypes.Difficulty, null, null));
+        await SeedTurnAsync(id, 2, "Second question?", "b");
+
+        await AnswerAsync(client, token, id, Guid.NewGuid(), "The second answer.");
+
+        Assert.Contains("Difficulty: mid to architect.", TurnPrompt(ai, 3));
     }
 
     [Fact]
@@ -427,7 +518,7 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
 
         await AnswerAsync(client, token, id, Guid.NewGuid(), "An answer.");
 
-        Assert.Contains("closing question", ai.Calls[^1].UserContent);
+        Assert.Contains("closing question", TurnPrompt(ai, 2));
     }
 
     [Fact]
@@ -807,6 +898,63 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
 
     private async Task SetPlanAsync(Guid id, InterviewPlan plan) =>
         await ExecuteAsync($"UPDATE interviews SET plan = {Planner.Serialize(plan)}::jsonb WHERE id = {id}");
+
+    private async Task SeedEvaluationAsync(Guid interviewId, Guid turnId, EvaluationDirectiveModel? directive)
+    {
+        await using var db = Factory.CreateDbContext();
+        var interview = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == interviewId, Ct);
+        var now = DateTimeOffset.UtcNow;
+        var existing = await db.AnswerEvaluations.SingleOrDefaultAsync(row => row.TurnId == turnId, Ct);
+        if (existing is not null)
+        {
+            // The answer path already evaluated this Turn; this test replaces that row's directive.
+            db.AnswerEvaluations.Remove(existing);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        db.AnswerEvaluations.Add(new AnswerEvaluation
+        {
+            Id = Guid.NewGuid(),
+            InterviewId = interviewId,
+            TurnId = turnId,
+            JudgedLevel = "mid",
+            RubricVersion = interview.RubricVersion,
+            Scores = """{"dimensions":[],"strengths":[],"weaknesses":[],"improvedAnswer":""}""",
+            Directive = JsonSerializer.Serialize(directive, JsonOptions),
+            ModelId = "test-reasoning",
+            PromptVersion = "answer-eval-1",
+            CreatedAt = now,
+            UpdatedAt = now,
+        });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private static string TurnPrompt(FakeAiProvider ai, int sequence) =>
+        ai.Calls.Single(call => call.OperationId.Contains($":turn:{sequence}:gen:", StringComparison.Ordinal))
+            .UserContent;
+
+    private static int EvalCallCount(FakeAiProvider ai) =>
+        ai.Calls.Count(call => call.OperationId.Contains(":eval:", StringComparison.Ordinal));
+
+    private static InterviewPlan DirectivePlan() => new(
+        "dotnet-backend-engineer",
+        1,
+        "r1",
+        "mid",
+        "mid",
+        27,
+        3,
+        2,
+        InterviewPlanner.PromptVersion,
+        "test-reasoning",
+        new Dictionary<string, decimal>(StringComparer.Ordinal) { ["concept"] = 1m },
+        new PlanDifficulty("junior", "senior"),
+        new AdaptationRules(3, 2),
+        [
+            new PlanCompetency("a", "A", 0.9m, 10, 4, "mid", "objective", []),
+            new PlanCompetency("b", "B", 0.5m, 10, 3, "mid", "objective", []),
+            new PlanCompetency("c", "C", 0.1m, 7, 1, "mid", "objective", []),
+        ]);
 
     private async Task ReleaseReservationAsync(Guid id) =>
         await ExecuteAsync(

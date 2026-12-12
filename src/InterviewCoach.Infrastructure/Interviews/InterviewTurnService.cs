@@ -10,12 +10,13 @@ using Npgsql;
 
 namespace InterviewCoach.Infrastructure.Interviews;
 
-// Answer persistence, the one reasoning call per turn and the hard-limit/budget outcomes (R7).
+// Answer persistence, the parallel evaluation and next question, and the hard-limit/budget outcomes (R3/R7).
 public sealed class InterviewTurnService(
     AppDbContext db,
     IGenerativeAIProvider ai,
     InterviewBudget budget,
     InterviewSweep sweep,
+    AnswerEvaluationService evaluations,
     TimeProvider clock)
 {
     private const int MaxAnswerLength = 20_000;
@@ -29,7 +30,16 @@ public sealed class InterviewTurnService(
             .OrderByDescending(item => item.Weight)
             .First();
         var prompt = await BuildPromptAsync(
-            interview, plan, competency.Key, [], newAnswer: null, plan.ActiveMinutes, opening: true, ct);
+            interview,
+            plan,
+            competency.Key,
+            [],
+            newAnswer: null,
+            plan.ActiveMinutes,
+            plan.Difficulty,
+            previousDirective: null,
+            opening: true,
+            ct);
         var decision = await GenerateAsync(
             interview, plan, competency.Key, answeredCompetency: null, followUpsUsed: 0, sequence: 1, opening: true, prompt, ct);
 
@@ -89,6 +99,7 @@ public sealed class InterviewTurnService(
         interview.UpdatedAt = now;
         var hardLimit = interview.ActiveSeconds >= interview.DurationLimitMinutes * 60;
 
+        // The answer is committed while the Interview is still active; ended and the report come after the evaluation (R3).
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
             var affected = await db.Database.ExecuteSqlAsync(
@@ -115,26 +126,28 @@ public sealed class InterviewTurnService(
                         : "This interview isn't active.");
             }
 
-            if (hardLimit)
-            {
-                interview.Status = InterviewStatuses.Ended;
-                interview.EndedAt = now;
-                await budget.ReconcileAsync(interview, ct);
-            }
-
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
-        }
-
-        if (hardLimit)
-        {
-            return Ok(await EnvelopeAsync(interview, ct));
         }
 
         newest.Answer = text;
         newest.AnsweredAt = now;
         newest.AnswerId = answerId;
-        return await GenerateNextAsync(interview, newest, text, ct);
+
+        // The evaluation runs in a child scope in parallel with next-question generation (R3/R9).
+        var evaluation = evaluations.EvaluateAsync(interview.Id, newest.Id, ct);
+
+        if (hardLimit)
+        {
+            // The evaluation row commits before the ended claim, so the report includes the final Turn (R3).
+            await evaluation;
+            await EndAsync(interview, now, ct);
+            return Ok(await EnvelopeAsync(interview, ct));
+        }
+
+        var outcome = await GenerateNextAsync(interview, newest, text, ct);
+        await evaluation;
+        return outcome;
     }
 
     public async Task<DocumentOutcome<TranscriptView>> TranscriptAsync(Guid interviewId, CancellationToken ct)
@@ -189,9 +202,12 @@ public sealed class InterviewTurnService(
             .OrderBy(turn => turn.Sequence)
             .ToListAsync(ct);
 
+        // One completed turn of lag: Turn N reads the newest directive with sequence <= N-2 (R3).
+        var directive = await evaluations.LatestDirectiveAsync(interview.Id, answered.Sequence - 1, ct);
         var requested = Planner.NextCompetency(
             plan,
-            turns.Select(turn => new PlanTurnEvidence(turn.CompetencyKey, turn.IsFollowUp)).ToList());
+            turns.Select(turn => new PlanTurnEvidence(turn.CompetencyKey, turn.IsFollowUp)).ToList(),
+            directive);
         var answeredCompetency = answered.CompetencyKey;
         var followUpsUsed = turns.Count(turn => turn.IsFollowUp && turn.CompetencyKey == answeredCompetency);
         var sequence = answered.Sequence + 1;
@@ -206,6 +222,8 @@ public sealed class InterviewTurnService(
             turns,
             answerText,
             remainingMinutes,
+            InterviewPlanner.EffectiveDifficulty(plan, directive),
+            directive,
             opening: false,
             ct);
 
@@ -313,6 +331,8 @@ public sealed class InterviewTurnService(
         IReadOnlyList<InterviewTurn> turns,
         string? newAnswer,
         int remainingMinutes,
+        PlanDifficulty difficulty,
+        EvaluationDirective? previousDirective,
         bool opening,
         CancellationToken ct)
     {
@@ -349,7 +369,27 @@ public sealed class InterviewTurnService(
             interview.TargetRoleTitle,
             jobTitle,
             analyses,
-            opening));
+            opening,
+            difficulty,
+            previousDirective));
+    }
+
+    // Only the request whose conditional update flips 'active' to 'ended' reconciles the reservation (R3/R9).
+    private async Task EndAsync(Interview interview, DateTimeOffset now, CancellationToken ct)
+    {
+        var affected = await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews
+            SET status = 'ended', ended_at = {now}, updated_at = {now}
+            WHERE id = {interview.Id} AND status = 'active'
+            """,
+            ct);
+
+        await db.Entry(interview).ReloadAsync(ct);
+        if (affected > 0)
+        {
+            await budget.ReconcileAsync(interview, ct);
+        }
     }
 
     private async Task PauseForBudgetAsync(Interview interview, CancellationToken ct)
