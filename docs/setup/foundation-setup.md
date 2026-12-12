@@ -16,13 +16,13 @@ Cloudflare (the Worker and R2):
 
 Google Cloud (the API on Cloud Run), in this order:
 
-1. [ ] Create a project with billing enabled and note its ID. Enable the APIs (Compute Engine
+1. [x] Create a project with billing enabled and note its ID. Enable the APIs (Compute Engine
        creates the default compute service account the next steps use):
        ```
        gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
          artifactregistry.googleapis.com compute.googleapis.com --project <project-id>
        ```
-2. [ ] Create the image repository that `gcloud run deploy --source` pushes to, before any
+2. [x] Create the image repository that `gcloud run deploy --source` pushes to, before any
        deploy, and keep only the 3 newest images (the free Artifact Registry allowance is
        0.5 GB):
        ```
@@ -35,13 +35,13 @@ Google Cloud (the API on Cloud Run), in this order:
        gcloud artifacts repositories set-cleanup-policies cloud-run-source-deploy \
          --location asia-southeast1 --policy policy.json --no-dry-run --project <project-id>
        ```
-3. [ ] Let Cloud Build (which runs as the default compute service account) build and deploy:
+3. [x] Let Cloud Build (which runs as the default compute service account) build and deploy:
        ```
        gcloud projects add-iam-policy-binding <project-id> \
          --member serviceAccount:<project-number>-compute@developer.gserviceaccount.com \
          --role roles/run.builder
        ```
-4. [ ] Create the deploy service account, grant it only these roles, and download its key:
+4. [x] Create the deploy service account, grant it only these roles, and download its key:
        ```
        gcloud iam service-accounts create github-deploy --project <project-id>
        for role in roles/run.admin roles/cloudbuild.builds.editor \
@@ -60,7 +60,7 @@ Google Cloud (the API on Cloud Run), in this order:
        ```
        The key goes into `GCP_SA_KEY` (item 8); then delete the local file. A leaked key can
        deploy to the project: if that is ever suspected, delete the key and create a new one.
-5. [ ] On the billing account, create a budget of US$1 with email alerts, so any charge
+5. [x] On the billing account, create a budget of US$1 with email alerts, so any charge
        outside the Cloud Run free allowance is noticed.
 
 Produces: a Workers Free account whose ID becomes `R2__AccountId` and `CLOUDFLARE_ACCOUNT_ID`;
@@ -238,3 +238,60 @@ readiness.
 The production deployment predates Phase 1 pieces 4-6. Running Deploy on current `main` applies
 the new migrations (`interview_turns`, evaluation reports, `deletion_tombstones`) and is the one
 remaining Phase 1 action; it needs the owner because it migrates the production database.
+
+### Section 1 verified from the CLI (2026-12-13)
+
+Run with `gcloud` authenticated to `interviewcoach-prod-jzle`; all five items pass.
+
+| Item | Command | Result |
+|---|---|---|
+| 1.1 project + APIs | `gcloud services list --enabled` | `run`, `cloudbuild`, `artifactregistry`, `compute`, `iamcredentials` all enabled |
+| 1.2 image repository | `gcloud artifacts repositories list --location asia-southeast1` | `cloud-run-source-deploy` exists |
+| 1.3 Cloud Build | Deploy runs `48948381033`, `49034597274` | both succeeded via `--source` |
+| 1.4 deploy service account | `gcloud projects get-iam-policy … --filter="bindings.members:github-deploy@"` | exactly `run.admin`, `cloudbuild.builds.editor`, `artifactregistry.writer`, `storage.admin`, `serviceusage.serviceUsageConsumer`, plus `iam.serviceAccountUser` on the compute account |
+| 1.5 budget | `gcloud billing budgets list --billing-account 013F35-630788-5E2145` | `Interview Coach US$1`, alerts at 50% and 100% |
+
+### How to clear the rest
+
+Each remaining item, with the cheapest honest proof. Tick it in this file once the proof passes.
+
+1. **Cloudflare plan and account ID.** Dashboard → Workers & Pages; the plan shows Free. The
+   account ID is the string in the dashboard URL after `/accounts/`; compare it to
+   `gcloud`-unrelated `gh variable list` `CLOUDFLARE_ACCOUNT_ID` (it is already set) and to the
+   `R2__AccountId` secret.
+2. **R2 buckets, tokens, lifecycle.** With a token that has R2 read access, replace `<acct>`:
+   ```bash
+   curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+     https://api.cloudflare.com/client/v4/accounts/<acct>/r2/buckets
+   curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+     https://api.cloudflare.com/client/v4/accounts/<acct>/r2/buckets/interviewcoach-prod/lifecycle
+   ```
+   The list must contain `interviewcoach-prod` and `interviewcoach-dev`; the lifecycle response
+   must contain a rule with prefix `incoming/` and `maxAge` 86400.
+3. **CORS.** Same token, `/r2/buckets/<bucket>/cors` for each bucket: exactly one origin, no `*`.
+   A `PUT` from the wrong origin failing in the browser is the same proof, more slowly.
+4. **Neon.** `psql "<NEON_DIRECT_CONNECTION>" -c '\l'` lists the production branch's databases;
+   the Neon console shows the `dev` branch. Both connection strings are already in GitHub
+   secrets (`NEON_DIRECT_CONNECTION`, `ConnectionStrings__Postgres`).
+5. **Google OAuth.** The honest test is the real one: open `https://interviewcoach.ljournllagas.workers.dev/signin`,
+   complete the Google sign-in, and land signed in on `/`. That exercises the client ID and
+   secret, both redirect URIs, and `AllowedGoogleEmail` in one pass, and cannot be spoofed.
+6. **Gemini paid tier.** `curl -s "https://generativelanguage.googleapis.com/v1beta/models?key=$GEMINI_KEY"`
+   proves the key is valid; the AI Studio project page shows the tier and the spend cap. A key on
+   the free tier still answers that call, so the console is the only proof of tier.
+7. **Data Protection key and origin secret.** Existence is proven by `gh secret list`. Stability
+   is what matters: sign in, run Deploy, reload - still signed in means the key ring survived.
+   The worker's `ORIGIN_SECRET` is proven by production answering `401` on `/api/v1/bootstrap`
+   rather than `403 ORIGIN_MISMATCH`.
+8. **Local development values.** Fill the eight missing keys once you have the console values:
+   ```bash
+   dotnet user-secrets set "Google:ClientId" "<id>" --project src/InterviewCoach.Api
+   dotnet user-secrets set "Google:ClientSecret" "<secret>" --project src/InterviewCoach.Api
+   dotnet user-secrets set "AllowedGoogleEmail" "<you@gmail.com>" --project src/InterviewCoach.Api
+   dotnet user-secrets set "DataProtection:KeyEncryptionKey" "<openssl rand -base64 32>" --project src/InterviewCoach.Api
+   dotnet user-secrets set "R2:AccountId" "<acct>" --project src/InterviewCoach.Api
+   dotnet user-secrets set "R2:AccessKeyId" "<key id>" --project src/InterviewCoach.Api
+   dotnet user-secrets set "R2:SecretAccessKey" "<secret>" --project src/InterviewCoach.Api
+   dotnet user-secrets set "R2:Bucket" "interviewcoach-dev" --project src/InterviewCoach.Api
+   ```
+   Then `dotnet run --project src/InterviewCoach.Api` and `curl localhost:5080/health/ready`.
