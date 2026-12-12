@@ -243,9 +243,27 @@ locally will fail with a storage error until the separate dev token from item 2 
 "fix" that by pointing the prod token at the prod bucket - it would let local runs write into
 production storage.
 
-The production deployment predates Phase 1 pieces 4-6. Running Deploy on current `main` applies
-the new migrations (`interview_turns`, evaluation reports, `deletion_tombstones`) and is the one
-remaining Phase 1 action; it needs the owner because it migrates the production database.
+To close it (needs the Cloudflare dashboard, about a minute):
+
+1. R2 → Manage R2 API Tokens → Create API token → permission **Object Read & Write**,
+   **Specify bucket** `interviewcoach-dev` only. Name it `interviewcoach-dev-local`.
+2. Copy the Access Key ID and Secret Access Key from the confirmation (the secret is shown once),
+   then:
+   ```bash
+   dotnet user-secrets set "R2:AccessKeyId" "<dev access key id>" --project src/InterviewCoach.Api
+   dotnet user-secrets set "R2:SecretAccessKey" "<dev secret>" --project src/InterviewCoach.Api
+   ```
+3. Verify: run the API and the web app, upload a resume on `/resumes`. A failure now reads
+   `DELETION_STORAGE_FAILED`-style storage errors instead of the object appearing in the bucket.
+
+Reusing the production token with `R2:Bucket=interviewcoach-prod` also "works" and is the wrong
+trade: local experiments would create and delete objects in the production bucket. Local tests do
+not need real R2 at all - they use `InMemoryDocumentStorage` - so leaving this unset costs nothing
+except the manual upload path.
+
+The production deployment now includes Phase 1 pieces 4-6: Deploy run `49034597274` succeeded on
+2026-12-12 and applied the `interview_turns`, evaluation-report and `deletion_tombstones`
+migrations.
 
 ### Section 1 verified from the CLI (2026-12-13)
 
