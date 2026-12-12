@@ -16,6 +16,9 @@ import type {
 
 import { InterviewRoom } from "./interview-room";
 
+const push = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 vi.mock("@/lib/api/client", () => ({
   apiFetch: vi.fn(),
   invalidateBootstrap: vi.fn(),
@@ -161,6 +164,7 @@ function renderRoom(transcript: TranscriptView) {
 beforeEach(() => {
   apiFetchMock.mockReset();
   invalidateBootstrapMock.mockReset();
+  push.mockReset();
 });
 
 afterEach(() => {
@@ -327,7 +331,7 @@ describe("InterviewRoom", () => {
     expect(screen.queryByLabelText("Your answer")).toBeNull();
   });
 
-  it("ended_and_abandoned_are_read_only", () => {
+  it("ended_and_abandoned_are_read_only_except_delete", () => {
     const savedTurn = turn({ answer: "I chose Postgres.", answerId: "answer-1" });
 
     mockApi({
@@ -337,12 +341,12 @@ describe("InterviewRoom", () => {
     renderRoom(transcriptOf("ended", [savedTurn]));
     expect(screen.getByText(savedTurn.question)).toBeTruthy();
     expect(screen.getByText("This interview has ended.")).toBeTruthy();
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Delete"]);
 
     cleanup();
     renderRoom(transcriptOf("abandoned", [savedTurn]));
     expect(screen.getByText("This interview was abandoned.")).toBeTruthy();
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Delete"]);
   });
 
   it("shows_the_budget_paused_copy", () => {
@@ -667,5 +671,77 @@ describe("InterviewRoom", () => {
           path === `${interviewPath}/report/retry` && (init?.method ?? "GET") === "POST",
       ),
     ).toBe(true);
+  });
+
+  it("delete_is_offered_only_on_a_closed_interview", () => {
+    mockApi({
+      [`GET ${interviewPath}/report`]: noReport,
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+
+    cleanup();
+    renderRoom(transcriptOf("ended", [turn({ answer: "I chose Postgres.", answerId: "answer-1" })]));
+    expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
+  });
+
+  it("deleting_an_interview_waits_for_cancel_and_then_deletes_and_returns_to_history", async () => {
+    mockApi({
+      [`DELETE ${interviewPath}`]: () => undefined,
+      [`GET ${interviewPath}/report`]: noReport,
+    });
+
+    renderRoom(transcriptOf("ended", [turn({ answer: "I chose Postgres.", answerId: "answer-1" })]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Delete this interview?")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(apiFetchMock.mock.calls.some(([path]) => path === interviewPath)).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const confirmed = await screen.findByRole("dialog");
+    fireEvent.click(within(confirmed).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews"));
+    expect(apiFetchMock).toHaveBeenCalledWith(interviewPath, { method: "DELETE" });
+  });
+
+  it("a_404_after_confirming_a_delete_is_success", async () => {
+    mockApi({
+      [`DELETE ${interviewPath}`]: () => {
+        throw new ApiError(404, "Interview not found.", "INTERVIEW_NOT_FOUND");
+      },
+    });
+
+    renderRoom(transcriptOf("abandoned", [turn()]));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a_reauth_403_shows_the_fixed_copy_and_the_signin_link", async () => {
+    mockApi({
+      [`DELETE ${interviewPath}`]: () => {
+        throw new ApiError(403, "Sign in again to continue.", "REAUTH_REQUIRED");
+      },
+    });
+
+    renderRoom(transcriptOf("abandoned", [turn()]));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(await within(dialog).findByText(/Sign in again to continue\./)).toBeTruthy();
+    const link = within(dialog).getByRole("link", { name: "Sign in" });
+    expect(link.getAttribute("href")).toContain("/signin?returnUrl=");
+    expect(push).not.toHaveBeenCalled();
   });
 });

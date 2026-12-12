@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { AnalysisPanel } from "@/components/documents/analysis-panel";
 import { InlineName } from "@/components/documents/inline-name";
 import { ResumeAnalysisForm } from "@/components/documents/resume-analysis-form";
@@ -42,6 +44,7 @@ export function ResumeDetail({
   const [text, setText] = useState(initial.latestVersion.extractedText ?? "");
   const [busy, setBusy] = useState<"text" | "status" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
 
   const persisted = async (request: Promise<Detail>) => {
     const detail = await request;
@@ -120,6 +123,12 @@ export function ResumeDetail({
           <Button variant="outline" disabled={busy !== null} onClick={() => void toggleStatus()}>
             {resume.status === "archived" ? "Restore" : "Archive"}
           </Button>
+          <DeleteDialog
+            path={`/api/v1/resumes/${resume.id}`}
+            title="Delete this resume?"
+            body="This deletes the resume and its file. This can't be undone."
+            onDeleted={() => router.push("/resumes")}
+          />
         </div>
       </div>
 

@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { ConsentModal } from "@/components/consent/consent-modal";
+import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,6 +43,9 @@ const statusCopy: Record<InterviewStatus, string | null> = {
 
 const pollIntervalMs = 5_000;
 
+/** R8: only a closed Interview can be deleted. */
+const closedStatuses: readonly InterviewStatus[] = ["ended", "abandoned", "expired"];
+
 /** Applies an envelope's Interview and newest Turn without dropping the rest of the transcript. */
 function applyEnvelope(current: TranscriptView, envelope: InterviewEnvelope): TranscriptView {
   const latest = envelope.latestTurn;
@@ -57,6 +62,7 @@ function applyEnvelope(current: TranscriptView, envelope: InterviewEnvelope): Tr
 
 /** The text room (R10): transcript, the answer loop, and the status-specific controls. */
 export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
+  const router = useRouter();
   const [state, setState] = useState(transcript);
   const { run, consent } = useConsentGate();
   const [draft, setDraft] = useState("");
@@ -337,6 +343,17 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
               {busy === "abandon" ? "Abandoning…" : "Abandon"}
             </Button>
           )}
+        </div>
+      )}
+
+      {closedStatuses.includes(interview.status) && (
+        <div>
+          <DeleteDialog
+            path={`/api/v1/interviews/${id}`}
+            title="Delete this interview?"
+            body="This deletes the transcript, evaluations and report. This can't be undone."
+            onDeleted={() => router.push("/interviews")}
+          />
         </div>
       )}
 

@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
+import { DeleteAllData } from "@/components/deletion/delete-all-data";
 import { AccountSection } from "@/components/settings/account-section";
 import { AppearanceForm, type Theme } from "@/components/settings/appearance-form";
 import { BudgetForm } from "@/components/settings/budget-form";
@@ -87,6 +88,15 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <PrivacySection aiConsent={settings.aiConsent} />
+        </CardContent>
+      </Card>
+
+      <Card id="data" className="scroll-mt-6">
+        <CardHeader>
+          <CardTitle>Data</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <DeleteAllData />
         </CardContent>
       </Card>
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -7,9 +7,9 @@ import type { JobDescriptionDetail as Detail } from "@/lib/documents/types";
 
 import { JobDescriptionDetail } from "./job-description-detail";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-}));
+const push = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
 
 const apiFetchMock = vi.mocked(apiFetch);
@@ -52,6 +52,7 @@ const catalogue = [{ key: "efcore", displayName: "Entity Framework Core" }];
 
 beforeEach(() => {
   apiFetchMock.mockReset();
+  push.mockReset();
 });
 
 afterEach(cleanup);
@@ -205,5 +206,29 @@ describe("JobDescriptionDetail", () => {
     expect(screen.getByLabelText("Summary")).toBeTruthy();
     expect(screen.getByLabelText("Seniority")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add responsibility" })).toBeTruthy();
+  });
+
+  it("deletes_the_document_after_confirmation_and_returns_to_the_list", async () => {
+    apiFetchMock.mockResolvedValue(undefined);
+
+    render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Delete this job description?")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const confirmed = await screen.findByRole("dialog");
+    fireEvent.click(within(confirmed).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/job-descriptions"));
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/job-descriptions/job-1", {
+      method: "DELETE",
+    });
   });
 });

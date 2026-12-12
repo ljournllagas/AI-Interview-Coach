@@ -229,4 +229,45 @@ describe("SettingsPage", () => {
     expect(await within(form).findByText("Choose a budget between 500 and 1,000.")).toBeTruthy();
     expect(apiFetchMock).not.toHaveBeenCalled();
   });
+
+  it("deletes_all_data_only_after_typing_DELETE_and_reloads_the_app", async () => {
+    mockSettings();
+    apiFetchMock.mockResolvedValue(undefined);
+    const assign = vi.fn();
+    Object.defineProperty(window, "location", {
+      value: { pathname: "/settings", search: "", assign },
+      writable: true,
+      configurable: true,
+    });
+
+    render(await SettingsPage());
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(
+        "This deletes every interview, job description, resume and profile setting. Type DELETE to confirm.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
+      target: { value: "delete" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
+      target: { value: "DELETE" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        "/api/v1/data",
+        expect.objectContaining({ method: "DELETE", body: JSON.stringify({ confirm: "DELETE" }) }),
+      ),
+    );
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+    expect(assign).toHaveBeenCalledWith("/");
+  });
 });

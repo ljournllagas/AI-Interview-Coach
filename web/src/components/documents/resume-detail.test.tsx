@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -7,9 +7,9 @@ import type { ResumeAnalysis, ResumeDetail as Detail } from "@/lib/documents/typ
 
 import { ResumeDetail } from "./resume-detail";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-}));
+const push = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
 
 const apiFetchMock = vi.mocked(apiFetch);
@@ -67,6 +67,7 @@ function failed(error: string): Detail {
 
 beforeEach(() => {
   apiFetchMock.mockReset();
+  push.mockReset();
 });
 
 afterEach(cleanup);
@@ -146,5 +147,19 @@ describe("ResumeDetail", () => {
     expect(
       JSON.parse(String(apiFetchMock.mock.calls.at(-1)?.[1]?.body)).roles[0].highlights,
     ).toHaveLength(5);
+  });
+
+  it("deletes_the_resume_after_confirmation_and_returns_to_the_list", async () => {
+    apiFetchMock.mockResolvedValue(undefined);
+
+    render(<ResumeDetail initial={completed} catalogue={[]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Delete this resume?")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/resumes"));
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/resumes/resume-1", { method: "DELETE" });
   });
 });

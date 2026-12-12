@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { AnalysisPanel } from "@/components/documents/analysis-panel";
 import { InlineName } from "@/components/documents/inline-name";
 import { JobDescriptionAnalysisForm } from "@/components/documents/job-description-analysis-form";
@@ -35,6 +37,7 @@ export function JobDescriptionDetail({
   const [text, setText] = useState(initial.latestVersion.text);
   const [busy, setBusy] = useState<"text" | "status" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
 
   const persisted = async (request: Promise<Detail>) => {
     const detail = await request;
@@ -103,9 +106,17 @@ export function JobDescriptionDetail({
           </div>
         </div>
 
-        <Button variant="outline" disabled={busy !== null} onClick={() => void toggleStatus()}>
-          {job.status === "archived" ? "Restore" : "Archive"}
-        </Button>
+        <div className="flex flex-wrap items-start gap-2">
+          <Button variant="outline" disabled={busy !== null} onClick={() => void toggleStatus()}>
+            {job.status === "archived" ? "Restore" : "Archive"}
+          </Button>
+          <DeleteDialog
+            path={`/api/v1/job-descriptions/${job.id}`}
+            title="Delete this job description?"
+            body="This deletes the job description and its versions. This can't be undone."
+            onDeleted={() => router.push("/job-descriptions")}
+          />
+        </div>
       </div>
 
       {error && (
