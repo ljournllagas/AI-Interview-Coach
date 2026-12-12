@@ -15,6 +15,7 @@ public sealed class GeminiProvider(
     GeminiOptions options,
     IUsageLedger ledger,
     IAiConsentReader consent,
+    IAiBudgetGuard budget,
     TimeProvider clock,
     ILogger<GeminiProvider> logger) : IGenerativeAIProvider
 {
@@ -41,6 +42,8 @@ public sealed class GeminiProvider(
         {
             throw new AiConsentRequiredException();
         }
+
+        await budget.EnsureCanSpendAsync(request.InterviewId, cancellationToken);
 
         var modelId = ModelId(request.TaskAlias);
         var schema = JsonSchema.FromText(request.ResponseJsonSchema);

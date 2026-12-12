@@ -1,0 +1,125 @@
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Infrastructure.Ai;
+using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+
+namespace InterviewCoach.IntegrationTests.Interviews;
+
+// Isolates the shared "api" database per test: no Interview, ledger or consent row leaks between tests.
+[Collection("api")]
+public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
+{
+    protected static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    protected ApiFactory Factory { get; } = factory;
+
+    protected static GeminiOptions Gemini => new()
+    {
+        EconomyModelId = "test-economy",
+        ReasoningModelId = "test-reasoning",
+    };
+
+    protected static RateCard RateCard => new(
+        new Dictionary<string, RateCardEntry>
+        {
+            ["test-economy"] = new() { InputPerMillionUsd = 0.1m, OutputPerMillionUsd = 0.2m },
+            ["test-reasoning"] = new() { InputPerMillionUsd = 0.3m, OutputPerMillionUsd = 0.4m },
+        },
+        "test-card");
+
+    protected static AiBudgetOptions BudgetOptions => new() { FxPhpPerUsd = 56.5m };
+
+    public async ValueTask InitializeAsync()
+    {
+        await using var db = Factory.CreateDbContext();
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            DELETE FROM interview_turns;
+            DELETE FROM interviews;
+            DELETE FROM ai_usage_ledger;
+            UPDATE app_settings SET monthly_budget_php = 1000, default_duration_minutes = 30,
+                ai_consent_at = now(), ai_consent_version = '2026-12-10', ai_consent_withdrawn_at = NULL;
+            """,
+            Ct);
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    protected static InterviewBudget Budget(AppDbContext db) => new(
+        db,
+        new UsageLedger(
+            db,
+            RateCard,
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["AiBudget:FxPhpPerUsd"] = "56.5" })
+                .Build(),
+            TimeProvider.System),
+        BudgetOptions,
+        Gemini,
+        RateCard,
+        TimeProvider.System);
+
+    protected static async Task<Interview> SeedInterviewAsync(
+        AppDbContext db,
+        string status = InterviewStatuses.Ready,
+        Guid? reservationEntryId = null,
+        int durationMinutes = 30)
+    {
+        var profile = await db.CareerProfiles.OrderBy(profile => profile.ProfileKey).FirstAsync(Ct);
+        var version = await db.CareerProfileVersions
+            .FirstAsync(version => version.CareerProfileId == profile.Id, Ct);
+        var now = DateTimeOffset.UtcNow;
+
+        var interview = new Interview
+        {
+            Id = Guid.NewGuid(),
+            Status = status,
+            CareerProfileKey = profile.ProfileKey,
+            CareerProfileId = profile.Id,
+            CareerProfileVersionId = version.Id,
+            ProfileVersionNumber = version.VersionNumber,
+            RubricVersion = version.RubricVersion,
+            Mode = InterviewModes.Interview,
+            Channel = InterviewChannels.Text,
+            TargetLevel = InterviewTargetLevels.Mid,
+            StartingLevel = InterviewTargetLevels.Mid,
+            TargetRoleTitle = "Engineer",
+            DurationLimitMinutes = durationMinutes,
+            Plan = "{}",
+            LastCheckpointAt = now,
+            CreatedAt = now,
+            UpdatedAt = now,
+            ReservationLedgerEntryId = reservationEntryId,
+        };
+
+        db.Interviews.Add(interview);
+        await db.SaveChangesAsync(Ct);
+        return interview;
+    }
+
+    protected static Task InsertLedgerRowAsync(
+        AppDbContext db,
+        Guid id,
+        string operationId,
+        decimal php,
+        DateTimeOffset createdAt,
+        string status = "reconciled",
+        string taskAlias = "gemini.text.reasoning") =>
+        db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO ai_usage_ledger (id, operation_id, task_alias, model_id, fx_php_per_usd,
+                estimated_cost_php, reservation_status, rate_card_version, created_at, reconciled_at)
+            VALUES ({id}, {operationId}, {taskAlias}, 'test-reasoning', 56.5, {php}, {status}, 'test-card',
+                {createdAt}, CASE WHEN {status} = 'reserved' THEN NULL ELSE {createdAt} END)
+            """,
+            Ct);
+
+    protected static DateTimeOffset ManilaMonthStart()
+    {
+        var offset = TimeSpan.FromHours(8);
+        var manilaNow = DateTimeOffset.UtcNow.ToOffset(offset);
+        return new DateTimeOffset(manilaNow.Year, manilaNow.Month, 1, 0, 0, 0, offset).ToUniversalTime();
+    }
+}

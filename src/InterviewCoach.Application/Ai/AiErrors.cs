@@ -10,3 +10,5 @@ public sealed class AiProviderUnavailableException() : AiException("The AI provi
 public sealed class AiOutputInvalidException() : AiException("The AI provider returned output that does not match the requested schema.");
 
 public sealed class AiProviderException() : AiException("The AI provider returned an error.");
+
+public sealed class AiBudgetLimitReachedException(string detail) : AiException(detail);

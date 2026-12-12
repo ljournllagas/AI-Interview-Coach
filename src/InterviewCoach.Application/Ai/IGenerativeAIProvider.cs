@@ -12,7 +12,8 @@ public sealed record StructuredRequest(
     string TaskAlias,
     string SystemInstruction,
     string UserContent,
-    string ResponseJsonSchema);
+    string ResponseJsonSchema,
+    Guid? InterviewId = null);
 
 public sealed record StructuredResult<T>(T Value, string ModelId, int Attempts);
 

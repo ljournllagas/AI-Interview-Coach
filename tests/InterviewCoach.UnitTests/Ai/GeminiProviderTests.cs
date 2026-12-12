@@ -189,6 +189,22 @@ public sealed class GeminiProviderTests
         Assert.Equal(ApiKey, Assert.Single(handler.ApiKeys));
     }
 
+    [Fact]
+    public async Task Guard_is_checked_before_the_first_attempt()
+    {
+        var events = new List<string>();
+        var handler = new StubHandler(_ =>
+        {
+            events.Add("http");
+            return Response(HttpStatusCode.OK, Reply(Valid));
+        });
+        var provider = CreateProvider(handler, guard: new RecordingGuard(events));
+
+        await provider.GenerateStructuredAsync<Answer>(Request(), Ct);
+
+        Assert.Equal(["guard", "http"], events);
+    }
+
     private static StructuredRequest Request(string operationId = "op1", string content = "Reply with ok true.") =>
         new(operationId, TaskAliases.TextEconomy, "You reply with JSON.", content, Schema);
 
@@ -212,7 +228,8 @@ public sealed class GeminiProviderTests
         IUsageLedger? ledger = null,
         IAiConsentReader? consent = null,
         TimeProvider? clock = null,
-        ILogger<GeminiProvider>? logger = null) =>
+        ILogger<GeminiProvider>? logger = null,
+        IAiBudgetGuard? guard = null) =>
         new(
             new HttpClient(handler),
             new GeminiOptions
@@ -224,6 +241,7 @@ public sealed class GeminiProviderTests
             },
             ledger ?? new RecordingLedger(),
             consent ?? new FixedConsent(AiConsentState.Current),
+            guard ?? new RecordingGuard([]),
             clock ?? TimeProvider.System,
             logger ?? NullLogger<GeminiProvider>.Instance);
 
@@ -260,12 +278,45 @@ public sealed class GeminiProviderTests
             Records.Add(record);
             return Task.CompletedTask;
         }
+
+        public Task ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task ReleaseAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task ReReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task ReconcileAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class ThrowingLedger : IUsageLedger
     {
         public Task RecordAsync(UsageRecord record, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("ledger is down");
+
+        public Task ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("ledger is down");
+
+        public Task ReleaseAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("ledger is down");
+
+        public Task ReReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("ledger is down");
+
+        public Task ReconcileAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("ledger is down");
+    }
+
+    private sealed class RecordingGuard(List<string> events) : IAiBudgetGuard
+    {
+        public Task EnsureCanSpendAsync(Guid? interviewId, CancellationToken cancellationToken)
+        {
+            events.Add("guard");
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FixedConsent(AiConsentState state) : IAiConsentReader

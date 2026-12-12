@@ -15,8 +15,10 @@ public sealed record AiConsentView(
     DateTimeOffset? WithdrawnAt,
     string CurrentVersion);
 
-public sealed record SettingsView(string Theme, AiConsentView AiConsent);
-
-public sealed record ThemeUpdate(string? Theme);
+public sealed record SettingsView(
+    string Theme,
+    decimal MonthlyBudgetPhp,
+    int DefaultDurationMinutes,
+    AiConsentView AiConsent);
 
 public sealed record ConsentAcceptance(string? Version);

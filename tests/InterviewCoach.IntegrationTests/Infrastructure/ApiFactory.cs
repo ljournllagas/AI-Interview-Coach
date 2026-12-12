@@ -110,12 +110,25 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public WebApplicationFactory<Program> WithDocumentFakes(
         FakeAiProvider ai,
-        IDocumentStorage storage) =>
+        IDocumentStorage storage,
+        bool recordLedger = false) =>
         WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IGenerativeAIProvider>();
             services.RemoveAll<IDocumentStorage>();
-            services.AddSingleton<IGenerativeAIProvider>(ai);
+            if (recordLedger)
+            {
+                var modelId = _config["Gemini:ReasoningModelId"]!;
+                services.AddScoped<IGenerativeAIProvider>(provider => new LedgerRecordingProvider(
+                    ai,
+                    provider.GetRequiredService<IUsageLedger>(),
+                    modelId));
+            }
+            else
+            {
+                services.AddSingleton<IGenerativeAIProvider>(ai);
+            }
+
             services.AddSingleton<IDocumentStorage>(storage);
         }));
 

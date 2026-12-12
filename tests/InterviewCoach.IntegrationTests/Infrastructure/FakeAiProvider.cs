@@ -6,6 +6,8 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
 {
     public List<StructuredRequest> Calls { get; } = [];
 
+    public int CallCount => Calls.Count;
+
     public Func<StructuredRequest, object>? Respond { get; set; }
 
     public AiException? Fail { get; set; }

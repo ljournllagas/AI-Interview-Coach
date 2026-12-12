@@ -23,6 +23,10 @@ public static class ProblemMapping
             StatusCodes.Status502BadGateway,
             "AI_PROVIDER_ERROR",
             "The AI provider returned an error."),
+        AiBudgetLimitReachedException limit => Problem(
+            StatusCodes.Status409Conflict,
+            "AI_BUDGET_LIMIT_REACHED",
+            limit.Message),
         _ => throw new ArgumentOutOfRangeException(nameof(exception), exception, "Not an AI error."),
     };
 

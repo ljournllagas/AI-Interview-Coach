@@ -1,0 +1,162 @@
+using InterviewCoach.Application.Ai;
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace InterviewCoach.Infrastructure.Ai;
+
+public sealed record BudgetStatus(
+    decimal CapPhp,
+    decimal SpentPhp,
+    decimal ReservedPhp,
+    decimal RemainingPhp,
+    bool Warning);
+
+// Monthly cap plus the one reservation row per Interview (R4).
+public sealed class InterviewBudget(
+    AppDbContext db,
+    IUsageLedger ledger,
+    AiBudgetOptions options,
+    GeminiOptions gemini,
+    RateCard rateCard,
+    TimeProvider clock)
+{
+    public const string ReservationTaskAlias = "interview.reservation";
+
+    // The Philippines has no daylight saving, so a fixed +08:00 month is exact.
+    private static readonly TimeSpan ManilaOffset = TimeSpan.FromHours(8);
+
+    public async Task<BudgetStatus> GetStatusAsync(CancellationToken ct)
+    {
+        var cap = await db.AppSettings.Select(settings => settings.MonthlyBudgetPhp).FirstAsync(ct);
+        var (start, end) = ManilaMonth(clock.GetUtcNow());
+
+        var spent = await db.AiUsageLedger
+            .Where(entry => entry.CreatedAt >= start
+                && entry.CreatedAt < end
+                && entry.TaskAlias != ReservationTaskAlias)
+            .SumAsync(entry => entry.EstimatedCostPhp, ct);
+
+        var reserved = await (
+            from entry in db.AiUsageLedger
+            join interview in db.Interviews on entry.Id equals interview.ReservationLedgerEntryId
+            where entry.ReservationStatus == "reserved"
+            select entry.EstimatedCostPhp).SumAsync(ct);
+
+        return new BudgetStatus(
+            cap,
+            spent,
+            reserved,
+            Math.Max(0m, cap - spent - reserved),
+            spent + reserved >= 0.8m * cap);
+    }
+
+    public decimal ReservationCost(int durationMinutes)
+    {
+        var (usdPerMinute, _) = rateCard.Estimate(
+            gemini.ReasoningModelId,
+            options.InputTokensPerMinute,
+            options.OutputTokensPerMinute,
+            0);
+
+        var php = decimal.Round(durationMinutes * usdPerMinute * options.FxPhpPerUsd, 2, MidpointRounding.AwayFromZero);
+        return Math.Max(0.01m, php);
+    }
+
+    public async Task<bool> FitsAsync(decimal reservationPhp, CancellationToken ct)
+    {
+        var status = await GetStatusAsync(ct);
+        return status.SpentPhp + status.ReservedPhp + reservationPhp <= status.CapPhp;
+    }
+
+    public async Task ReserveAsync(Interview interview, int minutes, CancellationToken ct)
+    {
+        var php = ReservationCost(minutes);
+        var (_, rateCardVersion) = rateCard.Estimate(gemini.ReasoningModelId, 0, 0, 0);
+        var reservation = new ReservationWrite(
+            interview.ReservationLedgerEntryId ?? Guid.NewGuid(),
+            $"interview:{interview.Id}:reservation",
+            gemini.ReasoningModelId,
+            php,
+            options.FxPhpPerUsd > 0 ? php / options.FxPhpPerUsd : 0m,
+            options.FxPhpPerUsd,
+            rateCardVersion,
+            "{}");
+
+        if (interview.ReservationLedgerEntryId is null)
+        {
+            await ledger.ReserveAsync(reservation, ct);
+        }
+        else
+        {
+            await ledger.ReReserveAsync(reservation, ct);
+        }
+
+        interview.ReservationLedgerEntryId = reservation.EntryId;
+        interview.ReservationSpendBaselinePhp = await TurnSpendAsync(interview.Id, ct);
+        interview.UpdatedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(ct);
+    }
+
+    public Task ReleaseAsync(Interview interview, CancellationToken ct) =>
+        StampAsync(interview, released: true, ct);
+
+    public Task ReconcileAsync(Interview interview, CancellationToken ct) =>
+        StampAsync(interview, released: false, ct);
+
+    public async Task<bool> IsProtectedAsync(Guid interviewId, CancellationToken ct)
+    {
+        var interview = await db.Interviews
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == interviewId, ct);
+
+        return interview is
+            {
+                Status: InterviewStatuses.Ready or InterviewStatuses.Active,
+                ReservationLedgerEntryId: { } entryId,
+            }
+            && await db.AiUsageLedger.AnyAsync(
+                entry => entry.Id == entryId && entry.ReservationStatus == "reserved",
+                ct);
+    }
+
+    public async Task<decimal> ReservationPhpAsync(Guid interviewId, CancellationToken ct) =>
+        await (
+            from interview in db.Interviews
+            join entry in db.AiUsageLedger on interview.ReservationLedgerEntryId equals entry.Id
+            where interview.Id == interviewId && entry.ReservationStatus == "reserved"
+            select (decimal?)entry.EstimatedCostPhp).FirstOrDefaultAsync(ct) ?? 0m;
+
+    private async Task StampAsync(Interview interview, bool released, CancellationToken ct)
+    {
+        if (interview.ReservationLedgerEntryId is not { } entryId)
+        {
+            return;
+        }
+
+        var actual = await TurnSpendAsync(interview.Id, ct);
+        if (released)
+        {
+            await ledger.ReleaseAsync(entryId, actual, ct);
+        }
+        else
+        {
+            await ledger.ReconcileAsync(entryId, actual, ct);
+        }
+
+        interview.UpdatedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(ct);
+    }
+
+    private Task<decimal> TurnSpendAsync(Guid interviewId, CancellationToken ct) =>
+        db.AiUsageLedger
+            .Where(entry => entry.OperationId.StartsWith($"interview:{interviewId}:turn:"))
+            .SumAsync(entry => entry.EstimatedCostPhp, ct);
+
+    private static (DateTimeOffset Start, DateTimeOffset End) ManilaMonth(DateTimeOffset now)
+    {
+        var manila = now.ToOffset(ManilaOffset);
+        var start = new DateTimeOffset(manila.Year, manila.Month, 1, 0, 0, 0, ManilaOffset);
+        return (start.ToUniversalTime(), start.AddMonths(1).ToUniversalTime());
+    }
+}

@@ -42,6 +42,13 @@ builder.Configuration.GetSection("Gemini").Bind(geminiOptions);
 builder.Services.AddSingleton(geminiOptions);
 builder.Services.AddSingleton(new RateCard(geminiOptions.RateCard.Models, geminiOptions.RateCard.Version));
 builder.Services.AddScoped<IUsageLedger, UsageLedger>();
+
+var budgetOptions = new AiBudgetOptions();
+builder.Configuration.GetSection("AiBudget").Bind(budgetOptions);
+builder.Services.AddSingleton(budgetOptions);
+builder.Services.AddScoped<InterviewBudget>();
+builder.Services.AddScoped<IAiBudgetGuard, AiBudgetGuard>();
+
 builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
     client => client.Timeout = TimeSpan.FromSeconds(60));
 

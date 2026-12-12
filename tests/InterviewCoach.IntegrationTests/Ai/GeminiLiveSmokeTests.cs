@@ -32,6 +32,7 @@ public sealed class GeminiLiveSmokeTests
             options,
             new NullLedger(),
             new AlwaysCurrentConsent(),
+            new AllowAllGuard(),
             TimeProvider.System,
             NullLogger<GeminiProvider>.Instance);
 
@@ -64,6 +65,24 @@ public sealed class GeminiLiveSmokeTests
     private sealed class NullLedger : IUsageLedger
     {
         public Task RecordAsync(UsageRecord record, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task ReleaseAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task ReReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task ReconcileAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+    }
+
+    private sealed class AllowAllGuard : IAiBudgetGuard
+    {
+        public Task EnsureCanSpendAsync(Guid? interviewId, CancellationToken cancellationToken) =>
             Task.CompletedTask;
     }
 }

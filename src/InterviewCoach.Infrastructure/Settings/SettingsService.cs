@@ -1,3 +1,4 @@
+using System.Text.Json;
 using InterviewCoach.Application.Audit;
 using InterviewCoach.Application.Settings;
 using InterviewCoach.Domain.Settings;
@@ -30,10 +31,24 @@ public sealed class SettingsService(
         return View(settings);
     }
 
-    public async Task<SettingsView> SetThemeAsync(string theme, CancellationToken cancellationToken)
+    public async Task<SettingsView> UpdateAsync(JsonElement body, CancellationToken cancellationToken)
     {
         var settings = await GetAsync(cancellationToken);
-        settings.ThemePreference = theme;
+        if (body.TryGetProperty("theme", out var theme))
+        {
+            settings.ThemePreference = theme.GetString()!;
+        }
+
+        if (body.TryGetProperty("monthlyBudgetPhp", out var budget))
+        {
+            settings.MonthlyBudgetPhp = budget.GetDecimal();
+        }
+
+        if (body.TryGetProperty("defaultDurationMinutes", out var duration))
+        {
+            settings.DefaultDurationMinutes = duration.GetInt32();
+        }
+
         settings.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         return View(settings);
@@ -85,6 +100,8 @@ public sealed class SettingsService(
 
     private SettingsView View(AppSettings settings) => new(
         settings.ThemePreference,
+        settings.MonthlyBudgetPhp,
+        settings.DefaultDurationMinutes,
         new AiConsentView(
             Derive(settings),
             settings.AiConsentVersion,

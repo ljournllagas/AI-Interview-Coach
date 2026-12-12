@@ -1,3 +1,4 @@
+using System.Text.Json;
 using InterviewCoach.Api.Security;
 using InterviewCoach.Application.Settings;
 using InterviewCoach.Infrastructure.Settings;
@@ -8,6 +9,8 @@ public static class SettingsEndpoints
 {
     private static readonly HashSet<string> Themes = ["light", "dark", "system"];
 
+    private static readonly HashSet<int> Durations = [15, 30, 45, 60, 90, 120];
+
     public static void Map(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1/settings").RequireAuthorization();
@@ -15,7 +18,7 @@ public static class SettingsEndpoints
         group.MapGet("", async (SettingsService settings, CancellationToken cancellationToken) =>
             Results.Ok(await settings.GetViewAsync(cancellationToken)));
 
-        group.MapPut("", UpdateTheme)
+        group.MapPut("", Update)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
 
         group.MapPost("/consent", AcceptConsent)
@@ -25,20 +28,42 @@ public static class SettingsEndpoints
             .AddEndpointFilter<AntiforgerySetup.Filter>();
     }
 
-    private static async Task<IResult> UpdateTheme(
-        ThemeUpdate update,
+    // The raw JsonElement keeps "field absent" and "field explicitly null" apart.
+    private static async Task<IResult> Update(
+        JsonElement body,
         SettingsService settings,
         CancellationToken cancellationToken)
     {
-        if (update.Theme is not { } theme || !Themes.Contains(theme))
+        var errors = new Dictionary<string, string[]>();
+
+        if (body.TryGetProperty("theme", out var theme)
+            && (theme.ValueKind != JsonValueKind.String || !Themes.Contains(theme.GetString()!)))
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["theme"] = ["Theme must be light, dark or system."],
-            });
+            errors["theme"] = ["Theme must be light, dark or system."];
         }
 
-        return Results.Ok(await settings.SetThemeAsync(theme, cancellationToken));
+        if (body.TryGetProperty("monthlyBudgetPhp", out var budget)
+            && (budget.ValueKind != JsonValueKind.Number
+                || !budget.TryGetDecimal(out var amount)
+                || amount is < 500m or > 1000m))
+        {
+            errors["monthlyBudgetPhp"] = ["Choose a budget between 500 and 1,000."];
+        }
+
+        if (body.TryGetProperty("defaultDurationMinutes", out var duration)
+            && (duration.ValueKind != JsonValueKind.Number
+                || !duration.TryGetInt32(out var minutes)
+                || !Durations.Contains(minutes)))
+        {
+            errors["defaultDurationMinutes"] = ["Choose a duration."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
+
+        return Results.Ok(await settings.UpdateAsync(body, cancellationToken));
     }
 
     private static async Task<IResult> AcceptConsent(

@@ -14,6 +14,55 @@ public sealed class UsageLedger(
 {
     private const int MaxRetries = 3;
 
+    public async Task ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO ai_usage_ledger (
+                id, operation_id, task_alias, provider, model_id, input_tokens, output_tokens,
+                thinking_tokens, estimated_cost_usd, fx_php_per_usd, estimated_cost_php,
+                reservation_status, rate_card_version, usage_metadata, created_at, reconciled_at)
+            VALUES ({reservation.EntryId}, {reservation.OperationId}, {InterviewBudget.ReservationTaskAlias},
+                'google_gemini', {reservation.ModelId}, 0, 0, 0, {reservation.EstimatedUsd},
+                {reservation.FxPhpPerUsd}, {reservation.EstimatedPhp}, 'reserved',
+                {reservation.RateCardVersion}, {reservation.UsageMetadataJson}::jsonb, {clock.GetUtcNow()}, NULL)
+            ON CONFLICT (operation_id) DO NOTHING
+            """,
+            cancellationToken);
+
+    public async Task ReReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE ai_usage_ledger
+            SET reservation_status = 'reserved',
+                estimated_cost_usd = {reservation.EstimatedUsd},
+                estimated_cost_php = {reservation.EstimatedPhp},
+                fx_php_per_usd = {reservation.FxPhpPerUsd},
+                rate_card_version = {reservation.RateCardVersion},
+                reconciled_at = NULL
+            WHERE id = {reservation.EntryId}
+            """,
+            cancellationToken);
+
+    public async Task ReleaseAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE ai_usage_ledger
+            SET reservation_status = 'released', actual_cost_php = {actualPhp}, reconciled_at = {clock.GetUtcNow()}
+            WHERE id = {entryId}
+            """,
+            cancellationToken);
+
+    public async Task ReconcileAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE ai_usage_ledger
+            SET reservation_status = CASE WHEN reservation_status = 'released' THEN 'released' ELSE 'reconciled' END,
+                actual_cost_php = {actualPhp},
+                reconciled_at = {clock.GetUtcNow()}
+            WHERE id = {entryId}
+            """,
+            cancellationToken);
+
     public async Task RecordAsync(UsageRecord record, CancellationToken cancellationToken)
     {
         var (usd, rateCardVersion) = rateCard.Estimate(

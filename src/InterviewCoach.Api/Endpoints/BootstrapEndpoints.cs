@@ -1,3 +1,4 @@
+using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.DeveloperProfiles;
 using InterviewCoach.Infrastructure.Settings;
 using Microsoft.AspNetCore.Antiforgery;
@@ -17,6 +18,7 @@ public static class BootstrapEndpoints
         IConfiguration configuration,
         DeveloperProfileService profiles,
         SettingsService settings,
+        InterviewBudget budget,
         CancellationToken cancellationToken)
     {
         var tokens = antiforgery.GetAndStoreTokens(context);
@@ -32,6 +34,7 @@ public static class BootstrapEndpoints
             aiConsentState = state,
             consentVersion = settings.CurrentVersion,
             csrfToken = tokens.RequestToken,
+            budget = await budget.GetStatusAsync(cancellationToken),
         });
     }
 }

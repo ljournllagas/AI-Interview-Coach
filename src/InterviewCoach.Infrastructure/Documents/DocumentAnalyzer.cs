@@ -70,7 +70,8 @@ public sealed class DocumentAnalyzer(
             TaskAliases.TextEconomy,
             DocumentPrompts.SystemInstruction(kind),
             DocumentPrompts.UserContent(text, catalogue),
-            AnalysisSchemas.GeminiSchema(kind));
+            AnalysisSchemas.GeminiSchema(kind),
+            InterviewId: null);
 
         try
         {
