@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ConsentModal } from "@/components/consent/consent-modal";
 import { DeleteDialog } from "@/components/deletion/delete-dialog";
@@ -74,13 +74,23 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
   const [report, setReport] = useState<InterviewReportView | null | undefined>(undefined);
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportLoadFailed, setReportLoadFailed] = useState(false);
+  // Counts applied responses so a slower poll cannot overwrite a newer answer or action.
+  const appliedRef = useRef(0);
 
   const { interview, turns } = state;
   const id = interview.id;
 
+  const applyResponse = useCallback((envelope: InterviewEnvelope) => {
+    appliedRef.current += 1;
+    setState((current) => applyEnvelope(current, envelope));
+  }, []);
+
   const refresh = useCallback(async () => {
+    const applied = appliedRef.current;
     try {
-      setState(await apiFetch<TranscriptView>(`/api/v1/interviews/${id}/transcript`));
+      const next = await apiFetch<TranscriptView>(`/api/v1/interviews/${id}/transcript`);
+      // A poll that started before a newer response landed would show the answered Turn without it.
+      if (appliedRef.current === applied) setState(next);
     } catch {
       // The next poll tries again; a failed read must not hide the current transcript.
     }
@@ -136,9 +146,9 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
 
     return startHeartbeat(id, (envelope) => {
       invalidateBootstrap();
-      setState((current) => applyEnvelope(current, envelope));
+      applyResponse(envelope);
     });
-  }, [id, interview.status]);
+  }, [id, interview.status, applyResponse]);
 
   // The room does not poll while the tab is hidden; heartbeats still continue.
   useEffect(() => {
@@ -186,7 +196,7 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
       invalidateBootstrap();
       setPendingAnswerId(null);
       setDraft("");
-      setState((current) => applyEnvelope(current, envelope));
+      applyResponse(envelope);
       await refresh();
     } catch (caught) {
       // The answer was saved before the AI call, so the reload makes it visible.
@@ -210,7 +220,7 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
           : await apiFetch<InterviewEnvelope>(path, { method: "POST" });
 
       invalidateBootstrap();
-      setState((current) => applyEnvelope(current, response));
+      applyResponse(response);
     } catch (caught) {
       if (
         caught instanceof ApiError &&

@@ -518,6 +518,52 @@ describe("InterviewRoom", () => {
     expect(screen.getByText("This interview has ended.")).toBeTruthy();
   });
 
+  it("a_poll_that_started_before_an_answer_does_not_overwrite_the_newer_turn", async () => {
+    vi.useFakeTimers();
+    const nextTurn = turn({ id: "turn-2", sequence: 2, question: "What would you change about it?" });
+    const answered = turn({
+      answer: "I chose Postgres.",
+      answerId: "answer-1",
+      answeredAt: "2026-12-12T00:03:00Z",
+    });
+    let polls = 0;
+    let resolveStalePoll!: (value: TranscriptView) => void;
+
+    mockApi({
+      [`GET ${interviewPath}/transcript`]: () => {
+        polls += 1;
+        return polls === 1
+          ? new Promise<TranscriptView>((resolve) => {
+              resolveStalePoll = resolve;
+            })
+          : transcriptOf("active", [answered, nextTurn]);
+      },
+      [`POST ${interviewPath}/answers`]: () => envelope("active", nextTurn),
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    expect(polls).toBe(1);
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Your answer"), {
+        target: { value: "I chose Postgres." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+    });
+    expect(screen.getByText(nextTurn.question)).toBeTruthy();
+
+    await act(async () => {
+      resolveStalePoll(transcriptOf("active", [answered]));
+    });
+
+    expect(screen.getByText(nextTurn.question)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+  });
+
   it("stops_polling_while_the_tab_is_hidden", async () => {
     vi.useFakeTimers();
     let polls = 0;
