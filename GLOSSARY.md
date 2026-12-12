@@ -10,6 +10,18 @@ A private, single-user coach that runs realistic technical interviews for a chos
 One practice interview from setup to report, including its hidden plan, questions, answers and evaluations.
 _Avoid_: Session, interview session
 
+**Interview Plan**:
+The hidden, persisted coverage and timing rules an Interview follows, generated at creation from the Career Profile snapshot; it fixes topics, time allocation, level and follow-up limits.
+_Avoid_: Blueprint, rubric, outline
+
+**Turn**:
+One interviewer question and its answer in a text Interview; a follow-up is a Turn on the same Competency.
+_Avoid_: Exchange, round
+
+**Answer**:
+The user's submitted text for one Turn.
+_Avoid_: Reply, response
+
 **Live Session**:
 One Gemini Live voice connection; a voice Interview may span many Live Sessions through reconnects and resumes.
 _Avoid_: Session, connection
@@ -37,6 +49,14 @@ _Avoid_: Placement test, calibration interview
 **Duration**:
 The active-time limit of an Interview; pauses don't count toward it.
 _Avoid_: Time limit, length
+
+**Ready**:
+An Interview created with its plan and budget reservation held but not started; it counts as the one open Interview.
+_Avoid_: Created, draft
+
+**Active**:
+An Interview whose Duration clock is running and whose Answers are accepted.
+_Avoid_: Running, in progress
 
 **Paused**:
 An Interview the user stopped on purpose; it can be resumed within 7 days of its last checkpoint.
@@ -135,6 +155,10 @@ _Avoid_: Privacy acceptance, opt-in
 **Usage Ledger**:
 The record of every AI provider call with its tokens and estimated cost, which the monthly AI budget is measured against.
 _Avoid_: Cost log, billing log
+
+**Reservation**:
+A protected amount of the monthly AI budget held for one Interview from creation until it ends, is paused, is abandoned or expires.
+_Avoid_: Hold, prepayment
 
 ### The user
 
