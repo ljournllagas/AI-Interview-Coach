@@ -29,12 +29,13 @@ CREATE TABLE data_protection_keys (
 
 CREATE TABLE job_descriptions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  title varchar(200) NOT NULL,
+  title varchar(200) NULL,
+  title_is_user_set boolean NOT NULL DEFAULT false,
   company varchar(200) NULL,
   status varchar(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
   latest_version_number int NOT NULL DEFAULT 1,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL
 );
 
 CREATE TABLE job_description_versions (
@@ -42,13 +43,16 @@ CREATE TABLE job_description_versions (
   job_description_id uuid NOT NULL REFERENCES job_descriptions(id) ON DELETE CASCADE,
   version_number int NOT NULL,
   raw_text text NOT NULL,
-  extracted_text text NULL,
-  semantic_analysis jsonb NOT NULL DEFAULT '{}'::jsonb,
-  source_hash char(64) NULL,
+  analysis jsonb NULL,
+  analysis_status varchar(20) NOT NULL CHECK (analysis_status IN ('pending','completed','failed','consent_required')),
+  analysis_edited boolean NOT NULL DEFAULT false,
+  text_hash char(64) NULL,
   parser_version varchar(40) NULL,
   prompt_version varchar(40) NULL,
   model_id varchar(120) NULL,
+  used_at timestamptz NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL,
   UNIQUE(job_description_id, version_number)
 );
 
@@ -58,7 +62,7 @@ CREATE TABLE resumes (
   status varchar(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
   latest_version_number int NOT NULL DEFAULT 1,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL
 );
 
 CREATE TABLE resume_versions (
@@ -71,14 +75,36 @@ CREATE TABLE resume_versions (
   file_size_bytes bigint NOT NULL CHECK (file_size_bytes > 0),
   file_hash char(64) NOT NULL,
   extracted_text text NULL,
-  semantic_analysis jsonb NOT NULL DEFAULT '{}'::jsonb,
+  analysis jsonb NULL,
+  analysis_status varchar(20) NOT NULL CHECK (analysis_status IN ('pending','completed','failed','consent_required')),
+  analysis_edited boolean NOT NULL DEFAULT false,
+  text_hash char(64) NULL,
   parser_version varchar(40) NULL,
   prompt_version varchar(40) NULL,
   model_id varchar(120) NULL,
-  extraction_status varchar(20) NOT NULL DEFAULT 'pending' CHECK (extraction_status IN ('pending','processing','completed','failed')),
+  extraction_status varchar(20) NOT NULL CHECK (extraction_status IN ('completed','failed')),
+  extraction_error varchar(40) NULL,
+  upload_id uuid NULL UNIQUE,
+  used_at timestamptz NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL,
   UNIQUE(resume_id, version_number)
 );
+
+CREATE TABLE document_analysis_cache (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind varchar(20) NOT NULL CHECK (kind IN ('job_description','resume')),
+  text_hash char(64) NOT NULL,
+  parser_version varchar(40) NOT NULL,
+  prompt_version varchar(40) NOT NULL,
+  model_id varchar(120) NOT NULL,
+  analysis jsonb NOT NULL,
+  edited boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL
+);
+CREATE UNIQUE INDEX ux_document_analysis_cache_key
+  ON document_analysis_cache(kind, text_hash, parser_version, prompt_version, model_id);
 
 
 -- Versioned, data-driven career profiles. EF Core migrations remain authoritative.

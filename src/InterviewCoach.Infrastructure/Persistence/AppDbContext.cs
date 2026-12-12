@@ -2,6 +2,7 @@ using InterviewCoach.Domain.Ai;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.DeveloperProfiles;
+using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Settings;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SkillCatalogEntry> SkillCatalog => Set<SkillCatalogEntry>();
 
     public DbSet<ProfileCompetencySkill> ProfileCompetencySkills => Set<ProfileCompetencySkill>();
+
+    public DbSet<JobDescription> JobDescriptions => Set<JobDescription>();
+
+    public DbSet<JobDescriptionVersion> JobDescriptionVersions => Set<JobDescriptionVersion>();
+
+    public DbSet<Resume> Resumes => Set<Resume>();
+
+    public DbSet<ResumeVersion> ResumeVersions => Set<ResumeVersion>();
+
+    public DbSet<DocumentAnalysisCacheEntry> DocumentAnalysisCache => Set<DocumentAnalysisCacheEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
