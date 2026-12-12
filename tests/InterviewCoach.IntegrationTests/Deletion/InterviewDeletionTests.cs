@@ -228,6 +228,70 @@ public sealed class InterviewDeletionTests(ApiFactory factory) : DeletionTestBas
         Assert.True(Storage.Objects.ContainsKey((await check.ResumeVersions.SingleAsync(Ct)).R2ObjectKey));
     }
 
+    [Fact]
+    public async Task Tombstone_write_failure_keeps_the_interview()
+    {
+        Guid id;
+        await using (var db = Factory.CreateDbContext())
+        {
+            id = (await SeedInterviewAsync(db, InterviewStatuses.Ended)).Id;
+        }
+
+        Storage.FailWrites = true;
+        using var host = Host();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var response = await ApiClient.SendAsync(
+            client, HttpMethod.Delete, $"/api/v1/interviews/{id}", token, null);
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal("DELETION_TOMBSTONE_FAILED", (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
+        await using var check = Factory.CreateDbContext();
+        Assert.True(await check.Interviews.AnyAsync(row => row.Id == id, Ct));
+        Assert.False(await check.DeletionTombstones.AnyAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Signed_out_delete_is_401()
+    {
+        Guid id;
+        await using (var db = Factory.CreateDbContext())
+        {
+            id = (await SeedInterviewAsync(db, InterviewStatuses.Ended)).Id;
+        }
+
+        using var host = Host();
+        using var client = host.CreateClient();
+
+        var response = await client.DeleteAsync($"/api/v1/interviews/{id}", Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Deleting_the_interview_then_its_document_succeeds()
+    {
+        Guid interviewId;
+        Guid jobId;
+        await using (var db = Factory.CreateDbContext())
+        {
+            jobId = await SeedJobDescriptionAsync(db, "hash-1");
+            var versionId = (await db.JobDescriptionVersions.SingleAsync(Ct)).Id;
+            interviewId = (await SeedInterviewAsync(
+                db, InterviewStatuses.Ended, jobVersionId: versionId)).Id;
+        }
+
+        using var host = Host();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await ApiClient.SendAsync(client, HttpMethod.Delete, $"/api/v1/interviews/{interviewId}", token, null)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await ApiClient.SendAsync(client, HttpMethod.Delete, $"/api/v1/job-descriptions/{jobId}", token, null)).StatusCode);
+    }
+
     private static string[] PropertyNames(JsonDocument document) =>
         document.RootElement.EnumerateObject().Select(property => property.Name).Order().ToArray();
 }

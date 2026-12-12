@@ -3,6 +3,7 @@ using InterviewCoach.Api.Security;
 using InterviewCoach.Application.Deletion;
 using InterviewCoach.Infrastructure.Deletion;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace InterviewCoach.Api.Endpoints;
 
@@ -18,11 +19,11 @@ public static class DeletionEndpoints
     }
 
     private static async Task<IResult> DeleteAll(
-        [FromBody] DeleteAllInput input,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] DeleteAllInput? input,
         DeletionService service,
         CancellationToken cancellationToken)
     {
-        if (input.Confirm != "DELETE")
+        if (input?.Confirm != "DELETE")
         {
             var error = DeletionErrors.ConfirmationRequired;
             return ProblemMapping.Problem(error.Status, error.Code, error.Detail);
