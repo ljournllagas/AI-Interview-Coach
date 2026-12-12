@@ -237,29 +237,24 @@ ids and rate card came from `deploy/cloudrun.env.json`, and the Data Protection 
 fresh for local use rather than reused from production. `dotnet user-secrets list` shows every
 required key and `/health/ready` returns `200 ready` with `config: ok`.
 
-One local caveat: `R2:Bucket` is `interviewcoach-dev` (as this document specifies) while the
-access key copied from production is scoped to `interviewcoach-prod` only, so document uploads
-locally will fail with a storage error until the separate dev token from item 2 exists. Do not
-"fix" that by pointing the prod token at the prod bucket - it would let local runs write into
-production storage.
+The local R2 caveat is closed (2026-12-13): the credentials in user-secrets read, write and
+delete in `interviewcoach-dev` and are refused on `interviewcoach-prod`, so local runs cannot
+touch production storage. Verified with a real round trip:
 
-To close it (needs the Cloudflare dashboard, about a minute):
+```
+aws s3 ls s3://interviewcoach-dev/          -> OK
+aws s3 ls s3://interviewcoach-prod/         -> DENIED
+aws s3 cp probe s3://interviewcoach-dev/incoming/local-probe.txt -> uploaded, listed, deleted
+```
 
-1. R2 → Manage R2 API Tokens → Create API token → permission **Object Read & Write**,
-   **Specify bucket** `interviewcoach-dev` only. Name it `interviewcoach-dev-local`.
-2. Copy the Access Key ID and Secret Access Key from the confirmation (the secret is shown once),
-   then:
-   ```bash
-   dotnet user-secrets set "R2:AccessKeyId" "<dev access key id>" --project src/InterviewCoach.Api
-   dotnet user-secrets set "R2:SecretAccessKey" "<dev secret>" --project src/InterviewCoach.Api
-   ```
-3. Verify: run the API and the web app, upload a resume on `/resumes`. A failure now reads
-   `DELETION_STORAGE_FAILED`-style storage errors instead of the object appearing in the bucket.
+Still unverified, because object credentials cannot read bucket configuration: the `incoming/`
+lifecycle rule and the CORS rules on either bucket (items 2 and 3). Those need a token with R2
+admin access or the dashboard.
 
-Reusing the production token with `R2:Bucket=interviewcoach-prod` also "works" and is the wrong
-trade: local experiments would create and delete objects in the production bucket. Local tests do
-not need real R2 at all - they use `InMemoryDocumentStorage` - so leaving this unset costs nothing
-except the manual upload path.
+Should the bucket ever need recreating, the dev token is R2 → Manage R2 API Tokens → Create API
+token → **Object Read & Write**, **Specify bucket** `interviewcoach-dev` only, then
+`dotnet user-secrets set "R2:AccessKeyId"` / `"R2:SecretAccessKey"`. Never point the production
+token at `interviewcoach-prod` for local work - local runs would write into production storage.
 
 The production deployment now includes Phase 1 pieces 4-6: Deploy run `49034597274` succeeded on
 2026-12-12 and applied the `interview_turns`, evaluation-report and `deletion_tombstones`
