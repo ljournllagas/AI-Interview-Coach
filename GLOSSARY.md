@@ -153,7 +153,7 @@ The user's acceptance of a specific version of the notice explaining what is sen
 _Avoid_: Privacy acceptance, opt-in
 
 **Usage Ledger**:
-The record of every AI provider call with its tokens and estimated cost, which the monthly AI budget is measured against.
+The record of every AI provider call with its tokens and estimated cost, plus each Interview's budget Reservation; the monthly AI budget is measured against it.
 _Avoid_: Cost log, billing log
 
 **Reservation**:
