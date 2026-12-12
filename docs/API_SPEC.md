@@ -87,17 +87,17 @@ Upload intents reject a type other than PDF/DOCX (or an extension that does not 
 
 | Method | Route | Purpose |
 |---|---|---|
-| POST | `/interviews` | Create session, reserve budget, snapshot career profile/version + JD/resume, generate hidden plan |
-| GET | `/interviews` | List sessions/history |
-| GET | `/interviews/{id}` | Session state and safe display metadata |
+| POST | `/interviews` | Create a `ready` interview, reserve budget, mark the selected document versions used, build the hidden plan |
+| GET | `/interviews` | List interviews, newest first |
+| GET | `/interviews/{id}` | Interview detail with the coverage summary and the held reservation |
 | POST | `/interviews/{id}/start` | Start session and set active state |
-| POST | `/interviews/{id}/heartbeat` | Keep session active and persist latest checkpoint metadata |
+| POST | `/interviews/{id}/heartbeat` | Keep the interview active; `204`, or `200` when it ends at the Duration limit |
 | POST | `/interviews/{id}/answers` | Persist completed text answer or transcript turn (idempotent) |
 | POST | `/interviews/{id}/transcript-segments` | Persist ordered Live transcript segments |
-| POST | `/interviews/{id}/pause` | Pause and save current state |
-| POST | `/interviews/{id}/resume` | Resume within 7 days; return recovery context |
-| POST | `/interviews/{id}/complete` | End session, generate report, reconcile reservation |
-| POST | `/interviews/{id}/abandon` | Explicitly abandon while preserving saved data |
+| POST | `/interviews/{id}/pause` | Pause, add the final gap and release the reservation |
+| POST | `/interviews/{id}/resume` | Resume within 7 days; re-reserve the remaining minutes |
+| POST | `/interviews/{id}/complete` | End the interview and reconcile the reservation (no report yet) |
+| POST | `/interviews/{id}/abandon` | Abandon and release the reservation, keeping saved data |
 | GET | `/interviews/{id}/transcript` | Read transcript |
 | GET | `/interviews/{id}/report` | Read report and evaluation versions |
 | POST | `/interviews/{id}/report/retry` | Retry report generation |
@@ -105,7 +105,7 @@ Upload intents reject a type other than PDF/DOCX (or an extension that does not 
 
 ### Interview creation request contract
 
-`POST /interviews` requires `careerProfileKey` and `targetLevel`; optional inputs include `jobDescriptionVersionId`, `resumeVersionId`, `mode` (`interview`/`learning`), `channel` (`text`/`voice`), and `durationLimitMinutes`. The API resolves the currently published profile version server-side; clients cannot submit their own rubric, weights, competencies, or profile snapshot. Example:
+`POST /interviews` requires `careerProfileKey`, `targetLevel`, `mode` (`interview`/`learning`) and `channel` (`text`/`voice`; `voice` is rejected with "Voice isn't available yet."). Optional inputs are `jobDescriptionVersionId`, `resumeVersionId`, `targetRoleTitle` (trimmed, at most 200 characters) and `durationLimitMinutes` (one of 15, 30, 45, 60, 90, 120; defaults to `app_settings.default_duration_minutes`). The API resolves the currently published, active profile version server-side; clients cannot submit their own rubric, weights, competencies, or profile snapshot. Example:
 
 ```json
 {
@@ -113,13 +113,25 @@ Upload intents reject a type other than PDF/DOCX (or an extension that does not 
   "targetLevel": "senior",
   "jobDescriptionVersionId": null,
   "resumeVersionId": null,
+  "targetRoleTitle": null,
   "mode": "interview",
-  "channel": "voice",
+  "channel": "text",
   "durationLimitMinutes": 45
 }
 ```
 
-The response includes the immutable `careerProfileKey`, `careerProfileVersion`, and a safe coverage summary. Hidden rubric instructions and scoring anchors remain server-side.
+`201 Created` returns the nested envelope `{ interview, latestTurn: null, ended: false }`, where `interview` is the detail shape below. Creation makes no AI call, reserves `reservationPhp`, marks the selected document versions `used_at` (a later edit copies the version), and requires the current AI consent (403 `CONSENT_REQUIRED`).
+
+Validation, in order: missing `careerProfileKey` → 400 "Choose a career profile."; an unknown or unpublished profile → 404 `CAREER_PROFILE_NOT_FOUND`; `targetLevel`/`mode`/`channel` → "Choose a target level." / "Choose interview or learning." / "Choose text or voice."; `voice` → "Voice isn't available yet."; a bad duration → "Choose a duration."; an unknown or wrong-kind document version id → 404 `DOCUMENT_VERSION_NOT_FOUND`; `targetRoleTitle` over 200 characters → "Use at most 200 characters."; missing consent → 403 `CONSENT_REQUIRED`. An open interview (`ready`, `active`, `paused`, `interrupted`) returns 409 `INTERVIEW_ALREADY_ACTIVE` after the lazy sweep, and a reservation that does not fit returns 409 `AI_BUDGET_LIMIT_REACHED`. A version whose Document Analysis is not `completed` is accepted with no weighting and no analysis text; archived documents remain usable. A missing `targetRoleTitle` defaults to the Job Description title, then the analysed title, then the Career Profile display name.
+
+### Interview read and lifecycle routes
+
+- `GET /interviews` returns `[{ id, status, careerProfileKey, targetLevel, mode, channel, durationLimitMinutes, activeSeconds, createdAt, updatedAt }]`, newest `createdAt` first.
+- `GET /interviews/{id}` returns `{ id, status, pausedReason, careerProfileKey, profileVersionNumber, rubricVersion, targetLevel, startingLevel, targetRoleTitle, mode, channel, durationLimitMinutes, activeSeconds, coverage, reservationPhp, createdAt, startedAt, endedAt, abandonedAt, expiredAt, lastSeenAt }`. `coverage` is `[{ competencyKey, displayName, weight, minutes }]` only; plan internals, difficulty, objectives and scenario seeds stay server-side. `reservationPhp` is the held estimate while the reservation is `reserved`, and `0` once it is `released` or `reconciled`.
+- `POST /interviews/{id}/pause` (active only), `/resume` (paused or interrupted only), `/complete` (open or expired rows), `/abandon` and `/heartbeat` (active only) return the nested envelope `{ interview, latestTurn, ended }`, except heartbeat, which returns `204 No Content` normally and `200` with the envelope when it ends at the Duration limit. `ended` is true for `ended` and `abandoned`.
+- Every read, list, create and action first applies the lazy sweep: an `active` interview stale for more than two minutes becomes `interrupted`, and a `ready`, `paused` or `interrupted` interview past its 7-day checkpoint window becomes `expired`; both release the reservation. `resume` applies only the stale check first so a stale room can resume; a row past the window returns 409 `INTERVIEW_RESUME_EXPIRED` and is left `expired`, while a row already `expired` returns 409 `INTERVIEW_INVALID_STATE`.
+- Other invalid action/status combinations return 409 `INTERVIEW_INVALID_STATE` with fixed details: "Only an active interview can pause.", "Only a paused or interrupted interview can resume.", "This interview is already closed." for complete and abandon, and "Only an active interview can heartbeat.".
+- Every `/interviews/{id}` and `/interviews/{id}/*` route returns 404 `INTERVIEW_NOT_FOUND` "Interview not found." for an unknown id, before any state check.
 
 ## 8. Gemini Live and evaluation
 
@@ -153,6 +165,8 @@ Never return the permanent Gemini API key. The ephemeral token is short-lived an
 Use standard HTTP status and Problem Details. Domain error codes include:
 - `AI_BUDGET_LIMIT_REACHED`
 - `AI_BUDGET_RESERVATION_REQUIRED`
+- `INTERVIEW_NOT_FOUND`
+- `INTERVIEW_INVALID_STATE`
 - `INTERVIEW_RESUME_EXPIRED`
 - `INTERVIEW_ALREADY_ACTIVE`
 - `UPLOAD_INVALID_TYPE`

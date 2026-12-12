@@ -1,0 +1,500 @@
+using System.Text.Json;
+using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Interviews;
+using InterviewCoach.Application.Settings;
+using InterviewCoach.Domain.Documents;
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.Settings;
+using InterviewCoach.Infrastructure.Ai;
+using InterviewCoach.Infrastructure.Documents.Analysis;
+using InterviewCoach.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace InterviewCoach.Infrastructure.Interviews;
+
+// Creation and lifecycle; the text loop lives in InterviewTurnService (Task 5).
+public sealed class InterviewService(
+    AppDbContext db,
+    InterviewBudget budget,
+    InterviewSweep sweep,
+    InterviewProfileSnapshot profiles,
+    IAiConsentReader consent,
+    GeminiOptions gemini,
+    TimeProvider clock)
+{
+    private static readonly TimeSpan ResumeWindow = TimeSpan.FromDays(7);
+
+    private static readonly string[] OpenStatuses =
+        [InterviewStatuses.Ready, InterviewStatuses.Active, InterviewStatuses.Paused, InterviewStatuses.Interrupted];
+
+    private static readonly string[] ClosedOrExpiredStatuses =
+    [
+        InterviewStatuses.Ready,
+        InterviewStatuses.Active,
+        InterviewStatuses.Paused,
+        InterviewStatuses.Interrupted,
+        InterviewStatuses.Expired,
+    ];
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task<DocumentOutcome<InterviewEnvelope>> CreateAsync(
+        CreateInterviewInput input,
+        CancellationToken ct)
+    {
+        var errors = Validate(input);
+        if (errors.Count > 0)
+        {
+            return new DocumentOutcome<InterviewEnvelope>.Invalid(errors);
+        }
+
+        var snapshot = await profiles.LoadAsync(input.CareerProfileKey!, ct);
+        if (snapshot is null)
+        {
+            return Failed<InterviewEnvelope>(InterviewErrors.CareerProfileNotFound);
+        }
+
+        JobDescriptionVersion? jobVersion = null;
+        JobDescription? job = null;
+        if (input.JobDescriptionVersionId is { } jobVersionId)
+        {
+            jobVersion = await db.JobDescriptionVersions.FirstOrDefaultAsync(version => version.Id == jobVersionId, ct);
+            if (jobVersion is null)
+            {
+                return Failed<InterviewEnvelope>(DocumentErrors.DocumentVersionNotFound);
+            }
+
+            job = await db.JobDescriptions
+                .FirstOrDefaultAsync(item => item.Id == jobVersion.JobDescriptionId, ct);
+        }
+
+        ResumeVersion? resumeVersion = null;
+        if (input.ResumeVersionId is { } resumeVersionId)
+        {
+            resumeVersion = await db.ResumeVersions.FirstOrDefaultAsync(version => version.Id == resumeVersionId, ct);
+            if (resumeVersion is null)
+            {
+                return Failed<InterviewEnvelope>(DocumentErrors.DocumentVersionNotFound);
+            }
+        }
+
+        if (await consent.GetStateAsync(ct) != AiConsentState.Current)
+        {
+            return Failed<InterviewEnvelope>(InterviewErrors.ConsentRequired);
+        }
+
+        await WriteSweepAsync(ct);
+        if (await db.Interviews.AnyAsync(interview => OpenStatuses.Contains(interview.Status), ct))
+        {
+            return Failed<InterviewEnvelope>(InterviewErrors.AlreadyActive);
+        }
+
+        var duration = input.DurationLimitMinutes
+            ?? await db.AppSettings.Select(settings => settings.DefaultDurationMinutes).FirstAsync(ct);
+        var reservationPhp = budget.ReservationCost(duration);
+        if (!await budget.FitsAsync(reservationPhp, ct))
+        {
+            return Failed<InterviewEnvelope>(InterviewErrors.BudgetLimitReached);
+        }
+
+        var analysis = ReadCompletedAnalysis(jobVersion);
+        var signals = analysis is null
+            ? null
+            : new JobDescriptionSignals(
+                analysis.Title,
+                SkillKeys(analysis.RequiredSkills),
+                SkillKeys(analysis.NiceToHaveSkills));
+        var title = ResolveRoleTitle(input.TargetRoleTitle?.Trim(), job, analysis, snapshot.Profile.DisplayName);
+        var priorTurns = await profiles.PriorTurnsAsync(snapshot.Profile.ProfileKey, ct);
+        var plan = profiles.BuildPlan(
+            snapshot,
+            input.TargetLevel!,
+            signals,
+            priorTurns,
+            duration,
+            gemini.ReasoningModelId);
+
+        var now = clock.GetUtcNow();
+        var interview = new Interview
+        {
+            Id = Guid.NewGuid(),
+            Status = InterviewStatuses.Ready,
+            CareerProfileKey = snapshot.Profile.ProfileKey,
+            CareerProfileId = snapshot.Profile.Id,
+            CareerProfileVersionId = snapshot.Version.Id,
+            ProfileVersionNumber = snapshot.Version.VersionNumber,
+            RubricVersion = snapshot.Version.RubricVersion,
+            JobDescriptionVersionId = jobVersion?.Id,
+            ResumeVersionId = resumeVersion?.Id,
+            Mode = input.Mode!,
+            Channel = input.Channel!,
+            TargetLevel = input.TargetLevel!,
+            StartingLevel = plan.StartingLevel,
+            TargetRoleTitle = title,
+            DurationLimitMinutes = duration,
+            Plan = profiles.Serialize(plan),
+            LastCheckpointAt = now,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        db.Interviews.Add(interview);
+        if (jobVersion is not null)
+        {
+            jobVersion.UsedAt = now;
+            jobVersion.UpdatedAt = now;
+        }
+
+        if (resumeVersion is not null)
+        {
+            resumeVersion.UsedAt = now;
+            resumeVersion.UpdatedAt = now;
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException exception) when (IsOneOpenViolation(exception))
+        {
+            await transaction.RollbackAsync(ct);
+            return Failed<InterviewEnvelope>(InterviewErrors.AlreadyActive);
+        }
+
+        await budget.ReserveAsync(interview, duration, ct);
+        await transaction.CommitAsync(ct);
+
+        return new DocumentOutcome<InterviewEnvelope>.Ok(
+            new InterviewEnvelope(InterviewViews.Detail(interview, reservationPhp), null, false));
+    }
+
+    public Task WriteSweepAsync(CancellationToken ct) => sweep.RunAsync(ct);
+
+    public async Task<DocumentOutcome<InterviewEnvelope>> PauseAsync(Guid id, CancellationToken ct)
+    {
+        await WriteSweepAsync(ct);
+        var interview = await FindAsync(id, ct);
+        if (interview is null)
+        {
+            return NotFound<InterviewEnvelope>();
+        }
+
+        if (interview.Status != InterviewStatuses.Active)
+        {
+            return InvalidState<InterviewEnvelope>("Only an active interview can pause.");
+        }
+
+        var now = clock.GetUtcNow();
+        AddGap(interview, now);
+        interview.Status = InterviewStatuses.Paused;
+        interview.PausedReason = null;
+        interview.LastSeenAt = now;
+        interview.LastCheckpointAt = now;
+        interview.UpdatedAt = now;
+        await budget.ReleaseAsync(interview, ct);
+        await db.SaveChangesAsync(ct);
+
+        return Ok(await EnvelopeAsync(interview, ct));
+    }
+
+    public async Task<DocumentOutcome<InterviewEnvelope>> ResumeAsync(Guid id, CancellationToken ct)
+    {
+        var interview = await sweep.RunStaleOnlyAsync(id, ct);
+        if (interview is null)
+        {
+            return NotFound<InterviewEnvelope>();
+        }
+
+        var now = clock.GetUtcNow();
+        if (interview.Status != InterviewStatuses.Expired
+            && OpenStatuses.Contains(interview.Status)
+            && now - interview.LastCheckpointAt > ResumeWindow)
+        {
+            interview.Status = InterviewStatuses.Expired;
+            interview.ExpiredAt = now;
+            interview.UpdatedAt = now;
+            await budget.ReleaseAsync(interview, ct);
+            await db.SaveChangesAsync(ct);
+            return Failed<InterviewEnvelope>(InterviewErrors.ResumeExpired);
+        }
+
+        if (interview.Status is not (InterviewStatuses.Paused or InterviewStatuses.Interrupted))
+        {
+            return InvalidState<InterviewEnvelope>("Only a paused or interrupted interview can resume.");
+        }
+
+        var elapsedMinutes = (int)Math.Ceiling(interview.ActiveSeconds / 60m);
+        var remainingMinutes = Math.Max(1, interview.DurationLimitMinutes - elapsedMinutes);
+        if (!await budget.FitsAsync(budget.ReservationCost(remainingMinutes), ct))
+        {
+            return Failed<InterviewEnvelope>(InterviewErrors.BudgetLimitReached);
+        }
+
+        await budget.ReserveAsync(interview, remainingMinutes, ct);
+        interview.Status = InterviewStatuses.Active;
+        interview.PausedReason = null;
+        interview.LastSeenAt = now;
+        interview.LastCheckpointAt = now;
+        interview.UpdatedAt = now;
+        await db.SaveChangesAsync(ct);
+
+        return Ok(await EnvelopeAsync(interview, ct));
+    }
+
+    public async Task<DocumentOutcome<InterviewEnvelope>> CompleteAsync(Guid id, CancellationToken ct)
+    {
+        await WriteSweepAsync(ct);
+        var interview = await FindAsync(id, ct);
+        if (interview is null)
+        {
+            return NotFound<InterviewEnvelope>();
+        }
+
+        if (!ClosedOrExpiredStatuses.Contains(interview.Status))
+        {
+            return InvalidState<InterviewEnvelope>("This interview is already closed.");
+        }
+
+        var now = clock.GetUtcNow();
+        if (interview.Status == InterviewStatuses.Active)
+        {
+            AddGap(interview, now, interview.DurationLimitMinutes * 60);
+        }
+
+        interview.Status = InterviewStatuses.Ended;
+        interview.EndedAt = now;
+        interview.LastCheckpointAt = now;
+        interview.UpdatedAt = now;
+        await budget.ReconcileAsync(interview, ct);
+        await db.SaveChangesAsync(ct);
+
+        return Ok(await EnvelopeAsync(interview, ct));
+    }
+
+    public async Task<DocumentOutcome<InterviewEnvelope>> AbandonAsync(Guid id, CancellationToken ct)
+    {
+        await WriteSweepAsync(ct);
+        var interview = await FindAsync(id, ct);
+        if (interview is null)
+        {
+            return NotFound<InterviewEnvelope>();
+        }
+
+        if (!ClosedOrExpiredStatuses.Contains(interview.Status))
+        {
+            return InvalidState<InterviewEnvelope>("This interview is already closed.");
+        }
+
+        var now = clock.GetUtcNow();
+        interview.Status = InterviewStatuses.Abandoned;
+        interview.AbandonedAt = now;
+        interview.LastCheckpointAt = now;
+        interview.UpdatedAt = now;
+        await budget.ReleaseAsync(interview, ct);
+        await db.SaveChangesAsync(ct);
+
+        return Ok(await EnvelopeAsync(interview, ct));
+    }
+
+    public async Task<DocumentOutcome<HeartbeatResult>> HeartbeatAsync(Guid id, CancellationToken ct)
+    {
+        await WriteSweepAsync(ct);
+        var interview = await FindAsync(id, ct);
+        if (interview is null)
+        {
+            return NotFound<HeartbeatResult>();
+        }
+
+        if (interview.Status != InterviewStatuses.Active)
+        {
+            return InvalidState<HeartbeatResult>("Only an active interview can heartbeat.");
+        }
+
+        var now = clock.GetUtcNow();
+        AddGap(interview, now);
+        interview.LastSeenAt = now;
+        interview.LastCheckpointAt = now;
+        interview.UpdatedAt = now;
+
+        var ended = interview.ActiveSeconds >= interview.DurationLimitMinutes * 60;
+        if (ended)
+        {
+            interview.Status = InterviewStatuses.Ended;
+            interview.EndedAt = now;
+            await budget.ReconcileAsync(interview, ct);
+        }
+
+        await db.SaveChangesAsync(ct);
+
+        return new DocumentOutcome<HeartbeatResult>.Ok(
+            new HeartbeatResult(ended, ended ? await EnvelopeAsync(interview, ct) : null));
+    }
+
+    public async Task<DocumentOutcome<InterviewDetail>> GetAsync(Guid id, CancellationToken ct)
+    {
+        await WriteSweepAsync(ct);
+        var interview = await FindAsync(id, ct);
+        if (interview is null)
+        {
+            return NotFound<InterviewDetail>();
+        }
+
+        return new DocumentOutcome<InterviewDetail>.Ok(
+            InterviewViews.Detail(interview, await budget.ReservationPhpAsync(id, ct)));
+    }
+
+    public async Task<IReadOnlyList<InterviewSummary>> ListAsync(CancellationToken ct)
+    {
+        await WriteSweepAsync(ct);
+        var interviews = await db.Interviews
+            .AsNoTracking()
+            .OrderByDescending(interview => interview.CreatedAt)
+            .ToListAsync(ct);
+
+        return interviews
+            .Select(interview => new InterviewSummary(
+                interview.Id,
+                interview.Status,
+                interview.CareerProfileKey,
+                interview.TargetLevel,
+                interview.Mode,
+                interview.Channel,
+                interview.DurationLimitMinutes,
+                interview.ActiveSeconds,
+                interview.CreatedAt,
+                interview.UpdatedAt))
+            .ToList();
+    }
+
+    private static Dictionary<string, string[]> Validate(CreateInterviewInput input)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(input.CareerProfileKey))
+        {
+            errors["careerProfileKey"] = ["Choose a career profile."];
+        }
+
+        if (input.TargetLevel is not (
+            InterviewTargetLevels.Junior
+            or InterviewTargetLevels.Mid
+            or InterviewTargetLevels.Senior
+            or InterviewTargetLevels.Architect
+            or InterviewTargetLevels.AiAssessed))
+        {
+            errors["targetLevel"] = ["Choose a target level."];
+        }
+
+        if (input.Mode is not (InterviewModes.Interview or InterviewModes.Learning))
+        {
+            errors["mode"] = ["Choose interview or learning."];
+        }
+
+        if (input.Channel is not (InterviewChannels.Text or InterviewChannels.Voice))
+        {
+            errors["channel"] = ["Choose text or voice."];
+        }
+        else if (input.Channel == InterviewChannels.Voice)
+        {
+            errors["channel"] = ["Voice isn't available yet."];
+        }
+
+        if (input.DurationLimitMinutes is { } duration && duration is not (15 or 30 or 45 or 60 or 90 or 120))
+        {
+            errors["durationLimitMinutes"] = ["Choose a duration."];
+        }
+
+        if (input.TargetRoleTitle?.Trim() is { Length: > 200 })
+        {
+            errors["targetRoleTitle"] = ["Use at most 200 characters."];
+        }
+
+        return errors;
+    }
+
+    private static JobDescriptionAnalysis? ReadCompletedAnalysis(JobDescriptionVersion? version)
+    {
+        if (version is not { AnalysisStatus: AnalysisStatuses.Completed, Analysis: { } json })
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<JobDescriptionAnalysis>(json, JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static IReadOnlyList<string> SkillKeys(IReadOnlyList<Skill>? skills) =>
+        (skills ?? [])
+            .Select(skill => skill.SkillKey)
+            .Where(key => !string.IsNullOrEmpty(key))
+            .Select(key => key!)
+            .ToList();
+
+    private static string ResolveRoleTitle(
+        string? requested,
+        JobDescription? job,
+        JobDescriptionAnalysis? analysis,
+        string profileDisplayName)
+    {
+        if (!string.IsNullOrEmpty(requested))
+        {
+            return requested;
+        }
+
+        if (!string.IsNullOrWhiteSpace(job?.Title))
+        {
+            return job.Title!;
+        }
+
+        return string.IsNullOrWhiteSpace(analysis?.Title) ? profileDisplayName : analysis.Title!;
+    }
+
+    private async Task<InterviewEnvelope> EnvelopeAsync(Interview interview, CancellationToken ct)
+    {
+        var latestTurn = await db.InterviewTurns
+            .AsNoTracking()
+            .Where(turn => turn.InterviewId == interview.Id)
+            .OrderByDescending(turn => turn.Sequence)
+            .FirstOrDefaultAsync(ct);
+
+        return InterviewViews.Envelope(
+            interview,
+            latestTurn,
+            await budget.ReservationPhpAsync(interview.Id, ct));
+    }
+
+    private Task<Interview?> FindAsync(Guid id, CancellationToken ct) =>
+        db.Interviews.FirstOrDefaultAsync(interview => interview.Id == id, ct);
+
+    private static void AddGap(Interview interview, DateTimeOffset now, int? capSeconds = null)
+    {
+        if (interview.LastSeenAt is not { } lastSeen)
+        {
+            return;
+        }
+
+        var gap = (int)Math.Clamp((now - lastSeen).TotalSeconds, 0, 60);
+        var total = interview.ActiveSeconds + gap;
+        interview.ActiveSeconds = capSeconds is { } cap ? Math.Min(total, cap) : total;
+    }
+
+    private static bool IsOneOpenViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    private static DocumentOutcome<T> Failed<T>((int Status, string Code, string Detail) error) =>
+        new DocumentOutcome<T>.Failed(error.Status, error.Code, error.Detail);
+
+    private static DocumentOutcome<T> NotFound<T>() => Failed<T>(InterviewErrors.NotFound);
+
+    private static DocumentOutcome<T> InvalidState<T>(string detail) => Failed<T>(InterviewErrors.InvalidState(detail));
+
+    private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);
+}

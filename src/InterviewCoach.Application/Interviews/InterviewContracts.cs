@@ -1,0 +1,93 @@
+namespace InterviewCoach.Application.Interviews;
+
+public sealed record CreateInterviewInput(
+    string? CareerProfileKey,
+    string? TargetLevel,
+    Guid? JobDescriptionVersionId,
+    Guid? ResumeVersionId,
+    string? TargetRoleTitle,
+    string? Mode,
+    string? Channel,
+    int? DurationLimitMinutes);
+
+public sealed record InterviewCoverage(
+    string CompetencyKey,
+    string DisplayName,
+    decimal Weight,
+    int Minutes);
+
+public sealed record InterviewDetail(
+    Guid Id,
+    string Status,
+    string? PausedReason,
+    string CareerProfileKey,
+    int ProfileVersionNumber,
+    string RubricVersion,
+    string TargetLevel,
+    string StartingLevel,
+    string TargetRoleTitle,
+    string Mode,
+    string Channel,
+    int DurationLimitMinutes,
+    int ActiveSeconds,
+    IReadOnlyList<InterviewCoverage> Coverage,
+    decimal ReservationPhp,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? StartedAt,
+    DateTimeOffset? EndedAt,
+    DateTimeOffset? AbandonedAt,
+    DateTimeOffset? ExpiredAt,
+    DateTimeOffset? LastSeenAt);
+
+public sealed record InterviewSummary(
+    Guid Id,
+    string Status,
+    string CareerProfileKey,
+    string TargetLevel,
+    string Mode,
+    string Channel,
+    int DurationLimitMinutes,
+    int ActiveSeconds,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt);
+
+public sealed record TurnView(
+    Guid Id,
+    int Sequence,
+    string Question,
+    string? Answer,
+    Guid? AnswerId,
+    string CompetencyKey,
+    bool IsFollowUp,
+    string QuestionType,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? AnsweredAt);
+
+public sealed record InterviewEnvelope(InterviewDetail Interview, TurnView? LatestTurn, bool Ended);
+
+public sealed record HeartbeatResult(bool Ended, InterviewEnvelope? Envelope);
+
+// Fixed status, code and detail per error, from the plan's Global Constraints.
+public static class InterviewErrors
+{
+    public static readonly (int Status, string Code, string Detail) CareerProfileNotFound =
+        (404, "CAREER_PROFILE_NOT_FOUND", "Career Profile not found.");
+
+    public static readonly (int Status, string Code, string Detail) NotFound =
+        (404, "INTERVIEW_NOT_FOUND", "Interview not found.");
+
+    public static readonly (int Status, string Code, string Detail) AlreadyActive =
+        (409, "INTERVIEW_ALREADY_ACTIVE", "Finish or abandon your open interview first.");
+
+    public static readonly (int Status, string Code, string Detail) ResumeExpired =
+        (409, "INTERVIEW_RESUME_EXPIRED", "This interview can no longer be resumed.");
+
+    public static readonly (int Status, string Code, string Detail) BudgetLimitReached =
+        (409, "AI_BUDGET_LIMIT_REACHED", "The monthly AI budget doesn't have room for this interview.");
+
+    public static readonly (int Status, string Code, string Detail) ConsentRequired =
+        (403, "CONSENT_REQUIRED", "AI consent is required.");
+
+    public static (int Status, string Code, string Detail) InvalidState(string detail) =>
+        (409, "INTERVIEW_INVALID_STATE", detail);
+}

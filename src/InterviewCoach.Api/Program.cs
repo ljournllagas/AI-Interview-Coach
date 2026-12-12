@@ -13,6 +13,7 @@ using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Audit;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.DeveloperProfiles;
+using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.Settings;
 
 // Before the host builder, so the command reads no Google, Gemini, R2 or Data Protection config.
@@ -48,6 +49,9 @@ builder.Configuration.GetSection("AiBudget").Bind(budgetOptions);
 builder.Services.AddSingleton(budgetOptions);
 builder.Services.AddScoped<InterviewBudget>();
 builder.Services.AddScoped<IAiBudgetGuard, AiBudgetGuard>();
+builder.Services.AddScoped<InterviewProfileSnapshot>();
+builder.Services.AddScoped<InterviewSweep>();
+builder.Services.AddScoped<InterviewService>();
 
 builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
     client => client.Timeout = TimeSpan.FromSeconds(60));
@@ -70,6 +74,7 @@ CareerProfileEndpoints.Map(app);
 JobDescriptionEndpoints.Map(app);
 ResumeEndpoints.Map(app);
 SkillEndpoints.Map(app);
+InterviewEndpoints.Map(app);
 SettingsEndpoints.Map(app);
 BootstrapEndpoints.Map(app);
 
