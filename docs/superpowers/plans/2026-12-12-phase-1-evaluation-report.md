@@ -76,12 +76,13 @@
 - `TurnEvaluationResponse` is declared once in Task 2's `EvaluationContracts.cs`; Task 4 only consumes it (do not redeclare in `InterviewContracts.cs`). The active response serializes with `JsonIgnore(WhenWritingNull)` on `Evaluation` so it is `{ status: "recorded" }`, not `"evaluation": null`.
 - `EvaluationValidation.Normalize(EvaluationModel model, RubricSnapshot rubric, Guid turnId, string competencyKey, string judgedLevel)` returns `EvaluationView?` (null when zero usable dimensions); `competencyKey` comes from the `interview_turns` row and a test pins that a topic directive never changes it.
 - `AnswerEvaluationService.LatestDirectiveAsync(Guid interviewId, int maxSequence, CancellationToken ct)` returns the newest `EvaluationDirective?` with `Sequence ≤ maxSequence`.
-- `RubricSnapshot` is a new record `(IReadOnlyList<RubricSnapshotDimension> Dimensions, string Version)` with `RubricSnapshotDimension(Key, DisplayName, Weight, EvidenceRequirement, Anchors)` (distinct from the existing `Infrastructure.CareerProfiles` dimension type to avoid namespace ambiguity); `RubricSnapshot.LoadAsync(AppDbContext db, Guid careerProfileVersionId, ct)` parses `CareerProfileVersion.RubricDefinition` **by the interview's version id** (a new loader; do not reuse `InterviewProfileSnapshot.LoadAsync`, which resolves the current published version).
+- `RubricSnapshot` lives in `src/InterviewCoach.Infrastructure/Interviews/RubricSnapshot.cs` (Infrastructure, because it loads EF): reuse `Infrastructure.CareerProfiles.RubricDimension` via `using` alias; `RubricSnapshot.LoadAsync(AppDbContext db, Guid careerProfileVersionId, ct)` parses `CareerProfileVersion.RubricDefinition` **by the interview's version id** (a new loader; do not reuse `InterviewProfileSnapshot.LoadAsync`, which resolves the current published version).
+- The eval schema accepts `score: number|null` and optional/blank `evidence` by design (no `minimum`/`required` on them), so the server clamp/null rules are reachable; an omitted directive normalises to `{ type: "none" }`.
 - `InterviewBudget.IsProtectedAsync` now protects `reserved` OR latest report pending/failed; `TurnSpendAsync` prefix query accepts `turn:`, `eval:`, `report:`.
 - `AiBudgetOptions` defaults 1800/500.
 
 - [ ] **Step 1: Write failing unit tests:** normalize null/blank evidence, clamp 0/11, drop unknown/duplicate keys, displayName overwrite, zero-dimension null, directive unknown type/key, and the eval prompt fences answer text (a marker/instruction inside it cannot escape the delimiters) while no answer text reaches logs.
-- [ ] **Step 2: Write failing service tests** (no HTTP route yet): `AnswerEvaluationService.EvaluateAsync` upserts one row by turn_id; judged level startingLevel; `GetAsync` returns null for an unanswered Turn; retry replaces; eval ledger row prefix. In `InterviewBudgetTests`, replace `Protected_only_when_ready_or_active_with_a_reserved_row` with `protected_when_reserved_even_paused` and `protected_when_latest_report_failed`, and assert the spend query sums `turn:`/`eval:`/`report:` prefixes.
+- [ ] **Step 2: Write failing service tests** (no HTTP route yet): `AnswerEvaluationService.EvaluateAsync` upserts one row by turn_id; judged level startingLevel; `GetAsync` returns null for an unanswered Turn; retry replaces; eval ledger row prefix. In `InterviewBudgetTests`, replace `Protected_only_when_ready_or_active_with_a_reserved_row` with `protected_when_reserved_even_paused`, `protected_when_latest_report_failed`, and `not_protected_when_reconciled_without_report` (negative case), and assert the spend query sums `turn:`/`eval:`/`report:` prefixes.
 - [ ] **Step 3: Run** unit + `--filter "FullyQualifiedName~EvaluationTests"`. Expected: FAIL.
 - [ ] **Step 4: Implement** prompt/schema/normalizer/service; eval call in its own child scope (scope per call); rubric loaded by `career_profile_version_id`. Zero usable dimensions returns `DocumentOutcome.Failed(502, "AI_OUTPUT_INVALID", …)` and no upsert; the answer path swallows that failure (R3), the retry route surfaces it (R4).
 - [ ] **Step 5: Run** the filters, then `dotnet test .`. Expected: PASS.
@@ -106,9 +107,9 @@
 - `InterviewPlanner.NextCompetency` first honours an in-plan topic directive with `TargetTurns - primaryAnsweredTurns > 0`.
 - Difficulty directive shifts `Difficulty.MinLevel`/`MaxLevel` one step, clamped; `ai_assessed` unchanged.
 
-- [ ] **Step 1: Write failing tests:** directive from Turn 1 reaches Turn 3 and not Turn 2 (`directive_reaches_turn_three_only`); note absent from prompt; topic override persisted key; difficulty band shift; prompt version `interview-turn-2`; `evaluation_uses_its_own_scope` (two provider calls, no context concurrency error); the hard-limit answer's evaluation row exists before the Interview ends.
+- [ ] **Step 1: Write failing tests:** directive from Turn 1 reaches Turn 3 and not Turn 2 (`directive_reaches_turn_three_only`); note absent from prompt; topic override persisted key; a directive for an out-of-plan competency or one with zero remaining `targetTurns` does not change the plan's choice; difficulty band shift; prompt version `interview-turn-2`; `evaluation_uses_its_own_scope` (two provider calls, no context concurrency error); the hard-limit answer's evaluation row exists before the Interview ends and the resulting report's evaluations contain the final Turn.
 - [ ] **Step 2: Run** the filters. Expected: FAIL.
-- [ ] **Step 3: Implement.** Change `AnswerAsync` so the answer commit **does not** stamp `ended`/reconcile in the same transaction: (a) commit the answer while the Interview is still `active`; (b) load the directive from the newest evaluation with `Sequence ≤ answered.Sequence − 1` **before** generation; (c) start `AnswerEvaluationService.EvaluateAsync` (child scope) and (d) generate the next question with the directive applied; (e) await the evaluation; (f) only then, on the hard limit, claim `ended` with the conditional update and reconcile (no next question); the eval row is committed before that claim. Replay/Continue never starts an evaluation (an existing or missing row both skip; R3 has no automatic retry).
+- [ ] **Step 3: Implement.** Change `AnswerAsync` so the answer commit **does not** stamp `ended`/reconcile in the same transaction: (a) commit the answer while the Interview is still `active`; (b) the **shared generation path** (used by both new answers and replay/Continue) loads the directive from the newest evaluation with `Sequence ≤ answered.Sequence − 1` before building the prompt; (c) start `AnswerEvaluationService.EvaluateAsync` (child scope) and (d) generate the next question with the directive applied; (e) await the evaluation; (f) only then, on the hard limit, claim `ended` with the conditional update and reconcile (no next question); the eval row is committed before that claim. Replay/Continue never starts an evaluation (an existing or missing row both skip; R3 has no automatic retry).
 - [ ] **Step 4: Run** filters, then `dotnet test .`. Expected: PASS.
 - [ ] **Step 5: Commit:** `feat(evaluation): parallel evaluation and one-turn directives (R3)`
 
@@ -122,7 +123,7 @@
 - Create: `src/InterviewCoach.Application/Interviews/ReportContracts.cs`
 - Create: `src/InterviewCoach.Infrastructure/Interviews/{ReportService.cs, ReportPrompts.cs, Report.schema.json, ReportValidation.cs}`
 - Modify: `src/InterviewCoach.Infrastructure/Interviews/{InterviewService.cs, InterviewTurnService.cs}`
-- Modify: `src/InterviewCoach.Application/Interviews/InterviewContracts.cs` (`InterviewErrors` + `TurnEvaluationResponse`)
+- Modify: `src/InterviewCoach.Application/Interviews/InterviewContracts.cs` (`InterviewErrors`) — `TurnEvaluationResponse` stays in Task 2's `EvaluationContracts.cs`.
 - Modify: `src/InterviewCoach.Infrastructure/DependencyInjection.cs` (register `ReportService`)
 - Modify: `src/InterviewCoach.Api/Endpoints/InterviewEndpoints.cs`, `docs/API_SPEC.md`
 - Modify: `tests/InterviewCoach.IntegrationTests/Interviews/{InterviewTurnTests.cs, InterviewLifecycleTests.cs}` (counts and idempotent complete)
@@ -133,7 +134,7 @@
 - `ReportView(Guid Id, Guid InterviewId, int Version, string Status, string? AssessedLevel, bool CoveragePartial, JsonElement? Report, IReadOnlyList<ReportEvaluationView> Evaluations, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)`.
 - `ReportEvaluationView(Guid TurnId, int Sequence, string Question, string JudgedLevel, string CompetencyKey, IReadOnlyList<EvaluationDimension> Dimensions, string[] Strengths, string[] Weaknesses, string ImprovedAnswer, EvaluationDirective Directive)` — distinct from `EvaluationView` so R4's ended response does not gain `sequence`/`question`.
 - `CompleteInterviewResponse(InterviewDetail Interview, TurnView? LatestTurn, bool Ended, string? ReportStatus)`.
-- Report prompt version `report-1`; operation id `report:<version>`.
+- Report prompt version `report-1`; operation id `interview:<id>:report:<version>:gen:<hex8>`.
 - Endpoints: `POST /interviews/{id}/turns/{turnId}/evaluate`, `POST /interviews/{id}/report/retry`, `GET /interviews/{id}/report`.
 
 - [ ] **Step 1: Write failing unit tests:** report dimension rules, weight overwrite/renormalise/1-decimal overall, omitted dimension, coverage derivation, assessed-level fallback, improvedAnswers from evaluations, no-assessed → failed.
@@ -159,9 +160,9 @@
 - `ReportView({ interview, report, error, hasAnsweredTurn, onRetry })` where `report: InterviewReportView | null`, `error: string | null`, `hasAnsweredTurn: boolean`, `onRetry: () => void`; it owns the pending poll and retry visibility.
 - `interview-room.tsx` types the `complete` response as `CompleteInterviewResponse` and passes the latest report status into the ended state; the room fetches `/report` after Ended.
 
-- [ ] **Step 1: Write failing tests:** full report, unassessed dimension, partial note, failed retry, pending poll then retry, pending `createdAt` over 2 minutes shows Retry before the server changes it, no report, hidden while active, assessed level only for ai_assessed.
+- [ ] **Step 1: Write failing tests:** full report, unassessed dimension, partial note, failed retry, pending poll then retry, pending `createdAt` over 2 minutes shows Retry before the server changes it, no report, hidden while active, assessed level only for ai_assessed, per-question evaluations rendered.
 - [ ] **Step 2: Run** `npx vitest run src/components/interviews`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
+- [ ] **Step 3: Implement** the R10 render list: overall, assessed level (AI-assessed only), partial-coverage note, dimension table (score or "Not assessed", weight), strengths, weaknesses, improved answers, recommended practice, per-question evaluations; plus failed/pending/no-row states and Retry rules.
 - [ ] **Step 4: Run** Step 2, `npx vitest run`, `npx tsc --noEmit`, `npx eslint .`. Expected: PASS.
 - [ ] **Step 5: Commit:** `feat(web): ended interview report with retry (R10)`
 
