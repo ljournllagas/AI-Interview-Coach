@@ -7,6 +7,7 @@ using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace InterviewCoach.Infrastructure.Interviews;
 
@@ -120,7 +121,28 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, TimePro
         evaluation.ModelId = modelId;
         evaluation.PromptVersion = EvaluationPrompts.PromptVersion;
         evaluation.UpdatedAt = now;
-        await db.SaveChangesAsync(ct);
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // A concurrent evaluation won the turn_id insert; replace its values with this run.
+            db.ChangeTracker.Clear();
+            var existing = await db.AnswerEvaluations.SingleAsync(row => row.TurnId == turn.Id, ct);
+            existing.JudgedLevel = view.JudgedLevel;
+            existing.RubricVersion = rubric.RubricVersion;
+            existing.Scores = JsonSerializer.Serialize(
+                new EvaluationScores(view.Dimensions, view.Strengths, view.Weaknesses, view.ImprovedAnswer),
+                JsonOptions);
+            existing.Directive = JsonSerializer.Serialize(view.Directive, DirectiveJsonOptions);
+            existing.ModelId = modelId;
+            existing.PromptVersion = EvaluationPrompts.PromptVersion;
+            existing.UpdatedAt = now;
+            await db.SaveChangesAsync(ct);
+        }
 
         return Ok(new TurnEvaluationResponse(
             TurnEvaluationResponse.Recorded,

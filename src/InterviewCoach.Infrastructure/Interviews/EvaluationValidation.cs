@@ -57,8 +57,12 @@ public static class EvaluationValidation
             NormalizeDirective(model.Directive, rubric));
     }
 
-    private static int Clamp(decimal score) =>
-        Math.Clamp((int)Math.Round(score, MidpointRounding.AwayFromZero), 1, 10);
+    private static int Clamp(decimal score)
+    {
+        var rounded = Math.Round(score, MidpointRounding.AwayFromZero);
+        var clamped = Math.Clamp(rounded, 1m, 10m);
+        return (int)clamped;
+    }
 
     private static EvaluationDirective NormalizeDirective(
         EvaluationDirectiveModel? directive,
