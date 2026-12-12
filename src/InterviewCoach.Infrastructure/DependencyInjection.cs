@@ -30,6 +30,9 @@ public static class DependencyInjection
         });
         services.AddSingleton<IDocumentStorage, R2DocumentStorage>();
 
+        services.AddScoped<DocumentAnalyzer>();
+        services.AddScoped<AnalysisFlow>();
+
         return services;
     }
 }
