@@ -1,0 +1,181 @@
+# Phase 1 · Piece 5 — Evaluation, Directives and Report Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. In a new session, invoke /planning first — it re-enters the right checkout and resumes the executor from its ledger.
+
+**Goal:** Hidden per-Turn evaluation, one-turn-lag Directives, the rubric-scored report on every ended path, report retry, and the ended-room report view.
+
+**Architecture:** Two tables (`answer_evaluations`, `interview_reports`) and a `judged_level`. `AnswerEvaluationService` runs in a child DI scope in parallel with next-question generation, validates against the interview's rubric version and upserts by `turn_id`. `ReportService` claims the report with a pending insert, catches every AI error into `failed`, and computes the weighted overall from assessed dimensions. The turn prompt moves to `interview-turn-2` with the N−2 directive. Budget spend/guard include eval/report prefixes.
+
+**Tech Stack:** .NET 10, EF Core 10, xUnit v3 + Testcontainers, Next.js 16, Vitest/RTL.
+
+**Spec:** `docs/superpowers/specs/2026-12-12-phase-1-evaluation-report-design.md`
+
+**Branch:** phase-1-evaluation-report (from main) — final review MERGE_BASE: git merge-base main HEAD (if origin/main exists and main is behind it, use origin/main)
+
+**When you write "Rulings I made" (before deleting this plan's workspace):** amend the spec for every ledger Ruling that changes what an R or a Decision says — append or strike, confirmed with the user — and commit as `spec(phase-1-evaluation-report): rulings reconciled — <changes, or "none change the spec">`, `--allow-empty` if nothing changed, with the full "Rulings I made" list in the commit body. If the Branch line's base isn't the default branch, first follow `~/.claude/skills/planning/retarget-base.md`, including its squash-merge check. A Ruling the user rejects is a defect, not a spec change: before the menu, fix the code back to the spec test-first, run `requesting-code-review` with `BASE_SHA` = the HEAD before that fix, and list it in this commit's body as reverted.
+
+## Global Constraints
+
+- **Eval shape:** dimensions `[{ key, displayName, score: 1-10|null, assessed, evidence }]`, strengths, weaknesses, improvedAnswer; directive `{ type: topic|difficulty|none, competencyKey?, note? }` in the `directive` column only. `displayName` from the rubric.
+- **Report shape:** `{ overall, assessedLevel, dimensions: [{ key, displayName, score|null, assessed, weight, evidence }], strengths, weaknesses, improvedAnswers: [{ turnId, example }], recommendedPractice, coverage: { coveredCompetencies, missedCompetencies } }`.
+- **Prompt versions:** turn `interview-turn-2`; eval `answer-eval-1`; report `report-1`.
+- **Operation ids:** `interview:<id>:eval:<turnId>:gen:<hex8>`, `interview:<id>:report:<version>:gen:<hex8>`; ledger prefixes `turn:`, `eval:`, `report:`.
+- **Directive lag:** Turn N uses the newest eval with Turn sequence ≤ N−2. `note` is never rendered.
+- **Eval rules:** non-numeric/missing/blank evidence → null+unassessed; numeric with evidence clamps 1–10; unknown/duplicate keys dropped; zero usable dimensions → no row + 502 on retry. Judged level = `startingLevel`.
+- **Report rules:** omitted rubric dimension → null+unassessed; snapshot weights replace model weights; overall = renormalised weighted average of assessed dimensions, 1 decimal; coverage derived from plan+answered Turns; `coverage_partial` for missed competency or unassessed dimension; no assessed dimension → failed. Completed reports are generation-time snapshots.
+- **Errors:** `TURN_NOT_FOUND` 404 "Turn not found."; `TURN_NOT_ANSWERED` 409 "Answer the turn first."; `REPORT_NOT_FOUND` 404 "Report not found."; `REPORT_NOT_FAILED` 409 "This report can't be retried yet.".
+- **Pending retry:** allowed after `created_at` > 2 minutes; stale row marked failed; new version; late writes discard unless still pending and latest.
+- **Budget:** `AiBudget:InputTokensPerMinute=1800`, `OutputTokensPerMinute=500`; protected when reservation `reserved` OR latest report `pending`/`failed`; spend query includes all three prefixes; reconcile after report.
+- **Privacy:** no scores/evidence/directives in any open-status response; fixed AI messages only; untrusted transcript/document data.
+- **Test commands:** `dotnet test .`; web from `web/`: `npx vitest run`, `npx tsc --noEmit`, `npx eslint .`.
+
+---
+
+### Task 1: Schema — evaluations and reports
+
+**Covers:** R1
+
+**Files:**
+- Create: `src/InterviewCoach.Domain/Interviews/{AnswerEvaluation.cs, InterviewReport.cs, ReportStatuses.cs}`
+- Create: `src/InterviewCoach.Infrastructure/Persistence/Configurations/{AnswerEvaluationConfiguration.cs, InterviewReportConfiguration.cs}`
+- Modify: `src/InterviewCoach.Infrastructure/Persistence/AppDbContext.cs`
+- Create: `src/InterviewCoach.Infrastructure/Persistence/Migrations/<timestamp>_EvaluationsReports.cs` (generated)
+- Modify: `docs/database/schema.sql`, `docs/DATABASE_SCHEMA.md`
+- Test: `tests/InterviewCoach.IntegrationTests/Persistence/EvaluationReportMigrationTests.cs`, `tests/.../Persistence/InitialMigrationTests.cs`
+
+**Interfaces:**
+- `AnswerEvaluation { Guid Id; Guid InterviewId; Guid TurnId; string JudgedLevel; string RubricVersion; string Scores = "{}"; string? Directive; string ModelId; string PromptVersion; DateTimeOffset CreatedAt; DateTimeOffset UpdatedAt; }`
+- `InterviewReport { Guid Id; Guid InterviewId; int Version; string Status = "pending"; string? Report; bool CoveragePartial; string? AssessedLevel; string ModelId; string PromptVersion; DateTimeOffset CreatedAt; DateTimeOffset UpdatedAt; }`
+- `ReportStatuses.{Pending, Completed, Failed}`.
+- `AppDbContext.AnswerEvaluations`, `InterviewReports`.
+- Unique `(turn_id)`, `(interview_id, version)`; cascade FKs; checks on `status IN ('pending','completed','failed')`.
+
+- [ ] **Step 1: Write the failing migration test** (information_schema/pg_indexes, rolled-back transaction): tables/columns, both unique indexes, status check, `judged_level`/`rubric_version`, then update `InitialMigrationTests` expected list.
+- [ ] **Step 2: Run** `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~EvaluationReportMigrationTests|FullyQualifiedName~InitialMigrationTests"`. Expected: FAIL.
+- [ ] **Step 3: Implement** entities/configs/migration (`dotnet ef migrations add EvaluationsReports -o Persistence/Migrations ...`) and docs schema.
+- [ ] **Step 4: Run** Step 2, then `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~Migration"`. Expected: PASS.
+- [ ] **Step 5: Commit:** `feat(evaluation): schema for evaluations and reports (R1)`
+
+---
+
+### Task 2: Evaluation core — prompt, validation, upsert
+
+**Covers:** R2, R4 (service), R9 (spend prefixes)
+
+**Files:**
+- Create: `src/InterviewCoach.Application/Interviews/EvaluationContracts.cs`
+- Create: `src/InterviewCoach.Infrastructure/Interviews/{AnswerEvaluationService.cs, EvaluationPrompts.cs, EvaluationSchema.json, EvaluationValidation.cs}`
+- Modify: `src/InterviewCoach.Infrastructure/InterviewCoach.Infrastructure.csproj` (embed schema), `InterviewBudget.cs` (prefixes/guard), `DependencyInjection.cs`
+- Test: `tests/InterviewCoach.UnitTests/Interviews/{EvaluationValidationTests.cs, EvaluationPromptsTests.cs}`, `tests/InterviewCoach.IntegrationTests/Interviews/EvaluationTests.cs`
+
+**Interfaces:**
+- `AnswerEvaluationService(IServiceScopeFactory scopes)` with `Task EvaluateAsync(Guid interviewId, Guid turnId, CancellationToken ct)` and `Task<EvaluationView?> GetAsync(Guid turnId, CancellationToken ct)`.
+- `EvaluationModel`/normalised `EvaluationView`:
+  `(Guid TurnId, string JudgedLevel, string CompetencyKey, IReadOnlyList<EvaluationDimension> Dimensions, string[] Strengths, string[] Weaknesses, string ImprovedAnswer, EvaluationDirective Directive)`, dimension `(Key, DisplayName, int? Score, bool Assessed, string Evidence)`.
+- `EvaluationValidation.Normalize(EvaluationModel model, RubricSnapshot rubric, string judgedLevel)` returns `null` when zero usable dimensions.
+- `InterviewBudget.IsProtectedAsync` now protects `reserved` OR latest report pending/failed; `TurnSpendAsync` prefix query accepts `turn:`, `eval:`, `report:`.
+- `AiBudgetOptions` defaults 1800/500.
+
+- [ ] **Step 1: Write failing unit tests:** normalize null/blank evidence, clamp 0/11, drop unknown/duplicate keys, displayName overwrite, zero-dimension null, directive unknown type/key, report-less guard protection, spend prefix sum.
+- [ ] **Step 2: Write failing integration tests:** evaluate an answered Turn upserts one row by turn_id; judged level startingLevel; unknown interview/turn 404; unanswered 409; retry replaces; active response hides scores; ended returns them; eval ledger row prefix.
+- [ ] **Step 3: Run** unit + `--filter "FullyQualifiedName~EvaluationTests"`. Expected: FAIL.
+- [ ] **Step 4: Implement** prompt/schema/normalizer/service; eval call in its own child scope (scope per call); rubric loaded by `career_profile_version_id`.
+- [ ] **Step 5: Run** the filters, then `dotnet test .`. Expected: PASS.
+- [ ] **Step 6: Commit:** `feat(evaluation): per-turn evaluation with normalization and retry (R2, R4)`
+
+---
+
+### Task 3: Turn-loop integration and directives
+
+**Covers:** R3 (loop/directive), R9 (parallel scope)
+
+**Files:**
+- Modify: `src/InterviewCoach.Infrastructure/Interviews/{InterviewTurnService.cs, InterviewPrompts.cs, TurnValidation.cs}`
+- Modify: `src/InterviewCoach.Application/Interviews/InterviewPlanner.cs` (PromptVersion `interview-turn-2`)
+- Test: `tests/InterviewCoach.UnitTests/Interviews/{InterviewPromptsTests.cs, InterviewPlannerTests.cs}`, `tests/InterviewCoach.IntegrationTests/Interviews/InterviewTurnTests.cs`
+
+**Interfaces:**
+- `InterviewTurnService` consumes `AnswerEvaluationService` and `IServiceScopeFactory`.
+- `TurnPromptInput` gains `EvaluationDirective? PreviousDirective`.
+- `InterviewPlanner.NextCompetency` first honours an in-plan topic directive with `TargetTurns - primaryAnsweredTurns > 0`.
+- Difficulty directive shifts `Difficulty.MinLevel`/`MaxLevel` one step, clamped; `ai_assessed` unchanged.
+
+- [ ] **Step 1: Write failing tests:** directive from Turn 1 reaches Turn 3 and not Turn 2; note absent from prompt; topic override persisted key; difficulty band shift; prompt version `interview-turn-2`; eval runs in child scope in parallel (assert two provider calls and no context concurrency error); hard-limit answer evaluated before report.
+- [ ] **Step 2: Run** the filters. Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** filters, then `dotnet test .`. Expected: PASS.
+- [ ] **Step 5: Commit:** `feat(evaluation): parallel evaluation and one-turn directives (R3)`
+
+---
+
+### Task 4: Report service, ended paths and API
+
+**Covers:** R5, R6, R7, R8, R9 (reconcile), R11 (API part)
+
+**Files:**
+- Create: `src/InterviewCoach.Application/Interviews/ReportContracts.cs`
+- Create: `src/InterviewCoach.Infrastructure/Interviews/{ReportService.cs, ReportPrompts.cs, ReportSchema.json, ReportValidation.cs}`
+- Modify: `src/InterviewCoach.Infrastructure/Interviews/{InterviewService.cs, InterviewTurnService.cs}`
+- Modify: `src/InterviewCoach.Api/Endpoints/InterviewEndpoints.cs`, `docs/API_SPEC.md`
+- Test: `tests/InterviewCoach.UnitTests/Interviews/ReportValidationTests.cs`, `tests/InterviewCoach.IntegrationTests/Interviews/ReportTests.cs`
+
+**Interfaces:**
+- `ReportService.GenerateAsync(Interview interview, CancellationToken ct)` → `InterviewReport`; `Task<ReportView?> GetAsync(Guid interviewId, ct)`.
+- `ReportView(Guid Id, Guid InterviewId, int Version, string Status, string? AssessedLevel, bool CoveragePartial, JsonElement? Report, IReadOnlyList<EvaluationView> Evaluations, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)`.
+- `CompleteInterviewResponse(InterviewDetail Interview, TurnView? LatestTurn, bool Ended, string? ReportStatus)`.
+- Report prompt version `report-1`; operation id `report:<version>`.
+- Endpoints: `POST /interviews/{id}/turns/{turnId}/evaluate`, `POST /interviews/{id}/report/retry`, `GET /interviews/{id}/report`.
+
+- [ ] **Step 1: Write failing unit tests:** report dimension rules, weight overwrite/renormalise/1-decimal overall, omitted dimension, coverage derivation, assessed-level fallback, improvedAnswers from evaluations, no-assessed → failed.
+- [ ] **Step 2: Write failing integration tests:** complete/hard-limit answer/hard-limit heartbeat each produce one report; every AiException stores failed + 200; claim single-winner; retry version 1 when ended with no row; retry new version; stale pending; 409 copy; no-answer failed and not retryable; report 404 while open; hidden/open; rubric by version id; eval/updated report; ledger actual cost; `CompleteInterviewResponse`; 401/antiforgery.
+- [ ] **Step 3: Run** filters. Expected: FAIL.
+- [ ] **Step 4: Implement** service/validation/ended claims/endpoints/contracts/docs.
+- [ ] **Step 5: Run** filters, then `dotnet test .`. Expected: PASS.
+- [ ] **Step 6: Commit:** `feat(evaluation): reports on every ended path with retry (R5-R8)`
+
+---
+
+### Task 5: Web ended-room report
+
+**Covers:** R10, R12 (UI)
+
+**Files:**
+- Create: `web/src/components/interviews/report-view.tsx`
+- Modify: `web/src/components/interviews/interview-room.tsx`, `web/src/lib/interviews/types.ts`
+- Test: `web/src/components/interviews/report-view.test.tsx`, `interview-room.test.tsx`
+
+**Interfaces:**
+- Types: `ReportDimension`, `ReportEvaluation`, `InterviewReportView`, `CompleteInterviewResponse`.
+- Room ended state fetches `/api/v1/interviews/{id}/report`; renders overall/level/partial/dimensions/strengths/weaknesses/improved/practice/evaluations; failed Retry (unless no answered turn); pending poll 5s and Retry after 2 minutes; no-row copy.
+
+- [ ] **Step 1: Write failing tests:** full report, unassessed dimension, partial note, failed retry, pending poll then retry, no report, hidden while active, assessed level only for ai_assessed.
+- [ ] **Step 2: Run** `npx vitest run src/components/interviews`. Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** Step 2, `npx vitest run`, `npx tsc --noEmit`, `npx eslint .`. Expected: PASS.
+- [ ] **Step 5: Commit:** `feat(web): ended interview report with retry (R10)`
+
+---
+
+### Task 6: Docs and full gates
+
+**Covers:** R11
+
+**Files:**
+- Modify: `docs/API_SPEC.md`, `docs/AI_INTEGRATION.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `GLOSSARY.md`
+
+- [ ] **Step 1:** API_SPEC §7/§8/§11: Turn-id evaluate (restricted active), report routes/fields/errors, complete `reportStatus`, retried complete 200, remove `next-turn-directive` and stale evaluation wording.
+- [ ] **Step 2:** AI_INTEGRATION §3/§4/§7 (inline parallel child scope, one-turn lag, upsert, no pending row); TECHNICAL_ARCHITECTURE directive/pending lines; DATABASE_SCHEMA/schema.sql `interview_reports`, no immutable-evaluation wording.
+- [ ] **Step 3:** GLOSSARY Evaluation/Report/Directive.
+- [ ] **Step 4: Run** `dotnet test .`, web `npx vitest run`, `npx tsc --noEmit`, `npx eslint .`. Expected: PASS.
+- [ ] **Step 5: Commit:** `docs(evaluation): API, AI integration and schema reconciled (R11)`
+
+---
+
+## Review Focus
+
+1. **Provider/EF concurrency.** Evaluation runs in a child DI scope; a shared `AppDbContext` would fail under `Task.WhenAll`. Task 3 `evaluation_uses_its_own_scope`.
+2. **Report at the cap.** Protection is reservation OR latest report pending/failed, and the report path stores failed on every AI error. Task 2 guard test + Task 4 `report_failure_returns_failed_200`.
+3. **Directive lag.** Turn N uses ≤ N−2; a topic directive overrides only an in-plan competency with remaining turns. Task 3 `directive_reaches_turn_three_only`.
+4. **Single-winner report.** Conditional ended claim + unique pending insert; concurrent paths produce one call/version. Task 4 `concurrent_ended_paths_one_report`.
+5. **Snapshot rubric.** Scores/report read the rubric by `career_profile_version_id`, not the latest published version. Task 4 `rubric_snapshot_survives_new_publication`.
+
