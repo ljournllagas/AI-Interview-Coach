@@ -67,7 +67,7 @@ An Interview that stopped without the user ending it (connection loss, closed ta
 _Avoid_: Dropped, crashed
 
 **Expired**:
-A Paused or Interrupted Interview past its 7-day resume window; readable but no longer resumable.
+A Ready, Paused or Interrupted Interview past its 7-day resume window; readable but no longer resumable.
 _Avoid_: Stale, timed out
 
 **Ended**:
