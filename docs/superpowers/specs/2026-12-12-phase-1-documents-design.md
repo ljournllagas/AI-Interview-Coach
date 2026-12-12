@@ -1,6 +1,6 @@
 # Phase 1 · Piece 3 — Documents
 
-**Tier:** Full · **Status:** reviewed (8/10, round 3/3, last fixes unreviewed) · **Branch:** phase-1-documents (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-1-documents (from main)
 
 Part of [Phase 1 decomposition](./2026-12-10-phase-1-decomposition.md), building on [Piece 1 — Foundation](./2026-12-10-phase-1-foundation-design.md) and [Piece 2 — Career Profiles](./2026-12-12-phase-1-career-profiles-design.md) (both shipped on `main`). This piece adds Job Descriptions (pasted text) and Resumes (PDF/DOCX uploaded to R2), local text extraction, Gemini Document Analysis with a cache, user-editable analysis with copy-on-write Document Versions, archiving, and two web pages. Product and domain context: `docs/PRODUCT_SPEC.md` (document lines 38–41, 184–190), `docs/API_SPEC.md` §5–6, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql` (reference, not authoritative: EF migrations are), `docs/AI_INTEGRATION.md`, `docs/SECURITY_PRIVACY.md`, `GLOSSARY.md`, `docs/DECISION_LOG.md` (D-037, D-044).
 
