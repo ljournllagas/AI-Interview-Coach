@@ -36,15 +36,15 @@
 **Files:**
 - Create: `src/InterviewCoach.Domain/Deletion/DeletionTombstone.cs`, `src/InterviewCoach.Infrastructure/Persistence/Configurations/DeletionTombstoneConfiguration.cs`
 - Modify: `src/InterviewCoach.Application/Documents/IDocumentStorage.cs`, `Infrastructure/Documents/R2DocumentStorage.cs`, `Persistence/AppDbContext.cs`
-- Modify: `tests/InterviewCoach.IntegrationTests/Infrastructure/InMemoryDocumentStorage.cs` (`WriteAsync`, `FailWrites`, `FailDeletes`), `Documents/ResumeUploadTests.cs` (`BarrierStorage` method), `Persistence/InitialMigrationTests.cs`
+- Modify: `tests/InterviewCoach.IntegrationTests/Infrastructure/InMemoryDocumentStorage.cs` (`WriteAsync`, `bool FailWrites`, `bool FailDeletes`), `Documents/ResumeUploadTests.cs` (`BarrierStorage` method), `Persistence/InitialMigrationTests.cs`
 - Create: migration `Persistence/Migrations/<timestamp>_DeletionTombstones.cs`
 - Modify: `docs/database/schema.sql`, `docs/DATABASE_SCHEMA.md` (§2/§5/§8)
-- Test: `tests/InterviewCoach.IntegrationTests/Persistence/DeletionTombstoneMigrationTests.cs`, `UnitTests/Documents/DeletionTombstoneTests.cs`
+- Test: `tests/InterviewCoach.IntegrationTests/Persistence/DeletionTombstoneMigrationTests.cs` (Task 1 covers entity/migration only; the JSON writer test is Task 2)
 
 **Interfaces:**
 - `DeletionTombstone { Guid Id; string EntityType; string EntityId; DateTimeOffset DeletedAt; string? R2LedgerKey; }`; `AppDbContext.DeletionTombstones`.
 - `IDocumentStorage.WriteAsync(string key, byte[] content, string contentType, CancellationToken ct)`.
-- In-memory: `HashSet<string> FailWrites`, `HashSet<string> FailDeletes` (empty set = none; a boolean `FailAll` option is acceptable if both tests can name a key).
+- In-memory: `bool FailWrites` and `bool FailDeletes` (whole-storage failure; simplest and covers generated keys).
 - `DeletionTombstoneWriter` (Task 2) builds the key; Task 1 only the entity/storage.
 
 - [ ] **Step 1:** failing migration test (columns, unique `(entity_type, entity_id)`, no status check needed) + `InitialMigrationTests` list.
@@ -65,17 +65,18 @@
 - Create: `src/InterviewCoach.Api/Security/RecentSignIn.cs` (endpoint filter)
 - Create: `src/InterviewCoach.Api/Endpoints/DeletionEndpoints.cs` (the `/api/v1/data` route)
 - Modify: `src/InterviewCoach.Api/Endpoints/{InterviewEndpoints.cs, JobDescriptionEndpoints.cs, ResumeEndpoints.cs}`, `Program.cs`, `Infrastructure/DependencyInjection.cs`, `src/InterviewCoach.Api/Auth/TestAuthHandler.cs` (honour an `X-Test-Issued-At` header)
-- Create: `src/InterviewCoach.Application/Deletion/DeletionErrors.cs` (all four new codes)
+- Create: `src/InterviewCoach.Application/Deletion/DeletionErrors.cs` (the six codes: `INTERVIEW_NOT_CLOSED`, `DOCUMENT_IN_USE`, `CONFIRMATION_REQUIRED`, `REAUTH_REQUIRED`, `DELETION_TOMBSTONE_FAILED`, `DELETION_STORAGE_FAILED`; the Api filter imports `REAUTH_REQUIRED` from here)
+- `DeleteAllAsync(CancellationToken ct)` returns `Task<DocumentOutcome<bool>>`.
 - Test: `tests/InterviewCoach.IntegrationTests/Deletion/{InterviewDeletionTests.cs, DocumentDeletionTests.cs, AllDataDeletionTests.cs, RecentSignInTests.cs}`
 
 **Interfaces:**
 - `DeletionService` methods `Task<DocumentOutcome<bool>> DeleteInterviewAsync(Guid id, ct)`, `DeleteJobDescriptionAsync(Guid id, ct)`, `DeleteResumeAsync(Guid id, ct)`, `DeleteAllAsync(ct)`.
-- `DeletionTombstoneWriter.WriteAsync(string segment, string entityType, string entityId, ct)` returns `(Guid tombstoneId, string key)`; it writes only the R2 object — the DB row is inserted by `DeletionService` inside the delete transaction.
+- `DeletionTombstoneWriter.WriteAsync(string segment, string entityType, string entityId, ct)` returns `(Guid tombstoneId, string key)`; it writes only the R2 object. The caller generates the id for `all` and passes it as both `entityId` and the DB row id; for the other types the returned id is the row id. The DB row is inserted by `DeletionService` inside the delete transaction.
 - `RecentSignIn.Filter` reads `SignInDecision.IssuedAtClaim`; older than 15 min → 403 `REAUTH_REQUIRED`.
-- Tests sign in normally and send `X-Test-Issued-At` (a test-only header handled by `TestAuthHandler`) to mint an old `issued_at`; production ignores the header.
+- Tests sign in normally but pass the `X-Test-Issued-At` header **on `GET /auth/login`** (the challenge mints the cookie there); add a header parameter to `ApiClient.SignedInAsync`. Production ignores the header.
 - Audit codes `interview.deleted`, `document.deleted`, `data.deleted`.
 
-- [ ] **Step 1:** failing tests per R12: tombstone success at the dated typed key; rejection writes zero rows/objects; re-auth via an old `X-Test-Issued-At`; the sweep runs before the status check; closed/open/404; a repeated delete is 404 with exactly one tombstone row/object; **resume** objects+versions+cache (JD has no R2 object, only versions+cache); in-use 409; FailWrites/FailDeletes pairings; all-data (profile empty, settings reset, open interview reservations released, keeps, confirm).
+- [ ] **Step 1:** failing tests per R12: tombstone success at the dated typed key; rejection writes zero rows/objects; re-auth on every delete route via an old `X-Test-Issued-At`; the sweep runs before the status check; closed/open/404; a repeated delete is 404 with exactly one tombstone row/object; `two_interviews_share_a_version_then_one_is_deleted`; `deleting_the_last_reference_clears_used_at`; **resume** objects+versions+cache (JD has no R2 object, only versions+cache); in-use 409; FailWrites/FailDeletes pairings; all-data (profile empty, settings reset, open interview reservations released, keeps, confirm).
 - [ ] **Step 2:** run `--filter "FullyQualifiedName~Deletion|FullyQualifiedName~RecentSignIn"` → FAIL.
 - [ ] **Step 3:** implement the writer/service/filter/routes/DI; `DeleteInterviewAsync` runs `InterviewSweep.RunAsync` before its status check.
 - [ ] **Step 4:** run filter, then `dotnet test .` → PASS.
@@ -97,7 +98,7 @@
 **Interfaces:**
 - `InterviewHistoryItem(Guid Id, string Status, string CareerProfileKey, string CareerProfileDisplayName, string TargetLevel, string Mode, string Channel, int DurationLimitMinutes, int ActiveSeconds, DateTimeOffset? ClosedAt, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string? ReportStatus)`.
 - `ComparableInterview(Guid InterviewId, DateTimeOffset EndedAt, decimal Overall)`; `ReportView` gains `IReadOnlyList<ComparableInterview> Comparable`.
-- `ComparableCandidate(Guid InterviewId, string CareerProfileKey, string TargetLevel, string RubricVersion, string Mode, DateTimeOffset EndedAt, int ReportVersion, string ReportStatus, decimal? Overall)`; `ComparableRules.Select(currentInterviewId, string careerProfileKey, string targetLevel, string rubricVersion, bool currentCompleted, IReadOnlyList<ComparableCandidate> candidates)` filters profile/level/rubric/mode/current, keeps each Interview's latest completed version, sorts by `EndedAt` desc, takes 10. `ReportService` supplies candidates from a DB query; the unit test calls the pure helper.
+- `ReportService` early-returns `Comparable = []` unless the current Interview is `mode=interview`, its target is not `ai_assessed`, and its latest report is `completed`; then `ComparableRules.Select` filters profile/level/rubric/mode/current, keeps each Interview's latest completed version, sorts by `EndedAt` desc, takes 10.
 
 - [ ] **Step 1:** failing tests: history filters/one row/closedAt/null status/open rows/version display name; comparable selection/collapse/gate/empty for learning+AI-assessed.
 - [ ] **Step 2:** run filters → FAIL.
