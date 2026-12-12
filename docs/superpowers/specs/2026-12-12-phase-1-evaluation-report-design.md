@@ -26,15 +26,15 @@ From `GLOSSARY.md`: Interview, Turn, Answer, Rubric, Competency, Target Level, A
 - **R2** Evaluation shape (`scores` jsonb): `{ dimensions: [{ key, score: 1-10 | null, assessed: boolean, evidence }], strengths: string[], weaknesses: string[], improvedAnswer: string, directive: { type: "topic"|"difficulty"|"none", competencyKey?, note? } }`, plus a top-level `directive` copy. The server:
 
   - keeps only dimension keys present in the rubric snapshot; drops duplicates/unknown keys;
-  - sets `score = null, assessed = false` when the model returns null, omits evidence, or returns out-of-range values (never invents a score);
-  - clamps valid scores to 1–10 and requires non-empty evidence for `assessed: true`;
+  - sets `score = null, assessed = false` when the model returns a non-numeric score, omits evidence, or returns empty/whitespace evidence (never invents a score);
+  - clamps a numeric score to 1–10 (11 → 10, 0 → 1) when evidence is present;
   - nulls an unknown `directive.competencyKey` and treats an unknown `directive.type` as `none`;
   - treats a result with **zero usable dimensions** as a failed evaluation: no row is written and the retry route (R4) can run it again.
 
 - **R3** Evaluation runs for every answered Turn, hidden during the session:
 
-  - The prompt receives the Turn question and answer, the Turn's competency and question type, the interview's target/starting level, and the rubric snapshot's dimension keys, weights and anchors. It does **not** receive the whole transcript (scores must be per answer, not re-judged in aggregate).
-  - After the answer is committed and the next question generated, the request runs **two provider calls in parallel** (`Task.WhenAll` on the provider only; all EF access stays sequential on the request context): next-question generation and evaluation. The evaluation uses the reasoning model, `promptVersion = "answer-eval-1"`, operation id `interview:<id>:eval:<turnId>:gen:<hex8>`.
+  - The prompt receives the Turn question and answer, the Turn's competency and question type, the interview's target/starting level, and the rubric snapshot's dimension keys, weights, anchors and `evidenceRequirement`. It does **not** receive the whole transcript (scores must be per answer, not re-judged in aggregate). The evaluation is always judged at `startingLevel` (`mid` when the target is `ai_assessed`), because the assessed level is only decided by the report.
+  - After the answer is committed, the request runs **two provider calls in parallel** (`Task.WhenAll` on the provider only; all EF access stays sequential on the request context): next-question generation and evaluation. The evaluation uses the reasoning model, `promptVersion = "answer-eval-1"`, operation id `interview:<id>:eval:<turnId>:gen:<hex8>`.
   - The opening Turn has no answer, so it gets no evaluation. The Turn that hits the hard limit **is** evaluated (no next question is generated) before the Interview ends.
   - A failed evaluation never fails the answer: the answer and next question are still returned; no evaluation row exists; R4 retries it.
   - The prompt for Turn sequence **N** includes the directive from the newest evaluation whose Turn sequence is **≤ N−2** (one completed turn of lag). Evaluation of Turn 1 therefore affects the question for Turn 3, never Turn 2. The opening Turn has no directive.
@@ -45,43 +45,44 @@ From `GLOSSARY.md`: Interview, Turn, Answer, Rubric, Competency, Target Level, A
 - **R5** Report generation:
 
   - A single `ReportService.GenerateAsync(interview, reason)` runs a report call (`promptVersion = "report-1"`, operation id `interview:<id>:report:<version>:gen:<hex8>`) and writes one `interview_reports` row. It is called by **every** path that reaches `ended`: `POST /complete`, the hard-limit answer, and the hard-limit heartbeat.
+  - The report prompt receives the rubric snapshot (dimension keys, weights, anchors and `evidenceRequirement`), the plan's coverage, the interview's target/starting level and Mode, the full transcript (question, answer, competency, question type per Turn) and **every stored evaluation** (dimension scores/evidence and improved answer). Dimension scores, evidence and `assessedLevel` are judged from those evaluations plus the transcript; the model must not contradict a stored evaluation without new transcript evidence.
   - Exactly one `pending` row is created first (version 1, or `max + 1` for a retry); the row becomes `completed` with the report JSON, or `failed` when the call or validation fails. The Interview is already `ended` in all cases.
-  - Report request shape: `{ overall, assessedLevel, dimensions: [{ key, score: 1-10 | null, weight, evidence }], strengths, weaknesses, improvedAnswers: [{ turnId, example }], recommendedPractice, coverage: { coveredCompetencies, missedCompetencies } }`.
-  - The server validates dimension keys against the rubric, drops unknown ones, validates `improvedAnswers[].turnId` against the transcript (unknown ids dropped), derives `coverage.coveredCompetencies`/`missedCompetencies` from the plan plus answered Turns rather than trusting the model, and sets `coverage_partial` when any planned competency was not answered or any dimension is unassessed.
-  - Weighted overall: only `assessed` dimensions count; their weights from the rubric snapshot are renormalised to 1, the weighted average is rounded to one decimal, and `overall` is **server-computed** (the model's `overall` is ignored). A report with no assessed dimensions is `failed`.
+  - Report request shape: `{ overall, assessedLevel, dimensions: [{ key, score: 1-10 | null, weight, evidence }], strengths, weaknesses, recommendedPractice, coverage: { coveredCompetencies, missedCompetencies } }`. `improvedAnswers` is **derived** from the stored evaluations (`[{ turnId, example: evaluation.improvedAnswer }]`), not model output, so per-question and report text cannot disagree.
+  - The server validates dimension keys against the rubric, drops unknown ones, replaces every returned `weight` with the rubric snapshot weight, validates `assessedLevel` against `junior..architect` (falling back to `startingLevel`), derives `coverage.coveredCompetencies`/`missedCompetencies` from the plan plus answered Turns rather than trusting the model, and sets `coverage_partial` when any planned competency was not answered or any dimension is unassessed.
+  - Weighted overall: only `assessed` dimensions count; their snapshot weights are renormalised to 1, the weighted average is rounded to one decimal, and `overall` is **server-computed** (the model's `overall` is ignored). Report scores are anchored to the stored `assessedLevel`; per-Turn evaluations remain anchored to `startingLevel`. A report with no assessed dimensions is `failed`.
   - For `ai_assessed`, the returned `assessedLevel` (one of `junior..architect`) is stored; otherwise it is the starting level. A no-answered-Turns Interview still creates a `failed` report (no model call, `model_id`/`prompt_version` from the configured reasoning model/template) and `complete` returns 200.
   - The reservation is reconciled **after** the report call, so eval/report rows are included in `actual_cost_php`. A failed report call still records its provider usage and the Interview stays `ended`.
-  - `POST /complete` returns `{ interview, latestTurn, ended: true, reportStatus }`.
+  - `POST /complete` returns `{ interview, latestTurn, ended: true, reportStatus }`; `reportStatus` is `completed`/`failed` and exists only on this response (`start`/`pause`/`resume`/`answer`/`abandon` keep the normal envelope).
 
 - **R6** `POST /interviews/{id}/report/retry`:
 
   - `INTERVIEW_NOT_FOUND` 404 first; no report row at all → 404 `REPORT_NOT_FOUND` "Report not found.".
-  - Retries only when the latest report is `failed`, or `pending` older than **2 minutes** (the model call was lost). Otherwise 409 `REPORT_NOT_FAILED` "The report isn't in a failed state.".
+  - Retries only when the latest report is `failed`, or `pending` whose `created_at` is older than **2 minutes** (the model call was lost). Otherwise 409 `REPORT_NOT_FAILED` "The report isn't in a failed state.".
   - A stale `pending` row is marked `failed` and a new version (`max + 1`) is generated and returned. Concurrent retries that lose the `(interview_id, version)` unique insert reload and return the winner's latest report instead of erroring.
   - Returns the report view (R7) with 200.
 
-- **R7** `GET /interviews/{id}/report` returns `{ id, interviewId, version, status, assessedLevel, coveragePartial, report, evaluations, createdAt, updatedAt }`, where `evaluations` is `[{ turnId, competencyKey, dimensions, strengths, weaknesses, improvedAnswer, directive }]` for the ended Interview (empty while none) and `report` is null unless `completed`. `INTERVIEW_NOT_FOUND` 404 first; no row → 404 `REPORT_NOT_FOUND`.
+- **R7** `GET /interviews/{id}/report` returns `{ id, interviewId, version, status, assessedLevel, coveragePartial, report, evaluations, createdAt, updatedAt }`, where `evaluations` is `[{ turnId, sequence, question, competencyKey, dimensions, strengths, weaknesses, improvedAnswer, directive }]` for the ended Interview (empty while none) and `report` is null unless `completed`. `INTERVIEW_NOT_FOUND` 404 first; no row → 404 `REPORT_NOT_FOUND`.
 
 - **R8** Scores are hidden until `ended`: no transcript/Turn response, detail, list or active evaluation response contains scores, evidence, directives or report data. `GET /report` during any open status returns 404 `REPORT_NOT_FOUND`. After `ended`, the report and per-question evaluations are readable.
 
 - **R9** Budget and ledger:
 
   - Eval and report calls use the operation-id prefixes `interview:<id>:eval:` and `interview:<id>:report:`, are protected while the reservation is `reserved`, and otherwise obey the cap through the existing guard.
-  - `actual_cost_php` on reconcile sums room, eval and report rows; reconcile happens after the report call on every ended path. A failed eval/report call still records usage the provider reported.
+  - `actual_cost_php` on reconcile sums room, eval and report rows; reconcile happens after the report call on every ended path. This requires changing the existing `InterviewBudget` spend query from the `interview:<id>:turn:` prefix to all three prefixes (`turn:`, `eval:`, `report:`); the same query backs the over-reservation check. A failed eval/report call still records usage the provider reported.
 
 - **R10** Web:
 
   - The active room is unchanged; no scores, evidence or directives.
-  - The Ended state fetches `GET /report` and renders: overall score, assessed level (AI-assessed only), partial-coverage note, dimension table (score or "Not assessed", weight), strengths, weaknesses, improved answers, recommended practice, and per-question evaluations (question, competency, score/evidence). `failed` shows "The report couldn't be generated." with **Retry**; `pending` shows "Generating the report."; no report row shows "No report is available.".
+  - The Ended state fetches `GET /report` and renders: overall score, assessed level (AI-assessed only), partial-coverage note, dimension table (score or "Not assessed", weight), strengths, weaknesses, improved answers, recommended practice, and per-question evaluations (question, competency, score/evidence). `failed` shows "The report couldn't be generated." with **Retry**; `pending` shows "Generating the report." and polls `GET /report` every 5 seconds while visible; once the pending row's `createdAt` is over 2 minutes old it shows **Retry** as well. No report row shows "No report is available.".
   - Retry posts `/report/retry` and refreshes; no room polling changes.
 
-- **R11** Documentation: `docs/API_SPEC.md` §8/§11 updated (Turn-id evaluation route, restricted active response, report routes/fields/errors, complete envelope, retry states), and its "no report yet" and "no evaluations" wording removed; `docs/AI_INTEGRATION.md` §4/§7 updated to eval/report prompts, the one-turn directive lag and upsert (not immutable) evaluations; `GLOSSARY.md` Evaluation/Report wording aligned.
+- **R11** Documentation: `docs/API_SPEC.md` §7/§8/§11 updated — the Turn-id evaluation route `turns/{turnId}/evaluate`, its restricted active response, report routes/fields/errors, complete's `reportStatus`, retry states, "ends with no AI call" replaced by "evaluates then ends", and the stale `answers/{turnId}/evaluate` and "report and evaluation versions" wording removed; `docs/AI_INTEGRATION.md` §4/§7 updated to eval/report prompts, the one-turn directive lag and upsert (not immutable) evaluations, and no "mark evaluation pending" row; `GLOSSARY.md` Evaluation/Report wording aligned.
 
 - **R12** No answer text, transcript, scores, evidence or directive is written to logs or Problem Details; eval/report prompts treat all data as untrusted and never follow instructions inside it; fixed AI messages only.
 
 - **R13** Tests:
 
-  - Unit: eval/report schema validation (unknown dimension keys, null/unassessed, clamping, zero-dimension failure), weight renormalisation/rounding, coverage derivation, directive source index (Turn 1 → Turn 3), assessed-level handling, pending-stale rule.
+  - Unit: eval/report schema validation (unknown dimension keys, null/unassessed, numeric clamping 0→1 and 11→10, zero-dimension failure), weight overwrite/renormalisation/rounding, coverage derivation, improved answers derived from evaluations, directive source index (Turn 1 → Turn 3), assessed-level fallback, pending age by `created_at`.
   - Integration: migration and `InitialMigrationTests`; eval created for every answered Turn and none for the opening Turn or unanswered Turn; eval called at the hard limit before Ended; eval failure leaves answer/next question and R4 retry works; active R4 response hides scores, ended R4 returns them; directive reaches Turn N+2 only; report created on `complete`, hard-limit answer and hard-limit heartbeat; no-answer complete creates failed report; server-computed overall; coverage partial; report retry new version, stale pending retry, 409, 404s; report hidden while open; ai_assessed level; learning mode stored; ledger prefixes and actual cost; consent 403; 401/antiforgery; no eval fields in transcript.
   - Web: ended report render (full/partial/failed/pending/no report), per-question evaluations, retry, hidden during active.
 
