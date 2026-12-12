@@ -26,19 +26,21 @@ export default async function InterviewsPage({
 
   const query = new URLSearchParams();
   if (status !== "all") query.set("status", status);
-  if (careerProfileKey !== null) query.set("careerProfileKey", careerProfileKey);
-  const filteredPath =
-    query.size === 0 ? "/api/v1/interviews" : `/api/v1/interviews?${query.toString()}`;
 
   let all: InterviewHistoryItem[];
   let rows: InterviewHistoryItem[];
   try {
     // The options come from the unfiltered set so a filter never hides a profile (R6).
     all = await serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews");
-    rows =
-      filteredPath === "/api/v1/interviews"
-        ? all
-        : await serverApiJson<InterviewHistoryItem[]>(filteredPath);
+    const effectiveKey =
+      careerProfileKey !== null &&
+      all.some((item) => item.careerProfileKey === careerProfileKey)
+        ? careerProfileKey
+        : null;
+    if (effectiveKey !== null) query.set("careerProfileKey", effectiveKey);
+    const filteredPath =
+      query.size === 0 ? "/api/v1/interviews" : `/api/v1/interviews?${query.toString()}`;
+    rows = filteredPath === "/api/v1/interviews" ? all : await serverApiJson<InterviewHistoryItem[]>(filteredPath);
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
     if (error instanceof UnauthorizedError) {

@@ -162,6 +162,20 @@ describe("InterviewsPage", () => {
     expect(list.getByRole("link").getAttribute("href")).toBe("/interviews/interview-1");
   });
 
+  it("ignores_an_unknown_career_profile_key_instead_of_erroring", async () => {
+    serverApiJsonMock.mockResolvedValue([item()] as never);
+
+    render(
+      await InterviewsPage({
+        searchParams: Promise.resolve({ careerProfileKey: "frontend-engineeer" }),
+      }),
+    );
+
+    expect(serverApiJsonMock).toHaveBeenCalledTimes(1);
+    const list = within(screen.getByRole("list", { name: "Interview history" }));
+    expect(list.getByRole("link").getAttribute("href")).toBe("/interviews/interview-1");
+  });
+
   it("signed_out_redirects_to_signin_with_the_return_url", async () => {
     serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
 
