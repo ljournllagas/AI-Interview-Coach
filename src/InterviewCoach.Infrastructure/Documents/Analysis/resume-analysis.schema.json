@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/resume-analysis.schema.json",
+  "title": "Resume analysis",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "senioritySignal", "yearsOfExperience", "skills", "roles"],
+  "properties": {
+    "summary": { "type": "string", "maxLength": 500 },
+    "senioritySignal": { "type": "string", "enum": ["junior", "mid", "senior", "architect", "unknown"] },
+    "yearsOfExperience": { "type": ["number", "null"], "minimum": 0, "maximum": 60 },
+    "skills": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "skillKey"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 500 },
+          "skillKey": { "type": ["string", "null"], "maxLength": 120 }
+        }
+      }
+    },
+    "roles": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "company", "startDate", "endDate", "highlights"],
+        "properties": {
+          "title": { "type": "string", "maxLength": 500 },
+          "company": { "type": "string", "maxLength": 500 },
+          "startDate": { "type": ["string", "null"], "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$" },
+          "endDate": { "type": ["string", "null"], "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$" },
+          "highlights": {
+            "type": "array",
+            "maxItems": 5,
+            "items": { "type": "string", "maxLength": 500 }
+          }
+        }
+      }
+    }
+  }
+}

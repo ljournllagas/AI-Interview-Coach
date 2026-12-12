@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="CareerProfiles\*.schema.json" />
+    <EmbeddedResource Include="Documents\Analysis\*.schema.json" />
   </ItemGroup>
 
 </Project>

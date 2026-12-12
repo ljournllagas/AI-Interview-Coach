@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/job-description-analysis.schema.json",
+  "title": "Job description analysis",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "company", "summary", "seniority", "requiredSkills", "niceToHaveSkills", "responsibilities"],
+  "properties": {
+    "title": { "type": "string", "maxLength": 200 },
+    "company": { "type": ["string", "null"], "maxLength": 200 },
+    "summary": { "type": "string", "maxLength": 500 },
+    "seniority": { "type": "string", "enum": ["junior", "mid", "senior", "architect", "unknown"] },
+    "requiredSkills": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "skillKey"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 500 },
+          "skillKey": { "type": ["string", "null"], "maxLength": 120 }
+        }
+      }
+    },
+    "niceToHaveSkills": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "skillKey"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 500 },
+          "skillKey": { "type": ["string", "null"], "maxLength": 120 }
+        }
+      }
+    },
+    "responsibilities": {
+      "type": "array",
+      "maxItems": 30,
+      "items": { "type": "string", "maxLength": 500 }
+    }
+  }
+}
