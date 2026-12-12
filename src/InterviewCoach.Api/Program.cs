@@ -40,6 +40,8 @@ builder.Services.AddAppRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
+// First, so nothing runs for a request that did not come through the Worker.
+app.UseOriginLock();
 // Before authentication so the OIDC callback is limited too (R18).
 app.UseRateLimiter();
 app.UseAuthentication();
