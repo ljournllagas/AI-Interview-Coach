@@ -69,7 +69,7 @@ No `/hubs/*` route in MVP because SignalR is not required.
 
 GitHub Actions workflows:
 1. PR validation: restore/build/test .NET; lint/typecheck/test frontend; dependency scan; secret scan.
-2. Production deployment: manual `workflow_dispatch` of the Deploy workflow from `main` only; build images, apply migrations, deploy, smoke test. Merges to `main` run CI only. There is no hosted development environment (D-046).
+2. Production deployment: manual `workflow_dispatch` of the Deploy workflow from `main` only; build images, apply migrations, publish Career Profiles, deploy, smoke test. Merges to `main` run CI only. There is no hosted development environment (D-046).
 3. Weekly backup: run `pg_dump` from direct Neon connection, validate archive, upload to R2 backup prefix, verify object, emit success/failure alert.
 
 ### Deploy usage
@@ -78,9 +78,11 @@ GitHub Actions workflows:
 2. `sha` is optional. Leave it empty to deploy the head of `main`, or paste the full SHA of an
    earlier commit that is already on `main` (a rollback). Any SHA that is not an ancestor of
    `main` is refused before anything is built.
-3. The run applies the migration bundle over the direct Neon connection, deploys the API to
-   Cloud Run from source, deploys the Worker with the Cloud Run URL as `API_ORIGIN`, then polls `/health/ready` every 10 seconds for up to 5 minutes until it
-   reports the deployed SHA. It fails if that never happens.
+3. The run applies the migration bundle over the direct Neon connection, publishes the Career
+   Profiles in `content/career-profiles/` to the same database, deploys the API to Cloud Run from
+   source, deploys the Worker with the Cloud Run URL as `API_ORIGIN`, then polls `/health/ready`
+   every 10 seconds for up to 5 minutes until it reports the deployed SHA. It fails if that never
+   happens.
 
 The Worker hostname for the smoke test comes from the repository variable `WORKER_HOST`, and
 the Google Cloud project from `GCP_PROJECT_ID`. The run reads the Actions secrets
@@ -90,6 +92,35 @@ if any API secret is missing. No secret is stored in the workflow or the reposit
 
 Rollback by `sha` works for commits from the Cloud Run change onward; older commits carry the
 Cloudflare Containers config, which cannot deploy on Workers Free.
+
+### Career Profiles publish step
+
+The deploy publishes the Career Profiles in `content/career-profiles/` immediately after the
+migration bundle and before the API deploy, over the same direct Neon connection:
+
+```bash
+dotnet run --project src/InterviewCoach.Api -c Release -- publish-career-profiles --content content/career-profiles
+```
+
+The step validates every version file and writes, in one transaction, only the versions that
+are not in the database yet. A non-zero exit fails the run, so the API and the Worker are not
+deployed and stay on the previous release.
+
+To run it locally against the Neon `dev` branch, pass the dev direct connection string as
+`ConnectionStrings__Postgres`:
+
+```bash
+ConnectionStrings__Postgres="<dev direct connection>" dotnet run --project src/InterviewCoach.Api -- publish-career-profiles --content content/career-profiles
+```
+
+or keep it in user secrets
+(`dotnet user-secrets set "ConnectionStrings:Postgres" "<dev direct connection>" -p src/InterviewCoach.Api`).
+The command needs no Google, Gemini, R2 or Data Protection configuration.
+
+A published version never changes: add `v<N+1>.json`, never edit a published file. If the
+publisher reports `<file>: version <N> of <profileKey> is already published with different
+content. Add v<N+1>.json instead of editing a published file.`, the file changed after it was
+published; revert that edit and publish the change as the next version file instead.
 
 Do not run production deployment while an interview is active. Before deployment, check active session state; if active, defer deployment or display a controlled maintenance warning after saving progress.
 
@@ -103,6 +134,9 @@ Do not run production deployment while an interview is active. Before deployment
 - Never blindly roll back a migration after data writes.
 - Back up before destructive schema changes.
 - Verify against development branch and run smoke tests.
+- Career Profiles are versioned seed data, not migrations: the deploy runs the publisher after
+  the migration bundle (see §6). Never edit a published `content/career-profiles/*/v<N>.json`;
+  add `v<N+1>.json` instead.
 
 ## 8. Health and observability
 

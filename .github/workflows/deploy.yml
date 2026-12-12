@@ -56,6 +56,11 @@ jobs:
             --self-contained -r linux-x64 -o artifacts/efbundle --force
           ./artifacts/efbundle --connection "$NEON_DIRECT_CONNECTION"
 
+      - name: Publish Career Profiles
+        env:
+          ConnectionStrings__Postgres: ${{ secrets.NEON_DIRECT_CONNECTION }}
+        run: dotnet run --project src/InterviewCoach.Api -c Release -- publish-career-profiles --content content/career-profiles
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:

@@ -84,11 +84,11 @@ CREATE TABLE resume_versions (
 -- Versioned, data-driven career profiles. EF Core migrations remain authoritative.
 CREATE TABLE career_profiles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  profile_key varchar(100) NOT NULL UNIQUE,
+  profile_key varchar(80) NOT NULL UNIQUE,
   display_name varchar(160) NOT NULL,
   description text NOT NULL,
-  lifecycle_status varchar(20) NOT NULL DEFAULT 'planned' CHECK (lifecycle_status IN ('planned','active','retired')),
-  current_version_number int NOT NULL DEFAULT 1,
+  lifecycle_status varchar(20) NOT NULL CHECK (lifecycle_status IN ('planned','active','retired')),
+  current_version_number int NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -97,23 +97,25 @@ CREATE TABLE career_profile_versions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   career_profile_id uuid NOT NULL REFERENCES career_profiles(id) ON DELETE RESTRICT,
   version_number int NOT NULL,
-  status varchar(20) NOT NULL CHECK (status IN ('draft','published','retired')),
-  target_level_expectations jsonb NOT NULL DEFAULT '{}'::jsonb,
-  question_blueprint jsonb NOT NULL DEFAULT '{}'::jsonb,
+  status varchar(20) NOT NULL CHECK (status IN ('published','retired')),
+  display_name varchar(160) NOT NULL,
+  description text NOT NULL,
+  question_blueprint jsonb NOT NULL,
   rubric_definition jsonb NOT NULL,
-  coding_capabilities jsonb NOT NULL DEFAULT '[]'::jsonb,
+  rubric_version varchar(40) NOT NULL,
+  coding_capabilities jsonb NOT NULL,
   change_notes text NULL,
-  published_at timestamptz NULL,
+  content_hash varchar(64) NOT NULL,
+  published_at timestamptz NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(career_profile_id, version_number),
   UNIQUE(id, career_profile_id)
 );
-CREATE INDEX ix_career_profile_versions_profile_version ON career_profile_versions(career_profile_id, version_number DESC);
 
 CREATE TABLE career_competencies (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   competency_key varchar(120) NOT NULL UNIQUE,
-  display_name varchar(180) NOT NULL,
+  display_name varchar(160) NOT NULL,
   category varchar(120) NOT NULL,
   description text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
@@ -123,11 +125,10 @@ CREATE TABLE profile_competencies (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   career_profile_version_id uuid NOT NULL REFERENCES career_profile_versions(id) ON DELETE RESTRICT,
   competency_id uuid NOT NULL REFERENCES career_competencies(id) ON DELETE RESTRICT,
-  sort_order int NOT NULL DEFAULT 0,
-  default_weight numeric(6,5) NOT NULL CHECK (default_weight >= 0 AND default_weight <= 1),
-  required_by_default boolean NOT NULL DEFAULT true,
-  target_level_expectations jsonb NOT NULL DEFAULT '{}'::jsonb,
-  assessment_criteria jsonb NOT NULL DEFAULT '{}'::jsonb,
+  sort_order int NOT NULL,
+  coverage_weight numeric(6,5) NOT NULL CHECK (coverage_weight >= 0 AND coverage_weight <= 1),
+  level_expectations jsonb NOT NULL,
+  scenario_seeds jsonb NOT NULL,
   UNIQUE(career_profile_version_id, competency_id)
 );
 CREATE INDEX ix_profile_competencies_order ON profile_competencies(career_profile_version_id, sort_order);
@@ -251,11 +252,11 @@ CREATE TABLE skill_catalog (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE competency_skills (
-  competency_id uuid NOT NULL REFERENCES career_competencies(id) ON DELETE RESTRICT,
+CREATE TABLE profile_competency_skills (
+  profile_competency_id uuid NOT NULL REFERENCES profile_competencies(id) ON DELETE CASCADE,
   skill_id uuid NOT NULL REFERENCES skill_catalog(id) ON DELETE RESTRICT,
-  relevance_weight numeric(6,5) NOT NULL DEFAULT 1 CHECK (relevance_weight >= 0 AND relevance_weight <= 1),
-  PRIMARY KEY (competency_id, skill_id)
+  relevance_weight numeric(6,5) NOT NULL CHECK (relevance_weight >= 0 AND relevance_weight <= 1),
+  PRIMARY KEY (profile_competency_id, skill_id)
 );
 
 CREATE TABLE skill_assessments (

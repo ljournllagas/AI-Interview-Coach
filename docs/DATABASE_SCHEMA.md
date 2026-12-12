@@ -20,7 +20,7 @@
 | Group | Tables | Purpose |
 |---|---|---|
 | App | `app_settings`, `developer_profile`, `data_protection_keys` | Single-user preferences and cookie key persistence |
-| Career profiles | `career_profiles`, `career_profile_versions`, `career_competencies`, `profile_competencies`, `competency_skills` | Versioned career paths, competency catalogues, rubric and skill mappings |
+| Career profiles | `career_profiles`, `career_profile_versions`, `career_competencies`, `profile_competencies`, `profile_competency_skills` | Versioned career paths, competency catalogues, rubric and skill mappings |
 | Documents | `job_descriptions`, `job_description_versions`, `resumes`, `resume_versions` | Reusable source material and immutable versions |
 | Interview | `interview_sessions`, `interview_plans`, `interview_questions`, `interview_answers` | Session state, hidden plan, questions, transcript/answers |
 | Evaluation | `answer_evaluations`, `session_reports` | Evidence-backed answer and session assessment |
@@ -31,9 +31,9 @@
 ## 3. Career profile data model
 
 - `career_profiles` is the stable identity/catalogue row (e.g., `dotnet-backend-engineer`, `ai-engineer`).
-- `career_profile_versions` stores immutable published configuration: target-level expectations, question blueprint, rubric definition, and coding capabilities.
-- `career_competencies` stores reusable competency identities; `profile_competencies` assigns them to a specific profile version with ordering, default coverage weight, expectations, and assessment criteria.
-- `competency_skills` maps reusable skills to competencies.
+- `career_profile_versions` stores immutable published configuration: question blueprint, rubric definition, rubric version, coding capabilities, and the content hash; it also copies the version's display name and description.
+- `career_competencies` stores reusable competency identities; `profile_competencies` assigns them to a specific profile version with ordering, coverage weight, level expectations, and scenario seeds.
+- `profile_competency_skills` maps reusable skills to a profile competency with a relevance weight, so published versions stay immutable.
 - `interview_sessions` requires both profile identity and profile version, plus a JSONB `profile_snapshot`. A composite foreign key ensures the selected version belongs to the selected profile.
 - `skill_assessments` and `learning_recommendations` carry `career_profile_id`; competency attribution is retained when known.
 
@@ -59,7 +59,7 @@ The database enforces referential integrity and weight bounds. Application valid
 - Index answers by `(question_id, created_at)` and `(session_id, sequence_no)`.
 - Index evaluations by `answer_id, created_at DESC`.
 - Index skill assessments by `(career_profile_id, skill_id, assessed_at DESC)`.
-- Index profile versions by `(career_profile_id, version_number DESC)` and profile competencies by `(career_profile_version_id, sort_order)`.
+- Index profile versions uniquely by `(career_profile_id, version_number)` and profile competencies by `(career_profile_version_id, sort_order)`.
 - Index AI usage by `(period_start, created_at)` and `session_id`.
 - Use unique constraints for R2 object keys, version numbers, operation idempotency keys, and one budget period per month.
 - Add PostgreSQL full-text/trigram search only when actual search needs justify it; do not add extra search infrastructure.
