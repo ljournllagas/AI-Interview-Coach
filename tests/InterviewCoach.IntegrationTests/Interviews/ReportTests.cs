@@ -351,6 +351,7 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
         var (client, token) = await ApiClient.SignedInAsync(host);
         var id = await CreateAsync(client, token);
         await PostAsync(client, token, id, "complete");
+        Assert.Equal(0, ai.CallCount);
 
         var response = await PostAsync(client, token, id, "report/retry");
 
@@ -368,6 +369,7 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
         var id = await CreateAsync(client, token);
         await SetActiveAsync(id);
         await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+        await InsertReportAsync(id, 1, ReportStatuses.Completed, DateTimeOffset.UtcNow);
 
         var open = await client.GetAsync($"/api/v1/interviews/{id}/report", Ct);
         var unknown = await client.GetAsync($"/api/v1/interviews/{Guid.NewGuid()}/report", Ct);

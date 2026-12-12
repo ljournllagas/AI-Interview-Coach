@@ -374,6 +374,11 @@ public sealed class InterviewService(
         await db.Entry(interview).ReloadAsync(ct);
         if (affected == 0)
         {
+            if (interview.Status is InterviewStatuses.Abandoned or not InterviewStatuses.Ended)
+            {
+                return InvalidState<CompleteInterviewResponse>("This interview is already closed.");
+            }
+
             return Ok(await CompleteResponseAsync(
                 interview,
                 await LatestReportStatusAsync(interview.Id, ct),
