@@ -157,7 +157,7 @@ The record of every AI provider call with its tokens and estimated cost, plus ea
 _Avoid_: Cost log, billing log
 
 **Reservation**:
-A protected amount of the monthly AI budget held for one Interview from creation until it ends, is paused, is abandoned or expires.
+A protected amount of the monthly AI budget held for one Interview from creation until it ends, is paused or interrupted, is abandoned or expires.
 _Avoid_: Hold, prepayment
 
 ### The user
