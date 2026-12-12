@@ -19,6 +19,8 @@ node_modules/
 .env
 .env*.local
 appsettings.*.local.json
+# Credentials file google-github-actions/auth writes into the workspace
+gha-creds-*.json
 
 # Migration bundles
 efbundle

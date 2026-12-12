@@ -1,0 +1,4 @@
+# What `gcloud run deploy --source .` uploads to Cloud Build: everything git ignores.
+# Explicit, so the deploy key (gha-creds-*.json, listed in .gitignore) never ships.
+#!include:.gitignore
+.git
