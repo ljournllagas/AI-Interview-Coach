@@ -14,8 +14,8 @@ public sealed class UsageLedger(
 {
     private const int MaxRetries = 3;
 
-    public Task<Guid> ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
-        Task.FromResult(db.Database.SqlQuery<Guid>(
+    public async Task<Guid> ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+        (await db.Database.SqlQuery<Guid>(
             $"""
             INSERT INTO ai_usage_ledger (
                 id, operation_id, task_alias, provider, model_id, input_tokens, output_tokens,
@@ -27,7 +27,7 @@ public sealed class UsageLedger(
                 {reservation.RateCardVersion}, {reservation.UsageMetadataJson}::jsonb, {clock.GetUtcNow()}, NULL)
             ON CONFLICT (operation_id) DO UPDATE SET operation_id = EXCLUDED.operation_id
             RETURNING id
-            """).AsEnumerable().Single());
+            """).ToListAsync(cancellationToken)).Single();
 
     public async Task ReReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
         await db.Database.ExecuteSqlAsync(
