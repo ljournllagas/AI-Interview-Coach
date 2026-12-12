@@ -199,6 +199,22 @@ public sealed class CareerProfileValidatorTests
     }
 
     [Fact]
+    public void Rule11_profile_display_name_too_long()
+    {
+        var violations = Violations(root => root["displayName"] = new string('a', 161));
+
+        Assert.Contains(violations, violation => violation.Path == "$.displayName");
+    }
+
+    [Fact]
+    public void Rule11_profile_display_name_empty()
+    {
+        var violations = Violations(root => root["displayName"] = "");
+
+        Assert.Contains(violations, violation => violation.Path == "$.displayName");
+    }
+
+    [Fact]
     public void Rule12_execution_capability()
     {
         var violations = Violations(root => root["codingCapabilities"]![0]!["execution"] = true);

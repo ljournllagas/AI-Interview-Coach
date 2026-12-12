@@ -158,6 +158,12 @@ public static class CareerProfileValidator
         ValidateQuestionTypeMix(file, parsed, violations);
         ValidateRubric(file, parsed, violations);
 
+        // Rule 11: profile display name length and non-emptiness.
+        if (string.IsNullOrWhiteSpace(parsed.DisplayName) || parsed.DisplayName.Length > MaxDisplayNameLength)
+        {
+            Add(violations, file, "$.displayName", $"Display name must be non-empty and at most {MaxDisplayNameLength} characters.");
+        }
+
         if (string.IsNullOrWhiteSpace(parsed.Description))
         {
             Add(violations, file, "$.description", "Description must not be empty.");
