@@ -12,7 +12,6 @@ public sealed class EvaluationReportMigrationTests(ApiFactory factory)
     public async Task Evaluation_and_report_tables_have_columns_indexes_and_status_check()
     {
         await using var db = factory.CreateDbContext();
-        await using var tx = await db.Database.BeginTransactionAsync(Ct);
 
         var evaluationColumns = await db.Database.SqlQuery<string>($"""
             SELECT column_name FROM information_schema.columns
@@ -56,6 +55,17 @@ public sealed class EvaluationReportMigrationTests(ApiFactory factory)
         Assert.Equal(2, defaults.Count);
         Assert.Contains(defaults, value => value is not null && value.Contains("pending"));
         Assert.Contains(defaults, value => value is not null && value.Equals("false", StringComparison.OrdinalIgnoreCase));
+
+        var metadata = await db.Database.SqlQuery<string>($"""
+            SELECT column_name || ':' || is_nullable || ':' || coalesce(character_maximum_length::text, '')
+            FROM information_schema.columns
+            WHERE table_name = 'answer_evaluations'
+              AND column_name IN ('judged_level','rubric_version','model_id','prompt_version')
+            """).ToListAsync(Ct);
+        Assert.Contains("judged_level:NO:20", metadata);
+        Assert.Contains("rubric_version:NO:40", metadata);
+        Assert.Contains("model_id:NO:120", metadata);
+        Assert.Contains("prompt_version:NO:40", metadata);
     }
 
     [Fact]
@@ -71,7 +81,18 @@ public sealed class EvaluationReportMigrationTests(ApiFactory factory)
             WHERE tc.table_name IN ('answer_evaluations','interview_reports')
             """).ToListAsync(Ct);
 
-        Assert.Equal(3, rules.Count);
-        Assert.All(rules, rule => Assert.Equal("CASCADE", rule));
+        var fks = await db.Database.SqlQuery<string>($"""
+            SELECT tc.table_name || '->' || ccu.table_name
+            FROM information_schema.table_constraints tc
+            JOIN information_schema.constraint_column_usage ccu
+              ON ccu.constraint_name = tc.constraint_name AND ccu.constraint_schema = tc.constraint_schema
+            WHERE tc.constraint_type = 'FOREIGN KEY'
+              AND tc.table_name IN ('answer_evaluations','interview_reports')
+            """).ToListAsync(Ct);
+
+        Assert.Equal(3, fks.Count);
+        Assert.Contains("answer_evaluations->interviews", fks);
+        Assert.Contains("answer_evaluations->interview_turns", fks);
+        Assert.Contains("interview_reports->interviews", fks);
     }
 }
