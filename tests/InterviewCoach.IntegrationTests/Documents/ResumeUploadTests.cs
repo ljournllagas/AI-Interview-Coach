@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
+using InterviewCoach.Application.Documents;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Infrastructure.Documents;
 using InterviewCoach.Infrastructure.Documents.Analysis;
@@ -234,6 +235,42 @@ public sealed class ResumeUploadTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Complete_concurrent_same_intent_returns_one_version()
+    {
+        var storage = new InMemoryDocumentStorage();
+        var barrier = new BarrierStorage(storage);
+        using var host = factory.WithDocumentFakes(Ai(), barrier);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var content = TextPdf();
+        var (_, first) = await UploadAsync(client, token, storage, content);
+        var id = first.GetProperty("id").GetGuid();
+
+        var intent = await CreateIntentAsync(client, token, "cv.pdf", Pdf, content, id);
+        storage.Objects[InMemoryDocumentStorage.KeyFromUrl(intent.GetProperty("uploadUrl").GetString()!)] = content;
+        barrier.Arm();
+
+        var responses = await Task.WhenAll(
+            CompleteAsync(client, token, intent),
+            CompleteAsync(client, token, intent));
+
+        Assert.All(
+            responses,
+            response => Assert.True(
+                response.StatusCode is HttpStatusCode.Created or HttpStatusCode.OK,
+                $"Unexpected status {response.StatusCode}"));
+        var ids = new List<Guid>();
+        foreach (var response in responses)
+        {
+            ids.Add((await ApiClient.ReadJson(response)).GetProperty("id").GetGuid());
+        }
+
+        Assert.Single(ids.Distinct());
+        Assert.Equal(id, ids[0]);
+        await using var db = factory.CreateDbContext();
+        Assert.Equal(2, db.ResumeVersions.Count(version => version.ResumeId == id));
+    }
+
+    [Fact]
     public async Task Complete_rejects_invalid_token()
     {
         using var host = factory.WithDocumentFakes(Ai(), new InMemoryDocumentStorage());
@@ -411,8 +448,42 @@ public sealed class ResumeUploadTests(ApiFactory factory)
         Assert.DoesNotContain("SECRET-RESUME", await response.Content.ReadAsStringAsync(Ct));
     }
 
-    private static FakeAiProvider Ai() => new() { Respond = _ => ResumeModel() };
+    /// <summary>Holds both copies until both requests are past the replay check, so the insert races.</summary>
+    private sealed class BarrierStorage(InMemoryDocumentStorage inner) : IDocumentStorage
+    {
+        private readonly TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int arrivals;
+        private volatile bool armed;
 
+        public void Arm() => armed = true;
+
+        public PresignedUpload CreateUploadUrl(string key, string contentType, TimeSpan lifetime) =>
+            inner.CreateUploadUrl(key, contentType, lifetime);
+
+        public Task<StoredObject?> ReadAsync(string key, long maxBytes, CancellationToken cancellationToken) =>
+            inner.ReadAsync(key, maxBytes, cancellationToken);
+
+        public async Task CopyAsync(string sourceKey, string destinationKey, CancellationToken cancellationToken)
+        {
+            await inner.CopyAsync(sourceKey, destinationKey, cancellationToken);
+            if (!armed)
+            {
+                return;
+            }
+
+            if (Interlocked.Increment(ref arrivals) == 2)
+            {
+                release.SetResult();
+            }
+
+            await release.Task.WaitAsync(cancellationToken);
+        }
+
+        public Task DeleteAsync(string key, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, cancellationToken);
+    }
+
+    private static FakeAiProvider Ai() => new() { Respond = _ => ResumeModel() };
     private static ResumeAnalysis ResumeModel() =>
         new("Experienced engineer.", "senior", 6, [new Skill("C#", null)],
             [new ResumeRole("Engineer", "Acme", "2020-01", null, ["Built APIs."])]);

@@ -110,7 +110,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public WebApplicationFactory<Program> WithDocumentFakes(
         FakeAiProvider ai,
-        InMemoryDocumentStorage storage) =>
+        IDocumentStorage storage) =>
         WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IGenerativeAIProvider>();

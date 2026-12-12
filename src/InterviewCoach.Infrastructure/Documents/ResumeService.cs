@@ -644,11 +644,7 @@ public sealed class ResumeService(
             : content.AsSpan().StartsWith("PK\u0003\u0004"u8);
 
     private static bool IsDuplicateUpload(DbUpdateException exception) =>
-        exception.InnerException is PostgresException
-        {
-            SqlState: "23505",
-            ConstraintName: "ix_resume_versions_upload_id",
-        };
+        exception.InnerException is PostgresException { SqlState: "23505" };
 
     private static string BaseName(string fileName) => fileName.Split('/', '\\')[^1];
 
