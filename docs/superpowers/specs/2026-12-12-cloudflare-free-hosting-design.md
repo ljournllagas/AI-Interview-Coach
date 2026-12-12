@@ -1,6 +1,6 @@
 # Cloudflare Free hosting: API on Cloud Run
 
-**Tier:** Spec-only · **Status:** draft · **Branch:** cf-free-hosting (from phase-1-foundation)
+**Tier:** Spec-only · **Status:** reviewed (9/10, round 3/3) · **Branch:** cf-free-hosting (from phase-1-foundation)
 
 Moves production off Cloudflare Workers Paid. The Next.js Worker (and R2) stays on Cloudflare
 Workers Free; the ASP.NET Core API moves from a Cloudflare Container to Google Cloud Run. The
@@ -108,7 +108,7 @@ The app has a single user (the owner), who signs in with Google and must match
   in the Worker secret `ORIGIN_SECRET` and the GitHub secret `Origin__SharedSecret`; a mismatch
   makes every API call `403`; to rotate, update the GitHub secret first, then run Deploy, and
   run `wrangler secret put ORIGIN_SECRET` only once the Deploy log shows the new Cloud Run
-  revision live (before the Worker step finishes); API calls get `403` from then until the
+  revision live (any time after that); API calls get `403` from then until the
   Worker secret is updated, a window of seconds rather than the length of the build. Its Worker-secrets section shrinks
   to `ORIGIN_SECRET`, and its GitHub-secrets section lists the R8 secrets plus `GCP_SA_KEY` and
   `vars.GCP_PROJECT_ID`. The `RateLimiting__*` and `ForwardedHeaders__TrustCfConnectingIp`
