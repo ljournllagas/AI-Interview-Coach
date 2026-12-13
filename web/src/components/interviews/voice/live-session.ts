@@ -113,6 +113,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   let outputPostedThisTurn = false;
   let lastPartialAt: number | null = null;
   const pendingSteeringNotes: string[] = [];
+  let contentQueue: Promise<void> = Promise.resolve();
 
   function snapshot(): LiveSessionSnapshot {
     return { ...state, turnIndex, pendingUsage: { ...state.pendingUsage }, status, muted };
@@ -150,15 +151,21 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     };
   }
 
+  let pendingUsageId: string | null = null;
+
   function usagePayload(): SegmentBatch["usage"] {
     if (state.pendingUsage.inputTokens === 0 && state.pendingUsage.outputTokens === 0) return undefined;
-    const usage = {
-      usageId: idGen(),
+    pendingUsageId ??= idGen();
+    return {
+      usageId: pendingUsageId,
       inputTokens: state.pendingUsage.inputTokens,
       outputTokens: state.pendingUsage.outputTokens,
     };
+  }
+
+  function clearUsage(): void {
+    pendingUsageId = null;
     state = { ...state, pendingUsage: { inputTokens: 0, outputTokens: 0 } };
-    return usage;
   }
 
   async function post(segments: SegmentBatchItem[]): Promise<void> {
@@ -170,11 +177,13 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       const statusCode = (caught as { status?: unknown } | null)?.status;
       if (statusCode === 409) {
         // The interview is no longer active; the batch is discarded for good.
+        clearUsage();
         return;
       }
-      // Other failures keep nothing queued: the caller (flush/pause) will retry via the next batch trigger.
+      // Other failures keep the utterance and usage for the next flush/retry.
       throw caught;
     }
+    clearUsage();
   }
 
   function maybePostPartial(now: number) {
@@ -194,9 +203,13 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   async function finalizeOutput(): Promise<void> {
     if (!outputUtterance || !outputUtterance.text) return;
     const segment = segmentFor(outputUtterance, "output", true);
+    try {
+      await post([segment]);
+    } catch {
+      return;
+    }
     outputUtterance = null;
     outputPostedThisTurn = true;
-    await post([segment]);
   }
 
   async function finalizeInput(): Promise<void> {
@@ -204,12 +217,15 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     const segments: SegmentBatchItem[] = [];
     if (outputUtterance && outputUtterance.text) {
       segments.push(segmentFor(outputUtterance, "output", true));
-      outputUtterance = null;
-      outputPostedThisTurn = true;
     }
     segments.push(segmentFor(inputUtterance, "input", true));
+    try {
+      await post(segments);
+    } catch {
+      return;
+    }
+    outputUtterance = null;
     inputUtterance = null;
-    await post(segments);
     turnIndex += 1;
     outputSequence = 0;
     inputSequence = 0;
@@ -331,7 +347,9 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       return;
     }
     if (event.type === "server-content") {
-      await handleServerContent(event);
+      // Serialize content handling so a burst still being posted cannot absorb the next chunk.
+      contentQueue = contentQueue.then(() => handleServerContent(event));
+      await contentQueue;
     }
   }
 
@@ -376,25 +394,8 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   }
 
   async function flush(): Promise<void> {
-    try {
-      await finalizeOutput();
-    } catch {
-      // The batch stays unposted; the next flush trigger retries the utterance.
-    }
-    if (inputUtterance?.text) {
-      const utterance = inputUtterance;
-      inputUtterance = null;
-      const segments = [segmentFor(utterance, "input", true)];
-      try {
-        await post(segments);
-        turnIndex += 1;
-        outputSequence = 0;
-        inputSequence = 0;
-        outputPostedThisTurn = false;
-      } catch {
-        inputUtterance = utterance;
-      }
-    }
+    await finalizeOutput();
+    await finalizeInput();
   }
 
   return {

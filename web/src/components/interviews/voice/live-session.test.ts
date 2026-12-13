@@ -292,6 +292,60 @@ describe("live session turn mapping", () => {
     harness.session.stop();
   });
 
+  it("failed_post_keeps_segment_for_flush_and_delivers_it_once", async () => {
+    const delivered: string[] = [];
+    let attempts = 0;
+    const harness = createHarness({
+      postBatchImpl: async (batch) => {
+        attempts += 1;
+        if (attempts === 1) throw Object.assign(new Error("boom"), { status: 500 });
+        for (const segment of batch.segments) delivered.push(segment.segmentId);
+      },
+    });
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({ serverContent: { outputTranscription: { text: "Question?" } } });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+    expect(attempts).toBe(1);
+
+    await harness.session.flush();
+    await flushMicrotasks();
+
+    expect(delivered).toHaveLength(1);
+    expect(delivered[0]).toBe(harness.batches[0].segments[0].segmentId);
+    harness.session.stop();
+  });
+
+  it("failed_post_keeps_usage_counts_until_a_post_succeeds", async () => {
+    const recorded: { inputTokens: number; outputTokens: number }[] = [];
+    let attempts = 0;
+    const harness = createHarness({
+      postBatchImpl: async (batch) => {
+        attempts += 1;
+        if (attempts === 1) throw Object.assign(new Error("boom"), { status: 500 });
+        if (batch.usage) recorded.push({ inputTokens: batch.usage.inputTokens, outputTokens: batch.usage.outputTokens });
+      },
+    });
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({ usageMetadata: { promptTokenCount: 10, responseTokenCount: 4 } });
+    socket.emit({ serverContent: { outputTranscription: { text: "Question?" } } });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+
+    expect(harness.session.snapshot().pendingUsage).toEqual({ inputTokens: 10, outputTokens: 4 });
+
+    await harness.session.flush();
+    await harness.session.flush();
+
+    expect(recorded).toEqual([{ inputTokens: 10, outputTokens: 4 }]);
+    expect(harness.session.snapshot().pendingUsage).toEqual({ inputTokens: 0, outputTokens: 0 });
+    harness.session.stop();
+  });
+
   it("409_batch_discarded_when_inactive", async () => {
     const harness = createHarness({
       postBatchImpl: async () => {
@@ -337,9 +391,11 @@ describe("live session steering and audio", () => {
     const socket = await openSocket(harness, 0);
 
     socket.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { data: "AAAA" } }] } } });
+    await flushMicrotasks();
     expect(harness.played).toEqual(["AAAA"]);
 
     socket.emit({ serverContent: { interrupted: true } });
+    await flushMicrotasks();
     expect(harness.stopped).toBe(1);
     harness.session.stop();
   });
