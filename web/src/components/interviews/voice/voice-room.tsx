@@ -219,12 +219,21 @@ export function VoiceRoom({
     await connectAfterConsent();
   };
 
+  const prevInterviewStatusRef = useRef<string | null>(null);
+
   useEffect(() => {
-    // Connect once on mount; later status changes come through onEnvelope.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (interview.status === "active") void connectFlow();
+    const previous = prevInterviewStatusRef.current;
+    prevInterviewStatusRef.current = interview.status;
+    if (interview.status === "active" && previous !== "active") {
+      const current = sessionRef.current?.snapshot()?.status;
+      if (current !== "live" && current !== "connecting" && current !== "reconnecting") {
+        void connectFlow();
+      }
+    } else if (interview.status !== "active" && previous === "active") {
+      sessionRef.current?.stop();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [interview.status]);
 
   useEffect(
     () => () => {

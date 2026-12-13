@@ -291,6 +291,22 @@ describe("VoiceRoom", () => {
     expect(screen.getByRole("button", { name: "Continue in text" })).toBeTruthy();
   });
 
+  it("reconnects_when_paused_interview_becomes_active_without_double_connecting", async () => {
+    const onEnvelope = vi.fn();
+    const { rerender } = render(
+      <VoiceRoom transcript={transcript({ status: "paused" })} onEnvelope={onEnvelope} />,
+    );
+    expect(fakeSession.start).not.toHaveBeenCalled();
+
+    rerender(<VoiceRoom transcript={transcript({ status: "active" })} onEnvelope={onEnvelope} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalledTimes(1));
+
+    drive(snapshot({ status: "live" }));
+    rerender(<VoiceRoom transcript={transcript()} onEnvelope={onEnvelope} />);
+    await act(async () => undefined);
+    expect(fakeSession.start).toHaveBeenCalledTimes(1);
+  });
+
   it("end_opens_its_own_confirm_dialog", async () => {
     render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
     await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
