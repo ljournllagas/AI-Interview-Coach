@@ -35,8 +35,20 @@ A minimal record kept after deleting an Interview, Job Description, Resume or al
 _Avoid_: Delete log, audit trail
 
 **Live Session**:
-One Gemini Live voice connection; a voice Interview may span many Live Sessions through reconnects and resumes.
+One Gemini Live voice connection under a locked ephemeral token; a voice Interview may span many Live Sessions through reconnects and resumes, carrying the client-held resumption handle across them until it expires.
 _Avoid_: Session, connection
+
+**Transcript Segment**:
+One ordered piece of a voice Turn's text (input or output direction, a sequence within its turn); final segments join into the Turn's question or answer and partials never replace a final segment.
+_Avoid_: Chunk, utterance row
+
+**Voice Consent**:
+The user's acceptance of the current voice notice version, required before a voice session starts or a Live token is minted; withdrawing it stops new voice sessions but keeps transcripts.
+_Avoid_: Mic permission, audio consent
+
+**Steering Note**:
+A short background message appended to an open Live session naming the next competency, its objective and difficulty band; it carries no directive note, rubric, weights or scores and triggers no turn by itself.
+_Avoid_: Prompt update, system instruction
 
 **Mode**:
 Whether an Interview simulates a real interview (Interview) or allows hints and explanations on request (Learning).

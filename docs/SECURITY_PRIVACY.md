@@ -43,6 +43,8 @@ The application is a private, single-user system exposed on the public internet.
 - Use the paid Gemini API tier for private data. Google's pricing/terms pages state paid-tier content is not used to improve products; free-tier content may be used to improve products.
 - Provide persistent privacy notice and consent version; allow withdrawal. Withdrawal blocks future AI processing but does not silently delete saved history.
 - Never log prompts, transcripts, resume contents, code, audio, API keys, or ephemeral tokens.
+- Voice consent is separate from AI consent (version `2026-12-13`). Its notice says, verbatim: "A voice interview uses your microphone and sends audio to Google Gemini Live so you can speak with the interviewer."; "The app stores the text transcript of the conversation. It does not store audio recordings."; "While session resumption is enabled, Google may temporarily keep Live session context, including audio prompts and model outputs, on its systems. This is separate from the app's 7-day text resume window."; "You can withdraw voice consent at any time; existing transcripts stay available and voice sessions stop starting." Withdrawing voice consent blocks starting new voice sessions and minting Live tokens; it does not delete transcripts.
+- Live tokens are never logged or stored server-side. A token lives 30 minutes (`expireTime`), allows one session start (`uses: 1`, with a 5-minute new-session window), and may be reused only by resumed reconnects of that session until it expires. The browser connects over the constrained socket method `BidiGenerateContentConstrained` with locked model/instruction constraints; the system instruction and the permanent API key never leave the server.
 
 ## 6. Encryption
 
@@ -55,7 +57,7 @@ The application is a private, single-user system exposed on the public internet.
 ## 7. Data retention
 
 - Application data is retained indefinitely until manually deleted.
-- No app-side raw audio recording retention.
+- No app-side raw audio recording retention: voice interviews store only the text transcript (ordered transcript segments materialized into Turns). Audio exists only in flight between the browser and Gemini Live; while session resumption is enabled Google may temporarily keep Live session context, including audio prompts and model outputs, on its systems (disclosed in the voice notice above) — that provider-side state is separate from this app's retention.
 - Keep text transcripts and interview reports indefinitely.
 - Operational logs: 7 days.
 - Minimal security/audit events: 90 days.

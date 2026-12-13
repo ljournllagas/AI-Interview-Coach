@@ -35,13 +35,14 @@
 
 ## Phase 2 — Voice interviews and recovery
 
-- Gemini Live direct browser connection.
-- Ephemeral token issuance and locked session constraints.
-- Native input/output transcript handling.
-- Connection `goAway`, resumption, context compression, reconnect, and text fallback.
-- Periodic state checkpoints and 7-day application resume window.
-- 90-minute warning and 120-minute maximum.
-- Voice session consent disclosure about temporary provider-side state.
+- [x] Gemini Live direct browser connection.
+- [x] Ephemeral token issuance and locked session constraints.
+- [x] Native input/output transcript handling.
+- [x] Connection `goAway`, resumption, context compression, reconnect, and text fallback.
+- [x] Periodic state checkpoints and 7-day application resume window.
+- [x] 90-minute warning and 120-minute maximum.
+- [x] Voice session consent disclosure about temporary provider-side state.
+- [ ] Real-microphone round trip and 120-minute soak with compression and resumption (manual gates in `docs/setup/voice-verification.md`).
 
 ## Phase 3 — Coding and progress
 

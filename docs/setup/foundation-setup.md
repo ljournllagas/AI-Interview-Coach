@@ -180,6 +180,12 @@ npx wrangler secret put ORIGIN_SECRET
       `Gemini__EconomyModelId`, `Gemini__ReasoningModelId`, `Gemini__RateCard__Version`,
       `Gemini__RateCard__Models__<id>__InputPerMillionUsd`,
       `Gemini__RateCard__Models__<id>__OutputPerMillionUsd`, `AiBudget__FxPhpPerUsd`.
+- [ ] Phase 2 voice values (non-secret, same file or `appsettings.json` defaults):
+      `Gemini__LiveModelId` = `gemini-4-live`,
+      `Gemini__RateCard__Models__gemini-4-live__InputPerMillionUsd` = 3,
+      `Gemini__RateCard__Models__gemini-4-live__OutputPerMillionUsd` = 12,
+      `AiBudget__LiveInputTokensPerMinute` = 1500, `AiBudget__LiveOutputTokensPerMinute` = 750,
+      `VoiceConsent__CurrentVersion` = `2026-12-13` (shipped as the `appsettings.json` default).
 
 To rotate the origin secret: update `Origin__SharedSecret` in GitHub, run Deploy, and run
 `npx wrangler secret put ORIGIN_SECRET` with the new value any time after the Deploy log shows

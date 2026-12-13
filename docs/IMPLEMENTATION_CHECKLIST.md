@@ -30,8 +30,8 @@
 - [ ] Resume upload/extraction/versioning.
 - [ ] Interview setup and plan generation.
 - [ ] Text interview and answer persistence.
-- [ ] Voice interview and transcript persistence.
-- [ ] Seven-day recovery and text fallback.
+- [x] Voice interview and transcript persistence.
+- [x] Seven-day recovery and text fallback.
 - [ ] Hidden evaluation and final report.
 - [ ] C# Monaco exercises and static AI code review.
 - [ ] AI Engineer profile tests for LLM, RAG, agents, evaluation/safety, deployment, and MLOps topics.

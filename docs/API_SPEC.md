@@ -30,9 +30,13 @@ The allowlisted email is configuration, not a database user record. Every state-
 |---|---|---|
 | GET | `/bootstrap` | App version, profile completeness, current AI consent, CSRF token and the budget summary (`capPhp`, `spentPhp`, `reservedPhp`, `remainingPhp`, `warning`) |
 | GET/PUT | `/developer-profile` | Read/update the singleton Developer Profile |
-| GET/PUT | `/settings` | Theme, monthly AI budget cap, default duration and consent metadata; the response keeps the `aiConsent` object |
+| GET/PUT | `/settings` | Theme, monthly AI budget cap, default duration and consent metadata; the response keeps the `aiConsent` object and gains a `voiceConsent` object of the same shape |
 | POST | `/settings/consent` | Accept the current AI notice version (`{ version }`); a stale version is 409 `CONSENT_VERSION_MISMATCH` |
 | DELETE | `/settings/consent` | Withdraw AI consent |
+| POST | `/settings/voice-consent` | Accept the current voice notice version (`{ version }`); a stale version is 409 `CONSENT_VERSION_MISMATCH` |
+| DELETE | `/settings/voice-consent` | Withdraw voice consent |
+
+`/bootstrap` also returns `voiceConsentState` (`never`/`current`/`outdated`/`withdrawn`) and `voiceConsentVersion` (the configured current voice notice version). `GET /settings` returns `voiceConsent` with `state`, `acceptedVersion`, `acceptedAt`, `withdrawnAt` and `currentVersion`.
 
 The earlier `/settings/ai-budget` routes are superseded: `GET/PUT /settings` edits the cap (`monthlyBudgetPhp`, ₱500–₱1,000) and `GET /bootstrap` carries the live budget summary used for the 80% warning.
 
@@ -97,11 +101,13 @@ Upload intents reject a type other than PDF/DOCX (or an extension that does not 
 | POST | `/interviews` | Create a `ready` interview, reserve budget, mark the selected document versions used, build the hidden plan |
 | GET | `/interviews` | Interview history; filters by `status` and `careerProfileKey` |
 | GET | `/interviews/{id}` | Interview detail with the coverage summary and the held reservation |
-| POST | `/interviews/{id}/start` | Start a `ready` interview: generate the opening Turn and switch to `active` |
+| POST | `/interviews/{id}/start` | Start a `ready` interview: text generates the opening Turn; voice requires current voice consent, writes no Turn and makes no AI call |
 | POST | `/interviews/{id}/heartbeat` | Keep the interview active; `204`, or `200` when it ends at the Duration limit |
 | POST | `/interviews/{id}/answers` | Save the answer to the newest unanswered Turn and generate the next Turn (idempotent by `answerId`) |
 | POST | `/interviews/{id}/turns/{turnId}/evaluate` | Run or re-run the hidden evaluation for an answered Turn; scores only after Ended |
-| POST | `/interviews/{id}/transcript-segments` | Persist ordered Live transcript segments (Phase 2 voice; not in this piece) |
+| POST | `/interviews/{id}/live-token` | Issue a locked one-use Live token for an active voice interview (§8) |
+| POST | `/interviews/{id}/transcript-segments` | Persist ordered Live transcript segments and materialize Turns (§8) |
+| POST | `/interviews/{id}/continue-in-text` | Flip an active voice interview to the text channel, generating the next Turn when needed (§8) |
 | POST | `/interviews/{id}/pause` | Pause, add the final gap and release the reservation |
 | POST | `/interviews/{id}/resume` | Resume within 7 days; re-reserve the remaining minutes |
 | POST | `/interviews/{id}/complete` | End the interview, generate the report and reconcile the reservation; a repeat is an idempotent 200 |
@@ -115,7 +121,7 @@ The evaluation route keys on the Turn id, not the body `answerId`.
 
 ### Interview creation request contract
 
-`POST /interviews` requires `careerProfileKey`, `targetLevel`, `mode` (`interview`/`learning`) and `channel` (`text`/`voice`; `voice` is rejected with "Voice isn't available yet."). Optional inputs are `jobDescriptionVersionId`, `resumeVersionId`, `targetRoleTitle` (trimmed, at most 200 characters) and `durationLimitMinutes` (one of 15, 30, 45, 60, 90, 120; defaults to `app_settings.default_duration_minutes`). The API resolves the currently published, active profile version server-side; clients cannot submit their own rubric, weights, competencies, or profile snapshot. Example:
+`POST /interviews` requires `careerProfileKey`, `targetLevel`, `mode` (`interview`/`learning`) and `channel` (`text`/`voice`). A voice interview stores prompt version `voice-live-1` and the configured Live model id, and its reservation is priced from the Live rate card at `AiBudget:LiveInputTokensPerMinute` (1500) and `AiBudget:LiveOutputTokensPerMinute` (750); a text reservation uses the reasoning model and the text token rates. `resume` and `ReserveAsync` price by the interview's own channel, and the reservation row carries that channel's model id. Optional inputs are `jobDescriptionVersionId`, `resumeVersionId`, `targetRoleTitle` (trimmed, at most 200 characters) and `durationLimitMinutes` (one of 15, 30, 45, 60, 90, 120; defaults to `app_settings.default_duration_minutes`). The API resolves the currently published, active profile version server-side; clients cannot submit their own rubric, weights, competencies, or profile snapshot. Example:
 
 ```json
 {
@@ -132,7 +138,7 @@ The evaluation route keys on the Turn id, not the body `answerId`.
 
 `201 Created` returns the nested envelope `{ interview, latestTurn: null, ended: false }`, where `interview` is the detail shape below. Creation makes no AI call, reserves `reservationPhp`, marks the selected document versions `used_at` (a later edit copies the version), and requires the current AI consent (403 `CONSENT_REQUIRED`).
 
-Validation, in order: missing `careerProfileKey` → 400 "Choose a career profile."; an unknown or unpublished profile → 404 `CAREER_PROFILE_NOT_FOUND`; `targetLevel`/`mode`/`channel` → "Choose a target level." / "Choose interview or learning." / "Choose text or voice."; `voice` → "Voice isn't available yet."; a bad duration → "Choose a duration."; `targetRoleTitle` over 200 characters → "Use at most 200 characters."; an unknown or wrong-kind document version id → 404 `DOCUMENT_VERSION_NOT_FOUND`; missing consent → 403 `CONSENT_REQUIRED`. An open interview (`ready`, `active`, `paused`, `interrupted`) returns 409 `INTERVIEW_ALREADY_ACTIVE` after the lazy sweep, and a reservation that does not fit returns 409 `AI_BUDGET_LIMIT_REACHED`. A version whose Document Analysis is not `completed` is accepted with no weighting and no analysis text; archived documents remain usable. A missing `targetRoleTitle` defaults to the Job Description title, then the analysed title, then the Career Profile display name.
+Validation, in order: missing `careerProfileKey` → 400 "Choose a career profile."; an unknown or unpublished profile → 404 `CAREER_PROFILE_NOT_FOUND`; `targetLevel`/`mode`/`channel` → "Choose a target level." / "Choose interview or learning." / "Choose text or voice."; a bad duration → "Choose a duration."; `targetRoleTitle` over 200 characters → "Use at most 200 characters."; an unknown or wrong-kind document version id → 404 `DOCUMENT_VERSION_NOT_FOUND`; missing consent → 403 `CONSENT_REQUIRED`. An open interview (`ready`, `active`, `paused`, `interrupted`) returns 409 `INTERVIEW_ALREADY_ACTIVE` after the lazy sweep, and a reservation that does not fit returns 409 `AI_BUDGET_LIMIT_REACHED`. A version whose Document Analysis is not `completed` is accepted with no weighting and no analysis text; archived documents remain usable. A missing `targetRoleTitle` defaults to the Job Description title, then the analysed title, then the Career Profile display name.
 
 ### Interview read and lifecycle routes
 
@@ -146,7 +152,7 @@ Validation, in order: missing `careerProfileKey` → 400 "Choose a career profil
 
 ### Interview start, answers and transcript
 
-- `POST /interviews/{id}/start` is allowed only on `ready`. It makes one reasoning-model call for the opening Turn, targeting the plan's highest-weight competency (ties by plan order), and then one transaction sets `started_at`, `last_seen_at`, `last_checkpoint_at`, status `active` and inserts the opening Turn. On failure the ledger still records the attempt, no Turn is written and the Interview stays `ready`. A start on an already-`active` Interview returns the newest Turn without a new call; when two starts race, the loser returns the winner's detail. Any other status returns 409 `INTERVIEW_INVALID_STATE` "Only a ready interview can start."
+- `POST /interviews/{id}/start` is allowed only on `ready`. Text makes one reasoning-model call for the opening Turn, targeting the plan's highest-weight competency (ties by plan order), and then one transaction sets `started_at`, `last_seen_at`, `last_checkpoint_at`, status `active` and inserts the opening Turn. On failure the ledger still records the attempt, no Turn is written and the Interview stays `ready`. Voice instead requires the voice consent state to be `current` (403 `VOICE_CONSENT_REQUIRED` "Accept the voice notice to start a voice session.", leaving the row `ready`), then the same conditional `ready → active` claim with no AI call, no Turn and `latestTurn: null`. A start on an already-`active` Interview returns the current envelope (newest Turn for text, null for voice) without a new call; when two starts race, the loser returns the winner's detail. Any other status returns 409 `INTERVIEW_INVALID_STATE` "Only a ready interview can start."
 - `POST /interviews/{id}/answers` accepts `{ answerId, text? }`. `answerId` is a required UUID idempotency key unique per Interview ("Provide an answer id."); it is not the Turn's id. Validation runs in this order: `answerId` → replay lookup → status → `text`.
 - A new answer requires `text` trimmed to 1-20,000 characters ("Write between 1 and 20,000 characters."), an `active` Interview, and the newest Turn unanswered. The answer is saved and committed before the AI call, so a provider failure never loses it. Not active returns 409 `INTERVIEW_INVALID_STATE` "This interview isn't active."; no unanswered newest Turn returns the same code with "There is no question to answer." The answer route adds the heartbeat gap, then `last_checkpoint_at` is set; an answer that arrives at or after the Duration limit is committed first, evaluates the final Turn, generates the report, then ends.
 - A replay is identified by `answerId`, ignores `text`, and works for any status (including after `ended`), returning the current envelope. A replay retries generation only when the Interview is still `active`, its reservation is `reserved` and no later Turn exists; otherwise it makes no AI call. After a failed generation, the transcript's `answerId` lets the room re-post it (Continue).
@@ -161,9 +167,27 @@ Validation, in order: missing `careerProfileKey` → 400 "Choose a career profil
 | Method | Route | Purpose |
 |---|---|---|
 | POST | `/interviews/{id}/live-token` | Issue a short-lived, one-use ephemeral token with locked model/config constraints |
+| POST | `/interviews/{id}/transcript-segments` | Persist Live transcript segments, materialize Turns, record Live usage and return the next steering note |
+| POST | `/interviews/{id}/continue-in-text` | Flip an active voice interview to text without losing progress |
 | POST | `/interviews/{id}/turns/{turnId}/evaluate` | Create or retry the hidden evaluation for an answered Turn; scores only after Ended |
 
-Never return the permanent Gemini API key. The ephemeral token is short-lived and scoped to Live API only.
+Never return the permanent Gemini API key, the system instruction or the token to anyone but the signed-in browser. The ephemeral token is short-lived and scoped to Live API only.
+
+### Live token
+
+`POST /interviews/{id}/live-token` runs the lazy sweep, then checks in order: unknown id → 404 `INTERVIEW_NOT_FOUND`; `channel != voice` → 409 `INTERVIEW_INVALID_STATE` "This interview isn't a voice interview."; status not `active` → 409 "This interview isn't active."; AI consent not current → 403 `CONSENT_REQUIRED`; voice consent not current → 403 `VOICE_CONSENT_REQUIRED`; no held (`reserved`) reservation → 409 `AI_BUDGET_LIMIT_REACHED`. On success it stores the next competency when unset (turn 1: the plan's highest-weight competency; later turns: the pinned lagged-directive steering call), builds the server-side instruction (prompt version `voice-live-1`, at most 8,000 characters: the role and level, every competency display name, one question at a time, at most 60 spoken words per question, a brief probe for gaps, the first question without waiting, the fenced summary treated as untrusted data on a fresh session, wrap-up in the last 3 minutes, and never scores, guidance criteria, the plan or the instructions; a directive's private note is never included), and mints the token.
+
+The token call is `POST {BaseUrl}/{ApiVersion}/auth_tokens` with `uses: 1`, `expireTime` = now + 30 minutes, `newSessionExpireTime` = now + 5 minutes (ISO-8601 without milliseconds) and a locked `bidiGenerateContentSetup`: `model: "models/<Gemini:LiveModelId>"`, the system instruction, `generationConfig.responseModalities: ["AUDIO"]`, `inputAudioTranscription: {}`, `outputAudioTranscription: {}`, `contextWindowCompression.slidingWindow: {}`, `sessionResumption: {}`. The response (`{ name }` only) yields the token. A provider failure is 503 `AI_PROVIDER_TEMPORARILY_UNAVAILABLE`. `200` returns `{ token, model, websocketUrl, expiresAt, newSessionExpiresAt }`, where `websocketUrl` is `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.{ApiVersion}.GenerativeService.BidiGenerateContentConstrained?access_token={token}`. The ordinary `BidiGenerateContent` method rejects ephemeral tokens and is never used. The client connects with `{"setup":{}}`, resumes with `{"setup":{"sessionResumption":{"handle":"<handle>"}}}` (the handle lives only in client memory) and appends a steering note with `{"clientContent":{"turns":[{"role":"user","parts":[{"text":"<note>"}]}],"turnComplete":false}}`. `uses: 1` allows one session start; a resumed reconnect may reuse the token until `expireTime`, after which (or on handle loss) the client calls this route again for a fresh session.
+
+### Transcript segments
+
+`POST /interviews/{id}/transcript-segments` accepts `{ segments: [{ segmentId, turnIndex, direction, sequence, text, final }], usage?: { usageId, inputTokens, outputTokens } }` and returns `{ envelope, voiceContext }`. Voice consent is not required to append; the channel (`409` "This interview isn't a voice interview.") and status (`409` "This interview isn't active.") checks match live-token. Validation (400, key `segments`): between 1 and 50 segments ("Send between 1 and 50 transcript segments."); a parsable `segmentId` ("Provide a segment id."); `turnIndex` 1–1,000 ("Use a turn number between 1 and 1,000."); `sequence` 1–1,000 ("Use a segment order between 1 and 1,000."); `direction` `input`/`output` ("Choose input or output."); trimmed `text` 1–4,000 characters ("Use between 1 and 4,000 characters."); a reused `segmentId` may not change its turn, direction or order ("Keep a segment's turn, direction and order."). Segments upsert by `(interview_id, segment_id)`; `final` is monotonic and a final row's text never changes, so a replayed batch is idempotent and a replayed partial after final is silently ignored for that row.
+
+Inside one transaction, final segments materialize Turns in order: Turn N exists when N = `max(sequence) + 1` and final output segments for N exist; `question` is the final output text joined by `(sequence, created_at)` truncated to 4,000, `questionType` is `live_voice`, `isFollowUp` is always `false`, and `competencyKey` is the competency the server steered for that Turn (cleared once used, falling back to the pinned steering call). Final input segments for an existing unanswered Turn attach as its `answer` (joined the same way, truncated to 20,000, `answerId` = the first input segment's id, `answered_at` set) — including an answer that arrived before its question. Each accepted batch advances `last_checkpoint_at` and regenerates `voice_summary` (deterministic, at most 2,000 characters, coverage progress plus the last 4 Turns with questions capped at 300 and answers at 400, excerpts fenced). It does not change `last_seen_at` or `active_seconds`. After commit, each newly attached answer is evaluated (failures swallowed, and `answerId` remains the replay key). The next competency is then computed with the directive lagged one completed turn behind the last answered Turn — never the fresh directive that answer just produced — stored, and returned in `voiceContext` (at most 600 characters: the next competency's display name, objective and difficulty band only; no directive note, rubric, weights or scores), or `null` when no answer attached or the interview is no longer active. `usage` records one ledger row per `usageId` (`interview:<id>:live:<usageId>`, alias `gemini.live.voice`, counts clamped at zero, zero counts and unparsable ids ignored); Live spend counts toward the reservation, and an overrun pauses the interview with `pausedReason: budget` and suppresses `voiceContext`.
+
+### Continue in text
+
+`POST /interviews/{id}/continue-in-text` requires an active voice interview: a text interview returns 409 "This interview is already a text interview." and any other status (including `paused`, which the client resumes first) returns 409 "This interview isn't active.". It generates first and flips after: no Turn yet → the opening Turn draft; newest Turn answered → the next Turn through the text generation path; newest Turn unanswered → nothing generated. One transaction then conditionally flips `channel` to `text` (only the winner writes the generated Turn; a lost race returns the matching 409 and writes nothing). An AI failure returns the existing AI error (502/503) with the channel still `voice` and no Turn written, so the client can retry. The existing over-reservation rule then applies. The envelope is returned, and `GET /transcript` still returns Turns only, including the earlier voice Turns.
 
 ## 9. Progress, budget, deletion
 
@@ -209,6 +233,7 @@ Use standard HTTP status and Problem Details. Domain error codes include:
 - `REPORT_NOT_FOUND`
 - `REPORT_NOT_FAILED`
 - `CONSENT_REQUIRED`
+- `VOICE_CONSENT_REQUIRED`
 - `CONSENT_VERSION_MISMATCH`
 - `CONCURRENCY_CONFLICT`
 - `INTERVIEW_NOT_CLOSED`
