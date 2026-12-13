@@ -30,7 +30,8 @@ public static class VoicePrompts
         var builder = new StringBuilder();
 
         builder.AppendLine(
-            $"You are conducting a spoken practice interview for the \"{input.Interview.TargetRoleTitle}\" role at the {input.Interview.TargetLevel} level.");
+            $"You are conducting a spoken practice interview (mode: {input.Interview.Mode}) for the \"{input.Interview.TargetRoleTitle}\" role at the {input.Interview.TargetLevel} level.");
+        builder.AppendLine($"The total duration of this interview is {input.Interview.DurationLimitMinutes} minutes.");
         builder.AppendLine("Ask one question at a time. Keep each spoken question to at most 60 spoken words.");
         builder.AppendLine("If an answer leaves a gap, ask one brief follow-up about that gap before moving on.");
         builder.AppendLine(
@@ -43,7 +44,7 @@ public static class VoicePrompts
 
         foreach (var competency in plan.Competencies)
         {
-            builder.AppendLine($"- {competency.DisplayName}: {competency.Objective}");
+            builder.AppendLine($"- {competency.DisplayName} ({competency.Minutes} minutes): {competency.Objective}");
         }
 
         var next = plan.Competencies.FirstOrDefault(competency => competency.Key == input.NextCompetencyKey);
@@ -61,7 +62,18 @@ public static class VoicePrompts
         }
 
         var instruction = builder.ToString().TrimEnd();
-        return instruction.Length <= MaxInstructionLength ? instruction : instruction[..MaxInstructionLength];
+        if (instruction.Length <= MaxInstructionLength)
+        {
+            return instruction;
+        }
+
+        if (instruction.EndsWith(EndMarker, StringComparison.Ordinal))
+        {
+            var suffixLength = EndMarker.Length + 1;
+            return instruction[..(MaxInstructionLength - suffixLength)] + "\n" + EndMarker;
+        }
+
+        return instruction[..MaxInstructionLength];
     }
 
     public static string SteeringNote(VoicePromptInput input)

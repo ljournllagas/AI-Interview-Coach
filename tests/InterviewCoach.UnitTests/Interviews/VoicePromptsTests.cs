@@ -47,6 +47,27 @@ public sealed class VoicePromptsTests
     }
 
     [Fact]
+    public void Instruction_names_mode_total_duration_and_per_competency_minutes()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Input());
+
+        Assert.Contains("learning", instruction);
+        Assert.Contains("30 minutes", instruction);
+        Assert.Contains("13 minutes", instruction);
+        Assert.Contains("8 minutes", instruction);
+    }
+
+    [Fact]
+    public void Truncation_preserves_the_closing_fence()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Input(summary: new string('s', 9000), freshSession: true));
+
+        Assert.True(instruction.Length <= 8000);
+        Assert.Contains("----- BEGIN UNTRUSTED DATA -----", instruction);
+        Assert.EndsWith("----- END UNTRUSTED DATA -----", instruction);
+    }
+
+    [Fact]
     public void Summary_appears_only_on_a_fresh_session_inside_the_fence()
     {
         var fresh = VoicePrompts.SystemInstruction(Input(summary: "Coverage so far text.", freshSession: true));
@@ -85,6 +106,7 @@ public sealed class VoicePromptsTests
             {
                 TargetRoleTitle = "Staff Engineer",
                 TargetLevel = "mid",
+                Mode = InterviewModes.Learning,
                 DurationLimitMinutes = 30,
             },
             Plan(),
