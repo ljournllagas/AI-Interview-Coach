@@ -42,6 +42,10 @@
 - **Usage:** `usageMetadata` per generation carries `promptTokenCount`, `responseTokenCount`,
   `thoughtsTokenCount`, `totalTokenCount` and modality details (`responseTokensDetails:
   [{modality:"AUDIO", tokenCount}]`). Deltas are reportable.
+- **Background steering:** a `clientContent` turn with `turnComplete: false` produced no model
+  event for 12 seconds (no audio, no turn), and the following `clientContent` with
+  `turnComplete: true` produced the next question. This is the mechanism the per-turn steering
+  note uses (R5): it appends context without triggering a turn or replacing the locked preamble.
 - **Model:** `models/gemini-4-live` is listed with `supportedGenerationMethods: ["bidiGenerateContent"]`.
   Token creation does **not** validate the model — a bogus model id returned `200` — so the model
   must be verified at connect time.

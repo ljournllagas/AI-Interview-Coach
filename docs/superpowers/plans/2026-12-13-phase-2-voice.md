@@ -175,10 +175,12 @@ Also assert the cascade: insert an Interview and one segment, delete the Intervi
 - Modify: `src/InterviewCoach.Infrastructure/Interviews/InterviewService.cs`
 - Modify: `src/InterviewCoach.Infrastructure/Ai/InterviewBudget.cs` (`ReservationCost(int durationMinutes, string channel)`, Live rate selection)
 - Modify: `src/InterviewCoach.Infrastructure/Ai/AiBudgetOptions.cs` (`LiveInputTokensPerMinute = 1500`, `LiveOutputTokensPerMinute = 750`)
-- Modify: `src/InterviewCoach.Api/appsettings.json` (the two budget values)
+- Modify: `src/InterviewCoach.Api/appsettings.json` (`Gemini:LiveModelId`, the Live rate-card entry, `AiBudget:LiveInputTokensPerMinute`, `AiBudget:LiveOutputTokensPerMinute`, `VoiceConsent:CurrentVersion`)
 - Modify: `web/src/lib/interviews/types.ts` (`CreateInterviewInput.channel: "text" | "voice"`)
 - Modify: `web/src/components/interviews/new-interview-form.tsx` (offer Voice)
+- Modify: `web/src/app/(app)/interviews/[id]/page.tsx` (pass `voiceConsentState` and `voiceConsentVersion` from bootstrap into `InterviewReview`)
 - Modify: `web/src/components/interviews/interview-review.tsx` (a voice ready review asks for voice consent before Start)
+- Create: `web/src/components/interviews/interview-review.test.tsx` (the component has no test file yet)
 - Test: `tests/InterviewCoach.IntegrationTests/Interviews/InterviewVoiceCreateTests.cs`, `tests/InterviewCoach.IntegrationTests/Interviews/InterviewBudgetTests.cs`, `web/src/components/interviews/new-interview-form.test.tsx`, `web/src/components/interviews/interview-review.test.tsx`
 
 **Interfaces:**
