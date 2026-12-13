@@ -210,6 +210,46 @@ describe("live session reconnect policy", () => {
     harness.session.stop();
   });
 
+  it("start_after_failed_retries_the_full_backoff_again", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    await flushMicrotasks();
+    for (let round = 0; round < 4; round += 1) {
+      harness.sockets[round].open();
+      harness.sockets[round].emitClose(1006);
+      harness.advance([1000, 2000, 4000, 0][round]);
+      await flushMicrotasks();
+    }
+    expect(harness.states).toContain("failed");
+    expect(harness.sockets).toHaveLength(4);
+
+    void harness.session.start();
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(5);
+
+    harness.sockets[4].open();
+    harness.sockets[4].emitClose(1006);
+    harness.advance(999);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(5);
+    harness.advance(1);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(6);
+
+    harness.sockets[5].open();
+    harness.sockets[5].emitClose(1006);
+    harness.advance(2000);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(7);
+
+    harness.sockets[6].open();
+    harness.sockets[6].emitClose(1006);
+    harness.advance(4000);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(8);
+    harness.session.stop();
+  });
+
   it("expiry_triggers_a_fresh_token_on_reconnect", async () => {
     const harness = createHarness();
     void harness.session.start();

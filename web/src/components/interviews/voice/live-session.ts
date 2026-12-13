@@ -401,6 +401,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   return {
     async start() {
       stopped = false;
+      failures = 0;
       setStatus("connecting");
       await connect(false);
     },
