@@ -59,7 +59,7 @@ builder.Services.AddScoped<DeletionService>();
 builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
     client => client.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.AddHttpClient<ILiveTokenIssuer, GeminiLiveTokenIssuer>(
-    client => client.Timeout = TimeSpan.FromSeconds(30));
+    client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<LiveTokenService>();
 
 builder.Services.AddAuth(builder.Configuration, builder.Environment);
