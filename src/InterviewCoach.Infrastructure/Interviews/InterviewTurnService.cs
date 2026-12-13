@@ -434,29 +434,8 @@ public sealed class InterviewTurnService(
         await db.Entry(interview).ReloadAsync(ct);
     }
 
-    private async Task PauseForBudgetAsync(Interview interview, CancellationToken ct)
-    {
-        var now = clock.GetUtcNow();
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var affected = await db.Database.ExecuteSqlAsync(
-            $"""
-            UPDATE interviews
-            SET status = 'paused', paused_reason = 'budget', last_seen_at = {now},
-                last_checkpoint_at = {now}, updated_at = {now}
-            WHERE id = {interview.Id} AND status = 'active'
-            """,
-            ct);
-        if (affected == 0)
-        {
-            await transaction.RollbackAsync(ct);
-            await db.Entry(interview).ReloadAsync(ct);
-            return;
-        }
-
-        await db.Entry(interview).ReloadAsync(ct);
-        await budget.ReleaseAsync(interview, ct);
-        await transaction.CommitAsync(ct);
-    }
+    private Task PauseForBudgetAsync(Interview interview, CancellationToken ct) =>
+        InterviewPause.PauseForBudgetAsync(db, budget, clock, interview, ct);
 
     private Task<bool> IsReservedAsync(Interview interview, CancellationToken ct) =>
         interview.ReservationLedgerEntryId is { } entryId
