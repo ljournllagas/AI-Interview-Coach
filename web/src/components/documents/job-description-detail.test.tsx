@@ -90,7 +90,7 @@ describe("JobDescriptionDetail", () => {
     fireEvent.change(screen.getByLabelText("Job description text"), {
       target: { value: "Build better APIs" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save text" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save description text" }));
 
     await waitFor(() => expect(screen.getByText("Version 2")).toBeTruthy());
     expect(apiFetchMock).toHaveBeenCalledWith(
@@ -135,7 +135,7 @@ describe("JobDescriptionDetail", () => {
     fireEvent.change(screen.getByLabelText("Job description text"), {
       target: { value: "Build better APIs" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save text" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save description text" }));
 
     const summary = (await screen.findByLabelText("Summary")) as HTMLTextAreaElement;
     expect(summary.value).toBe("Build APIs");
@@ -160,7 +160,7 @@ describe("JobDescriptionDetail", () => {
     fireEvent.change(screen.getByLabelText("Job description text"), {
       target: { value: "Build better APIs" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save text" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save description text" }));
 
     await waitFor(() =>
       expect((screen.getByLabelText("Summary") as HTMLTextAreaElement).value).toBe("Fresh analysis"),
@@ -178,9 +178,9 @@ describe("JobDescriptionDetail", () => {
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
 
     fireEvent.change(screen.getByLabelText("Job description text"), {
-      target: { value: "Build APIs" },
+      target: { value: "Build APIs and jobs" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save text" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save description text" }));
 
     await waitFor(() =>
       expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Backend Engineer"),
@@ -213,7 +213,7 @@ describe("JobDescriptionDetail", () => {
 
     render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete this job description" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Delete this job description?")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -222,9 +222,9 @@ describe("JobDescriptionDetail", () => {
     expect(apiFetchMock).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete this job description" }));
     const confirmed = await screen.findByRole("dialog");
-    fireEvent.click(within(confirmed).getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(confirmed).getByRole("button", { name: "Delete job description" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/job-descriptions"));
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/job-descriptions/job-1", {

@@ -43,7 +43,7 @@ describe("DeveloperProfileForm", () => {
     );
 
     render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} />);
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() =>
       expect(screen.getByText("Display name must be 120 characters or fewer.")).toBeTruthy(),
@@ -55,7 +55,7 @@ describe("DeveloperProfileForm", () => {
 
     render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} />);
     fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() =>
       expect(
@@ -70,7 +70,7 @@ describe("DeveloperProfileForm", () => {
 
     render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} />);
     fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() =>
       expect(
@@ -102,7 +102,7 @@ describe("DeveloperProfileForm", () => {
     fireEvent.change(screen.getByLabelText("Default Career Profile"), {
       target: { value: "dotnet-backend-engineer" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
     const body = JSON.parse(apiFetchMock.mock.calls[0][1]!.body as string);
@@ -119,7 +119,7 @@ describe("DeveloperProfileForm", () => {
       />,
     );
     fireEvent.change(screen.getByLabelText("Default Career Profile"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
     const body = JSON.parse(apiFetchMock.mock.calls[0][1]!.body as string);
@@ -140,7 +140,7 @@ describe("DeveloperProfileForm", () => {
     expect(select.selectedOptions[0].text).toBe("No longer available");
     expect(select.value).toBe("legacy-key");
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
     const body = JSON.parse(apiFetchMock.mock.calls[0][1]!.body as string);
@@ -164,7 +164,7 @@ describe("DeveloperProfileForm", () => {
     expect(screen.getByText("Career Profiles couldn't be loaded.")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
     const body = JSON.parse(apiFetchMock.mock.calls[0][1]!.body as string);

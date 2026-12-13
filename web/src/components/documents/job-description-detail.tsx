@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { AnalysisPanel } from "@/components/documents/analysis-panel";
@@ -75,6 +76,17 @@ export function JobDescriptionDetail({
     }
   };
 
+  const textDirty = text !== job.latestVersion.text;
+
+  useEffect(() => {
+    if (!textDirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [textDirty]);
+
   const toggleStatus = async () => {
     const action = job.status === "archived" ? "restore" : "archive";
     setBusy("status");
@@ -92,17 +104,23 @@ export function JobDescriptionDetail({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-2">
+    <div className="flex max-w-4xl flex-col gap-6">
+      <Link href="/job-descriptions" className="tap-link text-sm font-medium text-primary hover:underline">
+        ← Job Descriptions
+      </Link>
+
+      <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <h1 className="sr-only">Job description: {job.title ?? "Untitled job description"}</h1>
           <InlineName
             value={job.title}
             placeholder="Untitled job description"
             onSave={saveTitle}
           />
-          <div className="flex items-center gap-3 text-sm text-text-secondary">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
             <StatusBadge status={job.latestVersion.analysisStatus} />
             <span>Version {job.latestVersion.versionNumber}</span>
+            {job.company && <span className="text-text-muted">{job.company}</span>}
           </div>
         </div>
 
@@ -110,24 +128,18 @@ export function JobDescriptionDetail({
           <Button variant="outline" disabled={busy !== null} onClick={() => void toggleStatus()}>
             {job.status === "archived" ? "Restore" : "Archive"}
           </Button>
-          <DeleteDialog
-            path={`/api/v1/job-descriptions/${job.id}`}
-            title="Delete this job description?"
-            body="This deletes the job description and its versions. This can't be undone."
-            onDeleted={() => router.push("/job-descriptions")}
-          />
         </div>
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle>Text</CardTitle>
+          <CardTitle>Job description text</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={saveText} className="flex flex-col gap-3">
@@ -137,12 +149,26 @@ export function JobDescriptionDetail({
               maxLength={50_000}
               rows={12}
               onChange={(event) => setText(event.target.value)}
-              className="rounded-control border border-border bg-background px-2 py-1 text-sm text-text-primary"
+              className="field-textarea"
             />
-            <div>
-              <Button type="submit" disabled={busy !== null}>
-                Save text
-              </Button>
+            <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-surface/95 py-2">
+              <p className="text-xs text-text-muted">
+                {text.length.toLocaleString("en-US")} / 50,000 characters
+                {textDirty && <span className="ml-2 font-medium text-warning">Unsaved changes</span>}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy !== null || !textDirty}
+                  onClick={() => setText(job.latestVersion.text)}
+                >
+                  Discard
+                </Button>
+                <Button type="submit" variant="outline" disabled={busy !== null || !textDirty}>
+                  Save description text
+                </Button>
+              </div>
             </div>
           </form>
         </CardContent>
@@ -153,7 +179,12 @@ export function JobDescriptionDetail({
           <CardTitle>Analysis</CardTitle>
         </CardHeader>
         <CardContent>
-          <AnalysisPanel
+          {textDirty && (
+            <p role="status" className="mb-3 rounded-[var(--radius-control)] border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
+              Save or discard the text changes above before editing the analysis. The two edits are\r\n              saved separately.
+            </p>
+          )}
+          {!textDirty && <AnalysisPanel
             key={job.latestVersion.updatedAt}
             documentPath={`/api/v1/job-descriptions/${job.id}`}
             version={job.latestVersion}
@@ -170,9 +201,26 @@ export function JobDescriptionDetail({
                 onChange={onChange as (next: JobDescriptionAnalysis) => void}
               />
             )}
-          />
+            />}
         </CardContent>
       </Card>
+
+      <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
+        <p className="text-xs font-semibold tracking-wide text-danger uppercase">Danger zone</p>
+        <p className="text-sm text-text-secondary">
+          Deleting removes this job description and all of its versions. This cannot be undone.
+        </p>
+        <div>
+          <DeleteDialog
+            path={`/api/v1/job-descriptions/${job.id}`}
+            title="Delete this job description?"
+            triggerLabel="Delete this job description"
+            confirmLabel="Delete job description"
+            body="This deletes the job description and its versions. This can't be undone."
+            onDeleted={() => router.push("/job-descriptions")}
+          />
+        </div>
+      </div>
     </div>
   );
 }

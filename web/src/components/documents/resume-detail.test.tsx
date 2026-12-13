@@ -104,7 +104,7 @@ describe("ResumeDetail", () => {
     expect(textarea.value).toBe("Old text");
 
     fireEvent.change(textarea, { target: { value: "New text" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save text" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save extracted text" }));
 
     await waitFor(() =>
       expect(apiFetchMock).toHaveBeenCalledWith(
@@ -137,7 +137,7 @@ describe("ResumeDetail", () => {
     expect(screen.queryByRole("button", { name: "Add highlight" })).toBeNull();
     expect(screen.getAllByLabelText(/^Highlight \d+$/)).toHaveLength(5);
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save analysis" }));
 
     await waitFor(() =>
       expect(
@@ -154,10 +154,10 @@ describe("ResumeDetail", () => {
 
     render(<ResumeDetail initial={completed} catalogue={[]} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete this resume" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Delete this resume?")).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete resume" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/resumes"));
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/resumes/resume-1", { method: "DELETE" });

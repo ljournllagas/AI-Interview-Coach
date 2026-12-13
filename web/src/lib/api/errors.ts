@@ -33,6 +33,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+/** A coded API message is safe to show; an uncoded status dump is not. */
+export function userMessage(caught: unknown, fallback: string): string {
+  if (
+    caught instanceof ApiError &&
+    caught.code &&
+    !/^Request failed with status/.test(caught.message)
+  ) {
+    return caught.message;
+  }
+
+  return fallback;
+}
+
 /**
  * True for a gateway/liveness failure that carries no coded error, which is what a
  * container starting up (or a deploy) looks like. A coded 503 is a real API answer.

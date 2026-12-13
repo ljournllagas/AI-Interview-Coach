@@ -19,7 +19,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-ui);
   --font-mono: var(--font-monospace);
-  --font-heading: var(--font-ui);
+  --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -64,6 +64,7 @@
   --color-text-secondary: var(--color-text-secondary);
   --color-text-muted: var(--color-text-muted);
   --color-border-strong: var(--color-border-strong);
+  --color-border-input: var(--color-border-input);
   --color-primary-hover: var(--color-primary-hover);
   --color-primary-subtle: var(--color-primary-subtle);
   --color-focus-ring: var(--color-focus-ring);
@@ -80,6 +81,10 @@
   --shadow-low: var(--shadow-low);
   --shadow-medium: var(--shadow-medium);
   --shadow-overlay: var(--shadow-overlay);
+  --shadow-glow: var(--shadow-glow);
+
+  /* theme-scoped signal: teal-deep on paper, bright mint on the dark canvas */
+  --color-signal: var(--signal);
 }
 
 /* shadcn component variables now alias the design tokens, so components follow the theme. */
@@ -102,11 +107,11 @@
   --border: var(--color-border);
   --input: var(--color-border);
   --ring: var(--color-focus-ring);
-  --chart-1: var(--palette-indigo-400);
-  --chart-2: var(--palette-indigo-600);
-  --chart-3: var(--palette-neutral-400);
-  --chart-4: var(--palette-indigo-800);
-  --chart-5: var(--palette-neutral-700);
+  --chart-1: var(--palette-mint-400);
+  --chart-2: var(--palette-cyan-400);
+  --chart-3: var(--palette-lime-400);
+  --chart-4: var(--palette-mint-600);
+  --chart-5: var(--palette-neutral-400);
   --radius: 0.625rem;
   --sidebar: var(--color-surface);
   --sidebar-foreground: var(--color-text-primary);
@@ -116,6 +121,53 @@
   --sidebar-accent-foreground: var(--color-text-primary);
   --sidebar-border: var(--color-border);
   --sidebar-ring: var(--color-focus-ring);
+
+  /* "Signal Studio" signature surfaces */
+  --signal: var(--palette-mint-700);
+  --signal-strong: var(--palette-mint-600);
+  --wave-from: var(--palette-mint-600);
+  --wave-to: var(--palette-cyan-600);
+  --signal-gradient: linear-gradient(120deg, var(--palette-mint-400), var(--palette-cyan-400));
+  --signal-halo: radial-gradient(
+    60% 60% at 50% 50%,
+    color-mix(in srgb, var(--palette-mint-600) 30%, transparent),
+    color-mix(in srgb, var(--palette-cyan-600) 12%, transparent) 55%,
+    transparent 75%
+  );
+  --panel-wash: color-mix(in srgb, var(--palette-mint-700) 8%, transparent);
+  --panel-wash-2: color-mix(in srgb, var(--palette-cyan-600) 6%, transparent);
+}
+
+[data-theme=dark] {
+  --signal: var(--palette-mint-400);
+  --signal-strong: var(--palette-mint-300);
+  --wave-from: var(--palette-mint-500);
+  --wave-to: var(--palette-cyan-300);
+  --signal-halo: radial-gradient(
+    60% 60% at 50% 50%,
+    rgba(61, 235, 176, 0.35),
+    rgba(57, 211, 236, 0.12) 55%,
+    transparent 75%
+  );
+  --panel-wash: color-mix(in srgb, var(--palette-mint-400) 12%, transparent);
+  --panel-wash-2: color-mix(in srgb, var(--palette-cyan-400) 10%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme=system] {
+    --signal: var(--palette-mint-400);
+    --signal-strong: var(--palette-mint-300);
+    --wave-from: var(--palette-mint-500);
+    --wave-to: var(--palette-cyan-300);
+    --signal-halo: radial-gradient(
+      60% 60% at 50% 50%,
+      rgba(61, 235, 176, 0.35),
+      rgba(57, 211, 236, 0.12) 55%,
+      transparent 75%
+    );
+    --panel-wash: color-mix(in srgb, var(--palette-mint-400) 12%, transparent);
+    --panel-wash-2: color-mix(in srgb, var(--palette-cyan-400) 10%, transparent);
+  }
 }
 
 [data-theme=dark],
@@ -131,6 +183,16 @@
   }
 }
 
+[data-theme=dark] {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme=system] {
+    color-scheme: dark;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -140,5 +202,263 @@
   }
   html {
     @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: var(--palette-mint-300);
+    color: var(--palette-neutral-950);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* The signal motif: one breathing waveform, an orb halo, and a slow drift behind heroes. */
+@keyframes signal-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes signal-halo {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes signal-sweep {
+  from {
+    transform: translate3d(-30%, 0, 0);
+  }
+  to {
+    transform: translate3d(30%, 0, 0);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .field-label {
+    @apply text-sm font-medium text-text-primary;
+  }
+  .field-hint {
+    @apply text-xs text-text-secondary;
+  }
+  .field-input {
+    @apply h-10 w-full rounded-[var(--radius-control)] border border-[var(--color-border-input)] bg-surface px-3 text-sm text-text-primary transition-colors outline-none placeholder:text-text-muted hover:border-border-strong focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-focus-ring/40 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  /* Keeps a text link's visual size while growing its pointer target to ~44px. */
+  .tap-link {
+    position: relative;
+  }
+  .tap-link::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem -0.25rem;
+  }
+
+  @media print {
+    header,
+    aside,
+    nav,
+    [data-print-hide],
+    [data-mobile-action] {
+      display: none !important;
+    }
+    main {
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    main::before {
+      display: none !important;
+    }
+    body {
+      background: #fff !important;
+    }
+    a[href] {
+      text-decoration: none;
+    }
+    [class*="rounded-"] {
+      break-inside: avoid;
+    }
+    /* Ctrl+P from a dark or system theme: print the same sheet of paper as the Print button. */
+    html[data-theme="dark"] body,
+    html[data-theme="dark"] body *:not(svg):not(svg *),
+    html[data-theme="system"] body,
+    html[data-theme="system"] body *:not(svg):not(svg *) {
+      background-color: #fff !important;
+      background-image: none !important;
+      color: #111 !important;
+      border-color: #d4d4d4 !important;
+      box-shadow: none !important;
+    }
+    @page {
+      margin: 14mm;
+    }
+  }
+  .field-input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+  select.field-input {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235F736C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 2.25rem;
+  }
+  .field-textarea {
+    @apply min-h-24 w-full resize-y rounded-[var(--radius-control)] border border-[var(--color-border-input)] bg-surface px-3 py-2 text-sm text-text-primary transition-colors outline-none placeholder:text-text-muted hover:border-border-strong focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-focus-ring/40 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .radio {
+    @apply size-[18px] shrink-0 cursor-pointer appearance-none rounded-full border border-border-strong bg-surface outline-none transition-colors;
+  }
+  .radio:checked {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    box-shadow: inset 0 0 0 4px var(--color-surface);
+  }
+  .radio:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Studio surfaces. Use these instead of hand-rolled gradients so the theme stays single-sourced. */
+  .studio-panel {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background:
+      radial-gradient(90% 120% at 12% 0%, var(--panel-wash), transparent 60%),
+      radial-gradient(70% 90% at 100% 0%, var(--panel-wash-2), transparent 55%),
+      var(--color-surface-raised);
+  }
+
+  .studio-rule {
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      var(--color-border-strong),
+      transparent
+    );
+  }
+
+  .halo {
+    position: absolute;
+    inset: 0;
+    background: var(--signal-halo);
+    filter: blur(6px);
+    pointer-events: none;
+    animation: signal-halo var(--duration-pulse, 2600ms) var(--ease-signal, ease-in-out) infinite;
+  }
+
+  .signal-text {
+    background: var(--signal-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .metric {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+
+  .rise-in {
+    animation: rise-in var(--duration-slow) var(--ease-enter) both;
+  }
+
+  .wave-strip {
+    gap: 3px;
+    align-items: center;
+  }
+
+  .wave-bar {
+    min-height: 3px;
+    background: linear-gradient(to top, var(--wave-from), var(--wave-to));
+    opacity: 0.55;
+  }
+
+  .wave-bar-live {
+    opacity: 0.95;
+    animation: signal-bar var(--duration-pulse, 2600ms) var(--ease-signal, ease-in-out) infinite;
+    transform-origin: center;
+  }
+
+  .orb-halo {
+    background: var(--signal-halo);
+    filter: blur(2px);
+  }
+
+  /* Only a live orb breathes; a dormant one is still, so the motion still means "listening". */
+  .orb[data-live="true"] .orb-halo {
+    animation: signal-halo var(--duration-pulse, 2600ms) var(--ease-signal, ease-in-out) infinite;
+  }
+
+  .orb-spin {
+    animation: spin 26s linear infinite;
+  }
+
+  .orb[data-live="true"] {
+    filter: drop-shadow(0 0 24px color-mix(in srgb, var(--palette-mint-400) 45%, transparent));
+  }
+}
+
+/* The signal motif is the one continuous animation. Stillness is the reduced-motion fallback. */
+@media (prefers-reduced-motion: reduce) {
+  .wave-bar-live,
+  .orb-halo,
+  .orb-spin {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .wave-bar,
+  .wave-bar-live {
+    opacity: 0.75;
   }
 }

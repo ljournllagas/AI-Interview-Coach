@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,9 +12,11 @@ export const interviewDurations = [15, 30, 45, 60, 90, 120] as const;
 export function BudgetForm({
   monthlyBudgetPhp,
   defaultDurationMinutes,
+  usage,
 }: {
   monthlyBudgetPhp: number;
   defaultDurationMinutes: number;
+  usage?: { spentPhp: number; capPhp: number; remainingPhp: number } | null;
 }) {
   const [budget, setBudget] = useState(String(monthlyBudgetPhp));
   const [duration, setDuration] = useState(defaultDurationMinutes);
@@ -71,6 +74,30 @@ export function BudgetForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
+      {usage && (
+        <div className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-border bg-surface p-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+            <span className="text-text-secondary">
+              <span className="font-medium text-text-primary">
+                ₱{usage.spentPhp.toFixed(0)}
+              </span>{" "}
+              of ₱{usage.capPhp.toFixed(0)} used this month
+            </span>
+            <span className="text-xs text-text-muted">
+              ₱{usage.remainingPhp.toFixed(0)} remaining
+            </span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-border">
+            <div
+              className="h-full rounded-full bg-primary"
+              style={{
+                width: `${Math.min(100, (usage.spentPhp / Math.max(1, usage.capPhp)) * 100)}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         <label htmlFor="monthly-budget" className="text-sm font-medium text-text-primary">
           Monthly AI budget
@@ -89,9 +116,9 @@ export function BudgetForm({
             setSaved(false);
             setFieldError(null);
           }}
-          className="h-10 rounded-control border border-border bg-background px-2 text-sm text-text-primary"
+          className="field-input"
         />
-        <p className="text-sm text-text-secondary">₱500–1,000 per month.</p>
+        <p className="text-xs text-text-secondary">₱500–1,000 per month.</p>
         {fieldError && (
           <p id="monthly-budget-error" role="alert" className="text-sm text-danger">
             {fieldError}
@@ -110,7 +137,7 @@ export function BudgetForm({
             setDuration(Number(event.target.value));
             setSaved(false);
           }}
-          className="h-10 rounded-control border border-border bg-background px-2 text-sm text-text-primary"
+          className="field-input"
         >
           {interviewDurations.map((minutes) => (
             <option key={minutes} value={minutes}>
@@ -121,7 +148,8 @@ export function BudgetForm({
       </div>
 
       {saved && (
-        <p role="status" className="text-sm text-success">
+        <p role="status" className="flex items-center gap-1.5 text-sm text-success">
+          <CheckCircle2 aria-hidden className="size-4" />
           Saved
         </p>
       )}
@@ -132,8 +160,8 @@ export function BudgetForm({
       )}
 
       <div>
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
+        <Button type="submit" variant="outline" disabled={saving}>
+          {saving ? "Saving…" : "Save budget"}
         </Button>
       </div>
     </form>

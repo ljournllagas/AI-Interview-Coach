@@ -50,10 +50,17 @@ export function ConnectingShell() {
   if (gaveUp) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+        <span
+          aria-hidden
+          className="grid size-10 place-items-center rounded-[10px] bg-primary text-sm font-bold text-primary-foreground"
+        >
+          IC
+        </span>
         <p className="text-lg font-semibold text-text-primary">The service isn&apos;t responding</p>
+        <p className="text-sm text-text-secondary">Check your connection, then try again.</p>
         <button
           type="button"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover"
+          className="h-11 rounded-[var(--radius-control)] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
           onClick={() => {
             setGaveUp(false);
             setAttempt((count) => count + 1);
@@ -70,8 +77,15 @@ export function ConnectingShell() {
       role="status"
       className="flex min-h-screen flex-col items-center justify-center gap-2 p-6 text-center"
     >
+      <span
+        aria-hidden
+        className="mb-1 grid size-10 place-items-center rounded-[10px] bg-primary text-sm font-bold text-primary-foreground"
+      >
+        IC
+      </span>
       <p className="text-lg font-semibold text-text-primary">Connecting</p>
       <p className="text-sm text-text-secondary">The service is starting. This page refreshes itself.</p>
     </main>
   );
 }
+

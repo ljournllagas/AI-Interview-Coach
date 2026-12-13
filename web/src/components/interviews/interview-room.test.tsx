@@ -341,12 +341,12 @@ describe("InterviewRoom", () => {
     renderRoom(transcriptOf("ended", [savedTurn]));
     expect(screen.getByText(savedTurn.question)).toBeTruthy();
     expect(screen.getByText("This interview has ended.")).toBeTruthy();
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Delete"]);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Delete this interview"]);
 
     cleanup();
     renderRoom(transcriptOf("abandoned", [savedTurn]));
     expect(screen.getByText("This interview was abandoned.")).toBeTruthy();
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Delete"]);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Delete this interview"]);
   });
 
   it("shows_the_budget_paused_copy", () => {
@@ -743,11 +743,11 @@ describe("InterviewRoom", () => {
     });
 
     renderRoom(transcriptOf("active", [turn()]));
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete this interview" })).toBeNull();
 
     cleanup();
     renderRoom(transcriptOf("ended", [turn({ answer: "I chose Postgres.", answerId: "answer-1" })]));
-    expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete this interview" })).toBeTruthy();
   });
 
   it("deleting_an_interview_waits_for_cancel_and_then_deletes_and_returns_to_history", async () => {
@@ -758,7 +758,7 @@ describe("InterviewRoom", () => {
 
     renderRoom(transcriptOf("ended", [turn({ answer: "I chose Postgres.", answerId: "answer-1" })]));
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete this interview" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Delete this interview?")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -767,9 +767,9 @@ describe("InterviewRoom", () => {
     expect(apiFetchMock.mock.calls.some(([path]) => path === interviewPath)).toBe(false);
     expect(push).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete this interview" }));
     const confirmed = await screen.findByRole("dialog");
-    fireEvent.click(within(confirmed).getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(confirmed).getByRole("button", { name: "Delete interview" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews"));
     expect(apiFetchMock).toHaveBeenCalledWith(interviewPath, { method: "DELETE" });
@@ -783,9 +783,9 @@ describe("InterviewRoom", () => {
     });
 
     renderRoom(transcriptOf("abandoned", [turn()]));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete this interview" }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete interview" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews"));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -799,9 +799,9 @@ describe("InterviewRoom", () => {
     });
 
     renderRoom(transcriptOf("abandoned", [turn()]));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete this interview" }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete interview" }));
 
     expect(await within(dialog).findByText(/Sign in again to continue\./)).toBeTruthy();
     const link = within(dialog).getByRole("link", { name: "Sign in" });

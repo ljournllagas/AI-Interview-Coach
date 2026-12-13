@@ -28,7 +28,7 @@ describe("AnswerForm", () => {
       target: { value: "I chose Postgres." },
     });
 
-    expect(screen.getByText("17 / 20,000")).toBeTruthy();
+    expect(screen.getByText("17 / 20,000 characters")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
 

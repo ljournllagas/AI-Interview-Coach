@@ -33,8 +33,7 @@ describe("AppearanceForm", () => {
 
     render(<AppearanceForm initialTheme="light" />);
 
-    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "dark" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Dark/ }));
 
     await waitFor(() => expect(screen.getByText("Saved")).toBeTruthy());
 

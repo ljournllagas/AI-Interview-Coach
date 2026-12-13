@@ -4,8 +4,7 @@ import { SkillListEditor, StringListEditor } from "@/components/documents/list-e
 import { Button } from "@/components/ui/button";
 import type { CatalogueSkill, ResumeAnalysis, ResumeRole } from "@/lib/documents/types";
 
-const fieldClass =
-  "rounded-control border border-border bg-background px-2 py-1 text-sm text-text-primary";
+const fieldClass = "field-input";
 
 const seniorities = ["junior", "mid", "senior", "architect", "unknown"] as const;
 
@@ -46,7 +45,7 @@ export function ResumeAnalysisForm({
           maxLength={500}
           rows={4}
           onChange={(event) => onChange({ ...analysis, summary: event.target.value })}
-          className={fieldClass}
+          className="field-textarea"
         />
       </Field>
 
@@ -55,7 +54,7 @@ export function ResumeAnalysisForm({
           aria-label="Seniority signal"
           value={analysis.senioritySignal}
           onChange={(event) => onChange({ ...analysis, senioritySignal: event.target.value })}
-          className={`h-10 ${fieldClass}`}
+          className={fieldClass}
         >
           {seniorities.map((seniority) => (
             <option key={seniority} value={seniority}>
@@ -95,8 +94,25 @@ export function ResumeAnalysisForm({
       <div className="flex flex-col gap-3">
         <span className="text-sm font-medium text-text-primary">Roles</span>
         {analysis.roles.map((role, index) => (
-          <div key={index} className="flex flex-col gap-2 rounded-card border border-border p-3">
-            <Field label={`Role ${index + 1} title`}>
+          <div key={index} className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-border p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-text-primary">Role {index + 1}</p>
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-danger hover:bg-danger/10"
+                aria-label={`Remove role ${index + 1}`}
+                onClick={() =>
+                  onChange({
+                    ...analysis,
+                    roles: analysis.roles.filter((_, position) => position !== index),
+                  })
+                }
+              >
+                Remove role
+              </Button>
+            </div>
+            <Field label="Title">
               <input
                 aria-label={`Role ${index + 1} title`}
                 value={role.title}
@@ -105,7 +121,7 @@ export function ResumeAnalysisForm({
                 className={fieldClass}
               />
             </Field>
-            <Field label={`Role ${index + 1} company`}>
+            <Field label="Company">
               <input
                 aria-label={`Role ${index + 1} company`}
                 value={role.company}
@@ -114,7 +130,7 @@ export function ResumeAnalysisForm({
                 className={fieldClass}
               />
             </Field>
-            <Field label={`Role ${index + 1} start date`}>
+            <Field label="Start date">
               <input
                 aria-label={`Role ${index + 1} start date`}
                 value={role.startDate ?? ""}
@@ -126,7 +142,7 @@ export function ResumeAnalysisForm({
                 className={fieldClass}
               />
             </Field>
-            <Field label={`Role ${index + 1} end date`}>
+            <Field label="End date">
               <input
                 aria-label={`Role ${index + 1} end date`}
                 value={role.endDate ?? ""}
@@ -149,21 +165,6 @@ export function ResumeAnalysisForm({
               />
             </div>
 
-            <div>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() =>
-                  onChange({
-                    ...analysis,
-                    roles: analysis.roles.filter((_, position) => position !== index),
-                  })
-                }
-                aria-label={`Remove role ${index + 1}`}
-              >
-                Remove role
-              </Button>
-            </div>
           </div>
         ))}
         {analysis.roles.length < MAX_ROLES && (

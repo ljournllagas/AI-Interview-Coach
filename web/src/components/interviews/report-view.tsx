@@ -1,11 +1,19 @@
 "use client";
 
+import { AlertTriangle, CheckCircle2, Printer, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { ScoreBar } from "@/components/ui/score-bar";
+import { ScoreRing } from "@/components/ui/score-ring";
+
+import { ReportNav } from "./report-nav";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
-import type { InterviewDetail, InterviewReportView } from "@/lib/interviews/types";
+import type { InterviewDetail, InterviewReportView, TurnView } from "@/lib/interviews/types";
 
 const pollIntervalMs = 5_000;
 const pendingRetryAfterMs = 2 * 60_000;
@@ -18,12 +26,25 @@ const levelLabels: Record<string, string> = {
 };
 
 function scoreLabel(score: number | null, assessed: boolean): string {
-  return assessed && score !== null ? String(score) : "Not assessed";
+  return assessed && score !== null ? score.toFixed(1) : "Not assessed";
+}
+
+/** An answer that is only punctuation or ellipsis is not a suggestion. */
+function hasSubstance(value: string | null | undefined): boolean {
+  return (value ?? "").replace(/[^\p{L}\p{N}]/gu, "").length > 0;
+}
+
+function scoreBand(score: number): { label: string; tone: "success" | "warning" | "danger" } {
+  if (score >= 7.5) return { label: "Strong performance", tone: "success" };
+  if (score >= 5.5) return { label: "Solid, with room to grow", tone: "warning" };
+
+  return { label: "Needs focused practice", tone: "danger" };
 }
 
 /** The ended-room report (R10): scores, coverage, per-question evaluations, and the retry states. */
 export function ReportView({
   interview,
+  turns = [],
   report: initialReport,
   error,
   loadFailed,
@@ -33,6 +54,7 @@ export function ReportView({
   onUpdated,
 }: {
   interview: InterviewDetail;
+  turns?: TurnView[];
   report: InterviewReportView | null | undefined;
   error: string | null;
   loadFailed: boolean;
@@ -87,151 +109,503 @@ export function ReportView({
       ? report.comparable
       : [];
 
+  const previous = report?.comparable?.[0];
+  const targetScore =
+    ({ junior: 5, mid: 6, senior: 7.5, architect: 8.5 } as Record<string, number>)[
+      interview.targetLevel
+    ] ?? 7.5;
+  const languageDimensions = (reportDocument?.dimensions ?? []).filter((dimension) =>
+    ["grammar", "communication", "delivery", "confidence"].some(
+      (key) => dimension.key.includes(key) || dimension.displayName.toLowerCase().includes(key),
+    ),
+  );
+  const technicalDimensions = (reportDocument?.dimensions ?? []).filter(
+    (dimension) => !languageDimensions.includes(dimension),
+  );
+  const ranked = technicalDimensions
+    .filter((dimension) => dimension.assessed && dimension.score !== null)
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const evidenceTurn = (dimensionKey: string) =>
+    report?.evaluations.find((evaluation) =>
+      evaluation.dimensions.some((dimension) => dimension.key === dimensionKey),
+    )?.turnId;
+
+  const competencyName = (key: string) =>
+    interview.coverage.find((item) => item.competencyKey === key)?.displayName ?? key;
+
+  // Print with the light theme so a dark-mode report is still a clean sheet of paper.
+  const printReport = () => {
+    const root = document.documentElement;
+    const previous = root.dataset.theme;
+    const restore = () => {
+      root.dataset.theme = previous;
+      window.removeEventListener("afterprint", restore);
+    };
+
+    window.addEventListener("afterprint", restore);
+    root.dataset.theme = "light";
+    window.print();
+  };
+
   return (
-    <section aria-label="Interview report" className="flex flex-col gap-4">
+    <section aria-label="Interview report" className="flex flex-col gap-5">
+      {report?.status === "completed" && <ReportNav />}
       {error !== null && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
 
       {report?.status === "failed" && (
-        <p className="text-text-secondary">The report couldn&apos;t be generated.</p>
+        <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <AlertTriangle aria-hidden className="size-5 text-danger" />
+            <p className="text-text-secondary">The report couldn&apos;t be generated.</p>
+            <div className="ml-auto flex items-center gap-3">
+              <Link href="#report-transcript" className="text-sm font-medium text-primary hover:underline">
+                View transcript
+              </Link>
+              {canRetry && <Button onClick={onRetry}>Retry</Button>}
+            </div>
+          </div>
+          <p className="text-sm text-text-secondary">
+            Your answers and transcript are saved. Retrying only rebuilds the report.
+          </p>
+        </div>
       )}
       {pending && (
-        <p role="status" aria-live="polite" className="text-text-secondary">
-          Generating the report.
-        </p>
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-info/30 bg-info/5 p-4"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <RefreshCw aria-hidden className="size-4 animate-spin text-info" />
+            <div className="flex flex-col">
+              <p className="text-text-primary">Generating the report.</p>
+              <p className="text-sm text-text-secondary">
+                Your answers and transcript are saved. This usually takes under two minutes.
+              </p>
+            </div>
+            <div className="ml-auto flex gap-2">
+              <Button variant="outline" onClick={onReload}>
+                Refresh now
+              </Button>
+              {canRetry && <Button onClick={onRetry}>Retry</Button>}
+            </div>
+          </div>
+          <div aria-hidden className="flex flex-col gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="h-24 animate-pulse rounded-[var(--radius-card)] bg-border dark:bg-[var(--color-border-strong)]" />
+              <div className="h-24 animate-pulse rounded-[var(--radius-card)] bg-border dark:bg-[var(--color-border-strong)]" />
+            </div>
+            {[0, 1, 2, 3, 4].map((index) => (
+              <div key={index} className="flex flex-col gap-1.5">
+                <div className="h-3 w-1/3 animate-pulse rounded-full bg-border dark:bg-[var(--color-border-strong)]" />
+                <div className="h-1.5 w-full animate-pulse rounded-full bg-border dark:bg-[var(--color-border-strong)]" />
+              </div>
+            ))}
+          </div>
+        </div>
       )}
       {loadFailed && report === undefined && (
         <div>
           <Button variant="outline" onClick={onReload}>
+            <RefreshCw aria-hidden />
             Try again
           </Button>
         </div>
       )}
       {report === null && <p className="text-text-secondary">No report is available.</p>}
 
-      {canRetry && (
-        <div>
-          <Button variant="outline" onClick={onRetry}>
-            Retry
-          </Button>
-        </div>
-      )}
-
       {reportDocument !== null && (
         <>
-          <p className="text-text-primary">Overall score: {reportDocument.overall.toFixed(1)}</p>
+          <div id="report-score" className="grid scroll-mt-24 gap-4 lg:grid-cols-[1.15fr_1fr]">
+            <Card className="studio-panel border-signal/25">
+              <CardContent className="flex flex-col gap-4 pt-5">
+                <div className="flex items-center gap-5">
+                  <ScoreRing
+                    value={reportDocument.overall}
+                    label="Overall score"
+                    caption="out of 10"
+                    size={120}
+                  />
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                      Overall score
+                    </p>
+                    <p className="sr-only">{`Overall score: ${reportDocument.overall.toFixed(1)}`}</p>
+                    <StatusPill tone={scoreBand(reportDocument.overall).tone} className="self-start">
+                      {scoreBand(reportDocument.overall).label}
+                    </StatusPill>
+                    {previous && (
+                      <p className="text-sm text-text-secondary">
+                        {`${reportDocument.overall >= previous.overall ? "+" : ""}${(reportDocument.overall - previous.overall).toFixed(1)} vs previous ${previous.overall.toFixed(1)}`}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 print:hidden">
+                  {ranked.length > 0 && (
+                    <Link
+                      href="/interviews/new"
+                      className="inline-flex h-11 w-fit items-center rounded-[var(--radius-pill)] bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground hover:bg-primary-hover dark:[background-image:linear-gradient(100deg,var(--palette-mint-400),var(--palette-cyan-400))] dark:text-[var(--palette-neutral-950)] dark:hover:brightness-110"
+                    >
+                      Practice {ranked.at(-1)!.displayName.toLowerCase()} next
+                    </Link>
+                  )}
+                  <Button variant="outline" className="w-fit" onClick={printReport}>
+                    <Printer aria-hidden />
+                    Print report
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
 
-          {interview.targetLevel === "ai_assessed" && (
-            <p className="text-text-secondary">
-              Assessed level:{" "}
-              {levelLabels[reportDocument.assessedLevel] ?? reportDocument.assessedLevel}
-            </p>
+            <Card>
+              <CardContent className="flex flex-col justify-center gap-2 pt-5 text-sm">
+                {interview.targetLevel === "ai_assessed" && (
+                  <p className="text-text-secondary">
+                    {`Assessed level: ${levelLabels[reportDocument.assessedLevel] ?? reportDocument.assessedLevel}`}
+                  </p>
+                )}
+                <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
+                  Rubric dimensions
+                </p>
+                <p className="text-text-secondary">
+                  {`${
+                    reportDocument.dimensions.filter((dimension) => dimension.assessed).length
+                  } of ${reportDocument.dimensions.length} assessed`}
+                </p>
+                <p className="mt-1 text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
+                  Skills exercised
+                </p>
+                {reportDocument.coverage.coveredCompetencies.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-text-muted">Covered</span>
+                    {reportDocument.coverage.coveredCompetencies.map((competency) => (
+                      <span
+                        key={competency}
+                        className="rounded-[var(--radius-pill)] bg-success/10 px-2 py-0.5 text-xs text-success"
+                      >
+                        {competencyName(competency)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {reportDocument.coverage.missedCompetencies.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-text-muted">Not covered</span>
+                    {reportDocument.coverage.missedCompetencies.map((competency) => (
+                      <span
+                        key={competency}
+                        className="rounded-[var(--radius-pill)] bg-warning/10 px-2 py-0.5 text-xs text-warning"
+                      >
+                        {competencyName(competency)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {ranked.length > 0 && reportDocument !== null && (
+                  <div className="mt-2 flex flex-col gap-1 border-t border-border pt-2 text-sm">
+                    <p className="text-text-secondary">
+                      Strongest:{" "}
+                      <span className="font-medium text-text-primary">
+                        {ranked[0].displayName} {ranked[0].score?.toFixed(1)}
+                      </span>
+                    </p>
+                    {ranked.length > 1 && (
+                      <p className="text-text-secondary">
+                        Needs work:{" "}
+                        <span className="font-medium text-text-primary">
+                          {ranked.at(-1)!.displayName} {ranked.at(-1)!.score?.toFixed(1)}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                )}
+                {report?.coveragePartial && (
+                  <p className="text-warning">
+                    Coverage was partial: some competencies weren&apos;t covered or some dimensions
+                    weren&apos;t assessed.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card id="report-dimensions" className="scroll-mt-24">
+            <CardHeader>
+              <CardTitle>Dimensions</CardTitle>
+              <p className="text-xs text-text-muted">
+                Bars run 0–10. The dark tick marks the {targetScore.toFixed(1)} target for this level.
+              </p>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-1">
+              <div className="flex flex-col divide-y divide-border">
+                {technicalDimensions.map((dimension) => (
+                  <div key={dimension.key} className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-medium text-text-primary">{dimension.displayName}</span>
+                      <span className="flex items-baseline gap-3 text-sm">
+                        <span className="font-semibold text-text-primary">
+                          {scoreLabel(dimension.score, dimension.assessed)}
+                        </span>
+                        {dimension.assessed && dimension.score !== null && (
+                          <span className="text-xs text-text-muted">
+                            {dimension.score === targetScore
+                              ? "on target"
+                              : `${Math.abs(dimension.score - targetScore).toFixed(1)} ${
+                                  dimension.score > targetScore ? "above" : "below"
+                                } target`}
+                          </span>
+                        )}
+                        <span className="text-text-muted">
+                          Weight {Math.round(dimension.weight * 100)}%
+                        </span>
+                      </span>
+                    </div>
+                    <ScoreBar
+                      value={dimension.assessed && dimension.score !== null ? dimension.score : 0}
+                      target={targetScore}
+                    />
+                    <p className="text-sm text-text-secondary">
+                      {dimension.evidence}
+                      {evidenceTurn(dimension.key) ? (
+                        <a
+                          href={`#review-${evidenceTurn(dimension.key)}`}
+                          className="tap-link ml-1 whitespace-nowrap font-medium text-primary hover:underline"
+                        >
+                          View evidence
+                        </a>
+                      ) : (
+                        <a
+                          href="#report-questions"
+                          className="tap-link ml-1 whitespace-nowrap font-medium text-primary hover:underline"
+                        >
+                          View questions
+                        </a>
+                      )}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <p className="pt-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
+                Technical subtotal:{" "}
+                {Math.round(
+                  technicalDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) * 100,
+                )}
+                % of 100%
+              </p>
+            </CardContent>
+          </Card>
+
+          {languageDimensions.length > 0 && (
+            <Card id="report-language" className="scroll-mt-24">
+              <CardHeader>
+                <CardTitle>Language &amp; delivery</CardTitle>
+                <p className="text-xs text-text-muted">
+                  Scored separately from technical depth, so language never reads as an engineering
+                  verdict.
+                </p>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-xs tracking-wide text-text-muted uppercase">
+                    <tr>
+                      <th className="py-2 font-medium">Dimension</th>
+                      <th className="py-2 font-medium">Score</th>
+                      <th className="py-2 font-medium">Weight</th>
+                      <th className="hidden py-2 font-medium md:table-cell">Evidence</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {languageDimensions.map((dimension) => (
+                      <tr key={dimension.key} className="border-t border-border align-top">
+                        <td className="py-3 pr-4 font-medium text-text-primary">
+                          {dimension.displayName}
+                        </td>
+                        <td className="py-3 pr-4 text-text-primary">
+                          {scoreLabel(dimension.score, dimension.assessed)}
+                        </td>
+                        <td className="py-3 pr-4 text-text-secondary">
+                          {Math.round(dimension.weight * 100)}%
+                        </td>
+                        <td className="hidden py-3 text-text-secondary md:table-cell">
+                          {dimension.evidence}
+                          <a
+                            href="#report-questions"
+                            className="tap-link ml-1 whitespace-nowrap font-medium text-primary hover:underline"
+                          >
+                            View questions
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                    <tr className="border-t border-border">
+                      <td className="py-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase" colSpan={4}>
+                        Language subtotal:{" "}
+                        {Math.round(
+                          languageDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) * 100,
+                        )}
+                        % of 100%
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </CardContent>
+            </Card>
           )}
 
-          {report?.coveragePartial && (
-            <p className="text-warning">
-              Coverage was partial: some competencies weren&apos;t covered or some dimensions
-              weren&apos;t assessed.
-            </p>
-          )}
+          <div id="report-plan" className="grid scroll-mt-24 gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle2 aria-hidden className="size-4 text-success" />
+                  Strengths
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="flex flex-col gap-2 text-sm text-text-secondary">
+                  {reportDocument.strengths.map((strength) => (
+                    <li key={strength} className="flex gap-2">
+                      <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-success" />
+                      {strength}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
 
-          <table className="w-full text-left text-sm">
-            <thead className="text-text-secondary">
-              <tr>
-                <th className="py-1 font-medium">Dimension</th>
-                <th className="py-1 font-medium">Score</th>
-                <th className="py-1 font-medium">Weight</th>
-              </tr>
-            </thead>
-            <tbody>
-              {reportDocument.dimensions.map((dimension) => (
-                <tr key={dimension.key} className="border-t border-border">
-                  <td className="py-1">{dimension.displayName}</td>
-                  <td className="py-1">{scoreLabel(dimension.score, dimension.assessed)}</td>
-                  <td className="py-1">{Math.round(dimension.weight * 100)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <AlertTriangle aria-hidden className="size-4 text-warning" />
+                  Priority improvements
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="flex flex-col gap-2 text-sm text-text-secondary">
+                  {reportDocument.weaknesses.map((weakness) => (
+                    <li key={weakness} className="flex gap-2">
+                      <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />
+                      {weakness}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
 
-          <section>
-            <h3 className="font-medium text-text-primary">Strengths</h3>
-            <ul className="list-inside list-disc text-text-secondary">
-              {reportDocument.strengths.map((strength) => (
-                <li key={strength}>{strength}</li>
-              ))}
-            </ul>
-          </section>
-
-          <section>
-            <h3 className="font-medium text-text-primary">Weaknesses</h3>
-            <ul className="list-inside list-disc text-text-secondary">
-              {reportDocument.weaknesses.map((weakness) => (
-                <li key={weakness}>{weakness}</li>
-              ))}
-            </ul>
-          </section>
-
-          <section>
-            <h3 className="font-medium text-text-primary">Improved answers</h3>
-            <ul className="list-inside list-disc text-text-secondary">
-              {reportDocument.improvedAnswers.map((answer) => (
-                <li key={answer.turnId}>{answer.example}</li>
-              ))}
-            </ul>
-          </section>
-
-          <section>
-            <h3 className="font-medium text-text-primary">Recommended practice</h3>
-            <p className="text-text-secondary">{reportDocument.recommendedPractice}</p>
-          </section>
+          <Card>
+            <CardHeader>
+              <CardTitle>Recommended practice</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-text-secondary">{reportDocument.recommendedPractice}</p>
+            </CardContent>
+          </Card>
 
           {report != null && report.evaluations.length > 0 && (
-            <section>
-              <h3 className="font-medium text-text-primary">Per-question evaluations</h3>
-              <ul className="flex flex-col gap-3">
-                {report.evaluations.map((evaluation) => (
-                  <li key={evaluation.turnId} className="flex flex-col gap-1">
-                    <p className="text-text-primary">{evaluation.question}</p>
-                    <p className="text-sm text-text-secondary">{evaluation.competencyKey}</p>
-                    <ul className="text-sm text-text-secondary">
-                      {evaluation.dimensions.map((dimension) => (
-                        <li key={dimension.key}>
-                          {dimension.displayName}:{" "}
-                          {scoreLabel(dimension.score, dimension.assessed)}
-                          {dimension.evidence !== "" && <> — {dimension.evidence}</>}
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <Card id="report-questions" className="scroll-mt-24">
+              <CardHeader>
+                <CardTitle>Per-question review</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="flex flex-col">
+                  {report.evaluations.map((evaluation) => (
+                    <li
+                      key={evaluation.turnId}
+                      id={`review-${evaluation.turnId}`}
+                      className="scroll-mt-24 border-t border-border py-3 first:border-t-0 first:pt-0"
+                    >
+                      <details open>
+                        <summary className="cursor-pointer text-text-primary">
+                          <span className="text-xs text-text-muted">
+                            Question {evaluation.sequence}
+                          </span>
+                          <span className="mt-0.5 block font-medium">{evaluation.question}</span>
+                          <span className="mt-1 block text-xs text-text-secondary">
+                            Judged at {evaluation.judgedLevel}
+                          </span>
+                        </summary>
+                        <div className="mt-3 flex flex-col gap-2 text-sm text-text-secondary">
+                          {turns.find((turn) => turn.id === evaluation.turnId)?.answer && (
+                            <p>
+                              <span className="font-medium text-text-primary">Your answer:</span>{" "}
+                              <span className="text-base text-text-primary">
+                                {turns.find((turn) => turn.id === evaluation.turnId)?.answer}
+                              </span>
+                            </p>
+                          )}
+                          <ul className="flex flex-col gap-1">
+                            {evaluation.dimensions.map((dimension) => (
+                              <li key={dimension.key}>
+                                <span className="font-medium text-text-primary">
+                                  {dimension.displayName}:
+                                </span>{" "}
+                                {scoreLabel(dimension.score, dimension.assessed)}
+                                {dimension.evidence !== "" && <> — {dimension.evidence}</>}
+                              </li>
+                            ))}
+                          </ul>
+                          {evaluation.strengths.length > 0 && (
+                            <p>
+                              <span className="font-medium text-success">What worked:</span>{" "}
+                              {evaluation.strengths.join(" ")}
+                            </p>
+                          )}
+                          {evaluation.weaknesses.length > 0 && (
+                            <p>
+                              <span className="font-medium text-warning">What to improve:</span>{" "}
+                              {evaluation.weaknesses.join(" ")}
+                            </p>
+                          )}
+                          {hasSubstance(evaluation.improvedAnswer) && (
+                            <p>
+                              <span className="font-medium text-primary">Stronger answer:</span>{" "}
+                              {evaluation.improvedAnswer}
+                            </p>
+                          )}
+                        </div>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
           )}
         </>
       )}
 
       {comparables.length > 0 && (
-        <section>
-          <h3 className="font-medium text-text-primary">Comparable interviews</h3>
-          <p className="text-text-secondary">
-            Compared with {comparables.length}{" "}
-            {comparables.length === 1 ? "interview" : "interviews"} using the same Career Profile,
-            Target Level and rubric version.
-          </p>
-          <ul className="text-text-secondary">
-            {comparables.map((comparable) => (
-              <li key={comparable.interviewId}>
-                <time dateTime={comparable.endedAt}>{formatManilaDate(comparable.endedAt)}</time> ·{" "}
-                {comparable.overall.toFixed(1)}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Card>
+          <CardHeader>
+            <h2 className="font-heading text-base leading-snug font-semibold">Comparable interviews</h2>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-text-secondary">
+              Compared with {comparables.length}{" "}
+              {comparables.length === 1 ? "interview" : "interviews"} using the same Career Profile,
+              Target Level and rubric version.
+            </p>
+            <ul className="mt-3 flex flex-col gap-2 text-sm text-text-secondary">
+              {comparables.map((comparable) => (
+                <li
+                  key={comparable.interviewId}
+                  className="flex items-center justify-between border-t border-border pt-2 first:border-t-0 first:pt-0"
+                >
+                  <time dateTime={comparable.endedAt}>{formatManilaDate(comparable.endedAt)}</time>
+                  <span className="font-medium text-text-primary">
+                    {comparable.overall.toFixed(1)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
       )}
     </section>
   );
 }
+

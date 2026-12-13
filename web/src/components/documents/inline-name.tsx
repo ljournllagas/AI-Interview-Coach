@@ -60,7 +60,7 @@ export function InlineName({
             event.currentTarget.blur();
           }
         }}
-        className="rounded-control border border-transparent bg-transparent px-1 font-heading text-2xl font-semibold text-text-primary hover:border-border focus:border-border focus:outline-none"
+        className="min-h-10 w-full max-w-2xl rounded-[var(--radius-control)] border border-transparent bg-transparent px-1 font-heading text-2xl leading-tight font-semibold sm:text-3xl text-text-primary hover:border-border focus:border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
       />
       {error && (
         <p role="alert" className="text-sm text-danger">

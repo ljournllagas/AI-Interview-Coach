@@ -109,7 +109,7 @@ describe("SettingsPage", () => {
     render(await SettingsPage());
 
     expect(screen.getByText("Career Profiles couldn't be loaded.")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Save" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
   });
 
   it("renders_budget_and_duration_and_keeps_the_privacy_card", async () => {
@@ -132,7 +132,7 @@ describe("SettingsPage", () => {
 
     const form = budgetForm();
     fireEvent.change(screen.getByLabelText("Monthly AI budget"), { target: { value: "800" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Save budget" }));
 
     await waitFor(() => expect(within(form).getByText("Saved")).toBeTruthy());
     expect(apiFetchMock).toHaveBeenCalledWith(
@@ -155,7 +155,7 @@ describe("SettingsPage", () => {
     fireEvent.change(screen.getByLabelText("Default interview duration"), {
       target: { value: "60" },
     });
-    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Save budget" }));
 
     await waitFor(() => expect(within(form).getByText("Saved")).toBeTruthy());
     expect(apiFetchMock).toHaveBeenCalledWith(
@@ -178,11 +178,11 @@ describe("SettingsPage", () => {
     const form = budgetForm();
     const input = screen.getByLabelText("Monthly AI budget");
     fireEvent.change(input, { target: { value: "800" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Save budget" }));
     await waitFor(() => expect(within(form).getByText("Saved")).toBeTruthy());
 
     fireEvent.change(input, { target: { value: "1000" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Save budget" }));
 
     await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(2));
     expect(apiFetchMock).toHaveBeenLastCalledWith(
@@ -204,7 +204,7 @@ describe("SettingsPage", () => {
     const form = budgetForm();
     const input = screen.getByLabelText("Monthly AI budget") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "800" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Save budget" }));
 
     await waitFor(() =>
       expect(within(form).getByRole("alert").textContent).toContain(
@@ -224,7 +224,7 @@ describe("SettingsPage", () => {
 
     const form = budgetForm();
     fireEvent.change(screen.getByLabelText("Monthly AI budget"), { target: { value: "" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Save budget" }));
 
     expect(await within(form).findByText("Choose a budget between 500 and 1,000.")).toBeTruthy();
     expect(apiFetchMock).not.toHaveBeenCalled();
@@ -253,13 +253,13 @@ describe("SettingsPage", () => {
     fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
       target: { value: "delete" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete everything" }));
     expect(apiFetchMock).not.toHaveBeenCalled();
 
     fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
       target: { value: "DELETE" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete everything" }));
 
     await waitFor(() =>
       expect(apiFetchMock).toHaveBeenCalledWith(

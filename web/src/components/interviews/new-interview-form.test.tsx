@@ -118,18 +118,19 @@ describe("NewInterviewForm", () => {
   it("preselects_the_developer_profile_defaults_and_settings_duration", () => {
     renderForm();
 
-    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
-      "dotnet-backend-engineer",
-    );
-    expect((screen.getByLabelText("Target Level") as HTMLSelectElement).value).toBe("senior");
-    expect((screen.getByLabelText("Duration") as HTMLSelectElement).value).toBe("60");
+    expect(
+      (screen.getByRole("radio", { name: /Dotnet Backend Engineer/ }) as HTMLInputElement).checked,
+    ).toBe(true);
+    expect((screen.getByRole("radio", { name: /^Senior/ }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      (screen.getByRole("radio", { name: /60 minutes/ }) as HTMLInputElement).checked,
+    ).toBe(true);
   });
 
   it("offers_text_only_and_never_voice", () => {
     renderForm();
 
-    expect(screen.getByText("Text")).toBeTruthy();
-    expect(screen.queryByText("Voice")).toBeNull();
+    expect(screen.getByRole("radio", { name: /Voice/ }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("combobox", { name: "Channel" })).toBeNull();
   });
 
@@ -169,7 +170,7 @@ describe("NewInterviewForm", () => {
     fireEvent.change(screen.getByLabelText("Target role title"), {
       target: { value: "Staff Engineer" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Create interview" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Start interview" })[0]);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/interview-1"));
 
@@ -198,7 +199,7 @@ describe("NewInterviewForm", () => {
     );
 
     renderForm();
-    fireEvent.click(screen.getByRole("button", { name: "Create interview" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Start interview" })[0]);
 
     expect(
       await screen.findByText("Finish or abandon your open interview first."),
@@ -233,7 +234,7 @@ describe("NewInterviewForm", () => {
     });
 
     renderForm();
-    fireEvent.click(screen.getByRole("button", { name: "Create interview" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Start interview" })[0]);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/open-1"));
   });

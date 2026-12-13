@@ -3,8 +3,7 @@
 import { SkillListEditor, StringListEditor } from "@/components/documents/list-editors";
 import type { CatalogueSkill, JobDescriptionAnalysis } from "@/lib/documents/types";
 
-const fieldClass =
-  "rounded-control border border-border bg-background px-2 py-1 text-sm text-text-primary";
+const fieldClass = "field-input";
 
 const seniorities = ["junior", "mid", "senior", "architect", "unknown"] as const;
 
@@ -58,7 +57,7 @@ export function JobDescriptionAnalysisForm({
           maxLength={500}
           rows={4}
           onChange={(event) => onChange({ ...analysis, summary: event.target.value })}
-          className={fieldClass}
+          className="field-textarea"
         />
       </Field>
 
@@ -67,7 +66,7 @@ export function JobDescriptionAnalysisForm({
           aria-label="Seniority"
           value={analysis.seniority}
           onChange={(event) => onChange({ ...analysis, seniority: event.target.value })}
-          className={`h-10 ${fieldClass}`}
+          className={fieldClass}
         >
           {seniorities.map((seniority) => (
             <option key={seniority} value={seniority}>

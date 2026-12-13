@@ -1,5 +1,6 @@
 "use client";
 
+import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -7,6 +8,7 @@ import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { sha256Hex } from "@/lib/documents/sha256";
 import type { ResumeDetail } from "@/lib/documents/types";
+import { cn } from "@/lib/utils";
 
 const PDF = "application/pdf";
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -36,7 +38,15 @@ function messageFor(caught: unknown): string {
 }
 
 /** Direct-to-R2 resume upload: intent, PUT with the presigned URL, then completion (R22). */
-export function UploadResume({ label, resumeId }: { label: string; resumeId?: string }) {
+export function UploadResume({
+  label,
+  resumeId,
+  emphasis = false,
+}: {
+  label: string;
+  resumeId?: string;
+  emphasis?: boolean;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState<"uploading" | "analysing" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +106,15 @@ export function UploadResume({ label, resumeId }: { label: string; resumeId?: st
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-sm font-medium text-text-primary">
+      <label
+        className={cn(
+          "inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-[var(--color-focus-ring)] focus-within:ring-offset-2 has-disabled:cursor-not-allowed has-disabled:opacity-60",
+          emphasis
+            ? "bg-primary text-primary-foreground hover:bg-primary-hover dark:[background-image:linear-gradient(100deg,var(--palette-mint-400),var(--palette-cyan-400))] dark:text-[var(--palette-neutral-950)] dark:hover:brightness-110"
+            : "border border-border bg-surface text-text-primary hover:border-border-strong hover:bg-primary-subtle",
+        )}
+      >
+        <Upload aria-hidden className="size-4" />
         {label}
         <input
           type="file"
@@ -109,19 +127,20 @@ export function UploadResume({ label, resumeId }: { label: string; resumeId?: st
             event.target.value = "";
             if (file) void upload(file);
           }}
-          className="mt-1 block text-sm text-text-secondary"
+          className="sr-only"
         />
       </label>
       {busy && (
-        <p role="status" className="text-sm text-text-secondary">
+        <p role="status" className="text-xs text-text-secondary">
           {busy === "uploading" ? "Uploading…" : "Analysing…"}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-xs text-danger">
           {error}
         </p>
       )}
     </div>
   );
 }
+

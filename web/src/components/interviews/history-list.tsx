@@ -1,19 +1,48 @@
-import Link from "next/link";
+"use client";
 
+import { Check, ChevronRight, Search } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+
+import { StatusPill } from "@/components/ui/status-pill";
 import { formatManilaDate } from "@/lib/dates";
-import type { InterviewHistoryItem } from "@/lib/interviews/types";
+import { sessionStatus } from "@/lib/interviews/status";
+import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
 import { cn } from "@/lib/utils";
 
-export type HistoryStatusFilter = "all" | "ended" | "abandoned" | "expired";
+export type HistoryStatusFilter =
+  | "all"
+  | "open"
+  | "ready"
+  | "generating"
+  | "failed"
+  | "abandoned"
+  | "expired";
 
 export type CareerProfileFilterOption = { key: string; displayName: string };
 
 const statusFilters: { value: HistoryStatusFilter; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "ended", label: "Ended" },
+  { value: "open", label: "Open" },
+  { value: "ready", label: "Report ready" },
+  { value: "generating", label: "Report generating" },
+  { value: "failed", label: "Report failed" },
   { value: "abandoned", label: "Abandoned" },
   { value: "expired", label: "Expired" },
 ];
+
+export function matchesStatus(interview: InterviewHistoryItem, status: HistoryStatusFilter): boolean {
+  if (status === "all") return true;
+  if (status === "open") return openInterviewStatuses.includes(interview.status);
+  if (status === "abandoned") return interview.status === "abandoned";
+  if (status === "expired") return interview.status === "expired";
+  if (interview.status !== "ended") return false;
+  if (status === "ready") return interview.reportStatus === "completed";
+  if (status === "generating") return interview.reportStatus === "pending";
+
+  return interview.reportStatus === "failed";
+}
 
 const levelLabels: Record<string, string> = {
   junior: "Junior",
@@ -25,26 +54,6 @@ const levelLabels: Record<string, string> = {
 
 const modeLabels: Record<string, string> = { interview: "Interview", learning: "Learning" };
 
-const statusLabels: Record<string, string> = {
-  ready: "Ready",
-  active: "Active",
-  paused: "Paused",
-  interrupted: "Interrupted",
-  ended: "Ended",
-  abandoned: "Abandoned",
-  expired: "Expired",
-};
-
-const reportStatusLabels: Record<string, string> = {
-  pending: "Pending",
-  completed: "Completed",
-  failed: "Failed",
-};
-
-export function toStatusFilter(value: string | string[] | undefined): HistoryStatusFilter {
-  return value === "ended" || value === "abandoned" || value === "expired" ? value : "all";
-}
-
 function historyHref(status: HistoryStatusFilter, careerProfileKey: string | null): string {
   const query = new URLSearchParams();
   if (status !== "all") query.set("status", status);
@@ -54,83 +63,342 @@ function historyHref(status: HistoryStatusFilter, careerProfileKey: string | nul
   return search === "" ? "/interviews" : `/interviews?${search}`;
 }
 
+function FilterLink({
+  href,
+  current,
+  count,
+  children,
+}: {
+  href: string;
+  current: boolean;
+  count?: number;
+  children: string;
+}) {
+  if (count === 0 && !current) {
+    return (
+      <span
+        aria-disabled="true"
+        className="inline-flex min-h-11 shrink-0 cursor-not-allowed items-center gap-1.5 rounded-[var(--radius-pill)] border border-border bg-surface px-3.5 text-sm whitespace-nowrap text-text-muted opacity-60"
+      >
+        {children}
+        <span aria-hidden className="text-xs tabular-nums">
+          0
+        </span>
+      </span>
+    );
+  }
+
+  return (
+    <Link
+      href={href}
+      aria-current={current ? "page" : undefined}
+      className={cn(
+        "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border px-3.5 text-sm whitespace-nowrap transition-colors",
+        current
+          ? "border-primary bg-primary-subtle font-medium text-primary"
+          : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
+      )}
+    >
+      {current && <Check aria-hidden className="size-3.5" />}
+      {children}
+      {count !== undefined && (
+        <span className="text-xs text-text-muted tabular-nums">
+          {count}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 /** R7: every Interview newest-first with the status and Career Profile filters. */
 export function HistoryList({
   items,
   profiles,
   status,
   careerProfileKey,
+  scores = {},
+  rubrics = {},
+  titles = {},
+  counts,
 }: {
   items: InterviewHistoryItem[];
   profiles: CareerProfileFilterOption[];
   status: HistoryStatusFilter;
   careerProfileKey: string | null;
+  scores?: Record<string, number>;
+  rubrics?: Record<string, string>;
+  titles?: Record<string, string>;
+  counts?: Record<HistoryStatusFilter, number>;
 }) {
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<"newest" | "oldest" | "score">("newest");
+
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+    const filtered = items.filter((item) => {
+      if (query === "") return true;
+
+      // Match what the row actually shows, so typing "dotnet" finds ".NET" rows.
+      const text = [
+        titles[item.id] ?? item.careerProfileDisplayName,
+        item.careerProfileDisplayName,
+        levelLabels[item.targetLevel] ?? item.targetLevel,
+        modeLabels[item.mode] ?? item.mode,
+        sessionStatus(item).label,
+        scores[item.id]?.toFixed(1) ?? "",
+        formatManilaDate(item.closedAt ?? item.createdAt),
+      ].join(" ");
+      const row =
+        text.toLowerCase().replace(/[^a-z0-9]/g, "") +
+        (text.toLowerCase().includes(".net") ? "dotnet" : "");
+
+      return row.includes(query);
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (sort === "score") return (scores[b.id] ?? -1) - (scores[a.id] ?? -1);
+      const aDate = Date.parse(a.closedAt ?? a.createdAt);
+      const bDate = Date.parse(b.closedAt ?? b.createdAt);
+
+      return sort === "oldest" ? aDate - bDate : bDate - aDate;
+    });
+  }, [items, search, sort, scores, titles]);
+
   return (
     <div className="flex flex-col gap-4">
-      <nav aria-label="Interview filters" className="flex flex-wrap items-center gap-2 text-sm">
-        {statusFilters.map((filter) => (
-          <Link
-            key={filter.value}
-            href={historyHref(filter.value, careerProfileKey)}
-            aria-current={filter.value === status ? "page" : undefined}
-            className={cn(
-              "rounded-control border border-border px-2 py-1",
-              filter.value === status
-                ? "bg-primary-subtle text-text-primary"
-                : "text-text-secondary hover:bg-primary-subtle hover:text-text-primary",
-            )}
+      <div className="flex flex-col gap-3">
+        <div className="xl:hidden">
+          <label htmlFor="history-status" className="sr-only">
+            Status filter
+          </label>
+          <select
+            id="history-status"
+            className="field-input"
+            value={status}
+            onChange={(event) => {
+              router.push(
+                historyHref(event.target.value as HistoryStatusFilter, careerProfileKey),
+              );
+            }}
           >
-            {filter.label}
-          </Link>
-        ))}
+            {statusFilters.map((filter) => (
+              <option key={filter.value} value={filter.value}>
+                {filter.label}
+                {counts?.[filter.value] !== undefined ? ` (${counts[filter.value]})` : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+        <nav
+          aria-label="Interview filters"
+          className="hidden flex-nowrap items-center gap-2 pb-1 text-sm lg:flex lg:overflow-x-auto lg:[mask-image:linear-gradient(to_right,black_92%,transparent)] lg:[scrollbar-width:none]"
+        >
+          {statusFilters.map((filter) => (
+            <FilterLink
+              key={filter.value}
+              href={historyHref(filter.value, careerProfileKey)}
+              current={filter.value === status}
+              count={counts?.[filter.value]}
+            >
+              {filter.label}
+            </FilterLink>
+          ))}
+        </nav>
 
-        {profiles.map((profile) => (
-          <Link
-            key={profile.key}
-            href={historyHref(status, profile.key === careerProfileKey ? null : profile.key)}
-            aria-current={profile.key === careerProfileKey ? "page" : undefined}
-            className={cn(
-              "rounded-control border border-border px-2 py-1",
-              profile.key === careerProfileKey
-                ? "bg-primary-subtle text-text-primary"
-                : "text-text-secondary hover:bg-primary-subtle hover:text-text-primary",
-            )}
+        {profiles.length > 0 && (
+          <nav
+            aria-label="Career Profile filters"
+            className="flex flex-wrap items-center gap-2 pb-1 text-sm sm:flex-nowrap sm:overflow-x-auto sm:[mask-image:linear-gradient(to_right,black_92%,transparent)] sm:[scrollbar-width:none]"
           >
-            {profile.displayName}
-          </Link>
-        ))}
-      </nav>
-
-      {items.length === 0 ? (
-        <p className="text-text-secondary">No interviews match this filter.</p>
-      ) : (
-        <ul aria-label="Interview history" className="flex flex-col gap-2">
-          {items.map((item) => (
-            <li key={item.id}>
-              <Link
-                href={`/interviews/${item.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border p-4 hover:bg-primary-subtle"
+            <span className="hidden text-xs font-medium text-text-muted sm:inline">Career Profile</span>
+            <span className="text-xs font-medium text-text-muted sm:hidden">Profile</span>
+            {profiles.map((profile) => (
+              <FilterLink
+                key={profile.key}
+                href={historyHref(status, profile.key === careerProfileKey ? null : profile.key)}
+                current={profile.key === careerProfileKey}
               >
-                <span className="flex flex-col">
-                  <span className="text-text-primary">{item.careerProfileDisplayName}</span>
-                  <span className="text-sm text-text-secondary">
-                    {levelLabels[item.targetLevel] ?? item.targetLevel} ·{" "}
-                    {modeLabels[item.mode] ?? item.mode}
+                {profile.displayName}
+              </FilterLink>
+            ))}
+          </nav>
+        )}
+
+        <div className="flex items-center gap-2">
+          <label className="relative flex max-w-sm flex-1 items-center">
+            <Search aria-hidden className="pointer-events-none absolute left-3 size-4 text-text-muted" />
+            <span className="sr-only">Search interviews</span>
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search interviews"
+              className="field-input pl-9"
+            />
+          </label>
+          <p role="status" className="sr-only">
+            {search.trim() === ""
+              ? ""
+              : `${visible.length} ${visible.length === 1 ? "interview matches" : "interviews match"} your search.`}
+          </p>
+
+          <label className="flex items-center gap-2 text-sm text-text-secondary">
+            <span className="hidden whitespace-nowrap sm:inline">Sort</span>
+            <select
+              aria-label="Sort interviews"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as typeof sort)}
+              className="field-input w-auto"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="score">Highest score</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      {visible.length > 0 && (status !== "all" || careerProfileKey !== null || search.trim() !== "") && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
+          <span>Filtered by</span>
+          {status !== "all" && (
+            <StatusPill tone="primary">
+              {statusFilters.find((filter) => filter.value === status)?.label ?? status}
+            </StatusPill>
+          )}
+          {careerProfileKey !== null && (
+            <StatusPill tone="primary">
+              {profiles.find((profile) => profile.key === careerProfileKey)?.displayName ??
+                careerProfileKey}
+            </StatusPill>
+          )}
+          {search.trim() !== "" && <StatusPill tone="primary">{search.trim()}</StatusPill>}
+          <button
+            type="button"
+            className="tap-link text-sm font-medium text-primary hover:underline"
+            onClick={() => {
+              setSearch("");
+              router.push("/interviews");
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+
+      {visible.length === 0 ? (
+        <div className="rounded-[var(--radius-card)] border border-dashed border-border-strong bg-surface px-6 py-12 text-center">
+          <p className="text-text-secondary">
+            {search.trim() !== ""
+              ? `No interviews match “${search.trim()}”.`
+              : items.length === 0 && status === "all" && careerProfileKey === null
+                ? "No interviews yet. Your first completed session will appear here."
+                : status === "all"
+                  ? "No interviews in this profile."
+                  : `No ${(
+                      statusFilters.find((filter) => filter.value === status)?.label ?? "matching"
+                    ).toLowerCase()} interviews.`}
+          </p>
+          {search.trim() !== "" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                router.push("/interviews");
+              }}
+              className="mt-3 inline-flex h-11 items-center rounded-[var(--radius-control)] border border-border bg-surface px-4 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-primary-subtle"
+            >
+              Clear filters
+            </button>
+          ) : (
+            <Link
+              href={status !== "all" || careerProfileKey !== null ? "/interviews" : "/interviews/new"}
+              className="mt-3 inline-flex h-11 items-center rounded-[var(--radius-control)] border border-border bg-surface px-4 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-primary-subtle"
+            >
+              {status !== "all" || careerProfileKey !== null ? "Clear filters" : "Start interview"}
+            </Link>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="hidden items-center gap-x-4 px-4 text-xs font-medium tracking-wide text-text-muted uppercase xl:grid xl:grid-cols-[minmax(0,1fr)_4.5rem_11rem_8rem_2rem]">
+            <span>Interview</span>
+            <span className="text-right">Score</span>
+            <span>Status</span>
+            <span>Date</span>
+            <span />
+          </div>
+          <ul aria-label="Interview history" className="flex flex-col border-y border-border">
+          {visible.map((item) => {
+            const score = scores[item.id];
+            const display = sessionStatus(item);
+
+            return (
+              <li key={item.id}>
+                <Link
+                  href={`/interviews/${item.id}`}
+                  className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 transition-colors outline-none first:border-t-0 hover:bg-primary-subtle hover:shadow-[inset_3px_0_0_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-inset xl:grid-cols-[minmax(0,1fr)_4.5rem_11rem_8rem_2rem]"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-medium text-text-primary">
+                      {titles[item.id] ?? item.careerProfileDisplayName}
+                    </span>
+                    <span className="truncate text-xs text-text-secondary">
+                      {item.careerProfileDisplayName} ·{" "}
+                      {levelLabels[item.targetLevel] ?? item.targetLevel} ·{" "}
+                      {modeLabels[item.mode] ?? item.mode} · {item.durationLimitMinutes} min
+                      {rubrics[item.id] && (
+                        <span className="hidden sm:inline" title={`Rubric ${rubrics[item.id]}`}> · rubric {rubrics[item.id]}</span>
+                      )}
+                    </span>
+                    {openInterviewStatuses.includes(item.status) && (
+                      <span className="text-xs font-medium text-primary">Resume available</span>
+                    )}
                   </span>
-                </span>
-                <span className="flex items-center gap-3 text-sm text-text-secondary">
-                  <span>{statusLabels[item.status] ?? item.status}</span>
-                  <span>Report: {item.reportStatus === null ? "—" : reportStatusLabels[item.reportStatus] ?? item.reportStatus}</span>
-                  <time dateTime={item.closedAt ?? item.createdAt}>
+
+                  <span className="hidden text-right text-base font-semibold text-text-primary tabular-nums xl:block">
+                    {score === undefined ? "—" : score.toFixed(1)}
+                  </span>
+
+                  <span className="hidden xl:block">
+                    <StatusPill tone={display.tone}>{display.label}</StatusPill>
+                  </span>
+
+                  <time
+                    dateTime={item.closedAt ?? item.createdAt}
+                    className="hidden text-xs text-text-muted xl:block"
+                  >
                     {formatManilaDate(item.closedAt ?? item.createdAt)}
                   </time>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+
+                  <span className="hidden text-text-muted xl:block" aria-hidden>
+                    <ChevronRight className="size-4 transition-colors group-hover:text-primary" />
+                  </span>
+
+                  <span className="col-span-2 flex items-center justify-between gap-2 xl:hidden">
+                    <time dateTime={item.closedAt ?? item.createdAt} className="text-xs text-text-muted">
+                      {formatManilaDate(item.closedAt ?? item.createdAt)}
+                    </time>
+                    <span className="flex items-center gap-2">
+                      {score !== undefined && (
+                        <span className="text-xs font-medium text-text-secondary tabular-nums">
+                          {score.toFixed(1)}
+                        </span>
+                      )}
+                      <StatusPill tone={display.tone}>{display.label}</StatusPill>
+                      <ChevronRight aria-hidden className="size-4 text-text-muted" />
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+          </ul>
+        </>
       )}
     </div>
   );
 }
+
+

@@ -1,6 +1,9 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export const maxAnswerLength = 20_000;
 
@@ -11,12 +14,14 @@ export function AnswerForm({
   onSubmit,
   busy,
   locked = false,
+  savedAt = null,
 }: {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
   busy: boolean;
   locked?: boolean;
+  savedAt?: string | null;
 }) {
   return (
     <form
@@ -36,15 +41,35 @@ export function AnswerForm({
         value={value}
         disabled={busy || locked}
         onChange={(event) => onChange(event.target.value)}
-        className="rounded-control border border-border bg-background p-2 text-sm text-text-primary"
+        className="field-textarea min-h-28 focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--signal)_16%,transparent)] sm:min-h-36"
       />
-      <p className="text-sm text-text-secondary">
-        {value.length} / {maxAnswerLength.toLocaleString("en-US")}
-      </p>
-      <div>
-        <Button type="submit" disabled={busy || locked || value.trim() === ""}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-text-muted">
+          {value.length} / {maxAnswerLength.toLocaleString("en-US")} characters
+        </p>
+        {value.trim() !== "" && (
+          <p role="status" className="flex items-center gap-1.5 text-xs text-text-secondary">
+            <span aria-hidden className="size-1.5 rounded-full bg-success" />
+            {savedAt ? `Draft saved ${savedAt}` : "Draft kept on this page until you send."}
+          </p>
+        )}
+      </div>
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap items-center gap-3 rounded-b-[var(--radius-card)] border-t border-border bg-surface/95 px-4 py-3 backdrop-blur lg:static lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:p-0">
+        <Button
+          type="submit"
+          aria-busy={busy}
+          className={cn(
+            "w-full lg:w-auto",
+            busy && "disabled:!bg-primary disabled:!text-primary-foreground",
+          )}
+          disabled={busy || locked || value.trim() === ""}
+        >
+          {busy && <Loader2 aria-hidden className="animate-spin" />}
           {busy ? "Sending…" : "Send answer"}
         </Button>
+        {!busy && value.trim() === "" && (
+          <span className="text-sm text-text-secondary">Write an answer to send it.</span>
+        )}
       </div>
     </form>
   );

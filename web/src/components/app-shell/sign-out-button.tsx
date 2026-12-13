@@ -12,8 +12,10 @@ export function SignOutButton() {
 
   return (
     <Button
-      variant="outline"
-      size="sm"
+      variant="ghost"
+      size="icon-lg"
+      className="sm:w-auto sm:px-3"
+      aria-label="Sign out"
       onClick={async () => {
         try {
           await apiFetch("/auth/logout", { method: "POST" });
@@ -26,7 +28,7 @@ export function SignOutButton() {
       }}
     >
       <LogOut aria-hidden />
-      Sign out
+      <span className="hidden sm:inline">Sign out</span>
     </Button>
   );
 }

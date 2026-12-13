@@ -128,7 +128,7 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByRole("link", { name: "Start a new interview" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Start interview" }).getAttribute("href")).toBe(
       "/interviews/new",
     );
     expect(screen.queryByRole("link", { name: /Resume interview/ })).toBeNull();
@@ -139,7 +139,7 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByRole("link", { name: "Start a new interview" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Start interview" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Resume interview/ })).toBeNull();
   });
 
@@ -148,9 +148,11 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByRole("link", { name: "Resume interview" }).getAttribute("href")).toBe(
-      `/interviews/${interview("paused").id}`,
-    );
-    expect(screen.queryByRole("link", { name: "Start a new interview" })).toBeNull();
+    const resumeLinks = screen.getAllByRole("link", { name: "Resume interview" });
+    expect(resumeLinks.length).toBeGreaterThan(0);
+    for (const link of resumeLinks) {
+      expect(link.getAttribute("href")).toBe(`/interviews/${interview("paused").id}`);
+    }
+    expect(screen.queryByRole("link", { name: "Start interview" })).toBeNull();
   });
 });

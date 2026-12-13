@@ -1,13 +1,23 @@
 "use client";
 
+import { AlertTriangle, Coins, Layers, Loader2, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ConsentModal } from "@/components/consent/consent-modal";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ScoreBar } from "@/components/ui/score-bar";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
+import { userMessage } from "@/lib/api/errors";
 import type { BudgetStatus, InterviewDetail, InterviewEnvelope } from "@/lib/interviews/types";
 
 import { useConsentGate } from "./consent-gate";
@@ -42,6 +52,7 @@ export function InterviewReview({
   const router = useRouter();
   const { run, consent } = useConsentGate();
   const [busy, setBusy] = useState<Action | null>(null);
+  const [confirmingAbandon, setConfirmingAbandon] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = interview.status === "ready";
 
@@ -62,9 +73,12 @@ export function InterviewReview({
       router.refresh();
     } catch (caught) {
       setError(
-        caught instanceof ApiError
-          ? caught.message
-          : "Couldn't update the interview. Try again.",
+        userMessage(
+          caught,
+          action === "abandon"
+            ? "Couldn't abandon the interview. Try again."
+            : "Couldn't start the interview. Try again.",
+        ),
       );
     } finally {
       setBusy(null);
@@ -72,64 +86,140 @@ export function InterviewReview({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Interview plan</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <p className="text-text-secondary">
-          {interview.targetRoleTitle} · {levelLabel(interview.targetLevel)} ·{" "}
-          {interview.durationLimitMinutes} minutes
-        </p>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <Card>
+        <CardHeader className="flex-row items-center gap-2">
+          <Layers aria-hidden className="size-4 text-text-muted" />
+          <CardTitle>Interview plan</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-text-secondary">
+            {interview.targetRoleTitle || "Adaptive interview"} ·{" "}
+            {levelLabel(interview.targetLevel)} · {interview.durationLimitMinutes} minutes
+          </p>
 
-        <ul className="flex flex-col gap-1">
-          {interview.coverage.map((row) => (
-            <li
-              key={row.competencyKey}
-              className="flex items-center justify-between gap-3 border-b border-border py-1 last:border-b-0"
-            >
-              <span className="text-text-primary">{row.displayName}</span>
-              <span className="flex gap-2 text-sm text-text-secondary">
-                <span>{row.minutes} min</span>
-                <span>{Math.round(row.weight * 100)}%</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+          <div className="rounded-[var(--radius-control)] border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary">
+            The question set adapts to your answers. The counts below show how time is planned, not
+            a fixed question limit.
+          </div>
 
-        <div className="flex flex-col gap-1 text-text-secondary">
-          <p>Reserved ₱{interview.reservationPhp.toFixed(2)} for this interview.</p>
-          <p>₱{budget.remainingPhp.toFixed(2)} remaining this month.</p>
+          <ul className="flex flex-col">
+            {interview.coverage.map((row) => (
+              <li
+                key={row.competencyKey}
+                className="flex flex-col gap-1.5 border-t border-border py-3 first:border-t-0 first:pt-0"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-medium text-text-primary">{row.displayName}</span>
+                  <span className="flex gap-3 text-sm text-text-secondary tabular-nums">
+                    <span>{row.minutes} min</span>
+                    <span>{Math.round(row.weight * 100)}%</span>
+                  </span>
+                </div>
+                <ScoreBar value={row.weight * 100} max={100} />
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-text-secondary">
+            <p>Reserved ₱{interview.reservationPhp.toFixed(2)} for this interview.</p>
+            <p>₱{budget.remainingPhp.toFixed(2)} remaining this month.</p>
+          </div>
           {budget.warning && (
-            <p className="text-warning">
+            <p className="text-sm text-warning">
               You&apos;ve used at least 80% of this month&apos;s AI budget.
             </p>
           )}
-        </div>
 
-        {error && (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        )}
+          {error && (
+            <p
+              role="alert"
+              className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger"
+            >
+              {error}
+            </p>
+          )}
 
-        {ready && (
-          <div className="flex gap-2">
-            {(["start", "abandon"] as const).map((action) => (
+          {ready && (
+            <div className="flex flex-wrap gap-2">
               <Button
-                key={action}
-                variant={action === "abandon" ? "outline" : undefined}
                 disabled={busy !== null}
-                onClick={() => act(action)}
+                aria-busy={busy === "start"}
+                className={busy === "start" ? "disabled:!bg-primary disabled:!text-primary-foreground" : undefined}
+                onClick={() => act("start")}
               >
-                {busy === action ? actionLabels[action].busy : actionLabels[action].idle}
+                <Play aria-hidden />
+                {busy === "start" ? (
+                  <>
+                    <Loader2 aria-hidden className="animate-spin" />
+                    {actionLabels.start.busy}
+                  </>
+                ) : (
+                  actionLabels.start.idle
+                )}
               </Button>
-            ))}
-          </div>
-        )}
-      </CardContent>
+              <Button
+                variant="ghost"
+                className="justify-start text-danger hover:bg-danger/10"
+                disabled={busy !== null}
+                onClick={() => setConfirmingAbandon(true)}
+              >
+                {busy === "abandon" ? actionLabels.abandon.busy : actionLabels.abandon.idle}
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex-row items-center gap-2">
+          <Coins aria-hidden className="size-4 text-text-muted" />
+          <CardTitle>Before you start</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 text-sm text-text-secondary">
+          <p>
+            Answer in your own words. The report blends technical depth, problem solving,
+            communication and trade-offs.
+          </p>
+          <p>Answers are stored as text. Audio is not recorded.</p>
+          <p>You can pause at any point; the session keeps its remaining time.</p>
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={confirmingAbandon}
+        onOpenChange={(open) => {
+          if (!open) setConfirmingAbandon(false);
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <AlertTriangle aria-hidden className="size-5 text-danger" />
+            <DialogTitle className="text-lg font-semibold">Abandon this interview?</DialogTitle>
+          </DialogHeader>
+          <DialogDescription className="text-text-secondary">
+            The session ends and cannot be resumed. Nothing has been answered yet, so no answers are
+            lost.
+          </DialogDescription>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmingAbandon(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                setConfirmingAbandon(false);
+                void act("abandon");
+              }}
+            >
+              Abandon interview
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ConsentModal version={consent.version} open={consent.open} onResult={consent.onResult} />
-    </Card>
+    </div>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
+import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { getNotice } from "@/lib/consent/notices";
@@ -68,9 +70,24 @@ export function PrivacySection({ aiConsent }: { aiConsent: AiConsent }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-text-secondary">
-        AI Consent: <span className="font-medium text-text-primary">{stateLabels[state]}</span>
-      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusPill
+          tone={
+            state === "current"
+              ? "success"
+              : state === "outdated"
+                ? "warning"
+                : state === "withdrawn"
+                  ? "danger"
+                  : "neutral"
+          }
+        >
+          {stateLabels[state]}
+        </StatusPill>
+        <p className="text-sm text-text-secondary">
+          AI features send text you explicitly submit to Google Gemini. Audio is never recorded.
+        </p>
+      </div>
 
       {notice ? (
         <div className="flex flex-col gap-2 text-sm text-text-secondary">
@@ -79,13 +96,22 @@ export function PrivacySection({ aiConsent }: { aiConsent: AiConsent }) {
           ))}
         </div>
       ) : (
-        <p className="text-sm text-text-secondary">
-          The privacy notice is being updated. AI features are unavailable until then.
-        </p>
+        <div className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-warning/30 bg-warning/5 p-3">
+          <p className="text-sm text-text-secondary">
+            The privacy notice for this version isn&apos;t available yet. AI features stay off
+            until it is.
+          </p>
+          <div>
+            <Button variant="outline" onClick={() => window.location.reload()}>
+              Reload
+            </Button>
+          </div>
+        </div>
       )}
 
       {saved && (
-        <p role="status" className="text-sm text-success">
+        <p role="status" className="flex items-center gap-1.5 text-sm text-success">
+          <CheckCircle2 aria-hidden className="size-4" />
           Saved
         </p>
       )}

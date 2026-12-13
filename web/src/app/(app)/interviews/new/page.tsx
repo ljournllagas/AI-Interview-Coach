@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
 import { NewInterviewForm } from "@/components/interviews/new-interview-form";
+import { PageHeader } from "@/components/ui/page-header";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
@@ -51,7 +52,10 @@ export default async function NewInterviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-heading text-2xl font-semibold text-text-primary">New interview</h1>
+      <PageHeader
+        title="New Interview"
+        description="Choose the Career Profile and level you want to be challenged at. You can pause at any point."
+      />
       <NewInterviewForm
         profiles={profiles}
         developerProfile={developerProfile}

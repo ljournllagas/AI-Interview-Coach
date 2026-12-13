@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UnauthorizedError } from "@/lib/api/errors";
@@ -18,6 +18,7 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`redirect:${url}`);
   },
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
@@ -50,7 +51,7 @@ const profiles = [
 
 function renderHistory(
   items: InterviewHistoryItem[],
-  options: { status?: "all" | "ended" | "abandoned" | "expired"; careerProfileKey?: string | null } = {},
+  options: { status?: "all" | "open" | "ready" | "generating" | "failed" | "abandoned" | "expired"; careerProfileKey?: string | null } = {},
 ) {
   return render(
     <HistoryList
@@ -77,9 +78,62 @@ describe("HistoryList", () => {
     expect(link.getAttribute("href")).toBe("/interviews/interview-1");
     expect(link.textContent).toContain("Senior");
     expect(link.textContent).toContain("Interview");
-    expect(link.textContent).toContain("Ended");
-    expect(link.textContent).toContain("Completed");
+    expect(link.textContent).toContain("Report ready");
     expect(link.textContent).toContain("Dec 13, 2026");
+  });
+
+  it("searches_the_text_the_rows_show_ignoring_punctuation", () => {
+    render(
+      <HistoryList
+        items={[item()]}
+        profiles={profiles}
+        status="all"
+        careerProfileKey={null}
+        titles={{ "interview-1": "Platform Engineer" }}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Search interviews"), {
+      target: { value: "platform" },
+    });
+
+    expect(
+      within(screen.getByRole("list", { name: "Interview history" })).getAllByRole("link"),
+    ).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toContain("1 interview matches");
+  });
+
+  it("searches_dotnet_as_the_visible_dot_net_title", () => {
+    render(
+      <HistoryList
+        items={[item({ careerProfileDisplayName: "Backend Engineer" })]}
+        profiles={profiles}
+        status="all"
+        careerProfileKey={null}
+        titles={{ "interview-1": "Senior .NET Engineer" }}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Search interviews"), {
+      target: { value: "dotnet" },
+    });
+
+    expect(
+      within(screen.getByRole("list", { name: "Interview history" })).getAllByRole("link"),
+    ).toHaveLength(1);
+  });
+
+  it("clears_the_live_search_from_the_empty_state", () => {
+    renderHistory([item()]);
+
+    const search = screen.getByPlaceholderText("Search interviews") as HTMLInputElement;
+    fireEvent.change(search, { target: { value: "zzz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    expect(search.value).toBe("");
+    expect(
+      within(screen.getByRole("list", { name: "Interview history" })).getAllByRole("link"),
+    ).toHaveLength(1);
   });
 
   it("falls_back_to_created_at_when_the_interview_never_closed", () => {
@@ -92,7 +146,7 @@ describe("HistoryList", () => {
   });
 
   it("keeps_the_career_profile_options_independent_of_the_filtered_rows", () => {
-    renderHistory([item()], { status: "ended" });
+    renderHistory([item()], { status: "ready" });
 
     expect(screen.getAllByRole("link", { name: "Dotnet Backend Engineer" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: "Frontend Engineer" }).length).toBeGreaterThan(0);
@@ -103,8 +157,8 @@ describe("HistoryList", () => {
     renderHistory([item()], { status: "abandoned", careerProfileKey: "frontend-engineer" });
 
     expect(
-      screen.getByRole("link", { name: "Ended" }).getAttribute("href"),
-    ).toBe("/interviews?status=ended&careerProfileKey=frontend-engineer");
+      screen.getByRole("link", { name: "Report ready" }).getAttribute("href"),
+    ).toBe("/interviews?status=ready&careerProfileKey=frontend-engineer");
     expect(
       screen.getByRole("link", { name: "All" }).getAttribute("href"),
     ).toBe("/interviews?careerProfileKey=frontend-engineer");
@@ -116,7 +170,7 @@ describe("HistoryList", () => {
   it("shows_a_message_when_no_interview_matches", () => {
     renderHistory([], { status: "abandoned" });
 
-    expect(screen.getByText("No interviews match this filter.")).toBeTruthy();
+    expect(screen.getByText("No abandoned interviews.")).toBeTruthy();
   });
 });
 
@@ -126,9 +180,7 @@ describe("InterviewsPage", () => {
       if (path === "/api/v1/interviews") {
         return [item(), item({ id: "interview-2", status: "abandoned", careerProfileKey: "frontend-engineer", careerProfileDisplayName: "Frontend Engineer", closedAt: null })] as never;
       }
-      if (path === "/api/v1/interviews?status=abandoned&careerProfileKey=frontend-engineer") {
-        return [item({ id: "interview-2", status: "abandoned", careerProfileKey: "frontend-engineer", careerProfileDisplayName: "Frontend Engineer", closedAt: null })] as never;
-      }
+      
 
       throw new Error(`unexpected path: ${path}`);
     });
@@ -147,8 +199,13 @@ describe("InterviewsPage", () => {
     expect(rows.getByRole("link").getAttribute("href")).toBe("/interviews/interview-2");
 
     const filters = within(screen.getByRole("navigation", { name: "Interview filters" }));
-    expect(filters.getByRole("link", { name: "Frontend Engineer" })).toBeTruthy();
-    expect(filters.getByRole("link", { name: "Dotnet Backend Engineer" })).toBeTruthy();
+    expect(filters.getByRole("link", { name: /^Abandoned/ })).toBeTruthy();
+
+    const profileFilters = within(
+      screen.getByRole("navigation", { name: "Career Profile filters" }),
+    );
+    expect(profileFilters.getByRole("link", { name: "Frontend Engineer" })).toBeTruthy();
+    expect(profileFilters.getByRole("link", { name: "Dotnet Backend Engineer" })).toBeTruthy();
   });
 
   it("fetches_only_once_without_filters", async () => {
@@ -156,8 +213,9 @@ describe("InterviewsPage", () => {
 
     render(await InterviewsPage({ searchParams: Promise.resolve({}) }));
 
-    expect(serverApiJsonMock).toHaveBeenCalledTimes(1);
-    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interviews");
+    expect(
+      serverApiJsonMock.mock.calls.filter(([path]) => path === "/api/v1/interviews"),
+    ).toHaveLength(1);
     const list = within(screen.getByRole("list", { name: "Interview history" }));
     expect(list.getByRole("link").getAttribute("href")).toBe("/interviews/interview-1");
   });
@@ -171,7 +229,9 @@ describe("InterviewsPage", () => {
       }),
     );
 
-    expect(serverApiJsonMock).toHaveBeenCalledTimes(1);
+    expect(
+      serverApiJsonMock.mock.calls.filter(([path]) => path === "/api/v1/interviews"),
+    ).toHaveLength(1);
     const list = within(screen.getByRole("list", { name: "Interview history" }));
     expect(list.getByRole("link").getAttribute("href")).toBe("/interviews/interview-1");
   });

@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { AnalysisPanel } from "@/components/documents/analysis-panel";
@@ -102,19 +103,38 @@ export function ResumeDetail({
   };
 
   const extractionCompleted = resume.latestVersion.extractionStatus === "completed";
+  const textDirty = text !== (resume.latestVersion.extractedText ?? "");
+
+  useEffect(() => {
+    if (!textDirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [textDirty]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-2">
+    <div className="flex max-w-4xl flex-col gap-6">
+      <Link href="/resumes" className="tap-link text-sm font-medium text-primary hover:underline">
+        ← Resume
+      </Link>
+
+      <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <h1 className="sr-only">Resume: {resume.displayName ?? "Untitled resume"}</h1>
           <InlineName
             value={resume.displayName}
             placeholder="Untitled resume"
             onSave={saveName}
           />
-          <div className="flex items-center gap-3 text-sm text-text-secondary">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
             <StatusBadge status={resume.latestVersion.analysisStatus} />
             <span>Version {resume.latestVersion.versionNumber}</span>
+            <span className="text-text-muted">
+              {resume.latestVersion.originalFileName} ·{" "}
+              {(resume.latestVersion.fileSizeBytes / 1024).toFixed(0)} KB
+            </span>
           </div>
         </div>
 
@@ -123,17 +143,11 @@ export function ResumeDetail({
           <Button variant="outline" disabled={busy !== null} onClick={() => void toggleStatus()}>
             {resume.status === "archived" ? "Restore" : "Archive"}
           </Button>
-          <DeleteDialog
-            path={`/api/v1/resumes/${resume.id}`}
-            title="Delete this resume?"
-            body="This deletes the resume and its file. This can't be undone."
-            onDeleted={() => router.push("/resumes")}
-          />
         </div>
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -151,12 +165,26 @@ export function ResumeDetail({
                 maxLength={50_000}
                 rows={12}
                 onChange={(event) => setText(event.target.value)}
-                className="rounded-control border border-border bg-background px-2 py-1 text-sm text-text-primary"
+                className="field-textarea"
               />
-              <div>
-                <Button type="submit" disabled={busy !== null}>
-                  Save text
-                </Button>
+              <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-surface/95 py-2">
+                <p className="text-xs text-text-muted">
+                  {text.length.toLocaleString("en-US")} / 50,000 characters
+                  {textDirty && <span className="ml-2 font-medium text-warning">Unsaved changes</span>}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy !== null || !textDirty}
+                    onClick={() => setText(resume.latestVersion.extractedText ?? "")}
+                  >
+                    Discard
+                  </Button>
+                  <Button type="submit" variant="outline" disabled={busy !== null || !textDirty}>
+                    Save extracted text
+                  </Button>
+                </div>
               </div>
             </form>
           ) : (
@@ -176,7 +204,12 @@ export function ResumeDetail({
           <CardTitle>Analysis</CardTitle>
         </CardHeader>
         <CardContent>
-          <AnalysisPanel
+          {textDirty && (
+            <p role="status" className="mb-3 rounded-[var(--radius-control)] border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
+              Save or discard the extracted-text changes above before editing the analysis.
+            </p>
+          )}
+          {!textDirty && <AnalysisPanel
             key={resume.latestVersion.updatedAt}
             documentPath={`/api/v1/resumes/${resume.id}`}
             version={resume.latestVersion}
@@ -193,9 +226,27 @@ export function ResumeDetail({
                 onChange={onChange as (next: ResumeAnalysis) => void}
               />
             )}
-          />
+            />}
         </CardContent>
       </Card>
+
+      <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
+        <p className="text-xs font-semibold tracking-wide text-danger uppercase">Danger zone</p>
+        <p className="text-sm text-text-secondary">
+          Deleting removes this resume and its original file. This cannot be undone.
+        </p>
+        <div>
+          <DeleteDialog
+            path={`/api/v1/resumes/${resume.id}`}
+            title="Delete this resume?"
+            triggerLabel="Delete this resume"
+            confirmLabel="Delete resume"
+            body="This deletes the resume and its file. This can't be undone."
+            onDeleted={() => router.push("/resumes")}
+          />
+        </div>
+      </div>
     </div>
   );
 }
+

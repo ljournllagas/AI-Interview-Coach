@@ -1,14 +1,22 @@
 "use client";
 
+import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 
 export type Theme = "light" | "dark" | "system";
 
-const themes: Theme[] = ["light", "dark", "system"];
+function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
+}
+
+const themes: { value: Theme; label: string; hint: string }[] = [
+  { value: "light", label: "Light", hint: "Bright surfaces" },
+  { value: "dark", label: "Dark", hint: "Low-light comfort" },
+  { value: "system", label: "System", hint: "Follows your OS" },
+];
 
 export function AppearanceForm({ initialTheme }: { initialTheme: Theme }) {
   const [theme, setTheme] = useState<Theme>(initialTheme);
@@ -17,8 +25,8 @@ export function AppearanceForm({ initialTheme }: { initialTheme: Theme }) {
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const save = async (next: Theme) => {
+    setTheme(next);
     setSaving(true);
     setSaved(false);
     setError(null);
@@ -28,10 +36,10 @@ export function AppearanceForm({ initialTheme }: { initialTheme: Theme }) {
       const settings = await apiFetch<{ theme: Theme }>("/api/v1/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme }),
+        body: JSON.stringify({ theme: next }),
       });
       // The server render sets this on the next load; set it here so the change applies now.
-      document.documentElement.dataset.theme = settings.theme;
+      applyTheme(settings.theme);
       setSaved(true);
     } catch (caught) {
       if (caught instanceof ApiError && caught.fieldErrors?.theme) {
@@ -45,31 +53,50 @@ export function AppearanceForm({ initialTheme }: { initialTheme: Theme }) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <label htmlFor="theme" className="text-sm font-medium text-text-primary">
-          Theme
-        </label>
-        <select
-          id="theme"
-          value={theme}
-          onChange={(event) => {
-            setTheme(event.target.value as Theme);
-            setSaved(false);
-          }}
-          className="h-10 rounded-control border border-border bg-background px-2 text-sm text-text-primary"
-        >
-          {themes.map((value) => (
-            <option key={value} value={value}>
-              {value === "system" ? "System" : value === "dark" ? "Dark" : "Light"}
-            </option>
-          ))}
-        </select>
-        {fieldError && <p className="text-sm text-danger">{fieldError}</p>}
-      </div>
+    <div className="flex flex-col gap-3">
+      <fieldset disabled={saving}>
+        <legend className="field-label mb-2">Theme</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {themes.map((option) => {
+            const selected = theme === option.value;
 
+            return (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-2.5 transition-colors ${
+                  selected
+                    ? "border-primary bg-primary-subtle"
+                    : "border-border bg-surface hover:border-border-strong"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="theme"
+                  value={option.value}
+                  checked={selected}
+                  onChange={() => void save(option.value)}
+                  className="radio mt-0.5"
+                />
+                <span className="flex flex-col">
+                  <span className="text-sm font-medium text-text-primary">{option.label}</span>
+                  <span className="text-xs text-text-secondary">{option.hint}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      {saving && <p className="text-sm text-text-secondary">Saving…</p>}
+
+      {fieldError && (
+        <p role="alert" className="text-sm text-danger">
+          {fieldError}
+        </p>
+      )}
       {saved && (
-        <p role="status" className="text-sm text-success">
+        <p role="status" className="flex items-center gap-1.5 text-sm text-success">
+          <CheckCircle2 aria-hidden className="size-4" />
           Saved
         </p>
       )}
@@ -78,12 +105,6 @@ export function AppearanceForm({ initialTheme }: { initialTheme: Theme }) {
           {error}
         </p>
       )}
-
-      <div>
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </Button>
-      </div>
-    </form>
+    </div>
   );
 }

@@ -68,8 +68,28 @@ describe("AnalysisPanel", () => {
     );
 
     expect(screen.getByLabelText("Summary")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save analysis" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Re-analyse" })).toBeTruthy();
+  });
+
+  it("marks_unsaved_edits_and_only_enables_save_when_changed", () => {
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={version}
+        textAvailable
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Save analysis" })).toHaveProperty("disabled", true);
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Summary"), { target: { value: "Edited summary" } });
+
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save analysis" })).toHaveProperty("disabled", false);
   });
 
   it("failed_shows_message_and_retry_uses_the_cache", async () => {
@@ -156,7 +176,7 @@ describe("AnalysisPanel", () => {
     );
 
     fireEvent.change(screen.getByLabelText("Summary"), { target: { value: "New summary" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save analysis" }));
 
     await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(detail));
     expect(apiFetchMock).toHaveBeenCalledWith(
@@ -184,7 +204,8 @@ describe("AnalysisPanel", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.change(screen.getByLabelText("Summary"), { target: { value: "Edited summary" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save analysis" }));
 
     await waitFor(() =>
       expect(screen.getByText("Couldn't save the analysis. This value isn't valid.")).toBeTruthy(),
@@ -207,7 +228,7 @@ describe("AnalysisPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Re-analyse" }));
 
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("This replaces your edits.")).toBeTruthy();
+    expect(within(dialog).getByText("This replaces your edits and uses AI budget. Re-analysis is not instant.")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(apiFetchMock).not.toHaveBeenCalled();
 

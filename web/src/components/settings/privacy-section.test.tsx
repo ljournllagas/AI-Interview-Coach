@@ -77,7 +77,9 @@ describe("PrivacySection", () => {
     render(<PrivacySection aiConsent={consent({ currentVersion: "2099-01-01" })} />);
 
     expect(
-      screen.getByText("The privacy notice is being updated. AI features are unavailable until then."),
+      screen.getByText(
+      "The privacy notice for this version isn't available yet. AI features stay off until it is.",
+    ),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
   });

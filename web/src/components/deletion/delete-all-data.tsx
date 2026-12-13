@@ -1,17 +1,19 @@
 "use client";
 
+import { AlertTriangle } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
+import { userMessage } from "@/lib/api/errors";
 
 import { isReauth, ReauthNotice } from "./delete-dialog";
 
@@ -47,7 +49,7 @@ export function DeleteAllData() {
         setReauth(true);
       } else {
         setError(
-          caught instanceof ApiError ? caught.message : "Couldn't delete your data. Try again.",
+          userMessage(caught, "Couldn't delete your data. Try again."),
         );
       }
     } finally {
@@ -58,7 +60,8 @@ export function DeleteAllData() {
   return (
     <>
       <Button
-        variant="outline"
+        variant="ghost"
+        className="justify-start text-danger hover:bg-danger/10"
         onClick={() => {
           setConfirm("");
           setError(null);
@@ -77,9 +80,10 @@ export function DeleteAllData() {
       >
         <DialogContent showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle>Delete all data?</DialogTitle>
+            <AlertTriangle aria-hidden className="size-5 text-danger" />
+            <DialogTitle className="text-lg font-semibold">Delete all data?</DialogTitle>
           </DialogHeader>
-          <p className="text-text-secondary">{body}</p>
+          <DialogDescription className="text-text-secondary">{body}</DialogDescription>
           <input
             aria-label="Type DELETE to confirm"
             value={confirm}
@@ -96,8 +100,8 @@ export function DeleteAllData() {
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="button" disabled={confirm !== "DELETE" || busy} onClick={() => void remove()}>
-              Delete
+            <Button type="button" variant="destructive" disabled={confirm !== "DELETE" || busy} onClick={() => void remove()}>
+              Delete everything
             </Button>
           </DialogFooter>
         </DialogContent>

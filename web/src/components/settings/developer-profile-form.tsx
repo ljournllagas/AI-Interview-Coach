@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -24,8 +25,7 @@ const targetLevels = [
   { value: "ai_assessed", label: "AI assessed" },
 ];
 
-const fieldClass =
-  "h-10 rounded-control border border-border bg-background px-2 text-sm text-text-primary";
+const fieldClass = "field-input";
 
 export function DeveloperProfileForm({
   initialProfile,
@@ -195,7 +195,8 @@ export function DeveloperProfileForm({
       </div>
 
       {saved && (
-        <p role="status" className="text-sm text-success">
+        <p role="status" className="flex items-center gap-1.5 text-sm text-success">
+          <CheckCircle2 aria-hidden className="size-4" />
           Saved
         </p>
       )}
@@ -206,8 +207,8 @@ export function DeveloperProfileForm({
       )}
 
       <div>
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
+        <Button type="submit" variant="outline" disabled={saving}>
+          {saving ? "Saving…" : "Save profile"}
         </Button>
       </div>
     </form>

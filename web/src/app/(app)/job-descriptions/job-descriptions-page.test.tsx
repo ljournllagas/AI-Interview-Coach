@@ -60,7 +60,7 @@ describe("JobDescriptionsPage", () => {
     render(await JobDescriptionsPage({ searchParams: Promise.resolve({ status: "archived" }) }));
 
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/job-descriptions?status=archived");
-    expect(screen.getByRole("link", { name: "Active" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Show active" }).getAttribute("href")).toBe(
       "/job-descriptions",
     );
   });

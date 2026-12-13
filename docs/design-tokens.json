@@ -1,10 +1,11 @@
 {
   "name": "DotNet AI Interview Coach",
-  "version": "2.0.0",
-  "description": "Approved design tokens for the single-user .NET AI Interview Coach MVP.",
+  "version": "3.0.0",
+  "description": "Approved design tokens for the single-user .NET AI Interview Coach MVP. Theme: \"Signal Studio\" — a rehearsal-room console: near-black or paper-warm surfaces, a living mint signal as the only saturated accent, oversized numerals, and waveform motifs that stand for the spoken interview.",
   "principles": [
-    "minimalist",
-    "calm and focused",
+    "studio, not dashboard",
+    "one living signal colour",
+    "big numbers, quiet labels",
     "accessible",
     "consistent",
     "data-informed"
@@ -13,17 +14,41 @@
     "palette": {
       "neutral": {
         "0": "#FFFFFF",
-        "50": "#F8FAFC",
-        "100": "#F1F5F9",
-        "200": "#E2E8F0",
-        "300": "#CBD5E1",
-        "400": "#94A3B8",
-        "500": "#64748B",
-        "600": "#475569",
-        "700": "#334155",
-        "800": "#1E293B",
-        "900": "#0F172A",
-        "950": "#020617"
+        "50": "#F7F9F7",
+        "100": "#F0F4F1",
+        "200": "#E2E9E5",
+        "300": "#C9D6D0",
+        "400": "#9AADA6",
+        "500": "#6B7F79",
+        "600": "#4C625B",
+        "700": "#33453F",
+        "800": "#1B2A25",
+        "900": "#101A16",
+        "950": "#060A09"
+      },
+      "mint": {
+        "100": "#DFFCF0",
+        "200": "#B9F8DF",
+        "300": "#7CF7CE",
+        "400": "#3DEBB0",
+        "500": "#10C98F",
+        "600": "#069B6E",
+        "700": "#04785A",
+        "800": "#04543F",
+        "900": "#052E23"
+      },
+      "cyan": {
+        "200": "#B8F2FA",
+        "300": "#7BE7F7",
+        "400": "#39D3EC",
+        "500": "#0FB6D4",
+        "600": "#0A8FA8"
+      },
+      "lime": {
+        "200": "#EFFFB0",
+        "300": "#DDFF7A",
+        "400": "#C6F94D",
+        "500": "#A8E02A"
       },
       "indigo": {
         "50": "#EEF2FF",
@@ -60,60 +85,63 @@
     },
     "semantic": {
       "light": {
-        "background": "#FFFFFF",
-        "surface": "#F8FAFC",
+        "background": "#F1F5F1",
+        "surface": "#FFFFFF",
         "surfaceRaised": "#FFFFFF",
-        "textPrimary": "#0F172A",
-        "textSecondary": "#475569",
-        "textMuted": "#64748B",
-        "border": "#E2E8F0",
-        "borderStrong": "#CBD5E1",
-        "primary": "#0F6CBD",
-        "primaryHover": "#115EA3",
-        "primarySubtle": "#EBF3FC",
-        "focusRing": "#0F6CBD",
-        "success": "#16A34A",
-        "warning": "#D97706",
-        "danger": "#DC2626",
-        "info": "#2563EB"
+        "textPrimary": "#08120F",
+        "textSecondary": "#41544E",
+        "textMuted": "#5F736C",
+        "border": "#CFDBD4",
+        "borderInput": "#5F736C",
+        "borderStrong": "#BFD1C9",
+        "primary": "#057C6E",
+        "primaryHover": "#046356",
+        "primarySubtle": "#E2FAF3",
+        "focusRing": "#057C6E",
+        "success": "#2E7D32",
+        "warning": "#8F5300",
+        "danger": "#B3261E",
+        "info": "#097089"
       },
       "dark": {
-        "background": "#020617",
-        "surface": "#0F172A",
-        "surfaceRaised": "#1E293B",
-        "textPrimary": "#F8FAFC",
-        "textSecondary": "#CBD5E1",
-        "textMuted": "#94A3B8",
-        "border": "#334155",
-        "borderStrong": "#475569",
-        "primary": "#479EF5",
-        "primaryHover": "#62ABF5",
-        "primarySubtle": "#12324B",
-        "focusRing": "#479EF5",
-        "success": "#4ADE80",
-        "warning": "#FBBF24",
-        "danger": "#F87171",
-        "info": "#60A5FA"
+        "background": "#060A09",
+        "surface": "#0B1210",
+        "surfaceRaised": "#111B18",
+        "textPrimary": "#EAFFF7",
+        "textSecondary": "#A8BDB5",
+        "textMuted": "#89A09A",
+        "border": "#1D2A26",
+        "borderInput": "#89A09A",
+        "borderStrong": "#2B3D37",
+        "primary": "#3DEBB0",
+        "primaryHover": "#6CF8C7",
+        "primarySubtle": "#0D2A21",
+        "focusRing": "#3DEBB0",
+        "success": "#5BE58C",
+        "warning": "#FFC24B",
+        "danger": "#FF7A70",
+        "info": "#5AC8FA"
       }
     },
     "brand": {
-      "primary": "#0F6CBD",
-      "primaryHover": "#115EA3",
-      "primaryPressed": "#0C3B5E",
-      "primarySelected": "#EBF3FC",
-      "focusRing": "#0F6CBD"
+      "primary": "#057C6E",
+      "primaryHover": "#046356",
+      "primaryPressed": "#023F37",
+      "primarySelected": "#E2FAF3",
+      "focusRing": "#057C6E"
     },
     "accent": {
-      "name": "Microsoft Fluent 2 Blue",
-      "primary": "#0F6CBD",
-      "hover": "#115EA3",
-      "pressed": "#0C3B5E",
-      "selectedBackground": "#EBF3FC"
+      "name": "Signal Mint",
+      "primary": "#057C6E",
+      "hover": "#036249",
+      "pressed": "#02402F",
+      "selectedBackground": "#E2FAF3"
     }
   },
   "typography": {
     "fontFamily": {
-      "ui": "\"Segoe UI\", \"Segoe UI Variable\", Arial, sans-serif",
+      "ui": "var(--font-ui-sans), \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif",
+      "display": "var(--font-display-face), var(--font-ui-sans), \"Segoe UI Variable Display\", \"Segoe UI\", system-ui, sans-serif",
       "fallback": [
         "Segoe UI",
         "Segoe UI Variable",
@@ -169,19 +197,13 @@
     "12": 48,
     "16": 64
   },
-  "radiusPx": {
-    "sm": 6,
-    "md": 10,
-    "lg": 14,
-    "xl": 18,
-    "full": 9999
-  },
   "shadows": {
     "none": "none",
-    "low": "0 1px 2px rgba(0, 0, 0, 0.08)",
-    "medium": "0 4px 12px rgba(0, 0, 0, 0.10)",
-    "overlay": "0 12px 32px rgba(0, 0, 0, 0.16)",
-    "guidance": "Prefer borders and surface contrast over shadows; reserve overlay shadow for menus, popovers, and dialogs."
+    "low": "0 1px 2px rgba(6, 10, 9, 0.06)",
+    "medium": "0 10px 30px -12px rgba(6, 10, 9, 0.25)",
+    "overlay": "0 24px 60px -20px rgba(6, 10, 9, 0.55)",
+    "glow": "0 0 0 1px rgba(61, 235, 176, 0.28), 0 18px 60px -24px rgba(16, 201, 143, 0.55)",
+    "guidance": "Prefer borders, surface contrast and a single mint glow over stacked shadows; reserve overlay shadow for menus, popovers, and dialogs."
   },
   "layout": {
     "appShell": {
@@ -219,7 +241,7 @@
   "motion": {
     "principles": [
       "Purposeful",
-      "Subtle",
+      "Alive",
       "Fast",
       "Non-essential"
     ],
@@ -227,17 +249,20 @@
       "instant": 0,
       "fast": 100,
       "normal": 180,
-      "slow": 240
+      "slow": 240,
+      "pulse": 2600
     },
     "easing": {
       "standard": "cubic-bezier(0.2, 0, 0, 1)",
       "enter": "cubic-bezier(0, 0, 0, 1)",
-      "exit": "cubic-bezier(0.4, 0, 1, 1)"
+      "exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "signal": "cubic-bezier(0.45, 0, 0.55, 1)"
     },
     "rules": [
       "Use motion to communicate state changes, not as decoration.",
-      "Avoid large parallax, bouncing, or continuous animation.",
-      "Disable or substantially reduce non-essential motion when prefers-reduced-motion is enabled."
+      "One ambient motif is allowed: the signal waveform and orb breathe to show the coach is listening. It carries no meaning on its own.",
+      "Disable or substantially reduce all non-essential motion when prefers-reduced-motion is enabled.",
+      "Never animate a layout property; animate transform and opacity only."
     ]
   },
   "accessibility": {
@@ -322,9 +347,9 @@
   },
   "radius": {
     "none": "0px",
-    "control": "6px",
-    "card": "8px",
-    "dialog": "12px",
+    "control": "10px",
+    "card": "14px",
+    "dialog": "18px",
     "pill": "9999px"
   },
   "componentShape": {
@@ -342,11 +367,11 @@
     "button": {
       "variants": {
         "primary": {
-          "background": "#0F6CBD",
+          "background": "#04785A",
           "foreground": "#FFFFFF",
           "border": "transparent",
-          "hoverBackground": "#115EA3",
-          "pressedBackground": "#0C3B5E",
+          "hoverBackground": "#036249",
+          "pressedBackground": "#02402F",
           "usage": "The single most important action in a view or workflow."
         },
         "secondary": {
@@ -399,8 +424,8 @@
         "radius": "radius.control",
         "minimumHeight": "40px",
         "focus": {
-          "border": "#0F6CBD",
-          "ring": "2px solid #0F6CBD",
+          "border": "#04785A",
+          "ring": "2px solid #04785A",
           "ringOffset": "2px"
         },
         "disabled": {
@@ -424,8 +449,8 @@
         "clearSelectionAffordance": true
       },
       "checkboxAndRadio": {
-        "selected": "#0F6CBD",
-        "focusRing": "#0F6CBD",
+        "selected": "#04785A",
+        "focusRing": "#057C6E",
         "minimumTargetSize": "24px"
       },
       "validation": {
@@ -473,14 +498,14 @@
             "background": "semantic.surfaceHover"
           },
           "focusVisible": {
-            "border": "#0F6CBD",
-            "ring": "2px solid #0F6CBD"
+            "border": "#04785A",
+            "ring": "2px solid #04785A"
           },
           "usage": "Selectable or navigable cards; use only when the entire card has a clear action."
         },
         "selected": {
-          "background": "#EBF3FC",
-          "border": "1px solid #0F6CBD",
+          "background": "#E1FAEF",
+          "border": "1px solid #04785A",
           "radius": "radius.card",
           "usage": "Current selection in a group of mutually exclusive or selectable options."
         }
@@ -589,7 +614,7 @@
         "icon": "settings"
       }
     ],
-    "activeItem": "Use a subtle Fluent Blue selected surface plus a clear leading indicator and accessible selected/current semantics.",
+    "activeItem": "Use primarySubtle with a 3px leading indicator and aria-current selected/current semantics.",
     "collapsed": "Keep tooltips and accessible names for icon-only navigation items.",
     "mobile": "Use a dismissible navigation drawer."
   },

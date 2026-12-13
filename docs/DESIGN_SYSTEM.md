@@ -1,15 +1,17 @@
 # Design System — .NET AI Interview Coach
 
-**Version:** 2.1.0 | **Status:** Approved for MVP implementation  
-**Visual direction:** Fluent-inspired workspace | **Accent:** Microsoft Fluent 2 Blue
+**Version:** 3.0.0 | **Status:** Approved for MVP implementation  
+**Visual direction:** Signal Studio — a rehearsal-room console | **Accent:** Signal Mint
 
 ## 1. Product feel
 
-A focused professional workspace for serious interview preparation. The UI should feel calm, direct, trustworthy, and technically capable. It is not a gamified quiz, social network, or generic chatbot.
+A focused rehearsal studio for serious interview preparation. The UI should feel alive, precise, and technically capable — a room you step into to practise, not a report you read. It is not a gamified quiz, social network, or generic chatbot.
+
+The one signature motif is the **signal**: a waveform that breathes while the coach is listening, a lit orb behind the live question, and oversized numerals for anything scored. It gives the product a face without borrowing meaning — the motif is always decorative, and the same state is always stated in text.
 
 ## 2. Design principles
 
-1. Clarity over decoration.
+1. Studio, not dashboard: large type, one saturated accent, quiet chrome.
 2. One primary action per logical area.
 3. Calm, professional feedback; no exaggerated praise or shame.
 4. Every score must be supported by evidence and an actionable next step.
@@ -22,14 +24,16 @@ A focused professional workspace for serious interview preparation. The UI shoul
 `design-tokens.json` is the source of truth for colors, typography, spacing, radius, layout, motion, and accessibility. Do not scatter arbitrary values in components. Use semantic tokens rather than raw palette values.
 
 ### Visual foundation
-- Primary accent: `#0F6CBD`.
-- Hover: `#115EA3`.
-- Pressed: `#0C3B5E`.
-- Selected background: `#EBF3FC`.
-- Neutral grayscale surfaces; semantic success/warning/danger/info colors.
+- Primary accent (Signal Mint): teal `#057C6E` in light, bright mint `#3DEBB0` in dark. It is exposed as `--color-primary`, and the decorative signal as `--signal` (light `mint-700`, dark `mint-400`) so the motif stays legible on either canvas.
+- Waveform gradients: `--wave-from`/`--wave-to` — `mint-600 → cyan-600` in light, `mint-500 → cyan-300` in dark.
+- Success is a forest green (`#2E7D32` / `#5BE58C`), deliberately a full step away from the teal primary so a status pill never reads as a button.
+- Palette: warm-green-tinted neutrals — paper `#F1F5F1` in light, near-black `#060A09` in dark.
 - Light and dark themes; System is default.
-- Segoe UI / Segoe UI Variable / Arial for UI; Cascadia Code / Consolas for code.
-- Avoid gradients, glassmorphism, heavy shadows, excessive card nesting, and decorative animation.
+- Inter for UI; Space Grotesk for headings, metric numerals, and the brand mark; Cascadia Code / Consolas for code.
+- Gradient and glow are allowed only through the named surfaces: `.studio-panel`, `.studio-rule`, `.signal-text`, `.halo`, `.wave-bar`, and the `signal` tokens. Do not hand-roll new gradients in components.
+- Primary buttons use the solid accent in light and the mint→cyan gradient with near-black text in dark.
+- Radius: controls 10px, cards 14px, dialogs 18px, pills fully round.
+- Solid accent fills are reserved for primary CTAs — one per screen. Status is text + dot + a 10% tint, never a solid fill.
 
 ### Theme behavior
 - Default follows operating-system theme.
@@ -158,6 +162,13 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Never rely on color alone.
 - Show rubric version and target level alongside historical scores.
 - Provide evidence access from every score.
+- A single score may use the signal ring (`ScoreRing`); multi-item comparisons use bars (`ScoreBar`). The number is always real text.
+
+### The signal motif
+- `SignalWave` is a deterministic bar strip (seeded, server/client safe). It may animate only while the coach is listening.
+- `SignalOrb` is one lit halo plus a waveform. At most one orb is visible per screen.
+- Both are `aria-hidden`; the state they suggest ("listening", "in session") must also appear as text.
+- Under `prefers-reduced-motion` the motif is static.
 
 ### Loading, empty, and error states
 - Explain what is being processed.
@@ -183,9 +194,10 @@ Target WCAG 2.2 AA:
 - Semantic landmarks and heading hierarchy.
 - Accessible names for icon-only controls.
 - Announce important state changes, not every timer tick.
-- Respect reduced motion and browser zoom.
+- Respect reduced motion: the breathing signal motif stops, nothing else depends on it.
 - Provide text transcripts for spoken questions and answers where available.
 - Never make voice the only interaction path.
+- Decorative gradients and glows must never be the only way a status is shown.
 
 ## 10. Privacy cues
 
@@ -198,8 +210,9 @@ Target WCAG 2.2 AA:
 ## 11. Design acceptance checklist
 
 - [ ] UI reads tokens from `design-tokens.json`.
-- [ ] Fluent Blue is used consistently in light and dark themes.
-- [ ] No unintended indigo primary remains in semantic tokens.
+- [ ] Signal Mint is used consistently in light and dark themes.
+- [ ] No Fluent Blue (`#0F6CBD`) remains in tokens or components.
+- [ ] Signal motif is decorative only, `aria-hidden`, and static under reduced motion.
 - [ ] All seven navigation destinations are represented.
 - [ ] Interview workspace prioritizes the question and answer.
 - [ ] Interview Mode hides scores and coaching until completion.
@@ -207,3 +220,22 @@ Target WCAG 2.2 AA:
 - [ ] C# Monaco editor fits the workspace without overwhelming it.
 - [ ] Mobile/tablet/desktop behavior is tested.
 - [ ] WCAG 2.2 AA checks pass for primary flows.
+
+## 12. Reference direction
+
+The visual language was extracted (not copied) from two Dribbble shots:
+
+- **Vox Mode — AI Interview Coach LMS Dashboard** by Rakibul Ism
+  <https://dribbble.com/shots/27517386-AI-Voice-SaaS-App-AI-Interview-Coach-LMS-Dashboard-UI-UX>
+  Extracted: near-black console surface, one mint accent with a cyan partner, the lit
+  waveform orb behind the live question, oversized metric numerals with a signal strip,
+  a persistent right-hand performance rail, and pill chips for rubric facets.
+- **AI Interview Coach — Mock Interview & Speech Analytics** by NICKELFOX
+  <https://dribbble.com/shots/27865301-AI-Interview-Coach-Mock-Interview-Speech-Analytics-App>
+  Extracted: bold display type against the dark canvas, the waveform as a brand motif
+  (including the logo mark), neon-outlined selectable tiles, and a single bright CTA per view.
+
+What was deliberately **not** taken: the always-dark-only canvas (this product still
+supports light and dark), the voice-recording controls, and the facial-expression panel —
+none of those exist in this MVP.
+

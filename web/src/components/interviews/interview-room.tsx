@@ -1,5 +1,6 @@
 "use client";
 
+import { Clock, Pause, Play, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -9,12 +10,18 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { StatusPill } from "@/components/ui/status-pill";
+import { SignalOrb } from "@/components/ui/signal-orb";
+import { SignalWave } from "@/components/ui/signal-wave";
+import { sessionStatus } from "@/lib/interviews/status";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
+import { formatManilaDate } from "@/lib/dates";
+import { ApiError, userMessage } from "@/lib/api/errors";
 import type {
   CompleteInterviewResponse,
   InterviewEnvelope,
@@ -41,6 +48,14 @@ const statusCopy: Record<InterviewStatus, string | null> = {
   abandoned: "This interview was abandoned.",
 };
 
+const levelLabels: Record<string, string> = {
+  junior: "Junior",
+  mid: "Mid-level",
+  senior: "Senior",
+  architect: "Architect",
+  ai_assessed: "AI-assessed",
+};
+
 const pollIntervalMs = 5_000;
 
 /** R8: only a closed Interview can be deleted. */
@@ -60,12 +75,26 @@ function applyEnvelope(current: TranscriptView, envelope: InterviewEnvelope): Tr
   return { interview: envelope.interview, turns };
 }
 
+function formatElapsed(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+
+  return `${minutes}:${String(remainder).padStart(2, "0")}`;
+}
+
 /** The text room (R10): transcript, the answer loop, and the status-specific controls. */
-export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
+export function InterviewRoom({
+  transcript,
+  profileName,
+}: {
+  transcript: TranscriptView;
+  profileName?: string;
+}) {
   const router = useRouter();
   const [state, setState] = useState(transcript);
   const { run, consent } = useConsentGate();
   const [draft, setDraft] = useState("");
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [pendingAnswerId, setPendingAnswerId] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +108,30 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
 
   const { interview, turns } = state;
   const id = interview.id;
+  const currentTurnId = turns.length > 0 ? turns[turns.length - 1].id : "new";
+  const draftKey = `interview-draft:${id}:${currentTurnId}`;
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDraft(window.localStorage.getItem(draftKey) ?? "");
+    setDraftSavedAt(null);
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (draft.trim() === "") {
+      window.localStorage.removeItem(draftKey);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      window.localStorage.setItem(draftKey, draft);
+      setDraftSavedAt(
+        new Date().toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit" }),
+      );
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [draft, draftKey]);
 
   const applyResponse = useCallback((envelope: InterviewEnvelope) => {
     appliedRef.current += 1;
@@ -111,9 +164,7 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
           setReportError(
             notFound
               ? null
-              : caught instanceof ApiError
-                ? caught.message
-                : "Couldn't load the report. Try again.",
+              : userMessage(caught, "Couldn't load the report. Try again."),
           );
         }),
     [id],
@@ -136,7 +187,7 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
       );
     } catch (caught) {
       setReportError(
-        caught instanceof ApiError ? caught.message : "Couldn't retry the report. Try again.",
+        userMessage(caught, "Couldn't retry the report. Try again."),
       );
     }
   };
@@ -202,7 +253,11 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
       // The answer was saved before the AI call, so the reload makes it visible.
       await refresh();
       setPendingAnswerId(caught instanceof ApiError && caught.status === 409 ? null : answerId);
-      setError(caught instanceof ApiError ? caught.message : "Couldn't send the answer. Try again.");
+      setError(
+        caught instanceof ApiError && caught.code && !/^Request failed with status/.test(caught.message)
+          ? caught.message
+          : "Couldn't send the answer. Your text is still here — try again.",
+      );
     } finally {
       setBusy(null);
     }
@@ -232,10 +287,20 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
         return;
       }
       if (caught instanceof ApiError && caught.status === 409) await refresh();
+      const retry =
+        action === "pause"
+          ? "Couldn't pause the session."
+          : action === "resume"
+            ? "Couldn't resume the session."
+            : action === "abandon"
+              ? "Couldn't abandon the session."
+              : "Couldn't end the session.";
       setError(
-        caught instanceof ApiError
+        caught instanceof ApiError &&
+          caught.code &&
+          !/^Request failed with status/.test(caught.message)
           ? caught.message
-          : "Couldn't update the interview. Try again.",
+          : `${retry} Try again.`,
       );
     } finally {
       setBusy(null);
@@ -256,114 +321,348 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
       : null;
   const message = statusCopy[interview.status];
   const hasAnsweredTurn = turns.some((turn) => turn.answer !== null);
+  const active = interview.status === "active";
+  const priorTurns = answering && newest !== null ? turns.slice(0, -1) : turns;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
-      <ol aria-label="Transcript" className="flex flex-col gap-3">
-        {turns.map((turn) => (
-          <li key={turn.id} className="flex flex-col gap-1">
-            <p className="text-text-primary">{turn.question}</p>
-            {turn.answer !== null && (
-              <p className="text-sm text-text-secondary">You: {turn.answer}</p>
+    <div className="grid gap-5 min-[1400px]:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-card)] border border-border bg-background/85 px-4 py-3 text-sm backdrop-blur-xl min-[1400px]:static min-[1400px]:col-span-2">
+        <span className={interview.status === "ended" ? "inline-flex" : "hidden lg:inline-flex"}>
+          <StatusPill
+            tone={sessionStatus({ status: interview.status, reportStatus: report?.status ?? null }).tone}
+          >
+            {sessionStatus({ status: interview.status, reportStatus: report?.status ?? null }).label}
+          </StatusPill>
+        </span>
+        {interview.status === "ended" ? (
+          <span className="text-text-secondary">
+            {formatManilaDate(interview.endedAt ?? interview.createdAt)} ·{" "}
+            {interview.durationLimitMinutes} min · rubric {interview.rubricVersion}
+          </span>
+        ) : (
+          <span className="flex items-center gap-1.5 text-text-secondary">
+            <Clock aria-hidden className="size-4" />
+            <span className="hidden sm:inline metric text-base font-semibold text-text-primary">
+              {formatElapsed(interview.activeSeconds)}
+            </span>
+            <span className="hidden sm:inline">elapsed ·</span>
+            <span className="metric text-base font-semibold text-text-primary">
+              {formatElapsed(Math.max(0, interview.durationLimitMinutes * 60 - interview.activeSeconds))}
+            </span>{" "}
+            left
+          </span>
+        )}
+        <span className="hidden text-text-secondary sm:inline">
+          {levelLabels[interview.targetLevel] ?? interview.targetLevel}
+        </span>
+        {interview.status !== "ended" && (
+          <>
+            <span className="hidden text-text-secondary sm:inline">
+              {interview.mode === "learning" ? "Learning Mode" : "Interview Mode"}
+            </span>
+            <span className="hidden rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 text-xs text-text-secondary ring-1 ring-border sm:inline">
+              Text
+            </span>
+          </>
+        )}
+        {interview.status !== "ended" && (
+          <span className="hidden text-xs text-text-secondary sm:ml-auto sm:inline">
+            {turns.length} {turns.length === 1 ? "question" : "questions"} so far
+          </span>
+        )}
+
+        {(active ||
+          interview.status === "paused" ||
+          interview.status === "interrupted" ||
+          interview.status === "expired") && (
+          <div className="ml-auto flex flex-wrap gap-2">
+            {(interview.status === "paused" || interview.status === "interrupted") && (
+              <Button disabled={busy !== null} onClick={() => void act("resume")}>
+                <Play aria-hidden />
+                {busy === "resume" ? "Resuming…" : "Resume"}
+              </Button>
             )}
-          </li>
-        ))}
-      </ol>
+            {active && (
+              <Button variant="outline" disabled={busy !== null} onClick={() => void act("pause")}>
+                <Pause aria-hidden />
+                {busy === "pause" ? "Pausing…" : "Pause"}
+              </Button>
+            )}
+            {interview.status !== "ended" && (
+              <Button
+                variant="ghost"
+                className="justify-start text-danger hover:bg-danger/10"
+                disabled={busy !== null}
+                onClick={() => setConfirmingEnd(true)}
+              >
+                <Square aria-hidden />
+                End
+              </Button>
+            )}
+            {!active && interview.status !== "ended" && (
+              <Button
+                variant="ghost"
+                className="justify-start text-danger hover:bg-danger/10"
+                disabled={busy !== null}
+                onClick={() => void act("abandon")}
+              >
+                {busy === "abandon" ? "Abandoning…" : "Abandon"}
+              </Button>
+            )}
+          </div>
+        )}
+        {error && (
+          <p
+            role="alert"
+            className="w-full rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
+          >
+            {error}
+          </p>
+        )}
+      </div>
 
-      {message && <p className="text-text-secondary">{message}</p>}
-      {interview.pausedReason === "budget" && (
-        <p className="text-warning">The AI budget for this interview ran out. It is paused.</p>
-      )}
-      {interview.durationLimitMinutes > 90 && (
-        <p className="text-warning">This interview is scheduled for more than 90 minutes.</p>
-      )}
+      <div className="flex min-w-0 max-w-[820px] flex-col gap-4">
+        {message &&
+          (interview.status === "ended" ? (
+            <p className="sr-only">{message}</p>
+          ) : (
+            <p className="rounded-[var(--radius-control)] border border-border bg-surface px-3 py-2 text-sm text-text-secondary">
+              {message}
+            </p>
+          ))}
 
-      {interview.status === "ended" && (report !== undefined || reportLoadFailed) && (
-        <ReportView
-          key={`${report?.id ?? "none"}:${report?.version ?? 0}:${report?.status ?? "none"}`}
-          interview={interview}
-          report={report}
-          error={reportError}
-          loadFailed={reportLoadFailed}
-          hasAnsweredTurn={hasAnsweredTurn}
-          onRetry={() => void retryReport()}
-          onReload={() => void loadReport()}
-          onUpdated={() => setReportError(null)}
-        />
-      )}
+        {interview.pausedReason === "budget" && (
+          <p className="rounded-[var(--radius-control)] border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
+            The AI budget for this interview ran out. It is paused.
+          </p>
+        )}
+        {interview.durationLimitMinutes > 90 && (
+          <p className="text-sm text-warning">This interview is scheduled for more than 90 minutes.</p>
+        )}
+        {active && interview.activeSeconds >= 90 * 60 && (
+          <p className="text-sm text-warning">
+            You are past the 90-minute mark. The session ends at 120 minutes.
+          </p>
+        )}
 
-      {answering && (
-        <AnswerForm
-          value={draft}
-          onChange={setDraft}
-          locked={pendingAnswerId !== null}
-          onSubmit={() => {
-            const text = draft.trim();
-            if (text !== "") void send(crypto.randomUUID(), text);
-          }}
-          busy={busy === "answer"}
-        />
-      )}
+        {interview.status === "ended" && (report !== undefined || reportLoadFailed) && (
+          <ReportView
+            key={`${report?.id ?? "none"}:${report?.version ?? 0}:${report?.status ?? "none"}`}
+            interview={interview}
+            turns={turns}
+            report={report}
+            error={reportError}
+            loadFailed={reportLoadFailed}
+            hasAnsweredTurn={hasAnsweredTurn}
+            onRetry={() => void retryReport()}
+            onReload={() => void loadReport()}
+            onUpdated={() => setReportError(null)}
+          />
+        )}
 
-      {continueAnswerId !== null && (
-        <div>
-          <Button disabled={busy !== null} onClick={() => void send(continueAnswerId)}>
-            {busy === "answer" ? "Sending…" : "Continue"}
-          </Button>
-        </div>
-      )}
+        {interview.status === "ended" ? (
+          <details
+            id="report-transcript"
+            className="scroll-mt-24 rounded-[var(--radius-card)] border border-border bg-surface p-4"
+          >
+            <summary className="cursor-pointer text-sm font-medium text-text-primary">
+              Transcript · {turns.length} {turns.length === 1 ? "question" : "questions"}
+            </summary>
+            <ol aria-label="Transcript" className="mt-4 flex flex-col gap-3">
+              {turns.map((turn) => (
+                <li
+                  key={turn.id}
+                  id={`question-${turn.id}`}
+                  className="flex scroll-mt-24 flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0"
+                >
+                  <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
+                    Question {turn.sequence}
+                  </p>
+                  <p className="text-text-primary">{turn.question}</p>
+                  {turn.answer !== null && (
+                    <p className="border-l-2 border-border-strong pl-3 text-sm text-text-secondary">
+                      {turn.answer}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </details>
+        ) : priorTurns.length > 0 ? (
+          <details className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
+            <summary className="cursor-pointer text-sm font-medium text-text-primary">
+              Previous questions · {priorTurns.length}
+            </summary>
+            <ol aria-label="Transcript" className="mt-4 flex flex-col gap-3">
+              {priorTurns.map((turn) => (
+                <li
+                  key={turn.id}
+                  id={`question-${turn.id}`}
+                  className="flex scroll-mt-24 flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0"
+                >
+                  <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
+                    Question {turn.sequence}
+                  </p>
+                  <p className="text-text-primary">{turn.question}</p>
+                  {turn.answer !== null && (
+                    <p className="border-l-2 border-border-strong pl-3 text-sm text-text-secondary">
+                      {turn.answer}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </details>
+        ) : null}
 
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
+        {answering && newest !== null && (
+          <section
+            aria-label="Current question"
+            className="studio-panel relative overflow-hidden p-5 sm:p-6"
+          >
+            <div className="relative z-10 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-signal/40 bg-signal/10 px-2.5 py-1 text-xs font-semibold tracking-[0.12em] text-primary uppercase">
+                  <span
+                    aria-hidden
+                    className="size-1.5 rounded-full bg-signal shadow-[0_0_8px_var(--palette-mint-400)]"
+                  />
+                  Answering now · Question {newest.sequence}
+                </span>
+                {newest.isFollowUp && (
+                  <span className="rounded-[var(--radius-pill)] border border-border bg-surface px-2.5 py-1 text-xs font-medium tracking-wide text-text-secondary uppercase">
+                    Follow-up
+                  </span>
+                )}
+              </div>
+              <p className="font-heading text-2xl leading-[1.12] font-semibold text-balance text-text-primary sm:text-3xl">
+                {newest.question}
+              </p>
+              <div className="h-7 w-full sm:hidden">
+                <SignalWave count={34} seed={13} active />
+              </div>
+            </div>
+            <div className="pointer-events-none absolute -right-12 -bottom-20 hidden w-56 opacity-80 sm:block">
+              <SignalOrb live />
+            </div>
+          </section>
+        )}
 
-      {pendingAnswerId !== null && busy === null && interview.status === "active" && (
-        <div>
-          <Button variant="outline" onClick={() => void send(pendingAnswerId)}>
-            Retry
-          </Button>
-        </div>
-      )}
+        {interview.status === "active" && newest === null && (
+          <div className="studio-panel flex items-center gap-4 p-4">
+            <SignalOrb live className="w-14 shrink-0" />
+            <p className="text-sm text-text-secondary">Preparing your first question…</p>
+          </div>
+        )}
 
-      {(interview.status === "active" ||
-        interview.status === "paused" ||
-        interview.status === "interrupted" ||
-        interview.status === "expired") && (
-        <div className="flex flex-wrap gap-2">
-          {(interview.status === "paused" || interview.status === "interrupted") && (
-            <Button disabled={busy !== null} onClick={() => void act("resume")}>
-              {busy === "resume" ? "Resuming…" : "Resume"}
+        {active && newest?.answer !== null && (
+          <p role="status" className="flex items-center gap-2 text-xs text-text-secondary">
+            <span aria-hidden className="size-1.5 rounded-full bg-success" />
+            Answer recorded and saved to this interview.
+          </p>
+        )}
+
+        {answering && (
+          <div className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
+            <AnswerForm
+              value={draft}
+              onChange={setDraft}
+              locked={pendingAnswerId !== null}
+              onSubmit={() => {
+                const text = draft.trim();
+                if (text !== "") void send(crypto.randomUUID(), text);
+              }}
+              busy={busy === "answer"}
+              savedAt={draftSavedAt}
+            />
+          </div>
+        )}
+
+        {continueAnswerId !== null && (
+          <div>
+            <Button disabled={busy !== null} onClick={() => void send(continueAnswerId)}>
+              {busy === "answer" ? "Sending…" : "Continue"}
             </Button>
-          )}
+          </div>
+        )}
 
-          {interview.status === "active" && (
-            <Button variant="outline" disabled={busy !== null} onClick={() => void act("pause")}>
-              {busy === "pause" ? "Pausing…" : "Pause"}
+        {pendingAnswerId !== null && busy === null && interview.status === "active" && (
+          <div>
+            <Button variant="outline" onClick={() => void send(pendingAnswerId)}>
+              Retry
             </Button>
-          )}
+          </div>
+        )}
+      </div>
 
-          <Button variant="outline" disabled={busy !== null} onClick={() => setConfirmingEnd(true)}>
-            End
-          </Button>
-
-          {interview.status !== "active" && (
-            <Button variant="outline" disabled={busy !== null} onClick={() => void act("abandon")}>
-              {busy === "abandon" ? "Abandoning…" : "Abandon"}
-            </Button>
-          )}
+      <aside aria-label="Session details" className="flex flex-col gap-4 min-[1400px]:sticky min-[1400px]:top-20 min-[1400px]:self-start">
+        <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 text-sm">
+          <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">Session</p>
+          <p className="font-medium text-text-primary">
+            {profileName ?? interview.careerProfileKey}
+          </p>
+          <dl className="flex flex-col gap-2 text-text-secondary">
+            <div className="flex items-center justify-between gap-2">
+              <dt>Mode</dt>
+              <dd className="text-text-primary">
+                {interview.mode === "learning" ? "Learning" : "Interview"}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt>Channel</dt>
+              <dd className="text-text-primary">Text</dd>
+            </div>
+          </dl>
         </div>
-      )}
+
+        {interview.status !== "ended" && (
+        <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-border bg-surface p-4 text-sm">
+          <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+            Plan coverage
+          </p>
+          <ul className="flex flex-col gap-1.5">
+            {interview.coverage.map((row) => (
+              <li key={row.competencyKey} className="flex items-center justify-between gap-2">
+                <span className="text-text-secondary">{row.displayName}</span>
+                <span className="text-xs text-text-muted tabular-nums">
+                  {row.minutes} min · {Math.round(row.weight * 100)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-text-muted">
+            Plan only — the question count adapts as you answer.
+          </p>
+        </div>
+        )}
+
+        {interview.status !== "ended" && (
+          <p className="text-xs text-text-muted">
+            {interview.mode === "interview"
+              ? "In Interview Mode, scores stay hidden until the session ends."
+              : "Learning mode: feedback arrives with the final report."}
+          </p>
+        )}
+
+      </aside>
 
       {closedStatuses.includes(interview.status) && (
-        <div>
-          <DeleteDialog
-            path={`/api/v1/interviews/${id}`}
-            title="Delete this interview?"
-            body="This deletes the transcript, evaluations and report. This can't be undone."
-            onDeleted={() => router.push("/interviews")}
-          />
+        <div className="flex max-w-[820px] flex-col gap-2 rounded-[var(--radius-card)] border border-danger/30 bg-danger/5 p-4 print:hidden dark:border-danger/50 dark:bg-danger/10">
+          <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">Danger zone</p>
+          <p className="text-xs text-text-secondary">
+            This removes the transcript, evaluations and report for this session. It cannot be
+            undone.
+          </p>
+          <div>
+            <DeleteDialog
+              path={`/api/v1/interviews/${id}`}
+              title="Delete this interview?"
+              body="This deletes the transcript, evaluations and report. This can't be undone."
+              triggerLabel="Delete this interview"
+              confirmLabel="Delete interview"
+              onDeleted={() => router.push("/interviews")}
+            />
+          </div>
         </div>
       )}
 
@@ -377,13 +676,14 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
           <DialogHeader>
             <DialogTitle>End this interview?</DialogTitle>
           </DialogHeader>
-          <p className="text-text-secondary">You won&apos;t be able to answer more questions.</p>
+          <DialogDescription className="text-text-secondary">You won&apos;t be able to answer more questions.</DialogDescription>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setConfirmingEnd(false)}>
               Cancel
             </Button>
             <Button
               type="button"
+              variant="destructive"
               onClick={() => {
                 setConfirmingEnd(false);
                 void act("complete");
@@ -399,3 +699,6 @@ export function InterviewRoom({ transcript }: { transcript: TranscriptView }) {
     </div>
   );
 }
+
+
+

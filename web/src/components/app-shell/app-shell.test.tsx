@@ -6,6 +6,7 @@ import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
@@ -29,18 +30,20 @@ describe("AppShell", () => {
 
     expect(links.map((link) => link.textContent)).toEqual([
       "Dashboard",
-      "Job descriptions",
-      "Resumes",
-      "Interviews",
-      "New interview",
+      "New Interview",
+      "Interview History",
+      "Job Descriptions",
+      "Resume",
+      "Progress & Insights",
       "Settings",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
+      "/interviews/new",
+      "/interviews",
       "/job-descriptions",
       "/resumes",
-      "/interviews",
-      "/interviews/new",
+      "/progress",
       "/settings",
     ]);
   });
@@ -50,14 +53,16 @@ describe("AppShell", () => {
 
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
 
-    expect(nav.getByRole("link", { name: "Interviews" }).getAttribute("href")).toBe("/interviews");
+    expect(nav.getByRole("link", { name: "Interview History" }).getAttribute("href")).toBe(
+      "/interviews",
+    );
   });
 
-  it("new_interview_item_sits_between_resumes_and_settings_and_has_an_icon", () => {
+  it("new_interview_item_sits_between_dashboard_and_history_and_has_an_icon", () => {
     renderShell();
 
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
-    const link = nav.getByRole("link", { name: "New interview" });
+    const link = nav.getByRole("link", { name: "New Interview" });
 
     expect(link.getAttribute("href")).toBe("/interviews/new");
     expect(link.querySelector("svg")).toBeTruthy();

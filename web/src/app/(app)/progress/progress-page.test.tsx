@@ -1,0 +1,160 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { serverApiJson } from "@/lib/api/server-fetch";
+import type { InterviewHistoryItem, InterviewReportView } from "@/lib/interviews/types";
+
+import ProgressPage from "./page";
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-pathname": "/progress" }),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`redirect:${url}`);
+  },
+}));
+
+vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+
+const serverApiJsonMock = vi.mocked(serverApiJson);
+
+function interview(
+  id: string,
+  careerProfileKey: string,
+  careerProfileDisplayName: string,
+): InterviewHistoryItem {
+  return {
+    id,
+    status: "ended",
+    careerProfileKey,
+    careerProfileDisplayName,
+    targetLevel: "senior",
+    mode: "interview",
+    channel: "text",
+    durationLimitMinutes: 45,
+    activeSeconds: 1_800,
+    closedAt: "2026-12-12T00:30:00Z",
+    createdAt: "2026-12-12T00:00:00Z",
+    updatedAt: "2026-12-12T00:30:00Z",
+    reportStatus: "completed",
+  };
+}
+
+function report(interviewId: string, overall: number): InterviewReportView {
+  return {
+    id: `report-${interviewId}`,
+    interviewId,
+    version: 1,
+    status: "completed",
+    assessedLevel: "senior",
+    coveragePartial: false,
+    report: {
+      overall,
+      assessedLevel: "senior",
+      dimensions: [
+        {
+          key: "technical",
+          displayName: "Technical depth",
+          score: overall,
+          assessed: true,
+          weight: 1,
+          evidence: "",
+        },
+      ],
+      strengths: [],
+      weaknesses: ["Rarely mentions monitoring"],
+      improvedAnswers: [],
+      recommendedPractice: "",
+      coverage: { coveredCompetencies: [], missedCompetencies: [] },
+    },
+    evaluations: [],
+    comparable: [],
+    createdAt: "2026-12-12T00:30:00Z",
+    updatedAt: "2026-12-12T00:30:00Z",
+  };
+}
+
+function apiReturns(interviews: InterviewHistoryItem[], reports: Record<string, InterviewReportView>) {
+  serverApiJsonMock.mockImplementation(async (path: string) => {
+    if (path === "/api/v1/interviews") return interviews as never;
+    const match = path.match(/^\/api\/v1\/interviews\/([^/]+)\/report$/);
+    if (match && reports[match[1]]) return reports[match[1]] as never;
+    throw new Error(`unexpected path: ${path}`);
+  });
+}
+
+beforeEach(() => {
+  serverApiJsonMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("ProgressPage", () => {
+  it("shows_averages_per_career_profile_without_mixing_them", async () => {
+    apiReturns(
+      [
+        interview("a1", "dotnet-backend", ".NET Backend Engineer"),
+        interview("a2", "dotnet-backend", ".NET Backend Engineer"),
+        interview("b1", "ai-engineer", "AI Engineer"),
+      ],
+      {
+        a1: report("a1", 8),
+        a2: report("a2", 6),
+        b1: report("b1", 5),
+      },
+    );
+
+    render(await ProgressPage());
+
+    expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "AI Engineer" })).toBeTruthy();
+    expect(screen.getAllByText("7.0").length).toBeGreaterThan(0);
+    expect(screen.queryByText("5.0")).toBeNull();
+    expect(screen.getByText("Rarely mentions monitoring")).toBeTruthy();
+  });
+
+  it("switches_profile_from_the_query_string", async () => {
+    apiReturns(
+      [
+        interview("a1", "dotnet-backend", ".NET Backend Engineer"),
+        interview("b1", "ai-engineer", "AI Engineer"),
+      ],
+      { a1: report("a1", 8), b1: report("b1", 5) },
+    );
+
+    render(await ProgressPage({ searchParams: Promise.resolve({ profile: "ai-engineer" }) }));
+
+    expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
+    expect(screen.getAllByText("5.0").length).toBeGreaterThan(0);
+  });
+
+  it("explains_the_empty_state_before_the_first_report", async () => {
+    apiReturns([], {});
+
+    render(await ProgressPage());
+
+    expect(
+      screen.getByText("Insights unlock after your first completed interview"),
+    ).toBeTruthy();
+  });
+
+  it("signed_out_redirects_to_signin", async () => {
+    serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
+
+    await expect(ProgressPage()).rejects.toThrow(
+      "redirect:/signin?returnUrl=%2Fprogress",
+    );
+  });
+
+  it("not_ready_renders_the_connecting_shell", async () => {
+    serverApiJsonMock.mockRejectedValue(new NotReadyError());
+
+    render(await ProgressPage());
+
+    expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+});

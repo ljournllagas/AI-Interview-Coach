@@ -52,7 +52,7 @@ describe("ResumesPage", () => {
     expect(screen.getByRole("link", { name: /Backend CV/ }).getAttribute("href")).toBe(
       "/resumes/resume-1",
     );
-    expect(screen.getByRole("link", { name: "Archived" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Show archived" }).getAttribute("href")).toBe(
       "/resumes?status=archived",
     );
     expect(screen.getByLabelText("Upload resume")).toBeTruthy();
@@ -64,6 +64,6 @@ describe("ResumesPage", () => {
     render(await ResumesPage({ searchParams: Promise.resolve({ status: "archived" }) }));
 
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/resumes?status=archived");
-    expect(screen.getByRole("link", { name: "Active" }).getAttribute("href")).toBe("/resumes");
+    expect(screen.getByRole("link", { name: "Show active" }).getAttribute("href")).toBe("/resumes");
   });
 });

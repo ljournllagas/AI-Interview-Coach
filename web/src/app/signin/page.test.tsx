@@ -10,7 +10,7 @@ describe("SignInPage", () => {
   it("renders_button_with_return_url", async () => {
     render(await SignInPage({ searchParams: Promise.resolve({ returnUrl: "/settings?x=1" }) }));
 
-    expect(screen.getByText("AI Interview Coach")).toBeTruthy();
+    expect(screen.getAllByText("AI Interview Coach").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Sign in with Google" }).getAttribute("href")).toBe(
       "/auth/login?returnUrl=%2Fsettings%3Fx%3D1",
     );

@@ -177,11 +177,13 @@ describe("NewInterviewPage", () => {
 
     render(await NewInterviewPage());
 
-    expect(screen.getByRole("heading", { name: "New interview" })).toBeTruthy();
-    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
-      "dotnet-backend-engineer",
+    expect(screen.getByRole("heading", { name: "New Interview" })).toBeTruthy();
+    expect(
+      (screen.getByRole("radio", { name: /Dotnet Backend Engineer/ }) as HTMLInputElement).checked,
+    ).toBe(true);
+    expect((screen.getByRole("radio", { name: /60 minutes/ }) as HTMLInputElement).checked).toBe(
+      true,
     );
-    expect((screen.getByLabelText("Duration") as HTMLSelectElement).value).toBe("60");
   });
 
   it("signed_out_redirects_to_signin_with_the_return_url", async () => {
@@ -207,7 +209,7 @@ describe("InterviewPage", () => {
 
     render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
 
-    expect(screen.getByRole("heading", { name: "Interview" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Interview" }).length).toBeGreaterThan(0);
     expect(screen.getByText("System Design")).toBeTruthy();
     expect(screen.getByText("8 min")).toBeTruthy();
     expect(screen.getByText("25%")).toBeTruthy();
@@ -312,6 +314,7 @@ describe("InterviewPage", () => {
 
     render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
     fireEvent.click(screen.getByRole("button", { name: "Abandon" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Abandon interview" }));
 
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(invalidateBootstrapMock).toHaveBeenCalled();

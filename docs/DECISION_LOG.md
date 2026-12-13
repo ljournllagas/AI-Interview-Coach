@@ -57,6 +57,7 @@
 | D-051 | Next.js adapter | `@opennextjs/cloudflare`, with `cacheComponents` off: Cache Components hung every page on workerd. Spike 02 passed on it (`docs/spikes/02-nextjs-adapter.md`). |
 | D-052 | Gemini text models | `gemini.text.economy` = `gemini-3.5-flash-lite`; `gemini.text.reasoning` = `gemini-4-hydrogen`; rate card `2026-12-12`. `gemini-3.8-flash` rejected: 503 high demand on 2 of 3 calls and a price doubling on 2027-01-01. See `docs/spikes/05-gemini-text.md`. |
 | D-053 | Cloud Run instance | 1 vCPU, 1 GiB, min 0 / max 1; measured idle memory about 140–180 MiB and cold start 2.7–4.0 s (`docs/spikes/01-container.md`). |
+| D-054 | UI visual direction | "Signal Studio": Signal Mint accent (`#04785A` light / `#3DEBB0` dark) replaces Fluent Blue; Inter for UI and Space Grotesk for headings and metric numerals; the animated waveform/orb motif stands for the live coaching signal. Extracted from the Vox Mode dashboard shot by Rakibul Ism and the AI Interview Coach shot by NICKELFOX on Dribbble, not copied. The motif is decorative and stops under `prefers-reduced-motion`. Tokens stay in `docs/design-tokens.json`; see `docs/DESIGN_SYSTEM.md`. |
 
 ## Important technical qualifications
 

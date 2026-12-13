@@ -1,29 +1,62 @@
 "use client";
 
+import { ArrowRight, Check, FileText, Loader2, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ConsentModal } from "@/components/consent/consent-modal";
 import { interviewDurations } from "@/components/settings/budget-form";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
 import type { InterviewEnvelope, InterviewHistoryItem } from "@/lib/interviews/types";
 import { openInterviewStatuses } from "@/lib/interviews/types";
+import { cn } from "@/lib/utils";
 
 import { useConsentGate } from "./consent-gate";
 
 const targetLevels = [
-  { value: "junior", label: "Junior" },
-  { value: "mid", label: "Mid" },
-  { value: "senior", label: "Senior" },
-  { value: "architect", label: "Architect" },
-  { value: "ai_assessed", label: "AI assessed" },
+  { value: "junior", label: "Junior", hint: "Foundations and fundamentals" },
+  { value: "mid", label: "Mid-level", hint: "Independent delivery" },
+  { value: "senior", label: "Senior", hint: "Design and trade-offs" },
+  { value: "architect", label: "Architect", hint: "Systems and direction" },
+  { value: "ai_assessed", label: "AI assessed", hint: "Level inferred from answers" },
 ];
 
-const fieldClass =
-  "h-10 rounded-control border border-border bg-background px-2 text-sm text-text-primary";
+const modes: { value: string; label: string; hint: string; disabled?: boolean }[] = [
+  {
+    value: "interview",
+    label: "Interview",
+    hint: "Scores stay hidden until the report. Closest to the real thing.",
+  },
+  {
+    value: "learning",
+    label: "Learning",
+    hint: "A more explanatory pace. Feedback still arrives with the report.",
+  },
+  {
+    value: "voice",
+    label: "Voice",
+    hint: "Coming soon. Text stays available either way.",
+    disabled: true,
+  },
+];
+
+const levelLabels = Object.fromEntries(targetLevels.map((level) => [level.value, level.label]));
+
+const profileHints: Record<string, string> = {
+  "dotnet-backend": "C#, ASP.NET Core, EF Core, testing and system design.",
+  "dotnet-backend-engineer": "C#, ASP.NET Core, EF Core, testing and system design.",
+  "ai-engineer": "LLM integration, RAG, evaluation and prompt design.",
+};
+
+const profileCoverage: Record<string, string[]> = {
+  "dotnet-backend": ["C# and .NET", "ASP.NET Core", "EF Core", "Testing", "System design"],
+  "dotnet-backend-engineer": ["C# and .NET", "ASP.NET Core", "EF Core", "Testing", "System design"],
+  "ai-engineer": ["LLM integration", "RAG", "Evaluation", "Prompt design", "System design"],
+};
 
 type DocumentDetail = { latestVersion: { id: string } };
 
@@ -48,7 +81,7 @@ export function NewInterviewForm({
   const initialProfileKey = developerProfile.defaultCareerProfileKey
     && profiles.some((profile) => profile.key === developerProfile.defaultCareerProfileKey)
     ? developerProfile.defaultCareerProfileKey
-    : "";
+    : profiles[0]?.key ?? "";
   const [careerProfileKey, setCareerProfileKey] = useState(initialProfileKey);
   const [targetLevel, setTargetLevel] = useState(developerProfile.defaultTargetLevel ?? "");
   const [duration, setDuration] = useState(defaultDurationMinutes);
@@ -126,124 +159,342 @@ export function NewInterviewForm({
     }
   };
 
+  const selectedProfile = profiles.find((profile) => profile.key === careerProfileKey);
+  const disabled = busy || careerProfileKey === "" || targetLevel === "";
+
   return (
-    <form onSubmit={submit} className="flex max-w-xl flex-col gap-4">
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-primary">Career Profile</span>
-        <select
-          value={careerProfileKey}
-          onChange={(event) => setCareerProfileKey(event.target.value)}
-          className={fieldClass}
-        >
-          <option value="">Choose a career profile.</option>
-          {profiles.map((profile) => (
-            <option key={profile.key} value={profile.key}>
-              {profile.displayName}
-            </option>
-          ))}
-        </select>
-      </label>
+    <form id="new-interview-form" onSubmit={submit} className="grid gap-5 pb-32 sm:pb-0 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-0">
+      <div className="flex flex-col gap-5">
+        <Card>
+          <CardHeader>
+            <CardTitle>Career Profile</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <fieldset>
+              <legend className="sr-only">Career Profile</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {profiles.map((profile) => {
+                  const selected = profile.key === careerProfileKey;
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-primary">Target Level</span>
-        <select
-          value={targetLevel}
-          onChange={(event) => setTargetLevel(event.target.value)}
-          className={fieldClass}
-        >
-          <option value="">Choose a target level.</option>
-          {targetLevels.map((level) => (
-            <option key={level.value} value={level.value}>
-              {level.label}
-            </option>
-          ))}
-        </select>
-      </label>
+                  return (
+                    <label
+                      key={profile.key}
+                      className={cn(
+                        "flex cursor-pointer items-start gap-3 rounded-[var(--radius-card)] border p-4 transition-colors",
+                        selected
+                          ? "border-primary bg-primary-subtle"
+                          : "border-border bg-surface hover:border-border-strong",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="career-profile"
+                        value={profile.key}
+                        checked={selected}
+                        onChange={() => setCareerProfileKey(profile.key)}
+                        className="radio mt-0.5"
+                      />
+                      <span className="flex flex-col gap-0.5">
+                        <span className="font-medium text-text-primary">{profile.displayName}</span>
+                        <span className="text-xs text-text-secondary">
+                          {profileHints[profile.key] ??
+                            "Competencies and scoring are shaped for this track."}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </CardContent>
+        </Card>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-primary">Duration</span>
-        <select
-          value={duration}
-          onChange={(event) => setDuration(Number(event.target.value))}
-          className={fieldClass}
-        >
-          {interviewDurations.map((minutes) => (
-            <option key={minutes} value={minutes}>
-              {minutes} minutes
-            </option>
-          ))}
-        </select>
-      </label>
+        <Card>
+          <CardHeader>
+            <CardTitle>Target level</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <fieldset>
+              <legend className="sr-only">Target Level</legend>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {targetLevels.map((level) => {
+                  const selected = level.value === targetLevel;
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-primary">Mode</span>
-        <select
-          value={mode}
-          onChange={(event) => setMode(event.target.value)}
-          className={fieldClass}
-        >
-          <option value="interview">Interview</option>
-          <option value="learning">Learning</option>
-        </select>
-      </label>
+                  return (
+                    <label
+                      key={level.value}
+                      className={cn(
+                        "flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-2.5 transition-colors",
+                        selected
+                          ? "border-primary bg-primary-subtle"
+                          : "border-border bg-surface hover:border-border-strong",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="target-level"
+                        value={level.value}
+                        checked={selected}
+                        onChange={() => setTargetLevel(level.value)}
+                        className="radio mt-0.5"
+                      />
+                      <span className="flex flex-col">
+                        <span className="text-sm font-medium text-text-primary">{level.label}</span>
+                        <span className="text-xs text-text-secondary">{level.hint}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </CardContent>
+        </Card>
 
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-primary">Channel</span>
-        <span className="text-sm text-text-secondary">Text</span>
+        <Card>
+          <CardHeader>
+            <CardTitle>Session format</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-5">
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium text-text-primary">Duration</legend>
+              <div className="flex flex-wrap gap-2">
+                {interviewDurations.map((minutes) => {
+                  const selected = duration === minutes;
+
+                  return (
+                    <label
+                      key={minutes}
+                      className={cn(
+                        "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 text-sm transition-colors",
+                        selected
+                          ? "border-primary bg-primary-subtle font-medium text-primary"
+                          : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="duration"
+                        value={minutes}
+                        checked={selected}
+                        onChange={() => setDuration(minutes)}
+                        className="sr-only"
+                      />
+                      {selected && <Check aria-hidden className="size-3.5" />}
+                      {minutes} minutes
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend className="sr-only">Mode</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {modes.map((option) => {
+                  const selected = mode === option.value;
+
+                  return (
+                    <label
+                      key={option.value}
+                      className={cn(
+                        "flex items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-3 transition-colors",
+                        option.disabled
+                          ? "cursor-not-allowed border-border bg-surface opacity-60"
+                          : "cursor-pointer",
+                        !option.disabled && selected
+                          ? "border-primary bg-primary-subtle"
+                          : !option.disabled && "border-border bg-surface hover:border-border-strong",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="mode"
+                        value={option.value}
+                        checked={selected}
+                        disabled={option.disabled}
+                        onChange={() => setMode(option.value)}
+                        className="radio mt-0.5"
+                      />
+                      <span className="flex flex-col">
+                        <span className="flex items-center gap-2 text-sm font-medium text-text-primary">
+                          {option.label}
+                          {option.disabled && (
+                            <span className="rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 text-xs font-normal text-text-muted ring-1 ring-border">
+                              Not in this release
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-xs text-text-secondary">{option.hint}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <p className="text-xs text-text-muted">
+              Coding exercises and a code editor are out of scope for this phase; every question is
+              answered in text.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Context (optional)</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="target-role-title" className="field-label">
+                Target role title
+              </label>
+              <input
+                id="target-role-title"
+                type="text"
+                maxLength={200}
+                value={targetRoleTitle}
+                placeholder="e.g. Senior .NET Engineer"
+                onChange={(event) => setTargetRoleTitle(event.target.value)}
+                className="field-input"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="job-description" className="field-label">
+                Job description
+              </label>
+              <select
+                id="job-description"
+                value={jobDescriptionId}
+                onChange={(event) => setJobDescriptionId(event.target.value)}
+                className="field-input"
+              >
+                <option value="">None</option>
+                {jobDescriptions.map((jobDescription) => (
+                  <option key={jobDescription.id} value={jobDescription.id}>
+                    {jobDescription.title ?? "Untitled"}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <label htmlFor="resume" className="field-label">
+                Resume
+              </label>
+              <select
+                id="resume"
+                value={resumeId}
+                onChange={(event) => setResumeId(event.target.value)}
+                className="field-input"
+              >
+                <option value="">None</option>
+                {resumes.map((resume) => (
+                  <option key={resume.id} value={resume.id}>
+                    {resume.displayName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-primary">Job description</span>
-        <select
-          value={jobDescriptionId}
-          onChange={(event) => setJobDescriptionId(event.target.value)}
-          className={fieldClass}
-        >
-          <option value="">None</option>
-          {jobDescriptions.map((jobDescription) => (
-            <option key={jobDescription.id} value={jobDescription.id}>
-              {jobDescription.title ?? "Untitled"}
-            </option>
-          ))}
-        </select>
-      </label>
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
+        <Card className="border-primary/25 bg-primary-subtle">
+          <CardHeader>
+            <CardTitle>Your session</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2 text-sm text-text-secondary">
+            <p className="font-medium text-text-primary">
+              {selectedProfile?.displayName ?? "Choose a Career Profile"}
+            </p>
+            <p>{targetLevel ? (levelLabels[targetLevel] ?? targetLevel) : "Choose a target level"}</p>
+            <p>{duration} minutes</p>
+            <p>{mode === "learning" ? "Learning Mode" : "Interview Mode"}</p>
+            <p className="flex items-start gap-2 text-xs">
+              <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              {jobDescriptionId || resumeId
+                ? "Your selected context sharpens the competencies covered."
+                : "Add a job description or resume to tailor the coverage."}
+            </p>
+            <p className="flex items-start gap-2 text-xs">
+              <Wallet aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              The exact AI budget reservation is shown on the review screen before you start, so
+              nothing is spent until you confirm.
+            </p>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-primary">Resume</span>
-        <select
-          value={resumeId}
-          onChange={(event) => setResumeId(event.target.value)}
-          className={fieldClass}
-        >
-          <option value="">None</option>
-          {resumes.map((resume) => (
-            <option key={resume.id} value={resume.id}>
-              {resume.displayName}
-            </option>
-          ))}
-        </select>
-      </label>
+            {careerProfileKey !== "" && (
+              <div className="mt-1 flex flex-col gap-1.5 border-t border-primary/20 pt-3">
+                <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
+                  Typical coverage
+                </p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {(profileCoverage[careerProfileKey] ?? []).map((item) => (
+                    <li
+                      key={item}
+                      className="rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 text-xs text-text-secondary ring-1 ring-border"
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-primary">Target role title</span>
-        <input
-          type="text"
-          maxLength={200}
-          value={targetRoleTitle}
-          onChange={(event) => setTargetRoleTitle(event.target.value)}
-          className={fieldClass}
-        />
-      </label>
-
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
+        <p className="text-xs text-text-secondary">
+          The plan is adaptive: question count is not fixed. In Interview Mode you will not see
+          scores until the session ends.
         </p>
-      )}
 
-      <div>
-        <Button type="submit" disabled={busy}>
-          {busy ? "Creating…" : "Create interview"}
+        {error && (
+          <p
+            role="alert"
+            className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger"
+          >
+            {error}
+          </p>
+        )}
+
+        {disabled && !busy && (
+          <p className="text-xs text-text-secondary">
+            Choose a Career Profile and Target Level to continue.
+          </p>
+        )}
+        <Button type="submit" size="lg" disabled={disabled} className={cn("hidden w-full lg:inline-flex", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}>
+          {busy && <Loader2 aria-hidden className="animate-spin" />}
+          {busy ? "Starting…" : "Start interview"}
+          {!busy && <ArrowRight aria-hidden />}
+        </Button>
+      </aside>
+
+      <div className="hidden justify-end sm:flex lg:hidden">
+        <Button
+          type="submit"
+          size="lg"
+          disabled={disabled}
+          className={cn("min-w-56", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}
+        >
+          {busy && <Loader2 aria-hidden className="animate-spin" />}
+          {busy ? "Starting…" : "Start interview"}
+          {!busy && <ArrowRight aria-hidden />}
+        </Button>
+      </div>
+
+      <div
+        data-mobile-action
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden"
+      >
+        <p className="mb-2 text-center text-xs text-text-secondary">
+          {selectedProfile?.displayName ?? "Choose a profile"} ·{" "}
+          {targetLevel ? (levelLabels[targetLevel] ?? targetLevel) : "Choose a level"} · {duration} min
+          · {mode === "learning" ? "Learning" : "Interview"}
+        </p>
+        <Button type="submit" size="lg" disabled={disabled} className={cn("w-full", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}>
+          {busy && <Loader2 aria-hidden className="animate-spin" />}
+          {busy ? "Starting…" : "Start interview"}
+          {!busy && <ArrowRight aria-hidden />}
         </Button>
       </div>
 

@@ -3,8 +3,7 @@
 import { Button } from "@/components/ui/button";
 import type { CatalogueSkill, Skill } from "@/lib/documents/types";
 
-const fieldClass =
-  "h-10 min-w-0 flex-1 rounded-control border border-border bg-background px-2 text-sm text-text-primary";
+const fieldClass = "field-input min-w-0 flex-1";
 
 export function StringListEditor({
   label,
@@ -64,8 +63,13 @@ export function SkillListEditor({
 }) {
   return (
     <div className="flex flex-col gap-2">
+      <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 text-xs font-medium text-text-muted sm:grid">
+        <span>Label</span>
+        <span>Catalogue match</span>
+        <span />
+      </div>
       {skills.map((skill, index) => (
-        <div key={index} className="flex gap-2">
+        <div key={index} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           <input
             aria-label={`${label} ${index + 1}`}
             value={skill.name}
@@ -103,6 +107,7 @@ export function SkillListEditor({
           <Button
             type="button"
             variant="ghost"
+            className="col-span-2 justify-self-start sm:col-span-1"
             onClick={() => onChange(skills.filter((_, position) => position !== index))}
             aria-label={`Remove ${label.toLowerCase()} ${index + 1}`}
           >

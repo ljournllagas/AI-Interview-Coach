@@ -1,18 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { apiFetch } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, userMessage } from "@/lib/api/errors";
 
 /** R8: a stale sign-in keeps the user on this page after signing in again. */
 export function ReauthNotice() {
@@ -37,11 +39,15 @@ export function DeleteDialog({
   path,
   title,
   body,
+  triggerLabel = "Delete",
+  confirmLabel = "Delete",
   onDeleted,
 }: {
   path: string;
   title: string;
   body: string;
+  triggerLabel?: string;
+  confirmLabel?: string;
   onDeleted: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -68,7 +74,7 @@ export function DeleteDialog({
       if (isReauth(caught)) {
         setReauth(true);
       } else {
-        setError(caught instanceof ApiError ? caught.message : "Couldn't delete. Try again.");
+        setError(userMessage(caught, "Couldn't delete. Try again."));
       }
     } finally {
       setBusy(false);
@@ -78,7 +84,8 @@ export function DeleteDialog({
   return (
     <>
       <Button
-        variant="outline"
+        variant="ghost"
+        className="justify-start text-danger hover:bg-danger/10"
         disabled={busy}
         onClick={() => {
           setError(null);
@@ -86,7 +93,7 @@ export function DeleteDialog({
           setOpen(true);
         }}
       >
-        Delete
+        {triggerLabel}
       </Button>
 
       <Dialog
@@ -97,9 +104,10 @@ export function DeleteDialog({
       >
         <DialogContent showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
+            <AlertTriangle aria-hidden className="size-5 text-danger" />
+            <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
           </DialogHeader>
-          <p className="text-text-secondary">{body}</p>
+          <DialogDescription className="text-text-secondary">{body}</DialogDescription>
           {reauth && <ReauthNotice />}
           {error && (
             <p role="alert" className="text-sm text-danger">
@@ -110,8 +118,8 @@ export function DeleteDialog({
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="button" disabled={busy} onClick={() => void remove()}>
-              Delete
+            <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()}>
+              {confirmLabel}
             </Button>
           </DialogFooter>
         </DialogContent>

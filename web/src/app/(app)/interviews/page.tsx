@@ -1,15 +1,50 @@
+import { ArrowRight, Plus } from "lucide-react";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
 import {
   HistoryList,
-  toStatusFilter,
   type CareerProfileFilterOption,
+  type HistoryStatusFilter,
 } from "@/components/interviews/history-list";
+import { PageHeader } from "@/components/ui/page-header";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
-import type { InterviewHistoryItem } from "@/lib/interviews/types";
+import { loadCompletedReports } from "@/lib/interviews/reports";
+import {
+  openInterviewStatuses,
+  type InterviewDetail,
+  type InterviewHistoryItem,
+} from "@/lib/interviews/types";
+
+function matchesStatus(item: InterviewHistoryItem, status: HistoryStatusFilter): boolean {
+  if (status === "all") return true;
+  if (status === "open") return ["ready", "active", "paused", "interrupted"].includes(item.status);
+  if (status === "abandoned") return item.status === "abandoned";
+  if (status === "expired") return item.status === "expired";
+  if (item.status !== "ended") return false;
+  if (status === "ready") return item.reportStatus === "completed";
+  if (status === "generating") return item.reportStatus === "pending";
+
+  return item.reportStatus === "failed";
+}
+
+const statusValues: HistoryStatusFilter[] = [
+  "open",
+  "ready",
+  "generating",
+  "failed",
+  "abandoned",
+  "expired",
+];
+
+function toStatusFilter(value: string | string[] | undefined): HistoryStatusFilter {
+  return typeof value === "string" && statusValues.includes(value as HistoryStatusFilter)
+    ? (value as HistoryStatusFilter)
+    : "all";
+}
 
 export default async function InterviewsPage({
   searchParams,
@@ -24,9 +59,6 @@ export default async function InterviewsPage({
       ? params.careerProfileKey
       : null;
 
-  const query = new URLSearchParams();
-  if (status !== "all") query.set("status", status);
-
   let all: InterviewHistoryItem[];
   let rows: InterviewHistoryItem[];
   try {
@@ -37,10 +69,11 @@ export default async function InterviewsPage({
       all.some((item) => item.careerProfileKey === careerProfileKey)
         ? careerProfileKey
         : null;
-    if (effectiveKey !== null) query.set("careerProfileKey", effectiveKey);
-    const filteredPath =
-      query.size === 0 ? "/api/v1/interviews" : `/api/v1/interviews?${query.toString()}`;
-    rows = filteredPath === "/api/v1/interviews" ? all : await serverApiJson<InterviewHistoryItem[]>(filteredPath);
+    rows = all.filter(
+      (item) =>
+        matchesStatus(item, status) &&
+        (effectiveKey === null || item.careerProfileKey === effectiveKey),
+    );
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
     if (error instanceof UnauthorizedError) {
@@ -50,6 +83,8 @@ export default async function InterviewsPage({
 
     throw error;
   }
+
+  const openInterview = all.find((item) => openInterviewStatuses.includes(item.status));
 
   // Newest-first, so the first name seen per key is the newest snapshotted one.
   const profiles: CareerProfileFilterOption[] = [
@@ -61,15 +96,70 @@ export default async function InterviewsPage({
     ).values(),
   ];
 
+  const reports = await loadCompletedReports(all, 20);
+  const scores = Object.fromEntries(
+    reports.flatMap((report) =>
+      typeof report.report?.overall === "number"
+        ? [[report.interviewId, report.report.overall] as const]
+        : [],
+    ),
+  );
+  const detailRows = await Promise.all(
+    all
+      .slice(0, 20)
+      .map((item) =>
+        serverApiJson<InterviewDetail>(`/api/v1/interviews/${item.id}`).catch(() => null),
+      ),
+  );
+  const rubrics = Object.fromEntries(
+    detailRows.flatMap((detail) => (detail ? [[detail.id, detail.rubricVersion] as const] : [])),
+  );
+  const titles = Object.fromEntries(
+    detailRows.flatMap((detail) =>
+      detail?.targetRoleTitle ? [[detail.id, detail.targetRoleTitle] as const] : [],
+    ),
+  );
+  const counts = {
+    all: all.length,
+    open: all.filter((item) => matchesStatus(item, "open")).length,
+    ready: all.filter((item) => matchesStatus(item, "ready")).length,
+    generating: all.filter((item) => matchesStatus(item, "generating")).length,
+    failed: all.filter((item) => matchesStatus(item, "failed")).length,
+    abandoned: all.filter((item) => matchesStatus(item, "abandoned")).length,
+    expired: all.filter((item) => matchesStatus(item, "expired")).length,
+  };
+
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-heading text-2xl font-semibold text-text-primary">Interviews</h1>
+      <PageHeader
+        title="Interview History"
+        description="Every completed, interrupted and abandoned session. Open any row to read the transcript and report."
+        actions={
+          <Link
+            href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
+            className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+          >
+            {openInterview ? (
+              <ArrowRight aria-hidden className="size-4" />
+            ) : (
+              <Plus aria-hidden className="size-4" />
+            )}
+            {openInterview ? "Resume interview" : "New interview"}
+          </Link>
+        }
+      />
+
       <HistoryList
         items={rows}
         profiles={profiles}
         status={status}
         careerProfileKey={careerProfileKey}
+        scores={scores}
+        rubrics={rubrics}
+        titles={titles}
+        counts={counts}
       />
     </div>
   );
 }
+

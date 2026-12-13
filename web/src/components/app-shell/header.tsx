@@ -1,21 +1,73 @@
 "use client";
 
-import { Menu } from "lucide-react";
+import { Menu, Moon, Sun } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { apiFetch } from "@/lib/api/client";
+
 import { MobileDrawer } from "./mobile-drawer";
+import { pageTitle } from "./nav";
 import { SignOutButton } from "./sign-out-button";
 
-export function Header({ email }: { email: string }) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+function initials(email: string): string {
+  const local = email.split("@")[0] ?? email;
+  const parts = local.split(/[._-]+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : local.slice(0, 2);
+
+  return letters.toUpperCase();
+}
+
+export function ThemeToggle() {
+  const toggle = async () => {
+    const root = document.documentElement;
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const resolved = root.dataset.theme === "system" ? (systemDark ? "dark" : "light") : root.dataset.theme;
+    const theme = resolved === "dark" ? "light" : "dark";
+
+    root.dataset.theme = theme;
+    try {
+      await apiFetch("/api/v1/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme }),
+      });
+    } catch {
+      // Keep the local theme; the next load falls back to the saved preference.
+    }
+  };
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4">
+    <Button
+      variant="ghost"
+      size="icon-lg"
+      aria-label="Switch between light and dark theme"
+      title="Switch between light and dark theme"
+      onClick={() => void toggle()}
+    >
+      <Moon aria-hidden className="dark:hidden" />
+      <Sun aria-hidden className="hidden dark:block" />
+    </Button>
+  );
+}
+
+export function Header({
+  email,
+  openInterviewId,
+}: {
+  email: string;
+  openInterviewId?: string | null;
+}) {
+  const pathname = usePathname();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const title = pageTitle(pathname);
+
+  return (
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/80 px-4 backdrop-blur-xl lg:px-6">
       <Button
         variant="ghost"
-        size="icon-sm"
+        size="icon-lg"
         className="md:hidden"
         aria-label="Open menu"
         onClick={() => setDrawerOpen(true)}
@@ -23,17 +75,37 @@ export function Header({ email }: { email: string }) {
         <Menu aria-hidden />
       </Button>
 
-      <span className="font-heading text-sm font-medium text-text-primary md:hidden">
-        AI Interview Coach
-      </span>
+      <p className="min-w-0 truncate text-sm lg:hidden">{title}</p>
 
-      <div className="ml-auto flex items-center gap-3">
-        <span className="hidden text-sm text-text-secondary sm:inline">{email}</span>
-        <Separator orientation="vertical" className="hidden h-6 sm:block" />
+      <nav aria-label="Breadcrumb" className="hidden items-center gap-2 text-sm lg:flex">
+        <span className="text-text-muted">Workspace</span>
+        <span aria-hidden className="text-text-muted">
+          /
+        </span>
+        <span className="flex items-center gap-2 font-medium text-text-primary">
+          <span aria-hidden className="size-1.5 rounded-full bg-signal shadow-[0_0_8px_var(--palette-mint-400)]" />
+          {title}
+        </span>
+      </nav>
+
+      <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <ThemeToggle />
+        <span className="hidden max-w-56 truncate text-sm text-text-secondary lg:inline">{email}</span>
+        <span
+          aria-hidden
+          className="grid size-8 shrink-0 place-items-center rounded-full border border-signal/40 bg-primary-subtle text-xs font-semibold text-primary"
+          title={email}
+        >
+          {initials(email)}
+        </span>
         <SignOutButton />
       </div>
 
-      <MobileDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
+      <MobileDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        openInterviewId={openInterviewId}
+      />
     </header>
   );
 }

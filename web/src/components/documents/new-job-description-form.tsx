@@ -48,7 +48,7 @@ export function NewJobDescriptionForm() {
           maxLength={50_000}
           rows={12}
           onChange={(event) => setText(event.target.value)}
-          className="rounded-control border border-border bg-background px-2 py-1 text-sm text-text-primary"
+          className="field-textarea"
         />
       </label>
 

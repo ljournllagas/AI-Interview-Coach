@@ -164,18 +164,44 @@ describe("ReportView", () => {
     expect(screen.getByText("Overall score: 7.4")).toBeTruthy();
     expect(screen.getByText("Assessed level: Senior")).toBeTruthy();
     expect(screen.getByText("System design")).toBeTruthy();
-    expect(screen.getByText("8")).toBeTruthy();
-    expect(screen.getByText("25%")).toBeTruthy();
+    expect(screen.getByText("8.0")).toBeTruthy();
+    expect(screen.getByText("Weight 25%")).toBeTruthy();
     expect(screen.getByText("Explains trade-offs clearly")).toBeTruthy();
     expect(screen.getByText("Rarely mentions monitoring")).toBeTruthy();
     expect(screen.getByText("Mention the read replica lag.")).toBeTruthy();
     expect(screen.getByText("Practice failure-mode walkthroughs.")).toBeTruthy();
-    expect(screen.getByText("Walk me through a recent design decision.")).toBeTruthy();
+    expect(screen.getAllByText("Walk me through a recent design decision.").length).toBeGreaterThan(0);
     expect(screen.getByText("system-design")).toBeTruthy();
   });
 
-  it("an_unassessed_dimension_shows_not_assessed", () => {
-    renderReport(
+  it("printing_the_report_switches_to_the_light_theme_and_restores_it", () => {
+    const print = vi.fn();
+    const original = window.print;
+    window.print = print;
+    print.mockClear();
+    globalThis.document.documentElement.dataset.theme = "dark";
+
+    renderReport(report());
+
+    fireEvent.click(screen.getByRole("button", { name: "Print report" }));
+
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(globalThis.document.documentElement.dataset.theme).toBe("light");
+
+    window.dispatchEvent(new Event("afterprint"));
+    expect(globalThis.document.documentElement.dataset.theme).toBe("dark");
+
+    window.print = original;
+    delete globalThis.document.documentElement.dataset.theme;
+  });
+
+  it("hides_a_punctuation_only_improved_answer", () => {
+    renderReport(report({ evaluations: [evaluation({ improvedAnswer: "…" })] }));
+
+    expect(screen.queryByText("Stronger answer:")).toBeNull();
+  });
+
+  it("an_unassessed_dimension_shows_not_assessed", () => {    renderReport(
       report({
         coveragePartial: true,
         report: document({
@@ -312,9 +338,8 @@ describe("ReportView", () => {
       }),
     );
 
-    const item = screen.getByText("How would you test it?").closest("li");
+    const item = screen.getAllByText("How would you test it?")[0].closest("li");
     expect(item).toBeTruthy();
-    expect(item?.textContent).toContain("testing");
     expect(item?.textContent).toContain("Covered the happy path, not the failure cases.");
   });
 

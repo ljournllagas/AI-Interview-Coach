@@ -1,18 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { apiFetch } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, userMessage } from "@/lib/api/errors";
 import type { AnalysisStatus } from "@/lib/documents/types";
 
 type AnalysedVersion = {
@@ -44,9 +45,20 @@ export function AnalysisPanel({
   onUpdated: (detail: unknown) => void;
 }) {
   const [draft, setDraft] = useState(version.analysis);
+  const [saved, setSaved] = useState(version.analysis);
   const [busy, setBusy] = useState<"save" | "analyze" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const runAnalysis = async (force: boolean) => {
     setBusy("analyze");
@@ -59,10 +71,22 @@ export function AnalysisPanel({
         body: JSON.stringify({ force }),
       });
       setDraft(detail.latestVersion.analysis);
+      setSaved(detail.latestVersion.analysis);
       onUpdated(detail);
-    } catch {
+    } catch (caught) {
       // A failed re-analysis leaves the existing analysis and its form in place.
-      if (force) setError("Re-analysis failed. Your current analysis is unchanged.");
+      if (force) {
+        setError("Re-analysis failed. Your current analysis is unchanged.");
+      } else {
+        setError(
+          userMessage(
+            caught,
+            version.analysisStatus === "consent_required"
+              ? "Turn on AI features in Settings, then try again."
+              : "Analysis failed. Try again.",
+          ),
+        );
+      }
     } finally {
       setBusy(null);
     }
@@ -80,6 +104,7 @@ export function AnalysisPanel({
         body: JSON.stringify(draft),
       });
       setDraft(detail.latestVersion.analysis);
+      setSaved(detail.latestVersion.analysis);
       onUpdated(detail);
     } catch (caught) {
       const fieldError =
@@ -104,9 +129,9 @@ export function AnalysisPanel({
 
           {renderForm(draft, setDraft)}
 
-          <div className="flex gap-2">
-            <Button type="submit" disabled={busy !== null}>
-              {busy === "save" ? "Saving…" : "Save"}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={busy !== null || !dirty}>
+              {busy === "save" ? "Saving…" : "Save analysis"}
             </Button>
             <Button
               type="button"
@@ -122,6 +147,9 @@ export function AnalysisPanel({
             >
               {busy === "analyze" ? "Analysing…" : "Re-analyse"}
             </Button>
+            {dirty && (
+              <span className="text-xs font-medium text-warning">Unsaved changes</span>
+            )}
           </div>
         </form>
 
@@ -136,7 +164,7 @@ export function AnalysisPanel({
               <DialogHeader>
                 <DialogTitle>Re-analyse</DialogTitle>
               </DialogHeader>
-              <p className="text-text-secondary">This replaces your edits.</p>
+              <DialogDescription className="text-text-secondary">This replaces your edits and uses AI budget. Re-analysis is not instant.</DialogDescription>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
                   Cancel
