@@ -294,6 +294,16 @@ describe("VoiceRoom", () => {
     ).toBeTruthy();
   });
 
+  it("shows_requesting_microphone_permission_while_access_is_pending", async () => {
+    (navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockImplementation(
+      () => new Promise(() => undefined),
+    );
+
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+
+    expect(await screen.findByText(/requesting microphone permission/i)).toBeTruthy();
+  });
+
   it("microphone_denial_shows_the_fallback_action", async () => {
     (navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockRejectedValue(
       new Error("denied"),

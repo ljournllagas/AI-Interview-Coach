@@ -55,6 +55,7 @@ export function VoiceRoom({
   const [snap, setSnap] = useState<LiveSessionSnapshot | null>(null);
   const [muted, setMutedState] = useState(false);
   const [micDenied, setMicDenied] = useState(false);
+  const [micPending, setMicPending] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
   const [consentVersion, setConsentVersion] = useState("");
   const [confirmingEnd, setConfirmingEnd] = useState(false);
@@ -231,6 +232,7 @@ export function VoiceRoom({
     setError(null);
     setMicDenied(false);
     stopMicCapture();
+    setMicPending(true);
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -242,9 +244,11 @@ export function VoiceRoom({
         },
       });
     } catch {
+      setMicPending(false);
       setMicDenied(true);
       return;
     }
+    setMicPending(false);
     streamRef.current = stream;
     void startMicCapture(stream).catch(() => {
       // Audio capture is best-effort in unsupported browsers; the socket still opens.
@@ -360,7 +364,9 @@ export function VoiceRoom({
   const isLive = snap?.status === "live";
   const statusText = micDenied
     ? null
-    : interview.status === "paused"
+    : micPending
+      ? "Requesting microphone permission…"
+      : interview.status === "paused"
       ? "Paused"
       : interview.status === "interrupted"
         ? "Interrupted"
