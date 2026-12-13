@@ -286,6 +286,117 @@ public sealed class InterviewService(
         return Ok(await EnvelopeAsync(interview, ct));
     }
 
+    public async Task<DocumentOutcome<InterviewEnvelope>> ContinueInTextAsync(Guid id, CancellationToken ct)
+    {
+        await WriteSweepAsync(ct);
+        var interview = await FindAsync(id, ct);
+        if (interview is null)
+        {
+            return NotFound<InterviewEnvelope>();
+        }
+
+        if (interview.Channel == InterviewChannels.Text)
+        {
+            return InvalidState<InterviewEnvelope>("This interview is already a text interview.");
+        }
+
+        if (interview.Status != InterviewStatuses.Active)
+        {
+            return InvalidState<InterviewEnvelope>("This interview isn't active.");
+        }
+
+        var turnRows = await db.InterviewTurns
+            .AsNoTracking()
+            .Where(turn => turn.InterviewId == interview.Id)
+            .OrderBy(turn => turn.Sequence)
+            .ToListAsync(ct);
+        var newest = turnRows.LastOrDefault();
+
+        OpeningTurnDraft? opening = null;
+        TurnDecision? decision = null;
+        try
+        {
+            if (newest is null)
+            {
+                opening = await turns.GenerateOpeningAsync(interview, ct);
+            }
+            else if (newest.Answer is not null)
+            {
+                decision = await turns.GenerateNextDecisionAsync(interview, newest, newest.Answer, ct);
+            }
+        }
+        catch (AiException error)
+        {
+            return new DocumentOutcome<InterviewEnvelope>.AiFailed(error);
+        }
+
+        var now = clock.GetUtcNow();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var affected = await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews
+            SET channel = 'text', updated_at = {now}
+            WHERE id = {id} AND status = 'active' AND channel = 'voice'
+            """,
+            ct);
+        await db.Entry(interview).ReloadAsync(ct);
+        if (affected == 0)
+        {
+            await transaction.RollbackAsync(ct);
+            return interview.Channel == InterviewChannels.Text
+                ? InvalidState<InterviewEnvelope>("This interview is already a text interview.")
+                : InvalidState<InterviewEnvelope>("This interview isn't active.");
+        }
+
+        if (opening is not null)
+        {
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interview.Id,
+                Sequence = 1,
+                Question = opening.Question,
+                CompetencyKey = opening.CompetencyKey,
+                IsFollowUp = opening.IsFollowUp,
+                QuestionType = opening.QuestionType,
+                CreatedAt = now,
+            });
+        }
+        else if (decision is not null && newest is not null)
+        {
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interview.Id,
+                Sequence = newest.Sequence + 1,
+                Question = decision.Question,
+                CompetencyKey = decision.CompetencyKey,
+                IsFollowUp = decision.IsFollowUp,
+                QuestionType = decision.QuestionType,
+                CreatedAt = now,
+            });
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync(ct);
+            await db.Entry(interview).ReloadAsync(ct);
+            return Ok(await EnvelopeAsync(interview, ct));
+        }
+
+        if (await budget.IsOverReservedAsync(interview, ct))
+        {
+            await PauseForBudgetAsync(interview, ct);
+        }
+
+        return Ok(await EnvelopeAsync(interview, ct));
+    }
+
     public Task WriteSweepAsync(CancellationToken ct) => sweep.RunAsync(ct);
 
     public async Task<DocumentOutcome<InterviewEnvelope>> PauseAsync(Guid id, CancellationToken ct)

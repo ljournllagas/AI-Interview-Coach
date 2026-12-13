@@ -31,6 +31,8 @@ public static class InterviewEndpoints
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/transcript-segments", TranscriptSegments)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
+        group.MapPost("/{id:guid}/continue-in-text", ContinueInText)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/answers", Answer)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/turns/{turnId:guid}/evaluate", Evaluate)
@@ -101,6 +103,14 @@ public static class InterviewEndpoints
         DocumentResults.ToHttp(
             await service.AppendAsync(id, batch, cancellationToken),
             response => Results.Ok(response));
+
+    private static async Task<IResult> ContinueInText(
+        Guid id,
+        InterviewService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.ContinueInTextAsync(id, cancellationToken),
+            envelope => Results.Ok(envelope));
 
     private static async Task<IResult> Answer(
         Guid id,

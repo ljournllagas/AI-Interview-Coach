@@ -222,7 +222,8 @@ public sealed class InterviewTurnService(
         return Ok(await EnvelopeAsync(interview, ct));
     }
 
-    private async Task<DocumentOutcome<InterviewEnvelope>> GenerateNextAsync(
+    // The generation half of the next-question path: prompt, model call and validation, with no writes.
+    public async Task<TurnDecision> GenerateNextDecisionAsync(
         Interview interview,
         InterviewTurn answered,
         string answerText,
@@ -260,11 +261,21 @@ public sealed class InterviewTurnService(
             opening: false,
             ct);
 
+        return await GenerateAsync(
+            interview, plan, requested, answeredCompetency, followUpsUsed, sequence, opening: false, prompt, ct);
+    }
+
+    private async Task<DocumentOutcome<InterviewEnvelope>> GenerateNextAsync(
+        Interview interview,
+        InterviewTurn answered,
+        string answerText,
+        CancellationToken ct)
+    {
+        var sequence = answered.Sequence + 1;
         TurnDecision decision;
         try
         {
-            decision = await GenerateAsync(
-                interview, plan, requested, answeredCompetency, followUpsUsed, sequence, opening: false, prompt, ct);
+            decision = await GenerateNextDecisionAsync(interview, answered, answerText, ct);
         }
         catch (AiException error)
         {
