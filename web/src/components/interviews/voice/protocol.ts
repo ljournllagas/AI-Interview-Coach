@@ -122,7 +122,7 @@ export function reduceLive(state: LiveState, event: LiveEvent): LiveState {
       if (event.outputText) next = { ...next, speaking: true };
       if (event.interrupted) next = { ...next, speaking: false };
       if (event.turnComplete) {
-        if (next.answerText) {
+        if (next.questionText && next.answerText) {
           next = {
             ...next,
             speaking: false,
@@ -134,6 +134,7 @@ export function reduceLive(state: LiveState, event: LiveEvent): LiveState {
         } else if (next.questionText) {
           next = { ...next, speaking: false, questionText: "", questionPosted: true };
         } else {
+          // A bare turnComplete carrying only a pending answer ends the candidate's burst; it finalizes nothing.
           next = { ...next, speaking: false };
         }
       }

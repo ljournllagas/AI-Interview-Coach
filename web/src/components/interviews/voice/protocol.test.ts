@@ -43,6 +43,25 @@ describe("protocol", () => {
     expect(state.questionPosted).toBe(false);
   });
 
+  it("bare_turn_complete_with_only_a_pending_answer_keeps_the_answer", () => {
+    let state = initialLiveState();
+    state = apply(state, JSON.stringify({ serverContent: { inputTranscription: { text: "First burst. " } } }));
+    state = apply(state, JSON.stringify({ serverContent: { turnComplete: true } }));
+
+    expect(state.answerText).toBe("First burst. ");
+    expect(state.turnIndex).toBe(1);
+
+    state = apply(state, JSON.stringify({ serverContent: { inputTranscription: { text: "Second burst." } } }));
+    expect(state.answerText).toBe("First burst. Second burst.");
+
+    state = apply(state, JSON.stringify({ serverContent: { outputTranscription: { text: "Next question?" } } }));
+    state = apply(state, JSON.stringify({ serverContent: { turnComplete: true } }));
+
+    expect(state.answerText).toBe("");
+    expect(state.questionText).toBe("");
+    expect(state.turnIndex).toBe(2);
+  });
+
   it("go_away_stores_time_left", () => {
     const state = apply(
       initialLiveState(),
