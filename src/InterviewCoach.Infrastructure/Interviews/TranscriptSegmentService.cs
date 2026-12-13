@@ -12,6 +12,7 @@ public sealed class TranscriptSegmentService(
     InterviewSweep sweep,
     InterviewBudget budget,
     AnswerEvaluationService evaluations,
+    LiveUsageRecorder liveUsage,
     TimeProvider clock)
 {
     private const int MaxQuestionLength = 4000;
@@ -130,6 +131,11 @@ public sealed class TranscriptSegmentService(
             {
                 // A failed evaluation never fails the batch.
             }
+        }
+
+        if (batch.Usage is not null)
+        {
+            await liveUsage.RecordAsync(interview, batch.Usage, ct);
         }
 
         string? voiceContext = null;

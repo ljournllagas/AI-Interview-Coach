@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<InterviewTurnService>();
         services.AddScoped<AnswerEvaluationService>();
         services.AddScoped<TranscriptSegmentService>();
+        services.AddScoped<LiveUsageRecorder>();
         services.AddScoped<ReportService>();
 
         return services;

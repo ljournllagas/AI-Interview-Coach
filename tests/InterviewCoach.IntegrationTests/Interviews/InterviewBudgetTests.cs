@@ -22,6 +22,26 @@ public sealed class InterviewBudgetTests(ApiFactory factory) : InterviewTestBase
     }
 
     [Fact]
+    public async Task Live_spend_counts_toward_over_reservation_and_reconciled_actual()
+    {
+        await using var db = Factory.CreateDbContext();
+        var interview = await SeedInterviewAsync(db);
+        var budget = Budget(db);
+        await budget.ReserveAsync(interview, 30, Ct);
+
+        Assert.False(await budget.IsOverReservedAsync(interview, Ct));
+
+        await InsertLedgerRowAsync(
+            db, Guid.NewGuid(), $"interview:{interview.Id}:live:usage-1", 999m, DateTimeOffset.UtcNow, taskAlias: "gemini.live.voice");
+
+        Assert.True(await budget.IsOverReservedAsync(interview, Ct));
+
+        await budget.ReconcileAsync(interview, Ct);
+        var row = await ReadRowAsync($"interview:{interview.Id}:reservation");
+        Assert.Equal(999m, row.ActualCostPhp);
+    }
+
+    [Fact]
     public async Task Month_boundary_uses_manila_dates()
     {
         await using var db = Factory.CreateDbContext();
