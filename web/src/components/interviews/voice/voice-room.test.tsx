@@ -123,6 +123,14 @@ function drive(state: LiveSessionSnapshot) {
   act(() => harness.listener?.(state));
 }
 
+let trackStop: ReturnType<typeof vi.fn> = vi.fn();
+
+class MockWorkletNode {
+  port = { onmessage: null as ((event: { data: Float32Array }) => void) | null, postMessage: vi.fn() };
+  connect = vi.fn();
+  disconnect = vi.fn();
+}
+
 class MockAudioContext {
   sampleRate = 48000;
   destination = {};
@@ -134,6 +142,10 @@ class MockAudioContext {
   }
   createScriptProcessor() {
     return { connect: vi.fn(), disconnect: vi.fn(), onaudioprocess: null as null | (() => void) };
+  }
+  audioWorklet = { addModule: vi.fn(async () => undefined) };
+  createGain() {
+    return { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
   }
   createBuffer(_channels: number, length: number) {
     return { getChannelData: () => new Float32Array(length) };
@@ -167,12 +179,18 @@ beforeEach(() => {
     if (path.endsWith("/voice-consent")) return undefined as never;
     return {} as never;
   });
+  trackStop = vi.fn();
   Object.assign(navigator, {
     mediaDevices: {
-      getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] })),
+      getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: trackStop }] })),
     },
   });
   (window as unknown as { AudioContext: unknown }).AudioContext = MockAudioContext;
+  (window as unknown as { AudioWorkletNode: unknown }).AudioWorkletNode = MockWorkletNode;
+  Object.assign(URL, {
+    createObjectURL: vi.fn(() => "blob:mock-worklet"),
+    revokeObjectURL: vi.fn(),
+  });
 });
 
 afterEach(cleanup);
@@ -289,6 +307,23 @@ describe("VoiceRoom", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Continue in text" })).toBeTruthy();
+  });
+
+  it("microphone_uses_constrained_audio_and_pausing_stops_the_tracks", async () => {
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(trackStop).toHaveBeenCalled());
   });
 
   it("reconnects_when_paused_interview_becomes_active_without_double_connecting", async () => {

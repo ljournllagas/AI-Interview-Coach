@@ -65,7 +65,8 @@ export function VoiceRoom({
   const socketRef = useRef<LiveSocket | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
-  const processorRef = useRef<ScriptProcessorNode | null>(null);
+  const workletRef = useRef<AudioWorkletNode | null>(null);
+  const micSinkRef = useRef<GainNode | null>(null);
   const mutedRef = useRef(false);
   const playbackRef = useRef<PlaybackState>({ sources: [], nextTime: 0 });
   const onEnvelopeRef = useRef(onEnvelope);
@@ -161,18 +162,36 @@ export function VoiceRoom({
     return session;
   };
 
-  const startMicCapture = (stream: MediaStream) => {
+  const startMicCapture = async (stream: MediaStream) => {
     const Ctor =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
     const ctx = new Ctor();
     ctxRef.current = ctx;
-    const source = ctx.createMediaStreamSource(stream);
-    const processor = ctx.createScriptProcessor(4096, 1, 1);
-    processor.onaudioprocess = (event) => {
+    const moduleUrl = URL.createObjectURL(
+      new Blob(
+        [
+          "class PcmCaptureProcessor extends AudioWorkletProcessor {" +
+            "process(inputs) { const input = inputs[0];" +
+            "if (input && input.length > 0 && input[0].length > 0) this.port.postMessage(input[0].slice(0));" +
+            "return true; } }" +
+            'registerProcessor("pcm-capture", PcmCaptureProcessor);',
+        ],
+        { type: "application/javascript" },
+      ),
+    );
+    try {
+      await ctx.audioWorklet.addModule(moduleUrl);
+    } finally {
+      URL.revokeObjectURL(moduleUrl);
+    }
+    const node = new AudioWorkletNode(ctx, "pcm-capture");
+    const sink = ctx.createGain();
+    sink.gain.value = 0;
+    node.port.onmessage = (event) => {
       if (mutedRef.current) return;
-      const samples = event.inputBuffer.getChannelData(0);
+      const samples = event.data as Float32Array;
       const down = downsample(samples, ctx.sampleRate, 16000);
       socketRef.current?.send(
         JSON.stringify({
@@ -182,28 +201,54 @@ export function VoiceRoom({
         }),
       );
     };
-    source.connect(processor);
-    processor.connect(ctx.destination);
-    processorRef.current = processor;
+    const source = ctx.createMediaStreamSource(stream);
+    source.connect(node);
+    node.connect(sink);
+    sink.connect(ctx.destination);
+    workletRef.current = node;
+    micSinkRef.current = sink;
     void ctx.resume?.();
+  };
+
+  const stopMicCapture = () => {
+    if (workletRef.current) {
+      workletRef.current.port.onmessage = null;
+      workletRef.current.disconnect();
+      workletRef.current = null;
+    }
+    if (micSinkRef.current) {
+      micSinkRef.current.disconnect();
+      micSinkRef.current = null;
+    }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    const ctx = ctxRef.current;
+    ctxRef.current = null;
+    if (ctx) void ctx.close?.();
   };
 
   const connectAfterConsent = async () => {
     setError(null);
     setMicDenied(false);
+    stopMicCapture();
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
     } catch {
       setMicDenied(true);
       return;
     }
     streamRef.current = stream;
-    try {
-      startMicCapture(stream);
-    } catch {
+    void startMicCapture(stream).catch(() => {
       // Audio capture is best-effort in unsupported browsers; the socket still opens.
-    }
+    });
     await ensureSession().start();
   };
 
@@ -231,6 +276,7 @@ export function VoiceRoom({
       }
     } else if (interview.status !== "active" && previous === "active") {
       sessionRef.current?.stop();
+      stopMicCapture();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [interview.status]);
@@ -238,10 +284,9 @@ export function VoiceRoom({
   useEffect(
     () => () => {
       sessionRef.current?.stop();
-      processorRef.current?.disconnect();
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      void ctxRef.current?.close?.();
+      stopMicCapture();
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
@@ -261,6 +306,7 @@ export function VoiceRoom({
         method: "POST",
       });
       sessionRef.current?.stop();
+      stopMicCapture();
       onEnvelope(envelope);
     } catch (caught) {
       setError(userMessage(caught, "Couldn't pause the session. Try again."));
@@ -278,6 +324,7 @@ export function VoiceRoom({
         method: "POST",
       });
       sessionRef.current?.stop();
+      stopMicCapture();
       onEnvelope(response);
     } catch (caught) {
       setError(userMessage(caught, "Couldn't end the session. Try again."));
@@ -299,6 +346,7 @@ export function VoiceRoom({
       });
       invalidateBootstrap();
       sessionRef.current?.stop();
+      stopMicCapture();
       onEnvelope(envelope);
     } catch (caught) {
       setError(userMessage(caught, "Couldn't continue in text. Try again."));
