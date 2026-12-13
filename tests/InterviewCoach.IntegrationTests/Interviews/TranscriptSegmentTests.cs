@@ -129,6 +129,27 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
     }
 
     [Fact]
+    public async Task Duplicate_segment_id_within_batch_with_different_order_is_400()
+    {
+        var (client, token, id) = await ActiveVoiceAsync(new FakeAiProvider());
+        var segment = Seg("output", 1, 1, "Question?", final: false);
+        var changed = new Dictionary<string, object?>
+        {
+            ["segmentId"] = segment["segmentId"],
+            ["turnIndex"] = 1,
+            ["direction"] = "output",
+            ["sequence"] = 2,
+            ["text"] = "Question?",
+            ["final"] = false,
+        };
+
+        var response = await PostSegments(client, token, id, Batch(segment, changed));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Keep a segment's turn, direction and order.", await response.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
     public async Task Answer_before_question_attaches_on_turn_creation()
     {
         var (client, token, id) = await ActiveVoiceAsync(new FakeAiProvider());

@@ -350,6 +350,19 @@ public sealed class TranscriptSegmentService(
             }
         }
 
+        var inconsistentIds = batch.Segments
+            .Where(segment => Guid.TryParse(segment.SegmentId, out _))
+            .GroupBy(segment => Guid.Parse(segment.SegmentId!))
+            .Where(group => group
+                .Select(segment => (segment.TurnIndex, segment.Direction, segment.Sequence))
+                .Distinct()
+                .Count() > 1)
+            .Any();
+        if (inconsistentIds)
+        {
+            messages.Add("Keep a segment's turn, direction and order.");
+        }
+
         return messages.Count == 0 ? null : Invalid(messages.Distinct().ToArray());
     }
 
