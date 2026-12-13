@@ -385,6 +385,27 @@ describe("live session steering and audio", () => {
     harness.session.stop();
   });
 
+  it("interrupted_keeps_the_partial_question_buffer", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({ serverContent: { outputTranscription: { text: "Tell me about " } } });
+    socket.emit({ serverContent: { interrupted: true } });
+    await flushMicrotasks();
+    expect(harness.stopped).toBe(1);
+
+    socket.emit({ serverContent: { outputTranscription: { text: "caching." } } });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+
+    expect(harness.batches).toHaveLength(1);
+    expect(harness.batches[0].segments).toMatchObject([
+      { turnIndex: 1, direction: "output", sequence: 1, text: "Tell me about caching.", final: true },
+    ]);
+    harness.session.stop();
+  });
+
   it("plays_audio_and_stops_on_interrupted", async () => {
     const harness = createHarness();
     void harness.session.start();

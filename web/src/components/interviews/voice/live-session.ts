@@ -238,8 +238,8 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
 
     if (event.audioBase64) options.playAudio(event.audioBase64);
     if (event.interrupted) {
+      // Interrupted only stops playback; the partial question stays buffered.
       options.stopAudio();
-      outputUtterance = null;
     }
 
     if (event.outputText) {
