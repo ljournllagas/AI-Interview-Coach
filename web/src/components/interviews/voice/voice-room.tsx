@@ -290,7 +290,6 @@ export function VoiceRoom({
       sessionRef.current?.stop();
       stopMicCapture();
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
