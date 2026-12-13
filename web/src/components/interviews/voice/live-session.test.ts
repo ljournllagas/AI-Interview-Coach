@@ -1,0 +1,346 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  createLiveSession,
+  seedTurnIndex,
+  type LiveSocket,
+  type SegmentBatch,
+} from "./live-session";
+
+class FakeSocket implements LiveSocket {
+  sent: string[] = [];
+  closed = false;
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onclose: ((event: { code: number; reason?: string }) => void) | null = null;
+
+  send(data: string): void {
+    this.sent.push(data);
+  }
+
+  close(): void {
+    this.closed = true;
+  }
+
+  open(): void {
+    this.onopen?.();
+  }
+
+  emit(payload: unknown): void {
+    this.onmessage?.({ data: typeof payload === "string" ? payload : JSON.stringify(payload) });
+  }
+
+  emitClose(code: number): void {
+    this.onclose?.({ code, reason: "" });
+  }
+}
+
+interface Harness {
+  session: ReturnType<typeof createLiveSession>;
+  sockets: FakeSocket[];
+  urls: string[];
+  batches: SegmentBatch[];
+  played: string[];
+  stopped: number;
+  states: string[];
+  fetchToken: ReturnType<typeof vi.fn>;
+  advance: (ms: number) => void;
+  setNow: (ms: number) => void;
+}
+
+function flushMicrotasks(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function createHarness(options?: {
+  initialTurnIndex?: number;
+  postBatchImpl?: (batch: SegmentBatch) => Promise<void>;
+}): Harness {
+  const sockets: FakeSocket[] = [];
+  const urls: string[] = [];
+  const batches: SegmentBatch[] = [];
+  const played: string[] = [];
+  const states: string[] = [];
+  let nowMs = 1_000_000;
+  let stopped = 0;
+  let timers: { id: number; at: number; fn: () => void }[] = [];
+  let nextTimer = 1;
+  let tokenCount = 0;
+  let segmentCount = 0;
+
+  const fetchToken = vi.fn(async () => {
+    tokenCount += 1;
+    return {
+      token: `tok-${tokenCount}`,
+      websocketUrl: `wss://live.test/socket?access_token=tok-${tokenCount}`,
+      expiresAt: nowMs + 30 * 60_000,
+    };
+  });
+
+  const session = createLiveSession({
+    createSocket: (url: string) => {
+      urls.push(url);
+      const socket = new FakeSocket();
+      sockets.push(socket);
+      return socket;
+    },
+    now: () => nowMs,
+    fetchToken,
+    postBatch: async (batch: SegmentBatch) => {
+      batches.push(batch);
+      if (options?.postBatchImpl) await options.postBatchImpl(batch);
+    },
+    playAudio: (base64: string) => played.push(base64),
+    stopAudio: () => {
+      stopped += 1;
+    },
+    schedule: (fn: () => void, ms: number) => {
+      const id = nextTimer++;
+      timers.push({ id, at: nowMs + ms, fn });
+      return id;
+    },
+    unschedule: (handle: unknown) => {
+      timers = timers.filter((timer) => timer.id !== handle);
+    },
+    idGen: () => `seg-${++segmentCount}`,
+    initialTurnIndex: options?.initialTurnIndex,
+  });
+  session.onStateChange((state) => states.push(state.status));
+
+  return {
+    session,
+    sockets,
+    urls,
+    batches,
+    played,
+    get stopped() {
+      return stopped;
+    },
+    states,
+    fetchToken,
+    advance: (ms: number) => {
+      nowMs += ms;
+      const due = timers.filter((timer) => timer.at <= nowMs).sort((a, b) => a.at - b.at);
+      timers = timers.filter((timer) => timer.at > nowMs);
+      for (const timer of due) timer.fn();
+    },
+    setNow: (ms: number) => {
+      nowMs = ms;
+    },
+  };
+}
+
+async function openSocket(harness: Harness, index = 0): Promise<FakeSocket> {
+  await flushMicrotasks();
+  const socket = harness.sockets[index];
+  socket.open();
+  socket.emit({ setupComplete: {} });
+  return socket;
+}
+
+describe("live session reconnect policy", () => {
+  it("Reconnect_policy", async () => {
+    const harness = createHarness();
+    const { session } = harness;
+
+    void session.start();
+    const first = await openSocket(harness, 0);
+    expect(first.sent).toContain(JSON.stringify({ setup: {} }));
+
+    first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
+    first.emit({ serverContent: { goAway: { timeLeft: "1s" } } });
+    await flushMicrotasks();
+
+    // goAway reconnects immediately with the handle, reusing the token.
+    expect(harness.sockets).toHaveLength(2);
+    expect(harness.fetchToken).toHaveBeenCalledTimes(1);
+    const second = harness.sockets[1];
+    second.open();
+    expect(second.sent).toContain(
+      JSON.stringify({ setup: { sessionResumption: { handle: "handle-1" } } }),
+    );
+    second.emit({ setupComplete: {} });
+    second.emit({ sessionResumptionUpdate: { newHandle: "handle-2", resumable: true } });
+
+    // 1008 while muted waits; unmuting reconnects.
+    session.setMuted(true);
+    second.emitClose(1008);
+    harness.advance(10_000);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(2);
+
+    session.setMuted(false);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(3);
+    const third = harness.sockets[2];
+    third.open();
+    expect(third.sent).toContain(
+      JSON.stringify({ setup: { sessionResumption: { handle: "handle-2" } } }),
+    );
+
+    session.stop();
+  });
+
+  it("three_failed_reconnects_mark_the_session_failed", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    await flushMicrotasks();
+
+    harness.sockets[0].open();
+    harness.sockets[0].emitClose(1006);
+    harness.advance(1000);
+    await flushMicrotasks();
+    harness.sockets[1].open();
+    harness.sockets[1].emitClose(1006);
+    harness.advance(2000);
+    await flushMicrotasks();
+    harness.sockets[2].open();
+    harness.sockets[2].emitClose(1006);
+    harness.advance(4000);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(4);
+
+    harness.sockets[3].open();
+    harness.sockets[3].emitClose(1006);
+    harness.advance(30_000);
+    await flushMicrotasks();
+
+    expect(harness.sockets).toHaveLength(4);
+    expect(harness.states).toContain("failed");
+    harness.session.stop();
+  });
+
+  it("expiry_triggers_a_fresh_token_on_reconnect", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const first = await openSocket(harness, 0);
+    first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
+
+    harness.setNow(1_000_000 + 31 * 60_000);
+    first.emit({ serverContent: { goAway: { timeLeft: "1s" } } });
+    await flushMicrotasks();
+
+    expect(harness.fetchToken).toHaveBeenCalledTimes(2);
+    harness.session.stop();
+  });
+});
+
+describe("live session turn mapping", () => {
+  it("Turn_mapping", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    // Two model turns before the answer merge into one question.
+    socket.emit({ serverContent: { outputTranscription: { text: "First part. " } } });
+    socket.emit({ serverContent: { turnComplete: true } });
+    socket.emit({ serverContent: { outputTranscription: { text: "Second part." } } });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+
+    expect(harness.batches).toHaveLength(2);
+    expect(harness.batches[0].segments).toMatchObject([
+      { turnIndex: 1, direction: "output", sequence: 1, text: "First part. ", final: true },
+    ]);
+    expect(harness.batches[1].segments).toMatchObject([
+      { turnIndex: 1, direction: "output", sequence: 2, text: "Second part.", final: true },
+    ]);
+
+    // Two candidate bursts before the model replies stay one answer.
+    socket.emit({ serverContent: { inputTranscription: { text: "First burst. " } } });
+    socket.emit({ serverContent: { inputTranscription: { text: "Second burst." } } });
+    socket.emit({ serverContent: { outputTranscription: { text: "Next question?" } } });
+    await flushMicrotasks();
+
+    const answerBatch = harness.batches[2];
+    expect(answerBatch.segments).toMatchObject([
+      { turnIndex: 1, direction: "input", sequence: 1, text: "First burst. Second burst.", final: true },
+    ]);
+
+    // The next turn starts at index 2.
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+    expect(harness.batches[3].segments).toMatchObject([
+      { turnIndex: 2, direction: "output", sequence: 1, text: "Next question?", final: true },
+    ]);
+
+    harness.session.stop();
+  });
+
+  it("Turn_index_seeds_from_transcript", () => {
+    expect(seedTurnIndex([])).toBe(1);
+    expect(seedTurnIndex([{ sequence: 3, answeredAt: null }])).toBe(3);
+    expect(seedTurnIndex([{ sequence: 3, answeredAt: "2026-12-13T00:00:00Z" }])).toBe(4);
+  });
+
+  it("Queue_flush_before_transition", async () => {
+    const harness = createHarness({ initialTurnIndex: 2 });
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({ serverContent: { inputTranscription: { text: "Pending answer." } } });
+    await harness.session.flush();
+
+    expect(harness.batches).toHaveLength(1);
+    expect(harness.batches[0].segments).toMatchObject([
+      { turnIndex: 2, direction: "input", sequence: 1, text: "Pending answer.", final: true },
+    ]);
+
+    // An accepted batch is not re-sent.
+    await harness.session.flush();
+    expect(harness.batches).toHaveLength(1);
+    harness.session.stop();
+  });
+
+  it("409_batch_discarded_when_inactive", async () => {
+    const harness = createHarness({
+      postBatchImpl: async () => {
+        throw Object.assign(new Error("conflict"), { status: 409 });
+      },
+    });
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({ serverContent: { outputTranscription: { text: "Question?" } } });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+    expect(harness.batches).toHaveLength(1);
+
+    await harness.session.flush();
+    expect(harness.batches).toHaveLength(1);
+    harness.session.stop();
+  });
+});
+
+describe("live session steering and audio", () => {
+  it("sends_the_steering_note_as_background_context", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    harness.session.sendSteeringNote("Next topic: Caching.");
+    await flushMicrotasks();
+
+    const sent = socket.sent.map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(sent).toContainEqual({
+      clientContent: {
+        turns: [{ role: "user", parts: [{ text: "Next topic: Caching." }] }],
+        turnComplete: false,
+      },
+    });
+    harness.session.stop();
+  });
+
+  it("plays_audio_and_stops_on_interrupted", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { data: "AAAA" } }] } } });
+    expect(harness.played).toEqual(["AAAA"]);
+
+    socket.emit({ serverContent: { interrupted: true } });
+    expect(harness.stopped).toBe(1);
+    harness.session.stop();
+  });
+});
