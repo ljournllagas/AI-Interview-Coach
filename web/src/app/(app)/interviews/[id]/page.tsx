@@ -113,7 +113,12 @@ export default async function InterviewPage({
       {transcript ? (
         <InterviewRoom transcript={transcript} profileName={profileName} />
       ) : (
-        <InterviewReview interview={interview} budget={bootstrap.budget} />
+        <InterviewReview
+          interview={interview}
+          budget={bootstrap.budget}
+          voiceConsentState={bootstrap.voiceConsentState}
+          voiceConsentVersion={bootstrap.voiceConsentVersion}
+        />
       )}
     </div>
   );

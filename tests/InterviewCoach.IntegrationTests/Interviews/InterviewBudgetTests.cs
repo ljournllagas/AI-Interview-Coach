@@ -15,9 +15,10 @@ public sealed class InterviewBudgetTests(ApiFactory factory) : InterviewTestBase
         await using var db = Factory.CreateDbContext();
         var budget = Budget(db);
 
-        Assert.Equal(1.25m, budget.ReservationCost(30));
-        Assert.Equal(0.63m, budget.ReservationCost(15));
-        Assert.Equal(5.02m, budget.ReservationCost(120));
+        Assert.Equal(1.25m, budget.ReservationCost(30, "text"));
+        Assert.Equal(0.63m, budget.ReservationCost(15, "text"));
+        Assert.Equal(5.02m, budget.ReservationCost(120, "text"));
+        Assert.Equal(22.88m, budget.ReservationCost(30, "voice"));
     }
 
     [Fact]

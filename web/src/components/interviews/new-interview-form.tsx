@@ -36,12 +36,11 @@ const modes: { value: string; label: string; hint: string; disabled?: boolean }[
     label: "Learning",
     hint: "A more explanatory pace. Feedback still arrives with the report.",
   },
-  {
-    value: "voice",
-    label: "Voice",
-    hint: "Coming soon. Text stays available either way.",
-    disabled: true,
-  },
+];
+
+const channels = [
+  { value: "text", label: "Text", hint: "Type your answers." },
+  { value: "voice", label: "Voice", hint: "Speak with the interviewer. Text stays available either way." },
 ];
 
 const levelLabels = Object.fromEntries(targetLevels.map((level) => [level.value, level.label]));
@@ -86,6 +85,7 @@ export function NewInterviewForm({
   const [targetLevel, setTargetLevel] = useState(developerProfile.defaultTargetLevel ?? "");
   const [duration, setDuration] = useState(defaultDurationMinutes);
   const [mode, setMode] = useState("interview");
+  const [channel, setChannel] = useState("text");
   const [jobDescriptionId, setJobDescriptionId] = useState("");
   const [resumeId, setResumeId] = useState("");
   const [targetRoleTitle, setTargetRoleTitle] = useState("");
@@ -118,7 +118,7 @@ export function NewInterviewForm({
             careerProfileKey,
             targetLevel,
             mode,
-            channel: "text",
+            channel,
             durationLimitMinutes: duration,
             jobDescriptionVersionId,
             resumeVersionId,
@@ -331,6 +331,40 @@ export function NewInterviewForm({
                 })}
               </div>
             </fieldset>
+            <fieldset>
+              <legend className="sr-only">Channel</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {channels.map((option) => {
+                  const selected = channel === option.value;
+
+                  return (
+                    <label
+                      key={option.value}
+                      className={cn(
+                        "flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-3 transition-colors",
+                        selected
+                          ? "border-primary bg-primary-subtle"
+                          : "border-border bg-surface hover:border-border-strong",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="channel"
+                        value={option.value}
+                        checked={selected}
+                        onChange={() => setChannel(option.value)}
+                        className="radio mt-0.5"
+                      />
+                      <span className="flex flex-col">
+                        <span className="text-sm font-medium text-text-primary">{option.label}</span>
+                        <span className="text-xs text-text-secondary">{option.hint}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
             <p className="text-xs text-text-muted">
               Coding exercises and a code editor are out of scope for this phase; every question is
               answered in text.

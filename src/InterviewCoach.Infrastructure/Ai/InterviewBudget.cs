@@ -51,12 +51,13 @@ public sealed class InterviewBudget(
             spent + reserved >= 0.8m * cap);
     }
 
-    public decimal ReservationCost(int durationMinutes)
+    public decimal ReservationCost(int durationMinutes, string channel)
     {
+        var voice = channel == InterviewChannels.Voice;
         var (usdPerMinute, _) = rateCard.Estimate(
-            gemini.ReasoningModelId,
-            options.InputTokensPerMinute,
-            options.OutputTokensPerMinute,
+            voice ? gemini.LiveModelId : gemini.ReasoningModelId,
+            voice ? options.LiveInputTokensPerMinute : options.InputTokensPerMinute,
+            voice ? options.LiveOutputTokensPerMinute : options.OutputTokensPerMinute,
             0);
 
         var php = decimal.Round(durationMinutes * usdPerMinute * options.FxPhpPerUsd, 2, MidpointRounding.AwayFromZero);
@@ -71,12 +72,13 @@ public sealed class InterviewBudget(
 
     public async Task ReserveAsync(Interview interview, int minutes, CancellationToken ct)
     {
-        var php = ReservationCost(minutes);
-        var (_, rateCardVersion) = rateCard.Estimate(gemini.ReasoningModelId, 0, 0, 0);
+        var php = ReservationCost(minutes, interview.Channel);
+        var modelId = interview.Channel == InterviewChannels.Voice ? gemini.LiveModelId : gemini.ReasoningModelId;
+        var (_, rateCardVersion) = rateCard.Estimate(modelId, 0, 0, 0);
         var reservation = new ReservationWrite(
             interview.ReservationLedgerEntryId ?? Guid.NewGuid(),
             $"interview:{interview.Id}:reservation",
-            gemini.ReasoningModelId,
+            modelId,
             php,
             options.FxPhpPerUsd > 0 ? php / options.FxPhpPerUsd : 0m,
             options.FxPhpPerUsd,

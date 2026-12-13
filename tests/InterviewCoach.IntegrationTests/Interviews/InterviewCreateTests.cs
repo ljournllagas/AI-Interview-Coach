@@ -65,16 +65,16 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
     }
 
     [Fact]
-    public async Task Create_rejects_voice_with_the_channel_message()
+    public async Task Create_rejects_invalid_channel_with_the_channel_message()
     {
         using var host = Factory.WithConfig();
         var (client, token) = await ApiClient.SignedInAsync(host);
 
         var response = await ApiClient.SendAsync(
-            client, HttpMethod.Post, "/api/v1/interviews", token, Body(channel: "voice"));
+            client, HttpMethod.Post, "/api/v1/interviews", token, Body(channel: "carrier-pigeon"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("Voice isn't available yet.", Messages(await ApiClient.ReadJson(response), "channel"));
+        Assert.Contains("Choose text or voice.", Messages(await ApiClient.ReadJson(response), "channel"));
     }
 
     [Fact]

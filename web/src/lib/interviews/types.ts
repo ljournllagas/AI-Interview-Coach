@@ -114,7 +114,7 @@ export type CreateInterviewInput = {
   resumeVersionId?: string | null;
   targetRoleTitle?: string | null;
   mode: InterviewMode;
-  channel: "text";
+  channel: InterviewChannel;
   durationLimitMinutes: number;
 };
 

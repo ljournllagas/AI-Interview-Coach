@@ -91,6 +91,9 @@ public static class InterviewErrors
     public static readonly (int Status, string Code, string Detail) ConsentRequired =
         (403, "CONSENT_REQUIRED", "AI consent is required.");
 
+    public static readonly (int Status, string Code, string Detail) VoiceConsentRequired =
+        (403, "VOICE_CONSENT_REQUIRED", "Accept the voice notice to start a voice session.");
+
     public static readonly (int Status, string Code, string Detail) ReportNotFound =
         (404, "REPORT_NOT_FOUND", "Report not found.");
 

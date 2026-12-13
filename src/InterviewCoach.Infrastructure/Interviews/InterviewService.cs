@@ -9,6 +9,7 @@ using InterviewCoach.Domain.Settings;
 using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Documents.Analysis;
 using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -22,7 +23,7 @@ public sealed class InterviewService(
     InterviewProfileSnapshot profiles,
     InterviewTurnService turns,
     ReportService reports,
-    IAiConsentReader consent,
+    SettingsService settings,
     GeminiOptions gemini,
     TimeProvider clock)
 {
@@ -92,7 +93,7 @@ public sealed class InterviewService(
             }
         }
 
-        if (await consent.GetStateAsync(ct) != AiConsentState.Current)
+        if (await settings.GetStateAsync(ct) != AiConsentState.Current)
         {
             return Failed<InterviewEnvelope>(InterviewErrors.ConsentRequired);
         }
@@ -105,7 +106,7 @@ public sealed class InterviewService(
 
         var duration = input.DurationLimitMinutes
             ?? await db.AppSettings.Select(settings => settings.DefaultDurationMinutes).FirstAsync(ct);
-        var reservationPhp = budget.ReservationCost(duration);
+        var reservationPhp = budget.ReservationCost(duration, input.Channel!);
         if (!await budget.FitsAsync(reservationPhp, ct))
         {
             return Failed<InterviewEnvelope>(InterviewErrors.BudgetLimitReached);
@@ -147,6 +148,8 @@ public sealed class InterviewService(
             TargetRoleTitle = title,
             DurationLimitMinutes = duration,
             Plan = profiles.Serialize(plan),
+            VoicePromptVersion = input.Channel == InterviewChannels.Voice ? "voice-live-1" : null,
+            LiveModelId = input.Channel == InterviewChannels.Voice ? gemini.LiveModelId : null,
             LastCheckpointAt = now,
             CreatedAt = now,
             UpdatedAt = now,
@@ -202,6 +205,29 @@ public sealed class InterviewService(
             return InvalidState<InterviewEnvelope>("Only a ready interview can start.");
         }
 
+        if (interview.Channel == InterviewChannels.Voice)
+        {
+            if (await settings.GetVoiceStateAsync(ct) != AiConsentState.Current)
+            {
+                return Failed<InterviewEnvelope>(InterviewErrors.VoiceConsentRequired);
+            }
+
+            var voiceNow = clock.GetUtcNow();
+            await using var voiceTransaction = await db.Database.BeginTransactionAsync(ct);
+            var voiceAffected = await ClaimActiveAsync(id, voiceNow, ct);
+            await db.Entry(interview).ReloadAsync(ct);
+            if (voiceAffected == 0)
+            {
+                await voiceTransaction.RollbackAsync(ct);
+                return interview.Status == InterviewStatuses.Active
+                    ? Ok(await EnvelopeAsync(interview, ct))
+                    : InvalidState<InterviewEnvelope>("Only a ready interview can start.");
+            }
+
+            await voiceTransaction.CommitAsync(ct);
+            return Ok(await EnvelopeAsync(interview, ct));
+        }
+
         OpeningTurnDraft opening;
         try
         {
@@ -217,14 +243,7 @@ public sealed class InterviewService(
 
         // The conditional update is the single-winner claim over the model call, so an abandon that won
         // in that window is never re-opened and no Turn lands on a closed interview.
-        var affected = await db.Database.ExecuteSqlAsync(
-            $"""
-            UPDATE interviews
-            SET status = 'active', started_at = {now}, last_seen_at = {now},
-                last_checkpoint_at = {now}, updated_at = {now}
-            WHERE id = {id} AND status = 'ready'
-            """,
-            ct);
+        var affected = await ClaimActiveAsync(id, now, ct);
         await db.Entry(interview).ReloadAsync(ct);
         if (affected == 0)
         {
@@ -350,7 +369,7 @@ public sealed class InterviewService(
 
         var elapsedMinutes = (int)Math.Ceiling(interview.ActiveSeconds / 60m);
         var remainingMinutes = Math.Max(1, interview.DurationLimitMinutes - elapsedMinutes);
-        if (!await budget.FitsAsync(budget.ReservationCost(remainingMinutes), ct))
+        if (!await budget.FitsAsync(budget.ReservationCost(remainingMinutes, interview.Channel), ct))
         {
             return Failed<InterviewEnvelope>(InterviewErrors.BudgetLimitReached);
         }
@@ -647,10 +666,7 @@ public sealed class InterviewService(
         {
             errors["channel"] = ["Choose text or voice."];
         }
-        else if (input.Channel == InterviewChannels.Voice)
-        {
-            errors["channel"] = ["Voice isn't available yet."];
-        }
+        // Voice is accepted; its consent gate runs at start.
 
         if (input.DurationLimitMinutes is { } duration && duration is not (15 or 30 or 45 or 60 or 90 or 120))
         {
@@ -707,6 +723,16 @@ public sealed class InterviewService(
 
         return string.IsNullOrWhiteSpace(analysis?.Title) ? profileDisplayName : analysis.Title!;
     }
+
+    private Task<int> ClaimActiveAsync(Guid id, DateTimeOffset now, CancellationToken ct) =>
+        db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE interviews
+            SET status = 'active', started_at = {now}, last_seen_at = {now},
+                last_checkpoint_at = {now}, updated_at = {now}
+            WHERE id = {id} AND status = 'ready'
+            """,
+            ct);
 
     private async Task<InterviewEnvelope> EnvelopeAsync(Interview interview, CancellationToken ct)
     {

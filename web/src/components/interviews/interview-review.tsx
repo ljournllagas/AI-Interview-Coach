@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ConsentModal } from "@/components/consent/consent-modal";
+import { VoiceConsentModal } from "@/components/consent/voice-consent-modal";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -45,13 +46,18 @@ function levelLabel(level: string): string {
 export function InterviewReview({
   interview,
   budget,
+  voiceConsentState = "current",
+  voiceConsentVersion = "",
 }: {
   interview: InterviewDetail;
   budget: BudgetStatus;
+  voiceConsentState?: "never" | "current" | "outdated" | "withdrawn";
+  voiceConsentVersion?: string;
 }) {
   const router = useRouter();
   const { run, consent } = useConsentGate();
   const [busy, setBusy] = useState<Action | null>(null);
+  const [voiceConsentOpen, setVoiceConsentOpen] = useState(false);
   const [confirmingAbandon, setConfirmingAbandon] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = interview.status === "ready";
@@ -146,7 +152,14 @@ export function InterviewReview({
                 disabled={busy !== null}
                 aria-busy={busy === "start"}
                 className={busy === "start" ? "disabled:!bg-primary disabled:!text-primary-foreground" : undefined}
-                onClick={() => act("start")}
+                onClick={() => {
+                  if (interview.channel === "voice" && voiceConsentState !== "current") {
+                    setVoiceConsentOpen(true);
+                    return;
+                  }
+
+                  void act("start");
+                }}
               >
                 <Play aria-hidden />
                 {busy === "start" ? (
@@ -220,6 +233,14 @@ export function InterviewReview({
       </Dialog>
 
       <ConsentModal version={consent.version} open={consent.open} onResult={consent.onResult} />
+      <VoiceConsentModal
+        version={voiceConsentVersion}
+        open={voiceConsentOpen}
+        onResult={(accepted) => {
+          setVoiceConsentOpen(false);
+          if (accepted) void act("start");
+        }}
+      />
     </div>
   );
 }

@@ -127,11 +127,29 @@ describe("NewInterviewForm", () => {
     ).toBe(true);
   });
 
-  it("offers_text_only_and_never_voice", () => {
+  it("defaults_to_text_and_offers_voice", () => {
     renderForm();
 
-    expect(screen.getByRole("radio", { name: /Voice/ }).hasAttribute("disabled")).toBe(true);
-    expect(screen.queryByRole("combobox", { name: "Channel" })).toBeNull();
+    expect(
+      (screen.getByRole("radio", { name: /Type your answers/ }) as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(screen.getByRole("radio", { name: /Speak with the interviewer/ }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("submits_voice_channel_when_voice_selected", async () => {
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === "/api/v1/interviews" && init?.method === "POST") {
+        return envelope as never;
+      }
+      throw new Error(`unexpected call: ${init?.method ?? "GET"} ${path}`);
+    });
+
+    renderForm();
+    fireEvent.click(screen.getByRole("radio", { name: /Speak with the interviewer/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Start interview" })[0]);
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/interview-1"));
+    expect(lastPost().body).toMatchObject({ channel: "voice" });
   });
 
   it("makes_both_documents_selectable", () => {

@@ -10,6 +10,8 @@ public sealed class GeminiOptions
 
     public string ReasoningModelId { get; set; } = string.Empty;
 
+    public string LiveModelId { get; set; } = string.Empty;
+
     public RateCardOptions RateCard { get; set; } = new();
 }
 

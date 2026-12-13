@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import type { InterviewDetail } from "@/lib/interviews/types";
+
+import { InterviewReview } from "./interview-review";
+
+const refresh = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
+
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+  getBootstrap: vi.fn(async () => ({ consentVersion: "2026-12-10" })),
+}));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+const interview: InterviewDetail = {
+  id: "interview-1",
+  status: "ready",
+  pausedReason: null,
+  careerProfileKey: "dotnet-backend-engineer",
+  profileVersionNumber: 1,
+  rubricVersion: "r1",
+  targetLevel: "mid",
+  startingLevel: "mid",
+  targetRoleTitle: "Engineer",
+  mode: "interview",
+  channel: "voice",
+  durationLimitMinutes: 30,
+  activeSeconds: 0,
+  coverage: [],
+  reservationPhp: 22.88,
+  createdAt: "2026-12-13T00:00:00Z",
+  startedAt: null,
+  endedAt: null,
+  abandonedAt: null,
+  expiredAt: null,
+  lastSeenAt: null,
+};
+
+const budget = { capPhp: 1000, spentPhp: 0, reservedPhp: 22.88, remainingPhp: 977.12, warning: false };
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+  refresh.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("InterviewReview", () => {
+  it("asks_for_voice_consent_before_starting_a_voice_interview", async () => {
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/settings/voice-consent") return undefined as never;
+      if (path === "/api/v1/interviews/interview-1/start") {
+        return { interview, latestTurn: null, ended: false } as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(
+      <InterviewReview
+        interview={interview}
+        budget={budget}
+        voiceConsentState="never"
+        voiceConsentVersion="2026-12-13"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    // The voice notice appears before any start call.
+    expect(screen.getByText("Voice sessions")).toBeTruthy();
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => String(path).includes("/start")),
+    ).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => String(path) === "/api/v1/interviews/interview-1/start"),
+    ).toBe(true);
+  });
+
+  it("starts_a_voice_interview_directly_when_consent_is_current", async () => {
+    apiFetchMock.mockResolvedValue({ interview, latestTurn: null, ended: false } as never);
+
+    render(
+      <InterviewReview
+        interview={interview}
+        budget={budget}
+        voiceConsentState="current"
+        voiceConsentVersion="2026-12-13"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(screen.queryByText("Voice sessions")).toBeNull();
+  });
+});
