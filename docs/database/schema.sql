@@ -7,6 +7,9 @@ CREATE TABLE app_settings (
   ai_consent_at timestamptz NULL,
   ai_consent_version varchar(40) NULL,
   ai_consent_withdrawn_at timestamptz NULL,
+  voice_consent_at timestamptz NULL,
+  voice_consent_version varchar(40) NULL,
+  voice_consent_withdrawn_at timestamptz NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -189,10 +192,32 @@ CREATE TABLE interviews (
   ended_at timestamptz NULL,
   abandoned_at timestamptz NULL,
   expired_at timestamptz NULL,
+  voice_prompt_version varchar(40) NULL,
+  live_model_id varchar(100) NULL,
+  voice_next_competency varchar(120) NULL,
+  voice_summary text NULL,
   created_at timestamptz NOT NULL,
   updated_at timestamptz NOT NULL,
   FOREIGN KEY (career_profile_version_id, career_profile_id) REFERENCES career_profile_versions(id, career_profile_id) ON DELETE RESTRICT
 );
+
+-- Existing rows stay null and text-only; voice columns are populated only for voice interviews (no backfill).
+CREATE TABLE interview_transcript_segments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  interview_id uuid NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
+  segment_id uuid NOT NULL,
+  turn_index int NOT NULL CHECK (turn_index BETWEEN 1 AND 1000),
+  direction varchar(10) NOT NULL CHECK (direction IN ('input','output')),
+  sequence int NOT NULL CHECK (sequence BETWEEN 1 AND 1000),
+  text text NOT NULL CHECK (char_length(text) BETWEEN 1 AND 4000),
+  is_final boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL
+);
+CREATE UNIQUE INDEX ux_interview_transcript_segments_interview_segment
+  ON interview_transcript_segments(interview_id, segment_id);
+CREATE INDEX ix_interview_transcript_segments_lookup
+  ON interview_transcript_segments(interview_id, turn_index, direction, sequence);
 
 -- One open Interview at a time (D-040). The constant expression admits a single row.
 CREATE UNIQUE INDEX ux_interviews_one_open ON interviews ((true))

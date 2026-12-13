@@ -1165,6 +1165,11 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_seen_at");
 
+                    b.Property<string>("LiveModelId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("live_model_id");
+
                     b.Property<string>("Mode")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1239,6 +1244,20 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<string>("VoiceNextCompetency")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("voice_next_competency");
+
+                    b.Property<string>("VoicePromptVersion")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("voice_prompt_version");
+
+                    b.Property<string>("VoiceSummary")
+                        .HasColumnType("text")
+                        .HasColumnName("voice_summary");
 
                     b.HasKey("Id")
                         .HasName("pk_interviews");
@@ -1417,6 +1436,75 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.ToTable("interview_turns", (string)null);
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Interviews.TranscriptSegment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("direction");
+
+                    b.Property<Guid>("InterviewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("interview_id");
+
+                    b.Property<bool>("IsFinal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_final");
+
+                    b.Property<Guid>("SegmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("segment_id");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<int>("TurnIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("turn_index");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_transcript_segments");
+
+                    b.HasIndex("InterviewId", "SegmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_interview_transcript_segments_interview_segment");
+
+                    b.HasIndex("InterviewId", "TurnIndex", "Direction", "Sequence")
+                        .HasDatabaseName("ix_interview_transcript_segments_lookup");
+
+                    b.ToTable("interview_transcript_segments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_interview_transcript_segments_direction", "direction IN ('input','output')");
+
+                            t.HasCheckConstraint("ck_interview_transcript_segments_sequence", "sequence BETWEEN 1 AND 1000");
+
+                            t.HasCheckConstraint("ck_interview_transcript_segments_text", "char_length(text) BETWEEN 1 AND 4000");
+
+                            t.HasCheckConstraint("ck_interview_transcript_segments_turn_index", "turn_index BETWEEN 1 AND 1000");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Settings.AppSettings", b =>
                 {
                     b.Property<short>("Id")
@@ -1460,6 +1548,19 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset?>("VoiceConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voice_consent_at");
+
+                    b.Property<string>("VoiceConsentVersion")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("voice_consent_version");
+
+                    b.Property<DateTimeOffset?>("VoiceConsentWithdrawnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voice_consent_withdrawn_at");
 
                     b.HasKey("Id")
                         .HasName("pk_app_settings");
@@ -1644,6 +1745,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_interview_turns_interviews_interview_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Interviews.TranscriptSegment", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Interviews.Interview", null)
+                        .WithMany()
+                        .HasForeignKey("InterviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interview_transcript_segments_interviews_interview_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.CareerProfile", b =>

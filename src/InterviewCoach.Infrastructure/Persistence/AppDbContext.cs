@@ -52,6 +52,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<InterviewTurn> InterviewTurns => Set<InterviewTurn>();
 
+    public DbSet<TranscriptSegment> TranscriptSegments => Set<TranscriptSegment>();
+
     public DbSet<AnswerEvaluation> AnswerEvaluations => Set<AnswerEvaluation>();
 
     public DbSet<InterviewReport> InterviewReports => Set<InterviewReport>();

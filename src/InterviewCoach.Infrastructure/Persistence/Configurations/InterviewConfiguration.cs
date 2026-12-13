@@ -45,6 +45,10 @@ public sealed class InterviewConfiguration : IEntityTypeConfiguration<Interview>
         builder.Property(interview => interview.Plan).HasColumnType("jsonb");
         builder.Property(interview => interview.ActiveSeconds).HasDefaultValue(0);
         builder.Property(interview => interview.ReservationSpendBaselinePhp).HasPrecision(12, 4).HasDefaultValue(0m);
+        builder.Property(interview => interview.VoicePromptVersion).HasMaxLength(40);
+        builder.Property(interview => interview.LiveModelId).HasMaxLength(100);
+        builder.Property(interview => interview.VoiceNextCompetency).HasMaxLength(120);
+        builder.Property(interview => interview.VoiceSummary).HasColumnType("text");
         builder.HasOne<CareerProfileVersion>()
             .WithMany()
             .HasForeignKey(interview => new { interview.CareerProfileVersionId, interview.CareerProfileId })

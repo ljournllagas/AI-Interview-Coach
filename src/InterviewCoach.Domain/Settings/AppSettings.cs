@@ -12,6 +12,12 @@ public sealed class AppSettings
 
     public DateTimeOffset? AiConsentWithdrawnAt { get; set; }
 
+    public DateTimeOffset? VoiceConsentAt { get; set; }
+
+    public string? VoiceConsentVersion { get; set; }
+
+    public DateTimeOffset? VoiceConsentWithdrawnAt { get; set; }
+
     public decimal MonthlyBudgetPhp { get; set; } = 1000m;
 
     public int DefaultDurationMinutes { get; set; } = 30;

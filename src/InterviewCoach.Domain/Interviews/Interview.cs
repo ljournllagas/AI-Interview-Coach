@@ -54,6 +54,14 @@ public sealed class Interview
 
     public DateTimeOffset? ExpiredAt { get; set; }
 
+    public string? VoicePromptVersion { get; set; }
+
+    public string? LiveModelId { get; set; }
+
+    public string? VoiceNextCompetency { get; set; }
+
+    public string? VoiceSummary { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

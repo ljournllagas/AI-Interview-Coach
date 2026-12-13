@@ -26,6 +26,7 @@ public sealed class AppSettingsConfiguration : IEntityTypeConfiguration<AppSetti
         builder.Property(settings => settings.Id).ValueGeneratedNever();
         builder.Property(settings => settings.ThemePreference).HasMaxLength(10).HasDefaultValue("system");
         builder.Property(settings => settings.AiConsentVersion).HasMaxLength(40);
+        builder.Property(settings => settings.VoiceConsentVersion).HasMaxLength(40);
         builder.Property(settings => settings.MonthlyBudgetPhp).HasPrecision(10, 2).HasDefaultValue(1000m);
         builder.Property(settings => settings.DefaultDurationMinutes).HasDefaultValue(30);
 
