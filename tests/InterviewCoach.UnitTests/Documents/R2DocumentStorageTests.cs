@@ -21,8 +21,9 @@ public sealed class R2DocumentStorageTests
         var url = new Uri(upload.Url);
         Assert.Equal("acct.r2.cloudflarestorage.com", url.Host);
         Assert.Equal("/b/incoming/x", url.AbsolutePath);
-        Assert.Contains("X-Amz-Expires=600", url.Query);
         var query = HttpUtility.ParseQueryString(url.Query);
+        // Truncation of elapsed milliseconds makes the signed lifetime 599 or 600.
+        Assert.InRange(int.Parse(query["X-Amz-Expires"]!), 599, 600);
         Assert.Contains("content-type", query["X-Amz-SignedHeaders"]);
         Assert.InRange(
             upload.ExpiresAt,
