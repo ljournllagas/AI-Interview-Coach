@@ -1,0 +1,459 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { VoiceConsentModal } from "@/components/consent/voice-consent-modal";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { SignalOrb } from "@/components/ui/signal-orb";
+import { SignalWave } from "@/components/ui/signal-wave";
+import { StatusPill } from "@/components/ui/status-pill";
+import { apiFetch, getBootstrap, invalidateBootstrap } from "@/lib/api/client";
+import { userMessage } from "@/lib/api/errors";
+import type {
+  CompleteInterviewResponse,
+  InterviewEnvelope,
+  LiveTokenView,
+  TranscriptSegmentResponse,
+  TranscriptView,
+} from "@/lib/interviews/types";
+
+import {
+  createLiveSession,
+  seedTurnIndex,
+  type LiveSession,
+  type LiveSessionSnapshot,
+  type LiveSocket,
+} from "./live-session";
+import { base64Pcm16ToFloat, downsample, floatToPcm16, pcm16ToBase64 } from "./pcm";
+
+const MIC_DENIED_MESSAGE =
+  "Microphone access is blocked. Allow it in your browser, or continue in text.";
+
+interface PlaybackState {
+  sources: AudioBufferSourceNode[];
+  nextTime: number;
+}
+
+/** The voice room: owns the Live session, mic capture, playback and the voice controls. */
+export function VoiceRoom({
+  transcript,
+  onEnvelope,
+}: {
+  transcript: TranscriptView;
+  onEnvelope: (envelope: InterviewEnvelope) => void;
+}) {
+  const interview = transcript.interview;
+  const id = interview.id;
+  const [snap, setSnap] = useState<LiveSessionSnapshot | null>(null);
+  const [muted, setMutedState] = useState(false);
+  const [micDenied, setMicDenied] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [consentVersion, setConsentVersion] = useState("");
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const sessionRef = useRef<LiveSession | null>(null);
+  const socketRef = useRef<LiveSocket | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const ctxRef = useRef<AudioContext | null>(null);
+  const processorRef = useRef<ScriptProcessorNode | null>(null);
+  const mutedRef = useRef(false);
+  const playbackRef = useRef<PlaybackState>({ sources: [], nextTime: 0 });
+  const onEnvelopeRef = useRef(onEnvelope);
+
+  useEffect(() => {
+    onEnvelopeRef.current = onEnvelope;
+  }, [onEnvelope]);
+
+  const createSocket = (url: string): LiveSocket => {
+    const ws = new WebSocket(url);
+    const adapter: LiveSocket = {
+      send: (data: string) => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(data);
+      },
+      close: () => ws.close(),
+      onopen: null,
+      onmessage: null,
+      onclose: null,
+    };
+    ws.onopen = () => adapter.onopen?.();
+    ws.onmessage = (event) => adapter.onmessage?.({ data: event.data });
+    ws.onclose = (event) => adapter.onclose?.({ code: event.code, reason: event.reason });
+    socketRef.current = adapter;
+    return adapter;
+  };
+
+  const playAudio = (base64: string) => {
+    const ctx = ctxRef.current;
+    if (!ctx) return;
+    try {
+      const samples = base64Pcm16ToFloat(base64);
+      const buffer = ctx.createBuffer(1, samples.length, 24000);
+      buffer.getChannelData(0).set(samples);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      const startAt = Math.max(ctx.currentTime, playbackRef.current.nextTime);
+      source.start(startAt);
+      playbackRef.current.nextTime = startAt + buffer.duration;
+      playbackRef.current.sources.push(source);
+    } catch {
+      // Playback is best-effort; the transcript still records the turn.
+    }
+  };
+
+  const stopAudio = () => {
+    for (const source of playbackRef.current.sources) {
+      try {
+        source.stop();
+      } catch {
+        // Already stopped.
+      }
+    }
+    playbackRef.current = { sources: [], nextTime: ctxRef.current?.currentTime ?? 0 };
+  };
+
+  const ensureSession = (): LiveSession => {
+    if (sessionRef.current) return sessionRef.current;
+
+    const session = createLiveSession({
+      createSocket,
+      now: () => Date.now(),
+      fetchToken: async () => {
+        const view = await apiFetch<LiveTokenView>(`/api/v1/interviews/${id}/live-token`, {
+          method: "POST",
+        });
+        return {
+          token: view.token,
+          websocketUrl: view.websocketUrl,
+          expiresAt: new Date(view.expiresAt).getTime(),
+        };
+      },
+      postBatch: async (batch) => {
+        const response = await apiFetch<TranscriptSegmentResponse>(
+          `/api/v1/interviews/${id}/transcript-segments`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(batch),
+          },
+        );
+        onEnvelopeRef.current(response.envelope);
+        if (response.voiceContext) sessionRef.current?.sendSteeringNote(response.voiceContext);
+      },
+      playAudio,
+      stopAudio,
+      initialTurnIndex: seedTurnIndex(
+        transcript.turns.map((turn) => ({ sequence: turn.sequence, answeredAt: turn.answeredAt })),
+      ),
+    });
+    session.onStateChange((state) => setSnap({ ...state }));
+    sessionRef.current = session;
+    return session;
+  };
+
+  const startMicCapture = (stream: MediaStream) => {
+    const Ctor =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    const ctx = new Ctor();
+    ctxRef.current = ctx;
+    const source = ctx.createMediaStreamSource(stream);
+    const processor = ctx.createScriptProcessor(4096, 1, 1);
+    processor.onaudioprocess = (event) => {
+      if (mutedRef.current) return;
+      const samples = event.inputBuffer.getChannelData(0);
+      const down = downsample(samples, ctx.sampleRate, 16000);
+      socketRef.current?.send(
+        JSON.stringify({
+          realtimeInput: {
+            audio: { data: pcm16ToBase64(floatToPcm16(down)), mimeType: "audio/pcm;rate=16000" },
+          },
+        }),
+      );
+    };
+    source.connect(processor);
+    processor.connect(ctx.destination);
+    processorRef.current = processor;
+    void ctx.resume?.();
+  };
+
+  const connectAfterConsent = async () => {
+    setError(null);
+    setMicDenied(false);
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setMicDenied(true);
+      return;
+    }
+    streamRef.current = stream;
+    try {
+      startMicCapture(stream);
+    } catch {
+      // Audio capture is best-effort in unsupported browsers; the socket still opens.
+    }
+    await ensureSession().start();
+  };
+
+  const connectFlow = async () => {
+    setError(null);
+    if (interview.status !== "active") return;
+    const bootstrap = await getBootstrap().catch(() => null);
+    if (bootstrap && bootstrap.voiceConsentState !== "current") {
+      setConsentVersion(bootstrap.voiceConsentVersion ?? "");
+      setConsentOpen(true);
+      return;
+    }
+    await connectAfterConsent();
+  };
+
+  useEffect(() => {
+    // Connect once on mount; later status changes come through onEnvelope.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (interview.status === "active") void connectFlow();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(
+    () => () => {
+      sessionRef.current?.stop();
+      processorRef.current?.disconnect();
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      void ctxRef.current?.close?.();
+    },
+    [],
+  );
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMutedState(next);
+    mutedRef.current = next;
+    sessionRef.current?.setMuted(next);
+  };
+
+  const pause = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await sessionRef.current?.flush();
+      const envelope = await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/pause`, {
+        method: "POST",
+      });
+      sessionRef.current?.stop();
+      onEnvelope(envelope);
+    } catch (caught) {
+      setError(userMessage(caught, "Couldn't pause the session. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const endInterview = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await sessionRef.current?.flush();
+      const response = await apiFetch<CompleteInterviewResponse>(`/api/v1/interviews/${id}/complete`, {
+        method: "POST",
+      });
+      sessionRef.current?.stop();
+      onEnvelope(response);
+    } catch (caught) {
+      setError(userMessage(caught, "Couldn't end the session. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const continueInText = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await ensureSession().flush();
+      if (interview.status === "paused" || interview.status === "interrupted") {
+        await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/resume`, { method: "POST" });
+      }
+      const envelope = await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/continue-in-text`, {
+        method: "POST",
+      });
+      invalidateBootstrap();
+      sessionRef.current?.stop();
+      onEnvelope(envelope);
+    } catch (caught) {
+      setError(userMessage(caught, "Couldn't continue in text. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const newest = transcript.turns[transcript.turns.length - 1] ?? null;
+  const currentQuestion = snap?.questionText || newest?.question || "";
+  const isLive = snap?.status === "live";
+  const statusText = micDenied
+    ? null
+    : interview.status === "paused"
+      ? "Paused"
+      : interview.status === "interrupted"
+        ? "Interrupted"
+        : interview.status === "ended"
+          ? "Ended"
+          : consentOpen
+            ? "Voice consent needed"
+            : snap?.status === "connecting"
+              ? "Connecting…"
+              : snap?.status === "reconnecting"
+                ? "Reconnecting…"
+                : snap?.status === "failed"
+                  ? "Connection failed"
+                  : snap?.status === "live"
+                    ? snap.speaking
+                      ? "AI speaking"
+                      : "Listening"
+                    : "Connecting…";
+
+  return (
+    <section
+      aria-label="Voice interview"
+      className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-4"
+    >
+      <div className="flex items-center gap-4">
+        <SignalOrb live={isLive} className="w-14 shrink-0" />
+        <div className="flex flex-col gap-1">
+          <p className="font-medium text-text-primary">Voice interview</p>
+          {statusText && (
+            <p role="status" className="text-sm text-text-secondary">
+              {statusText}
+            </p>
+          )}
+          {muted && <StatusPill tone="warning">Muted</StatusPill>}
+        </div>
+        {isLive && (
+          <div className="ml-auto h-7 w-24">
+            <SignalWave count={24} seed={7} active />
+          </div>
+        )}
+      </div>
+
+      {micDenied && (
+        <p role="alert" className="text-sm text-danger">
+          {MIC_DENIED_MESSAGE}
+        </p>
+      )}
+
+      {interview.activeSeconds >= 5400 && interview.status === "active" && (
+        <p className="text-sm text-warning">
+          You are past the 90-minute mark. The session ends at 120 minutes.
+        </p>
+      )}
+
+      {currentQuestion && (
+        <p className="font-heading text-xl leading-[1.2] font-semibold text-balance text-text-primary">
+          {currentQuestion}
+        </p>
+      )}
+      {snap?.answerText && (
+        <p className="border-l-2 border-border-strong pl-3 text-sm text-text-secondary">
+          You: {snap.answerText}
+        </p>
+      )}
+
+      {transcript.turns.length > 0 && (
+        <ol aria-label="Recent exchanges" className="flex flex-col gap-2 text-sm">
+          {transcript.turns.slice(-3).map((turn) => (
+            <li key={turn.id} className="flex flex-col gap-1 border-t border-border pt-2 first:border-t-0 first:pt-0">
+              <p className="text-text-primary">{turn.question}</p>
+              {turn.answer !== null && <p className="text-text-secondary">{turn.answer}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" disabled={busy} onClick={toggleMute}>
+          {muted ? "Unmute" : "Mute"}
+        </Button>
+        {interview.status === "active" && (
+          <Button variant="outline" disabled={busy} onClick={() => void pause()}>
+            {busy ? "Pausing…" : "Pause"}
+          </Button>
+        )}
+        {snap?.status === "failed" && (
+          <Button variant="outline" disabled={busy} onClick={() => void connectFlow()}>
+            Reconnect
+          </Button>
+        )}
+        <Button variant="outline" disabled={busy} onClick={() => void continueInText()}>
+          Continue in text
+        </Button>
+        {interview.status !== "ended" && (
+          <Button
+            variant="ghost"
+            className="justify-start text-danger hover:bg-danger/10"
+            disabled={busy}
+            onClick={() => setConfirmingEnd(true)}
+          >
+            End
+          </Button>
+        )}
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+
+      <VoiceConsentModal
+        version={consentVersion}
+        open={consentOpen}
+        onResult={(accepted) => {
+          setConsentOpen(false);
+          if (accepted) void connectAfterConsent();
+        }}
+      />
+
+      <Dialog
+        open={confirmingEnd}
+        onOpenChange={(open) => {
+          if (!open) setConfirmingEnd(false);
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">End this interview?</DialogTitle>
+          </DialogHeader>
+          <DialogDescription className="text-text-secondary">
+            The voice session ends and cannot be resumed. The transcript so far is kept.
+          </DialogDescription>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmingEnd(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                setConfirmingEnd(false);
+                void endInterview();
+              }}
+            >
+              End interview
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}

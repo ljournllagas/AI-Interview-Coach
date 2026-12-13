@@ -1,0 +1,303 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch, getBootstrap } from "@/lib/api/client";
+import type { InterviewEnvelope, TranscriptView } from "@/lib/interviews/types";
+
+import type { LiveSessionOptions, LiveSessionSnapshot } from "./live-session";
+import { VoiceRoom } from "./voice-room";
+
+const harness = vi.hoisted(() => ({
+  options: null as LiveSessionOptions | null,
+  listener: null as ((state: LiveSessionSnapshot) => void) | null,
+  order: [] as string[],
+}));
+
+const fakeSession = {
+  start: vi.fn(async () => {
+    harness.order.push("start");
+  }),
+  stop: vi.fn(() => {
+    harness.order.push("stop");
+  }),
+  setMuted: vi.fn((muted: boolean) => {
+    harness.order.push(`setMuted:${muted}`);
+  }),
+  sendSteeringNote: vi.fn(),
+  flush: vi.fn(async () => {
+    harness.order.push("flush");
+  }),
+  onStateChange: vi.fn((listener: (state: LiveSessionSnapshot) => void) => {
+    harness.listener = listener;
+  }),
+  snapshot: vi.fn(),
+};
+
+vi.mock("./live-session", () => ({
+  createLiveSession: vi.fn((options: LiveSessionOptions) => {
+    harness.options = options;
+    return fakeSession;
+  }),
+  seedTurnIndex: (turns: { sequence: number; answeredAt: string | null }[]) => {
+    const newest = turns[turns.length - 1];
+    if (!newest) return 1;
+    return newest.answeredAt ? newest.sequence + 1 : newest.sequence;
+  },
+}));
+
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  getBootstrap: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+}));
+
+const apiFetchMock = vi.mocked(apiFetch);
+const getBootstrapMock = vi.mocked(getBootstrap);
+
+function transcript(overrides: Partial<TranscriptView["interview"]> = {}): TranscriptView {
+  return {
+    interview: {
+      id: "interview-1",
+      status: "active",
+      pausedReason: null,
+      careerProfileKey: "dotnet-backend-engineer",
+      profileVersionNumber: 1,
+      rubricVersion: "r1",
+      targetLevel: "mid",
+      startingLevel: "mid",
+      targetRoleTitle: "Engineer",
+      mode: "interview",
+      channel: "voice",
+      durationLimitMinutes: 120,
+      activeSeconds: 60,
+      coverage: [],
+      reservationPhp: 12.5,
+      createdAt: "2026-12-13T00:00:00Z",
+      startedAt: "2026-12-13T00:01:00Z",
+      endedAt: null,
+      abandonedAt: null,
+      expiredAt: null,
+      lastSeenAt: "2026-12-13T00:02:00Z",
+      ...overrides,
+    },
+    turns: [
+      {
+        id: "turn-1",
+        sequence: 1,
+        question: "Tell me about caching.",
+        answer: "Redis with TTL.",
+        answerId: null,
+        competencyKey: "caching",
+        isFollowUp: false,
+        questionType: "live_voice",
+        createdAt: "2026-12-13T00:01:00Z",
+        answeredAt: "2026-12-13T00:02:00Z",
+      },
+    ],
+  };
+}
+
+function envelope(status = "active"): InterviewEnvelope {
+  const view = transcript({ status: status as TranscriptView["interview"]["status"] });
+  return { interview: view.interview, latestTurn: null, ended: false };
+}
+
+function snapshot(overrides: Partial<LiveSessionSnapshot> = {}): LiveSessionSnapshot {
+  return {
+    speaking: false,
+    questionText: "",
+    answerText: "",
+    handle: null,
+    goAwayMs: null,
+    pendingUsage: { inputTokens: 0, outputTokens: 0 },
+    turnIndex: 2,
+    questionPosted: false,
+    status: "live",
+    muted: false,
+    ...overrides,
+  };
+}
+
+function drive(state: LiveSessionSnapshot) {
+  act(() => harness.listener?.(state));
+}
+
+class MockAudioContext {
+  sampleRate = 48000;
+  destination = {};
+  currentTime = 0;
+  resume = vi.fn(async () => undefined);
+  close = vi.fn(async () => undefined);
+  createMediaStreamSource() {
+    return { connect: vi.fn() };
+  }
+  createScriptProcessor() {
+    return { connect: vi.fn(), disconnect: vi.fn(), onaudioprocess: null as null | (() => void) };
+  }
+  createBuffer(_channels: number, length: number) {
+    return { getChannelData: () => new Float32Array(length) };
+  }
+  createBufferSource() {
+    return { connect: vi.fn(), start: vi.fn(), stop: vi.fn() };
+  }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  harness.options = null;
+  harness.listener = null;
+  harness.order = [];
+  getBootstrapMock.mockResolvedValue({
+    voiceConsentState: "current",
+    voiceConsentVersion: "2026-12-13",
+  } as never);
+  apiFetchMock.mockImplementation(async (path: string) => {
+    harness.order.push(`api:${path}`);
+    if (path.endsWith("/pause")) return envelope("paused") as never;
+    if (path.endsWith("/resume")) return envelope("active") as never;
+    if (path.endsWith("/continue-in-text")) {
+      return {
+        interview: { ...transcript().interview, channel: "text" },
+        latestTurn: null,
+        ended: false,
+      } as never;
+    }
+    if (path.endsWith("/complete")) return envelope("ended") as never;
+    if (path.endsWith("/voice-consent")) return undefined as never;
+    return {} as never;
+  });
+  Object.assign(navigator, {
+    mediaDevices: {
+      getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] })),
+    },
+  });
+  (window as unknown as { AudioContext: unknown }).AudioContext = MockAudioContext;
+});
+
+afterEach(cleanup);
+
+describe("VoiceRoom", () => {
+  it("asks_for_voice_consent_before_connecting_then_connects_on_accept", async () => {
+    getBootstrapMock.mockResolvedValue({
+      voiceConsentState: "never",
+      voiceConsentVersion: "2026-12-13",
+    } as never);
+    const onEnvelope = vi.fn();
+
+    render(<VoiceRoom transcript={transcript()} onEnvelope={onEnvelope} />);
+
+    expect(await screen.findByText("Voice sessions")).toBeTruthy();
+    expect(fakeSession.start).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+  });
+
+  it("renders_live_states_as_text", async () => {
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+
+    drive(snapshot({ status: "connecting" }));
+    expect(screen.getByText("Connecting…")).toBeTruthy();
+
+    drive(snapshot({ status: "live", speaking: true, questionText: "What is caching?" }));
+    expect(screen.getByText("AI speaking")).toBeTruthy();
+    expect(screen.getByText("What is caching?")).toBeTruthy();
+
+    drive(snapshot({ status: "live", speaking: false, answerText: "Redis with TTL" }));
+    expect(screen.getByText("Listening")).toBeTruthy();
+
+    drive(snapshot({ status: "reconnecting" }));
+    expect(screen.getByText("Reconnecting…")).toBeTruthy();
+
+    drive(snapshot({ status: "failed" }));
+    expect(screen.getByText("Connection failed")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reconnect" })).toBeTruthy();
+  });
+
+  it("mute_toggles_label_and_calls_set_muted", async () => {
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+    drive(snapshot({ status: "live" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+    expect(fakeSession.setMuted).toHaveBeenCalledWith(true);
+    expect(screen.getByRole("button", { name: "Unmute" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Unmute" }));
+    expect(fakeSession.setMuted).toHaveBeenCalledWith(false);
+  });
+
+  it("pause_flushes_before_posting_pause", async () => {
+    const onEnvelope = vi.fn();
+    render(<VoiceRoom transcript={transcript()} onEnvelope={onEnvelope} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+    drive(snapshot({ status: "live" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+
+    await waitFor(() => expect(onEnvelope).toHaveBeenCalled());
+    const flushAt = harness.order.indexOf("flush");
+    const pauseAt = harness.order.findIndex((entry) => entry.endsWith("/pause"));
+    expect(flushAt).toBeGreaterThanOrEqual(0);
+    expect(pauseAt).toBeGreaterThan(flushAt);
+  });
+
+  it("continue_in_text_resumes_first_when_paused_then_posts_and_notifies", async () => {
+    const onEnvelope = vi.fn();
+    render(
+      <VoiceRoom
+        transcript={transcript({ status: "paused" })}
+        onEnvelope={onEnvelope}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue in text" }));
+
+    await waitFor(() => expect(onEnvelope).toHaveBeenCalled());
+    const resumeAt = harness.order.findIndex((entry) => entry.endsWith("/resume"));
+    const continueAt = harness.order.findIndex((entry) => entry.endsWith("/continue-in-text"));
+    expect(resumeAt).toBeGreaterThanOrEqual(0);
+    expect(continueAt).toBeGreaterThan(resumeAt);
+  });
+
+  it("shows_the_ninety_minute_warning_at_exactly_5400_seconds", async () => {
+    render(
+      <VoiceRoom
+        transcript={transcript({ activeSeconds: 5400 })}
+        onEnvelope={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText("You are past the 90-minute mark. The session ends at 120 minutes."),
+    ).toBeTruthy();
+  });
+
+  it("microphone_denial_shows_the_fallback_action", async () => {
+    (navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error("denied"),
+    );
+
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+
+    expect(
+      await screen.findByText(
+        "Microphone access is blocked. Allow it in your browser, or continue in text.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continue in text" })).toBeTruthy();
+  });
+
+  it("end_opens_its_own_confirm_dialog", async () => {
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+    drive(snapshot({ status: "live" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+
+    expect(await screen.findByText("End this interview?")).toBeTruthy();
+  });
+});

@@ -31,6 +31,7 @@ import type {
 } from "@/lib/interviews/types";
 
 import { AnswerForm } from "./answer-form";
+import { VoiceRoom } from "./voice/voice-room";
 import { useConsentGate } from "./consent-gate";
 import { startHeartbeat } from "./heartbeat";
 import { ReportView } from "./report-view";
@@ -322,6 +323,9 @@ export function InterviewRoom({
   const message = statusCopy[interview.status];
   const hasAnsweredTurn = turns.some((turn) => turn.answer !== null);
   const active = interview.status === "active";
+  const voiceActive =
+    interview.channel === "voice" &&
+    (interview.status === "active" || interview.status === "paused" || interview.status === "interrupted");
   const priorTurns = answering && newest !== null ? turns.slice(0, -1) : turns;
 
   return (
@@ -361,7 +365,7 @@ export function InterviewRoom({
               {interview.mode === "learning" ? "Learning Mode" : "Interview Mode"}
             </span>
             <span className="hidden rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 text-xs text-text-secondary ring-1 ring-border sm:inline">
-              Text
+              {interview.channel === "voice" ? "Voice" : "Text"}
             </span>
           </>
         )}
@@ -382,13 +386,13 @@ export function InterviewRoom({
                 {busy === "resume" ? "Resuming…" : "Resume"}
               </Button>
             )}
-            {active && (
+            {active && !voiceActive && (
               <Button variant="outline" disabled={busy !== null} onClick={() => void act("pause")}>
                 <Pause aria-hidden />
                 {busy === "pause" ? "Pausing…" : "Pause"}
               </Button>
             )}
-            {interview.status !== "ended" && (
+            {interview.status !== "ended" && !voiceActive && (
               <Button
                 variant="ghost"
                 className="justify-start text-danger hover:bg-danger/10"
@@ -439,7 +443,7 @@ export function InterviewRoom({
         {interview.durationLimitMinutes > 90 && (
           <p className="text-sm text-warning">This interview is scheduled for more than 90 minutes.</p>
         )}
-        {active && interview.activeSeconds >= 90 * 60 && (
+        {active && !voiceActive && interview.activeSeconds >= 90 * 60 && (
           <p className="text-sm text-warning">
             You are past the 90-minute mark. The session ends at 120 minutes.
           </p>
@@ -515,7 +519,11 @@ export function InterviewRoom({
           </details>
         ) : null}
 
-        {answering && newest !== null && (
+        {voiceActive && (
+          <VoiceRoom transcript={state} onEnvelope={(envelope) => applyResponse(envelope)} />
+        )}
+
+        {answering && !voiceActive && newest !== null && (
           <section
             aria-label="Current question"
             className="studio-panel relative overflow-hidden p-5 sm:p-6"
@@ -548,7 +556,7 @@ export function InterviewRoom({
           </section>
         )}
 
-        {interview.status === "active" && newest === null && (
+        {interview.status === "active" && !voiceActive && newest === null && (
           <div className="studio-panel flex items-center gap-4 p-4">
             <SignalOrb live className="w-14 shrink-0" />
             <p className="text-sm text-text-secondary">Preparing your first question…</p>
@@ -562,7 +570,7 @@ export function InterviewRoom({
           </p>
         )}
 
-        {answering && (
+        {answering && !voiceActive && (
           <div className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
             <AnswerForm
               value={draft}
@@ -578,7 +586,7 @@ export function InterviewRoom({
           </div>
         )}
 
-        {continueAnswerId !== null && (
+        {continueAnswerId !== null && !voiceActive && (
           <div>
             <Button disabled={busy !== null} onClick={() => void send(continueAnswerId)}>
               {busy === "answer" ? "Sending…" : "Continue"}
@@ -586,7 +594,7 @@ export function InterviewRoom({
           </div>
         )}
 
-        {pendingAnswerId !== null && busy === null && interview.status === "active" && (
+        {pendingAnswerId !== null && !voiceActive && busy === null && interview.status === "active" && (
           <div>
             <Button variant="outline" onClick={() => void send(pendingAnswerId)}>
               Retry
@@ -610,7 +618,7 @@ export function InterviewRoom({
             </div>
             <div className="flex items-center justify-between gap-2">
               <dt>Channel</dt>
-              <dd className="text-text-primary">Text</dd>
+              <dd className="text-text-primary">{interview.channel === "voice" ? "Voice" : "Text"}</dd>
             </div>
           </dl>
         </div>

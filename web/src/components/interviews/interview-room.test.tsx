@@ -25,6 +25,10 @@ vi.mock("@/lib/api/client", () => ({
   getBootstrap: vi.fn(async () => ({ consentVersion: "2026-12-10" })),
 }));
 
+vi.mock("@/components/interviews/voice/voice-room", () => ({
+  VoiceRoom: () => <div>Voice room</div>,
+}));
+
 const apiFetchMock = vi.mocked(apiFetch);
 const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
 
@@ -807,5 +811,18 @@ describe("InterviewRoom", () => {
     const link = within(dialog).getByRole("link", { name: "Sign in" });
     expect(link.getAttribute("href")).toContain("/signin?returnUrl=");
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("a_voice_transcript_renders_the_voice_room_and_a_text_one_does_not", async () => {
+    mockApi({});
+    renderRoom(transcriptOf("active", [turn()], { channel: "voice" }));
+
+    expect(await screen.findByText("Voice room")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+
+    cleanup();
+    renderRoom(transcriptOf("active", [turn()], { channel: "text" }));
+
+    expect(screen.queryByText("Voice room")).toBeNull();
   });
 });

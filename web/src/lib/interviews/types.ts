@@ -107,6 +107,19 @@ export type InterviewEnvelope = {
   ended: boolean;
 };
 
+export type TranscriptSegmentResponse = {
+  envelope: InterviewEnvelope;
+  voiceContext: string | null;
+};
+
+export type LiveTokenView = {
+  token: string;
+  model: string;
+  websocketUrl: string;
+  expiresAt: string;
+  newSessionExpiresAt: string;
+};
+
 export type CreateInterviewInput = {
   careerProfileKey: string;
   targetLevel: InterviewLevel;
