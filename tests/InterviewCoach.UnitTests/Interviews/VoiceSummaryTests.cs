@@ -35,6 +35,33 @@ public sealed class VoiceSummaryTests
     }
 
     [Fact]
+    public void Summary_shows_per_competency_covered_primary_turns_against_target()
+    {
+        var interview = new Interview { Plan = new InterviewPlanner().Serialize(Plan()) };
+        var turns = new[]
+        {
+            new InterviewTurn { Sequence = 1, Question = "Q1", Answer = "A1", CompetencyKey = "c0", IsFollowUp = false },
+            new InterviewTurn { Sequence = 2, Question = "Q2", Answer = "A2", CompetencyKey = "c0", IsFollowUp = false },
+            new InterviewTurn { Sequence = 3, Question = "Q3", Answer = "A3", CompetencyKey = "c0", IsFollowUp = true },
+            new InterviewTurn { Sequence = 4, Question = "Q4", Answer = "A4", CompetencyKey = "c1", IsFollowUp = false },
+            new InterviewTurn { Sequence = 5, Question = "Q5", Answer = "A5", CompetencyKey = "c1", IsFollowUp = false },
+            new InterviewTurn { Sequence = 6, Question = "Q6", Answer = "A6", CompetencyKey = "c1", IsFollowUp = false },
+        };
+
+        var summary = VoiceSummary.Build(interview, turns);
+
+        Assert.True(summary.Length <= 2000);
+        Assert.Contains("C Zero", summary);
+        Assert.Contains("2 of 4", summary);
+        Assert.Contains("C One", summary);
+        Assert.Contains("3 of 3", summary);
+
+        var empty = VoiceSummary.Build(interview, []);
+        Assert.Contains("0 of 4", empty);
+        Assert.Contains("0 of 3", empty);
+    }
+
+    [Fact]
     public void Summary_with_no_turns_is_still_bounded_and_fenced()
     {
         var interview = new Interview { Plan = new InterviewPlanner().Serialize(Plan()) };

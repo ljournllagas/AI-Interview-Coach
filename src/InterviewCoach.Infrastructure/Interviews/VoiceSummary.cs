@@ -17,17 +17,13 @@ public static class VoiceSummary
     public static string Build(Interview interview, IReadOnlyList<InterviewTurn> turns)
     {
         var plan = Planner.Parse(interview.Plan);
-        var coveredKeys = turns
-            .Select(turn => turn.CompetencyKey)
-            .Distinct(StringComparer.Ordinal)
-            .ToHashSet(StringComparer.Ordinal);
-        var coveredNames = plan.Competencies
-            .Where(competency => coveredKeys.Contains(competency.Key))
-            .Select(competency => competency.DisplayName)
-            .ToList();
-        var coverage = coveredNames.Count == 0
-            ? $"Coverage: 0 of {plan.Competencies.Count} competencies covered yet."
-            : $"Coverage: {coveredNames.Count} of {plan.Competencies.Count} competencies covered ({string.Join(", ", coveredNames)}).";
+        var coveredCounts = turns
+            .Where(turn => !turn.IsFollowUp)
+            .GroupBy(turn => turn.CompetencyKey, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        var coverageParts = plan.Competencies
+            .Select(competency => $"{competency.DisplayName} {coveredCounts.GetValueOrDefault(competency.Key)} of {competency.TargetTurns} primary turns covered");
+        var coverage = $"Coverage: {string.Join("; ", coverageParts)}.";
 
         var recent = turns.OrderBy(turn => turn.Sequence).TakeLast(4).ToList();
         var overhead = VoicePrompts.BeginMarker.Length + VoicePrompts.EndMarker.Length + coverage.Length + (recent.Count * 24) + 16;
