@@ -20,6 +20,14 @@ public sealed class RequiredConfigTests
     }
 
     [Fact]
+    public void Missing_voice_consent_version_is_reported()
+    {
+        var config = Configuration(("VoiceConsent:CurrentVersion", ""));
+
+        Assert.Equal(["VoiceConsent:CurrentVersion"], RequiredConfig.Missing(config));
+    }
+
+    [Fact]
     public void Optional_auth_not_required()
     {
         var config = Configuration(
@@ -82,6 +90,7 @@ public sealed class RequiredConfigTests
             ["Gemini:RateCard:Models:model-b:OutputPerMillionUsd"] = "4",
             ["AiBudget:FxPhpPerUsd"] = "56.5",
             ["AiConsent:CurrentVersion"] = "2026-12-10",
+            ["VoiceConsent:CurrentVersion"] = "2026-12-13",
             ["R2:AccountId"] = "test-account",
             ["R2:AccessKeyId"] = "test-key",
             ["R2:SecretAccessKey"] = "test-secret",

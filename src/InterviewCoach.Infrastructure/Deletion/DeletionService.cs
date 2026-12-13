@@ -194,6 +194,9 @@ public sealed class DeletionService(
         settings.AiConsentAt = null;
         settings.AiConsentVersion = null;
         settings.AiConsentWithdrawnAt = null;
+        settings.VoiceConsentAt = null;
+        settings.VoiceConsentVersion = null;
+        settings.VoiceConsentWithdrawnAt = null;
         settings.UpdatedAt = now;
 
         await InsertTombstoneRowAsync(allId, "all", allId.ToString(), tombstone.Value.Key, now, ct);

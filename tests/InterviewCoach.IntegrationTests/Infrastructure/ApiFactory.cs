@@ -40,6 +40,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["R2:AccessKeyId"] = "test-key",
         ["R2:SecretAccessKey"] = "test-secret",
         ["R2:Bucket"] = "test-bucket",
+        ["VoiceConsent:CurrentVersion"] = "test-voice-version",
         ["TestAuth:Enabled"] = "true",
     };
 

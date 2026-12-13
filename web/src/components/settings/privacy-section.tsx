@@ -26,7 +26,78 @@ const stateLabels: Record<AiConsentState, string> = {
   withdrawn: "Withdrawn",
 };
 
-export function PrivacySection({ aiConsent }: { aiConsent: AiConsent }) {
+const defaultVoiceConsent: AiConsent = {
+  state: "never",
+  acceptedVersion: null,
+  acceptedAt: null,
+  withdrawnAt: null,
+  currentVersion: "",
+};
+
+function VoiceConsentRow({ voiceConsent }: { voiceConsent: AiConsent }) {
+  const [state, setState] = useState(voiceConsent.state);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const withdraw = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch("/api/v1/settings/voice-consent", { method: "DELETE" });
+      setState("withdrawn");
+      invalidateBootstrap();
+    } catch {
+      setError("Couldn't save. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm font-medium text-text-primary">Voice consent</p>
+        <StatusPill
+          tone={
+            state === "current"
+              ? "success"
+              : state === "outdated"
+                ? "warning"
+                : state === "withdrawn"
+                  ? "danger"
+                  : "neutral"
+          }
+        >
+          {stateLabels[state]}
+        </StatusPill>
+      </div>
+      <p className="text-sm text-text-secondary">
+        Voice interviews use your microphone and send audio to Google Gemini Live. Only the text
+        transcript is stored.
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+      {(state === "current" || state === "outdated") && (
+        <div>
+          <Button variant="outline" disabled={busy} onClick={withdraw}>
+            Withdraw voice consent
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function PrivacySection({
+  aiConsent,
+  voiceConsent = defaultVoiceConsent,
+}: {
+  aiConsent: AiConsent;
+  voiceConsent?: AiConsent;
+}) {
   const [state, setState] = useState(aiConsent.state);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -133,6 +204,8 @@ export function PrivacySection({ aiConsent }: { aiConsent: AiConsent }) {
           </Button>
         )}
       </div>
+
+      <VoiceConsentRow voiceConsent={voiceConsent} />
     </div>
   );
 }

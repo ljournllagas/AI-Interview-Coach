@@ -24,6 +24,7 @@ public static class BootstrapEndpoints
         var tokens = antiforgery.GetAndStoreTokens(context);
         var profile = await profiles.GetAsync(cancellationToken);
         var state = await settings.GetStateAsync(cancellationToken);
+        var voiceState = await settings.GetVoiceStateAsync(cancellationToken);
         var version = configuration["App:Version"];
 
         return Results.Ok(new
@@ -33,6 +34,8 @@ public static class BootstrapEndpoints
                 && !string.IsNullOrWhiteSpace(profile.CurrentRole),
             aiConsentState = state,
             consentVersion = settings.CurrentVersion,
+            voiceConsentState = voiceState,
+            voiceConsentVersion = settings.VoiceCurrentVersion,
             csrfToken = tokens.RequestToken,
             budget = await budget.GetStatusAsync(cancellationToken),
         });

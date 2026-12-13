@@ -7,6 +7,8 @@ export type Bootstrap = {
   profileComplete: boolean;
   aiConsentState: "never" | "current" | "outdated" | "withdrawn";
   consentVersion: string;
+  voiceConsentState: "never" | "current" | "outdated" | "withdrawn";
+  voiceConsentVersion: string;
   csrfToken: string;
   budget: BudgetStatus;
 };

@@ -14,6 +14,7 @@ public static class RequiredConfig
         "Gemini:EconomyModelId",
         "Gemini:ReasoningModelId",
         "AiConsent:CurrentVersion",
+        "VoiceConsent:CurrentVersion",
         "Gemini:RateCard:Version",
         "AiBudget:FxPhpPerUsd",
         "R2:AccountId",

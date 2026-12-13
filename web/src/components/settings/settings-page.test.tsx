@@ -38,6 +38,13 @@ const settingsView = {
     withdrawnAt: null,
     currentVersion: "1",
   },
+  voiceConsent: {
+    state: "current" as const,
+    acceptedVersion: "2026-12-13",
+    acceptedAt: "2026-12-13T00:00:00Z",
+    withdrawnAt: null,
+    currentVersion: "2026-12-13",
+  },
 };
 
 function mockSettings() {
@@ -122,6 +129,23 @@ describe("SettingsPage", () => {
       "30",
     );
     expect(screen.getByText("Privacy & AI")).toBeTruthy();
+  });
+
+  it("renders_voice_consent_row_and_withdraw_posts", async () => {
+    mockSettings();
+    apiFetchMock.mockResolvedValue(undefined as never);
+
+    render(await SettingsPage());
+
+    expect(screen.getByText("Voice consent")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw voice consent" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        "/api/v1/settings/voice-consent",
+        expect.objectContaining({ method: "DELETE" }),
+      ),
+    );
   });
 
   it("saves_the_budget_alone_and_refreshes_bootstrap", async () => {

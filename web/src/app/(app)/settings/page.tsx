@@ -19,6 +19,7 @@ type SettingsView = {
   monthlyBudgetPhp: number;
   defaultDurationMinutes: number;
   aiConsent: AiConsent;
+  voiceConsent: AiConsent;
 };
 
 const sections = [
@@ -114,7 +115,7 @@ export default async function SettingsPage() {
               <CardDescription>What is sent to the AI provider, and your consent.</CardDescription>
             </CardHeader>
             <CardContent>
-              <PrivacySection aiConsent={settings.aiConsent} />
+              <PrivacySection aiConsent={settings.aiConsent} voiceConsent={settings.voiceConsent} />
             </CardContent>
           </Card>
 

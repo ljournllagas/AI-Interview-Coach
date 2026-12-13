@@ -19,6 +19,18 @@ public sealed class SettingsService(
 {
     public string CurrentVersion => configuration["AiConsent:CurrentVersion"] ?? string.Empty;
 
+    public string VoiceCurrentVersion => configuration["VoiceConsent:CurrentVersion"] ?? string.Empty;
+
+    public async Task<AiConsentState> GetVoiceStateAsync(CancellationToken cancellationToken)
+    {
+        var settings = await GetAsync(cancellationToken);
+        return AiConsent.Derive(
+            settings.VoiceConsentAt,
+            settings.VoiceConsentVersion,
+            settings.VoiceConsentWithdrawnAt,
+            VoiceCurrentVersion);
+    }
+
     public async Task<AiConsentState> GetStateAsync(CancellationToken cancellationToken)
     {
         var settings = await GetAsync(cancellationToken);
@@ -75,6 +87,40 @@ public sealed class SettingsService(
         return true;
     }
 
+    public async Task<bool> AcceptVoiceAsync(string version, CancellationToken cancellationToken)
+    {
+        if (!string.Equals(version, VoiceCurrentVersion, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var now = clock.GetUtcNow();
+        var settings = await GetAsync(cancellationToken);
+        settings.VoiceConsentAt = now;
+        settings.VoiceConsentVersion = version;
+        settings.VoiceConsentWithdrawnAt = null;
+        settings.UpdatedAt = now;
+        await db.SaveChangesAsync(cancellationToken);
+        await audit.RecordAsync(
+            "voice-consent.accepted",
+            new Dictionary<string, string> { ["version"] = version },
+            cancellationToken);
+        return true;
+    }
+
+    public async Task WithdrawVoiceAsync(CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var settings = await GetAsync(cancellationToken);
+        settings.VoiceConsentWithdrawnAt = now;
+        settings.UpdatedAt = now;
+        await db.SaveChangesAsync(cancellationToken);
+        await audit.RecordAsync(
+            "voice-consent.withdrawn",
+            new Dictionary<string, string> { ["version"] = VoiceCurrentVersion },
+            cancellationToken);
+    }
+
     public async Task WithdrawAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
@@ -107,5 +153,15 @@ public sealed class SettingsService(
             settings.AiConsentVersion,
             settings.AiConsentAt,
             settings.AiConsentWithdrawnAt,
-            CurrentVersion));
+            CurrentVersion),
+        new VoiceConsentView(
+            AiConsent.Derive(
+                settings.VoiceConsentAt,
+                settings.VoiceConsentVersion,
+                settings.VoiceConsentWithdrawnAt,
+                VoiceCurrentVersion),
+            settings.VoiceConsentVersion,
+            settings.VoiceConsentAt,
+            settings.VoiceConsentWithdrawnAt,
+            VoiceCurrentVersion));
 }

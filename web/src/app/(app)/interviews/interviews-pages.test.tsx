@@ -45,6 +45,8 @@ const bootstrap: Bootstrap = {
   profileComplete: true,
   aiConsentState: "current",
   consentVersion: "2026-12-10",
+  voiceConsentState: "current",
+  voiceConsentVersion: "2026-12-13",
   csrfToken: "token",
   budget: {
     capPhp: 1000,

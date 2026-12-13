@@ -26,6 +26,12 @@ public static class SettingsEndpoints
 
         group.MapDelete("/consent", WithdrawConsent)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
+
+        group.MapPost("/voice-consent", AcceptVoiceConsent)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
+
+        group.MapDelete("/voice-consent", WithdrawVoiceConsent)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
     }
 
     // The raw JsonElement keeps "field absent" and "field explicitly null" apart.
@@ -92,6 +98,35 @@ public static class SettingsEndpoints
                 });
         }
 
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<IResult> AcceptVoiceConsent(
+        ConsentAcceptance acceptance,
+        SettingsService settings,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(acceptance.Version)
+            || !await settings.AcceptVoiceAsync(acceptance.Version, cancellationToken))
+        {
+            return TypedResults.Problem(
+                title: "Consent version mismatch",
+                detail: "The privacy notice was updated.",
+                statusCode: StatusCodes.Status409Conflict,
+                extensions: new Dictionary<string, object?>
+                {
+                    ["code"] = "CONSENT_VERSION_MISMATCH",
+                });
+        }
+
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<IResult> WithdrawVoiceConsent(
+        SettingsService settings,
+        CancellationToken cancellationToken)
+    {
+        await settings.WithdrawVoiceAsync(cancellationToken);
         return TypedResults.NoContent();
     }
 

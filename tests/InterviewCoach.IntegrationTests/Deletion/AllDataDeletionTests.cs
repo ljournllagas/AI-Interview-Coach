@@ -63,6 +63,11 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
             settings.ThemePreference = "dark";
             settings.MonthlyBudgetPhp = 500;
             settings.DefaultDurationMinutes = 45;
+            settings.AiConsentAt = DateTimeOffset.UtcNow;
+            settings.AiConsentVersion = "2026-12-10";
+            settings.VoiceConsentAt = DateTimeOffset.UtcNow;
+            settings.VoiceConsentVersion = "test-voice-version";
+            settings.VoiceConsentWithdrawnAt = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(Ct);
 
             skillCount = await db.SkillCatalog.CountAsync(Ct);
@@ -113,6 +118,9 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.Null(resetSettings.AiConsentAt);
         Assert.Null(resetSettings.AiConsentVersion);
         Assert.Null(resetSettings.AiConsentWithdrawnAt);
+        Assert.Null(resetSettings.VoiceConsentAt);
+        Assert.Null(resetSettings.VoiceConsentVersion);
+        Assert.Null(resetSettings.VoiceConsentWithdrawnAt);
 
         Assert.Equal(skillCount, await check.SkillCatalog.CountAsync(Ct));
         Assert.Equal(profileCount, await check.CareerProfiles.CountAsync(Ct));

@@ -21,3 +21,19 @@ export const notices: Record<string, NoticeText> = {
 export function getNotice(version: string): NoticeText | undefined {
   return notices[version];
 }
+
+export const voiceNotices: Record<string, NoticeText> = {
+  "2026-12-13": {
+    heading: "Voice sessions",
+    paragraphs: [
+      "A voice interview uses your microphone and sends audio to Google Gemini Live so you can speak with the interviewer.",
+      "The app stores the text transcript of the conversation. It does not store audio recordings.",
+      "While session resumption is enabled, Google may temporarily keep Live session context, including audio prompts and model outputs, on its systems. This is separate from the app's 7-day text resume window.",
+      "You can withdraw voice consent at any time; existing transcripts stay available and voice sessions stop starting.",
+    ],
+  },
+};
+
+export function getVoiceNotice(version: string): NoticeText | undefined {
+  return voiceNotices[version];
+}
