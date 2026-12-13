@@ -13,6 +13,7 @@ public static class RequiredConfig
         "Gemini:ApiKey",
         "Gemini:EconomyModelId",
         "Gemini:ReasoningModelId",
+        "Gemini:LiveModelId",
         "AiConsent:CurrentVersion",
         "VoiceConsent:CurrentVersion",
         "Gemini:RateCard:Version",
@@ -40,6 +41,7 @@ public static class RequiredConfig
             {
                 configuration["Gemini:EconomyModelId"],
                 configuration["Gemini:ReasoningModelId"],
+                configuration["Gemini:LiveModelId"],
             }
             .Concat(configuration.GetSection("Gemini:RateCard:Models").GetChildren().Select(model => model.Key))
             .Where(modelId => !string.IsNullOrWhiteSpace(modelId))

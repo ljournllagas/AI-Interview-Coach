@@ -129,6 +129,18 @@ public sealed class InterviewBudget(
         return await TurnSpendAsync(interview.Id, ct) - interview.ReservationSpendBaselinePhp > amount;
     }
 
+    public async Task<bool> HasHeldReservationAsync(Interview interview, CancellationToken ct)
+    {
+        if (interview.ReservationLedgerEntryId is not { } entryId)
+        {
+            return false;
+        }
+
+        return await db.AiUsageLedger
+            .AsNoTracking()
+            .AnyAsync(entry => entry.Id == entryId && entry.ReservationStatus == "reserved", ct);
+    }
+
     public async Task<bool> IsProtectedAsync(Guid interviewId, CancellationToken ct)
     {
         // A held reservation or an unfinished report must stay callable, even at the monthly cap (R9).

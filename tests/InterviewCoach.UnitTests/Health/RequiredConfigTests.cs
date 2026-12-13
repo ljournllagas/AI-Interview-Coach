@@ -20,6 +20,22 @@ public sealed class RequiredConfigTests
     }
 
     [Fact]
+    public void Missing_live_model_is_reported()
+    {
+        var config = Configuration(("Gemini:LiveModelId", ""));
+
+        Assert.Contains("Gemini:LiveModelId", RequiredConfig.Missing(config));
+    }
+
+    [Fact]
+    public void Live_model_without_rate_card_rates_is_reported()
+    {
+        var config = Configuration(("Gemini:RateCard:Models:model-live:OutputPerMillionUsd", ""));
+
+        Assert.Equal(["Gemini:RateCard:Models:model-live"], RequiredConfig.Missing(config));
+    }
+
+    [Fact]
     public void Missing_voice_consent_version_is_reported()
     {
         var config = Configuration(("VoiceConsent:CurrentVersion", ""));
@@ -83,6 +99,9 @@ public sealed class RequiredConfigTests
             ["Gemini:ApiKey"] = "gemini-key",
             ["Gemini:EconomyModelId"] = "model-a",
             ["Gemini:ReasoningModelId"] = "model-b",
+            ["Gemini:LiveModelId"] = "model-live",
+            ["Gemini:RateCard:Models:model-live:InputPerMillionUsd"] = "3",
+            ["Gemini:RateCard:Models:model-live:OutputPerMillionUsd"] = "12",
             ["Gemini:RateCard:Version"] = "card-1",
             ["Gemini:RateCard:Models:model-a:InputPerMillionUsd"] = "1",
             ["Gemini:RateCard:Models:model-a:OutputPerMillionUsd"] = "2",

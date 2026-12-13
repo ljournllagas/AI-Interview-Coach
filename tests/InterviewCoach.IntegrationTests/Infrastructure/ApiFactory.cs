@@ -138,6 +138,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IDocumentStorage>(storage);
         }));
 
+    public WebApplicationFactory<Program> WithLiveTokenFake(FakeLiveTokenIssuer fake) =>
+        WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ILiveTokenIssuer>();
+            services.AddScoped<ILiveTokenIssuer>(_ => fake);
+        }));
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
