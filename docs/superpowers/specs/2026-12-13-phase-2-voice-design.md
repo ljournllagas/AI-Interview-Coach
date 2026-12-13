@@ -1,6 +1,6 @@
 # Phase 2 — Voice Interviews and Recovery
 
-**Tier:** Full · **Status:** reviewed (8/10, round 3/3) · **Branch:** phase-2-voice (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-2-voice (from main)
 
 Part of `docs/ROADMAP.md` Phase 2, building on the Phase 1 pieces shipped on `main` (foundation, career profiles, documents, interviews, evaluation/report, history/deletion). Product and domain context: `docs/PRODUCT_SPEC.md` §5–6, `docs/API_SPEC.md` §7–8, `docs/AI_INTEGRATION.md` §5, `docs/AI_INTERVIEWER_GUIDELINES.md` §2 and §9, `docs/SECURITY_PRIVACY.md` §5 and §7, `docs/COST_MODEL.md` §3, `docs/DESIGN_SYSTEM.md` §9 and §13, `GLOSSARY.md`, `docs/DECISION_LOG.md` (D-009, D-010, D-011, D-022, D-040, D-042) and `docs/adr/0002-async-voice-directives.md`. Provider facts are proven in `docs/spikes/07-gemini-live.md`.
 
