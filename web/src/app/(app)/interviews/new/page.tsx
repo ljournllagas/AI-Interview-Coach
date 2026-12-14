@@ -62,7 +62,7 @@ export default async function NewInterviewPage({
   const openInterview = interviews.find((interview) =>
     openInterviewStatuses.includes(interview.status),
   );
-  if (openInterview) redirect(`/interviews/${openInterview.id}`);
+  if (openInterview) redirect(`/interviews/${openInterview.id}?notice=open-session`);
 
   return (
     <div className="flex flex-col gap-6">

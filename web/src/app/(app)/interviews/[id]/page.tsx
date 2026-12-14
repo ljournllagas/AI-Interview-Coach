@@ -69,11 +69,11 @@ export default async function InterviewPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ jd?: string; resume?: string; from?: string }>;
+  searchParams: Promise<{ jd?: string; resume?: string; from?: string; notice?: string }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/interviews";
   const { id } = await params;
-  const { jd, resume, from } = await searchParams;
+  const { jd, resume, from, notice } = await searchParams;
   // The list passes its own filtered address so the back link doesn't undo it.
   const backHref =
     from && from.startsWith("/interviews") && !from.startsWith("//") ? from : "/interviews";
@@ -122,6 +122,16 @@ export default async function InterviewPage({
           ← Interview History
         </Link>
       </div>
+
+      {notice === "open-session" && (
+        <p
+          role="status"
+          className="rounded-[var(--radius-control)] border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary dark:bg-info/10"
+        >
+          You already have an open interview, so it opened here instead of a new setup. Continue it,
+          or finish or abandon it before starting another.
+        </p>
+      )}
 
       <div className="flex flex-col gap-1 lg:border-b lg:border-border lg:pb-4">
         <p className="hidden items-center gap-2 text-xs font-semibold tracking-[0.14em] text-text-muted uppercase lg:flex">

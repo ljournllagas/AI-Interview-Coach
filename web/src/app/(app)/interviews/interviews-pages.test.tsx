@@ -171,7 +171,9 @@ describe("NewInterviewPage", () => {
   it("redirects_to_the_open_interview_instead_of_the_form", async () => {
     mockSetupApis([summary("ready")]);
 
-    await expect(NewInterviewPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("redirect:/interviews/interview-1");
+    await expect(NewInterviewPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      "redirect:/interviews/interview-1?notice=open-session",
+    );
   });
 
   it("renders_the_form_preselected_from_the_server_data", async () => {
@@ -230,6 +232,19 @@ describe("NewInterviewPage", () => {
 });
 
 describe("InterviewPage", () => {
+  it("says_why_an_open_interview_opened_instead_of_the_new_setup", async () => {
+    mockInterviewApis("ready");
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({ notice: "open-session" }),
+      }),
+    );
+
+    expect(screen.getByRole("status").textContent).toContain("already have an open interview");
+  });
+
   it("keeps_the_history_filter_in_the_back_link", async () => {
     mockInterviewApis("ready");
 
