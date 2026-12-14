@@ -347,6 +347,43 @@ describe("VoiceRoom", () => {
     expect(screen.getByRole("button", { name: "Continue in text" })).toBeTruthy();
   });
 
+  it("capture_start_failure_reports_text_fallback", async () => {
+    const addModule = vi.fn(async () => {
+      throw new Error("worklet unavailable");
+    });
+    (window as unknown as { AudioContext: unknown }).AudioContext = class {
+      audioWorklet = { addModule };
+      resume = vi.fn(async () => undefined);
+      close = vi.fn(async () => undefined);
+    };
+
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+
+    expect(
+      await screen.findByText(
+        "Microphone audio couldn't start. Allow it in your browser, or continue in text.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("Listening")).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue in text" })).toBeTruthy();
+    expect(fakeSession.start).not.toHaveBeenCalled();
+  });
+
+  it("missing_audio_context_reports_text_fallback", async () => {
+    delete (window as unknown as { AudioContext?: unknown }).AudioContext;
+
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+
+    expect(
+      await screen.findByText(
+        "Microphone audio couldn't start. Allow it in your browser, or continue in text.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("Listening")).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue in text" })).toBeTruthy();
+    expect(fakeSession.start).not.toHaveBeenCalled();
+  });
+
   it("microphone_uses_constrained_audio_and_pausing_stops_the_tracks", async () => {
     render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
     await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());

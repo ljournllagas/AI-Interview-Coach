@@ -36,6 +36,8 @@ import { base64Pcm16ToFloat, downsample, floatToPcm16, pcm16ToBase64 } from "./p
 
 const MIC_DENIED_MESSAGE =
   "Microphone access is blocked. Allow it in your browser, or continue in text.";
+const MIC_CAPTURE_FAILED_MESSAGE =
+  "Microphone audio couldn't start. Allow it in your browser, or continue in text.";
 
 interface PlaybackState {
   sources: AudioBufferSourceNode[];
@@ -54,7 +56,7 @@ export function VoiceRoom({
   const id = interview.id;
   const [snap, setSnap] = useState<LiveSessionSnapshot | null>(null);
   const [muted, setMutedState] = useState(false);
-  const [micDenied, setMicDenied] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
   const [micPending, setMicPending] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
   const [consentVersion, setConsentVersion] = useState("");
@@ -170,7 +172,7 @@ export function VoiceRoom({
     const Ctor =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return;
+    if (!Ctor) throw new Error("Audio capture is unavailable in this browser.");
     const ctx = new Ctor();
     ctxRef.current = ctx;
     const moduleUrl = URL.createObjectURL(
@@ -233,7 +235,7 @@ export function VoiceRoom({
 
   const connectAfterConsent = async () => {
     setError(null);
-    setMicDenied(false);
+    setMicError(null);
     stopMicCapture();
     setMicPending(true);
     let stream: MediaStream;
@@ -248,14 +250,20 @@ export function VoiceRoom({
       });
     } catch {
       setMicPending(false);
-      setMicDenied(true);
+      setMicError(MIC_DENIED_MESSAGE);
       return;
     }
     setMicPending(false);
     streamRef.current = stream;
-    void startMicCapture(stream).catch(() => {
-      // Audio capture is best-effort in unsupported browsers; the socket still opens.
-    });
+    try {
+      await startMicCapture(stream);
+    } catch {
+      // Without capture the session would stay "live" while sending no audio.
+      stopMicCapture();
+      sessionRef.current?.stop();
+      setMicError(MIC_CAPTURE_FAILED_MESSAGE);
+      return;
+    }
     await ensureSession().start();
   };
 
@@ -375,7 +383,7 @@ export function VoiceRoom({
   const newest = transcript.turns[transcript.turns.length - 1] ?? null;
   const currentQuestion = snap?.questionText || newest?.question || "";
   const isLive = snap?.status === "live";
-  const statusText = micDenied
+  const statusText = micError
     ? null
     : micPending
       ? "Requesting microphone permission…"
@@ -424,9 +432,9 @@ export function VoiceRoom({
         )}
       </div>
 
-      {micDenied && (
+      {micError && (
         <p role="alert" className="text-sm text-danger">
-          {MIC_DENIED_MESSAGE}
+          {micError}
         </p>
       )}
 
