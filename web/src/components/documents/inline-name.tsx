@@ -48,12 +48,13 @@ export function InlineName({
   return (
     <div className="flex flex-col gap-1">
       <div className="relative max-w-2xl">
-        <input
+        <textarea
           aria-label="Name"
           aria-describedby="inline-name-help"
           value={draft}
           placeholder={placeholder}
           maxLength={200}
+          rows={1}
           disabled={saving}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}
@@ -63,7 +64,7 @@ export function InlineName({
               event.currentTarget.blur();
             }
           }}
-          className="min-h-11 w-full rounded-[var(--radius-control)] border border-border bg-surface pr-10 pl-3 font-heading text-2xl leading-tight font-semibold text-text-primary outline-none hover:border-border-strong focus:border-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:text-3xl"
+          className="field-sizing-content min-h-11 w-full resize-none overflow-hidden rounded-[var(--radius-control)] border border-border bg-surface py-2 pr-10 pl-3 font-heading text-2xl leading-tight font-semibold text-text-primary outline-none hover:border-border-strong focus:border-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:text-3xl"
         />
         <Pencil
           aria-hidden
