@@ -182,7 +182,22 @@ export function InterviewReview({
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <Card>
+      <Card className="self-start lg:col-start-2 lg:row-start-1">
+        <CardHeader className="flex-row items-center gap-2">
+          <Coins aria-hidden className="size-4 text-text-muted" />
+          <CardTitle>Before you start</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 text-sm text-text-secondary">
+          <p>
+            Answer in your own words. The report blends technical depth, problem solving,
+            communication and trade-offs.
+          </p>
+          <p>Answers are stored as text. Audio is not recorded.</p>
+          <p>You can pause at any point; the session keeps its remaining time.</p>
+        </CardContent>
+      </Card>
+
+      <Card className="lg:col-start-1 lg:row-start-1">
         <CardHeader className="flex-row items-center gap-2">
           <Layers aria-hidden className="size-4 text-text-muted" />
           <CardTitle>Interview plan</CardTitle>
@@ -299,21 +314,6 @@ export function InterviewReview({
               </Button>
             </div>
           )}
-        </CardContent>
-      </Card>
-
-      <Card className="self-start">
-        <CardHeader className="flex-row items-center gap-2">
-          <Coins aria-hidden className="size-4 text-text-muted" />
-          <CardTitle>Before you start</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 text-sm text-text-secondary">
-          <p>
-            Answer in your own words. The report blends technical depth, problem solving,
-            communication and trade-offs.
-          </p>
-          <p>Answers are stored as text. Audio is not recorded.</p>
-          <p>You can pause at any point; the session keeps its remaining time.</p>
         </CardContent>
       </Card>
 

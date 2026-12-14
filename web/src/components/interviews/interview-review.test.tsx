@@ -114,6 +114,15 @@ describe("InterviewReview", () => {
     expect(screen.getByText(/Voice · 30 minutes/)).toBeTruthy();
   });
 
+  it("puts_the_pre_start_note_ahead_of_the_start_button", () => {
+    render(<InterviewReview interview={interview} budget={budget} />);
+
+    const note = screen.getByText("Answers are stored as text. Audio is not recorded.");
+    const start = screen.getByRole("button", { name: "Start interview" });
+
+    expect(note.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("names_the_documents_the_plan_was_built_from", () => {
     render(
       <InterviewReview
