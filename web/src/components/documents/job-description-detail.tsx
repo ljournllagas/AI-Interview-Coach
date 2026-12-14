@@ -184,7 +184,8 @@ export function JobDescriptionDetail({
         <CardContent>
           {textDirty && (
             <p role="status" className="mb-3 rounded-[var(--radius-control)] border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
-              Save or discard the text changes above before editing the analysis. The two edits are\r\n              saved separately.
+              Save or discard the text changes above before editing the analysis. The two edits are
+              saved separately.
             </p>
           )}
           {!textDirty && <AnalysisPanel

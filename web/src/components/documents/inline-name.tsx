@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError } from "@/lib/api/errors";
@@ -46,22 +47,32 @@ export function InlineName({
 
   return (
     <div className="flex flex-col gap-1">
-      <input
-        aria-label="Name"
-        value={draft}
-        placeholder={placeholder}
-        maxLength={200}
-        disabled={saving}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            event.currentTarget.blur();
-          }
-        }}
-        className="min-h-10 w-full max-w-2xl rounded-[var(--radius-control)] border border-transparent bg-transparent px-1 font-heading text-2xl leading-tight font-semibold sm:text-3xl text-text-primary hover:border-border focus:border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
-      />
+      <div className="relative max-w-2xl">
+        <input
+          aria-label="Name"
+          aria-describedby="inline-name-help"
+          value={draft}
+          placeholder={placeholder}
+          maxLength={200}
+          disabled={saving}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
+          className="min-h-11 w-full rounded-[var(--radius-control)] border border-border bg-surface pr-10 pl-3 font-heading text-2xl leading-tight font-semibold text-text-primary outline-none hover:border-border-strong focus:border-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:text-3xl"
+        />
+        <Pencil
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-text-muted"
+        />
+      </div>
+      <p id="inline-name-help" className="text-xs text-text-muted">
+        Edit the title here; it saves when you leave the field.
+      </p>
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
