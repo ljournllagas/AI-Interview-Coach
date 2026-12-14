@@ -8,31 +8,57 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
   const [active, setActive] = useState(sections[0]?.id ?? "");
 
   useEffect(() => {
-    const update = () => {
-      let current = sections[0]?.id ?? "";
-      for (const section of sections) {
-        const element = document.getElementById(section.id);
-        if (element && element.getBoundingClientRect().top <= 120) current = section.id;
-      }
-      setActive(current);
+    const elements = sections
+      .map((section) => document.getElementById(section.id))
+      .filter((element): element is HTMLElement => element !== null);
+    if (elements.length === 0) return;
+
+    const inView = new Set<string>();
+    // A section holding focus wins until the reader scrolls or points somewhere else.
+    let focused: string | null = null;
+    const release = () => {
+      focused = null;
     };
 
-    update();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) inView.add(entry.target.id);
+          else inView.delete(entry.target.id);
+        }
+        if (focused !== null) return;
+
+        const next = sections.find((section) => inView.has(section.id))?.id;
+        if (next !== undefined) setActive(next);
+      },
+      // The band just under the sticky header decides which section is being read.
+      { rootMargin: "-88px 0px -55% 0px" },
+    );
+
+    for (const element of elements) observer.observe(element);
+
     const onFocus = (event: FocusEvent) => {
       let node = event.target as HTMLElement | null;
       while (node && !sections.some((section) => section.id === node?.id)) {
         node = node.parentElement;
       }
-      if (node && sections.some((section) => section.id === node!.id)) setActive(node.id);
+      if (node && sections.some((section) => section.id === node!.id)) {
+        focused = node.id;
+        setActive(node.id);
+      }
     };
 
-    window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("focusin", onFocus);
-    const timer = setInterval(update, 750);
+    window.addEventListener("wheel", release, { passive: true });
+    window.addEventListener("touchmove", release, { passive: true });
+    window.addEventListener("pointerdown", release);
+
     return () => {
-      window.removeEventListener("scroll", update);
+      observer.disconnect();
       window.removeEventListener("focusin", onFocus);
-      clearInterval(timer);
+      window.removeEventListener("wheel", release);
+      window.removeEventListener("touchmove", release);
+      window.removeEventListener("pointerdown", release);
     };
   }, [sections]);
 
