@@ -308,6 +308,9 @@ export function DeveloperProfileForm({
         {dirty && !saving && (
           <span className="text-xs font-medium text-warning">Unsaved changes</span>
         )}
+        {!dirty && !saving && (
+          <span className="text-xs text-text-muted">Nothing to save yet</span>
+        )}
       </div>
     </form>
   );
