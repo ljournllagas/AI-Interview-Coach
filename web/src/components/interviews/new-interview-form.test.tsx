@@ -132,6 +132,43 @@ describe("NewInterviewForm", () => {
     expect(screen.queryByRole("button", { name: /Start interview/ })).toBeNull();
   });
 
+  it("uses_the_setup_choices_carried_back_from_the_review", () => {
+    render(
+      <NewInterviewForm
+        profiles={profiles}
+        developerProfile={developerProfile}
+        defaultDurationMinutes={60}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+        initial={{
+          careerProfileKey: "ai-engineer",
+          targetLevel: "mid",
+          durationMinutes: 30,
+          mode: "learning",
+          channel: "voice",
+          targetRoleTitle: "Staff Engineer",
+        }}
+      />,
+    );
+
+    expect(
+      (screen.getByRole("radio", { name: /AI Engineer/ }) as HTMLInputElement).checked,
+    ).toBe(true);
+    expect((screen.getByRole("radio", { name: /^Mid-level/ }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    expect(
+      (screen.getByRole("radio", { name: /30 minutes/ }) as HTMLInputElement).checked,
+    ).toBe(true);
+    expect((screen.getByRole("radio", { name: /Learning/ }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      (screen.getByRole("radio", { name: /Speak with the interviewer/ }) as HTMLInputElement).checked,
+    ).toBe(true);
+    expect((screen.getByLabelText("Target role title") as HTMLInputElement).value).toBe(
+      "Staff Engineer",
+    );
+  });
+
   it("preselects_the_developer_profile_defaults_and_settings_duration", () => {
     renderForm();
 

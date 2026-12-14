@@ -56,11 +56,35 @@ export function InterviewReview({
 }) {
   const router = useRouter();
   const { run, consent } = useConsentGate();
-  const [busy, setBusy] = useState<Action | null>(null);
+  const [busy, setBusy] = useState<Action | "edit" | null>(null);
   const [voiceConsentOpen, setVoiceConsentOpen] = useState(false);
   const [confirmingAbandon, setConfirmingAbandon] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = interview.status === "ready";
+
+  const editSetup = async () => {
+    setBusy("edit");
+    setError(null);
+
+    const query = new URLSearchParams({
+      profile: interview.careerProfileKey,
+      level: interview.targetLevel,
+      duration: String(interview.durationLimitMinutes),
+      mode: interview.mode,
+      channel: interview.channel,
+    });
+    if (interview.targetRoleTitle) query.set("role", interview.targetRoleTitle);
+
+    try {
+      // Nothing has been answered yet, so discarding the ready record loses no work.
+      await apiFetch(`/api/v1/interviews/${interview.id}/abandon`, { method: "POST" });
+      invalidateBootstrap();
+      router.push(`/interviews/new?${query.toString()}`);
+    } catch (caught) {
+      setError(userMessage(caught, "Couldn't reopen the setup. Try again."));
+      setBusy(null);
+    }
+  };
 
   const act = async (action: Action) => {
     setBusy(action);
@@ -101,7 +125,9 @@ export function InterviewReview({
         <CardContent className="flex flex-col gap-4">
           <p className="text-text-secondary">
             {interview.targetRoleTitle || "Adaptive interview"} ·{" "}
-            {levelLabel(interview.targetLevel)} · {interview.durationLimitMinutes} minutes
+            {levelLabel(interview.targetLevel)} ·{" "}
+            {interview.channel === "voice" ? "Voice" : "Text"} ·{" "}
+            {interview.durationLimitMinutes} minutes
           </p>
 
           <div className="rounded-[var(--radius-control)] border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary">
@@ -170,6 +196,13 @@ export function InterviewReview({
                 ) : (
                   actionLabels.start.idle
                 )}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy !== null}
+                onClick={() => void editSetup()}
+              >
+                {busy === "edit" ? "Reopening…" : "Edit setup"}
               </Button>
               <Button
                 variant="ghost"

@@ -16,8 +16,20 @@ type DeveloperProfile = {
 };
 type SettingsView = { defaultDurationMinutes: number };
 
-export default async function NewInterviewPage() {
+export default async function NewInterviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    profile?: string;
+    level?: string;
+    duration?: string;
+    mode?: string;
+    channel?: string;
+    role?: string;
+  }>;
+}) {
   const path = (await headers()).get("x-pathname") ?? "/interviews/new";
+  const params = await searchParams;
   let interviews: InterviewHistoryItem[];
   let profiles: CareerProfileOption[];
   let developerProfile: DeveloperProfile;
@@ -62,6 +74,14 @@ export default async function NewInterviewPage() {
         defaultDurationMinutes={settings.defaultDurationMinutes}
         jobDescriptions={jobDescriptions}
         resumes={resumes}
+        initial={{
+          careerProfileKey: params?.profile,
+          targetLevel: params?.level,
+          durationMinutes: params?.duration === undefined ? undefined : Number(params.duration),
+          mode: params?.mode,
+          channel: params?.channel,
+          targetRoleTitle: params?.role,
+        }}
       />
     </div>
   );

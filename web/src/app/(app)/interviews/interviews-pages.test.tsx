@@ -171,13 +171,13 @@ describe("NewInterviewPage", () => {
   it("redirects_to_the_open_interview_instead_of_the_form", async () => {
     mockSetupApis([summary("ready")]);
 
-    await expect(NewInterviewPage()).rejects.toThrow("redirect:/interviews/interview-1");
+    await expect(NewInterviewPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("redirect:/interviews/interview-1");
   });
 
   it("renders_the_form_preselected_from_the_server_data", async () => {
     mockSetupApis([]);
 
-    render(await NewInterviewPage());
+    render(await NewInterviewPage({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getByRole("heading", { name: "New Interview" })).toBeTruthy();
     expect(
@@ -188,10 +188,34 @@ describe("NewInterviewPage", () => {
     );
   });
 
+  it("reopens_the_form_with_the_setup_choices_in_the_url", async () => {
+    mockSetupApis([]);
+
+    render(
+      await NewInterviewPage({
+        searchParams: Promise.resolve({
+          profile: "dotnet-backend-engineer",
+          level: "mid",
+          duration: "30",
+          mode: "learning",
+          channel: "voice",
+          role: "Staff Engineer",
+        }),
+      }),
+    );
+
+    expect((screen.getByRole("radio", { name: /^Mid-level/ }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    expect(
+      (screen.getByRole("radio", { name: /Speak with the interviewer/ }) as HTMLInputElement).checked,
+    ).toBe(true);
+  });
+
   it("signed_out_redirects_to_signin_with_the_return_url", async () => {
     serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
 
-    await expect(NewInterviewPage()).rejects.toThrow(
+    await expect(NewInterviewPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
       "redirect:/signin?returnUrl=%2Finterviews%2Fnew",
     );
   });
@@ -199,7 +223,7 @@ describe("NewInterviewPage", () => {
   it("not_ready_renders_the_connecting_shell", async () => {
     serverApiJsonMock.mockRejectedValue(new NotReadyError());
 
-    render(await NewInterviewPage());
+    render(await NewInterviewPage({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getByText("Connecting")).toBeTruthy();
   });

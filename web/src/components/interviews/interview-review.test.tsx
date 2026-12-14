@@ -8,8 +8,9 @@ import type { InterviewDetail } from "@/lib/interviews/types";
 import { InterviewReview } from "./interview-review";
 
 const refresh = vi.fn();
+const push = vi.fn();
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 
 vi.mock("@/lib/api/client", () => ({
   apiFetch: vi.fn(),
@@ -48,6 +49,7 @@ const budget = { capPhp: 1000, spentPhp: 0, reservedPhp: 22.88, remainingPhp: 97
 beforeEach(() => {
   apiFetchMock.mockReset();
   refresh.mockReset();
+  push.mockReset();
 });
 
 afterEach(cleanup);
@@ -103,5 +105,27 @@ describe("InterviewReview", () => {
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(screen.queryByText("Voice sessions")).toBeNull();
+  });
+
+  it("shows_the_channel_in_the_plan_summary", () => {
+    render(<InterviewReview interview={interview} budget={budget} />);
+
+    expect(screen.getByText(/Voice · 30 minutes/)).toBeTruthy();
+  });
+
+  it("reopens_the_setup_with_the_current_choices", async () => {
+    apiFetchMock.mockResolvedValue(undefined as never);
+
+    render(<InterviewReview interview={interview} budget={budget} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit setup" }));
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith(
+        "/interviews/new?profile=dotnet-backend-engineer&level=mid&duration=30&mode=interview&channel=voice&role=Engineer",
+      ),
+    );
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interviews/interview-1/abandon", {
+      method: "POST",
+    });
   });
 });

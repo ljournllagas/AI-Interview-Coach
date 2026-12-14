@@ -58,7 +58,20 @@ const profileCoverage: Record<string, string[]> = {
   "ai-engineer": ["LLM integration", "RAG", "Evaluation", "Prompt design", "System design"],
 };
 
+export type InterviewSetupDraft = {
+  careerProfileKey: string;
+  targetLevel: string;
+  durationMinutes: number;
+  mode: string;
+  channel: string;
+  targetRoleTitle: string;
+};
+
 type DocumentDetail = { latestVersion: { id: string } };
+
+const durationChoices: readonly number[] = interviewDurations;
+const modeValues = modes.map((option) => option.value);
+const channelValues = channels.map((option) => option.value);
 
 export function NewInterviewForm({
   profiles,
@@ -66,6 +79,7 @@ export function NewInterviewForm({
   defaultDurationMinutes,
   jobDescriptions,
   resumes,
+  initial,
 }: {
   profiles: { key: string; displayName: string }[];
   developerProfile: {
@@ -75,21 +89,37 @@ export function NewInterviewForm({
   defaultDurationMinutes: number;
   jobDescriptions: JobDescriptionSummary[];
   resumes: ResumeSummary[];
+  initial?: Partial<InterviewSetupDraft>;
 }) {
   const router = useRouter();
   const { run, consent } = useConsentGate();
-  const initialProfileKey = developerProfile.defaultCareerProfileKey
-    && profiles.some((profile) => profile.key === developerProfile.defaultCareerProfileKey)
-    ? developerProfile.defaultCareerProfileKey
-    : profiles[0]?.key ?? "";
+  const initialProfileKey = initial?.careerProfileKey
+    && profiles.some((profile) => profile.key === initial.careerProfileKey)
+    ? initial.careerProfileKey
+    : developerProfile.defaultCareerProfileKey
+        && profiles.some((profile) => profile.key === developerProfile.defaultCareerProfileKey)
+      ? developerProfile.defaultCareerProfileKey
+      : profiles[0]?.key ?? "";
   const [careerProfileKey, setCareerProfileKey] = useState(initialProfileKey);
-  const [targetLevel, setTargetLevel] = useState(developerProfile.defaultTargetLevel ?? "");
-  const [duration, setDuration] = useState(defaultDurationMinutes);
-  const [mode, setMode] = useState("interview");
-  const [channel, setChannel] = useState("text");
+  const [targetLevel, setTargetLevel] = useState(
+    initial?.targetLevel && targetLevels.some((level) => level.value === initial.targetLevel)
+      ? initial.targetLevel
+      : developerProfile.defaultTargetLevel ?? "",
+  );
+  const [duration, setDuration] = useState(
+    initial?.durationMinutes !== undefined && durationChoices.includes(initial.durationMinutes)
+      ? initial.durationMinutes
+      : defaultDurationMinutes,
+  );
+  const [mode, setMode] = useState(
+    initial?.mode && modeValues.includes(initial.mode) ? initial.mode : "interview",
+  );
+  const [channel, setChannel] = useState(
+    initial?.channel && channelValues.includes(initial.channel) ? initial.channel : "text",
+  );
   const [jobDescriptionId, setJobDescriptionId] = useState("");
   const [resumeId, setResumeId] = useState("");
-  const [targetRoleTitle, setTargetRoleTitle] = useState("");
+  const [targetRoleTitle, setTargetRoleTitle] = useState(initial?.targetRoleTitle ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -476,6 +506,7 @@ export function NewInterviewForm({
             </p>
             <p>{targetLevel ? (levelLabels[targetLevel] ?? targetLevel) : "Choose a target level"}</p>
             <p>{duration} minutes</p>
+            <p>{channel === "voice" ? "Voice" : "Text"}</p>
             <p>{mode === "learning" ? "Learning Mode" : "Interview Mode"}</p>
             <p className="flex items-start gap-2 text-xs">
               <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -555,7 +586,8 @@ export function NewInterviewForm({
         <p className="mb-2 text-center text-xs text-text-secondary">
           {selectedProfile?.displayName ?? "Choose a profile"} ·{" "}
           {targetLevel ? (levelLabels[targetLevel] ?? targetLevel) : "Choose a level"} · {duration} min
-          · {mode === "learning" ? "Learning" : "Interview"}
+          · {channel === "voice" ? "Voice" : "Text"} ·{" "}
+          {mode === "learning" ? "Learning" : "Interview"}
         </p>
         <Button type="submit" size="lg" disabled={disabled} className={cn("w-full", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}>
           {busy && <Loader2 aria-hidden className="animate-spin" />}
