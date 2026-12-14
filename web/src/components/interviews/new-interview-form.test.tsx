@@ -115,6 +115,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("NewInterviewForm", () => {
+  it("explains_an_empty_profile_list_and_offers_no_start", () => {
+    render(
+      <NewInterviewForm
+        profiles={[]}
+        developerProfile={developerProfile}
+        defaultDurationMinutes={60}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+      />,
+    );
+
+    expect(screen.getByText("No Career Profiles are published")).toBeTruthy();
+    expect(screen.getByText(/publish-career-profiles/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Start interview/ })).toBeNull();
+  });
+
   it("preselects_the_developer_profile_defaults_and_settings_duration", () => {
     renderForm();
 

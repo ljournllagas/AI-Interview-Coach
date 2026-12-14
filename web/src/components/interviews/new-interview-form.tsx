@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, FileText, Loader2, Wallet } from "lucide-react";
+import { ArrowRight, Check, FileText, Layers, Loader2, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -8,6 +8,7 @@ import { ConsentModal } from "@/components/consent/consent-modal";
 import { interviewDurations } from "@/components/settings/budget-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
@@ -161,6 +162,37 @@ export function NewInterviewForm({
 
   const selectedProfile = profiles.find((profile) => profile.key === careerProfileKey);
   const disabled = busy || careerProfileKey === "" || targetLevel === "";
+
+  if (profiles.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Career Profile</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <EmptyState
+            icon={Layers}
+            title="No Career Profiles are published"
+            description="This workspace can't start an interview until the published Career Profiles are loaded."
+            className="border-0 bg-transparent px-0 pt-2 pb-4"
+            action={
+              <Button type="button" variant="outline" onClick={() => window.location.reload()}>
+                Check again
+              </Button>
+            }
+          />
+          <p className="text-xs text-text-muted">
+            Operator action: run{" "}
+            <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px] break-all text-text-secondary">
+              dotnet run --project src/InterviewCoach.Api -- publish-career-profiles --content
+              content/career-profiles
+            </code>{" "}
+            against this environment, then check again.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <form id="new-interview-form" onSubmit={submit} className="grid gap-5 pb-32 sm:pb-0 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-0">
