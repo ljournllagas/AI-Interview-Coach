@@ -29,6 +29,17 @@ public sealed class VoicePromptsTests
     }
 
     [Fact]
+    public void Instruction_addresses_candidate_directly_and_declines_feedback_until_report()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Input());
+
+        Assert.Contains("Address the candidate directly", instruction);
+        Assert.Contains("decline", instruction);
+        Assert.Contains("feedback", instruction);
+        Assert.Contains("report", instruction);
+    }
+
+    [Fact]
     public void Instruction_never_carries_rubric_plan_json_or_directive_note()
     {
         var instruction = VoicePrompts.SystemInstruction(Input(
