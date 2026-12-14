@@ -13,10 +13,15 @@ export const reportSections = [
   { id: "report-transcript", label: "Transcript" },
 ];
 
-/** The transcript and the answers are closed disclosures, so a jump must open one first. */
+/**
+ * The transcript and the answers are closed disclosures, so a jump must open one first.
+ * A question's id sits on its row and the disclosure is inside it.
+ */
 function reveal(id: string) {
   const target = document.getElementById(id);
-  if (target instanceof HTMLDetailsElement) target.open = true;
+  const details =
+    target instanceof HTMLDetailsElement ? target : target?.querySelector<HTMLDetailsElement>("details");
+  if (details) details.open = true;
 }
 
 function useActiveSection() {
@@ -34,10 +39,17 @@ function useActiveSection() {
 
     reveal(window.location.hash.slice(1));
     update();
+    // The per-question chips only set the hash, so the disclosure opens from here.
+    const jump = () => {
+      reveal(window.location.hash.slice(1));
+      update();
+    };
     window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("hashchange", jump);
     const timer = setInterval(update, 750);
     return () => {
       window.removeEventListener("scroll", update);
+      window.removeEventListener("hashchange", jump);
       clearInterval(timer);
     };
   }, []);

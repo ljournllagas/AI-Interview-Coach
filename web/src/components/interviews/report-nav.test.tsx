@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ReportNav } from "./report-nav";
+import { ReportNav, ReportRailNav } from "./report-nav";
 
 afterEach(cleanup);
 
@@ -33,5 +33,25 @@ describe("ReportNav", () => {
     fireEvent.click(screen.getByRole("link", { name: "Transcript" }));
 
     expect((document.getElementById("report-transcript") as HTMLDetailsElement).open).toBe(true);
+  });
+
+  it("opens_the_question_disclosure_that_sits_inside_the_jump_target", () => {
+    render(
+      <>
+        <ReportRailNav questions={[{ id: "review-turn-3", label: "Question 3" }]} />
+        <ul>
+          <li id="review-turn-3">
+            <details>
+              <summary>Question 3</summary>
+            </details>
+          </li>
+        </ul>
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: "Question 3" }));
+
+    const disclosure = document.querySelector<HTMLDetailsElement>("#review-turn-3 details");
+    expect(disclosure?.open).toBe(true);
   });
 });
