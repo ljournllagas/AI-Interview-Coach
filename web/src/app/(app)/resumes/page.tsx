@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { StatusBadge } from "@/components/documents/status-badge";
 import { UploadResume } from "@/components/documents/upload-resume";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
@@ -41,12 +42,12 @@ export default async function ResumesPage({
         description="Upload a PDF or DOCX once. Every version keeps its extracted text and analysis so you can correct it before an interview uses it."
         actions={
           <>
-            <Link
+            <LinkButton
               href={status === "archived" ? "/resumes" : "/resumes?status=archived"}
-              className="inline-flex h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm text-text-secondary hover:border-border-strong hover:text-text-primary"
+              variant="outline"
             >
               {status === "archived" ? "Show active" : "Show archived"}
-            </Link>
+            </LinkButton>
             <UploadResume label="Upload resume" emphasis />
           </>
         }
@@ -70,14 +71,11 @@ export default async function ResumesPage({
           className="w-full"
           action={
             status === "active" ? (
-              <UploadResume label="Upload your first resume" />
+              <UploadResume label="Upload resume" />
             ) : (
-              <Link
-                href="/resumes"
-                className="inline-flex h-11 items-center rounded-[var(--radius-control)] border border-border bg-surface px-4 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-primary-subtle"
-              >
+              <LinkButton href="/resumes" variant="outline">
                 Show active resumes
-              </Link>
+              </LinkButton>
             )
           }
         />

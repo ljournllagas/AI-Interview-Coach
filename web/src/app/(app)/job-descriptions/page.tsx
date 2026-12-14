@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { StatusBadge } from "@/components/documents/status-badge";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
@@ -43,19 +44,16 @@ export default async function JobDescriptionsPage({
         description="Paste a real job description once, then reuse its immutable versions across interviews. Each interview records the version it used."
         actions={
           <>
-            <Link
+            <LinkButton
               href={status === "archived" ? "/job-descriptions" : "/job-descriptions?status=archived"}
-              className="inline-flex h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm text-text-secondary hover:border-border-strong hover:text-text-primary"
+              variant="outline"
             >
               {status === "archived" ? "Show active" : "Show archived"}
-            </Link>
-            <Link
-              href="/job-descriptions/new"
-              className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
-            >
+            </LinkButton>
+            <LinkButton href="/job-descriptions/new">
               <Plus aria-hidden className="size-4" />
               New job description
-            </Link>
+            </LinkButton>
           </>
         }
       />
@@ -77,12 +75,12 @@ export default async function JobDescriptionsPage({
           }
           className="w-full"
           action={
-            <Link
+            <LinkButton
               href={status === "active" ? "/job-descriptions/new" : "/job-descriptions"}
-              className="inline-flex h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-border bg-surface px-4 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-primary-subtle"
+              variant="outline"
             >
-              {status === "active" ? "Add your first job description" : "Show active job descriptions"}
-            </Link>
+              {status === "active" ? "New job description" : "Show active job descriptions"}
+            </LinkButton>
           }
         />
       ) : (

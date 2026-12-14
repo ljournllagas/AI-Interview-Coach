@@ -1,10 +1,12 @@
 "use client";
 
-import { Check, ChevronRight, Search } from "lucide-react";
+import { Check, ChevronRight, Search, SearchX, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { Button, LinkButton } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatManilaDate } from "@/lib/dates";
 import { sessionStatus } from "@/lib/interviews/status";
@@ -288,38 +290,44 @@ export function HistoryList({
       )}
 
       {visible.length === 0 ? (
-        <div className="rounded-[var(--radius-card)] border border-dashed border-border-strong bg-surface px-6 py-12 text-center">
-          <p className="text-text-secondary">
-            {search.trim() !== ""
+        <EmptyState
+          icon={search.trim() !== "" ? SearchX : Sparkles}
+          title={
+            search.trim() !== ""
+              ? "No matching interviews"
+              : items.length === 0 && status === "all" && careerProfileKey === null
+                ? "No interviews yet"
+                : "No interviews in this view"
+          }
+          description={
+            search.trim() !== ""
               ? `No interviews match “${search.trim()}”.`
               : items.length === 0 && status === "all" && careerProfileKey === null
-                ? "No interviews yet. Your first completed session will appear here."
+                ? "Start an interview and it will appear here with its transcript and report."
                 : status === "all"
                   ? "No interviews in this profile."
                   : `No ${(
                       statusFilters.find((filter) => filter.value === status)?.label ?? "matching"
-                    ).toLowerCase()} interviews.`}
-          </p>
-          {search.trim() !== "" ? (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch("");
-                router.push("/interviews");
-              }}
-              className="mt-3 inline-flex h-11 items-center rounded-[var(--radius-control)] border border-border bg-surface px-4 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-primary-subtle"
-            >
-              Clear filters
-            </button>
-          ) : (
-            <Link
-              href={status !== "all" || careerProfileKey !== null ? "/interviews" : "/interviews/new"}
-              className="mt-3 inline-flex h-11 items-center rounded-[var(--radius-control)] border border-border bg-surface px-4 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-primary-subtle"
-            >
-              {status !== "all" || careerProfileKey !== null ? "Clear filters" : "Start interview"}
-            </Link>
-          )}
-        </div>
+                    ).toLowerCase()} interviews.`
+          }
+          action={
+            search.trim() !== "" || status !== "all" || careerProfileKey !== null ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearch("");
+                  router.push("/interviews");
+                }}
+              >
+                Clear filters
+              </Button>
+            ) : (
+              <LinkButton href="/interviews/new" variant="outline">
+                Start interview
+              </LinkButton>
+            )
+          }
+        />
       ) : (
         <>
           <div className="hidden items-center gap-x-4 px-4 text-xs font-medium tracking-wide text-text-muted uppercase xl:grid xl:grid-cols-[minmax(0,1fr)_4.5rem_11rem_8rem_2rem]">

@@ -8,7 +8,7 @@ import { ScoreRing } from "@/components/ui/score-ring";
 import { ReportNav } from "./report-nav";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch } from "@/lib/api/client";
@@ -247,12 +247,9 @@ export function ReportView({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 print:hidden">
                   {ranked.length > 0 && (
-                    <Link
-                      href="/interviews/new"
-                      className="inline-flex h-11 w-fit items-center rounded-[var(--radius-pill)] bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground hover:bg-primary-hover dark:[background-image:linear-gradient(100deg,var(--palette-mint-400),var(--palette-cyan-400))] dark:text-[var(--palette-neutral-950)] dark:hover:brightness-110"
-                    >
+                    <LinkButton href="/interviews/new">
                       Practice {ranked.at(-1)!.displayName.toLowerCase()} next
-                    </Link>
+                    </LinkButton>
                   )}
                   <Button variant="outline" className="w-fit" onClick={printReport}>
                     <Printer aria-hidden />

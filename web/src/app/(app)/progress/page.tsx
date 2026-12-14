@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
+import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -212,12 +213,9 @@ export default async function ProgressPage(
           title="Insights unlock after your first completed interview"
           description="Finish an interview to see your score trend, dimension breakdown and recurring gaps for that Career Profile."
           action={
-            <Link
-              href="/interviews/new"
-              className="inline-flex h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
-            >
-              Start an interview
-            </Link>
+            <LinkButton href="/interviews/new" variant="outline">
+              Start interview
+            </LinkButton>
           }
         />
       ) : (

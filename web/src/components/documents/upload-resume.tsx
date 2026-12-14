@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { buttonVariants } from "@/components/ui/button";
 import { sha256Hex } from "@/lib/documents/sha256";
 import type { ResumeDetail } from "@/lib/documents/types";
 import { cn } from "@/lib/utils";
@@ -108,10 +109,8 @@ export function UploadResume({
     <div className="flex flex-col gap-1">
       <label
         className={cn(
-          "inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-[var(--color-focus-ring)] focus-within:ring-offset-2 has-disabled:cursor-not-allowed has-disabled:opacity-60",
-          emphasis
-            ? "bg-primary text-primary-foreground hover:bg-primary-hover dark:[background-image:linear-gradient(100deg,var(--palette-mint-400),var(--palette-cyan-400))] dark:text-[var(--palette-neutral-950)] dark:hover:brightness-110"
-            : "border border-border bg-surface text-text-primary hover:border-border-strong hover:bg-primary-subtle",
+          buttonVariants({ variant: emphasis ? "default" : "outline" }),
+          "cursor-pointer focus-within:ring-2 focus-within:ring-[var(--color-focus-ring)] focus-within:ring-offset-2 has-disabled:pointer-events-none has-disabled:opacity-50",
         )}
       >
         <Upload aria-hidden className="size-4" />

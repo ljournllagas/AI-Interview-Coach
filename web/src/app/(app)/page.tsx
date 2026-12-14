@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
+import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ScoreBar } from "@/components/ui/score-bar";
@@ -140,20 +141,14 @@ export default async function DashboardPage() {
               Pick up where you left off, or start a focused practice session.
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <Link
-                href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
-                className={buttonClass}
-              >
+              <LinkButton href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}>
                 {openInterview ? <ArrowRight aria-hidden /> : <Sparkles aria-hidden />}
                 {openInterview ? "Resume interview" : "Start interview"}
-              </Link>
-              <Link
-                href="/progress"
-                className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-pill)] border border-border bg-surface/70 px-4 text-sm font-medium text-text-primary backdrop-blur transition-colors hover:border-signal/50 hover:bg-primary-subtle"
-              >
+              </LinkButton>
+              <LinkButton href="/progress" variant="outline">
                 <ChartNoAxesCombined aria-hidden />
                 Progress &amp; insights
-              </Link>
+              </LinkButton>
             </div>
           </div>
           <div className="hidden justify-self-end sm:block">
@@ -218,13 +213,14 @@ export default async function DashboardPage() {
                 {formatManilaDate(openInterview.createdAt)}
               </p>
             </div>
-            <Link
+            <LinkButton
               href={`/interviews/${openInterview.id}`}
-              className="hidden h-11 items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-border bg-surface px-4 text-sm font-semibold whitespace-nowrap text-text-primary transition-colors hover:border-border-strong hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 sm:inline-flex"
+              variant="outline"
+              className="hidden sm:inline-flex"
             >
               Resume interview
               <ArrowRight aria-hidden />
-            </Link>
+            </LinkButton>
           </CardContent>
         </Card>
       )}
@@ -280,12 +276,9 @@ export default async function DashboardPage() {
                 title="No interviews yet"
                 description="Your completed and in-progress sessions will appear here."
                 action={
-                  <Link
-                    href="/interviews/new"
-                    className="inline-flex h-11 items-center rounded-[var(--radius-pill)] border border-border bg-surface px-4 text-sm font-medium text-text-primary hover:border-signal/50 hover:bg-primary-subtle"
-                  >
-                    Start your first interview
-                  </Link>
+                  <LinkButton href="/interviews/new" variant="outline">
+                    Start interview
+                  </LinkButton>
                 }
                 className="border-0 bg-transparent px-0 py-6"
               />
@@ -388,6 +381,4 @@ export default async function DashboardPage() {
   );
 }
 
-const buttonClass =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-pill)] bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 dark:[background-image:linear-gradient(100deg,var(--palette-mint-400),var(--palette-cyan-400))] dark:text-[var(--palette-neutral-950)] dark:hover:brightness-110";
 

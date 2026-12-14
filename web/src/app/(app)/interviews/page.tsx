@@ -9,6 +9,7 @@ import {
   type CareerProfileFilterOption,
   type HistoryStatusFilter,
 } from "@/components/interviews/history-list";
+import { LinkButton } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
@@ -135,17 +136,16 @@ export default async function InterviewsPage({
         title="Interview History"
         description="Every completed, interrupted and abandoned session. Open any row to read the transcript and report."
         actions={
-          <Link
+          <LinkButton
             href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
-            className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
           >
             {openInterview ? (
               <ArrowRight aria-hidden className="size-4" />
             ) : (
               <Plus aria-hidden className="size-4" />
             )}
-            {openInterview ? "Resume interview" : "New interview"}
-          </Link>
+            {openInterview ? "Resume interview" : "Start interview"}
+          </LinkButton>
         }
       />
 
