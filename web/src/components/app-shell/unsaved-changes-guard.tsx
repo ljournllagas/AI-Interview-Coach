@@ -13,7 +13,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { hasUnsavedChanges, subscribeToUnsavedChanges } from "@/lib/use-unsaved-changes";
+import { discardDrafts } from "@/lib/unsaved-drafts";
+import {
+  hasUnsavedChanges,
+  isConfirmationOpen,
+  setConfirmationOpen,
+  subscribeToUnsavedChanges,
+} from "@/lib/use-unsaved-changes";
 
 /** Holds an in-app link until the reader confirms losing their unsaved edits. */
 export function UnsavedChangesGuard() {
@@ -21,12 +27,16 @@ export function UnsavedChangesGuard() {
   const dirty = useSyncExternalStore(subscribeToUnsavedChanges, hasUnsavedChanges, () => false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
 
+  useEffect(() => () => setConfirmationOpen(false), []);
+
   useEffect(() => {
     if (!dirty) return;
 
     const intercept = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      // One destination at a time: a second link cannot replace the pending one.
+      if (isConfirmationOpen()) return;
 
       const anchor = (event.target as Element | null)?.closest?.("a[href]");
       if (!(anchor instanceof HTMLAnchorElement)) return;
@@ -40,7 +50,7 @@ export function UnsavedChangesGuard() {
       }
 
       event.preventDefault();
-      event.stopPropagation();
+      setConfirmationOpen(true);
       setPendingHref(`${next.pathname}${next.search}${next.hash}`);
     };
 
@@ -49,11 +59,16 @@ export function UnsavedChangesGuard() {
     return () => document.removeEventListener("click", intercept, true);
   }, [dirty]);
 
+  const close = () => {
+    setConfirmationOpen(false);
+    setPendingHref(null);
+  };
+
   return (
     <Dialog
       open={pendingHref !== null}
       onOpenChange={(open) => {
-        if (!open) setPendingHref(null);
+        if (!open) close();
       }}
     >
       <DialogContent showCloseButton={false}>
@@ -65,7 +80,7 @@ export function UnsavedChangesGuard() {
           This page has changes that are not saved yet. Leaving now discards them.
         </DialogDescription>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => setPendingHref(null)}>
+          <Button type="button" variant="outline" onClick={close}>
             Stay
           </Button>
           <Button
@@ -73,7 +88,8 @@ export function UnsavedChangesGuard() {
             variant="destructive"
             onClick={() => {
               const href = pendingHref;
-              setPendingHref(null);
+              close();
+              discardDrafts();
               if (href) router.push(href);
             }}
           >

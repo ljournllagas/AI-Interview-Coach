@@ -6,6 +6,16 @@ const focusable =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /**
+ * Only the modal the page appended last owns the keyboard. A drawer under a
+ * confirmation dialog stays mounted, so mount order alone cannot decide this.
+ */
+function ownsKeyboard(root: HTMLElement) {
+  const modals = [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')];
+
+  return modals[modals.length - 1] === root;
+}
+
+/**
  * Keeps Tab inside a modal. The dialog library's own guards handle most cases; this
  * catches the frames where focus lands on the page behind (e.g. after a fast reopen).
  */
@@ -15,10 +25,10 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>) {
       if (event.key !== "Tab") return;
 
       const root = ref.current;
-      if (!root) return;
+      if (!root || !ownsKeyboard(root)) return;
 
       const nodes = [...root.querySelectorAll<HTMLElement>(focusable)].filter(
-        (node) => node.getClientRects().length > 0,
+        (node) => !node.hasAttribute("data-base-ui-focus-guard") && node.getClientRects().length > 0,
       );
       if (nodes.length === 0) return;
 

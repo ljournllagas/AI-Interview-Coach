@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
+import { MobileDrawer } from "./mobile-drawer";
 import { UnsavedChangesGuard } from "./unsaved-changes-guard";
 
 const push = vi.fn();
+const { route } = vi.hoisted(() => ({ route: { pathname: "/settings" } }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, refresh: vi.fn() }),
+  usePathname: () => route.pathname,
+}));
 
 function Page({ dirty }: { dirty: boolean }) {
   useUnsavedChanges(dirty);
@@ -16,6 +21,7 @@ function Page({ dirty }: { dirty: boolean }) {
   return (
     <>
       <a href="/elsewhere">Elsewhere</a>
+      <a href="/another">Another</a>
       <a href="#appearance">Appearance</a>
     </>
   );
@@ -36,6 +42,7 @@ function leaveByLink() {
 
 beforeEach(() => {
   push.mockReset();
+  route.pathname = "/settings";
   window.history.replaceState({}, "", "/settings");
 });
 
@@ -105,5 +112,50 @@ describe("UnsavedChangesGuard", () => {
     leaveByLink();
 
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("parks_the_drawer_behind_the_confirmation_and_keeps_the_clicked_destination", () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <>
+        <UnsavedChangesGuard />
+        <Page dirty />
+        <MobileDrawer open onOpenChange={onOpenChange} />
+      </>,
+    );
+
+    const drawer = document.querySelector('[data-slot="sheet-content"]') as HTMLElement;
+    fireEvent.click(within(drawer).getByRole("link", { name: "Interview History" }));
+
+    expect(screen.getByText("Leave without saving?")).toBeTruthy();
+    // The drawer stays put (parked inert) instead of closing and dropping the destination.
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(drawer.hasAttribute("inert")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
+    expect(push).toHaveBeenCalledWith("/interviews");
+
+    // On the next page the drawer closes rather than hanging over the destination.
+    route.pathname = "/interviews";
+    rerender(
+      <>
+        <UnsavedChangesGuard />
+        <Page dirty={false} />
+        <MobileDrawer open onOpenChange={onOpenChange} />
+      </>,
+    );
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("does_not_let_a_second_link_replace_the_pending_destination", () => {
+    renderPage(true);
+
+    leaveByLink();
+    // The page behind a modal is hidden from assistive tech, so reach it by selector.
+    fireEvent.click(document.querySelector('a[href="/another"]') as HTMLAnchorElement);
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
+
+    expect(push).toHaveBeenCalledWith("/elsewhere");
   });
 });
