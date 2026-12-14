@@ -250,6 +250,64 @@ describe("live session reconnect policy", () => {
     harness.session.stop();
   });
 
+  it("start_after_stop_fetches_a_new_token_and_sends_empty_setup", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const first = await openSocket(harness, 0);
+    first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
+
+    harness.session.stop();
+    void harness.session.start();
+    await flushMicrotasks();
+
+    expect(harness.fetchToken).toHaveBeenCalledTimes(2);
+    const second = harness.sockets[1];
+    second.open();
+    expect(second.sent).toContain(JSON.stringify({ setup: {} }));
+    harness.session.stop();
+  });
+
+  it("rejected_handle_fetches_new_token_and_sends_empty_setup", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const first = await openSocket(harness, 0);
+    first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
+    first.emit({ serverContent: { goAway: { timeLeft: "1s" } } });
+    await flushMicrotasks();
+    const second = harness.sockets[1];
+    second.open();
+    expect(second.sent).toContain(
+      JSON.stringify({ setup: { sessionResumption: { handle: "handle-1" } } }),
+    );
+
+    second.emitClose(1008);
+    harness.advance(1000);
+    await flushMicrotasks();
+
+    expect(harness.fetchToken).toHaveBeenCalledTimes(2);
+    const third = harness.sockets[2];
+    third.open();
+    expect(third.sent).toContain(JSON.stringify({ setup: {} }));
+    harness.session.stop();
+  });
+
+  it("expired_token_on_handle_reconnect_sends_no_handle", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const first = await openSocket(harness, 0);
+    first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
+
+    harness.setNow(1_000_000 + 31 * 60_000);
+    first.emit({ serverContent: { goAway: { timeLeft: "1s" } } });
+    await flushMicrotasks();
+
+    expect(harness.fetchToken).toHaveBeenCalledTimes(2);
+    const second = harness.sockets[1];
+    second.open();
+    expect(second.sent).toContain(JSON.stringify({ setup: {} }));
+    harness.session.stop();
+  });
+
   it("expiry_triggers_a_fresh_token_on_reconnect", async () => {
     const harness = createHarness();
     void harness.session.start();

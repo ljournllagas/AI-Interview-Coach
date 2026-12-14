@@ -100,6 +100,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   let stopped = false;
   let socket: LiveSocket | null = null;
   let token: LiveTokenLike | null = null;
+  let tokenSessionStarted = false;
   let setupComplete = false;
   let usedHandleOnConnect = false;
   let failures = 0;
@@ -284,10 +285,11 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     }
   }
 
-  async function ensureToken(): Promise<boolean> {
-    if (token && options.now() < token.expiresAt) return true;
+  async function ensureToken(allowReuse: boolean): Promise<boolean> {
+    if (allowReuse && token && options.now() < token.expiresAt) return true;
     try {
       token = await options.fetchToken();
+      tokenSessionStarted = false;
       return true;
     } catch {
       return false;
@@ -296,14 +298,25 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
 
   async function connect(viaHandle: boolean): Promise<void> {
     if (stopped) return;
-    if (!(await ensureToken())) {
+    // Only a handle-resumed reconnect may reuse a token that already started a session.
+    const canReuseToken =
+      viaHandle &&
+      tokenSessionStarted &&
+      token !== null &&
+      options.now() < token.expiresAt &&
+      state.handle !== null;
+    usedHandleOnConnect = canReuseToken;
+    if (!(await ensureToken(canReuseToken))) {
       scheduleReconnect();
       return;
     }
     if (stopped) return;
+    if (!usedHandleOnConnect && state.handle !== null) {
+      state = { ...state, handle: null };
+    }
+    tokenSessionStarted = true;
 
     setupComplete = false;
-    usedHandleOnConnect = viaHandle && state.handle !== null;
     const current = options.createSocket(token!.websocketUrl);
     socket = current;
 
@@ -407,6 +420,9 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     },
     stop() {
       stopped = true;
+      token = null;
+      tokenSessionStarted = false;
+      state = { ...state, handle: null };
       if (retryHandle !== null) {
         unschedule(retryHandle);
         retryHandle = null;
