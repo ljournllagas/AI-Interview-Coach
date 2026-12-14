@@ -127,10 +127,26 @@ describe("NewInterviewForm", () => {
       />,
     );
 
-    expect(screen.getByText("Choose a target level to continue.")).toBeTruthy();
+    expect(screen.getAllByText("Choose a target level to continue.")).toHaveLength(2);
     expect(
       screen.queryByText("Choose a Career Profile and a target level to continue."),
     ).toBeNull();
+  });
+
+  it("repeats_the_disabled_reason_next_to_the_mobile_start_bar", () => {
+    render(
+      <NewInterviewForm
+        profiles={profiles}
+        developerProfile={{ defaultCareerProfileKey: "dotnet-backend-engineer", defaultTargetLevel: null }}
+        defaultDurationMinutes={60}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+      />,
+    );
+
+    const bar = document.querySelector("[data-mobile-action]");
+
+    expect(bar?.textContent).toContain("Choose a target level to continue.");
   });
 
   it("keeps_the_primary_action_available_below_the_sidebar_breakpoint", () => {
