@@ -34,6 +34,15 @@ export function isReauth(caught: unknown): boolean {
   return caught instanceof ApiError && caught.code === "REAUTH_REQUIRED";
 }
 
+/** A gateway failure says nothing about the row, so the copy has to say so. */
+function deleteFailure(caught: unknown): string {
+  if (caught instanceof ApiError && caught.status >= 502 && caught.status <= 504) {
+    return "The deletion service didn't respond. Nothing was removed — reload to confirm.";
+  }
+
+  return userMessage(caught, "Couldn't delete. Try again.");
+}
+
 /** The shared confirmation for deleting one interview or document. */
 export function DeleteDialog({
   path,
@@ -74,7 +83,7 @@ export function DeleteDialog({
       if (isReauth(caught)) {
         setReauth(true);
       } else {
-        setError(userMessage(caught, "Couldn't delete. Try again."));
+        setError(deleteFailure(caught));
       }
     } finally {
       setBusy(false);
