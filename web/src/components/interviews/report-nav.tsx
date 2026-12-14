@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-const sections = [
+export const reportSections = [
   { id: "report-score", label: "Score" },
   { id: "report-dimensions", label: "Dimensions" },
   { id: "report-language", label: "Language & delivery" },
@@ -13,19 +13,19 @@ const sections = [
   { id: "report-transcript", label: "Transcript" },
 ];
 
-/** The transcript is a closed disclosure, so jumping to it must open it first. */
+/** The transcript and the answers are closed disclosures, so a jump must open one first. */
 function reveal(id: string) {
   const target = document.getElementById(id);
   if (target instanceof HTMLDetailsElement) target.open = true;
 }
 
-export function ReportNav() {
-  const [active, setActive] = useState(sections[0].id);
+function useActiveSection() {
+  const [active, setActive] = useState(reportSections[0].id);
 
   useEffect(() => {
     const update = () => {
-      let current = sections[0].id;
-      for (const section of sections) {
+      let current = reportSections[0].id;
+      for (const section of reportSections) {
         const node = document.getElementById(section.id);
         if (node && node.getBoundingClientRect().top <= 140) current = section.id;
       }
@@ -42,6 +42,13 @@ export function ReportNav() {
     };
   }, []);
 
+  return active;
+}
+
+/** The section picker: a select on phones and a horizontal bar on tablet, both sticky. */
+export function ReportNav() {
+  const active = useActiveSection();
+
   return (
     <>
       <div className="sticky top-14 z-10 bg-background/95 py-1.5 backdrop-blur lg:hidden">
@@ -57,7 +64,7 @@ export function ReportNav() {
             window.location.hash = event.target.value;
           }}
         >
-          {sections.map((section) => (
+          {reportSections.map((section) => (
             <option key={section.id} value={section.id}>
               {section.label}
             </option>
@@ -66,12 +73,12 @@ export function ReportNav() {
       </div>
       <nav
         aria-label="Report sections"
-        className="@container hidden flex-wrap items-baseline gap-x-1 gap-y-0.5 border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur lg:sticky lg:top-14 lg:z-10 lg:flex"
+        className="@container hidden flex-wrap items-baseline gap-x-1 gap-y-0.5 border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur lg:sticky lg:top-14 lg:z-10 lg:flex xl:hidden"
       >
         <span className="hidden px-1 text-xs font-medium tracking-[0.12em] text-text-muted uppercase lg:inline">
           On this page
         </span>
-        {sections.map((section) => (
+        {reportSections.map((section) => (
           <a
             key={section.id}
             href={`#${section.id}`}
@@ -92,3 +99,49 @@ export function ReportNav() {
   );
 }
 
+/** The same sections as a vertical rail on wide screens, where the page has room for it. */
+export function ReportRailNav({ questions }: { questions: { id: string; label: string }[] }) {
+  const active = useActiveSection();
+  const current = (id: string) => (active === id ? "location" : undefined);
+
+  return (
+    <nav aria-label="Report sections" className="hidden flex-col gap-1 xl:flex">
+      <p className="px-3 text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+        On this page
+      </p>
+      <ul className="flex flex-col gap-0.5 border-l border-border">
+        {reportSections.map((section) => (
+          <li key={section.id}>
+            <a
+              href={`#${section.id}`}
+              onClick={() => reveal(section.id)}
+              aria-current={current(section.id)}
+              className={cn(
+                "tap-link block rounded-r-[var(--radius-control)] border-l-2 px-3 py-2 text-sm transition-colors",
+                active === section.id
+                  ? "border-primary bg-primary-subtle font-medium text-primary"
+                  : "border-transparent text-text-secondary hover:border-primary hover:bg-primary-subtle hover:text-text-primary",
+              )}
+            >
+              {section.label}
+            </a>
+          </li>
+        ))}
+        {questions.length > 0 && (
+          <li className="mt-1 flex flex-col border-t border-border pt-1">
+            {questions.map((question) => (
+              <a
+                key={question.id}
+                href={`#${question.id}`}
+                onClick={() => reveal(question.id)}
+                className="tap-link rounded-r-[var(--radius-control)] border-l-2 border-transparent py-1.5 pr-3 pl-6 text-xs text-text-secondary transition-colors hover:text-primary"
+              >
+                {question.label}
+              </a>
+            ))}
+          </li>
+        )}
+      </ul>
+    </nav>
+  );
+}

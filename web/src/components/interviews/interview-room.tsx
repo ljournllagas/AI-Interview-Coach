@@ -34,6 +34,7 @@ import { AnswerForm } from "./answer-form";
 import { VoiceRoom } from "./voice/voice-room";
 import { useConsentGate } from "./consent-gate";
 import { startHeartbeat } from "./heartbeat";
+import { ReportRailNav } from "./report-nav";
 import { ReportView } from "./report-view";
 
 type Action = "pause" | "resume" | "complete" | "abandon";
@@ -629,6 +630,14 @@ export function InterviewRoom({
       </div>
 
       <aside aria-label="Session details" className="flex flex-col gap-4 xl:sticky xl:top-20 xl:self-start">
+        {interview.status === "ended" && report?.status === "completed" && (
+          <ReportRailNav
+            questions={report.evaluations.map((evaluation) => ({
+              id: `review-${evaluation.turnId}`,
+              label: `Question ${evaluation.sequence}`,
+            }))}
+          />
+        )}
         <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 text-sm">
           <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">Session</p>
           <p className="font-medium text-text-primary">

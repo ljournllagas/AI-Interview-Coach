@@ -158,6 +158,41 @@ afterEach(() => {
 });
 
 describe("ReportView", () => {
+  it("links_the_headline_score_to_its_evidence", () => {
+    renderReport(report());
+
+    expect(screen.getByRole("link", { name: "See evidence" }).getAttribute("href")).toBe(
+      "#report-questions",
+    );
+  });
+
+  it("opens_only_the_first_answer_and_lets_the_reader_jump_between_them", () => {
+    const { container } = renderReport(
+      report({ evaluations: [evaluation(), evaluation({ turnId: "turn-2", sequence: 2 })] }),
+    );
+    const answers = [...container.querySelectorAll("details")].filter(
+      (node) => node.closest("#report-questions") !== null,
+    );
+
+    expect(answers).toHaveLength(2);
+    expect(answers[0].open).toBe(true);
+    expect(answers[1].open).toBe(false);
+    expect(screen.getByRole("link", { name: "Question 2" }).getAttribute("href")).toBe(
+      "#review-turn-2",
+    );
+  });
+
+  it("gives_the_reader_a_way_back_from_the_bottom_of_a_long_report", () => {
+    renderReport(report());
+
+    expect(screen.getByRole("link", { name: "All interviews" }).getAttribute("href")).toBe(
+      "/interviews",
+    );
+    expect(
+      screen.getByRole("link", { name: "Back to the top of the report" }).getAttribute("href"),
+    ).toBe("#report-score");
+  });
+
   it("renders_the_full_report", () => {
     renderReport(report());
 

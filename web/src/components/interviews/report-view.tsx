@@ -252,6 +252,11 @@ export function ReportView({
                   {ranked.length > 0 && (
                     <LinkButton href="/interviews/new">Start another interview</LinkButton>
                   )}
+                  {report?.evaluations.length !== undefined && report.evaluations.length > 0 && (
+                    <LinkButton href="#report-questions" variant="outline">
+                      See evidence
+                    </LinkButton>
+                  )}
                   <Button variant="outline" className="w-fit" onClick={printReport}>
                     <Printer aria-hidden />
                     Print report
@@ -513,7 +518,7 @@ export function ReportView({
               <CardTitle>Recommended practice</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-text-secondary">{reportDocument.recommendedPractice}</p>
+              <p className="max-w-[34rem] text-text-secondary">{reportDocument.recommendedPractice}</p>
             </CardContent>
           </Card>
 
@@ -521,16 +526,29 @@ export function ReportView({
             <Card id="report-questions" className="scroll-mt-24">
               <CardHeader>
                 <CardTitle>Per-question review</CardTitle>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
+                  <span className="text-xs text-text-muted">Jump to</span>
+                  {report.evaluations.map((evaluation) => (
+                    <a
+                      key={evaluation.turnId}
+                      href={`#review-${evaluation.turnId}`}
+                      aria-label={`Question ${evaluation.sequence}`}
+                      className="tap-link inline-flex min-h-6 items-center rounded-[var(--radius-pill)] border border-border px-2 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+                    >
+                      Q{evaluation.sequence}
+                    </a>
+                  ))}
+                </div>
               </CardHeader>
               <CardContent>
-                <ul className="flex flex-col">
-                  {report.evaluations.map((evaluation) => (
+                <ul className="flex max-w-[34rem] flex-col">
+                  {report.evaluations.map((evaluation, index) => (
                     <li
                       key={evaluation.turnId}
                       id={`review-${evaluation.turnId}`}
                       className="scroll-mt-24 border-t border-border py-3 first:border-t-0 first:pt-0"
                     >
-                      <details open>
+                      <details open={index === 0}>
                         <summary className="cursor-pointer text-text-primary">
                           <span className="text-xs text-text-muted">
                             Question {evaluation.sequence}
@@ -615,6 +633,17 @@ export function ReportView({
             </ul>
           </CardContent>
         </Card>
+      )}
+
+      {report?.status === "completed" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm print:hidden">
+          <a href="#report-score" className="tap-link text-text-secondary hover:text-primary">
+            Back to the top of the report
+          </a>
+          <Link href="/interviews" className="tap-link font-medium text-primary hover:underline">
+            All interviews
+          </Link>
+        </div>
       )}
     </section>
   );
