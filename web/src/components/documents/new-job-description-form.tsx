@@ -12,10 +12,11 @@ import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 const draftKey = "new-job-description";
 
-type JobDescriptionDraft = { text: string };
+type JobDescriptionDraft = { text: string; name: string };
 
 export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCurrent?: boolean }) {
   const router = useRouter();
+  const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,10 +27,11 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
   useEffect(() => {
     const draft = readDraft<JobDescriptionDraft>(draftKey);
     if (draft?.text) setText(draft.text);
+    if (draft?.name) setName(draft.name);
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const dirty = text.length > 0;
+  const dirty = text.length > 0 || name.length > 0;
   useUnsavedChanges(dirty);
 
   useEffect(() => {
@@ -38,8 +40,8 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
       return;
     }
 
-    writeDraft(draftKey, { text });
-  }, [dirty, text]);
+    writeDraft(draftKey, { text, name });
+  }, [dirty, text, name]);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -53,6 +55,15 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
+      const title = name.trim();
+      if (title) {
+        // Create takes only the text, so the name lands through the same update the detail page uses.
+        await apiFetch<JobDescriptionDetail>(`/api/v1/job-descriptions/${detail.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title }),
+        }).catch(() => undefined);
+      }
       clearDraft(draftKey);
       router.push(`/job-descriptions/${detail.id}`);
     } catch (caught) {
@@ -67,6 +78,22 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-medium text-text-primary">Name</span>
+        <input
+          value={name}
+          maxLength={200}
+          onChange={(event) => setName(event.target.value)}
+          className="field-input"
+          placeholder="Senior .NET Engineer — Contoso"
+          aria-describedby="job-description-name-help"
+        />
+      </label>
+      <p id="job-description-name-help" className="text-sm text-text-muted">
+        Optional. Names the record in your job descriptions and the New Interview picker; analysis
+        can fill it in later.
+      </p>
+
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium text-text-primary">Job description</span>
         <textarea

@@ -40,6 +40,28 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("NewJobDescriptionForm", () => {
+  it("names_a_saved_record_through_the_update_it_lands_with", async () => {
+    apiFetchMock.mockResolvedValue(detail);
+
+    render(<NewJobDescriptionForm />);
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Senior .NET Engineer" },
+    });
+    fireEvent.change(screen.getByLabelText("Job description text"), {
+      target: { value: "We need a .NET engineer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save & analyse" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/job-descriptions/job-9"));
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/job-descriptions/job-9",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify({ title: "Senior .NET Engineer" }),
+      }),
+    );
+  });
+
   it("shows_character_count_and_posts_text_then_navigates", async () => {
     apiFetchMock.mockResolvedValue(detail);
     const text = "We need a .NET engineer";
