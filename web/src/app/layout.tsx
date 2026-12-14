@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { PrintTheme } from "@/components/print-theme";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { sessionCookie } from "@/lib/session";
-import { effectiveTheme, type Theme } from "@/lib/theme-preference";
+import { effectiveTheme, themeCookie, type Theme } from "@/lib/theme-preference";
 import "./globals.css";
 
 // The theme comes from the API on every request, so this layout is never prerendered.
@@ -22,8 +22,6 @@ const displayFace = Space_Grotesk({
   variable: "--font-display-face",
   display: "swap",
 });
-
-type Theme = "light" | "dark" | "system";
 
 export const metadata: Metadata = {
   title: "AI Interview Coach",
