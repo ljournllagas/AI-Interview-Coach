@@ -119,6 +119,7 @@ describe("InterviewReview", () => {
 
     render(<InterviewReview interview={interview} budget={budget} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit setup" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard plan and edit" }));
 
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith(
@@ -128,6 +129,19 @@ describe("InterviewReview", () => {
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interviews/interview-1/abandon", {
       method: "POST",
     });
+  });
+
+  it("warns_before_edit_setup_discards_the_ready_plan", () => {
+    render(<InterviewReview interview={interview} budget={budget} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit setup" }));
+
+    expect(screen.getByText(/ready plan is discarded/i)).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep plan" }));
+    expect(push).not.toHaveBeenCalled();
+    expect(apiFetchMock).not.toHaveBeenCalled();
   });
 
   it("carries_the_chosen_documents_back_to_the_setup", async () => {
@@ -142,6 +156,7 @@ describe("InterviewReview", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Edit setup" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard plan and edit" }));
 
     await waitFor(() => expect(push).toHaveBeenCalled());
     const url = new URL(push.mock.calls[0][0] as string, "http://localhost");

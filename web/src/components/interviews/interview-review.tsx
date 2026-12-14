@@ -75,6 +75,7 @@ export function InterviewReview({
   const [busy, setBusy] = useState<Action | "edit" | null>(null);
   const [voiceConsentOpen, setVoiceConsentOpen] = useState(false);
   const [confirmingAbandon, setConfirmingAbandon] = useState(false);
+  const [confirmingEdit, setConfirmingEdit] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const restoreStartRef = useRef(false);
@@ -230,7 +231,7 @@ export function InterviewReview({
               <Button
                 variant="outline"
                 disabled={busy !== null}
-                onClick={() => void editSetup()}
+                onClick={() => setConfirmingEdit(true)}
               >
                 {busy === "edit" ? "Reopening…" : "Edit setup"}
               </Button>
@@ -261,6 +262,37 @@ export function InterviewReview({
           <p>You can pause at any point; the session keeps its remaining time.</p>
         </CardContent>
       </Card>
+
+      <Dialog
+        open={confirmingEdit}
+        onOpenChange={(open) => {
+          if (!open) setConfirmingEdit(false);
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">Edit this setup?</DialogTitle>
+          </DialogHeader>
+          <DialogDescription className="text-text-secondary">
+            The ready plan is discarded and rebuilt when you review it again. Nothing has been
+            answered yet, so no answers are lost.
+          </DialogDescription>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmingEdit(false)}>
+              Keep plan
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setConfirmingEdit(false);
+                void editSetup();
+              }}
+            >
+              Discard plan and edit
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={confirmingAbandon}
