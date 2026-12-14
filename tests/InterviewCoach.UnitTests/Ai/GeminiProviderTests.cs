@@ -205,6 +205,18 @@ public sealed class GeminiProviderTests
         Assert.Equal(["guard", "http"], events);
     }
 
+    [Fact]
+    public async Task Live_token_response_without_name_throws_unavailable()
+    {
+        var issuer = new GeminiLiveTokenIssuer(
+            new HttpClient(new StubHandler(_ => Response(HttpStatusCode.OK, "{}"))),
+            new GeminiOptions { ApiKey = ApiKey, ApiVersion = "v1beta", LiveModelId = "live-model" },
+            TimeProvider.System);
+
+        await Assert.ThrowsAsync<AiProviderUnavailableException>(
+            () => issuer.IssueAsync(new LiveTokenRequest(Guid.NewGuid(), "live-model", "instruction"), Ct));
+    }
+
     private static StructuredRequest Request(string operationId = "op1", string content = "Reply with ok true.") =>
         new(operationId, TaskAliases.TextEconomy, "You reply with JSON.", content, Schema);
 

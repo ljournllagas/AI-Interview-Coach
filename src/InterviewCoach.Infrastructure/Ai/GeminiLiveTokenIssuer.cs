@@ -56,7 +56,12 @@ public sealed class GeminiLiveTokenIssuer(HttpClient http, GeminiOptions options
 
             var text = await response.Content.ReadAsStringAsync(ct);
             using var document = JsonDocument.Parse(text);
-            var token = document.RootElement.GetProperty("name").GetString();
+            var root = document.RootElement;
+            var token = root.ValueKind == JsonValueKind.Object
+                && root.TryGetProperty("name", out var name)
+                && name.ValueKind == JsonValueKind.String
+                ? name.GetString()
+                : null;
             if (string.IsNullOrWhiteSpace(token))
             {
                 throw new AiProviderUnavailableException();
