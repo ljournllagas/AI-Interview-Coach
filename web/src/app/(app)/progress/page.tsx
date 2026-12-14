@@ -502,7 +502,8 @@ export default async function ProgressPage(
                   <CardContent>
                     {strengths.length === 0 ? (
                       <p className="text-sm text-text-secondary">
-                        Strengths appear once a dimension scores 8.0 or higher.
+                        Strengths appear once a dimension averages 8.0 or higher across this
+                        profile&apos;s reports.
                       </p>
                     ) : (
                       <ul className="flex flex-col gap-2">
