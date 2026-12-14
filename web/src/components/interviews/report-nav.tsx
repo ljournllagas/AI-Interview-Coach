@@ -58,7 +58,7 @@ export function ReportNav() {
       </div>
       <nav
         aria-label="Report sections"
-        className="hidden items-baseline gap-x-1 overflow-x-auto border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur sm:flex xl:sticky xl:top-14 xl:z-10 [scrollbar-width:none]"
+        className="hidden flex-wrap items-baseline gap-x-1 gap-y-0.5 border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur sm:flex xl:sticky xl:top-14 xl:z-10"
       >
         <span className="hidden px-1 text-xs font-medium tracking-[0.12em] text-text-muted uppercase lg:inline">
           On this page
@@ -69,7 +69,7 @@ export function ReportNav() {
             href={`#${section.id}`}
             aria-current={active === section.id ? "location" : undefined}
             className={cn(
-              "tap-link border-b-2 px-2 py-1 transition-colors",
+              "tap-link border-b-2 px-2 py-1 transition-colors xl:px-1",
               active === section.id
                 ? "border-primary font-medium text-primary"
                 : "border-transparent text-text-secondary hover:text-primary",
