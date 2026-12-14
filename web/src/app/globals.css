@@ -289,14 +289,14 @@
   .field-input {
     @apply h-10 w-full rounded-[var(--radius-control)] border border-[var(--color-border-input)] bg-surface px-3 text-sm text-text-primary transition-colors outline-none placeholder:text-text-muted hover:border-border-strong focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-focus-ring/40 disabled:cursor-not-allowed disabled:opacity-60;
   }
-  /* Keeps a text link's visual size while growing its pointer target to ~44px. */
+  /* Keeps a text link's visual size while growing its pointer target to at least 44px. */
   .tap-link {
     position: relative;
   }
   .tap-link::after {
     content: "";
     position: absolute;
-    inset: -0.75rem -0.25rem;
+    inset: -0.875rem -0.25rem;
   }
 
   @media print {
