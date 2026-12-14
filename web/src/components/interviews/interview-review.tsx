@@ -44,14 +44,12 @@ function levelLabel(level: string): string {
 }
 
 /**
- * The plan's shares are rounded once, largest remainder first, so the percentages on
- * screen always add up to 100. Rounding ties go to the earlier row.
+ * The plan's shares are rounded once, largest remainder first, so a complete plan's
+ * percentages add up to 100. Rounding ties go to the earlier row, and each row gains
+ * at most one point, so a plan that really is partial keeps its own total.
  */
 function planShares(rows: { weight: number }[]): number[] {
-  const total = rows.reduce((sum, row) => sum + row.weight, 0);
-  if (total <= 0) return rows.map(() => 0);
-
-  const exact = rows.map((row) => (row.weight / total) * 100);
+  const exact = rows.map((row) => row.weight * 100);
   const shares = exact.map(Math.floor);
   let left = 100 - shares.reduce((sum, share) => sum + share, 0);
   const byRemainder = exact
