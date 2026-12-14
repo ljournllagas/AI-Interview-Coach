@@ -18,10 +18,12 @@ export function StatCard({
   href?: string;
   className?: string;
 }) {
+  const interactive = Boolean(href);
   const card = (
     <div
       className={cn(
         "group relative flex h-full flex-col gap-3 overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface p-4",
+        interactive && "transition-colors group-hover:border-signal/40",
         "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px studio-rule",
         className,
       )}
@@ -31,7 +33,12 @@ export function StatCard({
           {label}
         </p>
         {Icon && (
-          <span className="grid size-7 place-items-center rounded-[var(--radius-control)] border border-signal/25 bg-signal/10 text-primary transition-colors group-hover:bg-signal/20 dark:text-signal">
+          <span
+            className={cn(
+              "grid size-7 place-items-center rounded-[var(--radius-control)] border border-signal/25 bg-signal/10 text-primary dark:text-signal",
+              interactive && "transition-colors group-hover:bg-signal/20",
+            )}
+          >
             <Icon aria-hidden className="size-3.5" />
           </span>
         )}
