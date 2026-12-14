@@ -241,7 +241,7 @@ export function HistoryList({
           </nav>
         )}
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <label className="relative flex max-w-sm flex-1 items-center">
             <Search aria-hidden className="pointer-events-none absolute left-3 size-4 text-text-muted" />
             <span className="sr-only">Search interviews</span>
@@ -406,21 +406,23 @@ export function HistoryList({
                     <ChevronRight className="size-4 transition-colors group-hover:text-primary" />
                   </span>
 
-                  <span className="col-span-2 flex items-center justify-between gap-2 xl:hidden">
+                  <span className="col-span-2 flex flex-col gap-1 xl:hidden">
                     <time dateTime={item.closedAt ?? item.createdAt} className="text-xs text-text-muted">
                       {formatManilaDate(item.closedAt ?? item.createdAt)}
                     </time>
-                    <span className="flex items-center gap-2">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       {score !== undefined && (
-                        <span className="flex flex-col items-end text-right">
+                        <span className="flex items-baseline gap-1">
                           <span className="text-xs font-medium text-text-secondary tabular-nums">
                             {score.toFixed(1)}
                           </span>
-                          <span className="text-xs text-text-muted">{scoreBand(score).label}</span>
+                          <span className="text-xs whitespace-nowrap text-text-muted">
+                            {scoreBand(score).label}
+                          </span>
                         </span>
                       )}
                       <StatusPill tone={display.tone}>{display.label}</StatusPill>
-                      <ChevronRight aria-hidden className="size-4 text-text-muted" />
+                      <ChevronRight aria-hidden className="ml-auto size-4 text-text-muted" />
                     </span>
                   </span>
                 </Link>
