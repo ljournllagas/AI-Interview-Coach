@@ -422,7 +422,7 @@ export function HistoryList({
                         </span>
                       )}
                       <StatusPill tone={display.tone}>{display.label}</StatusPill>
-                      <ChevronRight aria-hidden className="ml-auto size-4 text-text-muted" />
+                      <ChevronRight aria-hidden className="ml-auto hidden size-4 text-text-muted sm:block" />
                     </span>
                   </span>
                 </Link>
