@@ -92,7 +92,7 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
 
   return (
     <>
-      <div className="lg:hidden">
+      <div className="sticky top-14 z-10 bg-background/95 py-1.5 backdrop-blur lg:hidden">
         <label htmlFor="settings-section" className="field-label mb-1.5 block">
           Jump to section
         </label>
