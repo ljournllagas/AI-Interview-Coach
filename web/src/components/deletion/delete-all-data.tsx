@@ -83,13 +83,23 @@ export function DeleteAllData() {
             <AlertTriangle aria-hidden className="size-5 text-danger" />
             <DialogTitle className="text-lg font-semibold">Delete all data?</DialogTitle>
           </DialogHeader>
-          <DialogDescription className="text-text-secondary">{body}</DialogDescription>
-          <input
-            aria-label="Type DELETE to confirm"
-            value={confirm}
-            onChange={(event) => setConfirm(event.target.value)}
-            className="rounded-control border border-border bg-background px-2 py-1 text-sm text-text-primary"
-          />
+          <DialogDescription id="delete-all-consequence" className="text-text-secondary">
+            {body}
+          </DialogDescription>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="delete-confirm" className="text-sm font-medium text-text-primary">
+              Type DELETE to confirm
+            </label>
+            <input
+              id="delete-confirm"
+              placeholder="DELETE"
+              autoComplete="off"
+              aria-describedby="delete-all-consequence"
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              className="field-input"
+            />
+          </div>
           {reauth && <ReauthNotice />}
           {error && (
             <p role="alert" className="text-sm text-danger">
