@@ -444,6 +444,51 @@ describe("live session turn mapping", () => {
     harness.session.stop();
   });
 
+  it("held_reply_lands_in_next_turn_after_failed_finalize_retries", async () => {
+    let attempts = 0;
+    const harness = createHarness({
+      postBatchImpl: async () => {
+        attempts += 1;
+        if (attempts === 2) throw Object.assign(new Error("boom"), { status: 500 });
+      },
+    });
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({ serverContent: { outputTranscription: { text: "Question one?" } } });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+    socket.emit({ serverContent: { inputTranscription: { text: "My answer." } } });
+    socket.emit({ serverContent: { outputTranscription: { text: "Next question head" } } });
+    await flushMicrotasks();
+
+    // The reply was held, not merged into the first question.
+    const firstQuestionBatches = harness.batches.filter((batch) =>
+      batch.segments.some((segment) => segment.direction === "output" && segment.turnIndex === 1),
+    );
+    expect(firstQuestionBatches.every((batch) =>
+      batch.segments.every((segment) => !segment.text.includes("Next question head")),
+    )).toBe(true);
+
+    await harness.session.flush();
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+
+    const answerBatch = harness.batches.find((batch) =>
+      batch.segments.some((segment) => segment.direction === "input"),
+    );
+    expect(answerBatch?.segments).toMatchObject([
+      { turnIndex: 1, direction: "input", text: "My answer.", final: true },
+    ]);
+    const nextQuestionBatch = harness.batches.find((batch) =>
+      batch.segments.some((segment) => segment.direction === "output" && segment.turnIndex === 2),
+    );
+    expect(nextQuestionBatch?.segments).toMatchObject([
+      { turnIndex: 2, direction: "output", text: "Next question head", final: true },
+    ]);
+    harness.session.stop();
+  });
+
   it("409_batch_discarded_when_inactive", async () => {
     const harness = createHarness({
       postBatchImpl: async () => {

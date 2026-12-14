@@ -114,6 +114,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   let outputPostedThisTurn = false;
   let lastPartialAt: number | null = null;
   const pendingSteeringNotes: string[] = [];
+  let heldOutputText = "";
   let contentQueue: Promise<void> = Promise.resolve();
 
   function snapshot(): LiveSessionSnapshot {
@@ -213,8 +214,8 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     outputPostedThisTurn = true;
   }
 
-  async function finalizeInput(): Promise<void> {
-    if (!inputUtterance || !inputUtterance.text) return;
+  async function finalizeInput(): Promise<boolean> {
+    if (!inputUtterance || !inputUtterance.text) return true;
     const segments: SegmentBatchItem[] = [];
     if (outputUtterance && outputUtterance.text) {
       segments.push(segmentFor(outputUtterance, "output", true));
@@ -223,7 +224,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     try {
       await post(segments);
     } catch {
-      return;
+      return false;
     }
     outputUtterance = null;
     inputUtterance = null;
@@ -232,6 +233,13 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     inputSequence = 0;
     outputPostedThisTurn = false;
     emit();
+    return true;
+  }
+
+  function drainHeldOutput(): void {
+    if (!heldOutputText) return;
+    ensureUtterance("output").text += heldOutputText;
+    heldOutputText = "";
   }
 
   async function handleServerContent(event: Extract<ReturnType<typeof parseLiveMessage>, { type: "server-content" }>) {
@@ -244,11 +252,18 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     }
 
     if (event.outputText) {
-      if (inputUtterance?.text && outputPostedThisTurn) {
-        // The model replied: the candidate's answer is complete.
-        await finalizeInput();
+      if (heldOutputText || (inputUtterance?.text && outputPostedThisTurn)) {
+        // The model replied: the candidate's answer is complete. Until that post lands,
+        // the reply is held so it cannot merge into the current turn's question.
+        if (await finalizeInput()) {
+          drainHeldOutput();
+          ensureUtterance("output").text += event.outputText;
+        } else {
+          heldOutputText += event.outputText;
+        }
+      } else {
+        ensureUtterance("output").text += event.outputText;
       }
-      ensureUtterance("output").text += event.outputText;
     }
     if (event.inputText) {
       ensureUtterance("input").text += event.inputText;
@@ -258,7 +273,8 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       if (inputUtterance?.text && !outputUtterance?.text && outputPostedThisTurn) {
         // A bare turnComplete with only a pending answer is not the model reply yet.
       } else if (inputUtterance?.text) {
-        await finalizeInput();
+        if (await finalizeInput()) drainHeldOutput();
+        if (outputUtterance?.text) await finalizeOutput();
       } else if (outputUtterance?.text) {
         await finalizeOutput();
       }
@@ -408,7 +424,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
 
   async function flush(): Promise<void> {
     await finalizeOutput();
-    await finalizeInput();
+    if (await finalizeInput()) drainHeldOutput();
   }
 
   return {
