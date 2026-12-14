@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 
 import { PrintTheme } from "@/components/print-theme";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { isTheme, themeCookie } from "@/lib/theme-preference";
 import "./globals.css";
 
 // The theme comes from the API on every request, so this layout is never prerendered.
@@ -31,8 +32,12 @@ export const metadata: Metadata = {
 };
 
 async function theme(): Promise<Theme> {
+  const store = await cookies();
+  // A choice made on the sign-in page is browser-local and wins until the account changes it.
+  const local = store.get(themeCookie)?.value;
+  if (isTheme(local)) return local;
+
   try {
-    const store = await cookies();
     if (!store.has(sessionCookie)) return "system";
 
     const settings = await serverApiJson<{ theme: Theme }>("/api/v1/settings");

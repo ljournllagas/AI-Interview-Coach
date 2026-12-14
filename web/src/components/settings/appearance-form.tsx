@@ -5,12 +5,9 @@ import { useState } from "react";
 
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { applyThemePreference, type Theme } from "@/lib/theme-preference";
 
-export type Theme = "light" | "dark" | "system";
-
-function applyTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme;
-}
+export type { Theme } from "@/lib/theme-preference";
 
 const themes: { value: Theme; label: string; hint: string }[] = [
   { value: "light", label: "Light", hint: "Bright surfaces" },
@@ -39,7 +36,7 @@ export function AppearanceForm({ initialTheme }: { initialTheme: Theme }) {
         body: JSON.stringify({ theme: next }),
       });
       // The server render sets this on the next load; set it here so the change applies now.
-      applyTheme(settings.theme);
+      applyThemePreference(settings.theme);
       setSaved(true);
     } catch (caught) {
       if (caught instanceof ApiError && caught.fieldErrors?.theme) {

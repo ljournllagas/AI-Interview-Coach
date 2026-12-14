@@ -62,7 +62,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   return (
     <main className="relative grid min-h-screen bg-background lg:grid-cols-[1.08fr_1fr]">
       <div className="absolute top-4 right-4 z-20">
-        <ThemeToggle />
+        <ThemeToggle localOnly />
       </div>
 
       {/* The studio hero stays dark in both themes: it sells the product, not the workspace. */}

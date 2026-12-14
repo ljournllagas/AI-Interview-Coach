@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { Header } from "./header";
+import { Header, ThemeToggle } from "./header";
 import { Sidebar } from "./sidebar";
 
 vi.mock("next/navigation", () => ({
@@ -93,5 +93,21 @@ describe("AppShell", () => {
     expect(
       within(screen.getByRole("dialog")).getByRole("link", { name: "Settings" }),
     ).toBeTruthy();
+  });
+
+  it("local_theme_toggle_switches_the_document_without_calling_the_api", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    document.documentElement.dataset.theme = "light";
+    render(<ThemeToggle localOnly />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch between light and dark theme" }));
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.cookie).toContain("theme=dark");
+    expect(fetch).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    delete document.documentElement.dataset.theme;
   });
 });

@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
+import { applyThemePreference } from "@/lib/theme-preference";
 
 import { MobileDrawer } from "./mobile-drawer";
 import { pageTitle } from "./nav";
@@ -19,14 +20,17 @@ function initials(email: string): string {
   return letters.toUpperCase();
 }
 
-export function ThemeToggle() {
+/** `localOnly` is for the sign-in route: it must not call the API before a session exists. */
+export function ThemeToggle({ localOnly = false }: { localOnly?: boolean }) {
   const toggle = async () => {
     const root = document.documentElement;
     const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const resolved = root.dataset.theme === "system" ? (systemDark ? "dark" : "light") : root.dataset.theme;
     const theme = resolved === "dark" ? "light" : "dark";
 
-    root.dataset.theme = theme;
+    applyThemePreference(theme);
+    if (localOnly) return;
+
     try {
       await apiFetch("/api/v1/settings", {
         method: "PUT",
