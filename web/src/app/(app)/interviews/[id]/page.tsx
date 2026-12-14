@@ -34,11 +34,14 @@ const statusTones = {
 
 export default async function InterviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ jd?: string; resume?: string }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/interviews";
   const { id } = await params;
+  const { jd, resume } = await searchParams;
   let interview: InterviewDetail;
   let bootstrap: Bootstrap;
   let transcript: TranscriptView | undefined;
@@ -119,6 +122,8 @@ export default async function InterviewPage({
           budget={bootstrap.budget}
           voiceConsentState={bootstrap.voiceConsentState}
           voiceConsentVersion={bootstrap.voiceConsentVersion}
+          jobDescriptionId={jd}
+          resumeId={resume}
         />
       )}
     </div>

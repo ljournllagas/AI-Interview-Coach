@@ -60,11 +60,15 @@ export function InterviewReview({
   budget,
   voiceConsentState = "current",
   voiceConsentVersion = "",
+  jobDescriptionId,
+  resumeId,
 }: {
   interview: InterviewDetail;
   budget: BudgetStatus;
   voiceConsentState?: "never" | "current" | "outdated" | "withdrawn";
   voiceConsentVersion?: string;
+  jobDescriptionId?: string;
+  resumeId?: string;
 }) {
   const router = useRouter();
   const { run, consent } = useConsentGate();
@@ -96,6 +100,8 @@ export function InterviewReview({
       channel: interview.channel,
     });
     if (interview.targetRoleTitle) query.set("role", interview.targetRoleTitle);
+    if (jobDescriptionId) query.set("jd", jobDescriptionId);
+    if (resumeId) query.set("resume", resumeId);
 
     try {
       // Nothing has been answered yet, so discarding the ready record loses no work.

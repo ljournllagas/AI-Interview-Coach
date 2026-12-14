@@ -130,6 +130,25 @@ describe("InterviewReview", () => {
     });
   });
 
+  it("carries_the_chosen_documents_back_to_the_setup", async () => {
+    apiFetchMock.mockResolvedValue(undefined as never);
+
+    render(
+      <InterviewReview
+        interview={interview}
+        budget={budget}
+        jobDescriptionId="jd-1"
+        resumeId="r-1"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit setup" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const url = new URL(push.mock.calls[0][0] as string, "http://localhost");
+    expect(url.searchParams.get("jd")).toBe("jd-1");
+    expect(url.searchParams.get("resume")).toBe("r-1");
+  });
+
   it("names_the_api_reason_when_starting_fails", async () => {
     apiFetchMock.mockRejectedValue(
       new ApiError(

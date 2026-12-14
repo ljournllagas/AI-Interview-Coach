@@ -26,6 +26,8 @@ export default async function NewInterviewPage({
     mode?: string;
     channel?: string;
     role?: string;
+    jd?: string;
+    resume?: string;
   }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/interviews/new";
@@ -81,6 +83,8 @@ export default async function NewInterviewPage({
           mode: params?.mode,
           channel: params?.channel,
           targetRoleTitle: params?.role,
+          jobDescriptionId: params?.jd,
+          resumeId: params?.resume,
         }}
       />
     </div>

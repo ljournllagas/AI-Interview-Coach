@@ -65,6 +65,8 @@ export type InterviewSetupDraft = {
   mode: string;
   channel: string;
   targetRoleTitle: string;
+  jobDescriptionId: string;
+  resumeId: string;
 };
 
 type DocumentDetail = { latestVersion: { id: string } };
@@ -117,8 +119,16 @@ export function NewInterviewForm({
   const [channel, setChannel] = useState(
     initial?.channel && channelValues.includes(initial.channel) ? initial.channel : "text",
   );
-  const [jobDescriptionId, setJobDescriptionId] = useState("");
-  const [resumeId, setResumeId] = useState("");
+  const [jobDescriptionId, setJobDescriptionId] = useState(
+    initial?.jobDescriptionId && jobDescriptions.some((document) => document.id === initial.jobDescriptionId)
+      ? initial.jobDescriptionId
+      : "",
+  );
+  const [resumeId, setResumeId] = useState(
+    initial?.resumeId && resumes.some((document) => document.id === initial.resumeId)
+      ? initial.resumeId
+      : "",
+  );
   const [targetRoleTitle, setTargetRoleTitle] = useState(initial?.targetRoleTitle ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -161,7 +171,12 @@ export function NewInterviewForm({
       if (!envelope) return;
 
       invalidateBootstrap();
-      router.push(`/interviews/${envelope.interview.id}`);
+      // The review carries the chosen documents so reopening the setup does not lose them.
+      const documents = new URLSearchParams();
+      if (jobDescriptionId) documents.set("jd", jobDescriptionId);
+      if (resumeId) documents.set("resume", resumeId);
+      const suffix = documents.toString() ? `?${documents.toString()}` : "";
+      router.push(`/interviews/${envelope.interview.id}${suffix}`);
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === "INTERVIEW_ALREADY_ACTIVE") {
         try {

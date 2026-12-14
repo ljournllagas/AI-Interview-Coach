@@ -233,7 +233,7 @@ describe("InterviewPage", () => {
   it("ready_review_lists_coverage_start_abandon_and_the_budget", async () => {
     mockInterviewApis("ready");
 
-    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
 
     expect(screen.getAllByRole("heading", { name: "Interview" }).length).toBeGreaterThan(0);
     expect(screen.getByText("System Design")).toBeTruthy();
@@ -255,7 +255,7 @@ describe("InterviewPage", () => {
       throw new Error(`unexpected path: ${path}`);
     });
 
-    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
 
     expect(screen.getByText("You've used at least 80% of this month's AI budget.")).toBeTruthy();
   });
@@ -287,7 +287,7 @@ describe("InterviewPage", () => {
       throw new Error(`unexpected path: ${path}`);
     });
 
-    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
 
     expect(screen.getByText("Walk me through a recent design decision.")).toBeTruthy();
     expect(screen.getByLabelText("Your answer")).toBeTruthy();
@@ -305,7 +305,7 @@ describe("InterviewPage", () => {
       ),
     );
 
-    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
     fireEvent.click(screen.getByRole("button", { name: "Start interview" }));
 
     expect(
@@ -323,7 +323,7 @@ describe("InterviewPage", () => {
       ended: false,
     });
 
-    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
     fireEvent.click(screen.getByRole("button", { name: "Start interview" }));
 
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -338,7 +338,7 @@ describe("InterviewPage", () => {
       ended: true,
     });
 
-    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
     fireEvent.click(screen.getByRole("button", { name: "Abandon" }));
     fireEvent.click(await screen.findByRole("button", { name: "Abandon interview" }));
 
@@ -350,7 +350,10 @@ describe("InterviewPage", () => {
     serverApiJsonMock.mockRejectedValue(new ApiError(404, "Interview not found.", "INTERVIEW_NOT_FOUND"));
 
     await expect(
-      InterviewPage({ params: Promise.resolve({ id: "missing" }) }),
+      InterviewPage({
+        params: Promise.resolve({ id: "missing" }),
+        searchParams: Promise.resolve({}),
+      }),
     ).rejects.toThrow("notFound");
   });
 
@@ -358,7 +361,7 @@ describe("InterviewPage", () => {
     serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
 
     await expect(
-      InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }),
+      InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }),
     ).rejects.toThrow("redirect:/signin?returnUrl=%2Finterviews%2Fnew");
   });
 });

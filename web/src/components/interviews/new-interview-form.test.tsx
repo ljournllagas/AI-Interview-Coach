@@ -147,6 +147,8 @@ describe("NewInterviewForm", () => {
           mode: "learning",
           channel: "voice",
           targetRoleTitle: "Staff Engineer",
+          jobDescriptionId: "jd-1",
+          resumeId: "r-1",
         }}
       />,
     );
@@ -167,6 +169,8 @@ describe("NewInterviewForm", () => {
     expect((screen.getByLabelText("Target role title") as HTMLInputElement).value).toBe(
       "Staff Engineer",
     );
+    expect((screen.getByLabelText("Job description") as HTMLSelectElement).value).toBe("jd-1");
+    expect((screen.getByLabelText("Resume") as HTMLSelectElement).value).toBe("r-1");
   });
 
   it("preselects_the_developer_profile_defaults_and_settings_duration", () => {
@@ -244,7 +248,9 @@ describe("NewInterviewForm", () => {
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/interview-1"));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/interviews/interview-1?jd=jd-1&resume=r-1"),
+    );
 
     const { path, body } = lastPost();
     expect(path).toBe("/api/v1/interviews");
