@@ -11,8 +11,8 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-primary-hover active:bg-primary-pressed disabled:bg-[var(--palette-neutral-200)] disabled:text-[var(--palette-neutral-600)] disabled:opacity-100 dark:bg-primary dark:[background-image:linear-gradient(100deg,var(--palette-mint-400),var(--palette-cyan-400))] dark:text-[var(--palette-neutral-950)] dark:hover:brightness-110 dark:disabled:bg-[var(--palette-neutral-800)] dark:disabled:bg-none dark:disabled:text-[var(--palette-neutral-400)]",
         outline:
-          "border-border bg-surface text-text-primary hover:border-signal/50 hover:bg-primary-subtle hover:text-text-primary",
-        secondary: "bg-surface text-text-primary border-border hover:bg-primary-subtle",
+          "border-border-control bg-surface text-text-primary hover:border-signal/50 hover:bg-primary-subtle hover:text-text-primary",
+        secondary: "bg-surface text-text-primary border-border-control hover:bg-primary-subtle",
         ghost: "text-text-secondary hover:bg-primary-subtle hover:text-text-primary",
         destructive:
           "bg-danger text-white hover:bg-danger/90 disabled:bg-[var(--palette-neutral-200)] disabled:text-[var(--palette-neutral-600)] disabled:opacity-100 dark:text-[var(--palette-neutral-950)] dark:disabled:bg-[var(--palette-neutral-800)] dark:disabled:text-[var(--palette-neutral-400)]",

@@ -83,6 +83,7 @@
   --color-warning: #8F5300;
   --color-danger: #B3261E;
   --color-info: #097089;
+  --color-border-control: #6B817A;
   /* typography.fontFamily */
   --font-ui: var(--font-ui-sans), "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: var(--font-display-face), var(--font-ui-sans), "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -162,6 +163,7 @@
   --color-warning: #FFC24B;
   --color-danger: #FF7A70;
   --color-info: #5AC8FA;
+  --color-border-control: #6B817A;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -184,5 +186,6 @@
     --color-warning: #FFC24B;
     --color-danger: #FF7A70;
     --color-info: #5AC8FA;
+    --color-border-control: #6B817A;
   }
 }

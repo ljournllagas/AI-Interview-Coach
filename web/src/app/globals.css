@@ -65,6 +65,7 @@
   --color-text-muted: var(--color-text-muted);
   --color-border-strong: var(--color-border-strong);
   --color-border-input: var(--color-border-input);
+  --color-border-control: var(--color-border-control);
   --color-primary-hover: var(--color-primary-hover);
   --color-primary-subtle: var(--color-primary-subtle);
   --color-focus-ring: var(--color-focus-ring);

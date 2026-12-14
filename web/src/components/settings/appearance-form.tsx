@@ -63,7 +63,7 @@ export function AppearanceForm({ initialTheme }: { initialTheme: Theme }) {
                 className={`flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-2.5 transition-colors ${
                   selected
                     ? "border-primary bg-primary-subtle"
-                    : "border-border bg-surface hover:border-border-strong"
+                    : "border-border-control bg-surface hover:border-border-strong"
                 }`}
               >
                 <input

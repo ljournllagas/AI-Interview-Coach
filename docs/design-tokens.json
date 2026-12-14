@@ -101,7 +101,8 @@
         "success": "#2E7D32",
         "warning": "#8F5300",
         "danger": "#B3261E",
-        "info": "#097089"
+        "info": "#097089",
+        "borderControl": "#6B817A"
       },
       "dark": {
         "background": "#060A09",
@@ -120,7 +121,8 @@
         "success": "#5BE58C",
         "warning": "#FFC24B",
         "danger": "#FF7A70",
-        "info": "#5AC8FA"
+        "info": "#5AC8FA",
+        "borderControl": "#6B817A"
       }
     },
     "brand": {
@@ -377,7 +379,7 @@
         "secondary": {
           "background": "semantic.surface",
           "foreground": "semantic.text",
-          "border": "semantic.border",
+          "border": "semantic.borderControl",
           "hoverBackground": "semantic.surfaceHover",
           "usage": "Supporting actions that should remain clearly visible."
         },
