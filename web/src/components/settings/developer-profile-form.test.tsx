@@ -43,6 +43,7 @@ describe("DeveloperProfileForm", () => {
     );
 
     render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} />);
+    fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ada L" } });
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() =>
@@ -140,6 +141,7 @@ describe("DeveloperProfileForm", () => {
     expect(select.selectedOptions[0].text).toBe("No longer available");
     expect(select.value).toBe("legacy-key");
 
+    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
@@ -170,5 +172,24 @@ describe("DeveloperProfileForm", () => {
     const body = JSON.parse(apiFetchMock.mock.calls[0][1]!.body as string);
     expect(body.defaultCareerProfileKey).toBe("ai-engineer");
     expect(body.currentRole).toBe("Staff Engineer");
+  });
+
+  it("marks_unsaved_edits_and_guards_the_unload", () => {
+    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} />);
+
+    const save = screen.getByRole("button", { name: "Save profile" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
+
+    expect((screen.getByRole("button", { name: "Save profile" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
   });
 });

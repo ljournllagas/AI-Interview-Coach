@@ -40,7 +40,7 @@ function enter(observer: FakeObserver, id: string, isIntersecting: boolean) {
   const target = document.getElementById(id)!;
   act(() => {
     observer.callback(
-      [{ target, isIntersecting } as IntersectionObserverEntry],
+      [{ target, isIntersecting } as unknown as IntersectionObserverEntry],
       observer as unknown as IntersectionObserver,
     );
   });

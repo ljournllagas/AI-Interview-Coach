@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { AnalysisPanel } from "@/components/documents/analysis-panel";
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import type {
   CatalogueSkill,
   JobDescriptionAnalysis,
@@ -78,14 +79,7 @@ export function JobDescriptionDetail({
 
   const textDirty = text !== job.latestVersion.text;
 
-  useEffect(() => {
-    if (!textDirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [textDirty]);
+  useUnsavedChanges(textDirty);
 
   const toggleStatus = async () => {
     const action = job.status === "archived" ? "restore" : "archive";

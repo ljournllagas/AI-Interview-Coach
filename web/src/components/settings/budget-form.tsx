@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 export const interviewDurations = [15, 30, 45, 60, 90, 120] as const;
 
@@ -26,6 +27,10 @@ export function BudgetForm({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
+
+  const dirty = Number(budget) !== savedBudget || duration !== savedDuration;
+
+  useUnsavedChanges(dirty);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -159,10 +164,13 @@ export function BudgetForm({
         </p>
       )}
 
-      <div>
-        <Button type="submit" variant="outline" disabled={saving}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="outline" disabled={saving || !dirty}>
           {saving ? "Saving…" : "Save budget"}
         </Button>
+        {dirty && !saving && (
+          <span className="text-xs font-medium text-warning">Unsaved changes</span>
+        )}
       </div>
     </form>
   );

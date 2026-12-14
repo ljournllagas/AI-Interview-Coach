@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 export type DeveloperProfile = {
   displayName: string | null;
@@ -47,8 +48,18 @@ export function DeveloperProfileForm({
   );
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [baseline, setBaseline] = useState(initialProfile);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  const dirty =
+    displayName !== (baseline.displayName ?? "") ||
+    currentRole !== (baseline.currentRole ?? "") ||
+    yearsExperience !== (baseline.yearsExperience?.toString() ?? "") ||
+    careerProfileKey !== (baseline.defaultCareerProfileKey ?? "") ||
+    defaultTargetLevel !== (baseline.defaultTargetLevel ?? "");
+
+  useUnsavedChanges(dirty);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -57,21 +68,27 @@ export function DeveloperProfileForm({
     setError(null);
     setFieldErrors({});
 
+    const next = {
+      displayName: displayName.trim() || null,
+      currentRole: currentRole.trim() || null,
+      yearsExperience: yearsExperience === "" ? null : Number(yearsExperience),
+      defaultCareerProfileKey:
+        careerProfiles === null
+          ? initialProfile.defaultCareerProfileKey
+          : careerProfileKey || null,
+      defaultTargetLevel: defaultTargetLevel || null,
+    };
+
     try {
       await apiFetch("/api/v1/developer-profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          displayName: displayName.trim() || null,
-          currentRole: currentRole.trim() || null,
-          yearsExperience: yearsExperience === "" ? null : Number(yearsExperience),
-          defaultCareerProfileKey:
-            careerProfiles === null
-              ? initialProfile.defaultCareerProfileKey
-              : careerProfileKey || null,
-          defaultTargetLevel: defaultTargetLevel || null,
-        }),
+        body: JSON.stringify(next),
       });
+      setBaseline(next);
+      setDisplayName(next.displayName ?? "");
+      setCurrentRole(next.currentRole ?? "");
+      setYearsExperience(next.yearsExperience === null ? "" : String(next.yearsExperience));
       setSaved(true);
     } catch (caught) {
       if (caught instanceof ApiError && caught.fieldErrors) {
@@ -206,10 +223,13 @@ export function DeveloperProfileForm({
         </p>
       )}
 
-      <div>
-        <Button type="submit" variant="outline" disabled={saving}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="outline" disabled={saving || !dirty}>
           {saving ? "Saving…" : "Save profile"}
         </Button>
+        {dirty && !saving && (
+          <span className="text-xs font-medium text-warning">Unsaved changes</span>
+        )}
       </div>
     </form>
   );

@@ -12,6 +12,7 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
       .map((section) => document.getElementById(section.id))
       .filter((element): element is HTMLElement => element !== null);
     if (elements.length === 0) return;
+    if (typeof IntersectionObserver === "undefined") return;
 
     const inView = new Set<string>();
     // A section holding focus wins until the reader scrolls or points somewhere else.

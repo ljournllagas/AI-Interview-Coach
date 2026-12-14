@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
 import {
@@ -15,6 +14,7 @@ import {
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import type { AnalysisStatus } from "@/lib/documents/types";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 type AnalysedVersion = {
   id: string;
@@ -51,14 +51,7 @@ export function AnalysisPanel({
   const [error, setError] = useState<string | null>(null);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useUnsavedChanges(dirty);
 
   const runAnalysis = async (force: boolean) => {
     setBusy("analyze");
