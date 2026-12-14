@@ -280,7 +280,7 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card>
           <CardHeader>
             <div className="flex w-full items-center justify-between gap-2">
