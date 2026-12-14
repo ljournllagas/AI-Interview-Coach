@@ -2,7 +2,7 @@
 
 import { ArrowRight, Check, FileText, Layers, Loader2, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ConsentModal } from "@/components/consent/consent-modal";
 import { interviewDurations } from "@/components/settings/budget-form";
@@ -14,6 +14,8 @@ import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
 import type { InterviewEnvelope, InterviewHistoryItem } from "@/lib/interviews/types";
 import { openInterviewStatuses } from "@/lib/interviews/types";
+import { clearDraft, readDraft, writeDraft } from "@/lib/unsaved-drafts";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { cn } from "@/lib/utils";
 
 import { useConsentGate } from "./consent-gate";
@@ -68,6 +70,8 @@ export type InterviewSetupDraft = {
   jobDescriptionId: string;
   resumeId: string;
 };
+
+const draftKey = "new-interview";
 
 type DocumentDetail = { latestVersion: { id: string } };
 
@@ -132,6 +136,76 @@ export function NewInterviewForm({
   const [targetRoleTitle, setTargetRoleTitle] = useState(initial?.targetRoleTitle ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
+
+  const setup: InterviewSetupDraft = {
+    careerProfileKey,
+    targetLevel,
+    durationMinutes: duration,
+    mode,
+    channel,
+    targetRoleTitle,
+    jobDescriptionId,
+    resumeId,
+  };
+  // The defaults the server rendered, before any draft is restored, are the clean baseline.
+  const initialSetup = useRef(setup);
+  const [baseline, setBaseline] = useState<InterviewSetupDraft | null>(null);
+
+  // History navigation skips the leave guard, so the setup survives in a draft.
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
+  useEffect(() => {
+    const draft = readDraft<InterviewSetupDraft>(draftKey);
+    if (!draft) {
+      setBaseline(initialSetup.current);
+      return;
+    }
+
+    const profileKey = profiles.some((option) => option.key === draft.careerProfileKey)
+      ? draft.careerProfileKey
+      : initialSetup.current.careerProfileKey;
+    const level = targetLevels.some((option) => option.value === draft.targetLevel)
+      ? draft.targetLevel
+      : initialSetup.current.targetLevel;
+    const minutes = durationChoices.includes(draft.durationMinutes)
+      ? draft.durationMinutes
+      : initialSetup.current.durationMinutes;
+
+    setCareerProfileKey(profileKey);
+    setTargetLevel(level);
+    setDuration(minutes);
+    setMode(modeValues.includes(draft.mode) ? draft.mode : initialSetup.current.mode);
+    setChannel(channelValues.includes(draft.channel) ? draft.channel : initialSetup.current.channel);
+    setTargetRoleTitle(draft.targetRoleTitle);
+    setJobDescriptionId(draft.jobDescriptionId);
+    setResumeId(draft.resumeId);
+    setBaseline({
+      careerProfileKey: profileKey,
+      targetLevel: level,
+      durationMinutes: minutes,
+      mode: modeValues.includes(draft.mode) ? draft.mode : initialSetup.current.mode,
+      channel: channelValues.includes(draft.channel) ? draft.channel : initialSetup.current.channel,
+      targetRoleTitle: draft.targetRoleTitle,
+      jobDescriptionId: draft.jobDescriptionId,
+      resumeId: draft.resumeId,
+    });
+    setRestored(true);
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  const dirty = baseline !== null && JSON.stringify(setup) !== JSON.stringify(baseline);
+  useUnsavedChanges(dirty);
+
+  useEffect(() => {
+    if (baseline === null) return;
+    if (!dirty) {
+      clearDraft(draftKey);
+      return;
+    }
+
+    writeDraft(draftKey, setup);
+    // The fields above are the whole setup; comparing their JSON covers every control.
+  }, [baseline, dirty, setup]);
 
   const latestVersionId = async (kind: "job-descriptions" | "resumes", id: string) => {
     if (!id) return null;
@@ -170,6 +244,7 @@ export function NewInterviewForm({
 
       if (!envelope) return;
 
+      clearDraft(draftKey);
       invalidateBootstrap();
       // The review carries the chosen documents so reopening the setup does not lose them.
       const documents = new URLSearchParams();
@@ -559,6 +634,12 @@ export function NewInterviewForm({
           The plan is adaptive: question count is not fixed. In Interview Mode you will not see
           scores until the session ends.
         </p>
+
+        {restored && (
+          <p role="status" className="text-xs text-text-muted">
+            Restored your unsaved setup.
+          </p>
+        )}
 
         {error && (
           <p

@@ -34,6 +34,7 @@ const detail = {
 beforeEach(() => {
   apiFetchMock.mockReset();
   push.mockReset();
+  sessionStorage.clear();
 });
 
 afterEach(cleanup);
@@ -76,6 +77,20 @@ describe("NewJobDescriptionForm", () => {
 
     expect(screen.getByText(/uses your AI budget/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save & set up AI consent" })).toBeTruthy();
+  });
+
+  it("keeps_pasted_text_in_a_draft_when_the_form_is_left", () => {
+    const first = render(<NewJobDescriptionForm />);
+    fireEvent.change(screen.getByLabelText("Job description text"), {
+      target: { value: "Pasted text that must survive" },
+    });
+    first.unmount();
+
+    render(<NewJobDescriptionForm />);
+
+    expect(
+      (screen.getByLabelText("Job description text") as HTMLTextAreaElement).value,
+    ).toBe("Pasted text that must survive");
   });
 
   it("shows_server_validation_message", async () => {

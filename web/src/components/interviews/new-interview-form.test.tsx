@@ -85,7 +85,7 @@ const envelope: InterviewEnvelope = {
 };
 
 function renderForm() {
-  render(
+  return render(
     <NewInterviewForm
       profiles={profiles}
       developerProfile={developerProfile}
@@ -110,6 +110,7 @@ beforeEach(() => {
   apiFetchMock.mockReset();
   invalidateBootstrapMock.mockReset();
   push.mockReset();
+  sessionStorage.clear();
 });
 
 afterEach(cleanup);
@@ -171,6 +172,19 @@ describe("NewInterviewForm", () => {
     );
     expect((screen.getByLabelText("Job description") as HTMLSelectElement).value).toBe("jd-1");
     expect((screen.getByLabelText("Resume") as HTMLSelectElement).value).toBe("r-1");
+  });
+
+  it("keeps_the_setup_in_a_draft_when_the_form_is_left", () => {
+    const first = renderForm();
+    fireEvent.click(screen.getByRole("radio", { name: /30 minutes/ }));
+    first.unmount();
+
+    renderForm();
+
+    expect(
+      (screen.getByRole("radio", { name: /30 minutes/ }) as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(screen.getByText("Restored your unsaved setup.")).toBeTruthy();
   });
 
   it("preselects_the_developer_profile_defaults_and_settings_duration", () => {

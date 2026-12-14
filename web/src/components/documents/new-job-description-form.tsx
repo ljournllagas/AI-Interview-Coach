@@ -1,12 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionDetail } from "@/lib/documents/types";
+import { clearDraft, readDraft, writeDraft } from "@/lib/unsaved-drafts";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
+
+const draftKey = "new-job-description";
+
+type JobDescriptionDraft = { text: string };
 
 export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCurrent?: boolean }) {
   const router = useRouter();
@@ -14,6 +20,26 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
+
+  // History navigation skips the leave guard, so pasted text survives in a draft.
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
+  useEffect(() => {
+    const draft = readDraft<JobDescriptionDraft>(draftKey);
+    if (draft?.text) setText(draft.text);
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  const dirty = text.length > 0;
+  useUnsavedChanges(dirty);
+
+  useEffect(() => {
+    if (!dirty) {
+      clearDraft(draftKey);
+      return;
+    }
+
+    writeDraft(draftKey, { text });
+  }, [dirty, text]);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -27,6 +53,7 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
+      clearDraft(draftKey);
       router.push(`/job-descriptions/${detail.id}`);
     } catch (caught) {
       if (caught instanceof ApiError && caught.fieldErrors?.text) {
