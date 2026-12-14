@@ -64,12 +64,27 @@ describe("protocol", () => {
   });
 
   it("go_away_stores_time_left", () => {
-    const state = apply(
-      initialLiveState(),
-      JSON.stringify({ serverContent: { goAway: { timeLeft: "12.5s" } } }),
-    );
+    const state = apply(initialLiveState(), JSON.stringify({ goAway: { timeLeft: "12.5s" } }));
 
     expect(state.goAwayMs).toBe(12500);
+  });
+
+  it("a_message_with_only_go_away_yields_one_go_away_event", () => {
+    const events = parseLiveMessages(JSON.stringify({ goAway: { timeLeft: "1s" } }));
+
+    expect(events).toEqual([{ type: "goAway", timeLeftMs: 1000 }]);
+  });
+
+  it("combined_content_and_go_away_yield_both_events_once", () => {
+    const events = parseLiveMessages(
+      JSON.stringify({
+        serverContent: { inputTranscription: { text: "Answer" } },
+        goAway: { timeLeft: "2s" },
+      }),
+    );
+
+    expect(events.map((event) => event.type)).toEqual(["server-content", "goAway"]);
+    expect(events.filter((event) => event.type === "goAway")).toHaveLength(1);
   });
 
   it("resumption_replaces_handle_and_setup_is_an_event", () => {
@@ -118,7 +133,7 @@ describe("protocol", () => {
   it("combined_go_away_and_usage_yield_both_events", () => {
     const events = parseLiveMessages(
       JSON.stringify({
-        serverContent: { goAway: { timeLeft: "5s" } },
+        goAway: { timeLeft: "5s" },
         usageMetadata: { promptTokenCount: 7, responseTokenCount: 1 },
       }),
     );

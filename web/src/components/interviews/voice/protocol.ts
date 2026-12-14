@@ -69,7 +69,7 @@ export function parseLiveMessages(raw: string | ArrayBuffer): LiveEvent[] {
   if ("setupComplete" in root) events.push({ type: "setup" });
 
   const content = record(root.serverContent);
-  if (Object.keys(content).some((key) => key !== "goAway")) {
+  if (Object.keys(content).length > 0) {
     const input = record(content.inputTranscription);
     const output = record(content.outputTranscription);
     const modelTurn = record(content.modelTurn);
@@ -105,8 +105,9 @@ export function parseLiveMessages(raw: string | ArrayBuffer): LiveEvent[] {
     });
   }
 
-  if ("goAway" in content) {
-    events.push({ type: "goAway", timeLeftMs: parseGoAwayMs(record(content.goAway).timeLeft) });
+  // goAway sits at the top level of the server message, next to serverContent.
+  if ("goAway" in root) {
+    events.push({ type: "goAway", timeLeftMs: parseGoAwayMs(record(root.goAway).timeLeft) });
   }
 
   return events.length > 0 ? events : [{ type: "unknown" }];

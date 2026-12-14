@@ -148,7 +148,7 @@ describe("live session reconnect policy", () => {
     expect(first.sent).toContain(JSON.stringify({ setup: {} }));
 
     first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
-    first.emit({ serverContent: { goAway: { timeLeft: "1s" } } });
+    first.emit({ goAway: { timeLeft: "1s" } });
     await flushMicrotasks();
 
     // goAway reconnects immediately with the handle, reusing the token.
@@ -295,7 +295,7 @@ describe("live session reconnect policy", () => {
     void harness.session.start();
     const first = await openSocket(harness, 0);
     first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
-    first.emit({ serverContent: { goAway: { timeLeft: "1s" } } });
+    first.emit({ goAway: { timeLeft: "1s" } });
     await flushMicrotasks();
     const second = harness.sockets[1];
     second.open();
@@ -321,7 +321,7 @@ describe("live session reconnect policy", () => {
     first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
 
     harness.setNow(1_000_000 + 31 * 60_000);
-    first.emit({ serverContent: { goAway: { timeLeft: "1s" } } });
+    first.emit({ goAway: { timeLeft: "1s" } });
     await flushMicrotasks();
 
     expect(harness.fetchToken).toHaveBeenCalledTimes(2);
@@ -338,7 +338,7 @@ describe("live session reconnect policy", () => {
     first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
 
     harness.setNow(1_000_000 + 31 * 60_000);
-    first.emit({ serverContent: { goAway: { timeLeft: "1s" } } });
+    first.emit({ goAway: { timeLeft: "1s" } });
     await flushMicrotasks();
 
     expect(harness.fetchToken).toHaveBeenCalledTimes(2);
