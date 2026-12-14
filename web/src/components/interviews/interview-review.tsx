@@ -26,7 +26,7 @@ import { useConsentGate } from "./consent-gate";
 type Action = "start" | "abandon";
 
 const actionLabels: Record<Action, { idle: string; busy: string }> = {
-  start: { idle: "Start", busy: "Starting…" },
+  start: { idle: "Start interview", busy: "Starting…" },
   abandon: { idle: "Abandon", busy: "Abandoning…" },
 };
 

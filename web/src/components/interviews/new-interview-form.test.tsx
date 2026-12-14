@@ -129,7 +129,7 @@ describe("NewInterviewForm", () => {
     expect(screen.getByText("No Career Profiles are published")).toBeTruthy();
     expect(screen.getByText(/publish-career-profiles/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Start interview/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Review & start/ })).toBeNull();
   });
 
   it("uses_the_setup_choices_carried_back_from_the_review", () => {
@@ -200,7 +200,7 @@ describe("NewInterviewForm", () => {
 
     renderForm();
     fireEvent.click(screen.getByRole("radio", { name: /Speak with the interviewer/ }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Start interview" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/interview-1"));
     expect(lastPost().body).toMatchObject({ channel: "voice" });
@@ -242,7 +242,7 @@ describe("NewInterviewForm", () => {
     fireEvent.change(screen.getByLabelText("Target role title"), {
       target: { value: "Staff Engineer" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Start interview" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/interview-1"));
 
@@ -271,7 +271,7 @@ describe("NewInterviewForm", () => {
     );
 
     renderForm();
-    fireEvent.click(screen.getAllByRole("button", { name: "Start interview" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
 
     expect(
       await screen.findByText("Finish or abandon your open interview first."),
@@ -306,7 +306,7 @@ describe("NewInterviewForm", () => {
     });
 
     renderForm();
-    fireEvent.click(screen.getAllByRole("button", { name: "Start interview" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/open-1"));
   });

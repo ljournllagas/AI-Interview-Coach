@@ -242,7 +242,7 @@ describe("InterviewPage", () => {
     expect(screen.getByText("C# and .NET")).toBeTruthy();
     expect(screen.getByText("Reserved ₱12.50 for this interview.")).toBeTruthy();
     expect(screen.getByText("₱887.50 remaining this month.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start interview" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Abandon" })).toBeTruthy();
   });
 
@@ -292,7 +292,7 @@ describe("InterviewPage", () => {
     expect(screen.getByText("Walk me through a recent design decision.")).toBeTruthy();
     expect(screen.getByLabelText("Your answer")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start interview" })).toBeNull();
   });
 
   it("a_failed_start_keeps_the_ready_review_and_shows_the_message", async () => {
@@ -306,12 +306,12 @@ describe("InterviewPage", () => {
     );
 
     render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start interview" }));
 
     expect(
       await screen.findByText("The monthly AI budget doesn't have room for this interview."),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start interview" })).toBeTruthy();
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -324,7 +324,7 @@ describe("InterviewPage", () => {
     });
 
     render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start interview" }));
 
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(invalidateBootstrapMock).toHaveBeenCalled();

@@ -561,7 +561,7 @@ export function NewInterviewForm({
         )}
         <Button type="submit" size="lg" disabled={disabled} className={cn("hidden w-full lg:inline-flex", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}>
           {busy && <Loader2 aria-hidden className="animate-spin" />}
-          {busy ? "Starting…" : "Start interview"}
+          {busy ? "Preparing…" : "Review & start"}
           {!busy && <ArrowRight aria-hidden />}
         </Button>
       </aside>
@@ -574,7 +574,7 @@ export function NewInterviewForm({
           className={cn("min-w-56", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}
         >
           {busy && <Loader2 aria-hidden className="animate-spin" />}
-          {busy ? "Starting…" : "Start interview"}
+          {busy ? "Preparing…" : "Review & start"}
           {!busy && <ArrowRight aria-hidden />}
         </Button>
       </div>
@@ -591,7 +591,7 @@ export function NewInterviewForm({
         </p>
         <Button type="submit" size="lg" disabled={disabled} className={cn("w-full", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}>
           {busy && <Loader2 aria-hidden className="animate-spin" />}
-          {busy ? "Starting…" : "Start interview"}
+          {busy ? "Preparing…" : "Review & start"}
           {!busy && <ArrowRight aria-hidden />}
         </Button>
       </div>

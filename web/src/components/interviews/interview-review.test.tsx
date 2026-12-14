@@ -74,7 +74,7 @@ describe("InterviewReview", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start interview" }));
 
     // The voice notice appears before any start call.
     expect(screen.getByText("Voice sessions")).toBeTruthy();
@@ -102,7 +102,7 @@ describe("InterviewReview", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start interview" }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(screen.queryByText("Voice sessions")).toBeNull();
@@ -140,11 +140,11 @@ describe("InterviewReview", () => {
     );
 
     render(<InterviewReview interview={interview} budget={budget} voiceConsentState="current" />);
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start interview" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("The AI provider is temporarily unavailable.");
-    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByRole("button", { name: "Start interview" }) as HTMLButtonElement).disabled).toBe(
       false,
     );
     expect(screen.getByRole("button", { name: "Edit setup" })).toBeTruthy();
@@ -155,7 +155,7 @@ describe("InterviewReview", () => {
     apiFetchMock.mockRejectedValue(new ApiError(500, "Request failed with status 500"));
 
     render(<InterviewReview interview={interview} budget={budget} voiceConsentState="current" />);
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start interview" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("The interview service didn't respond");
@@ -174,7 +174,7 @@ describe("InterviewReview", () => {
   async function openConsentDialog() {
     render(<InterviewReview interview={{ ...interview, channel: "text" }} budget={budget} />);
 
-    const start = screen.getByRole("button", { name: "Start" });
+    const start = screen.getByRole("button", { name: "Start interview" });
     start.focus();
     fireEvent.click(start);
 
