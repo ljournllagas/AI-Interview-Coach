@@ -31,7 +31,7 @@ type ProfileProgress = {
   displayName: string;
   reports: InterviewReportView[];
   scores: number[];
-  dimensions: { displayName: string; score: number }[];
+  dimensions: { displayName: string; score: number; latestInterviewId: string | null }[];
   gaps: { label: string; count: number }[];
   skills: {
     key: string;
@@ -94,6 +94,7 @@ function groupByProfile(
       .filter((score): score is number => typeof score === "number");
 
     const dimensionScores = new Map<string, number[]>();
+    const dimensionReport = new Map<string, string>();
     const gapCounts = new Map<string, number>();
 
     for (const report of group.reports) {
@@ -103,6 +104,7 @@ function groupByProfile(
           ...(dimensionScores.get(dimension.displayName) ?? []),
           dimension.score,
         ]);
+        dimensionReport.set(dimension.displayName, report.interviewId);
       }
       for (const weakness of report.report?.weaknesses ?? []) {
         gapCounts.set(weakness, (gapCounts.get(weakness) ?? 0) + 1);
@@ -110,7 +112,11 @@ function groupByProfile(
     }
 
     group.dimensions = [...dimensionScores.entries()]
-      .map(([displayName, scores]) => ({ displayName, score: average(scores) ?? 0 }))
+      .map(([displayName, scores]) => ({
+        displayName,
+        score: average(scores) ?? 0,
+        latestInterviewId: dimensionReport.get(displayName) ?? null,
+      }))
       .sort((a, b) => a.score - b.score);
     group.gaps = [...gapCounts.entries()]
       .map(([label, count]) => ({ label, count }))
@@ -502,17 +508,33 @@ export default async function ProgressPage(
                       <p>Complete a report to get a practice recommendation.</p>
                     ) : (
                       drills.map((drill) => (
-                        <Link
+                        <div
                           key={drill.displayName}
-                          href={practiceHref}
-                          className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-border px-3 py-2 hover:border-border-strong hover:bg-primary-subtle hover:text-primary"
+                          className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-border-control px-3 py-2"
                         >
-                          <span className="flex flex-col">
-                            <span>New interview</span>
-                            <span className="text-xs text-text-muted">Focus: {drill.displayName}</span>
+                          <span className="flex min-w-0 flex-col">
+                            <span className="font-medium text-text-primary">{drill.displayName}</span>
+                            <span className="text-xs text-text-muted">
+                              Last score {drill.score.toFixed(1)} out of 10
+                            </span>
                           </span>
-                          <span className="text-xs text-text-muted">{drill.score.toFixed(1)}</span>
-                        </Link>
+                          <span className="flex shrink-0 items-center gap-3">
+                            {drill.latestInterviewId && (
+                              <Link
+                                href={`/interviews/${drill.latestInterviewId}#report-dimensions`}
+                                className="text-xs font-medium text-primary hover:underline"
+                              >
+                                See evidence
+                              </Link>
+                            )}
+                            <Link
+                              href={practiceHref}
+                              className="text-xs font-medium text-primary hover:underline"
+                            >
+                              New interview
+                            </Link>
+                          </span>
+                        </div>
                       ))
                     )}
                   </CardContent>

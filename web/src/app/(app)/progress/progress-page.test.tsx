@@ -179,6 +179,36 @@ describe("ProgressPage", () => {
     );
   });
 
+  it("leads_with_the_recommendation_and_offers_its_evidence", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interviews") {
+        return [interview("a1", "dotnet-backend", ".NET Backend Engineer")] as never;
+      }
+      if (path === "/api/v1/interviews/a1/report") return report("a1", 7) as never;
+      if (path === "/api/v1/interviews/a1") {
+        return {
+          id: "a1",
+          status: "ended",
+          careerProfileKey: "dotnet-backend",
+          targetLevel: "senior",
+          targetRoleTitle: "Staff Engineer",
+          coverage: [],
+          createdAt: "2026-12-12T00:00:00Z",
+          endedAt: "2026-12-12T00:30:00Z",
+        } as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByText("Last score 7.0 out of 10")).toBeTruthy();
+    expect(screen.getAllByText("Technical depth").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "See evidence" }).getAttribute("href")).toBe(
+      "/interviews/a1#report-dimensions",
+    );
+  });
+
   it("shows_the_profile_skill_catalogue_and_marks_evidenced_skills", async () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === "/api/v1/interviews") {
