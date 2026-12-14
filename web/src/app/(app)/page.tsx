@@ -43,11 +43,7 @@ const longDate = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila",
 });
 
-const pesos = new Intl.NumberFormat("en-PH", {
-  style: "currency",
-  currency: "PHP",
-  maximumFractionDigits: 0,
-});
+import { pesos } from "@/lib/money";
 
 export default async function DashboardPage() {
   const path = (await headers()).get("x-pathname") ?? "/";
@@ -273,6 +269,7 @@ export default async function DashboardPage() {
         <StatCard
           label="Strongest dimension"
           value={strongest?.displayName ?? "—"}
+          size="text"
           note={
             strongest === undefined
               ? "Unlocks after your first report"
@@ -329,9 +326,6 @@ export default async function DashboardPage() {
                         </span>
                       </span>
                       <span className="flex items-center gap-3">
-                        <span className="metric text-lg font-semibold text-text-primary">
-                          {scoreById[interview.id]?.toFixed(1) ?? "—"}
-                        </span>
                         <StatusPill tone={sessionStatus(interview).tone}>
                           {sessionStatus(interview).label}
                         </StatusPill>
@@ -341,6 +335,9 @@ export default async function DashboardPage() {
                         >
                           {formatManilaDate(interview.closedAt ?? interview.createdAt)}
                         </time>
+                        <span className="metric text-lg font-semibold tabular-nums text-text-primary">
+                          {scoreById[interview.id]?.toFixed(1) ?? "—"}
+                        </span>
                       </span>
                     </Link>
                   </li>
@@ -350,48 +347,58 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Focus next</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {improvements.length === 0 ? (
-              <p className="text-sm text-text-secondary">
-                Complete an interview and your priority improvements will show up here.
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {improvements.map((item, index) => (
-                  <li key={item} className="flex gap-3 text-sm text-text-secondary">
-                    <span
-                      aria-hidden
-                      className="metric shrink-0 text-xs font-semibold text-primary"
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {latestReport && (
-              <Link
-                href={`/interviews/${latestReport.interviewId}`}
-                className="tap-link inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-              >
-                View the report behind these
-                <ArrowRight aria-hidden className="size-4" />
-              </Link>
-            )}
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Focus next</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              {improvements.length === 0 ? (
+                <p className="text-sm text-text-secondary">
+                  Complete an interview and your priority improvements will show up here.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {improvements.map((item, index) => (
+                    <li key={item} className="flex gap-3 text-sm text-text-secondary">
+                      <span
+                        aria-hidden
+                        className="metric shrink-0 text-xs font-semibold text-primary"
+                      >
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {latestReport && (
+                <Link
+                  href={`/interviews/${latestReport.interviewId}`}
+                  className="tap-link inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                >
+                  View the report behind these
+                  <ArrowRight aria-hidden className="size-4" />
+                </Link>
+              )}
+            </CardContent>
+          </Card>
 
-            <div className="mt-auto flex flex-col gap-2 border-t border-border pt-3">
+          <Card>
+            <CardHeader>
+              <CardTitle>AI budget</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-                  AI budget
-                </span>
-                <span className="text-xs text-text-secondary tabular-nums">
+                <span className="text-sm text-text-secondary tabular-nums">
                   {pesos.format(bootstrap.budget.remainingPhp)} left
                 </span>
+                <Link
+                  href="/settings#ai-budget"
+                  className="tap-link text-sm font-medium text-primary hover:underline"
+                >
+                  Manage
+                </Link>
               </div>
               <ScoreBar
                 value={Math.max(0, bootstrap.budget.capPhp - bootstrap.budget.remainingPhp)}
@@ -400,9 +407,9 @@ export default async function DashboardPage() {
               <p className="text-xs text-text-muted">
                 {pesos.format(bootstrap.budget.capPhp)} cap this month
               </p>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

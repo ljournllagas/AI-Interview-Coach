@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { pesos } from "@/lib/money";
 import { clearDraft, readDraft, writeDraft } from "@/lib/unsaved-drafts";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
@@ -129,13 +130,11 @@ export function BudgetForm({
         <div className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-border bg-surface p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="text-text-secondary">
-              <span className="font-medium text-text-primary">
-                ₱{usage.spentPhp.toFixed(0)}
-              </span>{" "}
-              of ₱{usage.capPhp.toFixed(0)} used this month
+              <span className="font-medium text-text-primary">{pesos.format(usage.spentPhp)}</span>{" "}
+              of {pesos.format(usage.capPhp)} used this month
             </span>
             <span className="text-xs text-text-muted">
-              ₱{usage.remainingPhp.toFixed(0)} remaining
+              {pesos.format(usage.remainingPhp)} remaining
             </span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-border">
@@ -221,6 +220,9 @@ export function BudgetForm({
         </Button>
         {dirty && !saving && (
           <span className="text-xs font-medium text-warning">Unsaved changes</span>
+        )}
+        {!dirty && !saving && (
+          <span className="text-xs text-text-muted">Nothing to save yet</span>
         )}
       </div>
     </form>

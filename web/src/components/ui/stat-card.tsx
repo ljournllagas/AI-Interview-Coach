@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
@@ -9,6 +10,7 @@ export function StatCard({
   note,
   icon: Icon,
   href,
+  size = "metric",
   className,
 }: {
   label: string;
@@ -16,6 +18,8 @@ export function StatCard({
   note?: string;
   icon?: LucideIcon;
   href?: string;
+  /** A phrase is not a numeral: it takes the smaller display size. */
+  size?: "metric" | "text";
   className?: string;
 }) {
   const interactive = Boolean(href);
@@ -32,18 +36,33 @@ export function StatCard({
         <p className="min-h-9 text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
           {label}
         </p>
-        {Icon && (
-          <span
-            className={cn(
-              "grid size-7 place-items-center rounded-[var(--radius-control)] border border-signal/25 bg-signal/10 text-primary dark:text-signal",
-              interactive && "transition-colors group-hover:bg-signal/20",
-            )}
-          >
-            <Icon aria-hidden className="size-3.5" />
-          </span>
-        )}
+        <span className="flex shrink-0 items-center gap-1">
+          {interactive && (
+            <ArrowUpRight
+              aria-hidden
+              className="size-3.5 text-text-muted transition-colors group-hover:text-primary"
+            />
+          )}
+          {Icon && (
+            <span
+              className={cn(
+                "grid size-7 place-items-center rounded-[var(--radius-control)] border border-signal/25 bg-signal/10 text-primary dark:text-signal",
+                interactive && "transition-colors group-hover:bg-signal/20",
+              )}
+            >
+              <Icon aria-hidden className="size-3.5" />
+            </span>
+          )}
+        </span>
       </div>
-      <p className="metric text-4xl leading-none font-semibold text-text-primary">{value}</p>
+      <p
+        className={cn(
+          "metric leading-none font-semibold text-text-primary",
+          size === "metric" ? "text-4xl" : "text-2xl leading-tight",
+        )}
+      >
+        {value}
+      </p>
       {note && <p className="mt-auto text-xs text-text-secondary">{note}</p>}
     </div>
   );
