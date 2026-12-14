@@ -77,6 +77,22 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("InterviewPage", () => {
+  it("names_the_review_task_in_the_heading_of_a_ready_session", async () => {
+    mockInterview(readyInterview);
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Review your interview");
+  });
+
+  it("keeps_the_role_as_the_heading_once_the_session_has_begun", async () => {
+    mockInterview({ ...readyInterview, status: "active", startedAt: "2026-12-14T00:00:00Z" });
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Engineer");
+  });
+
   it("stacks_the_title_above_the_status_pill_before_the_small_breakpoint", async () => {
     mockInterview(readyInterview);
 

@@ -114,6 +114,10 @@ export default async function InterviewPage({
   // document lists, so a best-effort lookup here keeps both names honest.
   const chosen = await chosenDocuments(jd, resume);
   const { jobDescription, resume: chosenResume } = chosen;
+  // The review is the one state where this page is a task rather than the role it asks about,
+  // so the heading names the task and the profile stays in the eyebrow.
+  const heading =
+    interview.status === "ready" ? "Review your interview" : interview.targetRoleTitle || "Interview";
 
   return (
     <div className="flex flex-col gap-6">
@@ -134,18 +138,20 @@ export default async function InterviewPage({
       )}
 
       <div className="flex flex-col gap-1 lg:border-b lg:border-border lg:pb-4">
-        <p className="hidden items-center gap-2 text-xs font-semibold tracking-[0.14em] text-text-muted uppercase lg:flex">
-          <span
-            aria-hidden
-            className="size-1.5 rounded-full bg-signal shadow-[0_0_8px_var(--signal)]"
-          />
-          {profileName}
-        </p>
+        {profileName !== interview.targetRoleTitle && (
+          <p className="hidden items-center gap-2 text-xs font-semibold tracking-[0.14em] text-text-muted uppercase lg:flex">
+            <span
+              aria-hidden
+              className="size-1.5 rounded-full bg-signal shadow-[0_0_8px_var(--signal)]"
+            />
+            {profileName}
+          </p>
+        )}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <h1 className="min-w-0 flex-1 font-heading text-xl leading-tight font-semibold text-text-primary sm:text-2xl lg:text-3xl">
-            {interview.targetRoleTitle || "Interview"}
+            {heading}
           </h1>
-          <StatusPill tone={statusTones[interview.status]} className="self-start lg:hidden">
+          <StatusPill tone={statusTones[interview.status]} className="self-start">
             {interview.status === "ended" ? "Session completed" : statusLabels[interview.status]}
           </StatusPill>
         </div>
