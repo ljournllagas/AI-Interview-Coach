@@ -441,7 +441,7 @@ export function NewInterviewForm({
             </fieldset>
 
             <fieldset>
-              <legend className="sr-only">Mode</legend>
+              <legend className="mb-2 text-sm font-medium text-text-primary">Mode</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 {modes.map((option) => {
                   const selected = mode === option.value;
@@ -485,7 +485,7 @@ export function NewInterviewForm({
               </div>
             </fieldset>
             <fieldset>
-              <legend className="sr-only">Channel</legend>
+              <legend className="mb-2 text-sm font-medium text-text-primary">Channel</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 {channels.map((option) => {
                   const selected = channel === option.value;

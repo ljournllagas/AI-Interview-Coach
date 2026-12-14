@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
@@ -116,6 +116,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("NewInterviewForm", () => {
+  it("labels_the_mode_and_channel_groups_on_screen", () => {
+    renderForm();
+
+    for (const name of ["Mode", "Channel"]) {
+      const group = screen.getByRole("group", { name });
+      const legend = within(group).getByText(name, { selector: "legend" });
+
+      expect(legend.className).not.toContain("sr-only");
+    }
+  });
+
   it("explains_an_empty_profile_list_and_offers_no_start", () => {
     render(
       <NewInterviewForm
