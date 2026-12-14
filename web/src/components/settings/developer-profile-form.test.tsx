@@ -56,9 +56,28 @@ describe("DeveloperProfileForm", () => {
       ),
     );
     expect(screen.getByText("Unsaved changes")).toBeTruthy();
+    expect(screen.getByText("Restored your unsaved changes")).toBeTruthy();
   });
 
-  it("ignores_a_draft_written_for_another_account", () => {
+  it("clears_the_restored_status_after_saving", async () => {
+    apiFetchMock.mockResolvedValue(undefined as never);
+    writeDraft(`settings-profile:${account}`, {
+      displayName: "Ada Lovelace",
+      currentRole: "Engineer",
+      yearsExperience: "4.5",
+      careerProfileKey: "",
+      defaultTargetLevel: "senior",
+    });
+
+    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+
+    expect(screen.getByText("Restored your unsaved changes")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+
+    await waitFor(() => expect(screen.queryByText("Restored your unsaved changes")).toBeNull());
+  });
+
+  it("ignores_a_draft_written_for_another_account", async () => {
     writeDraft("settings-profile:other@example.com", {
       displayName: "Someone Else",
       currentRole: "Engineer",
@@ -70,6 +89,7 @@ describe("DeveloperProfileForm", () => {
     render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
 
     expect((screen.getByLabelText("Display name") as HTMLInputElement).value).toBe("Ada");
+    expect(screen.queryByText("Restored your unsaved changes")).toBeNull();
   });
 
   it("drops_the_draft_once_the_edits_are_saved", async () => {
@@ -131,7 +151,7 @@ describe("DeveloperProfileForm", () => {
     expect(location.href).toBe("");
   });
 
-  it("lists_profiles_and_none", () => {
+  it("lists_profiles_and_none", async () => {
     render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
 
     const select = screen.getByLabelText("Default Career Profile") as HTMLSelectElement;
@@ -226,7 +246,7 @@ describe("DeveloperProfileForm", () => {
     expect(body.currentRole).toBe("Staff Engineer");
   });
 
-  it("marks_unsaved_edits_and_guards_the_unload", () => {
+  it("marks_unsaved_edits_and_guards_the_unload", async () => {
     render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
 
     const save = screen.getByRole("button", { name: "Save profile" }) as HTMLButtonElement;

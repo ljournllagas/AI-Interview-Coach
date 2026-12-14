@@ -61,6 +61,9 @@ export function DeveloperProfileForm({
   );
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [restored, setRestored] = useState(false);
+  // The fields stay hidden until the draft read settles, so the server value never flashes.
+  const [ready, setReady] = useState(false);
   const [baseline, setBaseline] = useState(initialProfile);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -77,13 +80,16 @@ export function DeveloperProfileForm({
   /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
   useEffect(() => {
     const draft = readDraft<ProfileDraft>(draftKey);
-    if (!draft) return;
+    if (draft) {
+      setDisplayName(draft.displayName);
+      setCurrentRole(draft.currentRole);
+      setYearsExperience(draft.yearsExperience);
+      setCareerProfileKey(draft.careerProfileKey);
+      setDefaultTargetLevel(draft.defaultTargetLevel);
+      setRestored(true);
+    }
 
-    setDisplayName(draft.displayName);
-    setCurrentRole(draft.currentRole);
-    setYearsExperience(draft.yearsExperience);
-    setCareerProfileKey(draft.careerProfileKey);
-    setDefaultTargetLevel(draft.defaultTargetLevel);
+    setReady(true);
   }, [draftKey]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -133,6 +139,7 @@ export function DeveloperProfileForm({
       setCurrentRole(next.currentRole ?? "");
       setYearsExperience(next.yearsExperience === null ? "" : String(next.yearsExperience));
       setSaved(true);
+      setRestored(false);
     } catch (caught) {
       if (caught instanceof ApiError && caught.fieldErrors) {
         setFieldErrors(caught.fieldErrors);
@@ -150,6 +157,19 @@ export function DeveloperProfileForm({
         {message}
       </p>
     ));
+
+  if (!ready) {
+    return (
+      <div className="flex flex-col gap-4" aria-hidden>
+        {[0, 1, 2, 3, 4].map((row) => (
+          <div key={row} className="flex flex-col gap-2">
+            <div className="h-3 w-24 animate-pulse rounded-full bg-surface" />
+            <div className="h-11 animate-pulse rounded-[var(--radius-control)] bg-surface" />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
@@ -258,6 +278,11 @@ export function DeveloperProfileForm({
         <p role="status" className="flex items-center gap-1.5 text-sm text-success">
           <CheckCircle2 aria-hidden className="size-4" />
           Saved
+        </p>
+      )}
+      {restored && (
+        <p role="status" className="text-sm text-text-secondary">
+          Restored your unsaved changes
         </p>
       )}
       {error && (

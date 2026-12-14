@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import { writeDraft } from "@/lib/unsaved-drafts";
+
+import { BudgetForm } from "./budget-form";
+
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+const account = "ada@example.com";
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+  sessionStorage.clear();
+});
+
+afterEach(cleanup);
+
+describe("BudgetForm", () => {
+  it("announces_a_restored_draft", () => {
+    writeDraft(`settings-budget:${account}`, { budget: "700", duration: 45 });
+
+    render(
+      <BudgetForm
+        monthlyBudgetPhp={1000}
+        defaultDurationMinutes={30}
+        account={account}
+      />,
+    );
+
+    expect((screen.getByLabelText("Monthly AI budget") as HTMLInputElement).value).toBe("700");
+    expect(screen.getByText("Restored your unsaved changes")).toBeTruthy();
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+  });
+
+  it("shows_no_restored_status_without_a_draft", () => {
+    render(
+      <BudgetForm
+        monthlyBudgetPhp={1000}
+        defaultDurationMinutes={30}
+        account={account}
+      />,
+    );
+
+    expect(screen.queryByText("Restored your unsaved changes")).toBeNull();
+  });
+
+  it("clears_the_restored_status_after_saving", async () => {
+    apiFetchMock.mockResolvedValue({ monthlyBudgetPhp: 700, defaultDurationMinutes: 45 } as never);
+    writeDraft(`settings-budget:${account}`, { budget: "700", duration: 45 });
+
+    render(
+      <BudgetForm
+        monthlyBudgetPhp={1000}
+        defaultDurationMinutes={30}
+        account={account}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save budget" }));
+
+    await waitFor(() => expect(screen.queryByText("Restored your unsaved changes")).toBeNull());
+    expect(sessionStorage.length).toBe(0);
+  });
+});

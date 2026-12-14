@@ -30,6 +30,9 @@ export function BudgetForm({
   const [savedDuration, setSavedDuration] = useState(defaultDurationMinutes);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [restored, setRestored] = useState(false);
+  // The fields stay hidden until the draft read settles, so the server value never flashes.
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
 
@@ -40,10 +43,13 @@ export function BudgetForm({
   /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
   useEffect(() => {
     const draft = readDraft<{ budget: string; duration: number }>(draftKey);
-    if (!draft) return;
+    if (draft) {
+      setBudget(draft.budget);
+      setDuration(draft.duration);
+      setRestored(true);
+    }
 
-    setBudget(draft.budget);
-    setDuration(draft.duration);
+    setReady(true);
   }, [draftKey]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -91,6 +97,7 @@ export function BudgetForm({
       setBudget(String(view.monthlyBudgetPhp));
       setDuration(view.defaultDurationMinutes);
       setSaved(true);
+      setRestored(false);
       invalidateBootstrap();
     } catch (caught) {
       if (caught instanceof ApiError && caught.fieldErrors?.monthlyBudgetPhp) {
@@ -102,6 +109,19 @@ export function BudgetForm({
       setSaving(false);
     }
   };
+
+  if (!ready) {
+    return (
+      <div className="flex flex-col gap-4" aria-hidden>
+        {[0, 1].map((row) => (
+          <div key={row} className="flex flex-col gap-2">
+            <div className="h-3 w-24 animate-pulse rounded-full bg-surface" />
+            <div className="h-11 animate-pulse rounded-[var(--radius-control)] bg-surface" />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
@@ -182,6 +202,11 @@ export function BudgetForm({
         <p role="status" className="flex items-center gap-1.5 text-sm text-success">
           <CheckCircle2 aria-hidden className="size-4" />
           Saved
+        </p>
+      )}
+      {restored && (
+        <p role="status" className="text-sm text-text-secondary">
+          Restored your unsaved changes
         </p>
       )}
       {error && (
