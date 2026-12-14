@@ -177,9 +177,10 @@ describe("ReportView", () => {
     expect(answers).toHaveLength(2);
     expect(answers[0].open).toBe(true);
     expect(answers[1].open).toBe(false);
-    expect(screen.getByRole("link", { name: "Question 2" }).getAttribute("href")).toBe(
-      "#review-turn-2",
-    );
+    const question2 = screen.getByRole("link", { name: "Question 2" });
+    expect(question2.getAttribute("href")).toBe("#review-turn-2");
+    fireEvent.click(question2);
+    expect(answers[1].open).toBe(true);
   });
 
   it("gives_the_reader_a_way_back_from_the_bottom_of_a_long_report", () => {

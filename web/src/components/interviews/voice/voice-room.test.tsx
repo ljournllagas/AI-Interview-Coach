@@ -345,6 +345,7 @@ describe("VoiceRoom", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Continue in text" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mute" })).toBeNull();
   });
 
   it("capture_start_failure_reports_text_fallback", async () => {

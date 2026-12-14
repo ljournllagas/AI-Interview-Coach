@@ -150,6 +150,38 @@ describe("ProgressPage", () => {
     expect(catalogue.closest("details")?.hasAttribute("open")).toBe(false);
   });
 
+  it("labels_recent_reports_with_the_target_level_not_the_assessed_level", async () => {
+    const target = interview("a1", "dotnet-backend", ".NET Backend Engineer");
+    const assessedMid = report("a1", 7.5);
+    assessedMid.assessedLevel = "mid";
+    assessedMid.report!.assessedLevel = "mid";
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interviews") return [target] as never;
+      if (path === "/api/v1/interviews/a1/report") return assessedMid as never;
+      if (path === "/api/v1/interviews/a1") {
+        return {
+          id: "a1",
+          status: "ended",
+          careerProfileKey: "dotnet-backend",
+          rubricVersion: "1",
+          targetLevel: "senior",
+          targetRoleTitle: "Staff Engineer",
+          coverage: [],
+          createdAt: "2026-12-12T00:00:00Z",
+          endedAt: "2026-12-12T00:30:00Z",
+        } as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(await ProgressPage());
+
+    const recent = screen.getByRole("link", { name: /View report/ });
+    expect(recent.textContent).toContain("Senior");
+    expect(recent.textContent).toContain("rubric 1");
+    expect(recent.textContent).not.toContain("mid");
+  });
+
   it("switches_profile_from_the_query_string", async () => {
     apiReturns(
       [

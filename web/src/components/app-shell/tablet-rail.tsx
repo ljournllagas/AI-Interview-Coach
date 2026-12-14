@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
-import { BrandMark } from "./sidebar";
+import { BrandMark } from "./brand-mark";
 import { isCurrent, navFor } from "./nav";
 import { NavPending } from "./nav-pending";
 
@@ -15,7 +15,10 @@ export function TabletRail({ openInterviewId }: { openInterviewId?: string | nul
   const items = navFor(openInterviewId);
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-16 shrink-0 flex-col border-r border-border bg-surface md:flex lg:hidden">
+    <aside
+      aria-label="Compact navigation"
+      className="sticky top-0 hidden h-screen w-16 shrink-0 flex-col border-r border-border bg-surface md:flex lg:hidden"
+    >
       <div className="flex h-14 items-center justify-center border-b border-border">
         <BrandMark collapsed />
       </div>

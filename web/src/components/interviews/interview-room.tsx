@@ -22,6 +22,7 @@ import { sessionStatus } from "@/lib/interviews/status";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
 import { ApiError, userMessage } from "@/lib/api/errors";
+import { planShares } from "@/lib/interviews/plan-shares";
 import type {
   CompleteInterviewResponse,
   InterviewEnvelope,
@@ -350,6 +351,7 @@ export function InterviewRoom({
     interview.channel === "voice" &&
     (interview.status === "active" || interview.status === "paused" || interview.status === "interrupted");
   const priorTurns = answering && newest !== null ? turns.slice(0, -1) : turns;
+  const shares = planShares(interview.coverage);
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -494,7 +496,7 @@ export function InterviewRoom({
             id="report-transcript"
             className="scroll-mt-24 rounded-[var(--radius-card)] border border-border bg-surface p-4"
           >
-            <summary className="cursor-pointer text-sm font-medium text-text-primary">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-text-primary">
               Transcript · {turns.length} {turns.length === 1 ? "question" : "questions"}
             </summary>
             <ol aria-label="Transcript" className="mt-4 flex flex-col gap-3">
@@ -523,7 +525,7 @@ export function InterviewRoom({
           </details>
         ) : priorTurns.length > 0 ? (
           <details className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
-            <summary className="cursor-pointer text-sm font-medium text-text-primary">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-text-primary">
               Previous questions · {priorTurns.length}
             </summary>
             <ol aria-label="Transcript" className="mt-4 flex flex-col gap-3">
@@ -594,7 +596,7 @@ export function InterviewRoom({
           </div>
         )}
 
-        {active && newest?.answer !== null && (
+        {active && newest !== null && newest.answer !== null && (
           <p role="status" className="flex items-center gap-2 text-xs text-text-secondary">
             <span aria-hidden className="size-1.5 rounded-full bg-success" />
             Answer recorded and saved to this interview.
@@ -668,11 +670,11 @@ export function InterviewRoom({
             Plan coverage
           </p>
           <ul className="flex flex-col gap-1.5">
-            {interview.coverage.map((row) => (
+            {interview.coverage.map((row, index) => (
               <li key={row.competencyKey} className="flex items-center justify-between gap-2">
                 <span className="text-text-secondary">{row.displayName}</span>
                 <span className="text-xs text-text-muted tabular-nums">
-                  {row.minutes} min · {Math.round(row.weight * 100)}%
+                  {row.minutes} min · {shares[index]}%
                 </span>
               </li>
             ))}

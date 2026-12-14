@@ -1,11 +1,16 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import { applyThemePreference, type Theme } from "@/lib/theme-preference";
+import {
+  applyThemePreference,
+  isTheme,
+  themeChangeEvent,
+  type Theme,
+} from "@/lib/theme-preference";
 
 export type { Theme } from "@/lib/theme-preference";
 
@@ -21,6 +26,19 @@ export function AppearanceForm({ initialTheme }: { initialTheme: Theme }) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
+
+  // The header switch changes the same preference; follow it so the radios never go stale.
+  useEffect(() => {
+    const sync = () => {
+      const current = document.documentElement.dataset.theme;
+      if (!isTheme(current)) return;
+      setTheme(current);
+      setSaved(false);
+    };
+
+    window.addEventListener(themeChangeEvent, sync);
+    return () => window.removeEventListener(themeChangeEvent, sync);
+  }, []);
 
   const save = async (next: Theme) => {
     setTheme(next);
@@ -39,6 +57,8 @@ export function AppearanceForm({ initialTheme }: { initialTheme: Theme }) {
       applyThemePreference(settings.theme);
       setSaved(true);
     } catch (caught) {
+      const current = document.documentElement.dataset.theme;
+      if (isTheme(current)) setTheme(current);
       if (caught instanceof ApiError && caught.fieldErrors?.theme) {
         setFieldError(caught.fieldErrors.theme[0]);
       } else {

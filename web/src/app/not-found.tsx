@@ -14,7 +14,7 @@ export default async function NotFound() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-8 px-6 py-16">
       <Link
         href="/"
-        className="rounded-control px-1 font-heading text-sm font-semibold text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+        className="inline-flex min-h-11 items-center rounded-control px-1 font-heading text-sm font-semibold text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
       >
         AI Interview Coach
       </Link>

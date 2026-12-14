@@ -1,5 +1,6 @@
 import { BarChart3, FileCheck2, Lock } from "lucide-react";
 
+import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { ThemeToggle } from "@/components/app-shell/header";
 import { buttonVariants } from "@/components/ui/button";
 import { SignalWave } from "@/components/ui/signal-wave";
@@ -34,26 +35,6 @@ const highlights = [
   },
 ];
 
-function BrandLockup() {
-  return (
-    <span className="flex items-center gap-2.5">
-      <span
-        aria-hidden
-        className="grid size-9 place-items-center overflow-hidden rounded-[10px] [background:linear-gradient(135deg,var(--palette-mint-300),var(--palette-cyan-400))] shadow-[0_8px_24px_-10px_var(--palette-mint-500)]"
-      >
-        <span className="flex h-3.5 items-center gap-[2px]">
-          <span className="w-[2px] rounded-full bg-[var(--palette-neutral-950)]/80 [height:6px]" />
-          <span className="w-[2px] rounded-full bg-[var(--palette-neutral-950)] [height:13px]" />
-          <span className="w-[2px] rounded-full bg-[var(--palette-neutral-950)]/80 [height:8px]" />
-        </span>
-      </span>
-      <span className="font-heading text-sm font-semibold text-[var(--palette-neutral-50)]">
-        AI Interview Coach
-      </span>
-    </span>
-  );
-}
-
 export default async function SignInPage({ searchParams }: SignInPageProps) {
   const params = await searchParams;
   const returnUrl = localPath(params.returnUrl);
@@ -67,21 +48,18 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
 
       {/* The studio hero stays dark in both themes: it sells the product, not the workspace. */}
       <section className="relative hidden flex-col justify-between overflow-hidden bg-[var(--palette-neutral-950)] p-12 lg:flex">
+        <div aria-hidden className="studio-hero-grid absolute inset-0" />
         <div
           aria-hidden
-          className="absolute inset-0 opacity-[0.16] [background-image:linear-gradient(to_right,var(--palette-mint-400)_1px,transparent_1px),linear-gradient(to_bottom,var(--palette-mint-400)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(70%_60%_at_30%_20%,black,transparent)]"
+          className="hero-aura hero-aura-mint absolute -top-32 -left-24 size-[26rem]"
         />
         <div
           aria-hidden
-          className="absolute -top-32 -left-24 size-[26rem] rounded-full bg-[var(--palette-mint-500)]/25 blur-[110px]"
-        />
-        <div
-          aria-hidden
-          className="absolute -right-20 bottom-0 size-[22rem] rounded-full bg-[var(--palette-cyan-500)]/20 blur-[110px]"
+          className="hero-aura hero-aura-cyan absolute -right-20 bottom-0 size-[22rem]"
         />
 
         <div className="relative">
-          <BrandLockup />
+          <BrandLockup onDark />
         </div>
 
         <div className="relative flex max-w-lg flex-col gap-8">
@@ -133,25 +111,10 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       </section>
 
       <section className="relative flex items-center justify-center bg-background p-6">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,color-mix(in_srgb,var(--palette-mint-400)_10%,transparent),transparent_70%)]"
-        />
+        <div aria-hidden className="studio-page-glow pointer-events-none absolute inset-0" />
         <div className="rise-in relative flex w-full max-w-sm flex-col gap-6">
-          <div className="flex items-center gap-2.5 lg:hidden">
-            <span
-              aria-hidden
-              className="grid size-9 place-items-center overflow-hidden rounded-[10px] [background:linear-gradient(135deg,var(--palette-mint-300),var(--palette-cyan-400))]"
-            >
-              <span className="flex h-3.5 items-center gap-[2px]">
-                <span className="w-[2px] rounded-full bg-[var(--palette-neutral-950)]/80 [height:6px]" />
-                <span className="w-[2px] rounded-full bg-[var(--palette-neutral-950)] [height:13px]" />
-                <span className="w-[2px] rounded-full bg-[var(--palette-neutral-950)]/80 [height:8px]" />
-              </span>
-            </span>
-            <span className="font-heading text-sm font-semibold text-text-primary">
-              AI Interview Coach
-            </span>
+          <div className="lg:hidden">
+            <BrandLockup />
           </div>
 
           <div className="flex flex-col gap-2">
@@ -197,7 +160,10 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
 
           <p className="text-xs text-text-muted">
             Your transcripts stay private to this workspace. Read the{" "}
-            <a href="/privacy" className="font-medium text-primary underline-offset-2 hover:underline">
+            <a
+              href="/privacy"
+              className="tap-link font-medium text-primary underline-offset-2 hover:underline"
+            >
               privacy and data-use notice
             </a>
             . You can delete every interview, document and setting at any time.

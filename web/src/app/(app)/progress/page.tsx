@@ -17,6 +17,20 @@ import { scoreBand } from "@/lib/interviews/score-band";
 import type { InterviewDetail, InterviewHistoryItem, InterviewReportView } from "@/lib/interviews/types";
 import { cn } from "@/lib/utils";
 
+const levelLabels: Record<string, string> = {
+  junior: "Junior",
+  mid: "Mid-level",
+  senior: "Senior",
+  architect: "Architect",
+  ai_assessed: "AI-assessed",
+};
+
+function levelLabel(level: string | undefined): string {
+  if (!level) return "—";
+
+  return levelLabels[level] ?? level;
+}
+
 function proficiency(score: number | null): string {
   if (score === null) return "Not assessed";
   if (score >= 8) return "Advanced";
@@ -31,6 +45,7 @@ type ProfileProgress = {
   displayName: string;
   reports: InterviewReportView[];
   rubrics: Record<string, string>;
+  targetLevels: Record<string, string>;
   scores: number[];
   dimensions: { displayName: string; score: number; latestInterviewId: string | null }[];
   gaps: { label: string; count: number }[];
@@ -80,12 +95,14 @@ function groupByProfile(
       displayName: interview.careerProfileDisplayName,
       reports: [],
       rubrics: {},
+      targetLevels: {},
       scores: [],
       dimensions: [],
       gaps: [],
       skills: [],
     };
     group.reports.push(report);
+    group.targetLevels[report.interviewId] = interview.targetLevel;
     const rubric = details.get(report.interviewId)?.rubricVersion;
     if (rubric !== undefined) group.rubrics[report.interviewId] = rubric;
     groups.set(interview.careerProfileKey, group);
@@ -213,6 +230,7 @@ export default async function ProgressPage(
         displayName: profile.displayName,
         reports: [],
         rubrics: {},
+        targetLevels: {},
         scores: [],
         dimensions: [],
         gaps: [],
@@ -581,8 +599,8 @@ export default async function ProgressPage(
                           className="flex min-h-11 items-center justify-between gap-2 text-sm hover:text-primary"
                         >
                           <span className="text-text-secondary">
-                            {formatManilaDate(report.createdAt)} · level{" "}
-                            {report.report?.assessedLevel ?? "—"}
+                            {formatManilaDate(report.createdAt)} ·{" "}
+                            {levelLabel(selected.targetLevels[report.interviewId])}
                             {selected.rubrics[report.interviewId] &&
                               ` · rubric ${selected.rubrics[report.interviewId]}`}
                           </span>
@@ -602,7 +620,7 @@ export default async function ProgressPage(
 
               <Card>
                 <details className="group">
-                  <summary className="flex cursor-pointer list-none items-start justify-between gap-3 rounded-[var(--radius-control)] px-(--card-spacing) outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-[var(--radius-control)] px-(--card-spacing) outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
                     <span className="flex flex-col gap-1">
                       <span className="font-heading text-base leading-snug font-semibold text-text-primary">
                         Skill catalogue

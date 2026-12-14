@@ -20,6 +20,7 @@ import { ScoreBar } from "@/components/ui/score-bar";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import type { ChosenDocument } from "@/lib/documents/types";
+import { planShares } from "@/lib/interviews/plan-shares";
 import type { BudgetStatus, InterviewDetail, InterviewEnvelope } from "@/lib/interviews/types";
 
 import { useConsentGate } from "./consent-gate";
@@ -41,30 +42,6 @@ const levelLabels: Record<string, string> = {
 
 function levelLabel(level: string): string {
   return levelLabels[level] ?? level;
-}
-
-/**
- * The API allocates the plan's minutes and the room prints the same rows, so the review
- * reads them back instead of deriving a second number.
- * The shares are rounded once, largest remainder first, so a complete plan's percentages
- * add up to 100. Rounding ties go to the earlier row, and each row gains at most one point,
- * so a plan that really is partial keeps its own total.
- */
-function planShares(rows: { weight: number }[]): number[] {
-  const exact = rows.map((row) => row.weight * 100);
-  const shares = exact.map(Math.floor);
-  let left = 100 - shares.reduce((sum, share) => sum + share, 0);
-  const byRemainder = exact
-    .map((value, index) => ({ index, remainder: value - Math.floor(value) }))
-    .sort((one, other) => other.remainder - one.remainder);
-
-  for (const { index } of byRemainder) {
-    if (left <= 0) break;
-    shares[index] += 1;
-    left -= 1;
-  }
-
-  return shares;
 }
 
 /**
@@ -106,6 +83,7 @@ export function InterviewReview({
   const [confirmingAbandon, setConfirmingAbandon] = useState(false);
   const [confirmingEdit, setConfirmingEdit] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [startFailed, setStartFailed] = useState(false);
   const startRef = useRef<HTMLButtonElement>(null);
   const restoreStartRef = useRef(false);
   const ready = interview.status === "ready";
@@ -147,6 +125,7 @@ export function InterviewReview({
 
   const act = async (action: Action) => {
     setError(null);
+    if (action === "start") setStartFailed(false);
 
     try {
       // Busy only while the request runs, so the button the consent dialog returns to stays enabled.
@@ -167,6 +146,7 @@ export function InterviewReview({
       invalidateBootstrap();
       router.refresh();
     } catch (caught) {
+      if (action === "start") setStartFailed(true);
       setError(
         action === "abandon"
           ? userMessage(caught, "Couldn't abandon the interview. Try again.")
@@ -177,7 +157,7 @@ export function InterviewReview({
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <Card className="self-start lg:col-start-2 lg:row-start-1">
+      <Card className="order-2 self-start lg:order-none lg:col-start-2 lg:row-start-1">
         <CardHeader className="flex-row items-center gap-2">
           <Coins aria-hidden className="size-4 text-text-muted" />
           <CardTitle>Before you start</CardTitle>
@@ -192,7 +172,7 @@ export function InterviewReview({
         </CardContent>
       </Card>
 
-      <Card className="lg:col-start-1 lg:row-start-1">
+      <Card className="order-1 lg:order-none lg:col-start-1 lg:row-start-1">
         <CardHeader className="flex-row items-center gap-2">
           <Layers aria-hidden className="size-4 text-text-muted" />
           <CardTitle>Interview plan</CardTitle>
@@ -248,7 +228,11 @@ export function InterviewReview({
           </ul>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-text-secondary">
-            <p>Reserved ₱{interview.reservationPhp.toFixed(2)} for this interview.</p>
+            {startFailed ? (
+              <p>Nothing was charged — the session did not start.</p>
+            ) : (
+              <p>Reserved ₱{interview.reservationPhp.toFixed(2)} for this interview.</p>
+            )}
             <p>₱{budget.remainingPhp.toFixed(2)} remaining this month.</p>
           </div>
           {budget.warning && (

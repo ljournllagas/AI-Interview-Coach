@@ -125,7 +125,7 @@ export function BudgetForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {usage && (
         <div className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-border bg-surface p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">

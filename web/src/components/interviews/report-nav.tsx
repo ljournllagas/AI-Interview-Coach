@@ -17,11 +17,15 @@ export const reportSections = [
  * The transcript and the answers are closed disclosures, so a jump must open one first.
  * A question's id sits on its row and the disclosure is inside it.
  */
-function reveal(id: string) {
+export function revealSection(id: string): HTMLElement | null {
+  if (!id) return null;
+
   const target = document.getElementById(id);
   const details =
     target instanceof HTMLDetailsElement ? target : target?.querySelector<HTMLDetailsElement>("details");
   if (details) details.open = true;
+
+  return target;
 }
 
 function useActiveSection() {
@@ -37,11 +41,12 @@ function useActiveSection() {
       setActive(current);
     };
 
-    reveal(window.location.hash.slice(1));
+    revealSection(window.location.hash.slice(1));
     update();
-    // The per-question chips only set the hash, so the disclosure opens from here.
+    // A hash-only jump (chips, back/forward) still opens its disclosure before scrolling.
     const jump = () => {
-      reveal(window.location.hash.slice(1));
+      const target = revealSection(window.location.hash.slice(1));
+      target?.scrollIntoView?.({ block: "start" });
       update();
     };
     window.addEventListener("scroll", update, { passive: true });
@@ -72,7 +77,7 @@ export function ReportNav() {
           className="field-input h-11"
           value={active}
           onChange={(event) => {
-            reveal(event.target.value);
+            revealSection(event.target.value);
             window.location.hash = event.target.value;
           }}
         >
@@ -94,7 +99,7 @@ export function ReportNav() {
           <a
             key={section.id}
             href={`#${section.id}`}
-            onClick={() => reveal(section.id)}
+            onClick={() => revealSection(section.id)}
             aria-current={active === section.id ? "location" : undefined}
             className={cn(
               "tap-link border-b-2 px-2 py-1 transition-colors @max-[42rem]:px-1",
@@ -126,7 +131,7 @@ export function ReportRailNav({ questions }: { questions: { id: string; label: s
           <li key={section.id}>
             <a
               href={`#${section.id}`}
-              onClick={() => reveal(section.id)}
+              onClick={() => revealSection(section.id)}
               aria-current={current(section.id)}
               className={cn(
                 "tap-link block rounded-r-[var(--radius-control)] border-l-2 px-3 py-2 text-sm transition-colors",
@@ -145,7 +150,7 @@ export function ReportRailNav({ questions }: { questions: { id: string; label: s
               <a
                 key={question.id}
                 href={`#${question.id}`}
-                onClick={() => reveal(question.id)}
+                onClick={() => revealSection(question.id)}
                 className="tap-link rounded-r-[var(--radius-control)] border-l-2 border-transparent py-1.5 pr-3 pl-6 text-xs text-text-secondary transition-colors hover:text-primary"
               >
                 {question.label}

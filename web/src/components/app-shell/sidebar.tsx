@@ -8,34 +8,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { BrandMark } from "./brand-mark";
 import { isCurrent, navFor } from "./nav";
 import { NavPending } from "./nav-pending";
-
-export function BrandMark({ collapsed }: { collapsed: boolean }) {
-  return (
-    <Link
-      href="/"
-      className="flex items-center gap-2.5 rounded-control px-2 py-1 text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-      aria-label="AI Interview Coach — Dashboard"
-    >
-      <span
-        aria-hidden
-        className="relative grid size-8 shrink-0 place-items-center gap-[2px] overflow-hidden rounded-[10px] [background:linear-gradient(135deg,var(--palette-mint-300),var(--palette-cyan-400))] shadow-[0_6px_18px_-8px_var(--palette-mint-500)]"
-      >
-        <span className="flex h-3 items-center gap-[2px]">
-          <span className="w-[2px] rounded-full bg-[var(--palette-neutral-950)]/80 [height:5px]" />
-          <span className="w-[2px] rounded-full bg-[var(--palette-neutral-950)] [height:11px]" />
-          <span className="w-[2px] rounded-full bg-[var(--palette-neutral-950)]/80 [height:7px]" />
-        </span>
-      </span>
-      {!collapsed && (
-        <span className="font-heading text-sm font-semibold whitespace-nowrap">
-          AI Interview Coach
-        </span>
-      )}
-    </Link>
-  );
-}
 
 export function Sidebar({ openInterviewId }: { openInterviewId?: string | null }) {
   const pathname = usePathname();
@@ -46,6 +21,7 @@ export function Sidebar({ openInterviewId }: { openInterviewId?: string | null }
 
   return (
     <aside
+      aria-label="Workspace navigation"
       data-collapsed={collapsed}
       className={cn(
         "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-surface lg:flex",

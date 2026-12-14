@@ -590,7 +590,10 @@ export function NewInterviewForm({
         </Card>
       </div>
 
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
+      <aside
+        aria-label="Session summary"
+        className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start"
+      >
         <Card className="border-primary/25 bg-primary-subtle">
           <CardHeader>
             <CardTitle>Your session</CardTitle>

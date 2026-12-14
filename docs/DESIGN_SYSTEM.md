@@ -30,7 +30,7 @@ The one signature motif is the **signal**: a waveform that breathes while the co
 - Palette: warm-green-tinted neutrals — paper `#F1F5F1` in light, near-black `#060A09` in dark.
 - Light and dark themes; System is default.
 - Inter for UI; Space Grotesk for headings, metric numerals, and the brand mark; Cascadia Code / Consolas for code.
-- Gradient and glow are allowed only through the named surfaces: `.studio-panel`, `.studio-rule`, `.signal-text`, `.halo`, `.wave-bar`, and the `signal` tokens. Do not hand-roll new gradients in components.
+- Gradient and glow are allowed only through the named surfaces: `.studio-panel`, `.studio-rule`, `.signal-text`, `.halo`, `.wave-bar`, `.brand-mark`, `.studio-hero-grid`, `.hero-aura`, `.studio-page-glow`, and the `signal` tokens. Do not hand-roll new gradients in components.
 - Primary buttons use the solid accent in light and the mint→cyan gradient with near-black text in dark.
 - Radius: controls 10px, cards 14px, dialogs 18px, pills fully round.
 - Solid accent fills are reserved for primary CTAs — one per screen. Status is text + dot + a 10% tint, never a solid fill.

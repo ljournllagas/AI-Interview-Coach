@@ -27,6 +27,7 @@ describe("AppShell", () => {
   it("nav_lists_every_section_in_order", () => {
     renderShell();
 
+    expect(screen.getByRole("complementary", { name: "Workspace navigation" })).toBeTruthy();
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
     const links = nav.getAllByRole("link");
 

@@ -883,6 +883,14 @@ describe("InterviewRoom", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("does_not_claim_an_answer_was_saved_before_any_turn_exists", async () => {
+    mockApi({ [`GET ${interviewPath}/transcript`]: () => transcriptOf("active", []) });
+    renderRoom(transcriptOf("active", []));
+
+    expect(await screen.findByText("Preparing your first question…")).toBeTruthy();
+    expect(screen.queryByText("Answer recorded and saved to this interview.")).toBeNull();
+  });
+
   it("a_voice_transcript_renders_the_voice_room_and_a_text_one_does_not", async () => {
     mockApi({});
     renderRoom(transcriptOf("active", [turn()], { channel: "voice" }));

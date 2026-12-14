@@ -65,4 +65,27 @@ describe("BudgetForm", () => {
     await waitFor(() => expect(screen.queryByText("Restored your unsaved changes")).toBeNull());
     expect(sessionStorage.length).toBe(0);
   });
+
+  it("uses_the_designed_inline_budget_error_instead_of_native_validation", async () => {
+    render(
+      <BudgetForm
+        monthlyBudgetPhp={1000}
+        defaultDurationMinutes={30}
+        account={account}
+      />,
+    );
+
+    const input = screen.getByLabelText("Monthly AI budget") as HTMLInputElement;
+    const form = input.closest("form") as HTMLFormElement;
+    expect(form.noValidate).toBe(true);
+
+    fireEvent.change(input, { target: { value: "400" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save budget" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Choose a budget between 500 and 1,000.");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
 });

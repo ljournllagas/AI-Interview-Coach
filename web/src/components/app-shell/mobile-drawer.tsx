@@ -10,7 +10,7 @@ import {
   isConfirmationOpen,
   subscribeToUnsavedChanges,
 } from "@/lib/use-unsaved-changes";
-import { BrandMark } from "./sidebar";
+import { BrandMark } from "./brand-mark";
 import { isCurrent, navFor } from "./nav";
 import { NavPending } from "./nav-pending";
 

@@ -467,9 +467,11 @@ export function VoiceRoom({
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={busy} onClick={toggleMute}>
-          {muted ? "Unmute" : "Mute"}
-        </Button>
+        {isLive && (
+          <Button variant="outline" disabled={busy} onClick={toggleMute}>
+            {muted ? "Unmute" : "Mute"}
+          </Button>
+        )}
         {interview.status === "active" && (
           <Button variant="outline" disabled={busy} onClick={() => void pause()}>
             {busy ? "Pausing…" : "Pause"}

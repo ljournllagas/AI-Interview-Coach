@@ -54,4 +54,26 @@ describe("ReportNav", () => {
     const disclosure = document.querySelector<HTMLDetailsElement>("#review-turn-3 details");
     expect(disclosure?.open).toBe(true);
   });
+
+  it("re-opens_a_disclosure_for_a_hash_only_jump", () => {
+    window.location.hash = "#review-turn-3";
+    render(
+      <>
+        <ReportNav />
+        <ul>
+          <li id="review-turn-3">
+            <details>
+              <summary>Question 3</summary>
+            </details>
+          </li>
+        </ul>
+      </>,
+    );
+
+    fireEvent(window, new HashChangeEvent("hashchange"));
+
+    const disclosure = document.querySelector<HTMLDetailsElement>("#review-turn-3 details");
+    expect(disclosure?.open).toBe(true);
+    window.location.hash = "";
+  });
 });

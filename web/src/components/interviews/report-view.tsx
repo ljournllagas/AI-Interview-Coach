@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { ScoreRing } from "@/components/ui/score-ring";
 
-import { ReportNav } from "./report-nav";
+import { ReportNav, revealSection } from "./report-nav";
 import { Fragment, useEffect, useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
@@ -532,10 +532,10 @@ export function ReportView({
                     <a
                       key={evaluation.turnId}
                       href={`#review-${evaluation.turnId}`}
-                      aria-label={`Question ${evaluation.sequence}`}
-                      className="tap-link inline-flex min-h-6 items-center rounded-[var(--radius-pill)] border border-border px-2 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+                      onClick={() => revealSection(`review-${evaluation.turnId}`)}
+                      className="tap-link inline-flex min-h-6 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-border px-2.5 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
                     >
-                      Q{evaluation.sequence}
+                      Question {evaluation.sequence}
                     </a>
                   ))}
                 </div>
@@ -549,7 +549,7 @@ export function ReportView({
                       className="scroll-mt-24 border-t border-border py-3 first:border-t-0 first:pt-0"
                     >
                       <details open={index === 0}>
-                        <summary className="cursor-pointer text-text-primary">
+                        <summary className="min-h-11 cursor-pointer text-text-primary">
                           <span className="text-xs text-text-muted">
                             Question {evaluation.sequence}
                           </span>

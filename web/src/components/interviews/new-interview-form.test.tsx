@@ -96,6 +96,12 @@ function renderForm() {
   );
 }
 
+it("labels_the_session_summary_landmark", () => {
+  renderForm();
+
+  expect(screen.getByRole("complementary", { name: "Session summary" })).toBeTruthy();
+});
+
 function lastPost() {
   const call = apiFetchMock.mock.calls.find(
     ([, init]) => (init?.method ?? "GET") === "POST",
