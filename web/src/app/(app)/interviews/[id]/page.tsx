@@ -9,6 +9,11 @@ import { StatusPill } from "@/components/ui/status-pill";
 import type { Bootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import type {
+  ChosenDocument,
+  JobDescriptionSummary,
+  ResumeSummary,
+} from "@/lib/documents/types";
 import type { InterviewDetail, InterviewStatus, TranscriptView } from "@/lib/interviews/types";
 import { formatManilaDate } from "@/lib/dates";
 
@@ -31,6 +36,33 @@ const statusTones = {
   abandoned: "danger",
   expired: "neutral",
 } as const;
+
+/** The documents the setup flow attached, resolved to names and versions for display. */
+async function chosenDocuments(
+  jd: string | undefined,
+  resume: string | undefined,
+): Promise<{ jobDescription?: ChosenDocument; resume?: ChosenDocument }> {
+  if (!jd && !resume) return {};
+
+  const [jobDescriptions, resumes] = await Promise.all([
+    jd
+      ? serverApiJson<JobDescriptionSummary[]>("/api/v1/job-descriptions").catch(() => [])
+      : Promise.resolve([]),
+    resume
+      ? serverApiJson<ResumeSummary[]>("/api/v1/resumes").catch(() => [])
+      : Promise.resolve([]),
+  ]);
+
+  const job = jobDescriptions.find((document) => document.id === jd);
+  const file = resumes.find((document) => document.id === resume);
+
+  return {
+    jobDescription: job
+      ? { name: job.title ?? "Untitled job description", version: job.latestVersionNumber }
+      : undefined,
+    resume: file ? { name: file.displayName, version: file.latestVersionNumber } : undefined,
+  };
+}
 
 export default async function InterviewPage({
   params,
@@ -78,6 +110,11 @@ export default async function InterviewPage({
     throw error;
   }
 
+  // The setup flow carries the chosen documents in the address; their titles live in the
+  // document lists, so a best-effort lookup here keeps both names honest.
+  const chosen = await chosenDocuments(jd, resume);
+  const { jobDescription, resume: chosenResume } = chosen;
+
   return (
     <div className="flex flex-col gap-6">
       <div className="print:hidden">
@@ -115,6 +152,17 @@ export default async function InterviewPage({
             {formatManilaDate(interview.startedAt ?? interview.createdAt)}
           </span>
         </p>
+        {(jobDescription || chosenResume) && (
+          <p className="text-xs text-text-secondary">
+            {[
+              jobDescription &&
+                `Job description: ${jobDescription.name} · version ${jobDescription.version}`,
+              chosenResume && `Resume: ${chosenResume.name} · version ${chosenResume.version}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
       </div>
 
       {transcript ? (
@@ -127,6 +175,8 @@ export default async function InterviewPage({
           voiceConsentVersion={bootstrap.voiceConsentVersion}
           jobDescriptionId={jd}
           resumeId={resume}
+          jobDescription={jobDescription}
+          resumeDocument={chosenResume}
         />
       )}
     </div>

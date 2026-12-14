@@ -114,6 +114,22 @@ describe("InterviewReview", () => {
     expect(screen.getByText(/Voice · 30 minutes/)).toBeTruthy();
   });
 
+  it("names_the_documents_the_plan_was_built_from", () => {
+    render(
+      <InterviewReview
+        interview={interview}
+        budget={budget}
+        jobDescription={{ name: "Senior .NET Engineer", version: 2 }}
+        resumeDocument={{ name: "CV 2026", version: 3 }}
+      />,
+    );
+
+    expect(screen.getByText(/Job description:/).textContent).toContain("Senior .NET Engineer");
+    expect(screen.getByText(/Job description:/).textContent).toContain("version 2");
+    expect(screen.getByText(/^Resume:/).textContent).toContain("CV 2026");
+    expect(screen.getByText(/^Resume:/).textContent).toContain("version 3");
+  });
+
   it("reopens_the_setup_with_the_current_choices", async () => {
     apiFetchMock.mockResolvedValue(undefined as never);
 

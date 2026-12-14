@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
+import type { ChosenDocument } from "@/lib/documents/types";
 import type { BudgetStatus, InterviewDetail, InterviewEnvelope } from "@/lib/interviews/types";
 
 import { useConsentGate } from "./consent-gate";
@@ -62,6 +63,8 @@ export function InterviewReview({
   voiceConsentVersion = "",
   jobDescriptionId,
   resumeId,
+  jobDescription,
+  resumeDocument,
 }: {
   interview: InterviewDetail;
   budget: BudgetStatus;
@@ -69,6 +72,8 @@ export function InterviewReview({
   voiceConsentVersion?: string;
   jobDescriptionId?: string;
   resumeId?: string;
+  jobDescription?: ChosenDocument;
+  resumeDocument?: ChosenDocument;
 }) {
   const router = useRouter();
   const { run, consent } = useConsentGate();
@@ -159,6 +164,25 @@ export function InterviewReview({
             {interview.channel === "voice" ? "Voice" : "Text"} ·{" "}
             {interview.durationLimitMinutes} minutes
           </p>
+
+          {(jobDescription || resumeDocument) && (
+            <div className="flex flex-col gap-0.5 text-sm text-text-secondary">
+              {jobDescription && (
+                <p>
+                  Job description:{" "}
+                  <span className="font-medium text-text-primary">{jobDescription.name}</span> ·
+                  version {jobDescription.version}
+                </p>
+              )}
+              {resumeDocument && (
+                <p>
+                  Resume:{" "}
+                  <span className="font-medium text-text-primary">{resumeDocument.name}</span> ·
+                  version {resumeDocument.version}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="rounded-[var(--radius-control)] border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary">
             The question set adapts to your answers. The counts below show how time is planned, not

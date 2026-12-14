@@ -91,3 +91,6 @@ export type ResumeDetail = {
   status: string;
   latestVersion: ResumeVersionView;
 };
+
+/** A document attached to an interview, as named on the review and the session. */
+export type ChosenDocument = { name: string; version: number };
