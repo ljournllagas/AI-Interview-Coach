@@ -339,7 +339,8 @@
       margin: 14mm;
     }
   }
-  .field-input[aria-invalid="true"] {
+  .field-input[aria-invalid="true"],
+  .field-textarea[aria-invalid="true"] {
     border-color: var(--color-danger);
   }
   select.field-input {

@@ -132,9 +132,19 @@ describe("NewJobDescriptionForm", () => {
 
     const field = screen.getByLabelText("Job description text");
     expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-required")).toBe("true");
     expect(field.getAttribute("aria-describedby")).toBe("job-description-text-error");
     expect(document.getElementById("job-description-text-error")?.getAttribute("role")).toBe(
       "alert",
+    );
+  });
+
+  it("marks_the_job_description_as_required_before_any_submit", () => {
+    render(<NewJobDescriptionForm />);
+
+    expect(screen.getByText("Required")).toBeTruthy();
+    expect(screen.getByLabelText("Job description text").getAttribute("aria-required")).toBe(
+      "true",
     );
   });
 });

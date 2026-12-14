@@ -95,9 +95,12 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
       </p>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-primary">Job description</span>
+        <span className="text-sm font-medium text-text-primary">
+          Job description <span className="font-normal text-text-muted">Required</span>
+        </span>
         <textarea
           aria-label="Job description text"
+          aria-required
           aria-invalid={fieldError ? true : undefined}
           aria-describedby={fieldError ? "job-description-text-error" : undefined}
           value={text}
@@ -107,6 +110,11 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
           className="field-textarea"
         />
       </label>
+      {fieldError && (
+        <p id="job-description-text-error" role="alert" className="text-sm text-danger">
+          {fieldError}
+        </p>
+      )}
 
       <p className="text-sm text-text-muted">{text.length} / 50,000</p>
       <p className="text-sm text-text-muted">
@@ -114,11 +122,6 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
         {!aiConsentCurrent &&
           " AI features are off, so the text is saved and analysis waits for your consent."}
       </p>
-      {fieldError && (
-        <p id="job-description-text-error" role="alert" className="text-sm text-danger">
-          {fieldError}
-        </p>
-      )}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
