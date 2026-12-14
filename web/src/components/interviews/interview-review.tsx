@@ -18,7 +18,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
-import { userMessage } from "@/lib/api/errors";
+import { ApiError, userMessage } from "@/lib/api/errors";
 import type { BudgetStatus, InterviewDetail, InterviewEnvelope } from "@/lib/interviews/types";
 
 import { useConsentGate } from "./consent-gate";
@@ -40,6 +40,18 @@ const levelLabels: Record<string, string> = {
 
 function levelLabel(level: string): string {
   return levelLabels[level] ?? level;
+}
+
+/**
+ * The API states a cause per failure code; anything else (an empty 5xx body or an
+ * unreachable gateway) still has to name what happened instead of only "Try again".
+ */
+function startFailure(caught: unknown): string {
+  if (caught instanceof ApiError && !/^Request failed with status/.test(caught.message)) {
+    return caught.message;
+  }
+
+  return "The interview service didn't respond, so the session hasn't started. Try again.";
 }
 
 /** The ready review: the plan summary, the held budget, Start and Abandon. */
@@ -103,12 +115,9 @@ export function InterviewReview({
       router.refresh();
     } catch (caught) {
       setError(
-        userMessage(
-          caught,
-          action === "abandon"
-            ? "Couldn't abandon the interview. Try again."
-            : "Couldn't start the interview. Try again.",
-        ),
+        action === "abandon"
+          ? userMessage(caught, "Couldn't abandon the interview. Try again.")
+          : startFailure(caught),
       );
     } finally {
       setBusy(null);

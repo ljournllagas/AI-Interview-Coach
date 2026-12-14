@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import type { InterviewDetail } from "@/lib/interviews/types";
 
 import { InterviewReview } from "./interview-review";
@@ -127,5 +128,37 @@ describe("InterviewReview", () => {
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interviews/interview-1/abandon", {
       method: "POST",
     });
+  });
+
+  it("names_the_api_reason_when_starting_fails", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(
+        503,
+        "The AI provider is temporarily unavailable. Try again.",
+        "AI_PROVIDER_TEMPORARILY_UNAVAILABLE",
+      ),
+    );
+
+    render(<InterviewReview interview={interview} budget={budget} voiceConsentState="current" />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The AI provider is temporarily unavailable.");
+    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    expect(screen.getByRole("button", { name: "Edit setup" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Abandon" })).toBeTruthy();
+  });
+
+  it("explains_a_start_failure_that_carries_no_reason", async () => {
+    apiFetchMock.mockRejectedValue(new ApiError(500, "Request failed with status 500"));
+
+    render(<InterviewReview interview={interview} budget={budget} voiceConsentState="current" />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The interview service didn't respond");
+    expect(alert.textContent).not.toContain("Request failed with status");
   });
 });
