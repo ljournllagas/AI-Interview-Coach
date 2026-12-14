@@ -6,7 +6,7 @@ import { ScoreBar } from "@/components/ui/score-bar";
 import { ScoreRing } from "@/components/ui/score-ring";
 
 import { ReportNav } from "./report-nav";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -247,9 +247,7 @@ export function ReportView({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 print:hidden">
                   {ranked.length > 0 && (
-                    <LinkButton href="/interviews/new">
-                      Practice {ranked.at(-1)!.displayName.toLowerCase()} next
-                    </LinkButton>
+                    <LinkButton href="/interviews/new">Start another interview</LinkButton>
                   )}
                   <Button variant="outline" className="w-fit" onClick={printReport}>
                     <Printer aria-hidden />
@@ -418,26 +416,39 @@ export function ReportView({
                   </thead>
                   <tbody>
                     {languageDimensions.map((dimension) => (
-                      <tr key={dimension.key} className="border-t border-border align-top">
-                        <td className="py-3 pr-4 font-medium text-text-primary">
-                          {dimension.displayName}
-                        </td>
-                        <td className="py-3 pr-4 text-text-primary">
-                          {scoreLabel(dimension.score, dimension.assessed)}
-                        </td>
-                        <td className="py-3 pr-4 text-text-secondary">
-                          {Math.round(dimension.weight * 100)}%
-                        </td>
-                        <td className="hidden py-3 text-text-secondary md:table-cell">
-                          {dimension.evidence}
-                          <a
-                            href="#report-questions"
-                            className="tap-link ml-1 whitespace-nowrap font-medium text-primary hover:underline"
-                          >
-                            View questions
-                          </a>
-                        </td>
-                      </tr>
+                      <Fragment key={dimension.key}>
+                        <tr className="border-t border-border align-top">
+                          <td className="py-3 pr-4 font-medium text-text-primary">
+                            {dimension.displayName}
+                          </td>
+                          <td className="py-3 pr-4 text-text-primary">
+                            {scoreLabel(dimension.score, dimension.assessed)}
+                          </td>
+                          <td className="py-3 pr-4 text-text-secondary">
+                            {Math.round(dimension.weight * 100)}%
+                          </td>
+                          <td className="hidden py-3 text-text-secondary md:table-cell">
+                            {dimension.evidence}
+                            <a
+                              href="#report-questions"
+                              className="tap-link ml-1 whitespace-nowrap font-medium text-primary hover:underline"
+                            >
+                              View questions
+                            </a>
+                          </td>
+                        </tr>
+                        <tr className="md:hidden">
+                          <td colSpan={3} className="pb-3 text-text-secondary">
+                            {dimension.evidence}
+                            <a
+                              href="#report-questions"
+                              className="tap-link ml-1 whitespace-nowrap font-medium text-primary hover:underline"
+                            >
+                              View questions
+                            </a>
+                          </td>
+                        </tr>
+                      </Fragment>
                     ))}
                     <tr className="border-t border-border">
                       <td className="py-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase" colSpan={4}>
