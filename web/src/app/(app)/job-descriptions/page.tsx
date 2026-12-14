@@ -99,14 +99,20 @@ export default async function JobDescriptionsPage({
                   "hover:border-border-strong hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] md:grid-cols-[minmax(0,2fr)_auto_auto_auto_auto]",
                 )}
               >
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-medium text-text-primary">
-                    {job.title ?? "Untitled job description"}
+                <span className="flex min-w-0 items-start gap-2">
+                  <span className="flex min-w-0 flex-col">
+                    <span className="line-clamp-2 font-medium text-text-primary">
+                      {job.title ?? "Untitled job description"}
+                    </span>
+                    <span className="truncate text-xs text-text-secondary">
+                      {job.company ?? "No company set"}
+                      <span className="md:hidden"> · Version {job.latestVersionNumber}</span>
+                    </span>
                   </span>
-                  <span className="truncate text-xs text-text-secondary">
-                    {job.company ?? "No company set"}
-                    <span className="md:hidden"> · Version {job.latestVersionNumber}</span>
-                  </span>
+                  <ChevronRight
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0 text-text-muted transition-colors group-hover:text-primary md:hidden"
+                  />
                 </span>
                 <span className="hidden text-xs text-text-secondary md:block">
                   Version {job.latestVersionNumber}
