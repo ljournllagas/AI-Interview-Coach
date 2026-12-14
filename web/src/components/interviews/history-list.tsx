@@ -364,7 +364,8 @@ export function HistoryList({
                 >
                   <span className="flex min-w-0 flex-col">
                     <span className="line-clamp-2 font-medium text-text-primary">
-                      {titles[item.id] ?? item.careerProfileDisplayName}
+                      {titles[item.id] ??
+                        `${levelLabels[item.targetLevel] ?? item.targetLevel} interview · ${formatManilaDate(item.closedAt ?? item.createdAt)}`}
                     </span>
                     <span className="truncate text-xs text-text-secondary">
                       {item.careerProfileDisplayName} ·{" "}

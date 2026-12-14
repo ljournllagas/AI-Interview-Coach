@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UnauthorizedError } from "@/lib/api/errors";
+import { formatManilaDate } from "@/lib/dates";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type { InterviewHistoryItem } from "@/lib/interviews/types";
 
@@ -101,6 +102,23 @@ describe("HistoryList", () => {
     expect(href.searchParams.get("from")).toBe(
       "/interviews?status=ready&careerProfileKey=dotnet-backend-engineer&q=dot&sort=score",
     );
+  });
+
+  it("titles_a_row_without_a_role_by_level_and_date", () => {
+    render(
+      <HistoryList
+        items={[item({ careerProfileDisplayName: "Backend Engineer" })]}
+        profiles={profiles}
+        status="all"
+        careerProfileKey={null}
+        titles={{}}
+      />,
+    );
+
+    const row = within(screen.getByRole("list", { name: "Interview history" })).getByRole("link");
+
+    expect(row.textContent).toContain("Senior interview · ");
+    expect(row.textContent).toContain(formatManilaDate("2026-12-12T16:30:00Z"));
   });
 
   it("searches_the_text_the_rows_show_ignoring_punctuation", () => {
