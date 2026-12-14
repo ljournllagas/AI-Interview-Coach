@@ -329,8 +329,8 @@ export function InterviewRoom({
   const priorTurns = answering && newest !== null ? turns.slice(0, -1) : turns;
 
   return (
-    <div className="grid gap-5 min-[1400px]:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-card)] border border-border bg-background/85 px-4 py-3 text-sm backdrop-blur-xl min-[1400px]:static min-[1400px]:col-span-2">
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-card)] border border-border bg-background/85 px-4 py-3 text-sm backdrop-blur-xl xl:static xl:col-span-2">
         <span className={interview.status === "ended" ? "inline-flex" : "hidden lg:inline-flex"}>
           <StatusPill
             tone={sessionStatus({ status: interview.status, reportStatus: report?.status ?? null }).tone}
@@ -603,7 +603,7 @@ export function InterviewRoom({
         )}
       </div>
 
-      <aside aria-label="Session details" className="flex flex-col gap-4 min-[1400px]:sticky min-[1400px]:top-20 min-[1400px]:self-start">
+      <aside aria-label="Session details" className="flex flex-col gap-4 xl:sticky xl:top-20 xl:self-start">
         <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 text-sm">
           <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">Session</p>
           <p className="font-medium text-text-primary">
