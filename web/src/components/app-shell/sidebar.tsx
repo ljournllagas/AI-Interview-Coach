@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { isCurrent, navFor } from "./nav";
+import { NavPending } from "./nav-pending";
 
 export function BrandMark({ collapsed }: { collapsed: boolean }) {
   return (
@@ -90,6 +91,7 @@ export function Sidebar({ openInterviewId }: { openInterviewId?: string | null }
               )}
               <Icon aria-hidden className="size-[18px] shrink-0" />
               {!collapsed && <span className="truncate">{item.label}</span>}
+              <NavPending />
             </Link>
           );
         })}

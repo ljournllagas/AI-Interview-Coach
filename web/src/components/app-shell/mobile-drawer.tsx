@@ -10,9 +10,9 @@ import {
   isConfirmationOpen,
   subscribeToUnsavedChanges,
 } from "@/lib/use-unsaved-changes";
-
 import { BrandMark } from "./sidebar";
 import { isCurrent, navFor } from "./nav";
+import { NavPending } from "./nav-pending";
 
 export function MobileDrawer({
   open,
@@ -64,13 +64,14 @@ export function MobileDrawer({
                 }}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center gap-3 rounded-control px-3 text-sm text-text-secondary",
+                  "relative flex min-h-11 items-center gap-3 rounded-control px-3 text-sm text-text-secondary",
                   "hover:bg-primary-subtle hover:text-text-primary",
                   current && "bg-primary-subtle font-semibold text-primary",
                 )}
               >
                 <Icon aria-hidden className="size-[18px] shrink-0" />
                 <span>{item.label}</span>
+                <NavPending />
               </Link>
             );
           })}

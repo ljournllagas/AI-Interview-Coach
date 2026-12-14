@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { BrandMark } from "./sidebar";
 import { isCurrent, navFor } from "./nav";
+import { NavPending } from "./nav-pending";
 
 /** Icon rail for tablet widths, where the full sidebar would crowd the form. */
 export function TabletRail({ openInterviewId }: { openInterviewId?: string | null }) {
@@ -44,6 +45,7 @@ export function TabletRail({ openInterviewId }: { openInterviewId?: string | nul
                 />
               )}
               <Icon aria-hidden className="size-[18px]" />
+              <NavPending />
             </Link>
           );
         })}
