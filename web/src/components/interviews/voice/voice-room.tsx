@@ -340,10 +340,10 @@ export function VoiceRoom({
     setBusy(true);
     setError(null);
     try {
-      await ensureSession().flush();
       if (interview.status === "paused" || interview.status === "interrupted") {
         await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/resume`, { method: "POST" });
       }
+      await ensureSession().flush();
       const envelope = await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/continue-in-text`, {
         method: "POST",
       });

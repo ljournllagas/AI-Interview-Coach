@@ -276,9 +276,11 @@ describe("VoiceRoom", () => {
 
     await waitFor(() => expect(onEnvelope).toHaveBeenCalled());
     const resumeAt = harness.order.findIndex((entry) => entry.endsWith("/resume"));
+    const flushAt = harness.order.indexOf("flush");
     const continueAt = harness.order.findIndex((entry) => entry.endsWith("/continue-in-text"));
     expect(resumeAt).toBeGreaterThanOrEqual(0);
-    expect(continueAt).toBeGreaterThan(resumeAt);
+    expect(flushAt).toBeGreaterThan(resumeAt);
+    expect(continueAt).toBeGreaterThan(flushAt);
   });
 
   it("shows_the_ninety_minute_warning_at_exactly_5400_seconds", async () => {
