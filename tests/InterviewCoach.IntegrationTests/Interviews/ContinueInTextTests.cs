@@ -5,6 +5,7 @@ using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
@@ -161,6 +162,67 @@ public sealed class ContinueInTextTests(ApiFactory factory) : InterviewTestBase(
         var turns = body.GetProperty("turns");
         Assert.Equal(2, turns.GetArrayLength());
         Assert.Equal("live_voice", turns[0].GetProperty("questionType").GetString());
+    }
+
+    [Fact]
+    public async Task Non_unique_store_failure_surfaces_as_a_server_error_without_flipping()
+    {
+        var ai = TurnAi();
+        ai.Respond = _ => new InterviewCoach.Infrastructure.Interviews.TurnModel(RejectedQuestion, false, "concept");
+        var (client, token, id) = await ActiveVoiceAsync(ai);
+        await InstallRejectingTriggerAsync();
+
+        DbUpdateException failure;
+        try
+        {
+            // No exception handler exists, so the test host rethrows instead of returning a status.
+            failure = await Assert.ThrowsAsync<DbUpdateException>(() => Continue(client, token, id));
+        }
+        finally
+        {
+            await DropRejectingTriggerAsync();
+        }
+
+        Assert.False(failure.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation });
+
+        await using var db = Factory.CreateDbContext();
+        var row = await db.Interviews.AsNoTracking().SingleAsync(r => r.Id == id, Ct);
+        Assert.Equal(InterviewChannels.Voice, row.Channel);
+        Assert.False(await db.InterviewTurns.AnyAsync(t => t.InterviewId == id, Ct));
+    }
+
+    private const string RejectedQuestion = "Rejected question?";
+
+    // A non-unique constraint failure at save time, so the narrow unique-violation catch is exercised.
+    private async Task InstallRejectingTriggerAsync()
+    {
+        await using var db = Factory.CreateDbContext();
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            CREATE OR REPLACE FUNCTION reject_answer_turn() RETURNS trigger AS $$
+            BEGIN
+                IF NEW.question = 'Rejected question?' THEN
+                    RAISE EXCEPTION 'turn insert rejected' USING ERRCODE = '23514';
+                END IF;
+                RETURN NEW;
+            END;
+            $$ LANGUAGE plpgsql;
+            CREATE OR REPLACE TRIGGER reject_answer_turn_trigger
+                BEFORE INSERT ON interview_turns
+                FOR EACH ROW EXECUTE FUNCTION reject_answer_turn();
+            """,
+            Ct);
+    }
+
+    private async Task DropRejectingTriggerAsync()
+    {
+        await using var db = Factory.CreateDbContext();
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            DROP TRIGGER IF EXISTS reject_answer_turn_trigger ON interview_turns;
+            DROP FUNCTION IF EXISTS reject_answer_turn();
+            """,
+            Ct);
     }
 
     private static FakeAiProvider TurnAi()

@@ -382,11 +382,13 @@ public sealed class InterviewService(
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
             await transaction.RollbackAsync(ct);
             await db.Entry(interview).ReloadAsync(ct);
-            return Ok(await EnvelopeAsync(interview, ct));
+            return interview.Channel == InterviewChannels.Text
+                ? InvalidState<InterviewEnvelope>("This interview is already a text interview.")
+                : InvalidState<InterviewEnvelope>("This interview isn't active.");
         }
 
         if (await budget.IsOverReservedAsync(interview, ct))
@@ -937,6 +939,9 @@ public sealed class InterviewService(
             SqlState: PostgresErrorCodes.UniqueViolation,
             ConstraintName: "ix_interview_turns_interview_id_sequence",
         };
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     private static DocumentOutcome<T> Failed<T>((int Status, string Code, string Detail) error) =>
         new DocumentOutcome<T>.Failed(error.Status, error.Code, error.Detail);
