@@ -44,7 +44,7 @@ export function ReportNav() {
 
   return (
     <>
-      <div className="sm:hidden">
+      <div className="sticky top-14 z-10 bg-background/95 py-1.5 backdrop-blur lg:hidden">
         <label htmlFor="report-section" className="sr-only">
           Report section
         </label>
@@ -66,7 +66,7 @@ export function ReportNav() {
       </div>
       <nav
         aria-label="Report sections"
-        className="@container hidden flex-wrap items-baseline gap-x-1 gap-y-0.5 border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur sm:flex xl:sticky xl:top-14 xl:z-10"
+        className="@container hidden flex-wrap items-baseline gap-x-1 gap-y-0.5 border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur lg:sticky lg:top-14 lg:z-10 lg:flex"
       >
         <span className="hidden px-1 text-xs font-medium tracking-[0.12em] text-text-muted uppercase lg:inline">
           On this page
