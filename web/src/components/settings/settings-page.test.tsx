@@ -6,6 +6,8 @@ import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 
+import { hasUnsavedChanges } from "@/lib/use-unsaved-changes";
+
 import SettingsPage from "@/app/(app)/settings/page";
 
 vi.mock("next/headers", () => ({
@@ -293,5 +295,18 @@ describe("SettingsPage", () => {
     );
     expect(invalidateBootstrapMock).toHaveBeenCalled();
     expect(assign).toHaveBeenCalledWith("/");
+  });
+
+  it("marks_a_profile_edit_as_unsaved_for_in_app_navigation", async () => {
+    mockSettings();
+
+    render(await SettingsPage());
+    expect(hasUnsavedChanges()).toBe(false);
+
+    fireEvent.change(screen.getByLabelText("Display name"), {
+      target: { value: "Grace" },
+    });
+
+    expect(hasUnsavedChanges()).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Header } from "@/components/app-shell/header";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TabletRail } from "@/components/app-shell/tablet-rail";
+import { UnsavedChangesGuard } from "@/components/app-shell/unsaved-changes-guard";
 import { ConnectingShell } from "@/components/connecting-shell";
 import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
@@ -44,6 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       >
         Skip to content
       </a>
+      <UnsavedChangesGuard />
       <TabletRail openInterviewId={openInterviewId} />
       <Sidebar openInterviewId={openInterviewId} />
       <div className="flex min-w-0 flex-1 flex-col">
