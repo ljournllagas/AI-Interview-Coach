@@ -118,6 +118,10 @@ describe("DeveloperProfileForm", () => {
     await waitFor(() =>
       expect(screen.getByText("Display name must be 120 characters or fewer.")).toBeTruthy(),
     );
+    const field = screen.getByLabelText("Display name");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")).toBe("displayName-error");
+    expect(document.getElementById("displayName-error")?.getAttribute("role")).toBe("alert");
   });
 
   it("server_error_keeps_input", async () => {

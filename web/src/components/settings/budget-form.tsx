@@ -115,8 +115,8 @@ export function BudgetForm({
       <div className="flex flex-col gap-4" aria-hidden>
         {[0, 1].map((row) => (
           <div key={row} className="flex flex-col gap-2">
-            <div className="h-3 w-24 animate-pulse rounded-full bg-surface" />
-            <div className="h-11 animate-pulse rounded-[var(--radius-control)] bg-surface" />
+            <div className="h-3 w-24 animate-pulse rounded-full bg-text-muted/25" />
+            <div className="h-11 animate-pulse rounded-[var(--radius-control)] bg-text-muted/25" />
           </div>
         ))}
       </div>

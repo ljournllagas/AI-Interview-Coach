@@ -152,19 +152,23 @@ export function DeveloperProfileForm({
   };
 
   const messages = (field: string) =>
-    fieldErrors[field]?.map((message) => (
-      <p key={message} className="text-sm text-danger">
-        {message}
-      </p>
-    ));
+    fieldErrors[field]?.length ? (
+      <div id={`${field}-error`} role="alert" className="flex flex-col gap-1">
+        {fieldErrors[field].map((message) => (
+          <p key={message} className="text-sm text-danger">
+            {message}
+          </p>
+        ))}
+      </div>
+    ) : null;
 
   if (!ready) {
     return (
       <div className="flex flex-col gap-4" aria-hidden>
         {[0, 1, 2, 3, 4].map((row) => (
           <div key={row} className="flex flex-col gap-2">
-            <div className="h-3 w-24 animate-pulse rounded-full bg-surface" />
-            <div className="h-11 animate-pulse rounded-[var(--radius-control)] bg-surface" />
+            <div className="h-3 w-24 animate-pulse rounded-full bg-text-muted/25" />
+            <div className="h-11 animate-pulse rounded-[var(--radius-control)] bg-text-muted/25" />
           </div>
         ))}
       </div>
@@ -181,6 +185,8 @@ export function DeveloperProfileForm({
           id="display-name"
           value={displayName}
           maxLength={120}
+          aria-invalid={fieldErrors.displayName ? true : undefined}
+          aria-describedby={fieldErrors.displayName ? "displayName-error" : undefined}
           onChange={(event) => setDisplayName(event.target.value)}
           className={fieldClass}
         />
@@ -195,6 +201,8 @@ export function DeveloperProfileForm({
           id="current-role"
           value={currentRole}
           maxLength={160}
+          aria-invalid={fieldErrors.currentRole ? true : undefined}
+          aria-describedby={fieldErrors.currentRole ? "currentRole-error" : undefined}
           onChange={(event) => setCurrentRole(event.target.value)}
           className={fieldClass}
         />
@@ -212,6 +220,8 @@ export function DeveloperProfileForm({
           max={60}
           step={0.1}
           value={yearsExperience}
+          aria-invalid={fieldErrors.yearsExperience ? true : undefined}
+          aria-describedby={fieldErrors.yearsExperience ? "yearsExperience-error" : undefined}
           onChange={(event) => setYearsExperience(event.target.value)}
           className={fieldClass}
         />

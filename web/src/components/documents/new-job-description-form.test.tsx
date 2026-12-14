@@ -107,6 +107,13 @@ describe("NewJobDescriptionForm", () => {
       expect(screen.getByText("Paste between 1 and 50,000 characters.")).toBeTruthy(),
     );
     expect(push).not.toHaveBeenCalled();
+
+    const field = screen.getByLabelText("Job description text");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")).toBe("job-description-text-error");
+    expect(document.getElementById("job-description-text-error")?.getAttribute("role")).toBe(
+      "alert",
+    );
   });
 });
 
