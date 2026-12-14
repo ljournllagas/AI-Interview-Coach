@@ -377,7 +377,9 @@
       var(--color-surface-raised);
   }
 
-  .studio-rule {
+  /* One-pixel hairline: paint the pseudo-element, never the surface itself. */
+  .studio-rule::before {
+    content: "";
     background-image: linear-gradient(
       to right,
       transparent,
