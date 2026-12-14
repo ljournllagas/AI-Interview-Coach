@@ -132,6 +132,34 @@ describe("ProgressPage", () => {
     expect(screen.getAllByText("5.0").length).toBeGreaterThan(0);
   });
 
+  it("prefills_the_new_interview_link_from_the_latest_session", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interviews") {
+        return [interview("a1", "dotnet-backend", ".NET Backend Engineer")] as never;
+      }
+      if (path === "/api/v1/interviews/a1/report") return report("a1", 7) as never;
+      if (path === "/api/v1/interviews/a1") {
+        return {
+          id: "a1",
+          status: "ended",
+          careerProfileKey: "dotnet-backend",
+          targetLevel: "senior",
+          targetRoleTitle: "Staff Engineer",
+          coverage: [],
+          createdAt: "2026-12-12T00:00:00Z",
+          endedAt: "2026-12-12T00:30:00Z",
+        } as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByRole("link", { name: /New interview/ }).getAttribute("href")).toBe(
+      "/interviews/new?profile=dotnet-backend&level=senior&role=Staff+Engineer",
+    );
+  });
+
   it("explains_the_empty_state_before_the_first_report", async () => {
     apiReturns([], {});
 

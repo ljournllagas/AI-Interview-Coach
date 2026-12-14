@@ -190,6 +190,16 @@ export default async function ProgressPage(
   const prior = selected && selected.scores.length > 1 ? selected.scores.at(-2)! : null;
   const strengths = selected?.dimensions.filter((dimension) => dimension.score >= 8) ?? [];
   const drills = selected?.dimensions.slice(0, 2) ?? [];
+  const latestDetail = selected?.reports.length
+    ? details.get(selected.reports.at(-1)!.interviewId)
+    : undefined;
+  // The setup takes the profile and level; a single dimension cannot be carried, so the link says so.
+  const practiceQuery = selected ? new URLSearchParams({ profile: selected.key }) : null;
+  if (practiceQuery && latestDetail) {
+    practiceQuery.set("level", latestDetail.targetLevel);
+    if (latestDetail.targetRoleTitle) practiceQuery.set("role", latestDetail.targetRoleTitle);
+  }
+  const practiceHref = practiceQuery ? `/interviews/new?${practiceQuery.toString()}` : "/interviews/new";
   const languageKeys = ["grammar", "communication", "delivery", "confidence"];
   const technicalDimensions =
     selected?.dimensions.filter(
@@ -521,10 +531,13 @@ export default async function ProgressPage(
                       drills.map((drill) => (
                         <Link
                           key={drill.displayName}
-                          href="/interviews/new"
+                          href={practiceHref}
                           className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-border px-3 py-2 hover:border-border-strong hover:bg-primary-subtle hover:text-primary"
                         >
-                          <span>Practice {drill.displayName.toLowerCase()}</span>
+                          <span className="flex flex-col">
+                            <span>New interview</span>
+                            <span className="text-xs text-text-muted">Focus: {drill.displayName}</span>
+                          </span>
                           <span className="text-xs text-text-muted">{drill.score.toFixed(1)}</span>
                         </Link>
                       ))
