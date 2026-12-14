@@ -7,7 +7,7 @@ export function AccountSection({ email }: { email: string }) {
         Signed in as <span className="font-medium text-text-primary">{email}</span>
       </p>
       <div>
-        <SignOutButton />
+        <SignOutButton showLabel />
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ import { discardDrafts } from "@/lib/unsaved-drafts";
 import { hasUnsavedChanges, requestLeave } from "@/lib/use-unsaved-changes";
 
 /** Clears the session through the API, whose response already points at the sign-in page. */
-export function SignOutButton() {
+export function SignOutButton({ showLabel = false }: { showLabel?: boolean }) {
   const router = useRouter();
 
   const signOut = async () => {
@@ -27,8 +27,8 @@ export function SignOutButton() {
   return (
     <Button
       variant="ghost"
-      size="icon-lg"
-      className="sm:w-auto sm:px-3"
+      size={showLabel ? "default" : "icon-lg"}
+      className={showLabel ? undefined : "sm:w-auto sm:px-3"}
       aria-label="Sign out"
       onClick={() => {
         if (hasUnsavedChanges()) {
@@ -40,7 +40,7 @@ export function SignOutButton() {
       }}
     >
       <LogOut aria-hidden />
-      <span className="hidden sm:inline">Sign out</span>
+      <span className={showLabel ? undefined : "hidden sm:inline"}>Sign out</span>
     </Button>
   );
 }
