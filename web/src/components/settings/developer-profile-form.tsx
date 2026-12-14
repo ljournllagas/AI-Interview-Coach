@@ -1,11 +1,12 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { clearDraft, readDraft, writeDraft } from "@/lib/unsaved-drafts";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 export type DeveloperProfile = {
@@ -27,6 +28,15 @@ const targetLevels = [
 ];
 
 const fieldClass = "field-input";
+const draftKey = "settings-profile";
+
+type ProfileDraft = {
+  displayName: string;
+  currentRole: string;
+  yearsExperience: string;
+  careerProfileKey: string;
+  defaultTargetLevel: string;
+};
 
 export function DeveloperProfileForm({
   initialProfile,
@@ -58,6 +68,36 @@ export function DeveloperProfileForm({
     yearsExperience !== (baseline.yearsExperience?.toString() ?? "") ||
     careerProfileKey !== (baseline.defaultCareerProfileKey ?? "") ||
     defaultTargetLevel !== (baseline.defaultTargetLevel ?? "");
+
+  // History navigation skips the leave guard, so the edits survive in a draft.
+  // The draft is only readable on the client, after hydration.
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
+  useEffect(() => {
+    const draft = readDraft<ProfileDraft>(draftKey);
+    if (!draft) return;
+
+    setDisplayName(draft.displayName);
+    setCurrentRole(draft.currentRole);
+    setYearsExperience(draft.yearsExperience);
+    setCareerProfileKey(draft.careerProfileKey);
+    setDefaultTargetLevel(draft.defaultTargetLevel);
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  useEffect(() => {
+    if (!dirty) {
+      clearDraft(draftKey);
+      return;
+    }
+
+    writeDraft(draftKey, {
+      displayName,
+      currentRole,
+      yearsExperience,
+      careerProfileKey,
+      defaultTargetLevel,
+    });
+  }, [dirty, displayName, currentRole, yearsExperience, careerProfileKey, defaultTargetLevel]);
 
   useUnsavedChanges(dirty);
 

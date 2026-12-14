@@ -1,14 +1,17 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { clearDraft, readDraft, writeDraft } from "@/lib/unsaved-drafts";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 export const interviewDurations = [15, 30, 45, 60, 90, 120] as const;
+
+const draftKey = "settings-budget";
 
 export function BudgetForm({
   monthlyBudgetPhp,
@@ -29,6 +32,27 @@ export function BudgetForm({
   const [fieldError, setFieldError] = useState<string | null>(null);
 
   const dirty = Number(budget) !== savedBudget || duration !== savedDuration;
+
+  // History navigation skips the leave guard, so the edits survive in a draft.
+  // The draft is only readable on the client, after hydration.
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
+  useEffect(() => {
+    const draft = readDraft<{ budget: string; duration: number }>(draftKey);
+    if (!draft) return;
+
+    setBudget(draft.budget);
+    setDuration(draft.duration);
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  useEffect(() => {
+    if (!dirty) {
+      clearDraft(draftKey);
+      return;
+    }
+
+    writeDraft(draftKey, { budget, duration });
+  }, [dirty, budget, duration]);
 
   useUnsavedChanges(dirty);
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, NotReadyError } from "@/lib/api/errors";
+import { writeDraft } from "@/lib/unsaved-drafts";
 
 import { DeveloperProfileForm } from "./developer-profile-form";
 
@@ -28,6 +29,7 @@ const location = { href: "" };
 
 beforeEach(() => {
   apiFetchMock.mockReset();
+  sessionStorage.clear();
   location.href = "";
   Object.defineProperty(window, "location", { value: location, writable: true, configurable: true });
 });
@@ -35,6 +37,37 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("DeveloperProfileForm", () => {
+  it("brings_back_edits_left_unsaved_in_this_tab", async () => {
+    writeDraft("settings-profile", {
+      displayName: "Ada Lovelace",
+      currentRole: "Engineer",
+      yearsExperience: "4.5",
+      careerProfileKey: "",
+      defaultTargetLevel: "senior",
+    });
+
+    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} />);
+
+    await waitFor(() =>
+      expect((screen.getByLabelText("Display name") as HTMLInputElement).value).toBe(
+        "Ada Lovelace",
+      ),
+    );
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+  });
+
+  it("drops_the_draft_once_the_edits_are_saved", async () => {
+    apiFetchMock.mockResolvedValue(undefined as never);
+
+    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} />);
+    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
+    await waitFor(() => expect(sessionStorage.length).toBeGreaterThan(0));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+
+    await waitFor(() => expect(sessionStorage.length).toBe(0));
+  });
+
   it("shows_field_errors_from_400", async () => {
     apiFetchMock.mockRejectedValue(
       new ApiError(400, "One or more validation errors occurred.", undefined, {

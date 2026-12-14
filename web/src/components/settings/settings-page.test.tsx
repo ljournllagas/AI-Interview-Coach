@@ -80,6 +80,7 @@ beforeEach(() => {
   serverApiJsonMock.mockReset();
   apiFetchMock.mockReset();
   invalidateBootstrapMock.mockReset();
+  sessionStorage.clear();
 });
 
 afterEach(cleanup);
