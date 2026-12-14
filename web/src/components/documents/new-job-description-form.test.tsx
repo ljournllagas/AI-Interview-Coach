@@ -80,6 +80,21 @@ describe("NewJobDescriptionForm", () => {
     );
   });
 
+  it("keeps_the_caret_on_the_field_when_the_api_rejects_the_text", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(422, "Invalid", undefined, { text: ["Paste between 1 and 50,000 characters."] }),
+    );
+
+    render(<NewJobDescriptionForm />);
+    const field = screen.getByLabelText("Job description text") as HTMLTextAreaElement;
+    fireEvent.change(field, { target: { value: "x" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save & analyse" }));
+
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Paste between"));
+    expect(document.activeElement).toBe(field);
+  });
+
   it("busy_button_disabled_while_submitting", async () => {
     apiFetchMock.mockImplementation(() => new Promise<never>(() => {}));
 

@@ -163,6 +163,9 @@ export function JobDescriptionDetail({
               <p className="text-xs text-text-muted">
                 {text.length.toLocaleString("en-US")} / 50,000 characters
                 {textDirty && <span className="ml-2 font-medium text-warning">Unsaved changes</span>}
+                {!textDirty && busy === null && (
+                  <span className="ml-2">Nothing to save yet</span>
+                )}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button

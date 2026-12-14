@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionDetail } from "@/lib/documents/types";
@@ -21,6 +21,7 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // History navigation skips the leave guard, so pasted text survives in a draft.
   /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
@@ -69,6 +70,8 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
     } catch (caught) {
       if (caught instanceof ApiError && caught.fieldErrors?.text) {
         setFieldError(caught.fieldErrors.text[0]);
+        // The message describes this field, so put the caret back where the fix happens.
+        textareaRef.current?.focus();
       } else {
         setError("Couldn't save. Try again.");
       }
@@ -99,6 +102,7 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
           Job description <span className="font-normal text-text-muted">Required</span>
         </span>
         <textarea
+          ref={textareaRef}
           aria-label="Job description text"
           aria-required
           aria-invalid={fieldError ? true : undefined}
@@ -128,7 +132,7 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
         </p>
       )}
 
-      <div>
+      <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" disabled={busy}>
           {busy
             ? "Saving…"
@@ -136,6 +140,9 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
               ? "Save & analyse"
               : "Save & set up AI consent"}
         </Button>
+        <LinkButton href="/job-descriptions" variant="outline">
+          Cancel
+        </LinkButton>
       </div>
     </form>
   );
