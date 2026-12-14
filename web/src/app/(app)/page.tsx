@@ -245,7 +245,7 @@ export default async function DashboardPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatCard
           label="Interviews completed"
           value={String(completed.length)}
@@ -273,7 +273,6 @@ export default async function DashboardPage() {
           }
           href={latestReport ? `/interviews/${latestReport.interviewId}` : undefined}
           icon={Sparkles}
-          className="col-span-2 sm:col-span-1"
         />
       </div>
 

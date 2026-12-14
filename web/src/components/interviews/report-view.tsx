@@ -229,7 +229,10 @@ export function ReportView({
                       Overall score
                     </p>
                     <p className="sr-only">{`Overall score: ${reportDocument.overall.toFixed(1)}`}</p>
-                    <StatusPill tone={scoreBand(reportDocument.overall).tone} className="self-start">
+                    <StatusPill
+                      tone={scoreBand(reportDocument.overall).tone}
+                      className="max-w-full self-start whitespace-normal"
+                    >
                       {scoreBand(reportDocument.overall).label}
                     </StatusPill>
                     {previous && (
@@ -401,10 +404,10 @@ export function ReportView({
               <CardContent className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs tracking-wide text-text-muted uppercase">
-                    <tr>
-                      <th className="py-2 font-medium">Dimension</th>
-                      <th className="py-2 font-medium">Score</th>
-                      <th className="py-2 font-medium">Weight</th>
+                    <tr className="border-b border-border">
+                      <th className="py-2 pr-4 font-medium">Dimension</th>
+                      <th className="py-2 pr-4 font-medium">Score</th>
+                      <th className="py-2 pr-4 font-medium">Weight</th>
                       <th className="hidden py-2 font-medium md:table-cell">Evidence</th>
                     </tr>
                   </thead>
