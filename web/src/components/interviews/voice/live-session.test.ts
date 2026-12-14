@@ -530,6 +530,31 @@ describe("live session turn mapping", () => {
     expect(harness.batches).toHaveLength(1);
     harness.session.stop();
   });
+
+  it("flush_rejects_on_a_non_conflict_failure_and_keeps_the_batch", async () => {
+    const delivered: string[] = [];
+    let attempts = 0;
+    const harness = createHarness({
+      postBatchImpl: async (batch) => {
+        attempts += 1;
+        if (attempts === 1) throw Object.assign(new Error("boom"), { status: 500 });
+        for (const segment of batch.segments) delivered.push(segment.text);
+      },
+    });
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({ serverContent: { inputTranscription: { text: "Last answer." } } });
+    await flushMicrotasks();
+
+    await expect(harness.session.flush()).rejects.toThrow("boom");
+    expect(delivered).toEqual([]);
+
+    // The failed batch stays queued, so a later flush delivers it exactly once.
+    await harness.session.flush();
+    expect(delivered).toEqual(["Last answer."]);
+    harness.session.stop();
+  });
 });
 
 describe("live session steering and audio", () => {

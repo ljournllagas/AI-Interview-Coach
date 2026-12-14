@@ -286,6 +286,29 @@ describe("VoiceRoom", () => {
     expect(continueAt).toBeGreaterThan(flushAt);
   });
 
+  it("a_failed_flush_keeps_the_interview_and_shows_an_error", async () => {
+    fakeSession.flush.mockRejectedValueOnce(new Error("offline"));
+    const onEnvelope = vi.fn();
+    render(<VoiceRoom transcript={transcript()} onEnvelope={onEnvelope} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+    drive(snapshot({ status: "live" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+
+    expect(
+      await screen.findByText("Couldn't send your last answer. Check your connection and try again."),
+    ).toBeTruthy();
+    expect(harness.order.some((entry) => entry.endsWith("/pause"))).toBe(false);
+    expect(fakeSession.stop).not.toHaveBeenCalled();
+    expect(onEnvelope).not.toHaveBeenCalled();
+
+    // Retrying after the connection recovers transitions.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(onEnvelope).toHaveBeenCalled());
+    expect(harness.order.some((entry) => entry.endsWith("/pause"))).toBe(true);
+  });
+
   it("shows_the_ninety_minute_warning_at_exactly_5400_seconds", async () => {
     render(
       <VoiceRoom

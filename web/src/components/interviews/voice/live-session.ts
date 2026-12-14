@@ -203,19 +203,21 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     void post(pending).catch(() => undefined);
   }
 
-  async function finalizeOutput(): Promise<void> {
+  // A throwing call surfaces the delivery failure; callers mid-conversation keep the batch instead.
+  async function finalizeOutput(rethrow = false): Promise<void> {
     if (!outputUtterance || !outputUtterance.text) return;
     const segment = segmentFor(outputUtterance, "output", true);
     try {
       await post([segment]);
-    } catch {
+    } catch (caught) {
+      if (rethrow) throw caught;
       return;
     }
     outputUtterance = null;
     outputPostedThisTurn = true;
   }
 
-  async function finalizeInput(): Promise<boolean> {
+  async function finalizeInput(rethrow = false): Promise<boolean> {
     if (!inputUtterance || !inputUtterance.text) return true;
     const segments: SegmentBatchItem[] = [];
     if (outputUtterance && outputUtterance.text) {
@@ -224,7 +226,8 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     segments.push(segmentFor(inputUtterance, "input", true));
     try {
       await post(segments);
-    } catch {
+    } catch (caught) {
+      if (rethrow) throw caught;
       return false;
     }
     outputUtterance = null;
@@ -421,8 +424,9 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   }
 
   async function flush(): Promise<void> {
-    await finalizeOutput();
-    if (await finalizeInput()) drainHeldOutput();
+    await finalizeOutput(true);
+    await finalizeInput(true);
+    drainHeldOutput();
   }
 
   return {

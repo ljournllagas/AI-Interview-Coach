@@ -303,11 +303,22 @@ export function VoiceRoom({
     sessionRef.current?.setMuted(next);
   };
 
+  // A transition must not drop the last utterance, so a failed flush leaves the room live to retry.
+  const flushLastAnswer = async (session: LiveSession | null): Promise<boolean> => {
+    try {
+      await session?.flush();
+      return true;
+    } catch {
+      setError("Couldn't send your last answer. Check your connection and try again.");
+      return false;
+    }
+  };
+
   const pause = async () => {
     setBusy(true);
     setError(null);
     try {
-      await sessionRef.current?.flush();
+      if (!(await flushLastAnswer(sessionRef.current))) return;
       const envelope = await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/pause`, {
         method: "POST",
       });
@@ -325,7 +336,7 @@ export function VoiceRoom({
     setBusy(true);
     setError(null);
     try {
-      await sessionRef.current?.flush();
+      if (!(await flushLastAnswer(sessionRef.current))) return;
       const response = await apiFetch<CompleteInterviewResponse>(`/api/v1/interviews/${id}/complete`, {
         method: "POST",
       });
@@ -346,7 +357,7 @@ export function VoiceRoom({
       if (interview.status === "paused" || interview.status === "interrupted") {
         await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/resume`, { method: "POST" });
       }
-      await ensureSession().flush();
+      if (!(await flushLastAnswer(ensureSession()))) return;
       const envelope = await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/continue-in-text`, {
         method: "POST",
       });
