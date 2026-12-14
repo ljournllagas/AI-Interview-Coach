@@ -341,6 +341,11 @@ export function InterviewRoom({
   const message = statusCopy[interview.status];
   const hasAnsweredTurn = turns.some((turn) => turn.answer !== null);
   const active = interview.status === "active";
+  // Nothing is running or reserved once a session is over, so the clock goes with it.
+  const closed =
+    interview.status === "ended" ||
+    interview.status === "abandoned" ||
+    interview.status === "expired";
   const voiceActive =
     interview.channel === "voice" &&
     (interview.status === "active" || interview.status === "paused" || interview.status === "interrupted");
@@ -358,7 +363,7 @@ export function InterviewRoom({
             {sessionStatus({ status: interview.status, reportStatus: report?.status ?? null }).label}
           </StatusPill>
         </span>
-        {interview.status === "ended" ? (
+        {closed ? (
           <span className="text-text-secondary">
             {formatManilaDate(interview.endedAt ?? interview.createdAt)} ·{" "}
             {interview.durationLimitMinutes} min · rubric {interview.rubricVersion}
@@ -379,7 +384,7 @@ export function InterviewRoom({
         <span className="hidden text-text-secondary sm:inline">
           {levelLabels[interview.targetLevel] ?? interview.targetLevel}
         </span>
-        {interview.status !== "ended" && (
+        {!closed && (
           <>
             <span className="hidden text-text-secondary sm:inline">
               {interview.mode === "learning" ? "Learning Mode" : "Interview Mode"}
@@ -389,7 +394,7 @@ export function InterviewRoom({
             </span>
           </>
         )}
-        {interview.status !== "ended" && (
+        {!closed && (
           <span className="hidden text-xs text-text-secondary sm:ml-auto sm:inline">
             {turns.length} {turns.length === 1 ? "question" : "questions"} so far
           </span>

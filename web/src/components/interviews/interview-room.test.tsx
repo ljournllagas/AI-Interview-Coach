@@ -351,6 +351,10 @@ describe("InterviewRoom", () => {
     renderRoom(transcriptOf("abandoned", [savedTurn]));
     expect(screen.getByText("This interview was abandoned.")).toBeTruthy();
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Delete this interview"]);
+    // A closed session keeps no running clock and no "questions so far" tally.
+    expect(screen.queryByText("left")).toBeNull();
+    expect(screen.queryByText(/questions so far/)).toBeNull();
+    expect(screen.getByText(/rubric r1/)).toBeTruthy();
   });
 
   it("shows_the_budget_paused_copy", () => {
