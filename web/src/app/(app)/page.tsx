@@ -257,7 +257,14 @@ export default async function DashboardPage() {
           value={latestOverall === null ? "—" : latestOverall.toFixed(1)}
           note={
             latestReport
-              ? `${latestOverall === null ? "" : `${scoreBand(latestOverall).label} · `}of 10 · ${latestInterview?.careerProfileDisplayName ?? "Profile"} · ${formatManilaDate(latestReport.createdAt)}`
+              ? [
+                  latestOverall === null ? null : scoreBand(latestOverall).label,
+                  latestOverall === null ? null : `${latestOverall.toFixed(1)} of 10`,
+                  latestInterview?.careerProfileDisplayName ?? "Profile",
+                  formatManilaDate(latestReport.createdAt),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
               : "Available after your first report"
           }
           href={latestReport ? `/interviews/${latestReport.interviewId}` : undefined}

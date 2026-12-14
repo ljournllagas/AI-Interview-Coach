@@ -166,4 +166,31 @@ describe("DashboardPage", () => {
     expect(screen.getByText(/session · created/)).toBeTruthy();
     expect(screen.queryByText(/session · started/)).toBeNull();
   });
+
+  it("reads_the_latest_score_caption_as_a_sentence", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { displayName: "Ada" };
+      if (path === "/api/v1/interviews") {
+        return [{ ...interview("ended"), reportStatus: "completed" }];
+      }
+      if (path.endsWith("/report")) {
+        return {
+          id: "report-1",
+          interviewId: interview("ended").id,
+          version: 1,
+          status: "completed",
+          report: { overall: 7.5, dimensions: [], weaknesses: [] },
+          createdAt: "2026-12-12T00:30:00Z",
+        };
+      }
+
+      return bootstrap;
+    });
+
+    render(await DashboardPage());
+
+    expect(
+      screen.getByText("Strong performance · 7.5 of 10 · Dotnet Backend Engineer · Dec 12, 2026"),
+    ).toBeTruthy();
+  });
 });
