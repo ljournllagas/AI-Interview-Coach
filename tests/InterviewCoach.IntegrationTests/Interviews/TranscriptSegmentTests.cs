@@ -240,7 +240,23 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
 
         await using var db = Factory.CreateDbContext();
         var turn = await db.InterviewTurns.AsNoTracking().SingleAsync(t => t.InterviewId == id, Ct);
-        Assert.Equal("first partsecond part", turn.Question);
+        Assert.Equal("first part second part", turn.Question);
+    }
+
+    [Fact]
+    public async Task Segments_with_boundary_spaces_join_without_doubling()
+    {
+        var (client, token, id) = await ActiveVoiceAsync(new FakeAiProvider());
+        var batch = Batch(
+            Seg("output", 1, 1, "alpha ", final: true),
+            Seg("output", 1, 2, " beta", final: true),
+            Seg("output", 1, 3, "gamma", final: true));
+
+        await PostSegments(client, token, id, batch);
+
+        await using var db = Factory.CreateDbContext();
+        var turn = await db.InterviewTurns.AsNoTracking().SingleAsync(t => t.InterviewId == id, Ct);
+        Assert.Equal("alpha beta gamma", turn.Question);
     }
 
     [Fact]

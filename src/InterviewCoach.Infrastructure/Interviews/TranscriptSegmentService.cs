@@ -207,7 +207,7 @@ public sealed class TranscriptSegmentService(
                 Id = Guid.NewGuid(),
                 InterviewId = interview.Id,
                 Sequence = nextIndex,
-                Question = Truncate(string.Concat(outputs.Select(segment => segment.Text)), MaxQuestionLength),
+                Question = Truncate(JoinSegments(outputs), MaxQuestionLength),
                 CompetencyKey = competency,
                 IsFollowUp = false,
                 QuestionType = "live_voice",
@@ -251,9 +251,31 @@ public sealed class TranscriptSegmentService(
         }
     }
 
+    private static string JoinSegments(IEnumerable<TranscriptSegment> segments)
+    {
+        var builder = new System.Text.StringBuilder();
+        foreach (var segment in segments)
+        {
+            var text = segment.Text;
+            if (text.Length == 0)
+            {
+                continue;
+            }
+
+            if (builder.Length > 0 && !char.IsWhiteSpace(builder[^1]) && !char.IsWhiteSpace(text[0]))
+            {
+                builder.Append(' ');
+            }
+
+            builder.Append(text);
+        }
+
+        return builder.ToString();
+    }
+
     private static bool AttachAnswer(InterviewTurn turn, List<TranscriptSegment> inputs, DateTimeOffset now)
     {
-        turn.Answer = Truncate(string.Concat(inputs.Select(segment => segment.Text)), MaxAnswerLength);
+        turn.Answer = Truncate(JoinSegments(inputs), MaxAnswerLength);
         turn.AnsweredAt = now;
         turn.AnswerId = inputs[0].SegmentId;
         return true;
