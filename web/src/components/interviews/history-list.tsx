@@ -170,7 +170,7 @@ export function HistoryList({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
-        <div className="lg:hidden">
+        <div className="xl:hidden">
           <label htmlFor="history-status" className="sr-only">
             Status filter
           </label>
@@ -194,7 +194,7 @@ export function HistoryList({
         </div>
         <nav
           aria-label="Interview filters"
-          className="hidden flex-wrap items-center gap-2 pb-1 text-sm lg:flex"
+          className="hidden flex-wrap items-center gap-2 pb-1 text-sm xl:flex"
         >
           {statusFilters.map((filter) => (
             <FilterLink
