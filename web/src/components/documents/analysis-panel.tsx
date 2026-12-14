@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 
 import { Button, LinkButton } from "@/components/ui/button";
 import {
@@ -11,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { apiFetch } from "@/lib/api/client";
+import { apiFetch, getBootstrap } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import type { AnalysisStatus } from "@/lib/documents/types";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
@@ -235,10 +236,56 @@ export function AnalysisPanel({
 
   if (!message) return null;
 
+  if (version.analysisStatus === "failed") {
+    return (
+      <div className="flex flex-col gap-3 text-sm text-text-secondary">
+        <p className="font-medium text-text-primary">Analysis failed.</p>
+        <FailureReason consentCurrent={consentCurrent} />
+        <p>Your text is saved; only the analysis is missing.</p>
+        {retryButton}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3 text-sm text-text-secondary">
       <p>{message}</p>
       {retryButton}
+    </div>
+  );
+}
+
+/** The three causes a stored failure can have, from the state the app already knows. */
+function FailureReason({ consentCurrent }: { consentCurrent: boolean }) {
+  const [budgetLeft, setBudgetLeft] = useState<number | null>(null);
+
+  useEffect(() => {
+    getBootstrap()
+      .then((bootstrap) => setBudgetLeft(bootstrap.budget.remainingPhp))
+      .catch(() => setBudgetLeft(null));
+  }, []);
+
+  const spent = budgetLeft !== null && budgetLeft <= 0;
+
+  return (
+    <div className="flex flex-col gap-1">
+      <p>
+        {!consentCurrent
+          ? "AI features are off, so analysis can't run. Turn them on and retry."
+          : spent
+            ? "This month's AI budget is used up. Analysis resumes when the budget resets, or raise it."
+            : "The AI service didn't return an analysis. That is usually temporary."}
+      </p>
+      {(!consentCurrent || spent) && (
+        <p>
+          <Link
+            href={consentCurrent ? "/settings#ai-budget" : "/settings#privacy"}
+            className="tap-link font-medium text-primary hover:underline"
+          >
+            {consentCurrent ? "Open AI budget settings" : "Open AI consent settings"}
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

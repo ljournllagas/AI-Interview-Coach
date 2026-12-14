@@ -10,7 +10,7 @@ import { ResumeDetail } from "./resume-detail";
 const push = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
-vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn(), getBootstrap: vi.fn(async () => ({ budget: { remainingPhp: 500 } })) }));
 
 const apiFetchMock = vi.mocked(apiFetch);
 

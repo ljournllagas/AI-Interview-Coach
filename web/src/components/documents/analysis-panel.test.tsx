@@ -2,12 +2,12 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFetch } from "@/lib/api/client";
+import { apiFetch, getBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 
 import { AnalysisPanel } from "./analysis-panel";
 
-vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn(), getBootstrap: vi.fn(async () => ({ budget: { remainingPhp: 500 } })) }));
 
 const apiFetchMock = vi.mocked(apiFetch);
 
@@ -92,6 +92,45 @@ describe("AnalysisPanel", () => {
 
     expect(screen.getByText("Unsaved changes")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save analysis" })).toHaveProperty("disabled", false);
+  });
+
+  it("failed_names_the_cause_and_reassures_that_the_text_is_saved", async () => {
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={{ ...version, analysisStatus: "failed" as const, analysis: null }}
+        textAvailable
+        consentCurrent={false}
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText(/AI features are off/)).toBeTruthy();
+    expect(screen.getByText("Your text is saved; only the analysis is missing.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open AI consent settings" }).getAttribute("href")).toBe(
+      "/settings#privacy",
+    );
+  });
+
+  it("names_the_budget_when_consent_is_on_and_the_month_is_spent", async () => {
+    vi.mocked(getBootstrap).mockResolvedValue({ budget: { remainingPhp: 0 } } as never);
+
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={{ ...version, analysisStatus: "failed" as const, analysis: null }}
+        textAvailable
+        consentCurrent
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText(/AI budget is used up/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open AI budget settings" }).getAttribute("href")).toBe(
+      "/settings#ai-budget",
+    );
   });
 
   it("failed_shows_message_and_retry_uses_the_cache", async () => {
