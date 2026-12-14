@@ -25,14 +25,6 @@ function proficiency(score: number | null): string {
   return "Needs practice";
 }
 
-function evidenceBase(points: number): string {
-  if (points === 0) return "No evidence";
-  if (points <= 2) return "Low";
-  if (points <= 5) return "Medium";
-
-  return "High";
-}
-
 type ProfileProgress = {
   key: string;
   displayName: string;
@@ -49,6 +41,24 @@ type ProfileProgress = {
     lastPracticed: string | null;
     latestInterviewId: string;
   }[];
+};
+
+type ProfileCompetency = {
+  key: string;
+  displayName: string;
+  skills: { key: string; displayName: string; category: string }[];
+};
+
+type ProfileCompetencies = { competencies: ProfileCompetency[] };
+
+type CatalogueSkill = {
+  key: string;
+  displayName: string;
+  category: string;
+  covered: number;
+  evidence: number;
+  score: number | null;
+  latestInterviewId: string | null;
 };
 
 function groupByProfile(
@@ -181,10 +191,64 @@ export default async function ProgressPage(
     ]),
   );
   const profiles = groupByProfile(interviews, reports, details);
+  // Every published profile gets a pill, so a profile without a report still shows its catalogue.
+  const published = await serverApiJson<{ key: string; displayName: string }[]>(
+    "/api/v1/career-profiles",
+  ).catch(() => []);
+  for (const profile of published) {
+    if (!profiles.some((group) => group.key === profile.key)) {
+      profiles.push({
+        key: profile.key,
+        displayName: profile.displayName,
+        reports: [],
+        scores: [],
+        dimensions: [],
+        gaps: [],
+        skills: [],
+      });
+    }
+  }
+
   const requested = (await props?.searchParams)?.profile;
   const requestedKey = typeof requested === "string" ? requested : null;
   const selected =
     profiles.find((profile) => profile.key === requestedKey) ?? profiles[0] ?? null;
+  const profileCompetencies = selected
+    ? await serverApiJson<ProfileCompetencies>(
+        `/api/v1/career-profiles/${encodeURIComponent(selected.key)}/competencies`,
+      ).catch(() => null)
+    : null;
+  const coverageByCompetency = new Map(
+    (selected?.skills ?? []).map((skill) => [skill.key, skill]),
+  );
+  const catalogue = new Map<string, CatalogueSkill>();
+  for (const competency of profileCompetencies?.competencies ?? []) {
+    const coverage = coverageByCompetency.get(competency.key);
+    for (const skill of competency.skills) {
+      const entry = catalogue.get(skill.key) ?? {
+        key: skill.key,
+        displayName: skill.displayName,
+        category: skill.category,
+        covered: 0,
+        evidence: 0,
+        score: null,
+        latestInterviewId: null,
+      };
+      if (coverage) {
+        entry.covered = Math.max(entry.covered, coverage.covered);
+        entry.evidence = Math.max(entry.evidence, coverage.evidence);
+        if (coverage.score !== null && (entry.score === null || coverage.score > entry.score)) {
+          entry.score = coverage.score;
+        }
+        entry.latestInterviewId ??= coverage.latestInterviewId;
+      }
+      catalogue.set(skill.key, entry);
+    }
+  }
+  const catalogueSkills = [...catalogue.values()].sort((left, right) =>
+    left.displayName.localeCompare(right.displayName),
+  );
+  const evidencedSkills = catalogueSkills.filter((skill) => skill.evidence > 0).length;
   const score = selected ? average(selected.scores) : null;
   const latest = selected && selected.scores.length > 0 ? selected.scores.at(-1)! : null;
   const prior = selected && selected.scores.length > 1 ? selected.scores.at(-2)! : null;
@@ -260,8 +324,11 @@ export default async function ProgressPage(
                     {selected.displayName}
                   </h2>
                   <p className="text-sm text-text-secondary">
-                    Based on {selected.reports.length}{" "}
-                    {selected.reports.length === 1 ? "completed report" : "completed reports"}.
+                    {selected.reports.length === 0
+                      ? "No completed reports for this profile yet."
+                      : `Based on ${selected.reports.length} ${
+                          selected.reports.length === 1 ? "completed report" : "completed reports"
+                        }.`}
                     {/* One profile at a time keeps unlike Career Profiles apart. */}
                   </p>
                 </div>
@@ -355,105 +422,65 @@ export default async function ProgressPage(
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Skill coverage and evidence</CardTitle>
+                  <CardTitle>Skill catalogue</CardTitle>
                   <p className="text-xs text-text-muted">
-                    What recent sessions covered, and how many evaluation points support it. This is
-                    coverage, not a proficiency score.
+                    Every skill in this Career Profile. A skill is marked evidenced when a completed
+                    session graded a competency that includes it; the score is that competency&apos;s
+                    graded result.
                   </p>
                 </CardHeader>
                 <CardContent>
-                  {selected.skills.length === 0 ? (
+                  {catalogueSkills.length === 0 ? (
                     <p className="text-sm text-text-secondary">
-                      Competency detail appears once a completed report is available.
+                      The skill catalogue for this profile is not available right now.
                     </p>
                   ) : (
                     <>
-                      <ul className="flex flex-col gap-2 xl:hidden">
-                        {selected.skills.map((skill) => (
+                      <p className="mb-2 text-xs text-text-muted">
+                        {evidencedSkills} of {catalogueSkills.length} skills evidenced in sessions.
+                      </p>
+                      <ul className="flex flex-col">
+                        {catalogueSkills.map((skill) => (
                           <li
                             key={skill.key}
-                            className="flex flex-col gap-1 rounded-[var(--radius-control)] border border-border p-3"
+                            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border py-2 first:border-t-0 first:pt-0"
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-medium text-text-primary">{skill.displayName}</span>
-                              <span className="rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 text-xs text-text-secondary ring-1 ring-border">
-                                {proficiency(skill.score)}
+                            <span className="flex min-w-0 flex-col">
+                              <span className="text-sm font-medium text-text-primary">
+                                {skill.displayName}
                               </span>
-                            </div>
-                            <p className="text-xs text-text-secondary">
-                              Covered {skill.covered}× · {skill.evidence} evidence points ·{" "}
-                              {evidenceBase(skill.evidence)}
-                            </p>
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="text-text-muted">
-                                Last Practiced{" "}
-                                {skill.lastPracticed ? formatManilaDate(skill.lastPracticed) : "—"}
+                              <span className="text-xs text-text-muted">{skill.category}</span>
+                            </span>
+                            {skill.evidence > 0 ? (
+                              <span className="flex flex-wrap items-center gap-2 text-xs">
+                                <span className="rounded-[var(--radius-pill)] bg-primary-subtle px-2 py-0.5 font-medium text-primary">
+                                  Evidenced in sessions
+                                </span>
+                                <span className="text-text-secondary">
+                                  {skill.score === null
+                                    ? "Not assessed"
+                                    : `${skill.score.toFixed(1)} · ${proficiency(skill.score)}`}
+                                </span>
+                                {skill.latestInterviewId && (
+                                  <Link
+                                    href={`/interviews/${skill.latestInterviewId}`}
+                                    aria-label={`View report for ${skill.displayName}`}
+                                    className="tap-link font-medium text-primary hover:underline"
+                                  >
+                                    View report
+                                  </Link>
+                                )}
                               </span>
-                              <Link
-                                href={`/interviews/${skill.latestInterviewId}`}
-                                aria-label={`View report for ${skill.displayName}`}
-                                className="tap-link font-medium text-primary hover:underline"
-                              >
-                                View report
-                              </Link>
-                            </div>
+                            ) : skill.covered > 0 ? (
+                              <span className="text-xs text-text-muted">
+                                Covered, no graded evidence
+                              </span>
+                            ) : (
+                              <span className="text-xs text-text-muted">Not yet covered</span>
+                            )}
                           </li>
                         ))}
                       </ul>
-                      <p className="mb-2 text-sm text-text-secondary">
-                        Covered = planned in a session. Evidence = graded evaluation points. A skill
-                        can be covered without graded evidence.
-                      </p>
-                      <div className="hidden overflow-x-auto xl:block">
-                    <table className="w-full min-w-[40rem] text-left text-sm">
-                      <thead className="text-xs tracking-wide text-text-muted uppercase">
-                        <tr>
-                          <th className="py-2 font-medium">Skill</th>
-                          <th className="py-2 font-medium">Covered</th>
-                          <th className="py-2 font-medium">Sampled score</th>
-                          <th className="py-2 font-medium">Evidence</th>
-                          <th className="py-2 font-medium">Last Practiced</th>
-                          <th className="py-2 font-medium">Evidence base</th>
-                          <th className="py-2 font-medium">Proficiency</th>
-                          <th className="py-2">
-                            <span className="sr-only">Report</span>
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {selected.skills.map((skill) => (
-                          <tr key={skill.key} className="border-t border-border">
-                            <td className="py-2 font-medium text-text-primary">{skill.displayName}</td>
-                            <td className="py-2 text-text-secondary">{skill.covered}×</td>
-                            <td className="py-2 font-medium text-text-primary tabular-nums">
-                              {skill.score === null ? "—" : skill.score.toFixed(1)}
-                            </td>
-                            <td className="py-2 text-text-secondary">{skill.evidence}</td>
-                            <td className="py-2 text-text-secondary">
-                              {skill.lastPracticed ? formatManilaDate(skill.lastPracticed) : "—"}
-                            </td>
-                            <td className="py-2 text-text-secondary">
-                              {evidenceBase(skill.evidence)}
-                            </td>
-                            <td className="py-2">
-                              <span className="rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 text-xs text-text-secondary ring-1 ring-border">
-                                {proficiency(skill.score)}
-                              </span>
-                            </td>
-                            <td className="py-2 text-right">
-                              <Link
-                                href={`/interviews/${skill.latestInterviewId}`}
-                                aria-label={`View report for ${skill.displayName}`}
-                                className="tap-link text-sm font-medium text-primary hover:underline"
-                              >
-                                View report
-                              </Link>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    </div>
                     </>
                   )}
                 </CardContent>
@@ -552,8 +579,13 @@ export default async function ProgressPage(
                   <CardTitle>Recent reports</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="flex flex-col">
-                    {[...selected.reports].reverse().map((report) => (
+                  {selected.reports.length === 0 ? (
+                    <p className="text-sm text-text-secondary">
+                      Finish an interview in this Career Profile to see its reports here.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col">
+                      {[...selected.reports].reverse().map((report) => (
                       <li key={report.id} className="border-t border-border py-2 first:border-t-0 first:pt-0">
                         <Link
                           href={`/interviews/${report.interviewId}`}
@@ -572,7 +604,8 @@ export default async function ProgressPage(
                         </Link>
                       </li>
                     ))}
-                  </ul>
+                    </ul>
+                  )}
                 </CardContent>
               </Card>
             </section>

@@ -160,6 +160,96 @@ describe("ProgressPage", () => {
     );
   });
 
+  it("shows_the_profile_skill_catalogue_and_marks_evidenced_skills", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interviews") {
+        return [interview("a1", "dotnet-backend", ".NET Backend Engineer")] as never;
+      }
+      if (path === "/api/v1/interviews/a1/report") {
+        return {
+          ...report("a1", 7),
+          evaluations: [
+            {
+              turnId: "turn-1",
+              sequence: 1,
+              question: "Explain async.",
+              judgedLevel: "senior",
+              competencyKey: "dotnet.async-concurrency",
+              dimensions: [
+                {
+                  key: "technical",
+                  displayName: "Technical depth",
+                  score: 8,
+                  assessed: true,
+                  evidence: "",
+                },
+              ],
+              strengths: [],
+              weaknesses: [],
+              improvedAnswer: "",
+              directive: { type: "probe", competencyKey: null, note: null },
+            },
+          ],
+        } as never;
+      }
+      if (path === "/api/v1/interviews/a1") {
+        return {
+          id: "a1",
+          status: "ended",
+          careerProfileKey: "dotnet-backend",
+          targetLevel: "senior",
+          targetRoleTitle: "Staff Engineer",
+          coverage: [
+            {
+              competencyKey: "dotnet.async-concurrency",
+              displayName: "Async and concurrency",
+              weight: 1,
+              minutes: 9,
+            },
+          ],
+          createdAt: "2026-12-12T00:00:00Z",
+          endedAt: "2026-12-12T00:30:00Z",
+        } as never;
+      }
+      if (path === "/api/v1/career-profiles") {
+        return [
+          { key: "dotnet-backend", displayName: ".NET Backend Engineer" },
+          { key: "ai-engineer", displayName: "AI Engineer" },
+        ] as never;
+      }
+      if (path === "/api/v1/career-profiles/dotnet-backend/competencies") {
+        return {
+          competencies: [
+            {
+              key: "dotnet.async-concurrency",
+              displayName: "Async and concurrency",
+              skills: [
+                { key: "async", displayName: "Async and concurrency", category: "Platform" },
+                { key: "linq", displayName: "LINQ", category: "Languages and runtime" },
+              ],
+            },
+            {
+              key: "dotnet.memory-gc",
+              displayName: "Memory management",
+              skills: [{ key: "gc", displayName: "Garbage collection", category: "Platform" }],
+            },
+          ],
+        } as never;
+      }
+      if (path === "/api/v1/career-profiles/ai-engineer/competencies") {
+        return { competencies: [] } as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByRole("link", { name: "AI Engineer" })).toBeTruthy();
+    expect(screen.getAllByText("Evidenced in sessions")).toHaveLength(2);
+    expect(screen.getAllByText("8.0 · Advanced")).toHaveLength(2);
+    expect(screen.getByText("Not yet covered")).toBeTruthy();
+  });
+
   it("explains_the_empty_state_before_the_first_report", async () => {
     apiReturns([], {});
 
