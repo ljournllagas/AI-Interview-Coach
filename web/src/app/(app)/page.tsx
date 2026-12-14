@@ -124,6 +124,9 @@ export default async function DashboardPage() {
     : undefined;
   const latestOverall =
     typeof latestReport?.report?.overall === "number" ? latestReport.report.overall : null;
+  // A lone callout spans the full row instead of stopping at half width.
+  const calloutCount =
+    (!bootstrap.profileComplete ? 1 : 0) + (bootstrap.aiConsentState !== "current" ? 1 : 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -164,8 +167,8 @@ export default async function DashboardPage() {
         />
       </section>
 
-      {(!bootstrap.profileComplete || bootstrap.aiConsentState !== "current") && (
-        <div className="grid gap-3 sm:grid-cols-2">
+      {calloutCount > 0 && (
+        <div className={calloutCount > 1 ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"}>
           {!bootstrap.profileComplete && (
             <Link
               href="/settings#developer-profile"

@@ -247,7 +247,7 @@ export function InterviewReview({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="self-start">
         <CardHeader className="flex-row items-center gap-2">
           <Coins aria-hidden className="size-4 text-text-muted" />
           <CardTitle>Before you start</CardTitle>
