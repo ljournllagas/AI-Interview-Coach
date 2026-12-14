@@ -157,4 +157,13 @@ describe("DashboardPage", () => {
     }
     expect(screen.queryByRole("link", { name: "Start interview" })).toBeNull();
   });
+
+  it("dates_the_ready_interview_as_created_not_started", async () => {
+    apiReturns("Ada", {}, [interview("ready")]);
+
+    render(await DashboardPage());
+
+    expect(screen.getByText(/session · created/)).toBeTruthy();
+    expect(screen.queryByText(/session · started/)).toBeNull();
+  });
 });

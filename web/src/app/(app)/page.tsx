@@ -229,7 +229,7 @@ export default async function DashboardPage() {
               </div>
               <p className="text-sm text-text-secondary">
                 {levelLabels[openInterview.targetLevel] ?? openInterview.targetLevel} ·{" "}
-                {openInterview.durationLimitMinutes}-minute session · started{" "}
+                {openInterview.durationLimitMinutes}-minute session · created{" "}
                 {formatManilaDate(openInterview.createdAt)}
               </p>
             </div>
