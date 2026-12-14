@@ -70,8 +70,8 @@ describe("JobDescriptionsPage", () => {
 
     render(await JobDescriptionsPage({ searchParams: Promise.resolve({}) }));
 
-    expect(screen.getByRole("link", { name: "New job description" }).getAttribute("href")).toBe(
-      "/job-descriptions/new",
-    );
+    for (const link of screen.getAllByRole("link", { name: "New job description" })) {
+      expect(link.getAttribute("href")).toBe("/job-descriptions/new");
+    }
   });
 });

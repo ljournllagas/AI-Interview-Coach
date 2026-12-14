@@ -8,7 +8,7 @@ import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionDetail } from "@/lib/documents/types";
 
-export function NewJobDescriptionForm() {
+export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCurrent?: boolean }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,6 +53,11 @@ export function NewJobDescriptionForm() {
       </label>
 
       <p className="text-sm text-text-muted">{text.length} / 50,000</p>
+      <p className="text-sm text-text-muted">
+        Analysis sends this text to Google Gemini and uses your AI budget.
+        {!aiConsentCurrent &&
+          " AI features are off, so the text is saved and analysis waits for your consent."}
+      </p>
       {fieldError && (
         <p role="alert" className="text-sm text-danger">
           {fieldError}
@@ -66,7 +71,11 @@ export function NewJobDescriptionForm() {
 
       <div>
         <Button type="submit" disabled={busy}>
-          {busy ? "Analysing…" : "Analyse"}
+          {busy
+            ? "Saving…"
+            : aiConsentCurrent
+              ? "Save & analyse"
+              : "Save & set up AI consent"}
         </Button>
       </div>
     </form>

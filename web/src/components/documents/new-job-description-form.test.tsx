@@ -48,7 +48,7 @@ describe("NewJobDescriptionForm", () => {
 
     expect(screen.getByText(`${text.length} / 50,000`)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save & analyse" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/job-descriptions/job-9"));
     expect(apiFetchMock).toHaveBeenCalledWith(
@@ -57,18 +57,25 @@ describe("NewJobDescriptionForm", () => {
     );
   });
 
-  it("analyse_button_disabled_while_submitting", async () => {
+  it("busy_button_disabled_while_submitting", async () => {
     apiFetchMock.mockImplementation(() => new Promise<never>(() => {}));
 
     render(<NewJobDescriptionForm />);
     fireEvent.change(screen.getByLabelText("Job description text"), { target: { value: "Text" } });
-    fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save & analyse" }));
 
-    const button = await screen.findByRole("button", { name: "Analysing…" });
+    const button = await screen.findByRole("button", { name: "Saving…" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(button);
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("names_the_consent_step_when_ai_features_are_off", () => {
+    render(<NewJobDescriptionForm aiConsentCurrent={false} />);
+
+    expect(screen.getByText(/uses your AI budget/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save & set up AI consent" })).toBeTruthy();
   });
 
   it("shows_server_validation_message", async () => {
@@ -79,7 +86,7 @@ describe("NewJobDescriptionForm", () => {
     );
 
     render(<NewJobDescriptionForm />);
-    fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save & analyse" }));
 
     await waitFor(() =>
       expect(screen.getByText("Paste between 1 and 50,000 characters.")).toBeTruthy(),
@@ -87,3 +94,4 @@ describe("NewJobDescriptionForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 });
+
