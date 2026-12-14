@@ -121,6 +121,20 @@ describe("ProgressPage", () => {
     expect(screen.getByText("Rarely mentions monitoring")).toBeTruthy();
   });
 
+  it("reports_the_delta_from_the_scores_it_prints", async () => {
+    apiReturns(
+      [
+        interview("a1", "dotnet-backend", ".NET Backend Engineer"),
+        interview("a2", "dotnet-backend", ".NET Backend Engineer"),
+      ],
+      { a1: report("a1", 6.1), a2: report("a2", 7.55) },
+    );
+
+    render(await ProgressPage());
+
+    expect(screen.getByText("+1.4 from the previous report (6.1 → 7.5)")).toBeTruthy();
+  });
+
   it("puts_practice_actions_before_the_collapsed_catalogue", async () => {
     apiReturns(
       [interview("a1", "dotnet-backend", ".NET Backend Engineer")],

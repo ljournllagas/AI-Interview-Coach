@@ -259,6 +259,11 @@ export default async function ProgressPage(
   const score = selected ? average(selected.scores) : null;
   const latest = selected && selected.scores.length > 0 ? selected.scores.at(-1)! : null;
   const prior = selected && selected.scores.length > 1 ? selected.scores.at(-2)! : null;
+  // The delta must reproduce from the one-decimal scores printed beside it.
+  const delta =
+    latest === null || prior === null
+      ? null
+      : Number(latest.toFixed(1)) - Number(prior.toFixed(1));
   const strengths = selected?.dimensions.filter((dimension) => dimension.score >= 8) ?? [];
   const drills = selected?.dimensions.slice(0, 2) ?? [];
   const latestDetail = selected?.reports.length
@@ -369,16 +374,16 @@ export default async function ProgressPage(
                     )}
                     {latest !== null && (
                       <p className="text-sm text-text-secondary">
-                        {prior === null ? (
+                        {delta === null ? (
                           "First data point in this profile."
                         ) : (
                           <span className="inline-flex items-center gap-1">
-                            {latest >= prior ? (
+                            {delta >= 0 ? (
                               <ArrowUpRight aria-hidden className="size-4 text-success" />
                             ) : (
                               <ArrowDownRight aria-hidden className="size-4 text-warning" />
                             )}
-                            {`${latest >= prior ? "+" : ""}${(latest - prior).toFixed(1)} from the previous report (${prior.toFixed(1)} → ${latest.toFixed(1)})`}
+                            {`${delta >= 0 ? "+" : ""}${delta.toFixed(1)} from the previous report (${prior!.toFixed(1)} → ${latest.toFixed(1)})`}
                           </span>
                         )}
                       </p>
