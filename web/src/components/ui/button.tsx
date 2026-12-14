@@ -14,7 +14,8 @@ const buttonVariants = cva(
           "border-border bg-surface text-text-primary hover:border-signal/50 hover:bg-primary-subtle hover:text-text-primary",
         secondary: "bg-surface text-text-primary border-border hover:bg-primary-subtle",
         ghost: "text-text-secondary hover:bg-primary-subtle hover:text-text-primary",
-        destructive: "bg-danger text-white hover:bg-danger/90 dark:text-[var(--palette-neutral-950)]",
+        destructive:
+          "bg-danger text-white hover:bg-danger/90 disabled:bg-[var(--palette-neutral-200)] disabled:text-[var(--palette-neutral-600)] disabled:opacity-100 dark:text-[var(--palette-neutral-950)] dark:disabled:bg-[var(--palette-neutral-800)] dark:disabled:text-[var(--palette-neutral-400)]",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

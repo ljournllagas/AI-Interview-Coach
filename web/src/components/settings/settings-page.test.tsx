@@ -273,7 +273,7 @@ describe("SettingsPage", () => {
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText(
-        "This deletes every interview, job description, resume and profile setting. Type DELETE to confirm.",
+        "This deletes every interview, job description, resume and profile setting.",
       ),
     ).toBeTruthy();
 

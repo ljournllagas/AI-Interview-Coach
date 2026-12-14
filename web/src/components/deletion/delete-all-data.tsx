@@ -18,8 +18,7 @@ import { discardDrafts } from "@/lib/unsaved-drafts";
 
 import { isReauth, ReauthNotice } from "./delete-dialog";
 
-const body =
-  "This deletes every interview, job description, resume and profile setting. Type DELETE to confirm.";
+const body = "This deletes every interview, job description, resume and profile setting.";
 
 /** R8: Settings' destructive action; success reloads the app so the reset theme and consent apply. */
 export function DeleteAllData() {
