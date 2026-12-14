@@ -308,7 +308,7 @@ export function NewInterviewForm({
           />
           <p className="text-xs text-text-muted">
             Operator action: run{" "}
-            <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px] break-all text-text-secondary">
+            <code className="rounded bg-surface px-1 py-0.5 font-mono text-xs break-all text-text-secondary">
               dotnet run --project src/InterviewCoach.Api -- publish-career-profiles --content
               content/career-profiles
             </code>{" "}
