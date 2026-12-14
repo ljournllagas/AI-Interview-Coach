@@ -99,15 +99,21 @@ export function InterviewReview({
   };
 
   const act = async (action: Action) => {
-    setBusy(action);
     setError(null);
 
     try {
-      const envelope = await run(() =>
-        apiFetch<InterviewEnvelope>(`/api/v1/interviews/${interview.id}/${action}`, {
-          method: "POST",
-        }),
-      );
+      // Busy only while the request runs, so the button the consent dialog returns to stays enabled.
+      const envelope = await run(async () => {
+        setBusy(action);
+        try {
+          return await apiFetch<InterviewEnvelope>(
+            `/api/v1/interviews/${interview.id}/${action}`,
+            { method: "POST" },
+          );
+        } finally {
+          setBusy(null);
+        }
+      });
 
       if (!envelope) return;
 
@@ -119,8 +125,6 @@ export function InterviewReview({
           ? userMessage(caught, "Couldn't abandon the interview. Try again.")
           : startFailure(caught),
       );
-    } finally {
-      setBusy(null);
     }
   };
 

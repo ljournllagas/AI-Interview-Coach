@@ -632,6 +632,57 @@ describe("InterviewRoom", () => {
     ).toBe(true);
   });
 
+  it("returns_focus_to_the_answer_button_when_consent_is_dismissed_with_escape", async () => {
+    mockApi({
+      [`POST ${interviewPath}/answers`]: () => {
+        throw new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED");
+      },
+      [`GET ${interviewPath}/transcript`]: () => transcriptOf("active", [turn()]),
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+    fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "An answer" } });
+    const send = screen.getByRole("button", { name: "Send answer" });
+    send.focus();
+    fireEvent.click(send);
+
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    expect((send as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Retry" })),
+    );
+  });
+
+  it("returns_focus_to_the_answer_button_when_consent_is_cancelled", async () => {
+    mockApi({
+      [`POST ${interviewPath}/answers`]: () => {
+        throw new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED");
+      },
+      [`GET ${interviewPath}/transcript`]: () => transcriptOf("active", [turn()]),
+    });
+
+    renderRoom(transcriptOf("active", [turn()]));
+    fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "An answer" } });
+    const send = screen.getByRole("button", { name: "Send answer" });
+    send.focus();
+    fireEvent.click(send);
+
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Retry" })),
+    );
+  });
+
   it("consent_retry_reposts_the_same_answer_id", async () => {
     const nextTurn = turn({ id: "turn-2", sequence: 2, question: "What would you change about it?" });
     let attempts = 0;

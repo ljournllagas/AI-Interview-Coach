@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -160,5 +160,49 @@ describe("InterviewReview", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("The interview service didn't respond");
     expect(alert.textContent).not.toContain("Request failed with status");
+  });
+
+  function requireAiConsentOnce() {
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interviews/interview-1/start") {
+        throw new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED");
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+  }
+
+  async function openConsentDialog() {
+    render(<InterviewReview interview={{ ...interview, channel: "text" }} budget={budget} />);
+
+    const start = screen.getByRole("button", { name: "Start" });
+    start.focus();
+    fireEvent.click(start);
+
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    // The trigger stays enabled while the notice is open, so focus can come back to it.
+    expect((start as HTMLButtonElement).disabled).toBe(false);
+
+    return { start, dialog };
+  }
+
+  it("returns_focus_to_start_when_consent_is_dismissed_with_escape", async () => {
+    requireAiConsentOnce();
+    const { start } = await openConsentDialog();
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(start);
+  });
+
+  it("returns_focus_to_start_when_consent_is_cancelled", async () => {
+    requireAiConsentOnce();
+    const { start, dialog } = await openConsentDialog();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(start);
   });
 });

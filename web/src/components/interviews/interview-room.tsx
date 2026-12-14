@@ -106,6 +106,9 @@ export function InterviewRoom({
   const [reportLoadFailed, setReportLoadFailed] = useState(false);
   // Counts applied responses so a slower poll cannot overwrite a newer answer or action.
   const appliedRef = useRef(0);
+  // A declined AI consent locks the answer form, so its Retry button becomes the focus target.
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const focusRetryRef = useRef(false);
 
   const { interview, turns } = state;
   const id = interview.id;
@@ -133,6 +136,14 @@ export function InterviewRoom({
 
     return () => clearTimeout(timer);
   }, [draft, draftKey]);
+
+  // The locked form cannot take focus; hand it to the Retry the decline reveals.
+  useEffect(() => {
+    if (!focusRetryRef.current || pendingAnswerId === null) return;
+
+    focusRetryRef.current = false;
+    retryRef.current?.focus();
+  }, [pendingAnswerId]);
 
   const applyResponse = useCallback((envelope: InterviewEnvelope) => {
     appliedRef.current += 1;
@@ -226,21 +237,27 @@ export function InterviewRoom({
   }, [interview.status, refresh]);
 
   const send = async (answerId: string, text?: string) => {
-    setBusy("answer");
     setError(null);
 
     try {
-      const envelope = await run(() =>
-        apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/answers`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(text === undefined ? { answerId } : { answerId, text }),
-        }),
-      );
+      // Busy only while the request runs, so the button the consent dialog returns to stays enabled.
+      const envelope = await run(async () => {
+        setBusy("answer");
+        try {
+          return await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/answers`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(text === undefined ? { answerId } : { answerId, text }),
+          });
+        } finally {
+          setBusy(null);
+        }
+      });
 
       if (!envelope) {
         // Consent was declined after the answer was already saved; keep it replayable.
         await refresh();
+        focusRetryRef.current = true;
         setPendingAnswerId(answerId);
         return;
       }
@@ -596,7 +613,7 @@ export function InterviewRoom({
 
         {pendingAnswerId !== null && !voiceActive && busy === null && interview.status === "active" && (
           <div>
-            <Button variant="outline" onClick={() => void send(pendingAnswerId)}>
+            <Button ref={retryRef} variant="outline" onClick={() => void send(pendingAnswerId)}>
               Retry
             </Button>
           </div>
