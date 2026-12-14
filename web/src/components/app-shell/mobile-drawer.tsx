@@ -69,6 +69,12 @@ export function MobileDrawer({
                   current && "bg-primary-subtle font-semibold text-primary",
                 )}
               >
+                {current && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-primary"
+                  />
+                )}
                 <Icon aria-hidden className="size-[18px] shrink-0" />
                 <span>{item.label}</span>
                 <NavPending />

@@ -2,15 +2,15 @@
 
 import { Menu, Moon, Sun, Loader2 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { useNavPending } from "@/lib/nav-pending";
-import { applyThemePreference } from "@/lib/theme-preference";
+import { applyThemePreference, themeChangeEvent, type Theme } from "@/lib/theme-preference";
 
 import { MobileDrawer } from "./mobile-drawer";
-import { pageTitle } from "./nav";
+import { pageShortTitle, pageTitle } from "./nav";
 import { SignOutButton } from "./sign-out-button";
 
 function initials(email: string): string {
@@ -22,7 +22,29 @@ function initials(email: string): string {
 }
 
 /** `localOnly` is for the sign-in route: it must not call the API before a session exists. */
+function subscribeToTheme(onChange: () => void): () => void {
+  window.addEventListener(themeChangeEvent, onChange);
+  const query = window.matchMedia("(prefers-color-scheme: dark)");
+  query.addEventListener("change", onChange);
+
+  return () => {
+    window.removeEventListener(themeChangeEvent, onChange);
+    query.removeEventListener("change", onChange);
+  };
+}
+
+/** The theme the page is actually painted with, so the control can report it. */
+function resolvedTheme(): Theme {
+  const preference = (document.documentElement.dataset.theme as Theme | undefined) ?? "system";
+  if (preference !== "system") return preference;
+
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 export function ThemeToggle({ localOnly = false }: { localOnly?: boolean }) {
+  // The attribute is the one source, so Settings and this control always agree.
+  const dark = useSyncExternalStore(subscribeToTheme, resolvedTheme, () => "light") === "dark";
+
   const toggle = async () => {
     const root = document.documentElement;
     const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -47,8 +69,10 @@ export function ThemeToggle({ localOnly = false }: { localOnly?: boolean }) {
     <Button
       variant="ghost"
       size="icon-lg"
-      aria-label="Switch between light and dark theme"
-      title="Switch between light and dark theme"
+      role="switch"
+      aria-checked={dark}
+      aria-label="Dark theme"
+      title={dark ? "Switch to light theme" : "Switch to dark theme"}
       onClick={() => void toggle()}
     >
       <Moon aria-hidden className="dark:hidden" />
@@ -81,7 +105,10 @@ export function Header({
         <Menu aria-hidden />
       </Button>
 
-      <p className="min-w-0 truncate text-sm lg:hidden">{title}</p>
+      <p className="min-w-0 truncate text-sm lg:hidden">
+        <span className="sm:hidden">{pageShortTitle(pathname)}</span>
+        <span className="hidden sm:inline">{title}</span>
+      </p>
 
       <nav aria-label="Breadcrumb" className="hidden items-center gap-2 text-sm lg:flex">
         <span className="text-text-muted">Workspace</span>

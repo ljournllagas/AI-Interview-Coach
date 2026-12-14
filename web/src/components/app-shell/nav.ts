@@ -91,3 +91,18 @@ export const pageTitles: { match: (pathname: string) => boolean; title: string }
 export function pageTitle(pathname: string): string {
   return pageTitles.find((entry) => entry.match(pathname))?.title ?? "Interview Coach";
 }
+
+/**
+ * The compact header has ~96px for a title at 320, so the longest names lose their
+ * qualifier there instead of being cut mid-word.
+ */
+export function pageShortTitle(pathname: string): string {
+  if (pathname === "/interviews/new") return pageTitle(pathname);
+  if (pathname === "/job-descriptions/new") return "New job";
+  if (pathname.startsWith("/interviews/")) return "Interview";
+  if (pathname.startsWith("/interviews")) return "History";
+  if (pathname.startsWith("/job-descriptions")) return "Jobs";
+  if (pathname.startsWith("/progress")) return "Progress";
+
+  return pageTitle(pathname);
+}

@@ -2,6 +2,9 @@ export type Theme = "light" | "dark" | "system";
 
 export const themeCookie = "theme";
 
+/** Fired after the rendered theme changes, so every control showing it can re-read it. */
+export const themeChangeEvent = "themechange";
+
 export function isTheme(value: string | undefined | null): value is Theme {
   return value === "light" || value === "dark" || value === "system";
 }
@@ -33,4 +36,5 @@ export async function effectiveTheme(
 export function applyThemePreference(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
   document.cookie = `${themeCookie}=${theme}; path=/; max-age=31536000; samesite=lax`;
+  window.dispatchEvent(new Event(themeChangeEvent));
 }

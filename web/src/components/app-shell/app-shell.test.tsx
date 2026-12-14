@@ -113,13 +113,17 @@ describe("AppShell", () => {
   });
 
   it("local_theme_toggle_switches_the_document_without_calling_the_api", () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     document.documentElement.dataset.theme = "light";
     render(<ThemeToggle localOnly />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Switch between light and dark theme" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Dark theme" }));
 
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.cookie).toContain("theme=dark");
