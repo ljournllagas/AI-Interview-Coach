@@ -77,6 +77,18 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("InterviewPage", () => {
+  it("stacks_the_title_above_the_status_pill_before_the_small_breakpoint", async () => {
+    mockInterview(readyInterview);
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
+
+    const heading = screen.getByRole("heading", { level: 1 });
+
+    expect(heading.parentElement?.className).toContain("flex-col");
+    expect(heading.className).toContain("text-xl");
+    expect(heading.parentElement?.className).toContain("sm:flex-row");
+  });
+
   it("describes_a_ready_session_as_created_not_started", async () => {
     mockInterview(readyInterview);
 

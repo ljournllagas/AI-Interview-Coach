@@ -131,8 +131,8 @@ export default async function InterviewPage({
           />
           {profileName}
         </p>
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="min-w-0 flex-1 font-heading text-2xl leading-tight font-semibold text-text-primary lg:text-3xl">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <h1 className="min-w-0 flex-1 font-heading text-xl leading-tight font-semibold text-text-primary sm:text-2xl lg:text-3xl">
             {interview.targetRoleTitle || "Interview"}
           </h1>
           <StatusPill tone={statusTones[interview.status]} className="lg:hidden">
