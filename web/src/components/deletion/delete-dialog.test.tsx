@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -40,6 +40,29 @@ it("states_the_outcome_when_the_delete_service_is_unreachable", async () => {
   const alert = await screen.findByRole("alert");
   expect(alert.textContent).toContain("Nothing was removed");
   expect(screen.getByRole("button", { name: "Delete interview" })).toBeTruthy();
+});
+
+it("keeps_the_confirm_button_focusable_while_the_delete_is_running", async () => {
+  let fail: ((reason: unknown) => void) | undefined;
+  apiFetchMock.mockImplementation(
+    () =>
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+  );
+
+  renderDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Delete this interview" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete interview" }));
+
+  const confirm = screen.getByRole("button", { name: "Delete interview" });
+  // A disabled button drops focus to <body>, so the still-open dialog would lose its place.
+  expect(confirm.hasAttribute("disabled")).toBe(false);
+  expect(confirm.getAttribute("aria-disabled")).toBe("true");
+
+  await act(async () => fail?.(new ApiError(502, "Request failed with status 502")));
+
+  expect(screen.getByRole("alert").textContent).toContain("Nothing was removed");
 });
 
 it("shows_a_coded_api_message_instead_of_the_fallback", async () => {

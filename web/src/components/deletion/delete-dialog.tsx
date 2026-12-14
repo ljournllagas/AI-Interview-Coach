@@ -65,6 +65,10 @@ export function DeleteDialog({
   const [error, setError] = useState<string | null>(null);
 
   const remove = async () => {
+    // The confirm button stays focusable while the request runs: a disabled button would
+    // hand focus to <body>, and a failed delete leaves the dialog open.
+    if (busy) return;
+
     setBusy(true);
     setError(null);
     setReauth(false);
@@ -127,7 +131,13 @@ export function DeleteDialog({
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()}>
+            <Button
+              type="button"
+              variant="destructive"
+              aria-disabled={busy}
+              className={busy ? "pointer-events-none opacity-50" : undefined}
+              onClick={() => void remove()}
+            >
               {confirmLabel}
             </Button>
           </DialogFooter>
