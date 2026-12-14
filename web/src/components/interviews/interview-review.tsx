@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Coins, Layers, Loader2, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ConsentModal } from "@/components/consent/consent-modal";
 import { VoiceConsentModal } from "@/components/consent/voice-consent-modal";
@@ -72,7 +72,17 @@ export function InterviewReview({
   const [voiceConsentOpen, setVoiceConsentOpen] = useState(false);
   const [confirmingAbandon, setConfirmingAbandon] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const restoreStartRef = useRef(false);
   const ready = interview.status === "ready";
+
+  // Start is disabled for the request that reveals the notice, so focus comes back after it.
+  useEffect(() => {
+    if (consent.open || !restoreStartRef.current) return;
+
+    restoreStartRef.current = false;
+    startRef.current?.focus();
+  }, [consent.open]);
 
   const editSetup = async () => {
     setBusy("edit");
@@ -188,6 +198,7 @@ export function InterviewReview({
           {ready && (
             <div className="flex flex-wrap gap-2">
               <Button
+                ref={startRef}
                 disabled={busy !== null}
                 aria-busy={busy === "start"}
                 className={busy === "start" ? "disabled:!bg-primary disabled:!text-primary-foreground" : undefined}
@@ -278,7 +289,14 @@ export function InterviewReview({
         </DialogContent>
       </Dialog>
 
-      <ConsentModal version={consent.version} open={consent.open} onResult={consent.onResult} />
+      <ConsentModal
+        version={consent.version}
+        open={consent.open}
+        onResult={(accepted) => {
+          consent.onResult(accepted);
+          restoreStartRef.current = !accepted;
+        }}
+      />
       <VoiceConsentModal
         version={voiceConsentVersion}
         open={voiceConsentOpen}
