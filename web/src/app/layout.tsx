@@ -4,12 +4,11 @@ import { cookies } from "next/headers";
 
 import { PrintTheme } from "@/components/print-theme";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { sessionCookie } from "@/lib/session";
 import { isTheme, themeCookie } from "@/lib/theme-preference";
 import "./globals.css";
 
 // The theme comes from the API on every request, so this layout is never prerendered.
-
-const sessionCookie = "__Host-interviewcoach";
 
 // Inter carries the UI; Space Grotesk gives headings and metric numerals a studio voice.
 const uiSans = Inter({

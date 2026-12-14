@@ -78,7 +78,7 @@ export const pageTitles: { match: (pathname: string) => boolean; title: string }
   { match: (pathname) => pathname === "/interviews/new", title: "New Interview" },
   {
     match: (pathname) => pathname.startsWith("/interviews/") && pathname !== "/interviews/new",
-    title: "Interview Session",
+    title: "Interview",
   },
   { match: (pathname) => pathname.startsWith("/interviews"), title: "Interview History" },
   { match: (pathname) => pathname === "/job-descriptions/new", title: "New Job Description" },
