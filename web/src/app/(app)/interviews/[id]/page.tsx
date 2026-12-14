@@ -37,11 +37,14 @@ export default async function InterviewPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ jd?: string; resume?: string }>;
+  searchParams: Promise<{ jd?: string; resume?: string; from?: string }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/interviews";
   const { id } = await params;
-  const { jd, resume } = await searchParams;
+  const { jd, resume, from } = await searchParams;
+  // The list passes its own filtered address so the back link doesn't undo it.
+  const backHref =
+    from && from.startsWith("/interviews") && !from.startsWith("//") ? from : "/interviews";
   let interview: InterviewDetail;
   let bootstrap: Bootstrap;
   let transcript: TranscriptView | undefined;
@@ -78,7 +81,7 @@ export default async function InterviewPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="print:hidden">
-        <Link href="/interviews" className="tap-link text-sm font-medium text-primary hover:underline">
+        <Link href={backHref} className="tap-link text-sm font-medium text-primary hover:underline">
           ← Interview History
         </Link>
       </div>
@@ -92,7 +95,7 @@ export default async function InterviewPage({
           {profileName}
         </p>
         <div className="flex items-center justify-between gap-3">
-          <h1 className="min-w-0 flex-1 font-heading text-xl leading-tight font-semibold text-text-primary lg:text-2xl">
+          <h1 className="min-w-0 flex-1 font-heading text-2xl leading-tight font-semibold text-text-primary lg:text-3xl">
             {interview.targetRoleTitle || "Interview"}
           </h1>
           <StatusPill tone={statusTones[interview.status]} className="lg:hidden">

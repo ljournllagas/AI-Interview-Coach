@@ -74,12 +74,33 @@ describe("HistoryList", () => {
     renderHistory([item()]);
 
     const link = within(screen.getByRole("list", { name: "Interview history" })).getByRole("link");
+    const href = new URL(link.getAttribute("href") ?? "", "http://localhost");
 
-    expect(link.getAttribute("href")).toBe("/interviews/interview-1");
+    expect(href.pathname).toBe("/interviews/interview-1");
     expect(link.textContent).toContain("Senior");
     expect(link.textContent).toContain("Interview");
     expect(link.textContent).toContain("Report ready");
     expect(link.textContent).toContain("Dec 13, 2026");
+  });
+
+  it("carries_the_filtered_history_address_back_to_the_report", () => {
+    render(
+      <HistoryList
+        items={[item()]}
+        profiles={profiles}
+        status="ready"
+        careerProfileKey="dotnet-backend-engineer"
+        initialSearch="dot"
+        initialSort="score"
+      />,
+    );
+
+    const link = within(screen.getByRole("list", { name: "Interview history" })).getByRole("link");
+    const href = new URL(link.getAttribute("href") ?? "", "http://localhost");
+
+    expect(href.searchParams.get("from")).toBe(
+      "/interviews?status=ready&careerProfileKey=dotnet-backend-engineer&q=dot&sort=score",
+    );
   });
 
   it("searches_the_text_the_rows_show_ignoring_punctuation", () => {
@@ -196,7 +217,9 @@ describe("InterviewsPage", () => {
 
     const rows = within(screen.getByRole("list", { name: "Interview history" }));
     expect(rows.getAllByRole("link")).toHaveLength(1);
-    expect(rows.getByRole("link").getAttribute("href")).toBe("/interviews/interview-2");
+    expect(new URL(rows.getByRole("link").getAttribute("href") ?? "", "http://localhost").pathname).toBe(
+      "/interviews/interview-2",
+    );
 
     const filters = within(screen.getByRole("navigation", { name: "Interview filters" }));
     expect(filters.getByRole("link", { name: /^Abandoned/ })).toBeTruthy();
@@ -217,7 +240,9 @@ describe("InterviewsPage", () => {
       serverApiJsonMock.mock.calls.filter(([path]) => path === "/api/v1/interviews"),
     ).toHaveLength(1);
     const list = within(screen.getByRole("list", { name: "Interview history" }));
-    expect(list.getByRole("link").getAttribute("href")).toBe("/interviews/interview-1");
+    expect(
+      new URL(list.getByRole("link").getAttribute("href") ?? "", "http://localhost").pathname,
+    ).toBe("/interviews/interview-1");
   });
 
   it("ignores_an_unknown_career_profile_key_instead_of_erroring", async () => {
@@ -233,7 +258,9 @@ describe("InterviewsPage", () => {
       serverApiJsonMock.mock.calls.filter(([path]) => path === "/api/v1/interviews"),
     ).toHaveLength(1);
     const list = within(screen.getByRole("list", { name: "Interview history" }));
-    expect(list.getByRole("link").getAttribute("href")).toBe("/interviews/interview-1");
+    expect(
+      new URL(list.getByRole("link").getAttribute("href") ?? "", "http://localhost").pathname,
+    ).toBe("/interviews/interview-1");
   });
 
   it("signed_out_redirects_to_signin_with_the_return_url", async () => {

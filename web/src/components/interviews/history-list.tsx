@@ -57,13 +57,22 @@ const levelLabels: Record<string, string> = {
 
 const modeLabels: Record<string, string> = { interview: "Interview", learning: "Learning" };
 
-function historyHref(status: HistoryStatusFilter, careerProfileKey: string | null): string {
+type HistorySort = "newest" | "oldest" | "score";
+
+function historyHref(
+  status: HistoryStatusFilter,
+  careerProfileKey: string | null,
+  search: string,
+  sort: HistorySort,
+): string {
   const query = new URLSearchParams();
   if (status !== "all") query.set("status", status);
   if (careerProfileKey !== null) query.set("careerProfileKey", careerProfileKey);
+  if (search.trim() !== "") query.set("q", search.trim());
+  if (sort !== "newest") query.set("sort", sort);
 
-  const search = query.toString();
-  return search === "" ? "/interviews" : `/interviews?${search}`;
+  const value = query.toString();
+  return value === "" ? "/interviews" : `/interviews?${value}`;
 }
 
 function FilterLink({
@@ -123,6 +132,8 @@ export function HistoryList({
   rubrics = {},
   titles = {},
   counts,
+  initialSearch = "",
+  initialSort = "newest",
 }: {
   items: InterviewHistoryItem[];
   profiles: CareerProfileFilterOption[];
@@ -132,10 +143,12 @@ export function HistoryList({
   rubrics?: Record<string, string>;
   titles?: Record<string, string>;
   counts?: Record<HistoryStatusFilter, number>;
+  initialSearch?: string;
+  initialSort?: HistorySort;
 }) {
   const router = useRouter();
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<"newest" | "oldest" | "score">("newest");
+  const [search, setSearch] = useState(initialSearch);
+  const [sort, setSort] = useState<HistorySort>(initialSort);
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -181,7 +194,7 @@ export function HistoryList({
             value={status}
             onChange={(event) => {
               router.push(
-                historyHref(event.target.value as HistoryStatusFilter, careerProfileKey),
+                historyHref(event.target.value as HistoryStatusFilter, careerProfileKey, search, sort),
               );
             }}
           >
@@ -200,7 +213,7 @@ export function HistoryList({
           {statusFilters.map((filter) => (
             <FilterLink
               key={filter.value}
-              href={historyHref(filter.value, careerProfileKey)}
+              href={historyHref(filter.value, careerProfileKey, search, sort)}
               current={filter.value === status}
               count={counts?.[filter.value]}
             >
@@ -219,7 +232,7 @@ export function HistoryList({
             {profiles.map((profile) => (
               <FilterLink
                 key={profile.key}
-                href={historyHref(status, profile.key === careerProfileKey ? null : profile.key)}
+                href={historyHref(status, profile.key === careerProfileKey ? null : profile.key, search, sort)}
                 current={profile.key === careerProfileKey}
               >
                 {profile.displayName}
@@ -346,7 +359,7 @@ export function HistoryList({
             return (
               <li key={item.id}>
                 <Link
-                  href={`/interviews/${item.id}`}
+                  href={`/interviews/${item.id}?from=${encodeURIComponent(historyHref(status, careerProfileKey, search, sort))}`}
                   className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 transition-colors outline-none first:border-t-0 hover:bg-primary-subtle hover:shadow-[inset_3px_0_0_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-inset xl:grid-cols-[minmax(0,1fr)_7rem_11rem_8rem_2rem]"
                 >
                   <span className="flex min-w-0 flex-col">

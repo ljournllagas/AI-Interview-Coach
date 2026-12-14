@@ -49,7 +49,12 @@ function toStatusFilter(value: string | string[] | undefined): HistoryStatusFilt
 export default async function InterviewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string | string[]; careerProfileKey?: string | string[] }>;
+  searchParams: Promise<{
+    status?: string | string[];
+    careerProfileKey?: string | string[];
+    q?: string | string[];
+    sort?: string | string[];
+  }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/interviews";
   const params = await searchParams;
@@ -58,6 +63,9 @@ export default async function InterviewsPage({
     typeof params?.careerProfileKey === "string" && params.careerProfileKey !== ""
       ? params.careerProfileKey
       : null;
+  const search = typeof params?.q === "string" ? params.q : "";
+  const sort =
+    params?.sort === "oldest" || params?.sort === "score" ? params.sort : "newest";
 
   let all: InterviewHistoryItem[];
   let rows: InterviewHistoryItem[];
@@ -157,6 +165,8 @@ export default async function InterviewsPage({
         rubrics={rubrics}
         titles={titles}
         counts={counts}
+        initialSearch={search}
+        initialSort={sort}
       />
     </div>
   );
