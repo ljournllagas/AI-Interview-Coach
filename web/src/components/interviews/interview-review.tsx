@@ -171,8 +171,8 @@ export function InterviewReview({
                 className="flex flex-col gap-1.5 border-t border-border py-3 first:border-t-0 first:pt-0"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-medium text-text-primary">{row.displayName}</span>
-                  <span className="flex gap-3 text-sm text-text-secondary tabular-nums">
+                  <span className="min-w-0 font-medium text-text-primary">{row.displayName}</span>
+                  <span className="flex shrink-0 gap-3 text-sm whitespace-nowrap text-text-secondary tabular-nums">
                     <span>{row.minutes} min</span>
                     <span>{Math.round(row.weight * 100)}%</span>
                   </span>

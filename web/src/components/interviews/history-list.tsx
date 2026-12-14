@@ -349,7 +349,7 @@ export function HistoryList({
                   className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 transition-colors outline-none first:border-t-0 hover:bg-primary-subtle hover:shadow-[inset_3px_0_0_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-inset xl:grid-cols-[minmax(0,1fr)_4.5rem_11rem_8rem_2rem]"
                 >
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium text-text-primary">
+                    <span className="line-clamp-2 font-medium text-text-primary">
                       {titles[item.id] ?? item.careerProfileDisplayName}
                     </span>
                     <span className="truncate text-xs text-text-secondary">
