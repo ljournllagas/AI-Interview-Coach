@@ -30,6 +30,7 @@ type ProfileProgress = {
   key: string;
   displayName: string;
   reports: InterviewReportView[];
+  rubrics: Record<string, string>;
   scores: number[];
   dimensions: { displayName: string; score: number; latestInterviewId: string | null }[];
   gaps: { label: string; count: number }[];
@@ -78,12 +79,15 @@ function groupByProfile(
       key: interview.careerProfileKey,
       displayName: interview.careerProfileDisplayName,
       reports: [],
+      rubrics: {},
       scores: [],
       dimensions: [],
       gaps: [],
       skills: [],
     };
     group.reports.push(report);
+    const rubric = details.get(report.interviewId)?.rubricVersion;
+    if (rubric !== undefined) group.rubrics[report.interviewId] = rubric;
     groups.set(interview.careerProfileKey, group);
   }
 
@@ -208,6 +212,7 @@ export default async function ProgressPage(
         key: profile.key,
         displayName: profile.displayName,
         reports: [],
+        rubrics: {},
         scores: [],
         dimensions: [],
         gaps: [],
@@ -407,33 +412,45 @@ export default async function ProgressPage(
                     <p className="text-xs text-text-muted">Weakest first, averaged across reports.</p>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-3">
-                    {technicalDimensions.map((dimension) => (
-                      <div key={dimension.displayName} className="flex flex-col gap-1">
-                        <div className="flex items-baseline justify-between gap-2 text-sm">
-                          <span className="text-text-primary">{dimension.displayName}</span>
-                          <span className="font-medium text-text-secondary">
-                            {dimension.score.toFixed(1)}
-                          </span>
+                    {technicalDimensions.length === 0 ? (
+                      <p className="text-sm text-text-secondary">
+                        No dimension scores yet. Finish an interview in this Career Profile and
+                        each rubric dimension is averaged here.
+                      </p>
+                    ) : (
+                      <>
+                        {technicalDimensions.map((dimension) => (
+                          <div key={dimension.displayName} className="flex flex-col gap-1">
+                            <div className="flex items-baseline justify-between gap-2 text-sm">
+                              <span className="text-text-primary">{dimension.displayName}</span>
+                              <span className="font-medium text-text-secondary">
+                                {dimension.score.toFixed(1)}
+                              </span>
+                            </div>
+                            <ScoreBar value={dimension.score} />
+                          </div>
+                        ))}
+                        <div className="flex justify-between text-xs text-text-muted">
+                          <span>0</span>
+                          <span>5</span>
+                          <span>10</span>
                         </div>
-                        <ScoreBar value={dimension.score} />
-                      </div>
-                    ))}
-                    <div className="flex justify-between text-xs text-text-muted">
-                      <span>0</span>
-                      <span>5</span>
-                      <span>10</span>
-                    </div>
+                      </>
+                    )}
                     {languageDimensions.length > 0 && (
                       <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
                         <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                           Language &amp; delivery
                         </p>
                         {languageDimensions.map((dimension) => (
-                          <div key={dimension.displayName} className="flex items-baseline justify-between text-sm">
-                            <span className="text-text-secondary">{dimension.displayName}</span>
-                            <span className="font-medium text-text-primary">
-                              {dimension.score.toFixed(1)}
-                            </span>
+                          <div key={dimension.displayName} className="flex flex-col gap-1">
+                            <div className="flex items-baseline justify-between text-sm">
+                              <span className="text-text-secondary">{dimension.displayName}</span>
+                              <span className="font-medium text-text-primary">
+                                {dimension.score.toFixed(1)}
+                              </span>
+                            </div>
+                            <ScoreBar value={dimension.score} className="h-1" />
                           </div>
                         ))}
                       </div>
@@ -566,12 +583,14 @@ export default async function ProgressPage(
                           <span className="text-text-secondary">
                             {formatManilaDate(report.createdAt)} · level{" "}
                             {report.report?.assessedLevel ?? "—"}
+                            {selected.rubrics[report.interviewId] &&
+                              ` · rubric ${selected.rubrics[report.interviewId]}`}
                           </span>
                           <span className="flex items-center gap-3">
                             <span className="font-medium text-text-primary tabular-nums">
                               {report.report?.overall.toFixed(1)}
                             </span>
-                            <span className="text-primary">View report</span>
+                            <span className="whitespace-nowrap text-primary">View report</span>
                           </span>
                         </Link>
                       </li>
