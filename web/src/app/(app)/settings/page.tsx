@@ -91,7 +91,11 @@ export default async function SettingsPage() {
               <CardDescription>Used to prefill new interviews and set a default level.</CardDescription>
             </CardHeader>
             <CardContent>
-              <DeveloperProfileForm initialProfile={profile} careerProfiles={careerProfiles} />
+              <DeveloperProfileForm
+                initialProfile={profile}
+                careerProfiles={careerProfiles}
+                account={email}
+              />
             </CardContent>
           </Card>
 
@@ -105,6 +109,7 @@ export default async function SettingsPage() {
                 monthlyBudgetPhp={settings.monthlyBudgetPhp}
                 defaultDurationMinutes={settings.defaultDurationMinutes}
                 usage={budget}
+                account={email}
               />
             </CardContent>
           </Card>

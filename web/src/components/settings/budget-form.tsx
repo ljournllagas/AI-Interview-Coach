@@ -11,17 +11,19 @@ import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 export const interviewDurations = [15, 30, 45, 60, 90, 120] as const;
 
-const draftKey = "settings-budget";
-
 export function BudgetForm({
   monthlyBudgetPhp,
   defaultDurationMinutes,
   usage,
+  account,
 }: {
   monthlyBudgetPhp: number;
   defaultDurationMinutes: number;
   usage?: { spentPhp: number; capPhp: number; remainingPhp: number } | null;
+  account: string;
 }) {
+  // Scoped per account so a draft is never restored into another session on this browser.
+  const draftKey = `settings-budget:${account}`;
   const [budget, setBudget] = useState(String(monthlyBudgetPhp));
   const [duration, setDuration] = useState(defaultDurationMinutes);
   const [savedBudget, setSavedBudget] = useState(monthlyBudgetPhp);
@@ -42,7 +44,7 @@ export function BudgetForm({
 
     setBudget(draft.budget);
     setDuration(draft.duration);
-  }, []);
+  }, [draftKey]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export function BudgetForm({
     }
 
     writeDraft(draftKey, { budget, duration });
-  }, [dirty, budget, duration]);
+  }, [draftKey, dirty, budget, duration]);
 
   useUnsavedChanges(dirty);
 

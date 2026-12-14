@@ -2,7 +2,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,19 +15,25 @@ import {
 } from "@/components/ui/dialog";
 import { discardDrafts } from "@/lib/unsaved-drafts";
 import {
+  cancelLeave,
   hasUnsavedChanges,
   isConfirmationOpen,
-  setConfirmationOpen,
+  requestLeave,
   subscribeToUnsavedChanges,
+  takeLeaveRequest,
 } from "@/lib/use-unsaved-changes";
 
-/** Holds an in-app link until the reader confirms losing their unsaved edits. */
+/** Holds an in-app link or a sign-out until the reader confirms losing their unsaved edits. */
 export function UnsavedChangesGuard() {
   const router = useRouter();
   const dirty = useSyncExternalStore(subscribeToUnsavedChanges, hasUnsavedChanges, () => false);
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const confirmationOpen = useSyncExternalStore(
+    subscribeToUnsavedChanges,
+    isConfirmationOpen,
+    () => false,
+  );
 
-  useEffect(() => () => setConfirmationOpen(false), []);
+  useEffect(() => () => cancelLeave(), []);
 
   useEffect(() => {
     if (!dirty) return;
@@ -35,8 +41,11 @@ export function UnsavedChangesGuard() {
     const intercept = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      // One destination at a time: a second link cannot replace the pending one.
-      if (isConfirmationOpen()) return;
+      // One destination at a time: a delivered activation cannot navigate behind the dialog.
+      if (isConfirmationOpen()) {
+        event.preventDefault();
+        return;
+      }
 
       const anchor = (event.target as Element | null)?.closest?.("a[href]");
       if (!(anchor instanceof HTMLAnchorElement)) return;
@@ -50,25 +59,19 @@ export function UnsavedChangesGuard() {
       }
 
       event.preventDefault();
-      setConfirmationOpen(true);
-      setPendingHref(`${next.pathname}${next.search}${next.hash}`);
+      requestLeave(() => router.push(`${next.pathname}${next.search}${next.hash}`));
     };
 
     document.addEventListener("click", intercept, true);
 
     return () => document.removeEventListener("click", intercept, true);
-  }, [dirty]);
-
-  const close = () => {
-    setConfirmationOpen(false);
-    setPendingHref(null);
-  };
+  }, [dirty, router]);
 
   return (
     <Dialog
-      open={pendingHref !== null}
+      open={confirmationOpen}
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) cancelLeave();
       }}
     >
       <DialogContent showCloseButton={false}>
@@ -80,17 +83,18 @@ export function UnsavedChangesGuard() {
           This page has changes that are not saved yet. Leaving now discards them.
         </DialogDescription>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={close}>
+          <Button type="button" variant="outline" onClick={cancelLeave}>
             Stay
           </Button>
           <Button
             type="button"
             variant="destructive"
             onClick={() => {
-              const href = pendingHref;
-              close();
+              const leave = takeLeaveRequest();
+              if (!leave) return;
+
               discardDrafts();
-              if (href) router.push(href);
+              leave();
             }}
           >
             Discard and leave

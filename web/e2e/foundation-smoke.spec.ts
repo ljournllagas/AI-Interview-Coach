@@ -36,3 +36,34 @@ test("sign in, edit the Developer Profile, accept AI Consent, sign out", async (
   await expect(page).toHaveURL(/\/signin$/);
   await expect(page.getByRole("link", { name: "Sign in with Google" })).toBeVisible();
 });
+
+test("holds a second link while the unsaved-changes dialog is open", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.goto("/signin");
+  await page.getByRole("link", { name: "Sign in with Google" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+
+  await page.locator("#developer-profile").getByLabel("Display name").fill("Guard probe");
+
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("link", { name: "Interview History" }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Leave without saving?")).toBeVisible();
+
+  const held = page.url();
+  await page.evaluate(() => {
+    const link = document.createElement("a");
+    link.href = "/";
+    document.body.append(link);
+    link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  });
+
+  // A delivered activation must not navigate behind the open dialog.
+  await expect(page).toHaveURL(held);
+  await expect(dialog.getByText("Leave without saving?")).toBeVisible();
+
+  await page.getByRole("button", { name: "Stay" }).click();
+  await expect(dialog).toBeHidden();
+});

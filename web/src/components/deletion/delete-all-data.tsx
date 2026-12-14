@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { discardDrafts } from "@/lib/unsaved-drafts";
 
 import { isReauth, ReauthNotice } from "./delete-dialog";
 
@@ -42,6 +43,7 @@ export function DeleteAllData() {
         body: JSON.stringify({ confirm: "DELETE" }),
       });
       invalidateBootstrap();
+      discardDrafts();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/");
     } catch (caught) {

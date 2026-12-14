@@ -152,7 +152,12 @@ describe("UnsavedChangesGuard", () => {
 
     leaveByLink();
     // The page behind a modal is hidden from assistive tech, so reach it by selector.
-    fireEvent.click(document.querySelector('a[href="/another"]') as HTMLAnchorElement);
+    const second = document.querySelector('a[href="/another"]') as HTMLAnchorElement;
+    const delivered = new MouseEvent("click", { bubbles: true, cancelable: true });
+    second.dispatchEvent(delivered);
+
+    // The activation is held even though the guard already holds a destination.
+    expect(delivered.defaultPrevented).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
 

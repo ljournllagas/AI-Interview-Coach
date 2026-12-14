@@ -28,7 +28,6 @@ const targetLevels = [
 ];
 
 const fieldClass = "field-input";
-const draftKey = "settings-profile";
 
 type ProfileDraft = {
   displayName: string;
@@ -41,10 +40,14 @@ type ProfileDraft = {
 export function DeveloperProfileForm({
   initialProfile,
   careerProfiles,
+  account,
 }: {
   initialProfile: DeveloperProfile;
   careerProfiles: CareerProfileOption[] | null;
+  account: string;
 }) {
+  // Scoped per account so a draft is never restored into another session on this browser.
+  const draftKey = `settings-profile:${account}`;
   const [displayName, setDisplayName] = useState(initialProfile.displayName ?? "");
   const [currentRole, setCurrentRole] = useState(initialProfile.currentRole ?? "");
   const [yearsExperience, setYearsExperience] = useState(
@@ -81,7 +84,7 @@ export function DeveloperProfileForm({
     setYearsExperience(draft.yearsExperience);
     setCareerProfileKey(draft.careerProfileKey);
     setDefaultTargetLevel(draft.defaultTargetLevel);
-  }, []);
+  }, [draftKey]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
@@ -97,7 +100,7 @@ export function DeveloperProfileForm({
       careerProfileKey,
       defaultTargetLevel,
     });
-  }, [dirty, displayName, currentRole, yearsExperience, careerProfileKey, defaultTargetLevel]);
+  }, [draftKey, dirty, displayName, currentRole, yearsExperience, careerProfileKey, defaultTargetLevel]);
 
   useUnsavedChanges(dirty);
 
