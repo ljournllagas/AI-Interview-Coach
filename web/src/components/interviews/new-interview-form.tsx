@@ -282,7 +282,11 @@ export function NewInterviewForm({
   };
 
   const selectedProfile = profiles.find((profile) => profile.key === careerProfileKey);
-  const disabled = busy || careerProfileKey === "" || targetLevel === "";
+  const missing = [
+    careerProfileKey === "" && "a Career Profile",
+    targetLevel === "" && "a target level",
+  ].filter((choice): choice is string => Boolean(choice));
+  const disabled = busy || missing.length > 0;
 
   if (profiles.length === 0) {
     return (
@@ -651,9 +655,9 @@ export function NewInterviewForm({
           </p>
         )}
 
-        {disabled && !busy && (
+        {disabled && !busy && missing.length > 0 && (
           <p className="text-xs text-text-secondary">
-            Choose a Career Profile and Target Level to continue.
+            Choose {missing.join(" and ")} to continue.
           </p>
         )}
         <Button type="submit" size="lg" disabled={disabled} className={cn("hidden w-full lg:inline-flex", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}>

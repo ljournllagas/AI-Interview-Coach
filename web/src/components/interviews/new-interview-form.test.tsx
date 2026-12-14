@@ -116,6 +116,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("NewInterviewForm", () => {
+  it("names_only_the_choice_that_is_missing", () => {
+    render(
+      <NewInterviewForm
+        profiles={profiles}
+        developerProfile={{ defaultCareerProfileKey: "dotnet-backend-engineer", defaultTargetLevel: null }}
+        defaultDurationMinutes={60}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+      />,
+    );
+
+    expect(screen.getByText("Choose a target level to continue.")).toBeTruthy();
+    expect(
+      screen.queryByText("Choose a Career Profile and a target level to continue."),
+    ).toBeNull();
+  });
+
   it("labels_the_mode_and_channel_groups_on_screen", () => {
     renderForm();
 
