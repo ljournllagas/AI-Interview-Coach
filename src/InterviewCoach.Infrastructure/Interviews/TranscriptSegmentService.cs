@@ -52,20 +52,6 @@ public sealed class TranscriptSegmentService(
         var parsed = batch.Segments!
             .Select(segment => (Input: segment, Id: Guid.Parse(segment.SegmentId!)))
             .ToList();
-        var existingById = await db.TranscriptSegments
-            .Where(row => row.InterviewId == interviewId && parsed.Select(p => p.Id).Contains(row.SegmentId))
-            .ToDictionaryAsync(row => row.SegmentId, ct);
-
-        foreach (var (input, id) in parsed)
-        {
-            if (existingById.TryGetValue(id, out var existing)
-                && (existing.TurnIndex != input.TurnIndex
-                    || existing.Direction != input.Direction
-                    || existing.Sequence != input.Sequence))
-            {
-                return Invalid("Keep a segment's turn, direction and order.");
-            }
-        }
 
         var plan = Planner.Parse(interview.Plan);
         var now = clock.GetUtcNow();
@@ -73,6 +59,36 @@ public sealed class TranscriptSegmentService(
 
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
+            // The row lock serializes appends and holds any lifecycle transition until rechecked below.
+            await LockAsync(interview, ct);
+            if (interview.Channel != InterviewChannels.Voice)
+            {
+                await transaction.RollbackAsync(ct);
+                return Failed(InterviewErrors.InvalidState("This interview isn't a voice interview."));
+            }
+
+            if (interview.Status != InterviewStatuses.Active)
+            {
+                await transaction.RollbackAsync(ct);
+                return Failed(InterviewErrors.InvalidState("This interview isn't active."));
+            }
+
+            var existingById = await db.TranscriptSegments
+                .Where(row => row.InterviewId == interviewId && parsed.Select(p => p.Id).Contains(row.SegmentId))
+                .ToDictionaryAsync(row => row.SegmentId, ct);
+
+            foreach (var (input, id) in parsed)
+            {
+                if (existingById.TryGetValue(id, out var existing)
+                    && (existing.TurnIndex != input.TurnIndex
+                        || existing.Direction != input.Direction
+                        || existing.Sequence != input.Sequence))
+                {
+                    await transaction.RollbackAsync(ct);
+                    return Invalid("Keep a segment's turn, direction and order.");
+                }
+            }
+
             var rowsById = new Dictionary<Guid, TranscriptSegment>(existingById);
             foreach (var (input, segmentId) in parsed)
             {
@@ -153,6 +169,13 @@ public sealed class TranscriptSegmentService(
 
         return new DocumentOutcome<TranscriptSegmentResponse>.Ok(
             new TranscriptSegmentResponse(await EnvelopeAsync(interview, ct), voiceContext));
+    }
+
+    private async Task LockAsync(Interview interview, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM interviews WHERE id = {interview.Id} FOR UPDATE", ct);
+        await db.Entry(interview).ReloadAsync(ct);
     }
 
     private async Task MaterializeTurnsAsync(

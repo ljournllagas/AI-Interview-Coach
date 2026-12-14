@@ -82,6 +82,45 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
     }
 
     [Fact]
+    public async Task Append_racing_committed_pause_returns_409_and_writes_nothing()
+    {
+        var (client, token, id) = await ActiveVoiceAsync(new FakeAiProvider());
+        var batch = Batch(Seg("output", 1, 1, "Racing question?", final: true));
+
+        await using var db = Factory.CreateDbContext();
+        await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM interviews WHERE id = {id} FOR UPDATE", Ct);
+        var append = PostSegments(client, token, id, batch);
+        await Task.Delay(1000, Ct);
+        await db.Database.ExecuteSqlAsync($"UPDATE interviews SET status = 'paused' WHERE id = {id}", Ct);
+        await transaction.CommitAsync(Ct);
+
+        var response = await append;
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("This interview isn't active.", await response.Content.ReadAsStringAsync(Ct));
+        await using var check = Factory.CreateDbContext();
+        Assert.False(await check.TranscriptSegments.AnyAsync(s => s.InterviewId == id, Ct));
+        Assert.False(await check.InterviewTurns.AnyAsync(t => t.InterviewId == id, Ct));
+    }
+
+    [Fact]
+    public async Task Concurrent_duplicate_batches_both_succeed_idempotently()
+    {
+        var (client, token, id) = await ActiveVoiceAsync(new FakeAiProvider());
+        var batch = Batch(Seg("output", 1, 1, "Question?", final: true));
+
+        var results = await Task.WhenAll(
+            PostSegments(client, token, id, batch),
+            PostSegments(client, token, id, batch));
+
+        Assert.All(results, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        await using var db = Factory.CreateDbContext();
+        Assert.Equal(1, await db.TranscriptSegments.CountAsync(s => s.InterviewId == id, Ct));
+        Assert.Equal(1, await db.InterviewTurns.CountAsync(t => t.InterviewId == id, Ct));
+    }
+
+    [Fact]
     public async Task Replayed_partial_after_final_does_not_downgrade()
     {
         var (client, token, id) = await ActiveVoiceAsync(new FakeAiProvider());
