@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import InterviewPage from "@/app/(app)/interviews/[id]/page";
+import { serverApiJson } from "@/lib/api/server-fetch";
+import type { InterviewDetail } from "@/lib/interviews/types";
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-pathname": "/interviews/interview-1" }),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`redirect:${url}`);
+  },
+  notFound: () => {
+    throw new Error("notFound");
+  },
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+
+const serverApiJsonMock = vi.mocked(serverApiJson);
+
+const readyInterview: InterviewDetail = {
+  id: "interview-1",
+  status: "ready",
+  pausedReason: null,
+  careerProfileKey: "dotnet-backend-engineer",
+  profileVersionNumber: 1,
+  rubricVersion: "r1",
+  targetLevel: "mid",
+  startingLevel: "mid",
+  targetRoleTitle: "Engineer",
+  mode: "interview",
+  channel: "text",
+  durationLimitMinutes: 30,
+  activeSeconds: 0,
+  coverage: [],
+  reservationPhp: 12.88,
+  createdAt: "2026-12-13T00:00:00Z",
+  startedAt: null,
+  endedAt: null,
+  abandonedAt: null,
+  expiredAt: null,
+  lastSeenAt: null,
+};
+
+function mockInterview(interview: InterviewDetail) {
+  serverApiJsonMock.mockImplementation(async (path: string) => {
+    switch (path) {
+      case "/api/v1/interviews/interview-1":
+        return interview as never;
+      case "/api/v1/bootstrap":
+        return {
+          budget: { capPhp: 1000, spentPhp: 0, reservedPhp: 12.88, remainingPhp: 987.12 },
+          voiceConsentState: "current",
+          voiceConsentVersion: "2026-12-13",
+        } as never;
+      case "/api/v1/career-profiles":
+        return [] as never;
+      case "/api/v1/interviews/interview-1/transcript":
+        return { interview, turns: [] } as never;
+      default:
+        throw new Error(`unexpected path: ${path}`);
+    }
+  });
+}
+
+beforeEach(() => {
+  serverApiJsonMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("InterviewPage", () => {
+  it("describes_a_ready_session_as_created_not_started", async () => {
+    mockInterview(readyInterview);
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+
+    expect(screen.getByText(/· created /)).toBeTruthy();
+    expect(screen.queryByText(/· started /)).toBeNull();
+  });
+
+  it("uses_the_start_date_once_the_session_has_begun", async () => {
+    mockInterview({
+      ...readyInterview,
+      status: "active",
+      startedAt: "2026-12-14T00:00:00Z",
+    });
+
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+
+    expect(screen.getByText(/· started /)).toBeTruthy();
+  });
+});
