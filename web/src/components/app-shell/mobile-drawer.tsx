@@ -57,10 +57,10 @@ export function MobileDrawer({
               <Link
                 key={item.href}
                 href={item.href}
-                // Stay open behind the confirmation so its buttons keep working and
-                // focus can return here on Stay.
+                // Close once the destination renders, so the drawer can show the pending cue.
                 onClick={() => {
-                  if (!isConfirmationOpen()) onOpenChange(false);
+                  if (isConfirmationOpen()) return;
+                  if (current) onOpenChange(false);
                 }}
                 aria-current={current ? "page" : undefined}
                 className={cn(

@@ -1,7 +1,9 @@
 "use client";
 
 import { useLinkStatus } from "next/link";
+import { useEffect } from "react";
 
+import { beginNavPending } from "@/lib/nav-pending";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,6 +12,13 @@ import { cn } from "@/lib/utils";
  */
 export function NavPending() {
   const { pending } = useLinkStatus();
+
+  // The header owns the visible signal; the link hands its pending state to it.
+  useEffect(() => {
+    if (!pending) return;
+
+    return beginNavPending();
+  }, [pending]);
 
   return (
     <span

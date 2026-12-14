@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { beginNavPending } from "@/lib/nav-pending";
+
 import { Header, ThemeToggle } from "./header";
 import { Sidebar } from "./sidebar";
 
@@ -73,6 +75,21 @@ describe("AppShell", () => {
 
     expect(screen.getByText("dev@example.com")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+  });
+
+  it("header_announces_a_pending_route_once_until_it_settles", async () => {
+    renderShell();
+
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+
+    const release = beginNavPending();
+
+    await waitFor(() => expect(status.textContent).toBe("Loading pageLoading…"));
+
+    release();
+
+    await waitFor(() => expect(status.textContent).toBe(""));
   });
 
   it("sidebar_collapses", () => {

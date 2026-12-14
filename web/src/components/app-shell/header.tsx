@@ -1,11 +1,12 @@
 "use client";
 
-import { Menu, Moon, Sun } from "lucide-react";
+import { Menu, Moon, Sun, Loader2 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
+import { useNavPending } from "@/lib/nav-pending";
 import { applyThemePreference } from "@/lib/theme-preference";
 
 import { MobileDrawer } from "./mobile-drawer";
@@ -65,6 +66,7 @@ export function Header({
 }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const pending = useNavPending();
   const title = pageTitle(pathname);
 
   return (
@@ -93,6 +95,21 @@ export function Header({
       </nav>
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <span
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-1.5 text-xs font-medium text-text-secondary"
+        >
+          {pending && (
+            <>
+              <Loader2 aria-hidden className="size-4 animate-spin" />
+              <span className="sr-only">Loading page</span>
+              <span aria-hidden className="hidden sm:inline">
+                Loading…
+              </span>
+            </>
+          )}
+        </span>
         <ThemeToggle />
         <span className="hidden max-w-56 truncate text-sm text-text-secondary lg:inline">{email}</span>
         <span
