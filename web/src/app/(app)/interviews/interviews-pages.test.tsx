@@ -230,6 +230,36 @@ describe("NewInterviewPage", () => {
 });
 
 describe("InterviewPage", () => {
+  it("keeps_the_history_filter_in_the_back_link", async () => {
+    mockInterviewApis("ready");
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({ from: "/interviews?status=ready&q=dot" }),
+      }),
+    );
+
+    expect(screen.getByRole("link", { name: "← Interview History" }).getAttribute("href")).toBe(
+      "/interviews?status=ready&q=dot",
+    );
+  });
+
+  it("ignores_a_back_link_that_points_outside_history", async () => {
+    mockInterviewApis("ready");
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({ from: "//evil.example/interviews" }),
+      }),
+    );
+
+    expect(screen.getByRole("link", { name: "← Interview History" }).getAttribute("href")).toBe(
+      "/interviews",
+    );
+  });
+
   it("ready_review_lists_coverage_start_abandon_and_the_budget", async () => {
     mockInterviewApis("ready");
 
