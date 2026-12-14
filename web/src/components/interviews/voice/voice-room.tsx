@@ -107,6 +107,9 @@ export function VoiceRoom({
       const startAt = Math.max(ctx.currentTime, playbackRef.current.nextTime);
       source.start(startAt);
       playbackRef.current.nextTime = startAt + buffer.duration;
+      source.onended = () => {
+        playbackRef.current.sources = playbackRef.current.sources.filter((entry) => entry !== source);
+      };
       playbackRef.current.sources.push(source);
     } catch {
       // Playback is best-effort; the transcript still records the turn.
