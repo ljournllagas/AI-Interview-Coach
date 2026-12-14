@@ -44,9 +44,11 @@ function levelLabel(level: string): string {
 }
 
 /**
- * The plan's shares are rounded once, largest remainder first, so a complete plan's
- * percentages add up to 100. Rounding ties go to the earlier row, and each row gains
- * at most one point, so a plan that really is partial keeps its own total.
+ * The API allocates the plan's minutes and the room prints the same rows, so the review
+ * reads them back instead of deriving a second number.
+ * The shares are rounded once, largest remainder first, so a complete plan's percentages
+ * add up to 100. Rounding ties go to the earlier row, and each row gains at most one point,
+ * so a plan that really is partial keeps its own total.
  */
 function planShares(rows: { weight: number }[]): number[] {
   const exact = rows.map((row) => row.weight * 100);
@@ -63,13 +65,6 @@ function planShares(rows: { weight: number }[]): number[] {
   }
 
   return shares;
-}
-
-/** Minutes come from the same share as the percentage, so the two can never disagree. */
-function planMinutes(share: number, durationMinutes: number): string {
-  const minutes = Math.round(((share / 100) * durationMinutes) * 10) / 10;
-
-  return Number.isInteger(minutes) ? String(minutes) : minutes.toFixed(1);
 }
 
 /**
@@ -243,7 +238,7 @@ export function InterviewReview({
                 <div className="flex items-center justify-between gap-3">
                   <span className="min-w-0 font-medium text-text-primary">{row.displayName}</span>
                   <span className="flex shrink-0 gap-3 text-sm whitespace-nowrap text-text-secondary tabular-nums">
-                    <span>{planMinutes(shares[index], interview.durationLimitMinutes)} min</span>
+                    <span>{row.minutes} min</span>
                     <span>{shares[index]}%</span>
                   </span>
                 </div>

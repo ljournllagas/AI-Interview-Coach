@@ -156,27 +156,27 @@ describe("InterviewReview", () => {
     });
   });
 
-  it("derives_plan_minutes_from_the_same_share_as_the_percentage", () => {
+  it("prints_the_plan_minutes_the_room_also_prints", () => {
     const coverage = [
-      { competencyKey: "a", displayName: "Messaging", weight: 0.21, minutes: 5 },
-      { competencyKey: "b", displayName: "Caching", weight: 0.18, minutes: 6 },
-      { competencyKey: "c", displayName: "Memory", weight: 0.21, minutes: 5 },
-      { competencyKey: "d", displayName: "Consistency", weight: 0.21, minutes: 6 },
-      { competencyKey: "e", displayName: "Testing", weight: 0.18, minutes: 5 },
+      { competencyKey: "a", displayName: "Messaging", weight: 0.5, minutes: 6 },
+      { competencyKey: "b", displayName: "Caching", weight: 0.5, minutes: 6 },
     ];
 
     render(
-      <InterviewReview interview={{ ...interview, coverage }} budget={budget} />,
+      <InterviewReview
+        interview={{ ...interview, durationLimitMinutes: 15, coverage }}
+        budget={budget}
+      />,
     );
 
     const rows = screen.getAllByRole("listitem").map((row) => row.textContent ?? "");
     const percent = rows.map((row) => Number(row.match(/(\d+)%/)?.[1]));
-    const minutes = rows.map((row) => Number(row.match(/([\d.]+) min/)?.[1]));
 
+    expect(rows[0]).toContain("6 min");
+    expect(rows[0]).toContain("50%");
+    expect(rows[1]).toContain("6 min");
+    expect(rows[1]).toContain("50%");
     expect(percent.reduce((sum, value) => sum + value, 0)).toBe(100);
-    for (const [index, value] of minutes.entries()) {
-      expect((value / 30) * 100).toBeCloseTo(percent[index], 5);
-    }
   });
 
   it("warns_before_edit_setup_discards_the_ready_plan", () => {
