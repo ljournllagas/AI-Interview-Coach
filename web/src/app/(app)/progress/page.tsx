@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, ChartNoAxesCombined, Target } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChartNoAxesCombined, ChevronDown, Target } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -433,72 +433,6 @@ export default async function ProgressPage(
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Skill catalogue</CardTitle>
-                  <p className="text-xs text-text-muted">
-                    Every skill in this Career Profile. A skill is marked evidenced when a completed
-                    session graded a competency that includes it; the score is that competency&apos;s
-                    graded result.
-                  </p>
-                </CardHeader>
-                <CardContent>
-                  {catalogueSkills.length === 0 ? (
-                    <p className="text-sm text-text-secondary">
-                      The skill catalogue for this profile is not available right now.
-                    </p>
-                  ) : (
-                    <>
-                      <p className="mb-2 text-xs text-text-muted">
-                        {evidencedSkills} of {catalogueSkills.length} skills evidenced in sessions.
-                      </p>
-                      <ul className="flex flex-col">
-                        {catalogueSkills.map((skill) => (
-                          <li
-                            key={skill.key}
-                            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border py-2 first:border-t-0 first:pt-0"
-                          >
-                            <span className="flex min-w-0 flex-col">
-                              <span className="text-sm font-medium text-text-primary">
-                                {skill.displayName}
-                              </span>
-                              <span className="text-xs text-text-muted">{skill.category}</span>
-                            </span>
-                            {skill.evidence > 0 ? (
-                              <span className="flex flex-wrap items-center gap-2 text-xs">
-                                <span className="rounded-[var(--radius-pill)] bg-primary-subtle px-2 py-0.5 font-medium text-primary">
-                                  Evidenced in sessions
-                                </span>
-                                <span className="text-text-secondary">
-                                  {skill.score === null
-                                    ? "Not assessed"
-                                    : `${skill.score.toFixed(1)} · ${proficiency(skill.score)}`}
-                                </span>
-                                {skill.latestInterviewId && (
-                                  <Link
-                                    href={`/interviews/${skill.latestInterviewId}`}
-                                    aria-label={`View report for ${skill.displayName}`}
-                                    className="tap-link font-medium text-primary hover:underline"
-                                  >
-                                    View report
-                                  </Link>
-                                )}
-                              </span>
-                            ) : skill.covered > 0 ? (
-                              <span className="text-xs text-text-muted">
-                                Covered, no graded evidence
-                              </span>
-                            ) : (
-                              <span className="text-xs text-text-muted">Not yet covered</span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Target aria-hidden className="size-4 text-text-muted" />
                     Recurring gaps to practice
@@ -618,6 +552,79 @@ export default async function ProgressPage(
                     </ul>
                   )}
                 </CardContent>
+              </Card>
+
+              <Card>
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-start justify-between gap-3 rounded-[var(--radius-control)] px-(--card-spacing) outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+                    <span className="flex flex-col gap-1">
+                      <span className="font-heading text-base leading-snug font-semibold text-text-primary">
+                        Skill catalogue
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {catalogueSkills.length === 0
+                          ? "The skill catalogue for this profile is not available right now."
+                          : `${evidencedSkills} of ${catalogueSkills.length} skills evidenced in sessions. Open to see every skill in this Career Profile.`}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      aria-hidden
+                      className="mt-0.5 size-4 shrink-0 text-text-muted transition-transform group-open:rotate-180"
+                    />
+                  </summary>
+                  <CardContent className="pt-4">
+                    {catalogueSkills.length > 0 && (
+                      <>
+                        <p className="mb-2 text-xs text-text-muted">
+                          A skill is marked evidenced when a completed session graded a competency
+                          that includes it; the score is that competency&apos;s graded result.
+                        </p>
+                        <ul className="flex flex-col">
+                          {catalogueSkills.map((skill) => (
+                            <li
+                              key={skill.key}
+                              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border py-2 first:border-t-0 first:pt-0"
+                            >
+                              <span className="flex min-w-0 flex-col">
+                                <span className="text-sm font-medium text-text-primary">
+                                  {skill.displayName}
+                                </span>
+                                <span className="text-xs text-text-muted">{skill.category}</span>
+                              </span>
+                              {skill.evidence > 0 ? (
+                                <span className="flex flex-wrap items-center gap-2 text-xs">
+                                  <span className="rounded-[var(--radius-pill)] bg-primary-subtle px-2 py-0.5 font-medium text-primary">
+                                    Evidenced in sessions
+                                  </span>
+                                  <span className="text-text-secondary">
+                                    {skill.score === null
+                                      ? "Not assessed"
+                                      : `${skill.score.toFixed(1)} · ${proficiency(skill.score)}`}
+                                  </span>
+                                  {skill.latestInterviewId && (
+                                    <Link
+                                      href={`/interviews/${skill.latestInterviewId}`}
+                                      aria-label={`View report for ${skill.displayName}`}
+                                      className="tap-link font-medium text-primary hover:underline"
+                                    >
+                                      View report
+                                    </Link>
+                                  )}
+                                </span>
+                              ) : skill.covered > 0 ? (
+                                <span className="text-xs text-text-muted">
+                                  Covered, no graded evidence
+                                </span>
+                              ) : (
+                                <span className="text-xs text-text-muted">Not yet covered</span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </CardContent>
+                </details>
               </Card>
             </section>
           )}

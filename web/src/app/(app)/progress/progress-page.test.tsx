@@ -121,6 +121,21 @@ describe("ProgressPage", () => {
     expect(screen.getByText("Rarely mentions monitoring")).toBeTruthy();
   });
 
+  it("puts_practice_actions_before_the_collapsed_catalogue", async () => {
+    apiReturns(
+      [interview("a1", "dotnet-backend", ".NET Backend Engineer")],
+      { a1: report("a1", 8) },
+    );
+
+    render(await ProgressPage());
+
+    const gaps = screen.getByRole("heading", { name: /Recurring gaps to practice/ });
+    const catalogue = screen.getByText("Skill catalogue");
+
+    expect(gaps.compareDocumentPosition(catalogue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(catalogue.closest("details")?.hasAttribute("open")).toBe(false);
+  });
+
   it("switches_profile_from_the_query_string", async () => {
     apiReturns(
       [
