@@ -42,14 +42,14 @@ test("holds a second link while the unsaved-changes dialog is open", async ({ pa
 
   await page.goto("/signin");
   await page.getByRole("link", { name: "Sign in with Google" }).click();
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.goto("/settings");
 
   await page.locator("#developer-profile").getByLabel("Display name").fill("Guard probe");
 
   await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("link", { name: "Interview History" }).click();
 
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", { name: "Leave without saving?" });
   await expect(dialog.getByText("Leave without saving?")).toBeVisible();
 
   const held = page.url();
