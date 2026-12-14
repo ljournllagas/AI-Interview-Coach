@@ -66,7 +66,7 @@ export default async function ResumesPage({
           description={
             status === "archived"
               ? "Archived resumes stay linked to the interviews that used them."
-              : "Upload a resume to ground questions in your real experience."
+              : "Upload a PDF or DOCX up to 5 MB to ground questions in your real experience."
           }
           className="w-full"
           action={

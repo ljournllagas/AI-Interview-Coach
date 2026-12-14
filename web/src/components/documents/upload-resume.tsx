@@ -129,6 +129,7 @@ export function UploadResume({
           className="sr-only"
         />
       </label>
+      <p className="text-xs text-text-muted">PDF or DOCX · up to 5 MB</p>
       {busy && (
         <p role="status" className="text-xs text-text-secondary">
           {busy === "uploading" ? "Uploading…" : "Analysing…"}
