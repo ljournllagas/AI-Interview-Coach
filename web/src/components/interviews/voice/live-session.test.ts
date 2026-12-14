@@ -528,6 +528,25 @@ describe("live session steering and audio", () => {
     harness.session.stop();
   });
 
+  it("combined_content_and_usage_message_dispatches_both", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({
+      serverContent: { outputTranscription: { text: "Question?" } },
+      usageMetadata: { promptTokenCount: 9, responseTokenCount: 3 },
+    });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+
+    expect(harness.batches[0].segments).toMatchObject([
+      { turnIndex: 1, direction: "output", text: "Question?", final: true },
+    ]);
+    expect(harness.batches[0].usage).toMatchObject({ inputTokens: 9, outputTokens: 3 });
+    harness.session.stop();
+  });
+
   it("interrupted_keeps_the_partial_question_buffer", async () => {
     const harness = createHarness();
     void harness.session.start();

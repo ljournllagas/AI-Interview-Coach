@@ -1,6 +1,7 @@
 import {
   initialLiveState,
   parseLiveMessage,
+  parseLiveMessages,
   reduceLive,
   type LiveState,
 } from "./protocol";
@@ -359,26 +360,23 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
 
   async function handleMessage(data: unknown) {
     const raw = typeof data === "string" ? data : data instanceof ArrayBuffer ? data : String(data ?? "");
-    const event = parseLiveMessage(raw);
-    const before = state;
-    state = reduceLive(state, event);
-    if (state !== before) emit();
+    for (const event of parseLiveMessages(raw)) {
+      const before = state;
+      state = reduceLive(state, event);
+      if (state !== before) emit();
 
-    if (event.type === "setup") {
-      setupComplete = true;
-      failures = 0;
-      setStatus("live");
-      flushSteeringNotes();
-      return;
-    }
-    if (event.type === "goAway") {
-      reconnectNow();
-      return;
-    }
-    if (event.type === "server-content") {
-      // Serialize content handling so a burst still being posted cannot absorb the next chunk.
-      contentQueue = contentQueue.then(() => handleServerContent(event));
-      await contentQueue;
+      if (event.type === "setup") {
+        setupComplete = true;
+        failures = 0;
+        setStatus("live");
+        flushSteeringNotes();
+      } else if (event.type === "goAway") {
+        reconnectNow();
+      } else if (event.type === "server-content") {
+        // Serialize content handling so a burst still being posted cannot absorb the next chunk.
+        contentQueue = contentQueue.then(() => handleServerContent(event));
+        await contentQueue;
+      }
     }
   }
 

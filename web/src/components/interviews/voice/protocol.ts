@@ -54,39 +54,22 @@ function parseGoAwayMs(value: unknown): number | null {
   return Number.isNaN(seconds) ? null : Math.round(seconds * 1000);
 }
 
-export function parseLiveMessage(raw: string | ArrayBuffer): LiveEvent {
+export function parseLiveMessages(raw: string | ArrayBuffer): LiveEvent[] {
   const text = typeof raw === "string" ? raw : new TextDecoder().decode(raw);
-  if (text.trim() === "{}" || text.trim() === "") return { type: "unknown" };
+  if (text.trim() === "{}" || text.trim() === "") return [{ type: "unknown" }];
 
   let root: JsonRecord;
   try {
     root = record(JSON.parse(text) as unknown);
   } catch {
-    return { type: "unknown" };
+    return [{ type: "unknown" }];
   }
 
-  if ("setupComplete" in root) return { type: "setup" };
-
-  const resumption = record(root.sessionResumptionUpdate);
-  if (typeof resumption.newHandle === "string") {
-    return { type: "resumption", handle: resumption.newHandle };
-  }
-
-  const usage = record(root.usageMetadata);
-  if (Object.keys(usage).length > 0) {
-    return {
-      type: "usage",
-      inputTokens: typeof usage.promptTokenCount === "number" ? usage.promptTokenCount : 0,
-      outputTokens: typeof usage.responseTokenCount === "number" ? usage.responseTokenCount : 0,
-    };
-  }
+  const events: LiveEvent[] = [];
+  if ("setupComplete" in root) events.push({ type: "setup" });
 
   const content = record(root.serverContent);
-  if (Object.keys(content).length > 0) {
-    if ("goAway" in content) {
-      return { type: "goAway", timeLeftMs: parseGoAwayMs(record(content.goAway).timeLeft) };
-    }
-
+  if (Object.keys(content).some((key) => key !== "goAway")) {
     const input = record(content.inputTranscription);
     const output = record(content.outputTranscription);
     const modelTurn = record(content.modelTurn);
@@ -97,7 +80,7 @@ export function parseLiveMessage(raw: string | ArrayBuffer): LiveEvent {
       if (typeof data === "string") audioBase64 = data;
     }
 
-    return {
+    events.push({
       type: "server-content",
       audioBase64,
       inputText: typeof input.text === "string" ? input.text : undefined,
@@ -105,10 +88,32 @@ export function parseLiveMessage(raw: string | ArrayBuffer): LiveEvent {
       turnComplete: content.turnComplete === true ? true : undefined,
       interrupted: content.interrupted === true ? true : undefined,
       generationComplete: content.generationComplete === true ? true : undefined,
-    };
+    });
   }
 
-  return { type: "unknown" };
+  const resumption = record(root.sessionResumptionUpdate);
+  if (typeof resumption.newHandle === "string") {
+    events.push({ type: "resumption", handle: resumption.newHandle });
+  }
+
+  const usage = record(root.usageMetadata);
+  if (Object.keys(usage).length > 0) {
+    events.push({
+      type: "usage",
+      inputTokens: typeof usage.promptTokenCount === "number" ? usage.promptTokenCount : 0,
+      outputTokens: typeof usage.responseTokenCount === "number" ? usage.responseTokenCount : 0,
+    });
+  }
+
+  if ("goAway" in content) {
+    events.push({ type: "goAway", timeLeftMs: parseGoAwayMs(record(content.goAway).timeLeft) });
+  }
+
+  return events.length > 0 ? events : [{ type: "unknown" }];
+}
+
+export function parseLiveMessage(raw: string | ArrayBuffer): LiveEvent {
+  return parseLiveMessages(raw)[0] ?? { type: "unknown" };
 }
 
 export function reduceLive(state: LiveState, event: LiveEvent): LiveState {

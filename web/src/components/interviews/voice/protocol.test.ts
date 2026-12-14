@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   initialLiveState,
   parseLiveMessage,
+  parseLiveMessages,
   reduceLive,
   type LiveState,
 } from "./protocol";
@@ -88,6 +89,41 @@ describe("protocol", () => {
     state = apply(state, JSON.stringify({ usageMetadata: { promptTokenCount: 5, responseTokenCount: 6 } }));
 
     expect(state.pendingUsage).toEqual({ inputTokens: 15, outputTokens: 10 });
+  });
+
+  it("combined_content_and_usage_yield_both_events", () => {
+    const events = parseLiveMessages(
+      JSON.stringify({
+        serverContent: { outputTranscription: { text: "Hi" } },
+        usageMetadata: { promptTokenCount: 3, responseTokenCount: 2 },
+      }),
+    );
+
+    expect(events.map((event) => event.type)).toEqual(["server-content", "usage"]);
+    expect(events[0]).toMatchObject({ type: "server-content", outputText: "Hi" });
+    expect(events[1]).toMatchObject({ type: "usage", inputTokens: 3, outputTokens: 2 });
+  });
+
+  it("combined_resumption_and_content_yield_both_events", () => {
+    const events = parseLiveMessages(
+      JSON.stringify({
+        sessionResumptionUpdate: { newHandle: "h9", resumable: true },
+        serverContent: { inputTranscription: { text: "Answer" } },
+      }),
+    );
+
+    expect(events.map((event) => event.type)).toEqual(["server-content", "resumption"]);
+  });
+
+  it("combined_go_away_and_usage_yield_both_events", () => {
+    const events = parseLiveMessages(
+      JSON.stringify({
+        serverContent: { goAway: { timeLeft: "5s" } },
+        usageMetadata: { promptTokenCount: 7, responseTokenCount: 1 },
+      }),
+    );
+
+    expect(events.map((event) => event.type)).toEqual(["usage", "goAway"]);
   });
 
   it("empty_message_leaves_state_unchanged", () => {
