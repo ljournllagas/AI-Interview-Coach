@@ -351,10 +351,10 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       if (socket !== current || stopped) return;
       void handleMessage(message.data);
     };
-    current.onclose = (event) => {
+    current.onclose = () => {
       if (socket !== current || stopped) return;
       socket = null;
-      handleClose(event.code);
+      handleClose();
     };
   }
 
@@ -408,7 +408,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     }, delay);
   }
 
-  function handleClose(_code: number) {
+  function handleClose() {
     if (usedHandleOnConnect && !setupComplete) {
       // The handle was rejected; the next attempt starts a fresh session.
       state = { ...state, handle: null };
