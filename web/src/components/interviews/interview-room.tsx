@@ -347,8 +347,10 @@ export function InterviewRoom({
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-card)] border border-border bg-background/85 px-4 py-3 text-sm backdrop-blur-xl xl:static xl:col-span-2">
-        <span className={interview.status === "ended" ? "inline-flex" : "hidden lg:inline-flex"}>
+      <div
+        className={`${interview.status === "ended" ? "static" : "sticky top-14 z-20"} flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-card)] border border-border bg-background/85 px-4 py-3 text-sm backdrop-blur-xl xl:static xl:col-span-2`}
+      >
+        <span className="hidden lg:inline-flex">
           <StatusPill
             tone={sessionStatus({ status: interview.status, reportStatus: report?.status ?? null }).tone}
           >

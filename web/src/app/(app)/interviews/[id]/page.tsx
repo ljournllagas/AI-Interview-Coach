@@ -135,7 +135,7 @@ export default async function InterviewPage({
           <h1 className="min-w-0 flex-1 font-heading text-xl leading-tight font-semibold text-text-primary sm:text-2xl lg:text-3xl">
             {interview.targetRoleTitle || "Interview"}
           </h1>
-          <StatusPill tone={statusTones[interview.status]} className="lg:hidden">
+          <StatusPill tone={statusTones[interview.status]} className="self-start lg:hidden">
             {interview.status === "ended" ? "Session completed" : statusLabels[interview.status]}
           </StatusPill>
         </div>

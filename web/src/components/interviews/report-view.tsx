@@ -217,7 +217,7 @@ export function ReportView({
           <div id="report-score" className="grid scroll-mt-24 gap-4 lg:grid-cols-[1.15fr_1fr]">
             <Card className="studio-panel border-signal/25">
               <CardContent className="flex flex-col gap-4 pt-5">
-                <div className="flex items-center gap-5">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
                   <ScoreRing
                     value={reportDocument.overall}
                     label="Overall score"
