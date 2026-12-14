@@ -11,7 +11,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card relative flex flex-col gap-(--card-spacing) overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-card py-(--card-spacing) text-sm text-card-foreground shadow-none dark:border-[var(--color-border-strong)] [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-[var(--color-border-strong)] before:to-transparent data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-[var(--radius-card)] *:[img:last-child]:rounded-b-[var(--radius-card)]",
+        "group/card relative flex flex-col gap-(--card-spacing) overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-card py-(--card-spacing) text-sm text-card-foreground shadow-none dark:border-[var(--color-border-strong)] [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px studio-rule data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-[var(--radius-card)] *:[img:last-child]:rounded-b-[var(--radius-card)]",
         className
       )}
       {...props}

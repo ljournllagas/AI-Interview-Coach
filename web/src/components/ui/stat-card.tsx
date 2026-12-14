@@ -19,7 +19,7 @@ export function StatCard({
     <div
       className={cn(
         "group relative flex flex-col gap-3 overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface p-4",
-        "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-signal/50 before:to-transparent",
+        "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px studio-rule",
         className,
       )}
     >
@@ -28,7 +28,7 @@ export function StatCard({
           {label}
         </p>
         {Icon && (
-          <span className="grid size-7 place-items-center rounded-[9px] border border-signal/25 bg-signal/10 text-primary transition-colors group-hover:bg-signal/20 dark:text-signal">
+          <span className="grid size-7 place-items-center rounded-[var(--radius-control)] border border-signal/25 bg-signal/10 text-primary transition-colors group-hover:bg-signal/20 dark:text-signal">
             <Icon aria-hidden className="size-3.5" />
           </span>
         )}

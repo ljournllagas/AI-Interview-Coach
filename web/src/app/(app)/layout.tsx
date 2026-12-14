@@ -50,7 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Header email={email} openInterviewId={openInterviewId} />
         <main
           id="main-content"
-          className="rise-in relative mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-72 before:bg-[radial-gradient(70%_100%_at_50%_0%,color-mix(in_srgb,var(--palette-mint-400)_7%,transparent),transparent_70%)] md:px-6 md:py-8"
+          className="rise-in relative mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 md:px-6 md:py-8"
         >
           {children}
         </main>

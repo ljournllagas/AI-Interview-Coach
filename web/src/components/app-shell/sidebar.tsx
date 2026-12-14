@@ -47,8 +47,7 @@ export function Sidebar({ openInterviewId }: { openInterviewId?: string | null }
     <aside
       data-collapsed={collapsed}
       className={cn(
-        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-200 lg:flex",
-        "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-40 before:bg-[radial-gradient(120%_100%_at_0%_0%,color-mix(in_srgb,var(--palette-mint-400)_14%,transparent),transparent_70%)]",
+        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-surface lg:flex",
         collapsed ? "w-16" : "w-64",
       )}
     >

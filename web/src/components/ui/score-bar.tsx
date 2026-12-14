@@ -22,9 +22,9 @@ export function ScoreBar({
       className={cn("relative h-2 w-full rounded-full bg-border-strong", className)}
     >
       <div
-        className="h-full rounded-full transition-[width] duration-500 ease-out"
+        className="h-full origin-left rounded-full transition-transform duration-500 ease-out"
         style={{
-          width: `${width}%`,
+          transform: `scaleX(${width / 100})`,
           background: "linear-gradient(90deg, var(--wave-from), var(--wave-to))",
           boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35)",
         }}
