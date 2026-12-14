@@ -194,7 +194,7 @@ export function HistoryList({
         </div>
         <nav
           aria-label="Interview filters"
-          className="hidden flex-nowrap items-center gap-2 pb-1 text-sm lg:flex lg:overflow-x-auto lg:[mask-image:linear-gradient(to_right,black_92%,transparent)] lg:[scrollbar-width:none]"
+          className="hidden flex-wrap items-center gap-2 pb-1 text-sm lg:flex"
         >
           {statusFilters.map((filter) => (
             <FilterLink
