@@ -237,7 +237,13 @@ export function ReportView({
                     </StatusPill>
                     {previous && (
                       <p className="text-sm text-text-secondary">
-                        {`${reportDocument.overall >= previous.overall ? "+" : ""}${(reportDocument.overall - previous.overall).toFixed(1)} vs previous ${previous.overall.toFixed(1)}`}
+                        {(() => {
+                          // Read the change off the scores the ring prints, not the raw ones.
+                          const shown = Number(reportDocument.overall.toFixed(1));
+                          const before = Number(previous.overall.toFixed(1));
+                          const change = shown - before;
+                          return `${change >= 0 ? "+" : ""}${change.toFixed(1)} vs previous ${previous.overall.toFixed(1)}`;
+                        })()}
                       </p>
                     )}
                   </div>

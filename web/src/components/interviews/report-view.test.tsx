@@ -351,6 +351,17 @@ describe("ReportView", () => {
     expect(screen.getByRole("alert").textContent).toBe("This report can't be retried yet.");
   });
 
+  it("shows_the_change_from_the_scores_the_ring_prints", () => {
+    renderReport(
+      report({
+        report: document({ overall: 7.55 }),
+        comparable: [comparable({ overall: 6.1 })],
+      }),
+    );
+
+    expect(screen.getByText("+1.4 vs previous 6.1")).toBeTruthy();
+  });
+
   it("renders_comparable_interviews_with_the_sample_size_caveat", () => {
     renderReport(
       report({
