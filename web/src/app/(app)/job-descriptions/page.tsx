@@ -99,7 +99,7 @@ export default async function JobDescriptionsPage({
                   "hover:border-border-strong hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] md:grid-cols-[minmax(0,2fr)_auto_auto_auto_auto]",
                 )}
               >
-                <span className="flex min-w-0 items-start gap-2">
+                <span className="col-span-2 flex min-w-0 items-start gap-2 md:col-span-1">
                   <span className="flex min-w-0 flex-col">
                     <span className="line-clamp-2 font-medium text-text-primary">
                       {job.title ?? "Untitled job description"}
@@ -117,7 +117,9 @@ export default async function JobDescriptionsPage({
                 <span className="hidden text-xs text-text-secondary md:block">
                   Version {job.latestVersionNumber}
                 </span>
-                <StatusBadge status={analysisStatusWithConsent(job.analysisStatus, consentCurrent)} />
+                <span className="justify-self-start">
+                  <StatusBadge status={analysisStatusWithConsent(job.analysisStatus, consentCurrent)} />
+                </span>
                 <time dateTime={job.updatedAt} className="text-xs text-text-muted">
                   {new Date(job.updatedAt).toLocaleDateString("en-PH", {
                     dateStyle: "medium",
