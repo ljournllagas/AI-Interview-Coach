@@ -2,7 +2,7 @@
 
 import { ArrowRight, Check, FileText, Layers, Loader2, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ConsentModal } from "@/components/consent/consent-modal";
 import { interviewDurations } from "@/components/settings/budget-form";
@@ -138,22 +138,24 @@ export function NewInterviewForm({
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
 
-  const setup: InterviewSetupDraft = {
-    careerProfileKey,
-    targetLevel,
-    durationMinutes: duration,
-    mode,
-    channel,
-    targetRoleTitle,
-    jobDescriptionId,
-    resumeId,
-  };
+  const setup = useMemo<InterviewSetupDraft>(
+    () => ({
+      careerProfileKey,
+      targetLevel,
+      durationMinutes: duration,
+      mode,
+      channel,
+      targetRoleTitle,
+      jobDescriptionId,
+      resumeId,
+    }),
+    [careerProfileKey, targetLevel, duration, mode, channel, targetRoleTitle, jobDescriptionId, resumeId],
+  );
   // The defaults the server rendered, before any draft is restored, are the clean baseline.
   const initialSetup = useRef(setup);
   const [baseline, setBaseline] = useState<InterviewSetupDraft | null>(null);
 
   // History navigation skips the leave guard, so the setup survives in a draft.
-  /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
   useEffect(() => {
     const draft = readDraft<InterviewSetupDraft>(draftKey);
     if (!draft) {
@@ -190,8 +192,7 @@ export function NewInterviewForm({
       resumeId: draft.resumeId,
     });
     setRestored(true);
-  }, []);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }, [profiles]);
 
   const dirty = baseline !== null && JSON.stringify(setup) !== JSON.stringify(baseline);
   useUnsavedChanges(dirty);
