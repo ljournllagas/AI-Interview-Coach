@@ -320,7 +320,7 @@ export function NewInterviewForm({
   }
 
   return (
-    <form id="new-interview-form" onSubmit={submit} className="grid gap-5 pb-32 sm:pb-0 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-0">
+    <form id="new-interview-form" onSubmit={submit} className="grid gap-5 pb-32 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-0">
       <div className="flex flex-col gap-5">
         <Card>
           <CardHeader>
@@ -667,22 +667,9 @@ export function NewInterviewForm({
         </Button>
       </aside>
 
-      <div className="hidden justify-end sm:flex lg:hidden">
-        <Button
-          type="submit"
-          size="lg"
-          disabled={disabled}
-          className={cn("min-w-56", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}
-        >
-          {busy && <Loader2 aria-hidden className="animate-spin" />}
-          {busy ? "Preparing…" : "Review & start"}
-          {!busy && <ArrowRight aria-hidden />}
-        </Button>
-      </div>
-
       <div
         data-mobile-action
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
       >
         <p className="mb-2 text-center text-xs text-text-secondary">
           {selectedProfile?.displayName ?? "Choose a profile"} ·{" "}

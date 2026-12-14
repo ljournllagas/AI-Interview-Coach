@@ -133,6 +133,16 @@ describe("NewInterviewForm", () => {
     ).toBeNull();
   });
 
+  it("keeps_the_primary_action_available_below_the_sidebar_breakpoint", () => {
+    renderForm();
+
+    const bar = document.querySelector("[data-mobile-action]");
+
+    expect(bar?.className).toContain("lg:hidden");
+    expect(bar?.className).not.toContain("sm:hidden");
+    expect(within(bar as HTMLElement).getByRole("button", { name: /Review & start/ })).toBeTruthy();
+  });
+
   it("labels_the_mode_and_channel_groups_on_screen", () => {
     renderForm();
 
