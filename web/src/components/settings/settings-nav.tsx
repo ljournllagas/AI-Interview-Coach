@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
+/** How long a clicked section owns the highlight, so the jump can settle first. */
+const jumpHoldMs = 1_200;
+
 export function SettingsNav({ sections }: { sections: { id: string; label: string }[] }) {
   const [active, setActive] = useState(sections[0]?.id ?? "");
+  // A clicked section that the reading band cannot reach — the last two — still wins.
+  const jumpRef = useRef<{ id: string; until: number } | null>(null);
 
   useEffect(() => {
     const elements = sections
@@ -22,7 +27,16 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
     };
 
     const sync = () => {
-      const next = sections.find((section) => inView.has(section.id))?.id;
+      const jump = jumpRef.current;
+      if (jump !== null && performance.now() < jump.until) return;
+      jumpRef.current = null;
+
+      const atEnd =
+        document.documentElement.scrollHeight > window.innerHeight + 4 &&
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      const next = atEnd
+        ? sections.at(-1)?.id
+        : sections.find((section) => inView.has(section.id))?.id;
       if (next !== undefined) setActive(next);
     };
 
@@ -104,6 +118,10 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
           <li key={section.id}>
             <a
               href={`#${section.id}`}
+              onClick={() => {
+                jumpRef.current = { id: section.id, until: performance.now() + jumpHoldMs };
+                setActive(section.id);
+              }}
               aria-current={active === section.id ? "location" : undefined}
               className={cn(
                 "tap-link block rounded-r-[var(--radius-control)] border-l-2 px-3 py-3 text-sm transition-colors",

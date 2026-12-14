@@ -133,5 +133,31 @@ describe("SettingsNav", () => {
 
     expect(current("Appearance")).toBe("location");
   });
+
+  it("keeps_a_jumped_to_section_active_when_the_reading_band_cannot_reach_it", () => {
+    const three = [
+      { id: "appearance", label: "Appearance" },
+      { id: "developer-profile", label: "Developer Profile" },
+      { id: "account", label: "Account" },
+    ];
+
+    render(
+      <>
+        <div id="appearance" />
+        <div id="developer-profile" />
+        <div id="account" />
+        <SettingsNav sections={three} />
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: "Developer Profile" }));
+
+    // The click's own scroll and the observer both still report the old section.
+    fireEvent.scroll(window);
+    enter(lastObserver(), "appearance", true);
+
+    expect(current("Developer Profile")).toBe("location");
+    expect(current("Appearance")).toBeNull();
+  });
 });
 
