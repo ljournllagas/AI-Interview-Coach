@@ -44,6 +44,37 @@ function levelLabel(level: string): string {
 }
 
 /**
+ * The plan's shares are rounded once, largest remainder first, so the percentages on
+ * screen always add up to 100. Rounding ties go to the earlier row.
+ */
+function planShares(rows: { weight: number }[]): number[] {
+  const total = rows.reduce((sum, row) => sum + row.weight, 0);
+  if (total <= 0) return rows.map(() => 0);
+
+  const exact = rows.map((row) => (row.weight / total) * 100);
+  const shares = exact.map(Math.floor);
+  let left = 100 - shares.reduce((sum, share) => sum + share, 0);
+  const byRemainder = exact
+    .map((value, index) => ({ index, remainder: value - Math.floor(value) }))
+    .sort((one, other) => other.remainder - one.remainder);
+
+  for (const { index } of byRemainder) {
+    if (left <= 0) break;
+    shares[index] += 1;
+    left -= 1;
+  }
+
+  return shares;
+}
+
+/** Minutes come from the same share as the percentage, so the two can never disagree. */
+function planMinutes(share: number, durationMinutes: number): string {
+  const minutes = Math.round(((share / 100) * durationMinutes) * 10) / 10;
+
+  return Number.isInteger(minutes) ? String(minutes) : minutes.toFixed(1);
+}
+
+/**
  * The API states a cause per failure code; anything else (an empty 5xx body or an
  * unreachable gateway) still has to name what happened instead of only "Try again".
  */
@@ -85,6 +116,7 @@ export function InterviewReview({
   const startRef = useRef<HTMLButtonElement>(null);
   const restoreStartRef = useRef(false);
   const ready = interview.status === "ready";
+  const shares = planShares(interview.coverage);
 
   // Start is disabled for the request that reveals the notice, so focus comes back after it.
   useEffect(() => {
@@ -190,7 +222,7 @@ export function InterviewReview({
           </div>
 
           <ul className="flex flex-col">
-            {interview.coverage.map((row) => (
+            {interview.coverage.map((row, index) => (
               <li
                 key={row.competencyKey}
                 className="flex flex-col gap-1.5 border-t border-border py-3 first:border-t-0 first:pt-0"
@@ -198,11 +230,11 @@ export function InterviewReview({
                 <div className="flex items-center justify-between gap-3">
                   <span className="min-w-0 font-medium text-text-primary">{row.displayName}</span>
                   <span className="flex shrink-0 gap-3 text-sm whitespace-nowrap text-text-secondary tabular-nums">
-                    <span>{row.minutes} min</span>
-                    <span>{Math.round(row.weight * 100)}%</span>
+                    <span>{planMinutes(shares[index], interview.durationLimitMinutes)} min</span>
+                    <span>{shares[index]}%</span>
                   </span>
                 </div>
-                <ScoreBar value={row.weight * 100} max={100} />
+                <ScoreBar value={shares[index]} max={100} />
               </li>
             ))}
           </ul>

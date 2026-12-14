@@ -147,6 +147,29 @@ describe("InterviewReview", () => {
     });
   });
 
+  it("derives_plan_minutes_from_the_same_share_as_the_percentage", () => {
+    const coverage = [
+      { competencyKey: "a", displayName: "Messaging", weight: 0.21, minutes: 5 },
+      { competencyKey: "b", displayName: "Caching", weight: 0.18, minutes: 6 },
+      { competencyKey: "c", displayName: "Memory", weight: 0.21, minutes: 5 },
+      { competencyKey: "d", displayName: "Consistency", weight: 0.21, minutes: 6 },
+      { competencyKey: "e", displayName: "Testing", weight: 0.18, minutes: 5 },
+    ];
+
+    render(
+      <InterviewReview interview={{ ...interview, coverage }} budget={budget} />,
+    );
+
+    const rows = screen.getAllByRole("listitem").map((row) => row.textContent ?? "");
+    const percent = rows.map((row) => Number(row.match(/(\d+)%/)?.[1]));
+    const minutes = rows.map((row) => Number(row.match(/([\d.]+) min/)?.[1]));
+
+    expect(percent.reduce((sum, value) => sum + value, 0)).toBe(100);
+    for (const [index, value] of minutes.entries()) {
+      expect((value / 30) * 100).toBeCloseTo(percent[index], 5);
+    }
+  });
+
   it("warns_before_edit_setup_discards_the_ready_plan", () => {
     render(<InterviewReview interview={interview} budget={budget} />);
 
