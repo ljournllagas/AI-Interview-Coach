@@ -6,12 +6,15 @@ import { cn } from "@/lib/utils";
 export function EmptyState({
   icon: Icon,
   title,
+  titleAs: Title = "h2",
   description,
   action,
   className,
 }: {
   icon: LucideIcon;
   title: string;
+  /** The standalone 404 has no other heading, so it promotes the title. */
+  titleAs?: "h1" | "h2";
   description: string;
   action?: ReactNode;
   className?: string;
@@ -28,7 +31,7 @@ export function EmptyState({
         <Icon aria-hidden className="relative size-5" />
       </span>
       <div className="flex flex-col gap-1">
-        <h2 className="font-heading text-base font-semibold text-text-primary">{title}</h2>
+        <Title className="font-heading text-base font-semibold text-text-primary">{title}</Title>
         <p className="max-w-md text-sm text-text-secondary">{description}</p>
       </div>
       {action}

@@ -1,7 +1,7 @@
 import { MapPinOff } from "lucide-react";
 import Link from "next/link";
 
-import { buttonVariants } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export default function NotFound() {
@@ -16,17 +16,16 @@ export default function NotFound() {
 
       <EmptyState
         icon={MapPinOff}
+        titleAs="h1"
         title="This page doesn't exist"
         description="The address may be mistyped, or a link that used to work has expired. Sign in to pick up your interviews and reports."
         className="w-full max-w-xl"
         action={
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <Link href="/" className={buttonVariants()}>
-              Go to the dashboard
-            </Link>
-            <Link href="/signin" className={buttonVariants({ variant: "outline" })}>
+            <LinkButton href="/">Go to the dashboard</LinkButton>
+            <LinkButton href="/signin" variant="outline">
               Sign in
-            </Link>
+            </LinkButton>
           </div>
         }
       />
