@@ -170,7 +170,7 @@ export function HistoryList({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
-        <div className="xl:hidden">
+        <div className="lg:hidden">
           <label htmlFor="history-status" className="sr-only">
             Status filter
           </label>
