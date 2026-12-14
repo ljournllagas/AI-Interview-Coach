@@ -280,7 +280,9 @@ describe("InterviewPage", () => {
 
     render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
 
-    expect(screen.getAllByRole("heading", { name: "Interview" }).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Review your interview" }),
+    ).toBeTruthy();
     expect(screen.getByText("System Design")).toBeTruthy();
     expect(screen.getByText("8 min")).toBeTruthy();
     expect(screen.getByText("25%")).toBeTruthy();
