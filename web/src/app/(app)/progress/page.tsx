@@ -510,7 +510,7 @@ export default async function ProgressPage(
                       drills.map((drill) => (
                         <div
                           key={drill.displayName}
-                          className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-border-control px-3 py-2"
+                          className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-[var(--radius-control)] border border-border-control px-3 py-2"
                         >
                           <span className="flex min-w-0 flex-col">
                             <span className="font-medium text-text-primary">{drill.displayName}</span>
