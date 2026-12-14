@@ -8,7 +8,7 @@ import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { AnalysisPanel } from "@/components/documents/analysis-panel";
 import { InlineName } from "@/components/documents/inline-name";
 import { JobDescriptionAnalysisForm } from "@/components/documents/job-description-analysis-form";
-import { StatusBadge } from "@/components/documents/status-badge";
+import { StatusBadge, analysisStatusWithConsent } from "@/components/documents/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Bootstrap } from "@/lib/api/client";
@@ -82,6 +82,7 @@ export function JobDescriptionDetail({
 
   const textDirty = text !== job.latestVersion.text;
   const consentCurrent = aiConsentState === "current";
+  const analysisStatus = analysisStatusWithConsent(job.latestVersion.analysisStatus, consentCurrent);
 
   useUnsavedChanges(textDirty);
 
@@ -116,17 +117,15 @@ export function JobDescriptionDetail({
             onSave={saveTitle}
           />
           <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
-            {job.latestVersion.analysisStatus === "consent_required" && !consentCurrent ? (
+            {analysisStatus === "consent_required" ? (
               <Link
                 href="/settings#privacy"
                 className="rounded-[var(--radius-pill)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
               >
                 <StatusBadge status="consent_required" />
               </Link>
-            ) : job.latestVersion.analysisStatus === "consent_required" ? (
-              <StatusBadge status="pending" />
             ) : (
-              <StatusBadge status={job.latestVersion.analysisStatus} />
+              <StatusBadge status={analysisStatus} />
             )}
             <span>Version {job.latestVersion.versionNumber}</span>
             {job.company && <span className="text-text-muted">{job.company}</span>}

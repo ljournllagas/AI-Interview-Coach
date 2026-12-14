@@ -3,11 +3,12 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { StatusBadge } from "@/components/documents/status-badge";
+import { StatusBadge, analysisStatusWithConsent } from "@/components/documents/status-badge";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type { JobDescriptionSummary } from "@/lib/documents/types";
@@ -22,11 +23,13 @@ export default async function JobDescriptionsPage({
   const requested = (await searchParams)?.status;
   const status = requested === "archived" ? "archived" : "active";
   let jobs: JobDescriptionSummary[];
+  let bootstrap: Bootstrap | null;
 
   try {
-    jobs = await serverApiJson<JobDescriptionSummary[]>(
-      `/api/v1/job-descriptions?status=${status}`,
-    );
+    [jobs, bootstrap] = await Promise.all([
+      serverApiJson<JobDescriptionSummary[]>(`/api/v1/job-descriptions?status=${status}`),
+      serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
+    ]);
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
     if (error instanceof UnauthorizedError) {
@@ -36,6 +39,8 @@ export default async function JobDescriptionsPage({
 
     throw error;
   }
+
+  const consentCurrent = bootstrap?.aiConsentState === "current";
 
   return (
     <div className="flex flex-col gap-6">
@@ -106,7 +111,7 @@ export default async function JobDescriptionsPage({
                 <span className="hidden text-xs text-text-secondary md:block">
                   Version {job.latestVersionNumber}
                 </span>
-                <StatusBadge status={job.analysisStatus} />
+                <StatusBadge status={analysisStatusWithConsent(job.analysisStatus, consentCurrent)} />
                 <time dateTime={job.updatedAt} className="text-xs text-text-muted">
                   {new Date(job.updatedAt).toLocaleDateString("en-PH", {
                     dateStyle: "medium",

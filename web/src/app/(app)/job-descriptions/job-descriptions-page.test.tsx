@@ -54,6 +54,17 @@ describe("JobDescriptionsPage", () => {
     ).toBe("/job-descriptions/job-1");
   });
 
+  it("badge_reads_pending_once_consent_is_current", async () => {
+    serverApiJsonMock
+      .mockResolvedValueOnce([{ ...jobs[0], analysisStatus: "consent_required" }])
+      .mockResolvedValueOnce({ aiConsentState: "current" });
+
+    render(await JobDescriptionsPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText("Pending")).toBeTruthy();
+    expect(screen.queryByText("Needs AI consent")).toBeNull();
+  });
+
   it("archived_toggle_requests_status_archived", async () => {
     serverApiJsonMock.mockResolvedValue([]);
 
