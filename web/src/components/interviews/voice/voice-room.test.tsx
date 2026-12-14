@@ -230,6 +230,9 @@ describe("VoiceRoom", () => {
     drive(snapshot({ status: "reconnecting" }));
     expect(screen.getByText("Reconnecting…")).toBeTruthy();
 
+    drive(snapshot({ status: "muted-wait" }));
+    expect(screen.getByText("Muted — reconnect to resume")).toBeTruthy();
+
     drive(snapshot({ status: "failed" }));
     expect(screen.getByText("Connection failed")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reconnect" })).toBeTruthy();

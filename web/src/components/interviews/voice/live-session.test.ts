@@ -181,6 +181,29 @@ describe("live session reconnect policy", () => {
     session.stop();
   });
 
+  it("muting_closes_the_socket_and_unmuting_reconnects", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const first = await openSocket(harness, 0);
+    first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
+
+    harness.session.setMuted(true);
+    expect(first.closed).toBe(true);
+    expect(harness.session.snapshot().status).toBe("muted-wait");
+    harness.advance(30_000);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(1);
+
+    harness.session.setMuted(false);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(2);
+    harness.sockets[1].open();
+    expect(harness.sockets[1].sent).toContain(
+      JSON.stringify({ setup: { sessionResumption: { handle: "handle-1" } } }),
+    );
+    harness.session.stop();
+  });
+
   it("three_failed_reconnects_mark_the_session_failed", async () => {
     const harness = createHarness();
     void harness.session.start();

@@ -408,12 +408,12 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     }, delay);
   }
 
-  function handleClose(code: number) {
+  function handleClose(_code: number) {
     if (usedHandleOnConnect && !setupComplete) {
       // The handle was rejected; the next attempt starts a fresh session.
       state = { ...state, handle: null };
     }
-    if (code === 1008 && muted) {
+    if (muted) {
       setStatus("muted-wait");
       return;
     }
@@ -448,6 +448,15 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     setMuted(next: boolean) {
       muted = next;
       emit();
+      if (next) {
+        const current = socket;
+        socket = null;
+        current?.close();
+        if (status === "live" || status === "connecting" || status === "reconnecting") {
+          setStatus("muted-wait");
+        }
+        return;
+      }
       if (!next && status === "muted-wait" && !stopped) {
         failures = 0;
         setStatus("reconnecting");

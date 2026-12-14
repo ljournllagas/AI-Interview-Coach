@@ -373,8 +373,10 @@ export function VoiceRoom({
           ? "Ended"
           : consentOpen
             ? "Voice consent needed"
-            : snap?.status === "connecting"
-              ? "Connecting…"
+            : snap?.status === "muted-wait"
+              ? "Muted — reconnect to resume"
+              : snap?.status === "connecting"
+                ? "Connecting…"
               : snap?.status === "reconnecting"
                 ? "Reconnecting…"
                 : snap?.status === "failed"
