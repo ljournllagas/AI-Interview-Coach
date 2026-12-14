@@ -522,14 +522,14 @@ export default async function ProgressPage(
                             {drill.latestInterviewId && (
                               <Link
                                 href={`/interviews/${drill.latestInterviewId}#report-dimensions`}
-                                className="text-xs font-medium text-primary hover:underline"
+                                className="tap-link text-xs font-medium text-primary hover:underline"
                               >
                                 See evidence
                               </Link>
                             )}
                             <Link
                               href={practiceHref}
-                              className="text-xs font-medium text-primary hover:underline"
+                              className="tap-link text-xs font-medium text-primary hover:underline"
                             >
                               New interview
                             </Link>

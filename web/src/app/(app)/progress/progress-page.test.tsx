@@ -207,6 +207,9 @@ describe("ProgressPage", () => {
     expect(screen.getByRole("link", { name: "See evidence" }).getAttribute("href")).toBe(
       "/interviews/a1#report-dimensions",
     );
+    for (const name of ["See evidence", "New interview"]) {
+      expect(screen.getByRole("link", { name }).className).toContain("tap-link");
+    }
   });
 
   it("shows_the_profile_skill_catalogue_and_marks_evidenced_skills", async () => {
