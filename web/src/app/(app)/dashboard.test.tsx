@@ -97,7 +97,7 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByRole("link", { name: "Complete your Developer Profile" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /Complete your Developer Profile/ }).getAttribute("href")).toBe(
       "/settings#developer-profile",
     );
   });
@@ -107,7 +107,7 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.queryByRole("link", { name: "Complete your Developer Profile" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Complete your Developer Profile/ })).toBeNull();
   });
 
   it("shows_consent_link_unless_current", async () => {
@@ -120,7 +120,7 @@ describe("DashboardPage", () => {
     apiReturns("Ada", { aiConsentState: "withdrawn" });
     render(await DashboardPage());
 
-    expect(screen.getByRole("link", { name: "AI Consent: Withdrawn" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /AI Consent: Withdrawn/ }).getAttribute("href")).toBe(
       "/settings#privacy",
     );
   });
@@ -130,7 +130,7 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByRole("link", { name: "Start interview" }).getAttribute("href")).toBe(
+    expect(screen.getAllByRole("link", { name: "Start interview" })[0].getAttribute("href")).toBe(
       "/interviews/new",
     );
     expect(screen.queryByRole("link", { name: /Resume interview/ })).toBeNull();
@@ -141,7 +141,7 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByRole("link", { name: "Start interview" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Start interview" }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: /Resume interview/ })).toBeNull();
   });
 

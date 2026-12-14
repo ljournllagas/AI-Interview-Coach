@@ -164,33 +164,47 @@ export default async function DashboardPage() {
       {(!bootstrap.profileComplete || bootstrap.aiConsentState !== "current") && (
         <div className="grid gap-3 sm:grid-cols-2">
           {!bootstrap.profileComplete && (
-            <Card className="border-info/30 bg-info/5">
-              <CardHeader>
-                <CardTitle className="text-base">
-                  <Link href="/settings#developer-profile" className="hover:underline">
+            <Link
+              href="/settings#developer-profile"
+              className="group rounded-[var(--radius-card)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              <Card className="h-full border-info/30 bg-info/5 transition-colors group-hover:border-info/60">
+                <CardHeader className="flex items-start justify-between gap-2">
+                  <CardTitle className="text-base group-hover:underline">
                     Complete your Developer Profile
-                  </Link>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-text-secondary">
-                Your name, role and Target Level tailor every interview.
-              </CardContent>
-            </Card>
+                  </CardTitle>
+                  <ArrowRight
+                    aria-hidden
+                    className="mt-1 size-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary"
+                  />
+                </CardHeader>
+                <CardContent className="text-text-secondary">
+                  Your name, role and Target Level tailor every interview.
+                </CardContent>
+              </Card>
+            </Link>
           )}
 
           {bootstrap.aiConsentState !== "current" && (
-            <Card className="border-warning/40 bg-warning/5">
-              <CardHeader>
-                <CardTitle className="text-base">
-                  <Link href="/settings#privacy" className="hover:underline">
+            <Link
+              href="/settings#privacy"
+              className="group rounded-[var(--radius-card)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              <Card className="h-full border-warning/40 bg-warning/5 transition-colors group-hover:border-warning/70">
+                <CardHeader className="flex items-start justify-between gap-2">
+                  <CardTitle className="text-base group-hover:underline">
                     AI Consent: {consentLabels[bootstrap.aiConsentState]}
-                  </Link>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-text-secondary">
-                Review what is sent to the AI provider before your first interview.
-              </CardContent>
-            </Card>
+                  </CardTitle>
+                  <ArrowRight
+                    aria-hidden
+                    className="mt-1 size-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary"
+                  />
+                </CardHeader>
+                <CardContent className="text-text-secondary">
+                  Review what is sent to the AI provider before your first interview.
+                </CardContent>
+              </Card>
+            </Link>
           )}
         </div>
       )}
@@ -276,8 +290,11 @@ export default async function DashboardPage() {
                 title="No interviews yet"
                 description="Your completed and in-progress sessions will appear here."
                 action={
-                  <LinkButton href="/interviews/new" variant="outline">
-                    Start interview
+                  <LinkButton
+                    href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
+                    variant="outline"
+                  >
+                    {openInterview ? "Resume interview" : "Start interview"}
                   </LinkButton>
                 }
                 className="border-0 bg-transparent px-0 py-6"
