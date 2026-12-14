@@ -690,7 +690,7 @@ export function InterviewRoom({
 
       {closedStatuses.includes(interview.status) && (
         <div className="flex max-w-[820px] flex-col gap-2 rounded-[var(--radius-card)] border border-danger/30 bg-danger/5 p-4 print:hidden dark:border-danger/50 dark:bg-danger/10">
-          <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">Danger zone</p>
+          <p className="text-xs font-semibold tracking-[0.12em] text-danger uppercase">Danger zone</p>
           <p className="text-xs text-text-secondary">
             This removes the transcript, evaluations and report for this session. It cannot be
             undone.
