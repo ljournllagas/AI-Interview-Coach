@@ -21,6 +21,11 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
       focused = null;
     };
 
+    const sync = () => {
+      const next = sections.find((section) => inView.has(section.id))?.id;
+      if (next !== undefined) setActive(next);
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -29,8 +34,7 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
         }
         if (focused !== null) return;
 
-        const next = sections.find((section) => inView.has(section.id))?.id;
-        if (next !== undefined) setActive(next);
+        sync();
       },
       // The band just under the sticky header decides which section is being read.
       { rootMargin: "-88px 0px -55% 0px" },
@@ -49,7 +53,15 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
       }
     };
 
+    // Any scroll — the wheel, a swipe, a key press or a jump link — hands the
+    // highlight back to whatever the viewport is showing.
+    const onScroll = () => {
+      focused = null;
+      sync();
+    };
+
     window.addEventListener("focusin", onFocus);
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("wheel", release, { passive: true });
     window.addEventListener("touchmove", release, { passive: true });
     window.addEventListener("pointerdown", release);
@@ -57,6 +69,7 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
     return () => {
       observer.disconnect();
       window.removeEventListener("focusin", onFocus);
+      window.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("wheel", release);
       window.removeEventListener("touchmove", release);
       window.removeEventListener("pointerdown", release);

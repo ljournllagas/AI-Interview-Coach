@@ -81,6 +81,34 @@ describe("SettingsNav", () => {
     expect(current("Appearance")).toBeNull();
   });
 
+  it("hands_the_highlight_back_to_the_viewport_when_a_key_press_scrolls", () => {
+    render(
+      <>
+        <div id="appearance" />
+        <div id="developer-profile">
+          <input aria-label="Display name" />
+        </div>
+        <SettingsNav sections={sections} />
+      </>,
+    );
+
+    fireEvent.focusIn(screen.getByLabelText("Display name"));
+    expect(current("Developer Profile")).toBe("location");
+
+    // The observer reports the new viewport while the focus lock still holds.
+    enter(lastObserver(), "appearance", true);
+    enter(lastObserver(), "developer-profile", false);
+    expect(current("Developer Profile")).toBe("location");
+
+    fireEvent.scroll(window);
+    expect(current("Appearance")).toBe("location");
+
+    // The lock is gone, so the next observer update is free to move again.
+    enter(lastObserver(), "developer-profile", true);
+    enter(lastObserver(), "appearance", false);
+    expect(current("Developer Profile")).toBe("location");
+  });
+
   it("keeps_a_focused_section_active_until_the_reader_scrolls", () => {
     render(
       <>
