@@ -327,7 +327,7 @@ export function NewInterviewForm({
                     <label
                       key={minutes}
                       className={cn(
-                        "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 text-sm transition-colors",
+                        "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-focus-ring)]",
                         selected
                           ? "border-primary bg-primary-subtle font-medium text-primary"
                           : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
