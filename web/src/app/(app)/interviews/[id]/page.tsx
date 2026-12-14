@@ -104,8 +104,9 @@ export default async function InterviewPage({
           </span>
           <span className="hidden lg:inline">
             {interview.durationLimitMinutes} min ·{" "}
-            {interview.mode === "learning" ? "Learning Mode" : "Interview Mode"} · started{" "}
-            {formatManilaDate(interview.createdAt)}
+            {interview.mode === "learning" ? "Learning Mode" : "Interview Mode"} ·{" "}
+            {interview.startedAt ? "started" : "created"}{" "}
+            {formatManilaDate(interview.startedAt ?? interview.createdAt)}
           </span>
         </p>
       </div>
