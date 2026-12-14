@@ -13,6 +13,12 @@ const sections = [
   { id: "report-transcript", label: "Transcript" },
 ];
 
+/** The transcript is a closed disclosure, so jumping to it must open it first. */
+function reveal(id: string) {
+  const target = document.getElementById(id);
+  if (target instanceof HTMLDetailsElement) target.open = true;
+}
+
 export function ReportNav() {
   const [active, setActive] = useState(sections[0].id);
 
@@ -26,6 +32,7 @@ export function ReportNav() {
       setActive(current);
     };
 
+    reveal(window.location.hash.slice(1));
     update();
     window.addEventListener("scroll", update, { passive: true });
     const timer = setInterval(update, 750);
@@ -46,6 +53,7 @@ export function ReportNav() {
           className="field-input h-11"
           value={active}
           onChange={(event) => {
+            reveal(event.target.value);
             window.location.hash = event.target.value;
           }}
         >
@@ -67,6 +75,7 @@ export function ReportNav() {
           <a
             key={section.id}
             href={`#${section.id}`}
+            onClick={() => reveal(section.id)}
             aria-current={active === section.id ? "location" : undefined}
             className={cn(
               "tap-link border-b-2 px-2 py-1 transition-colors @max-[42rem]:px-1",

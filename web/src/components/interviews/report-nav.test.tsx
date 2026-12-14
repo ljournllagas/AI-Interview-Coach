@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ReportNav } from "./report-nav";
@@ -18,5 +18,20 @@ describe("ReportNav", () => {
     expect(screen.getByRole("link", { name: "Score" }).getAttribute("aria-current")).toBe(
       "location",
     );
+  });
+
+  it("opens_the_transcript_disclosure_before_jumping_to_it", () => {
+    render(
+      <>
+        <ReportNav />
+        <details id="report-transcript">
+          <summary>Transcript</summary>
+        </details>
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: "Transcript" }));
+
+    expect((document.getElementById("report-transcript") as HTMLDetailsElement).open).toBe(true);
   });
 });
