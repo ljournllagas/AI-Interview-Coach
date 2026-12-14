@@ -671,11 +671,6 @@ export function NewInterviewForm({
         data-mobile-action
         className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
       >
-        {disabled && !busy && missing.length > 0 && (
-          <p className="mb-1 text-center text-xs text-text-secondary">
-            Choose {missing.join(" and ")} to continue.
-          </p>
-        )}
         <p className="mb-2 text-center text-xs text-text-secondary">
           {selectedProfile?.displayName ?? "Choose a profile"} ·{" "}
           {targetLevel ? (levelLabels[targetLevel] ?? targetLevel) : "Choose a level"} · {duration} min

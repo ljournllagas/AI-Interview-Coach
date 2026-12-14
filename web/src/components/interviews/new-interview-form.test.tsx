@@ -127,13 +127,13 @@ describe("NewInterviewForm", () => {
       />,
     );
 
-    expect(screen.getAllByText("Choose a target level to continue.")).toHaveLength(2);
+    expect(screen.getAllByText("Choose a target level to continue.")).toHaveLength(1);
     expect(
       screen.queryByText("Choose a Career Profile and a target level to continue."),
     ).toBeNull();
   });
 
-  it("repeats_the_disabled_reason_next_to_the_mobile_start_bar", () => {
+  it("keeps_the_disabled_reason_out_of_the_mobile_start_bar", () => {
     render(
       <NewInterviewForm
         profiles={profiles}
@@ -146,7 +146,8 @@ describe("NewInterviewForm", () => {
 
     const bar = document.querySelector("[data-mobile-action]");
 
-    expect(bar?.textContent).toContain("Choose a target level to continue.");
+    expect(bar?.textContent).not.toContain("to continue.");
+    expect(bar?.textContent).toContain("Choose a level");
   });
 
   it("keeps_the_primary_action_available_below_the_sidebar_breakpoint", () => {
