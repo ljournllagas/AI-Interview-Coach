@@ -138,7 +138,7 @@ export default async function InterviewPage({
       )}
 
       <div className="flex flex-col gap-1 lg:border-b lg:border-border lg:pb-4">
-        {profileName !== interview.targetRoleTitle && (
+        {profileName !== heading && (
           <p className="hidden items-center gap-2 text-xs font-semibold tracking-[0.14em] text-text-muted uppercase lg:flex">
             <span
               aria-hidden
