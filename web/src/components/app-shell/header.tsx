@@ -106,8 +106,8 @@ export function Header({
       </Button>
 
       <p className="min-w-0 truncate text-sm lg:hidden">
-        <span className="sm:hidden">{pageShortTitle(pathname)}</span>
-        <span className="hidden sm:inline">{title}</span>
+        <span className="hidden max-[400px]:inline">{pageShortTitle(pathname)}</span>
+        <span className="max-[400px]:hidden">{title}</span>
       </p>
 
       <nav aria-label="Breadcrumb" className="hidden items-center gap-2 text-sm lg:flex">
