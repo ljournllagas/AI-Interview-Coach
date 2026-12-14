@@ -282,7 +282,7 @@ describe("InterviewPage", () => {
 
     expect(screen.getAllByRole("heading", { name: "Interview" }).length).toBeGreaterThan(0);
     expect(screen.getByText("System Design")).toBeTruthy();
-    expect(screen.getByText("7.5 min")).toBeTruthy();
+    expect(screen.getByText("8 min")).toBeTruthy();
     expect(screen.getByText("25%")).toBeTruthy();
     expect(screen.getByText("C# and .NET")).toBeTruthy();
     expect(screen.getByText("Reserved ₱12.50 for this interview.")).toBeTruthy();
