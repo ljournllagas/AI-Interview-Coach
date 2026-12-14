@@ -153,6 +153,7 @@ describe("AnalysisPanel", () => {
     );
 
     expect(screen.queryByRole("link", { name: "Open Settings to turn on AI" })).toBeNull();
+    expect(screen.getByText(/uses your AI budget/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Analyse now" }));
 
     await waitFor(() =>

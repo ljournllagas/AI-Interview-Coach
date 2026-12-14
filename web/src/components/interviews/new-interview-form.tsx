@@ -519,8 +519,8 @@ export function NewInterviewForm({
             </fieldset>
 
             <p className="text-xs text-text-muted">
-              Coding exercises and a code editor are out of scope for this phase; every question is
-              answered in text.
+              Coding exercises and a code editor are not in this release. You can type or speak
+              your answers.
             </p>
           </CardContent>
         </Card>

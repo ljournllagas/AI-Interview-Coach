@@ -194,6 +194,9 @@ export function AnalysisPanel({
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
         <p>Analysis hasn&apos;t run yet. AI features are on, so you can analyse this text now.</p>
+        <p className="text-xs text-text-muted">
+          Analysis sends this text to Google Gemini and uses your AI budget.
+        </p>
         <div>
           <Button disabled={busy !== null} onClick={() => void runAnalysis(false)}>
             {busy !== null ? "Analysing…" : "Analyse now"}
