@@ -262,7 +262,6 @@ export default async function ProgressPage(
   const practiceQuery = selected ? new URLSearchParams({ profile: selected.key }) : null;
   if (practiceQuery && latestDetail) {
     practiceQuery.set("level", latestDetail.targetLevel);
-    if (latestDetail.targetRoleTitle) practiceQuery.set("role", latestDetail.targetRoleTitle);
   }
   const practiceHref = practiceQuery ? `/interviews/new?${practiceQuery.toString()}` : "/interviews/new";
   const languageKeys = ["grammar", "communication", "delivery", "confidence"];

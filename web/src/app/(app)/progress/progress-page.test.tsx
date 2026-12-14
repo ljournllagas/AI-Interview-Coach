@@ -160,7 +160,7 @@ describe("ProgressPage", () => {
     render(await ProgressPage());
 
     expect(screen.getByRole("link", { name: /New interview/ }).getAttribute("href")).toBe(
-      "/interviews/new?profile=dotnet-backend&level=senior&role=Staff+Engineer",
+      "/interviews/new?profile=dotnet-backend&level=senior",
     );
   });
 
