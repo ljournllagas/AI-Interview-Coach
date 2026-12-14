@@ -20,6 +20,33 @@ function Harness({
 afterEach(cleanup);
 
 describe("AnswerForm", () => {
+  it("keeps_the_repeated_save_time_out_of_the_live_region", () => {
+    const { rerender } = render(
+      <AnswerForm
+        value="An answer"
+        onChange={vi.fn()}
+        onSubmit={vi.fn()}
+        busy={false}
+        savedAt={null}
+      />,
+    );
+
+    expect(screen.getByRole("status").textContent).toContain("Draft kept on this page");
+
+    rerender(
+      <AnswerForm
+        value="An answer"
+        onChange={vi.fn()}
+        onSubmit={vi.fn()}
+        busy={false}
+        savedAt="14:32"
+      />,
+    );
+
+    expect(screen.getByText("Draft saved 14:32")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("counts_characters_and_submits_the_answer", () => {
     const onSubmit = vi.fn();
 

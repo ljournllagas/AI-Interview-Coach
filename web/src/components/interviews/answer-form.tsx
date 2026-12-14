@@ -47,12 +47,19 @@ export function AnswerForm({
         <p className="text-xs text-text-muted">
           {value.length} / {maxAnswerLength.toLocaleString("en-US")} characters
         </p>
-        {value.trim() !== "" && (
-          <p role="status" className="flex items-center gap-1.5 text-xs text-text-secondary">
-            <span aria-hidden className="size-1.5 rounded-full bg-success" />
-            {savedAt ? `Draft saved ${savedAt}` : "Draft kept on this page until you send."}
-          </p>
-        )}
+        {value.trim() !== "" &&
+          (savedAt ? (
+            // Repeats on every debounce, so it stays out of the live region.
+            <p className="flex items-center gap-1.5 text-xs text-text-secondary">
+              <span aria-hidden className="size-1.5 rounded-full bg-success" />
+              {`Draft saved ${savedAt}`}
+            </p>
+          ) : (
+            <p role="status" className="flex items-center gap-1.5 text-xs text-text-secondary">
+              <span aria-hidden className="size-1.5 rounded-full bg-success" />
+              Draft kept on this page until you send.
+            </p>
+          ))}
       </div>
       <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap items-center gap-3 rounded-b-[var(--radius-card)] border-t border-border bg-surface/95 px-4 py-3 backdrop-blur lg:static lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:p-0">
         <Button
