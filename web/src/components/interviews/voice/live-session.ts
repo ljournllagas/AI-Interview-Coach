@@ -106,6 +106,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   let usedHandleOnConnect = false;
   let failures = 0;
   let retryHandle: unknown = null;
+  let connectEpoch = 0;
   const listeners: ((state: LiveSessionSnapshot) => void)[] = [];
 
   let outputUtterance: Utterance | null = null;
@@ -305,19 +306,35 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     }
   }
 
-  async function ensureToken(allowReuse: boolean): Promise<boolean> {
+  async function ensureToken(allowReuse: boolean, epoch: number): Promise<boolean> {
     if (allowReuse && token && options.now() < token.expiresAt) return true;
+    let fetched: LiveTokenLike;
     try {
-      token = await options.fetchToken();
-      tokenSessionStarted = false;
-      return true;
+      fetched = await options.fetchToken();
     } catch {
       return false;
+    }
+    // A mute, stop or newer connect superseded this attempt while the token was in flight.
+    if (!isCurrentAttempt(epoch)) return false;
+    token = fetched;
+    tokenSessionStarted = false;
+    return true;
+  }
+
+  function isCurrentAttempt(epoch: number): boolean {
+    return epoch === connectEpoch && !stopped && !muted;
+  }
+
+  function cancelReconnect() {
+    if (retryHandle !== null) {
+      unschedule(retryHandle);
+      retryHandle = null;
     }
   }
 
   async function connect(viaHandle: boolean): Promise<void> {
-    if (stopped) return;
+    if (stopped || muted) return;
+    const epoch = ++connectEpoch;
     // Only a handle-resumed reconnect may reuse a token that already started a session.
     const canReuseToken =
       viaHandle &&
@@ -326,11 +343,11 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       options.now() < token.expiresAt &&
       state.handle !== null;
     usedHandleOnConnect = canReuseToken;
-    if (!(await ensureToken(canReuseToken))) {
-      scheduleReconnect();
+    if (!(await ensureToken(canReuseToken, epoch))) {
+      if (isCurrentAttempt(epoch)) scheduleReconnect();
       return;
     }
-    if (stopped) return;
+    if (!isCurrentAttempt(epoch)) return;
     if (!usedHandleOnConnect && state.handle !== null) {
       state = { ...state, handle: null };
     }
@@ -387,10 +404,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     const current = socket;
     socket = null;
     current?.close();
-    if (retryHandle !== null) {
-      unschedule(retryHandle);
-      retryHandle = null;
-    }
+    cancelReconnect();
     failures = 0;
     setStatus("reconnecting");
     void connect(true);
@@ -433,18 +447,20 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     async start() {
       stopped = false;
       failures = 0;
+      if (muted) {
+        setStatus("muted-wait");
+        return;
+      }
       setStatus("connecting");
       await connect(false);
     },
     stop() {
       stopped = true;
+      connectEpoch += 1;
       token = null;
       tokenSessionStarted = false;
       state = { ...state, handle: null };
-      if (retryHandle !== null) {
-        unschedule(retryHandle);
-        retryHandle = null;
-      }
+      cancelReconnect();
       socket?.close();
       socket = null;
       setStatus("stopped");
@@ -453,6 +469,9 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       muted = next;
       emit();
       if (next) {
+        // A pending token fetch or armed retry must not connect a muted session.
+        connectEpoch += 1;
+        cancelReconnect();
         const current = socket;
         socket = null;
         current?.close();

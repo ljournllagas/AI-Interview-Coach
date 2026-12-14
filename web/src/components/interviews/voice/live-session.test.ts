@@ -204,6 +204,100 @@ describe("live session reconnect policy", () => {
     harness.session.stop();
   });
 
+  it("muting_while_a_reconnect_is_armed_opens_no_socket", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const first = await openSocket(harness, 0);
+
+    first.emitClose(1006);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(1);
+
+    harness.session.setMuted(true);
+    harness.advance(10_000);
+    await flushMicrotasks();
+
+    expect(harness.sockets).toHaveLength(1);
+    expect(harness.session.snapshot().status).toBe("muted-wait");
+    harness.session.stop();
+  });
+
+  it("muting_during_a_token_fetch_never_connects", async () => {
+    const harness = createHarness();
+    let release: ((token: { token: string; websocketUrl: string; expiresAt: number }) => void) | null = null;
+    harness.fetchToken.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+
+    void harness.session.start();
+    await flushMicrotasks();
+    harness.session.setMuted(true);
+
+    release!({
+      token: "tok-1",
+      websocketUrl: "wss://live.test/socket?access_token=tok-1",
+      expiresAt: 1_000_000 + 60_000,
+    });
+    await flushMicrotasks();
+
+    expect(harness.sockets).toHaveLength(0);
+    expect(harness.session.snapshot().status).toBe("muted-wait");
+    expect(harness.session.snapshot().muted).toBe(true);
+
+    // Restarting a muted session parks again instead of connecting.
+    await harness.session.start();
+    expect(harness.sockets).toHaveLength(0);
+    expect(harness.session.snapshot().status).toBe("muted-wait");
+    harness.session.stop();
+  });
+
+  it("mute_then_unmute_during_a_connect_keeps_one_socket", async () => {
+    const harness = createHarness();
+    const pending: ((token: { token: string; websocketUrl: string; expiresAt: number }) => void)[] = [];
+    harness.fetchToken.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          pending.push(resolve);
+        }),
+    );
+
+    void harness.session.start();
+    await flushMicrotasks();
+    expect(pending).toHaveLength(1);
+
+    harness.session.setMuted(true);
+    harness.session.setMuted(false);
+    await flushMicrotasks();
+    expect(pending).toHaveLength(2);
+
+    // The unmute attempt resolves first; the superseded one must still not open a socket.
+    pending[1]({
+      token: "tok-2",
+      websocketUrl: "wss://live.test/socket?access_token=tok-2",
+      expiresAt: 1_000_000 + 60_000,
+    });
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(1);
+
+    pending[0]({
+      token: "tok-1",
+      websocketUrl: "wss://live.test/socket?access_token=tok-1",
+      expiresAt: 1_000_000 + 60_000,
+    });
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(1);
+
+    const socket = harness.sockets[0];
+    expect(socket.closed).toBe(false);
+    socket.open();
+    socket.emit({ setupComplete: {} });
+    expect(harness.session.snapshot().status).toBe("live");
+    harness.session.stop();
+  });
+
   it("three_failed_reconnects_mark_the_session_failed", async () => {
     const harness = createHarness();
     void harness.session.start();
