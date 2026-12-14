@@ -741,6 +741,21 @@ describe("InterviewRoom", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("marks_an_unanswered_question_in_the_ended_transcript", () => {
+    mockApi({ [`GET ${interviewPath}/report`]: noReport });
+
+    renderRoom(
+      transcriptOf("ended", [
+        turn({ id: "t1", sequence: 1, answer: "I chose a queue." }),
+        turn({ id: "t2", sequence: 2, question: "How would you cache it?", answer: null }),
+      ]),
+    );
+
+    expect(
+      screen.getByText("Unanswered — the session ended before this question was answered."),
+    ).toBeTruthy();
+  });
+
   it("shows_no_scores_or_report_while_the_interview_is_active", () => {
     renderRoom(
       transcriptOf("active", [turn({ answer: "I chose Postgres.", answerId: "answer-1" })]),

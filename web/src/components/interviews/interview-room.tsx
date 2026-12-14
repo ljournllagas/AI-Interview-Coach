@@ -500,9 +500,13 @@ export function InterviewRoom({
                     Question {turn.sequence}
                   </p>
                   <p className="text-text-primary">{turn.question}</p>
-                  {turn.answer !== null && (
+                  {turn.answer !== null ? (
                     <p className="border-l-2 border-border-strong pl-3 text-sm text-text-secondary">
                       {turn.answer}
+                    </p>
+                  ) : (
+                    <p className="text-xs font-medium text-warning">
+                      Unanswered — the session ended before this question was answered.
                     </p>
                   )}
                 </li>
@@ -525,10 +529,12 @@ export function InterviewRoom({
                     Question {turn.sequence}
                   </p>
                   <p className="text-text-primary">{turn.question}</p>
-                  {turn.answer !== null && (
+                  {turn.answer !== null ? (
                     <p className="border-l-2 border-border-strong pl-3 text-sm text-text-secondary">
                       {turn.answer}
                     </p>
+                  ) : (
+                    <p className="text-xs font-medium text-text-muted">No answer was recorded.</p>
                   )}
                 </li>
               ))}
