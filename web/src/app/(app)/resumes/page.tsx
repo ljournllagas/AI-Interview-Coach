@@ -66,13 +66,11 @@ export default async function ResumesPage({
           description={
             status === "archived"
               ? "Archived resumes stay linked to the interviews that used them."
-              : "Upload a PDF or DOCX up to 5 MB to ground questions in your real experience."
+              : "Nothing uploaded yet."
           }
           className="w-full"
           action={
-            status === "active" ? (
-              <UploadResume label="Upload resume" />
-            ) : (
+            status === "active" ? undefined : (
               <LinkButton href="/resumes" variant="outline">
                 Show active resumes
               </LinkButton>
