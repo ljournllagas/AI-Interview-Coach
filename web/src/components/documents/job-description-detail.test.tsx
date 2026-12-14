@@ -61,7 +61,7 @@ describe("JobDescriptionDetail", () => {
   it("edits_title_inline", async () => {
     apiFetchMock.mockResolvedValue({ ...detail, title: "Staff Engineer" });
 
-    render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
+    render(<JobDescriptionDetail initial={detail} catalogue={[]} aiConsentState="current" />);
 
     const input = screen.getByLabelText("Name") as HTMLInputElement;
     expect(input.value).toBe("Backend Engineer");
@@ -83,7 +83,7 @@ describe("JobDescriptionDetail", () => {
       latestVersion: { ...detail.latestVersion, versionNumber: 2, text: "Build better APIs" },
     });
 
-    render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
+    render(<JobDescriptionDetail initial={detail} catalogue={[]} aiConsentState="current" />);
 
     expect(screen.getByText("Version 1")).toBeTruthy();
 
@@ -102,7 +102,7 @@ describe("JobDescriptionDetail", () => {
   it("archive_then_restore", async () => {
     apiFetchMock.mockResolvedValueOnce({ ...detail, status: "archived" });
 
-    render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
+    render(<JobDescriptionDetail initial={detail} catalogue={[]} aiConsentState="current" />);
     fireEvent.click(screen.getByRole("button", { name: "Archive" }));
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Restore" })).toBeTruthy());
@@ -130,7 +130,7 @@ describe("JobDescriptionDetail", () => {
       },
     });
 
-    render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
+    render(<JobDescriptionDetail initial={detail} catalogue={[]} aiConsentState="current" />);
 
     fireEvent.change(screen.getByLabelText("Job description text"), {
       target: { value: "Build better APIs" },
@@ -154,7 +154,7 @@ describe("JobDescriptionDetail", () => {
       },
     });
 
-    render(<JobDescriptionDetail initial={completed} catalogue={[]} />);
+    render(<JobDescriptionDetail initial={completed} catalogue={[]} aiConsentState="current" />);
     expect((screen.getByLabelText("Summary") as HTMLTextAreaElement).value).toBe("Build APIs");
 
     fireEvent.change(screen.getByLabelText("Job description text"), {
@@ -174,7 +174,7 @@ describe("JobDescriptionDetail", () => {
       latestVersion: { ...detail.latestVersion, updatedAt: "2026-12-12T01:00:00Z" },
     });
 
-    render(<JobDescriptionDetail initial={{ ...detail, title: null }} catalogue={[]} />);
+    render(<JobDescriptionDetail initial={{ ...detail, title: null }} catalogue={[]} aiConsentState="current" />);
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
 
     fireEvent.change(screen.getByLabelText("Job description text"), {
@@ -188,7 +188,7 @@ describe("JobDescriptionDetail", () => {
   });
 
   it("skill_row_offers_catalogue_select", () => {
-    render(<JobDescriptionDetail initial={completed} catalogue={catalogue} />);
+    render(<JobDescriptionDetail initial={completed} catalogue={catalogue} aiConsentState="current" />);
 
     const select = screen.getByLabelText("Skill 1 catalogue") as HTMLSelectElement;
 
@@ -199,7 +199,7 @@ describe("JobDescriptionDetail", () => {
   });
 
   it("lists_every_analysis_field", () => {
-    render(<JobDescriptionDetail initial={completed} catalogue={catalogue} />);
+    render(<JobDescriptionDetail initial={completed} catalogue={catalogue} aiConsentState="current" />);
 
     expect(screen.getByLabelText("Title")).toBeTruthy();
     expect(screen.getByLabelText("Company")).toBeTruthy();
@@ -211,7 +211,7 @@ describe("JobDescriptionDetail", () => {
   it("deletes_the_document_after_confirmation_and_returns_to_the_list", async () => {
     apiFetchMock.mockResolvedValue(undefined);
 
-    render(<JobDescriptionDetail initial={detail} catalogue={[]} />);
+    render(<JobDescriptionDetail initial={detail} catalogue={[]} aiConsentState="current" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Delete this job description" }));
     const dialog = await screen.findByRole("dialog");

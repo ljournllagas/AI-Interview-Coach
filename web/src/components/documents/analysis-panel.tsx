@@ -35,12 +35,14 @@ export function AnalysisPanel({
   documentPath,
   version,
   textAvailable,
+  consentCurrent,
   renderForm,
   onUpdated,
 }: {
   documentPath: string;
   version: AnalysedVersion;
   textAvailable: boolean;
+  consentCurrent: boolean;
   renderForm: (analysis: unknown, onChange: (next: unknown) => void) => React.ReactNode;
   onUpdated: (detail: unknown) => void;
 }) {
@@ -74,7 +76,7 @@ export function AnalysisPanel({
         setError(
           userMessage(
             caught,
-            version.analysisStatus === "consent_required"
+            version.analysisStatus === "consent_required" && !consentCurrent
               ? "Turn on AI features in Settings, then try again."
               : "Analysis failed. Try again.",
           ),
@@ -186,6 +188,20 @@ export function AnalysisPanel({
       </Button>
     </div>
   );
+
+  if (version.analysisStatus === "consent_required" && consentCurrent) {
+    // The stored status is a snapshot; consent was granted after it was written.
+    return (
+      <div className="flex flex-col gap-3 text-sm text-text-secondary">
+        <p>Analysis hasn&apos;t run yet. AI features are on, so you can analyse this text now.</p>
+        <div>
+          <Button disabled={busy !== null} onClick={() => void runAnalysis(false)}>
+            {busy !== null ? "Analysing…" : "Analyse now"}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (version.analysisStatus === "consent_required") {
     return (

@@ -62,6 +62,7 @@ describe("AnalysisPanel", () => {
         documentPath={path}
         version={version}
         textAvailable
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={vi.fn()}
       />,
@@ -78,6 +79,7 @@ describe("AnalysisPanel", () => {
         documentPath={path}
         version={version}
         textAvailable
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={vi.fn()}
       />,
@@ -100,6 +102,7 @@ describe("AnalysisPanel", () => {
         documentPath={path}
         version={{ ...version, analysisStatus: "failed" as const, analysis: null }}
         textAvailable
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={vi.fn()}
       />,
@@ -122,6 +125,7 @@ describe("AnalysisPanel", () => {
         documentPath={path}
         version={{ ...version, analysisStatus: "consent_required" as const, analysis: null }}
         textAvailable
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={vi.fn()}
       />,
@@ -134,12 +138,35 @@ describe("AnalysisPanel", () => {
     expect(screen.getByRole("button", { name: "Retry" }).className).toContain("border-border");
   });
 
+  it("consent_current_promotes_analyse_and_drops_the_settings_loop", async () => {
+    apiFetchMock.mockResolvedValue(detail);
+
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={{ ...version, analysisStatus: "consent_required" as const, analysis: null }}
+        textAvailable
+        consentCurrent
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("link", { name: "Open Settings to turn on AI" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Analyse now" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(`${path}/analyze`, expect.anything()),
+    );
+  });
+
   it("pending_with_text_offers_retry", () => {
     render(
       <AnalysisPanel
         documentPath={path}
         version={{ ...version, analysisStatus: "pending" as const, analysis: null }}
         textAvailable
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={vi.fn()}
       />,
@@ -155,6 +182,7 @@ describe("AnalysisPanel", () => {
         documentPath={path}
         version={{ ...version, analysisStatus: "pending" as const, analysis: null }}
         textAvailable={false}
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={vi.fn()}
       />,
@@ -172,6 +200,7 @@ describe("AnalysisPanel", () => {
         documentPath={path}
         version={version}
         textAvailable
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={onUpdated}
       />,
@@ -201,6 +230,7 @@ describe("AnalysisPanel", () => {
         documentPath={path}
         version={version}
         textAvailable
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={vi.fn()}
       />,
@@ -222,6 +252,7 @@ describe("AnalysisPanel", () => {
         documentPath={path}
         version={{ ...version, analysisEdited: true }}
         textAvailable
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={vi.fn()}
       />,
@@ -255,6 +286,7 @@ describe("AnalysisPanel", () => {
         documentPath={path}
         version={version}
         textAvailable
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={vi.fn()}
       />,
@@ -279,6 +311,7 @@ describe("AnalysisPanel", () => {
         documentPath={path}
         version={version}
         textAvailable
+        consentCurrent={false}
         renderForm={renderForm}
         onUpdated={vi.fn()}
       />,

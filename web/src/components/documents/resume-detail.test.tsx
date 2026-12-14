@@ -78,14 +78,14 @@ describe("ResumeDetail", () => {
     ["TOO_LONG", "This resume is too long (over 50 pages or 50,000 characters of text)."],
     ["UNREADABLE", "We couldn't read this file."],
   ])("failed_extraction_shows_R8_message_and_upload_new_file (%s)", (code, message) => {
-    render(<ResumeDetail initial={failed(code)} catalogue={[]} />);
+    render(<ResumeDetail initial={failed(code)} catalogue={[]} aiConsentState="current" />);
 
     expect(screen.getByText(message)).toBeTruthy();
     expect(screen.getByLabelText("Upload a new file")).toBeTruthy();
   });
 
   it("failed_extraction_shows_no_analysis_panel", () => {
-    render(<ResumeDetail initial={failed("NO_TEXT")} catalogue={[]} />);
+    render(<ResumeDetail initial={failed("NO_TEXT")} catalogue={[]} aiConsentState="current" />);
 
     expect(screen.queryByLabelText("Summary")).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
@@ -98,7 +98,7 @@ describe("ResumeDetail", () => {
       latestVersion: { ...completed.latestVersion, extractedText: "New text" },
     });
 
-    render(<ResumeDetail initial={completed} catalogue={[]} />);
+    render(<ResumeDetail initial={completed} catalogue={[]} aiConsentState="current" />);
 
     const textarea = screen.getByLabelText("Resume text") as HTMLTextAreaElement;
     expect(textarea.value).toBe("Old text");
@@ -118,7 +118,7 @@ describe("ResumeDetail", () => {
   });
 
   it("offers_upload_new_version", () => {
-    render(<ResumeDetail initial={completed} catalogue={[]} />);
+    render(<ResumeDetail initial={completed} catalogue={[]} aiConsentState="current" />);
 
     expect(screen.getByLabelText("Upload new version")).toBeTruthy();
   });
@@ -126,7 +126,7 @@ describe("ResumeDetail", () => {
   it("resume_form_edits_years_and_roles", async () => {
     apiFetchMock.mockResolvedValue(completed);
 
-    render(<ResumeDetail initial={completed} catalogue={[]} />);
+    render(<ResumeDetail initial={completed} catalogue={[]} aiConsentState="current" />);
 
     fireEvent.change(screen.getByLabelText("Years of experience"), { target: { value: "" } });
 
@@ -152,7 +152,7 @@ describe("ResumeDetail", () => {
   it("deletes_the_resume_after_confirmation_and_returns_to_the_list", async () => {
     apiFetchMock.mockResolvedValue(undefined);
 
-    render(<ResumeDetail initial={completed} catalogue={[]} />);
+    render(<ResumeDetail initial={completed} catalogue={[]} aiConsentState="current" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Delete this resume" }));
     const dialog = await screen.findByRole("dialog");

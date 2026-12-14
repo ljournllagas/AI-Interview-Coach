@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/documents/status-badge";
 import { UploadResume } from "@/components/documents/upload-resume";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Bootstrap } from "@/lib/api/client";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type {
@@ -37,9 +38,11 @@ function messageFor(caught: unknown): string {
 export function ResumeDetail({
   initial,
   catalogue,
+  aiConsentState,
 }: {
   initial: Detail;
   catalogue: CatalogueSkill[];
+  aiConsentState: Bootstrap["aiConsentState"];
 }) {
   const [resume, setResume] = useState(initial);
   const [text, setText] = useState(initial.latestVersion.extractedText ?? "");
@@ -129,7 +132,14 @@ export function ResumeDetail({
             onSave={saveName}
           />
           <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
-            <StatusBadge status={resume.latestVersion.analysisStatus} />
+            <StatusBadge
+              status={
+                resume.latestVersion.analysisStatus === "consent_required" &&
+                aiConsentState === "current"
+                  ? "pending"
+                  : resume.latestVersion.analysisStatus
+              }
+            />
             <span>Version {resume.latestVersion.versionNumber}</span>
             <span className="text-text-muted">
               {resume.latestVersion.originalFileName} ·{" "}
@@ -214,6 +224,7 @@ export function ResumeDetail({
             documentPath={`/api/v1/resumes/${resume.id}`}
             version={resume.latestVersion}
             textAvailable={extractionCompleted}
+            consentCurrent={aiConsentState === "current"}
             onUpdated={(detail) => {
               const next = detail as Detail;
               setResume(next);

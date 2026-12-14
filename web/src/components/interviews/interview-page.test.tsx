@@ -80,7 +80,7 @@ describe("InterviewPage", () => {
   it("describes_a_ready_session_as_created_not_started", async () => {
     mockInterview(readyInterview);
 
-    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
 
     expect(screen.getByText(/· created /)).toBeTruthy();
     expect(screen.queryByText(/· started /)).toBeNull();
@@ -93,7 +93,7 @@ describe("InterviewPage", () => {
       startedAt: "2026-12-14T00:00:00Z",
     });
 
-    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }) }));
+    render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
 
     expect(screen.getByText(/· started /)).toBeTruthy();
   });

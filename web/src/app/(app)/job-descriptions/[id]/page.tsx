@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { JobDescriptionDetail } from "@/components/documents/job-description-detail";
 import { ConnectingShell } from "@/components/connecting-shell";
+import type { Bootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type { CatalogueSkill, JobDescriptionDetail as Detail } from "@/lib/documents/types";
@@ -16,11 +17,13 @@ export default async function JobDescriptionPage({
   const { id } = await params;
   let job: Detail;
   let catalogue: CatalogueSkill[];
+  let bootstrap: Bootstrap;
 
   try {
-    [job, catalogue] = await Promise.all([
+    [job, catalogue, bootstrap] = await Promise.all([
       serverApiJson<Detail>(`/api/v1/job-descriptions/${id}`),
       serverApiJson<CatalogueSkill[]>("/api/v1/skills").catch(() => []),
+      serverApiJson<Bootstrap>("/api/v1/bootstrap"),
     ]);
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
@@ -33,5 +36,11 @@ export default async function JobDescriptionPage({
     throw error;
   }
 
-  return <JobDescriptionDetail initial={job} catalogue={catalogue} />;
+  return (
+    <JobDescriptionDetail
+      initial={job}
+      catalogue={catalogue}
+      aiConsentState={bootstrap.aiConsentState}
+    />
+  );
 }

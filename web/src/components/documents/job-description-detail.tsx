@@ -11,6 +11,7 @@ import { JobDescriptionAnalysisForm } from "@/components/documents/job-descripti
 import { StatusBadge } from "@/components/documents/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Bootstrap } from "@/lib/api/client";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
@@ -31,9 +32,11 @@ function messageFor(caught: unknown): string {
 export function JobDescriptionDetail({
   initial,
   catalogue,
+  aiConsentState,
 }: {
   initial: Detail;
   catalogue: CatalogueSkill[];
+  aiConsentState: Bootstrap["aiConsentState"];
 }) {
   const [job, setJob] = useState(initial);
   const [text, setText] = useState(initial.latestVersion.text);
@@ -78,6 +81,7 @@ export function JobDescriptionDetail({
   };
 
   const textDirty = text !== job.latestVersion.text;
+  const consentCurrent = aiConsentState === "current";
 
   useUnsavedChanges(textDirty);
 
@@ -112,13 +116,15 @@ export function JobDescriptionDetail({
             onSave={saveTitle}
           />
           <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
-            {job.latestVersion.analysisStatus === "consent_required" ? (
+            {job.latestVersion.analysisStatus === "consent_required" && !consentCurrent ? (
               <Link
                 href="/settings#privacy"
                 className="rounded-[var(--radius-pill)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
               >
                 <StatusBadge status="consent_required" />
               </Link>
+            ) : job.latestVersion.analysisStatus === "consent_required" ? (
+              <StatusBadge status="pending" />
             ) : (
               <StatusBadge status={job.latestVersion.analysisStatus} />
             )}
@@ -193,6 +199,7 @@ export function JobDescriptionDetail({
             documentPath={`/api/v1/job-descriptions/${job.id}`}
             version={job.latestVersion}
             textAvailable={job.latestVersion.text.trim().length > 0}
+            consentCurrent={consentCurrent}
             onUpdated={(detail) => {
               const next = detail as Detail;
               setJob(next);
