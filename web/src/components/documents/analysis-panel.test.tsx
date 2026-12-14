@@ -116,7 +116,7 @@ describe("AnalysisPanel", () => {
     );
   });
 
-  it("consent_required_links_to_settings_with_retry", () => {
+  it("consent_required_points_at_settings_and_demotes_retry", () => {
     render(
       <AnalysisPanel
         documentPath={path}
@@ -127,9 +127,11 @@ describe("AnalysisPanel", () => {
       />,
     );
 
-    expect(screen.getByText(/Turn on AI features in/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    // The reachable action leads the page; retry cannot succeed without consent.
+    const settings = screen.getByRole("link", { name: "Open Settings to turn on AI" });
+    expect(settings.getAttribute("href")).toBe("/settings#privacy");
+    expect(settings.className).toContain("bg-primary");
+    expect(screen.getByRole("button", { name: "Retry" }).className).toContain("border-border");
   });
 
   it("pending_with_text_offers_retry", () => {

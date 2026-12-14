@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -198,9 +198,18 @@ export function AnalysisPanel({
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
         <p>
-          Turn on AI features in <Link href="/settings">Settings</Link> to analyse this document.
+          Analysis sends this text to Google Gemini. It stays off until you turn on AI features.
         </p>
-        {retryButton}
+        <div className="flex flex-wrap items-center gap-2">
+          <LinkButton href="/settings#privacy">Open Settings to turn on AI</LinkButton>
+          <Button
+            variant="outline"
+            disabled={busy !== null}
+            onClick={() => void runAnalysis(false)}
+          >
+            {busy !== null ? "Analysing…" : "Retry"}
+          </Button>
+        </div>
       </div>
     );
   }

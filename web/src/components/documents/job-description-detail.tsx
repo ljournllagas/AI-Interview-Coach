@@ -118,7 +118,16 @@ export function JobDescriptionDetail({
             onSave={saveTitle}
           />
           <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
-            <StatusBadge status={job.latestVersion.analysisStatus} />
+            {job.latestVersion.analysisStatus === "consent_required" ? (
+              <Link
+                href="/settings#privacy"
+                className="rounded-[var(--radius-pill)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+              >
+                <StatusBadge status="consent_required" />
+              </Link>
+            ) : (
+              <StatusBadge status={job.latestVersion.analysisStatus} />
+            )}
             <span>Version {job.latestVersion.versionNumber}</span>
             {job.company && <span className="text-text-muted">{job.company}</span>}
           </div>
@@ -165,7 +174,7 @@ export function JobDescriptionDetail({
                 >
                   Discard
                 </Button>
-                <Button type="submit" variant="outline" disabled={busy !== null || !textDirty}>
+                <Button type="submit" disabled={busy !== null || !textDirty}>
                   Save description text
                 </Button>
               </div>
