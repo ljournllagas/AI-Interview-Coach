@@ -344,7 +344,7 @@ export function HistoryList({
         />
       ) : (
         <>
-          <div className="hidden items-center gap-x-4 px-4 text-xs font-medium tracking-wide text-text-muted uppercase xl:grid xl:grid-cols-[minmax(0,1fr)_7rem_11rem_8rem_2rem]">
+          <div className="hidden items-center gap-x-4 px-4 text-xs font-medium tracking-wide text-text-muted uppercase xl:grid xl:grid-cols-[minmax(0,1fr)_auto_11rem_8rem_2rem]">
             <span>Interview</span>
             <span className="text-right">Score</span>
             <span>Status</span>
@@ -360,14 +360,14 @@ export function HistoryList({
               <li key={item.id}>
                 <Link
                   href={`/interviews/${item.id}?from=${encodeURIComponent(historyHref(status, careerProfileKey, search, sort))}`}
-                  className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 transition-colors outline-none first:border-t-0 hover:bg-primary-subtle hover:shadow-[inset_3px_0_0_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-inset xl:grid-cols-[minmax(0,1fr)_7rem_11rem_8rem_2rem]"
+                  className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 transition-colors outline-none first:border-t-0 hover:bg-primary-subtle hover:shadow-[inset_3px_0_0_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-inset xl:grid-cols-[minmax(0,1fr)_auto_11rem_8rem_2rem]"
                 >
                   <span className="flex min-w-0 flex-col">
                     <span className="line-clamp-2 font-medium text-text-primary">
                       {titles[item.id] ??
                         `${levelLabels[item.targetLevel] ?? item.targetLevel} interview · ${formatManilaDate(item.closedAt ?? item.createdAt)}`}
                     </span>
-                    <span className="truncate text-xs text-text-secondary">
+                    <span className="line-clamp-2 text-xs text-text-secondary">
                       {item.careerProfileDisplayName} ·{" "}
                       {levelLabels[item.targetLevel] ?? item.targetLevel} ·{" "}
                       {modeLabels[item.mode] ?? item.mode} · {item.durationLimitMinutes} min
@@ -385,7 +385,7 @@ export function HistoryList({
                       {score === undefined ? "—" : score.toFixed(1)}
                     </span>
                     {score !== undefined && (
-                      <span className="block text-xs leading-tight font-normal text-text-muted">
+                      <span className="block text-xs leading-tight font-normal whitespace-nowrap text-text-muted">
                         {scoreBand(score).label}
                       </span>
                     )}
