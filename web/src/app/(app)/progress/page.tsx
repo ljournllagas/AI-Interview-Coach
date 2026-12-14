@@ -13,6 +13,7 @@ import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
 import { average, loadCompletedReports } from "@/lib/interviews/reports";
+import { scoreBand } from "@/lib/interviews/score-band";
 import type { InterviewDetail, InterviewHistoryItem, InterviewReportView } from "@/lib/interviews/types";
 import { cn } from "@/lib/utils";
 
@@ -350,6 +351,17 @@ export default async function ProgressPage(
                       {score === null ? "—" : score.toFixed(1)}
                       <span className="ml-1 text-base font-normal text-text-muted">/ 10</span>
                     </p>
+                    {score !== null && (
+                      <p className="text-sm text-text-secondary">{scoreBand(score).label}</p>
+                    )}
+                    {selected.reports.length > 0 && (
+                      <Link
+                        href={`/interviews/${selected.reports.at(-1)!.interviewId}`}
+                        className="tap-link text-sm font-medium text-primary hover:underline"
+                      >
+                        View latest report
+                      </Link>
+                    )}
                     {latest !== null && (
                       <p className="text-sm text-text-secondary">
                         {prior === null ? (

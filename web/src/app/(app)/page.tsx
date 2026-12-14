@@ -15,6 +15,7 @@ import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
+import { scoreBand } from "@/lib/interviews/score-band";
 import { loadCompletedReports } from "@/lib/interviews/reports";
 import { sessionStatus } from "@/lib/interviews/status";
 import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
@@ -121,6 +122,8 @@ export default async function DashboardPage() {
   const strongest = latestDimensions[0]
     ? { displayName: latestDimensions[0].displayName, score: latestDimensions[0].score ?? 0 }
     : undefined;
+  const latestOverall =
+    typeof latestReport?.report?.overall === "number" ? latestReport.report.overall : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -248,16 +251,13 @@ export default async function DashboardPage() {
         />
         <StatCard
           label="Latest score"
-          value={
-            typeof latestReport?.report?.overall === "number"
-              ? latestReport.report.overall.toFixed(1)
-              : "—"
-          }
+          value={latestOverall === null ? "—" : latestOverall.toFixed(1)}
           note={
             latestReport
-              ? `of 10 · ${latestInterview?.careerProfileDisplayName ?? "Profile"} · ${formatManilaDate(latestReport.createdAt)}`
+              ? `${latestOverall === null ? "" : `${scoreBand(latestOverall).label} · `}of 10 · ${latestInterview?.careerProfileDisplayName ?? "Profile"} · ${formatManilaDate(latestReport.createdAt)}`
               : "Available after your first report"
           }
+          href={latestReport ? `/interviews/${latestReport.interviewId}` : undefined}
           icon={FileText}
         />
         <StatCard
@@ -266,8 +266,9 @@ export default async function DashboardPage() {
           note={
             strongest === undefined
               ? "Unlocks after your first report"
-              : `${strongest.score.toFixed(1)} on the latest report`
+              : `${strongest.score.toFixed(1)} on the latest report · ${scoreBand(strongest.score).label}`
           }
+          href={latestReport ? `/interviews/${latestReport.interviewId}` : undefined}
           icon={Sparkles}
           className="col-span-2 sm:col-span-1"
         />

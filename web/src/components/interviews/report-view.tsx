@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
+import { scoreBand } from "@/lib/interviews/score-band";
 import type { InterviewDetail, InterviewReportView, TurnView } from "@/lib/interviews/types";
 
 const pollIntervalMs = 5_000;
@@ -32,13 +33,6 @@ function scoreLabel(score: number | null, assessed: boolean): string {
 /** An answer that is only punctuation or ellipsis is not a suggestion. */
 function hasSubstance(value: string | null | undefined): boolean {
   return (value ?? "").replace(/[^\p{L}\p{N}]/gu, "").length > 0;
-}
-
-function scoreBand(score: number): { label: string; tone: "success" | "warning" | "danger" } {
-  if (score >= 7.5) return { label: "Strong performance", tone: "success" };
-  if (score >= 5.5) return { label: "Solid, with room to grow", tone: "warning" };
-
-  return { label: "Needs focused practice", tone: "danger" };
 }
 
 /** The ended-room report (R10): scores, coverage, per-question evaluations, and the retry states. */

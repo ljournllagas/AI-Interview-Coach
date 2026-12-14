@@ -9,6 +9,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatManilaDate } from "@/lib/dates";
+import { scoreBand } from "@/lib/interviews/score-band";
 import { sessionStatus } from "@/lib/interviews/status";
 import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
 import { cn } from "@/lib/utils";
@@ -330,7 +331,7 @@ export function HistoryList({
         />
       ) : (
         <>
-          <div className="hidden items-center gap-x-4 px-4 text-xs font-medium tracking-wide text-text-muted uppercase xl:grid xl:grid-cols-[minmax(0,1fr)_4.5rem_11rem_8rem_2rem]">
+          <div className="hidden items-center gap-x-4 px-4 text-xs font-medium tracking-wide text-text-muted uppercase xl:grid xl:grid-cols-[minmax(0,1fr)_7rem_11rem_8rem_2rem]">
             <span>Interview</span>
             <span className="text-right">Score</span>
             <span>Status</span>
@@ -346,7 +347,7 @@ export function HistoryList({
               <li key={item.id}>
                 <Link
                   href={`/interviews/${item.id}`}
-                  className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 transition-colors outline-none first:border-t-0 hover:bg-primary-subtle hover:shadow-[inset_3px_0_0_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-inset xl:grid-cols-[minmax(0,1fr)_4.5rem_11rem_8rem_2rem]"
+                  className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 transition-colors outline-none first:border-t-0 hover:bg-primary-subtle hover:shadow-[inset_3px_0_0_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-inset xl:grid-cols-[minmax(0,1fr)_7rem_11rem_8rem_2rem]"
                 >
                   <span className="flex min-w-0 flex-col">
                     <span className="line-clamp-2 font-medium text-text-primary">
@@ -365,8 +366,15 @@ export function HistoryList({
                     )}
                   </span>
 
-                  <span className="hidden text-right text-base font-semibold text-text-primary tabular-nums xl:block">
-                    {score === undefined ? "—" : score.toFixed(1)}
+                  <span className="hidden text-right xl:block">
+                    <span className="block text-base font-semibold text-text-primary tabular-nums">
+                      {score === undefined ? "—" : score.toFixed(1)}
+                    </span>
+                    {score !== undefined && (
+                      <span className="block text-xs leading-tight font-normal text-text-muted">
+                        {scoreBand(score).label}
+                      </span>
+                    )}
                   </span>
 
                   <span className="hidden xl:block">
@@ -390,8 +398,11 @@ export function HistoryList({
                     </time>
                     <span className="flex items-center gap-2">
                       {score !== undefined && (
-                        <span className="text-xs font-medium text-text-secondary tabular-nums">
-                          {score.toFixed(1)}
+                        <span className="flex flex-col items-end text-right">
+                          <span className="text-xs font-medium text-text-secondary tabular-nums">
+                            {score.toFixed(1)}
+                          </span>
+                          <span className="text-xs text-text-muted">{scoreBand(score).label}</span>
                         </span>
                       )}
                       <StatusPill tone={display.tone}>{display.label}</StatusPill>

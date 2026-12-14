@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
@@ -7,18 +8,20 @@ export function StatCard({
   value,
   note,
   icon: Icon,
+  href,
   className,
 }: {
   label: string;
   value: string;
   note?: string;
   icon?: LucideIcon;
+  href?: string;
   className?: string;
 }) {
-  return (
+  const card = (
     <div
       className={cn(
-        "group relative flex flex-col gap-3 overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface p-4",
+        "group relative flex h-full flex-col gap-3 overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface p-4",
         "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px studio-rule",
         className,
       )}
@@ -36,5 +39,16 @@ export function StatCard({
       <p className="metric text-4xl leading-none font-semibold text-text-primary">{value}</p>
       {note && <p className="mt-auto text-xs text-text-secondary">{note}</p>}
     </div>
+  );
+
+  if (!href) return card;
+
+  return (
+    <Link
+      href={href}
+      className="block rounded-[var(--radius-card)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      {card}
+    </Link>
   );
 }

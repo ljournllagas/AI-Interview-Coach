@@ -113,6 +113,10 @@ describe("ProgressPage", () => {
     expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "AI Engineer" })).toBeTruthy();
     expect(screen.getAllByText("7.0").length).toBeGreaterThan(0);
+    expect(screen.getByText("Solid, with room to grow")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View latest report" }).getAttribute("href")).toBe(
+      "/interviews/a2",
+    );
     expect(screen.queryByText("5.0")).toBeNull();
     expect(screen.getByText("Rarely mentions monitoring")).toBeTruthy();
   });
