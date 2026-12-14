@@ -33,6 +33,16 @@ const contrast = (one: string, other: string): number => {
   return (light + 0.05) / (dark + 0.05);
 };
 
+const tint = (color: string, surface: string, alpha: number): string => {
+  const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const over = channels(surface);
+
+  return `#${channels(color)
+    .map((value, index) => Math.round(value * alpha + over[index] * (1 - alpha)))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("")}`;
+};
+
 const themes = {
   light: block(":root {"),
   dark: block("[data-theme=dark] {"),
@@ -44,6 +54,15 @@ describe("design tokens", () => {
       for (const surface of ["surface", "background"]) {
         const ratio = contrast(tokens["border-control"], tokens[surface]);
         expect(ratio, `${theme} border-control on ${surface}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("keeps success text readable on its own ten percent tint", () => {
+    for (const [theme, tokens] of Object.entries(themes)) {
+      for (const surface of ["surface", "background"]) {
+        const ratio = contrast(tokens["success"], tint(tokens["success"], tokens[surface], 0.1));
+        expect(ratio, `${theme} success on ${surface}`).toBeGreaterThanOrEqual(4.5);
       }
     }
   });

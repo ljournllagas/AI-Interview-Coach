@@ -26,7 +26,7 @@ The one signature motif is the **signal**: a waveform that breathes while the co
 ### Visual foundation
 - Primary accent (Signal Mint): teal `#057C6E` in light, bright mint `#3DEBB0` in dark. It is exposed as `--color-primary`, and the decorative signal as `--signal` (light `mint-700`, dark `mint-400`) so the motif stays legible on either canvas.
 - Waveform gradients: `--wave-from`/`--wave-to` — `mint-600 → cyan-600` in light, `mint-500 → cyan-300` in dark.
-- Success is a forest green (`#2E7D32` / `#5BE58C`), deliberately a full step away from the teal primary so a status pill never reads as a button.
+- Success is a forest green (`#276B2B` / `#5BE58C`), deliberately a full step away from the teal primary so a status pill never reads as a button.
 - Palette: warm-green-tinted neutrals — paper `#F1F5F1` in light, near-black `#060A09` in dark.
 - Light and dark themes; System is default.
 - Inter for UI; Space Grotesk for headings, metric numerals, and the brand mark; Cascadia Code / Consolas for code.
