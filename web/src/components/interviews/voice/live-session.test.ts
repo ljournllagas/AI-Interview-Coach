@@ -190,6 +190,73 @@ describe("live session reconnect policy", () => {
     harness.session.stop();
   });
 
+  it("sends_a_kickoff_turn_after_fresh_setup_and_not_when_resuming_a_handle", async () => {
+    const events: { event: string; fields?: Record<string, unknown> }[] = [];
+    const harness = createHarness({
+      emit: (event, fields) => events.push({ event, fields }),
+    });
+    void harness.session.start();
+    await flushMicrotasks();
+
+    const first = harness.sockets[0];
+    first.open();
+    first.emit({ setupComplete: {} });
+    await flushMicrotasks();
+
+    const kickoff = first.sent.map((line) => JSON.parse(line) as Record<string, unknown>).find(
+      (message) => {
+        const content = message.clientContent as { turnComplete?: boolean } | undefined;
+        return content?.turnComplete === true;
+      },
+    );
+    expect(kickoff).toEqual({
+      clientContent: {
+        turns: [
+          { role: "user", parts: [{ text: "Begin the interview now and ask your first question." }] },
+        ],
+        turnComplete: true,
+      },
+    });
+    expect(events.find((entry) => entry.event === "voice.client.kickoff.sent")?.fields).toMatchObject({
+      attempt: 1,
+      turnIndex: 1,
+    });
+
+    first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
+    first.emit({ goAway: { timeLeft: "1s" } });
+    await flushMicrotasks();
+    const second = harness.sockets[1];
+    second.open();
+    second.emit({ setupComplete: {} });
+    await flushMicrotasks();
+    const secondKickoff = second.sent
+      .map((line) => JSON.parse(line) as { clientContent?: { turnComplete?: boolean } })
+      .find((message) => message.clientContent?.turnComplete === true);
+    expect(secondKickoff).toBeUndefined();
+    harness.session.stop();
+  });
+
+  it("uses_a_continue_kickoff_when_the_interview_already_has_turns", async () => {
+    const harness = createHarness({ initialTurnIndex: 3 });
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    expect(socket.sent).toContain(
+      JSON.stringify({
+        clientContent: {
+          turns: [
+            {
+              role: "user",
+              parts: [{ text: "Continue the interview now and ask your next question." }],
+            },
+          ],
+          turnComplete: true,
+        },
+      }),
+    );
+    harness.session.stop();
+  });
+
   it("accepts_binary_arraybuffer_frames_for_setup_and_stops_the_setup_watchdog", async () => {
     const harness = createHarness();
     void harness.session.start();

@@ -32,6 +32,7 @@ public sealed partial class VoiceDiagnosticsIngest(IVoiceEventLog log, TimeProvi
         "voice.client.setup.sent",
         "voice.client.setup.completed",
         "voice.client.setup.failed",
+        "voice.client.kickoff.sent",
         "voice.client.resumption.updated",
         "voice.client.go_away",
         "voice.client.socket.closed",

@@ -357,6 +357,27 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     }
   }
 
+  function sendKickoff(): void {
+    if (!socket || !setupComplete) return;
+    const kickoff =
+      (options.initialTurnIndex ?? 1) > 1
+        ? "Continue the interview now and ask your next question."
+        : "Begin the interview now and ask your first question.";
+    socket.send(
+      JSON.stringify({
+        clientContent: {
+          turns: [{ role: "user", parts: [{ text: kickoff }] }],
+          turnComplete: true,
+        },
+      }),
+    );
+    report("voice.client.kickoff.sent", {
+      connectionId: connectionId ?? undefined,
+      attempt: connectionAttempt,
+      turnIndex: options.initialTurnIndex ?? 1,
+    });
+  }
+
   async function ensureToken(
     allowReuse: boolean,
     epoch: number,
@@ -535,6 +556,8 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
         });
         setStatus("live");
         flushSteeringNotes();
+        // A locked Live session stays silent until the client sends a turn; resumptions continue on their own.
+        if (!usedHandleOnConnect) sendKickoff();
       } else if (event.type === "resumption") {
         report("voice.client.resumption.updated", {
           connectionId: connectionId ?? undefined,

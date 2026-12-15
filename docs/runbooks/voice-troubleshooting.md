@@ -38,7 +38,8 @@ and written with `source: "client"`; API events use `source: "api"`.
 Lifecycle: `connect.requested`, `consent.required`, `mic.requested`, `mic.granted`, `mic.denied`,
 `mic.capture.started`, `mic.capture.failed`, `token.requested`, `token.received`, `token.failed`,
 `socket.opening`, `socket.opened`, `setup.sent`, `setup.completed`, `setup.failed`,
-`resumption.updated`, `go_away`, `socket.closed`, `reconnect.scheduled`, `session.failed`.
+`kickoff.sent`, `resumption.updated`, `go_away`, `socket.closed`, `reconnect.scheduled`,
+`session.failed`.
 
 Data/control: `transcript.posting`, `transcript.posted`, `transcript.post_failed`,
 `steering.received`, `steering.sent`, `audio.playback_failed`, `mute.changed`,
@@ -91,10 +92,14 @@ gcloud logging read $filter --project $project --order=desc --limit=100 --format
 ## First checks for common symptoms
 
 - **Stuck on “Connecting…”**: check `token.issued`, then `socket.opening`, `socket.opened`,
-  `setup.sent`, `setup.completed`. A socket that opens but never sends `setup.completed` triggers
-  `setup.failed` with `reason: "timeout"`, followed by `reconnect.scheduled`. Repeated binary-frame
-  parsing failures were caused by browsers receiving `Blob` frames; the client now requests
-  `arraybuffer` and decodes both.
+  `setup.sent`, `setup.completed`, `kickoff.sent`. A socket that opens but never sends
+  `setup.completed` triggers `setup.failed` with `reason: "timeout"`, followed by
+  `reconnect.scheduled`. Repeated binary-frame parsing failures were caused by browsers receiving
+  `Blob` frames; the client now requests `arraybuffer` and decodes both.
+- **Connected and “Listening” but no question arrives**: confirm `kickoff.sent` appears after
+  `setup.completed`. Gemini Live stays silent on a fresh constrained socket until the client sends a
+  `clientContent` kickoff turn; resumptions with a handle continue without one. Check the next
+  `session.health` shows `audioFramesReceived` and `audioChunksPlayed` increasing after kickoff.
 - **Reconnect loop**: inspect `socket.closed` (`closeCode`, `reason`, `setupComplete`),
   `session.failed` and `reconnect.scheduled` (`delayMs`, `failures`).
 - **No questions/answers persisted**: compare `transcript.posting` / `transcript.posted` /
