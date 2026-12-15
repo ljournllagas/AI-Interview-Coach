@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Printer, RefreshCw } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy, Download, Printer, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { ScoreRing } from "@/components/ui/score-ring";
@@ -14,6 +14,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
+import { buildStudyPrompt, targetScoreForLevel } from "@/lib/interviews/study-prompt";
 import type { InterviewDetail, InterviewReportView, TurnView } from "@/lib/interviews/types";
 
 const pollIntervalMs = 5_000;
@@ -60,6 +61,7 @@ export function ReportView({
   // A pending row polls itself; the room remounts this view when it hands over a newer row.
   const [live, setLive] = useState<InterviewReportView | undefined>(undefined);
   const [stalePending, setStalePending] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const report = live ?? initialReport;
   const pending = report?.status === "pending";
 
@@ -116,10 +118,7 @@ export function ReportView({
         (candidate) =>
           Number.isFinite(currentEndedAt) && Date.parse(candidate.endedAt) < currentEndedAt,
       ) ?? null;
-  const targetScore =
-    ({ junior: 5, mid: 6, senior: 7.5, architect: 8.5 } as Record<string, number>)[
-      interview.targetLevel
-    ] ?? 7.5;
+  const targetScore = targetScoreForLevel(interview.targetLevel);
   const languageDimensions = (reportDocument?.dimensions ?? []).filter((dimension) =>
     ["grammar", "communication", "delivery", "confidence"].some(
       (key) => dimension.key.includes(key) || dimension.displayName.toLowerCase().includes(key),
@@ -138,6 +137,35 @@ export function ReportView({
 
   const competencyName = (key: string) =>
     interview.coverage.find((item) => item.competencyKey === key)?.displayName ?? key;
+  const studyPrompt =
+    report?.status === "completed" && reportDocument !== null
+      ? buildStudyPrompt({ interview, report: reportDocument, evaluations: report.evaluations, turns })
+      : null;
+
+  const copyStudyPrompt = async () => {
+    if (!studyPrompt) return;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable.");
+      await navigator.clipboard.writeText(studyPrompt);
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+  };
+
+  const downloadStudyPrompt = () => {
+    if (!studyPrompt) return;
+    const url = URL.createObjectURL(
+      new Blob([studyPrompt], { type: "text/markdown;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "interview-study-prompt.md";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   // Print with the light theme and every disclosure open so the sheet is the whole report.
   const printReport = () => {
@@ -544,6 +572,50 @@ export function ReportView({
               <p className="max-w-[34rem] text-text-secondary">{reportDocument.recommendedPractice}</p>
             </CardContent>
           </Card>
+
+          {studyPrompt && (
+            <Card id="report-study" className="scroll-mt-32 xl:scroll-mt-24 print:hidden">
+              <CardHeader>
+                <CardTitle>Study prompt</CardTitle>
+                <p className="text-xs text-text-muted">
+                  Paste this prompt into another AI to study the weak topics in this report.
+                </p>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button onClick={() => void copyStudyPrompt()}>
+                    {copyState === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
+                    {copyState === "copied" ? "Copied" : "Copy prompt"}
+                  </Button>
+                  <Button variant="outline" onClick={downloadStudyPrompt}>
+                    <Download aria-hidden />
+                    Download .md
+                  </Button>
+                  {copyState === "copied" && (
+                    <span role="status" className="text-xs text-success">
+                      Copied to clipboard.
+                    </span>
+                  )}
+                  {copyState === "failed" && (
+                    <span role="alert" className="text-xs text-danger">
+                      Could not copy. Select the prompt below and copy it manually.
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-text-muted">
+                  Copying this prompt shares the included interview topics and report evidence with
+                  another AI.
+                </p>
+                <pre
+                  aria-label="Study prompt preview"
+                  tabIndex={0}
+                  className="max-h-96 overflow-auto rounded-[var(--radius-control)] border border-border bg-background/60 p-3 text-xs whitespace-pre-wrap text-text-secondary"
+                >
+                  {studyPrompt}
+                </pre>
+              </CardContent>
+            </Card>
+          )}
 
           {report != null && report.evaluations.length > 0 && (
             <Card id="report-questions" className="scroll-mt-32 xl:scroll-mt-24">

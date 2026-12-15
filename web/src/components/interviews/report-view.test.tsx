@@ -157,6 +157,8 @@ function renderReport(
   );
 }
 
+const originalClipboard = Object.getOwnPropertyDescriptor(globalThis.navigator, "clipboard");
+
 beforeEach(() => {
   apiFetchMock.mockReset();
 });
@@ -164,6 +166,11 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  if (originalClipboard) {
+    Object.defineProperty(globalThis.navigator, "clipboard", originalClipboard);
+  } else {
+    Reflect.deleteProperty(globalThis.navigator, "clipboard");
+  }
 });
 
 describe("ReportView", () => {
@@ -504,5 +511,117 @@ describe("ReportView", () => {
     renderReport(report(), { interview: { targetLevel: "senior" } });
 
     expect(screen.queryByRole("heading", { name: "Comparable interviews" })).toBeNull();
+  });
+
+  it("shows_the_study_prompt_with_preview_actions_notice_and_print_hiding", () => {
+    const { container } = renderReport(report());
+
+    const section = container.querySelector<HTMLElement>("#report-study");
+    expect(section).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Study prompt" })).toBeTruthy();
+    expect(section?.classList.contains("print:hidden")).toBe(true);
+    expect(section?.textContent).toContain(
+      "Copying this prompt shares the included interview topics and report evidence with another AI.",
+    );
+    const preview = section?.querySelector<HTMLPreElement>("pre");
+    expect(preview?.getAttribute("aria-label")).toBe("Study prompt preview");
+    expect(preview?.textContent).toContain("# Interview study prompt");
+    expect(preview?.textContent).toContain("ASD-STE100 Simplified Technical English");
+    expect(screen.getByRole("button", { name: "Copy prompt" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download .md" })).toBeTruthy();
+  });
+
+  it("copies_the_study_prompt_and_announces_success", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(globalThis.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    const { container } = renderReport(report());
+    const preview = container.querySelector<HTMLPreElement>("#report-study pre")!;
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy prompt" }));
+
+    expect(writeText).toHaveBeenCalledWith(preview.textContent);
+    expect(await screen.findByText("Copied to clipboard.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
+  });
+
+  it("shows_a_manual_copy_hint_when_the_clipboard_is_unavailable", async () => {
+    Object.defineProperty(globalThis.navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    });
+    renderReport(report());
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy prompt" }));
+
+    expect(
+      await screen.findByText("Could not copy. Select the prompt below and copy it manually."),
+    ).toBeTruthy();
+  });
+
+  it("downloads_the_study_prompt_as_markdown", async () => {
+    const originalCreate = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+    const originalRevoke = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+    const originalCreateElement = globalThis.document.createElement.bind(globalThis.document);
+    const anchors: HTMLAnchorElement[] = [];
+    const createObjectURL = vi.fn((blob: Blob) => {
+      expect(blob).toBeInstanceOf(Blob);
+      return "blob:study-prompt";
+    });
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
+    const createElement = vi
+      .spyOn(globalThis.document, "createElement")
+      .mockImplementation(((tagName: string, options?: ElementCreationOptions) => {
+        const element = originalCreateElement(tagName, options);
+        if (tagName.toLowerCase() === "a") anchors.push(element as HTMLAnchorElement);
+        return element;
+      }) as typeof globalThis.document.createElement);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    try {
+      const { container } = renderReport(report());
+      const previewText = container.querySelector<HTMLPreElement>("#report-study pre")!.textContent;
+
+      fireEvent.click(screen.getByRole("button", { name: "Download .md" }));
+
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      const blob = createObjectURL.mock.calls[0][0];
+      expect(blob.type).toBe("text/markdown;charset=utf-8");
+      expect(await blob.text()).toBe(previewText);
+      expect(click).toHaveBeenCalledTimes(1);
+      const download = anchors.find(
+        (anchor) => anchor.getAttribute("download") === "interview-study-prompt.md",
+      );
+      expect(download).toBeTruthy();
+      expect(download?.getAttribute("href")).toBe("blob:study-prompt");
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:study-prompt");
+    } finally {
+      createElement.mockRestore();
+      click.mockRestore();
+      if (originalCreate) {
+        Object.defineProperty(URL, "createObjectURL", originalCreate);
+      } else {
+        Reflect.deleteProperty(URL, "createObjectURL");
+      }
+      if (originalRevoke) {
+        Object.defineProperty(URL, "revokeObjectURL", originalRevoke);
+      } else {
+        Reflect.deleteProperty(URL, "revokeObjectURL");
+      }
+    }
+  });
+
+  it("shows_no_study_prompt_until_the_report_is_completed", () => {
+    const failed = renderReport(report({ status: "failed", report: null, evaluations: [] }));
+    expect(failed.container.querySelector("#report-study")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Study prompt" })).toBeNull();
+
+    cleanup();
+    const pending = renderReport(report({ status: "pending", report: null, evaluations: [] }));
+    expect(pending.container.querySelector("#report-study")).toBeNull();
   });
 });

@@ -9,6 +9,7 @@ export const reportSections = [
   { id: "report-dimensions", label: "Dimensions" },
   { id: "report-language", label: "Language & delivery" },
   { id: "report-plan", label: "Improvements" },
+  { id: "report-study", label: "Study prompt" },
   { id: "report-questions", label: "Per-question" },
   { id: "report-transcript", label: "Transcript" },
 ];

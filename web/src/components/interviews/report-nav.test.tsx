@@ -13,10 +13,13 @@ describe("ReportNav", () => {
     const select = document.getElementById("report-section") as HTMLSelectElement;
 
     expect(select.value).toBe("report-score");
-    expect(select.querySelectorAll("option")).toHaveLength(6);
+    expect(select.querySelectorAll("option")).toHaveLength(7);
     expect(screen.getByRole("navigation", { name: "Report sections" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Score" }).getAttribute("aria-current")).toBe(
       "location",
+    );
+    expect(screen.getByRole("link", { name: "Study prompt" }).getAttribute("href")).toBe(
+      "#report-study",
     );
   });
 
