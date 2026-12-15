@@ -37,7 +37,21 @@ public sealed record InterviewDetail(
     DateTimeOffset? EndedAt,
     DateTimeOffset? AbandonedAt,
     DateTimeOffset? ExpiredAt,
-    DateTimeOffset? LastSeenAt);
+    DateTimeOffset? LastSeenAt,
+    Guid? JobDescriptionVersionId,
+    Guid? JobDescriptionId,
+    string? JobDescriptionName,
+    int? JobDescriptionVersionNumber,
+    Guid? ResumeVersionId,
+    Guid? ResumeId,
+    string? ResumeName,
+    int? ResumeVersionNumber,
+    DateTimeOffset? ResumeExpiresAt);
+
+public sealed record InterviewDocumentProvenance(
+    Guid DocumentId,
+    string Name,
+    int VersionNumber);
 
 public sealed record InterviewHistoryItem(
     Guid Id,
@@ -52,7 +66,14 @@ public sealed record InterviewHistoryItem(
     DateTimeOffset? ClosedAt,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    string? ReportStatus);
+    string? ReportStatus,
+    Guid? JobDescriptionVersionId,
+    string? JobDescriptionName,
+    int? JobDescriptionVersionNumber,
+    Guid? ResumeVersionId,
+    string? ResumeName,
+    int? ResumeVersionNumber,
+    DateTimeOffset? ResumeExpiresAt);
 
 public sealed record TurnView(
     Guid Id,

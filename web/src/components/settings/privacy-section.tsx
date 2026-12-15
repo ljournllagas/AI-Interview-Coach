@@ -3,6 +3,7 @@
 import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 
+import { VoiceConsentModal } from "@/components/consent/voice-consent-modal";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
@@ -37,10 +38,13 @@ const defaultVoiceConsent: AiConsent = {
 function VoiceConsentRow({ voiceConsent }: { voiceConsent: AiConsent }) {
   const [state, setState] = useState(voiceConsent.state);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const withdraw = async () => {
     setBusy(true);
+    setSaved(false);
     setError(null);
     try {
       await apiFetch("/api/v1/settings/voice-consent", { method: "DELETE" });
@@ -50,6 +54,14 @@ function VoiceConsentRow({ voiceConsent }: { voiceConsent: AiConsent }) {
       setError("Couldn't save. Try again.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const consentResult = (accepted: boolean) => {
+    setModalOpen(false);
+    if (accepted) {
+      setState("current");
+      setSaved(true);
     }
   };
 
@@ -75,18 +87,34 @@ function VoiceConsentRow({ voiceConsent }: { voiceConsent: AiConsent }) {
         Voice interviews use your microphone and send audio to Google Gemini Live. Only the text
         transcript is stored.
       </p>
+      {saved && (
+        <p role="status" className="flex items-center gap-1.5 text-sm text-success">
+          <CheckCircle2 aria-hidden className="size-4" />
+          Saved
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
-      {(state === "current" || state === "outdated") && (
-        <div>
+      <div className="flex flex-wrap gap-2">
+        {state !== "current" && (
+          <Button disabled={busy} onClick={() => setModalOpen(true)}>
+            Accept voice consent
+          </Button>
+        )}
+        {(state === "current" || state === "outdated") && (
           <Button variant="outline" disabled={busy} onClick={withdraw}>
             Withdraw voice consent
           </Button>
-        </div>
-      )}
+        )}
+      </div>
+      <VoiceConsentModal
+        version={voiceConsent.currentVersion}
+        open={modalOpen}
+        onResult={consentResult}
+      />
     </div>
   );
 }

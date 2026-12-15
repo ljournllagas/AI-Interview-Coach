@@ -480,7 +480,7 @@
     animation: signal-halo var(--duration-pulse, 2600ms) var(--ease-signal, ease-in-out) infinite;
   }
 
-  .orb-spin {
+  .orb[data-live="true"] .orb-spin {
     animation: spin 26s linear infinite;
   }
 

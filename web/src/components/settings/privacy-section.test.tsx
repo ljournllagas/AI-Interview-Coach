@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -71,6 +71,41 @@ describe("PrivacySection", () => {
         screen.getByText("The privacy notice was updated. Reload to see the new version."),
       ).toBeTruthy(),
     );
+  });
+
+  it("reaccepts_voice_consent_through_the_voice_notice_modal", async () => {
+    apiFetchMock.mockResolvedValue(undefined);
+    const voiceConsent = consent({
+      state: "withdrawn",
+      acceptedVersion: "2026-12-13",
+      currentVersion: "2026-12-13",
+    });
+
+    render(
+      <PrivacySection
+        aiConsent={consent({ state: "current", acceptedVersion: "2026-12-10" })}
+        voiceConsent={voiceConsent}
+      />,
+    );
+    expect(screen.getByText("Withdrawn")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Accept voice consent" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Voice sessions")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        "/api/v1/settings/voice-consent",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ version: "2026-12-13" }),
+        }),
+      ),
+    );
+    expect(await screen.findByText("Saved")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Accept voice consent" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Withdraw voice consent" })).toBeTruthy();
   });
 
   it("unknown_version_shows_updating_and_no_accept", () => {

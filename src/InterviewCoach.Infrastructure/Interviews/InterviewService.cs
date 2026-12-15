@@ -27,7 +27,7 @@ public sealed class InterviewService(
     GeminiOptions gemini,
     TimeProvider clock)
 {
-    private static readonly TimeSpan ResumeWindow = TimeSpan.FromDays(7);
+    private static readonly TimeSpan ResumeWindow = InterviewViews.ResumeWindow;
 
     private static readonly string[] OpenStatuses =
         [InterviewStatuses.Ready, InterviewStatuses.Active, InterviewStatuses.Paused, InterviewStatuses.Interrupted];
@@ -183,7 +183,10 @@ public sealed class InterviewService(
         await transaction.CommitAsync(ct);
 
         return new DocumentOutcome<InterviewEnvelope>.Ok(
-            new InterviewEnvelope(InterviewViews.Detail(interview, reservationPhp), null, false));
+            new InterviewEnvelope(
+                await InterviewDetailReader.DetailAsync(db, interview, reservationPhp, ct),
+                null,
+                false));
     }
 
     public async Task<DocumentOutcome<InterviewEnvelope>> StartAsync(Guid id, CancellationToken ct)
@@ -678,7 +681,11 @@ public sealed class InterviewService(
         }
 
         return new DocumentOutcome<InterviewDetail>.Ok(
-            InterviewViews.Detail(interview, await budget.ReservationPhpAsync(id, ct)));
+            await InterviewDetailReader.DetailAsync(
+                db,
+                interview,
+                await budget.ReservationPhpAsync(id, ct),
+                ct));
     }
 
     public async Task<DocumentOutcome<IReadOnlyList<InterviewHistoryItem>>> ListAsync(
@@ -733,22 +740,56 @@ public sealed class InterviewService(
             })
             .ToListAsync(ct);
 
+        var jobVersionIds = rows
+            .Where(row => row.Interview.JobDescriptionVersionId.HasValue)
+            .Select(row => row.Interview.JobDescriptionVersionId!.Value)
+            .Distinct()
+            .ToList();
+        var resumeVersionIds = rows
+            .Where(row => row.Interview.ResumeVersionId.HasValue)
+            .Select(row => row.Interview.ResumeVersionId!.Value)
+            .Distinct()
+            .ToList();
+        var jobs = await InterviewDetailReader.JobsAsync(db, jobVersionIds, ct);
+        var resumes = await InterviewDetailReader.ResumesAsync(db, resumeVersionIds, ct);
+
         return new DocumentOutcome<IReadOnlyList<InterviewHistoryItem>>.Ok(
             rows
-                .Select(row => new InterviewHistoryItem(
-                    row.Interview.Id,
-                    row.Interview.Status,
-                    row.Interview.CareerProfileKey,
-                    row.DisplayName ?? row.Interview.CareerProfileKey,
-                    row.Interview.TargetLevel,
-                    row.Interview.Mode,
-                    row.Interview.Channel,
-                    row.Interview.DurationLimitMinutes,
-                    row.Interview.ActiveSeconds,
-                    row.Interview.EndedAt ?? row.Interview.AbandonedAt ?? row.Interview.ExpiredAt,
-                    row.Interview.CreatedAt,
-                    row.Interview.UpdatedAt,
-                    row.ReportStatus))
+                .Select(row =>
+                {
+                    var job = row.Interview.JobDescriptionVersionId is { } jobVersionId
+                        && jobs.TryGetValue(jobVersionId, out var jobDocument)
+                            ? jobDocument
+                            : null;
+                    var resume = row.Interview.ResumeVersionId is { } resumeVersionId
+                        && resumes.TryGetValue(resumeVersionId, out var resumeDocument)
+                            ? resumeDocument
+                            : null;
+
+                    return new InterviewHistoryItem(
+                        row.Interview.Id,
+                        row.Interview.Status,
+                        row.Interview.CareerProfileKey,
+                        row.DisplayName ?? row.Interview.CareerProfileKey,
+                        row.Interview.TargetLevel,
+                        row.Interview.Mode,
+                        row.Interview.Channel,
+                        row.Interview.DurationLimitMinutes,
+                        row.Interview.ActiveSeconds,
+                        row.Interview.EndedAt ?? row.Interview.AbandonedAt ?? row.Interview.ExpiredAt,
+                        row.Interview.CreatedAt,
+                        row.Interview.UpdatedAt,
+                        row.ReportStatus,
+                        row.Interview.JobDescriptionVersionId,
+                        job?.Name,
+                        job?.VersionNumber,
+                        row.Interview.ResumeVersionId,
+                        resume?.Name,
+                        resume?.VersionNumber,
+                        InterviewViews.ResumeExpiresAt(
+                            row.Interview.Status,
+                            row.Interview.LastCheckpointAt));
+                })
                 .ToList());
     }
 
@@ -855,10 +896,12 @@ public sealed class InterviewService(
             .OrderByDescending(turn => turn.Sequence)
             .FirstOrDefaultAsync(ct);
 
-        return InterviewViews.Envelope(
+        return await InterviewDetailReader.EnvelopeAsync(
+            db,
             interview,
             latestTurn,
-            await budget.ReservationPhpAsync(interview.Id, ct));
+            await budget.ReservationPhpAsync(interview.Id, ct),
+            ct);
     }
 
     private async Task<CompleteInterviewResponse> CompleteResponseAsync(
@@ -873,7 +916,11 @@ public sealed class InterviewService(
             .FirstOrDefaultAsync(ct);
 
         return new CompleteInterviewResponse(
-            InterviewViews.Detail(interview, await budget.ReservationPhpAsync(interview.Id, ct)),
+            await InterviewDetailReader.DetailAsync(
+                db,
+                interview,
+                await budget.ReservationPhpAsync(interview.Id, ct),
+                ct),
             latestTurn is null ? null : InterviewViews.Turn(latestTurn),
             true,
             reportStatus);

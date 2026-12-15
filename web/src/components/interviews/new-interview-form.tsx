@@ -25,7 +25,7 @@ const targetLevels = [
   { value: "mid", label: "Mid-level", hint: "Independent delivery" },
   { value: "senior", label: "Senior", hint: "Design and trade-offs" },
   { value: "architect", label: "Architect", hint: "Systems and direction" },
-  { value: "ai_assessed", label: "AI assessed", hint: "Level inferred from answers" },
+  { value: "ai_assessed", label: "AI-assessed", hint: "Level inferred from answers" },
 ];
 
 const modes: { value: string; label: string; hint: string; disabled?: boolean }[] = [

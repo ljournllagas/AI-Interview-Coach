@@ -47,6 +47,15 @@ const readyInterview: InterviewDetail = {
   abandonedAt: null,
   expiredAt: null,
   lastSeenAt: null,
+  jobDescriptionVersionId: null,
+  jobDescriptionId: null,
+  jobDescriptionName: null,
+  jobDescriptionVersionNumber: null,
+  resumeVersionId: null,
+  resumeId: null,
+  resumeName: null,
+  resumeVersionNumber: null,
+  resumeExpiresAt: null,
 };
 
 function mockInterview(interview: InterviewDetail) {
@@ -103,6 +112,33 @@ describe("InterviewPage", () => {
     expect(heading.parentElement?.className).toContain("flex-col");
     expect(heading.className).toContain("text-xl");
     expect(heading.parentElement?.className).toContain("sm:flex-row");
+  });
+
+  it("shows_document_versions_from_the_interview_without_query_parameters", async () => {
+    mockInterview({
+      ...readyInterview,
+      jobDescriptionVersionId: "jdv-2",
+      jobDescriptionId: "jd-1",
+      jobDescriptionName: "Senior .NET Engineer",
+      jobDescriptionVersionNumber: 2,
+      resumeVersionId: "rv-3",
+      resumeId: "r-1",
+      resumeName: "CV 2026",
+      resumeVersionNumber: 3,
+    });
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getAllByText(/Job description:/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Job description:/)[0].textContent).toContain("Senior .NET Engineer");
+    expect(screen.getAllByText(/Job description:/)[0].textContent).toContain("version 2");
+    expect(screen.getAllByText(/^Resume:/)[0].textContent).toContain("CV 2026");
+    expect(screen.getAllByText(/^Resume:/)[0].textContent).toContain("version 3");
   });
 
   it("describes_a_ready_session_as_created_not_started", async () => {

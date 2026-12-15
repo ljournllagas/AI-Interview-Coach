@@ -57,6 +57,15 @@ function detail(status: InterviewStatus, overrides: Partial<InterviewDetail> = {
     abandonedAt: null,
     expiredAt: null,
     lastSeenAt: "2026-12-12T00:02:00Z",
+    jobDescriptionVersionId: null,
+    jobDescriptionId: null,
+    jobDescriptionName: null,
+    jobDescriptionVersionNumber: null,
+    resumeVersionId: null,
+    resumeId: null,
+    resumeName: null,
+    resumeVersionNumber: null,
+    resumeExpiresAt: null,
     ...overrides,
   };
 }

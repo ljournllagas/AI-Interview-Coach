@@ -164,6 +164,11 @@ export function HistoryList({
         sessionStatus(item).label,
         scores[item.id]?.toFixed(1) ?? "",
         formatManilaDate(item.closedAt ?? item.createdAt),
+        item.jobDescriptionName
+          ? `${item.jobDescriptionName} version ${item.jobDescriptionVersionNumber ?? ""}`
+          : "",
+        item.resumeName ? `${item.resumeName} version ${item.resumeVersionNumber ?? ""}` : "",
+        item.resumeExpiresAt ? formatManilaDate(item.resumeExpiresAt) : "",
       ].join(" ");
       const row =
         text.toLowerCase().replace(/[^a-z0-9]/g, "") +
@@ -375,8 +380,29 @@ export function HistoryList({
                         <span className="hidden sm:inline" title={`Rubric ${rubrics[item.id]}`}> · rubric {rubrics[item.id]}</span>
                       )}
                     </span>
+                    {(item.jobDescriptionName || item.resumeName) && (
+                      <span className="line-clamp-2 text-xs text-text-muted">
+                        {[
+                          item.jobDescriptionName &&
+                            `Job description: ${item.jobDescriptionName} · version ${item.jobDescriptionVersionNumber ?? 1}`,
+                          item.resumeName &&
+                            `Resume: ${item.resumeName} · version ${item.resumeVersionNumber ?? 1}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    )}
                     {openInterviewStatuses.includes(item.status) && (
-                      <span className="text-xs font-medium text-primary">Resume available</span>
+                      <span className="text-xs font-medium text-primary">
+                        {item.resumeExpiresAt
+                          ? `Resume available until ${formatManilaDate(item.resumeExpiresAt)}`
+                          : "Resume available"}
+                      </span>
+                    )}
+                    {item.status === "expired" && (
+                      <span className="text-xs font-medium text-text-muted">
+                        Resume window ended
+                      </span>
                     )}
                   </span>
 

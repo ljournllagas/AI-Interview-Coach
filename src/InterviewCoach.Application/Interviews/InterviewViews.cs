@@ -6,9 +6,15 @@ namespace InterviewCoach.Application.Interviews;
 // The single detail mapper: the plan only ever surfaces as the coverage summary (R9).
 public static class InterviewViews
 {
+    public static readonly TimeSpan ResumeWindow = TimeSpan.FromDays(7);
+
     private static readonly InterviewPlanner Planner = new();
 
-    public static InterviewDetail Detail(Interview interview, decimal reservationPhp) => new(
+    public static InterviewDetail Detail(
+        Interview interview,
+        decimal reservationPhp,
+        InterviewDocumentProvenance? jobDescription = null,
+        InterviewDocumentProvenance? resume = null) => new(
         interview.Id,
         interview.Status,
         interview.PausedReason,
@@ -29,7 +35,24 @@ public static class InterviewViews
         interview.EndedAt,
         interview.AbandonedAt,
         interview.ExpiredAt,
-        interview.LastSeenAt);
+        interview.LastSeenAt,
+        interview.JobDescriptionVersionId,
+        jobDescription?.DocumentId,
+        jobDescription?.Name,
+        jobDescription?.VersionNumber,
+        interview.ResumeVersionId,
+        resume?.DocumentId,
+        resume?.Name,
+        resume?.VersionNumber,
+        ResumeExpiresAt(interview.Status, interview.LastCheckpointAt));
+
+    public static DateTimeOffset? ResumeExpiresAt(string status, DateTimeOffset lastCheckpointAt) =>
+        status is InterviewStatuses.Ready
+            or InterviewStatuses.Active
+            or InterviewStatuses.Paused
+            or InterviewStatuses.Interrupted
+            ? lastCheckpointAt.Add(ResumeWindow)
+            : null;
 
     public static TurnView Turn(InterviewTurn turn) => new(
         turn.Id,
@@ -46,8 +69,10 @@ public static class InterviewViews
     public static InterviewEnvelope Envelope(
         Interview interview,
         InterviewTurn? latestTurn,
-        decimal reservationPhp) => new(
-        Detail(interview, reservationPhp),
+        decimal reservationPhp,
+        InterviewDocumentProvenance? jobDescription = null,
+        InterviewDocumentProvenance? resume = null) => new(
+        Detail(interview, reservationPhp, jobDescription, resume),
         latestTurn is null ? null : Turn(latestTurn),
         interview.Status is InterviewStatuses.Ended or InterviewStatuses.Abandoned);
 

@@ -59,6 +59,15 @@ export type InterviewDetail = {
   abandonedAt: string | null;
   expiredAt: string | null;
   lastSeenAt: string | null;
+  jobDescriptionVersionId: string | null;
+  jobDescriptionId: string | null;
+  jobDescriptionName: string | null;
+  jobDescriptionVersionNumber: number | null;
+  resumeVersionId: string | null;
+  resumeId: string | null;
+  resumeName: string | null;
+  resumeVersionNumber: number | null;
+  resumeExpiresAt: string | null;
 };
 
 export type InterviewHistoryItem = {
@@ -75,6 +84,13 @@ export type InterviewHistoryItem = {
   createdAt: string;
   updatedAt: string;
   reportStatus: "pending" | "completed" | "failed" | null;
+  jobDescriptionVersionId: string | null;
+  jobDescriptionName: string | null;
+  jobDescriptionVersionNumber: number | null;
+  resumeVersionId: string | null;
+  resumeName: string | null;
+  resumeVersionNumber: number | null;
+  resumeExpiresAt: string | null;
 };
 
 export type ComparableInterview = {

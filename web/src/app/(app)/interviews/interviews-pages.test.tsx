@@ -92,6 +92,15 @@ const interview: InterviewDetail = {
   abandonedAt: null,
   expiredAt: null,
   lastSeenAt: null,
+  jobDescriptionVersionId: null,
+  jobDescriptionId: null,
+  jobDescriptionName: null,
+  jobDescriptionVersionNumber: null,
+  resumeVersionId: null,
+  resumeId: null,
+  resumeName: null,
+  resumeVersionNumber: null,
+  resumeExpiresAt: null,
 };
 
 function summary(status: InterviewHistoryItem["status"]): InterviewHistoryItem {
@@ -109,6 +118,13 @@ function summary(status: InterviewHistoryItem["status"]): InterviewHistoryItem {
     createdAt: "2026-12-12T00:00:00Z",
     updatedAt: "2026-12-12T00:01:00Z",
     reportStatus: null,
+    jobDescriptionVersionId: null,
+    jobDescriptionName: null,
+    jobDescriptionVersionNumber: null,
+    resumeVersionId: null,
+    resumeName: null,
+    resumeVersionNumber: null,
+    resumeExpiresAt: null,
   };
 }
 

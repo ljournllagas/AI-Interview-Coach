@@ -246,6 +246,11 @@ export default async function DashboardPage() {
                 {openInterview.durationLimitMinutes}-minute session · created{" "}
                 {formatManilaDate(openInterview.createdAt)}
               </p>
+              {openInterview.resumeExpiresAt && (
+                <p className="text-xs font-medium text-primary">
+                  Resume available until {formatManilaDate(openInterview.resumeExpiresAt)}
+                </p>
+              )}
             </div>
             <LinkButton
               href={`/interviews/${openInterview.id}`}

@@ -201,7 +201,11 @@ public sealed class InterviewTurnService(
             .ToListAsync(ct);
 
         return Ok(new TranscriptView(
-            InterviewViews.Detail(interview, await budget.ReservationPhpAsync(interviewId, ct)),
+            await InterviewDetailReader.DetailAsync(
+                db,
+                interview,
+                await budget.ReservationPhpAsync(interviewId, ct),
+                ct),
             turns.Select(InterviewViews.Turn).ToList()));
     }
 
@@ -462,10 +466,12 @@ public sealed class InterviewTurnService(
             .OrderByDescending(turn => turn.Sequence)
             .FirstOrDefaultAsync(ct);
 
-        return InterviewViews.Envelope(
+        return await InterviewDetailReader.EnvelopeAsync(
+            db,
             interview,
             latestTurn,
-            await budget.ReservationPhpAsync(interview.Id, ct));
+            await budget.ReservationPhpAsync(interview.Id, ct),
+            ct);
     }
 
     private static void AddGap(Interview interview, DateTimeOffset now)

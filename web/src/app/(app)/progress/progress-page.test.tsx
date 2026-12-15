@@ -41,6 +41,13 @@ function interview(
     createdAt: "2026-12-12T00:00:00Z",
     updatedAt: "2026-12-12T00:30:00Z",
     reportStatus: "completed",
+    jobDescriptionVersionId: null,
+    jobDescriptionName: null,
+    jobDescriptionVersionNumber: null,
+    resumeVersionId: null,
+    resumeName: null,
+    resumeVersionNumber: null,
+    resumeExpiresAt: null,
   };
 }
 

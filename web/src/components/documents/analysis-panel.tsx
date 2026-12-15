@@ -257,7 +257,7 @@ export function AnalysisPanel({
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
         {errorNotice}
-        <p className="font-medium text-text-primary">Analysis failed.</p>
+        {!error && <p className="font-medium text-text-primary">Analysis failed.</p>}
         <FailureReason consentCurrent={consentCurrent} />
         <p>Your text is saved; only the analysis is missing.</p>
         {retryButton}

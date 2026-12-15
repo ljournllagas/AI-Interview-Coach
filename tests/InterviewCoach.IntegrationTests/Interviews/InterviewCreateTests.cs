@@ -248,6 +248,47 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
     }
 
     [Fact]
+    public async Task Create_detail_and_history_expose_document_version_provenance_and_resume_expiry()
+    {
+        var jobVersionId = await SeedJobAsync("Staff Engineer", "Analysed Staff Engineer");
+        var resumeVersionId = await SeedResumeAsync();
+        using var host = Factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var response = await SendAsync(
+            client,
+            token,
+            Body(jobDescriptionVersionId: jobVersionId, resumeVersionId: resumeVersionId));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = (await ApiClient.ReadJson(response)).GetProperty("interview");
+        var id = created.GetProperty("id").GetGuid();
+
+        Assert.Equal(jobVersionId, created.GetProperty("jobDescriptionVersionId").GetGuid());
+        Assert.Equal("Staff Engineer", created.GetProperty("jobDescriptionName").GetString());
+        Assert.Equal(1, created.GetProperty("jobDescriptionVersionNumber").GetInt32());
+        Assert.NotEqual(Guid.Empty, created.GetProperty("jobDescriptionId").GetGuid());
+        Assert.Equal(resumeVersionId, created.GetProperty("resumeVersionId").GetGuid());
+        Assert.Equal("Resume", created.GetProperty("resumeName").GetString());
+        Assert.Equal(1, created.GetProperty("resumeVersionNumber").GetInt32());
+        Assert.NotEqual(Guid.Empty, created.GetProperty("resumeId").GetGuid());
+
+        var detail = await ApiClient.ReadJson(await client.GetAsync($"/api/v1/interviews/{id}", Ct));
+        Assert.Equal("Staff Engineer", detail.GetProperty("jobDescriptionName").GetString());
+        Assert.Equal(1, detail.GetProperty("jobDescriptionVersionNumber").GetInt32());
+        Assert.Equal("Resume", detail.GetProperty("resumeName").GetString());
+
+        var list = await ApiClient.ReadJson(await client.GetAsync("/api/v1/interviews", Ct));
+        var row = list.EnumerateArray().Single(item => item.GetProperty("id").GetGuid() == id);
+        Assert.Equal(jobVersionId, row.GetProperty("jobDescriptionVersionId").GetGuid());
+        Assert.Equal("Staff Engineer", row.GetProperty("jobDescriptionName").GetString());
+        Assert.Equal(1, row.GetProperty("jobDescriptionVersionNumber").GetInt32());
+        Assert.Equal(resumeVersionId, row.GetProperty("resumeVersionId").GetGuid());
+        Assert.Equal("Resume", row.GetProperty("resumeName").GetString());
+        Assert.Equal(1, row.GetProperty("resumeVersionNumber").GetInt32());
+        Assert.True(row.GetProperty("resumeExpiresAt").GetDateTimeOffset() > DateTimeOffset.UtcNow);
+    }
+
+    [Fact]
     public async Task Create_trims_the_role_title_and_rejects_over_200_characters()
     {
         using var host = Factory.WithConfig();

@@ -41,6 +41,13 @@ function item(overrides: Partial<InterviewHistoryItem> = {}): InterviewHistoryIt
     createdAt: "2026-12-12T15:00:00Z",
     updatedAt: "2026-12-12T16:30:00Z",
     reportStatus: "completed",
+    jobDescriptionVersionId: null,
+    jobDescriptionName: null,
+    jobDescriptionVersionNumber: null,
+    resumeVersionId: null,
+    resumeName: null,
+    resumeVersionNumber: null,
+    resumeExpiresAt: null,
     ...overrides,
   };
 }
@@ -173,6 +180,38 @@ describe("HistoryList", () => {
     expect(
       within(screen.getByRole("list", { name: "Interview history" })).getAllByRole("link"),
     ).toHaveLength(1);
+  });
+
+  it("shows_document_versions_and_resume_expiry", () => {
+    renderHistory([
+      item({
+        status: "paused",
+        closedAt: null,
+        reportStatus: null,
+        jobDescriptionName: "Senior .NET Engineer",
+        jobDescriptionVersionNumber: 2,
+        resumeName: "CV 2026",
+        resumeVersionNumber: 3,
+        resumeExpiresAt: "2026-12-19T00:00:00Z",
+      }),
+    ]);
+
+    const row = within(screen.getByRole("list", { name: "Interview history" })).getByRole("link");
+
+    expect(row.textContent).toContain("Job description: Senior .NET Engineer · version 2");
+    expect(row.textContent).toContain("Resume: CV 2026 · version 3");
+    expect(row.textContent).toContain(
+      `Resume available until ${formatManilaDate("2026-12-19T00:00:00Z")}`,
+    );
+  });
+
+  it("labels_an_expired_session_resume_window_as_ended", () => {
+    renderHistory([item({ status: "expired", reportStatus: null })]);
+
+    const row = within(screen.getByRole("list", { name: "Interview history" })).getByRole("link");
+
+    expect(row.textContent).toContain("Resume window ended");
+    expect(row.textContent).not.toContain("Resume available");
   });
 
   it("falls_back_to_created_at_when_the_interview_never_closed", () => {

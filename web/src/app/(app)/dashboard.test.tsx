@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Bootstrap } from "@/lib/api/client";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { formatManilaDate } from "@/lib/dates";
 import type { InterviewHistoryItem } from "@/lib/interviews/types";
 
 import DashboardPage from "./page";
@@ -54,6 +55,13 @@ function interview(status: InterviewHistoryItem["status"]): InterviewHistoryItem
     createdAt: "2026-12-12T00:00:00Z",
     updatedAt: "2026-12-12T00:01:00Z",
     reportStatus: null,
+    jobDescriptionVersionId: null,
+    jobDescriptionName: null,
+    jobDescriptionVersionNumber: null,
+    resumeVersionId: null,
+    resumeName: null,
+    resumeVersionNumber: null,
+    resumeExpiresAt: null,
   };
 }
 
@@ -143,6 +151,20 @@ describe("DashboardPage", () => {
 
     expect(screen.getAllByRole("link", { name: "Start interview" }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: /Resume interview/ })).toBeNull();
+  });
+
+  it("shows_when_the_open_interview_resume_window_expires", async () => {
+    apiReturns("Ada", {}, [
+      { ...interview("paused"), resumeExpiresAt: "2026-12-19T00:00:00Z" },
+    ]);
+
+    render(await DashboardPage());
+
+    expect(
+      screen.getByText(
+        `Resume available until ${formatManilaDate("2026-12-19T00:00:00Z")}`,
+      ),
+    ).toBeTruthy();
   });
 
   it("resumes_the_open_interview", async () => {

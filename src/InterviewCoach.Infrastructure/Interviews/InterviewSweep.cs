@@ -1,3 +1,4 @@
+using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Persistence;
@@ -9,7 +10,7 @@ namespace InterviewCoach.Infrastructure.Interviews;
 public sealed class InterviewSweep(AppDbContext db, InterviewBudget budget, TimeProvider clock)
 {
     private static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan ExpireAfter = TimeSpan.FromDays(7);
+    private static readonly TimeSpan ExpireAfter = InterviewViews.ResumeWindow;
 
     private static readonly string[] OpenStatuses =
         [InterviewStatuses.Ready, InterviewStatuses.Active, InterviewStatuses.Paused, InterviewStatuses.Interrupted];

@@ -124,6 +124,44 @@ describe("DeveloperProfileForm", () => {
     expect(document.getElementById("displayName-error")?.getAttribute("role")).toBe("alert");
   });
 
+  it("validates_years_out_of_range_inline_without_calling_the_api", async () => {
+    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    const years = screen.getByLabelText("Years of experience") as HTMLInputElement;
+    fireEvent.change(years, { target: { value: "99" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      "Years of experience must be between 0 and 60 with at most one decimal place.",
+    );
+    expect(years.getAttribute("aria-invalid")).toBe("true");
+    expect(years.getAttribute("aria-describedby")).toBe("yearsExperience-error");
+    expect(document.activeElement).toBe(years);
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("validates_years_precision_inline_and_clears_the_error_on_edit", async () => {
+    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    const years = screen.getByLabelText("Years of experience") as HTMLInputElement;
+    fireEvent.change(years, { target: { value: "4.55" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+
+    expect(
+      await screen.findByText(
+        "Years of experience must be between 0 and 60 with at most one decimal place.",
+      ),
+    ).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(years, { target: { value: "4.5" } });
+    expect(
+      screen.queryByText(
+        "Years of experience must be between 0 and 60 with at most one decimal place.",
+      ),
+    ).toBeNull();
+    expect(years.getAttribute("aria-invalid")).toBeNull();
+  });
+
   it("server_error_keeps_input", async () => {
     apiFetchMock.mockRejectedValue(new ApiError(500, "Something failed."));
 

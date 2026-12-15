@@ -352,10 +352,12 @@ public sealed class TranscriptSegmentService(
             .OrderByDescending(turn => turn.Sequence)
             .FirstOrDefaultAsync(ct);
 
-        return InterviewViews.Envelope(
+        return await InterviewDetailReader.EnvelopeAsync(
+            db,
             interview,
             latestTurn,
-            await budget.ReservationPhpAsync(interview.Id, ct));
+            await budget.ReservationPhpAsync(interview.Id, ct),
+            ct);
     }
 
     private static DocumentOutcome<TranscriptSegmentResponse>? Validate(TranscriptSegmentBatch batch)

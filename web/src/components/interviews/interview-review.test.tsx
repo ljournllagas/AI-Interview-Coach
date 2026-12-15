@@ -43,6 +43,15 @@ const interview: InterviewDetail = {
   abandonedAt: null,
   expiredAt: null,
   lastSeenAt: null,
+  jobDescriptionVersionId: null,
+  jobDescriptionId: null,
+  jobDescriptionName: null,
+  jobDescriptionVersionNumber: null,
+  resumeVersionId: null,
+  resumeId: null,
+  resumeName: null,
+  resumeVersionNumber: null,
+  resumeExpiresAt: null,
 };
 
 const budget = { capPhp: 1000, spentPhp: 0, reservedPhp: 22.88, remainingPhp: 977.12, warning: false };
@@ -126,10 +135,18 @@ describe("InterviewReview", () => {
   it("names_the_documents_the_plan_was_built_from", () => {
     render(
       <InterviewReview
-        interview={interview}
+        interview={{
+          ...interview,
+          jobDescriptionVersionId: "jdv-2",
+          jobDescriptionId: "jd-1",
+          jobDescriptionName: "Senior .NET Engineer",
+          jobDescriptionVersionNumber: 2,
+          resumeVersionId: "rv-3",
+          resumeId: "r-1",
+          resumeName: "CV 2026",
+          resumeVersionNumber: 3,
+        }}
         budget={budget}
-        jobDescription={{ name: "Senior .NET Engineer", version: 2 }}
-        resumeDocument={{ name: "CV 2026", version: 3 }}
       />,
     );
 

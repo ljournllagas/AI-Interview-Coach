@@ -24,10 +24,27 @@ const targetLevels = [
   { value: "mid", label: "Mid" },
   { value: "senior", label: "Senior" },
   { value: "architect", label: "Architect" },
-  { value: "ai_assessed", label: "AI assessed" },
+  { value: "ai_assessed", label: "AI-assessed" },
 ];
 
 const fieldClass = "field-input";
+
+function yearsValidationError(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+
+  const years = Number(trimmed);
+  if (
+    !Number.isFinite(years) ||
+    years < 0 ||
+    years > 60 ||
+    Math.abs(years * 10 - Math.round(years * 10)) > 1e-9
+  ) {
+    return "Years of experience must be between 0 and 60 with at most one decimal place.";
+  }
+
+  return null;
+}
 
 type ProfileDraft = {
   displayName: string;
@@ -112,6 +129,15 @@ export function DeveloperProfileForm({
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const yearsError = yearsValidationError(yearsExperience);
+    if (yearsError) {
+      setSaved(false);
+      setError(null);
+      setFieldErrors({ yearsExperience: [yearsError] });
+      document.getElementById("years-experience")?.focus();
+      return;
+    }
+
     setSaving(true);
     setSaved(false);
     setError(null);
@@ -176,7 +202,7 @@ export function DeveloperProfileForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <label htmlFor="display-name" className="text-sm font-medium text-text-primary">
           Display name
@@ -222,7 +248,16 @@ export function DeveloperProfileForm({
           value={yearsExperience}
           aria-invalid={fieldErrors.yearsExperience ? true : undefined}
           aria-describedby={fieldErrors.yearsExperience ? "yearsExperience-error" : undefined}
-          onChange={(event) => setYearsExperience(event.target.value)}
+          onChange={(event) => {
+            setYearsExperience(event.target.value);
+            if (fieldErrors.yearsExperience) {
+              setFieldErrors((current) => {
+                const next = { ...current };
+                delete next.yearsExperience;
+                return next;
+              });
+            }
+          }}
           className={fieldClass}
         />
         {messages("yearsExperience")}

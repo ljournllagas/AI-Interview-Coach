@@ -19,7 +19,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
-import type { ChosenDocument } from "@/lib/documents/types";
 import { planShares } from "@/lib/interviews/plan-shares";
 import type { BudgetStatus, InterviewDetail, InterviewEnvelope } from "@/lib/interviews/types";
 
@@ -37,7 +36,7 @@ const levelLabels: Record<string, string> = {
   mid: "Mid-level",
   senior: "Senior",
   architect: "Architect",
-  ai_assessed: "AI assessed",
+  ai_assessed: "AI-assessed",
 };
 
 function levelLabel(level: string): string {
@@ -64,8 +63,6 @@ export function InterviewReview({
   voiceConsentVersion = "",
   jobDescriptionId,
   resumeId,
-  jobDescription,
-  resumeDocument,
 }: {
   interview: InterviewDetail;
   budget: BudgetStatus;
@@ -73,8 +70,6 @@ export function InterviewReview({
   voiceConsentVersion?: string;
   jobDescriptionId?: string;
   resumeId?: string;
-  jobDescription?: ChosenDocument;
-  resumeDocument?: ChosenDocument;
 }) {
   const router = useRouter();
   const { run, consent } = useConsentGate();
@@ -88,6 +83,17 @@ export function InterviewReview({
   const restoreStartRef = useRef(false);
   const ready = interview.status === "ready";
   const shares = planShares(interview.coverage);
+  const jobDescription =
+    interview.jobDescriptionName && interview.jobDescriptionVersionNumber
+      ? {
+          name: interview.jobDescriptionName,
+          version: interview.jobDescriptionVersionNumber,
+        }
+      : undefined;
+  const resumeDocument =
+    interview.resumeName && interview.resumeVersionNumber
+      ? { name: interview.resumeName, version: interview.resumeVersionNumber }
+      : undefined;
 
   // Start is disabled for the request that reveals the notice, so focus comes back after it.
   useEffect(() => {
