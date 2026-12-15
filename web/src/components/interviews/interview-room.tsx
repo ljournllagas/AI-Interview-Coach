@@ -423,8 +423,7 @@ export function InterviewRoom({
             )}
             {interview.status !== "ended" && !voiceActive && (
               <Button
-                variant="ghost"
-                className="justify-start text-danger hover:bg-danger/10"
+                variant="destructive"
                 disabled={busy !== null}
                 onClick={() => setConfirmingEnd(true)}
               >
@@ -434,8 +433,7 @@ export function InterviewRoom({
             )}
             {!active && interview.status !== "ended" && (
               <Button
-                variant="ghost"
-                className="justify-start text-danger hover:bg-danger/10"
+                variant="destructive"
                 disabled={busy !== null}
                 onClick={() => void act("abandon")}
               >

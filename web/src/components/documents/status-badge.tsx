@@ -4,7 +4,7 @@ import type { AnalysisStatus } from "@/lib/documents/types";
 const labels: Record<AnalysisStatus, string> = {
   pending: "Pending",
   completed: "Analysed",
-  failed: "Failed",
+  failed: "Analysis failed",
   consent_required: "Needs AI consent",
 };
 

@@ -97,8 +97,7 @@ export function DeleteDialog({
   return (
     <>
       <Button
-        variant="ghost"
-        className="justify-start text-danger hover:bg-danger/10"
+        variant="destructive"
         disabled={busy}
         onClick={() => {
           setError(null);

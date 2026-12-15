@@ -81,7 +81,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
 
           <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-white/10 bg-white/[0.04] p-3 backdrop-blur">
             <div className="h-12">
-              <SignalWave count={56} seed={23} active />
+              <SignalWave count={56} seed={23} active={false} />
             </div>
             <div className="flex items-center justify-between px-1">
               <span className="text-xs font-semibold tracking-[0.16em] text-[var(--palette-neutral-400)] uppercase">

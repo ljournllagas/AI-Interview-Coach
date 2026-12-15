@@ -294,8 +294,7 @@ export function InterviewReview({
                 {busy === "edit" ? "Reopening…" : "Edit setup"}
               </Button>
               <Button
-                variant="ghost"
-                className="justify-start text-danger hover:bg-danger/10"
+                variant="destructive"
                 disabled={busy !== null}
                 onClick={() => setConfirmingAbandon(true)}
               >

@@ -99,8 +99,8 @@ export function ResumeAnalysisForm({
               <p className="text-sm font-semibold text-text-primary">Role {index + 1}</p>
               <Button
                 type="button"
-                variant="ghost"
-                className="text-danger hover:bg-danger/10"
+                variant="destructive"
+                size="sm"
                 aria-label={`Remove role ${index + 1}`}
                 onClick={() =>
                   onChange({

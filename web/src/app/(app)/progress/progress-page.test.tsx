@@ -365,6 +365,60 @@ describe("ProgressPage", () => {
     ).toBeTruthy();
   });
 
+  it("offers_a_start_action_for_an_empty_profile_and_keeps_its_catalogue", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interviews") {
+        return [interview("a1", "dotnet-backend", ".NET Backend Engineer")] as never;
+      }
+      if (path === "/api/v1/interviews/a1/report") return report("a1", 8) as never;
+      if (path === "/api/v1/career-profiles") {
+        return [
+          { key: "dotnet-backend", displayName: ".NET Backend Engineer" },
+          { key: "ai-engineer", displayName: "AI Engineer" },
+        ] as never;
+      }
+      if (path === "/api/v1/career-profiles/ai-engineer/competencies") {
+        return {
+          competencies: [
+            {
+              key: "ai.rag",
+              displayName: "RAG",
+              skills: [{ key: "rag", displayName: "Retrieval", category: "AI systems" }],
+            },
+          ],
+        } as never;
+      }
+      if (path === "/api/v1/interviews/a1") {
+        return {
+          id: "a1",
+          status: "ended",
+          careerProfileKey: "dotnet-backend",
+          targetLevel: "senior",
+          targetRoleTitle: "Staff Engineer",
+          coverage: [],
+          createdAt: "2026-12-12T00:00:00Z",
+          endedAt: "2026-12-12T00:30:00Z",
+        } as never;
+      }
+      if (path === "/api/v1/career-profiles/dotnet-backend/competencies") {
+        return { competencies: [] } as never;
+      }
+      if (path === "/api/v1/interviews/a1") {
+        return { id: "a1" } as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(await ProgressPage({ searchParams: Promise.resolve({ profile: "ai-engineer" }) }));
+
+    const start = screen.getByRole("link", { name: "Start an AI Engineer interview" });
+    expect(start.getAttribute("href")).toBe("/interviews/new?profile=ai-engineer");
+    expect(screen.queryByText("Average score")).toBeNull();
+    expect(screen.queryByRole("link", { name: "View sessions" })).toBeNull();
+    expect(screen.getByText("Skill catalogue")).toBeTruthy();
+    expect(screen.getByText("Retrieval")).toBeTruthy();
+  });
+
   it("signed_out_redirects_to_signin", async () => {
     serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
 

@@ -366,14 +366,31 @@ export default async function ProgressPage(
                     {/* One profile at a time keeps unlike Career Profiles apart. */}
                   </p>
                 </div>
-                <Link
-                  href={`/interviews?careerProfileKey=${encodeURIComponent(selected.key)}`}
-                  className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-                >
-                  View sessions
-                </Link>
+                {selected.reports.length > 0 && (
+                  <Link
+                    href={`/interviews?careerProfileKey=${encodeURIComponent(selected.key)}`}
+                    className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                  >
+                    View sessions
+                  </Link>
+                )}
               </div>
 
+              {selected.reports.length === 0 ? (
+                <EmptyState
+                  icon={ChartNoAxesCombined}
+                  title={`No ${selected.displayName} reports yet`}
+                  description="Finish an interview in this Career Profile to see its score trend, dimension breakdown and recurring gaps."
+                  action={
+                    <LinkButton href={practiceHref}>
+                      {/^[aeiou]/i.test(selected.displayName)
+                        ? `Start an ${selected.displayName} interview`
+                        : `Start a ${selected.displayName} interview`}
+                    </LinkButton>
+                  }
+                />
+              ) : (
+                <>
               <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
                 <Card className="self-start border-primary/25 bg-primary-subtle">
                   <CardContent className="flex flex-col gap-2 pt-5">
@@ -617,6 +634,8 @@ export default async function ProgressPage(
                   )}
                 </CardContent>
               </Card>
+                </>
+              )}
 
               <Card>
                 <details className="group">

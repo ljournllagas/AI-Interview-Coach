@@ -436,6 +436,18 @@ describe("ReportView", () => {
     expect(screen.getByText("+1.4 vs previous 6.1")).toBeTruthy();
   });
 
+  it("does_not_compare_an_earlier_report_against_a_later_comparable_as_previous", () => {
+    renderReport(
+      report({
+        comparable: [comparable({ endedAt: "2026-12-13T00:00:00Z", overall: 7.5 })],
+      }),
+      { interview: { endedAt: "2026-12-05T00:00:00Z", targetLevel: "senior" } },
+    );
+
+    expect(screen.queryByText(/vs previous/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Comparable interviews" })).toBeTruthy();
+  });
+
   it("renders_comparable_interviews_with_the_sample_size_caveat", () => {
     renderReport(
       report({

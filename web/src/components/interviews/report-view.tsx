@@ -103,7 +103,19 @@ export function ReportView({
       ? report.comparable
       : [];
 
-  const previous = report?.comparable?.[0];
+  const currentEndedAt = interview.endedAt
+    ? Date.parse(interview.endedAt)
+    : report?.createdAt
+      ? Date.parse(report.createdAt)
+      : Number.NaN;
+  // Only an earlier comparable is a "previous" score; a later one is just a comparable.
+  const previous =
+    [...(report?.comparable ?? [])]
+      .sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt))
+      .find(
+        (candidate) =>
+          Number.isFinite(currentEndedAt) && Date.parse(candidate.endedAt) < currentEndedAt,
+      ) ?? null;
   const targetScore =
     ({ junior: 5, mid: 6, senior: 7.5, architect: 8.5 } as Record<string, number>)[
       interview.targetLevel
@@ -384,7 +396,7 @@ export function ReportView({
                       target={targetScore}
                     />
                     <p className="text-sm text-text-secondary">
-                      {dimension.evidence}
+                      {dimension.evidence}{" "}
                       {evidenceTurn(dimension.key) ? (
                         <a
                           href={`#review-${evidenceTurn(dimension.key)}`}
@@ -447,7 +459,7 @@ export function ReportView({
                             {Math.round(dimension.weight * 100)}%
                           </td>
                           <td className="hidden py-3 text-text-secondary md:table-cell">
-                            {dimension.evidence}
+                            {dimension.evidence}{" "}
                             <a
                               href="#report-questions"
                               className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
@@ -458,7 +470,7 @@ export function ReportView({
                         </tr>
                         <tr className="md:hidden">
                           <td colSpan={3} className="pb-3 text-text-secondary">
-                            {dimension.evidence}
+                            {dimension.evidence}{" "}
                             <a
                               href="#report-questions"
                               className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"

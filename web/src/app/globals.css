@@ -287,7 +287,7 @@
     @apply text-xs text-text-secondary;
   }
   .field-input {
-    @apply h-10 w-full rounded-[var(--radius-control)] border border-[var(--color-border-input)] bg-surface px-3 text-sm text-text-primary transition-colors outline-none placeholder:text-text-muted hover:border-border-strong focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-focus-ring/40 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply h-10 w-full rounded-[var(--radius-control)] border border-[var(--color-border-input)] bg-surface px-3 text-sm text-text-primary transition-colors outline-none placeholder:text-text-muted hover:border-border-strong focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60;
   }
   /* Keeps a text link's visual size while growing its pointer target to at least 44px. */
   .tap-link {
@@ -351,10 +351,15 @@
     padding-right: 2.25rem;
   }
   .field-textarea {
-    @apply min-h-24 w-full resize-y rounded-[var(--radius-control)] border border-[var(--color-border-input)] bg-surface px-3 py-2 text-sm text-text-primary transition-colors outline-none placeholder:text-text-muted hover:border-border-strong focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-focus-ring/40 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply min-h-24 w-full resize-y rounded-[var(--radius-control)] border border-[var(--color-border-input)] bg-surface px-3 py-2 text-sm text-text-primary transition-colors outline-none placeholder:text-text-muted hover:border-border-strong focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .field-input:focus-visible,
+  .field-textarea:focus-visible {
+    border-color: var(--color-primary);
+    transition: none;
   }
   .radio {
-    @apply size-[18px] shrink-0 cursor-pointer appearance-none rounded-full border border-border-strong bg-surface outline-none transition-colors;
+    @apply size-6 shrink-0 cursor-pointer appearance-none rounded-full border border-border-strong bg-surface outline-none transition-colors;
   }
   .radio:checked {
     border-color: var(--color-primary);

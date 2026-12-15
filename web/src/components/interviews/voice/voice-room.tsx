@@ -497,8 +497,7 @@ export function VoiceRoom({
         </Button>
         {interview.status !== "ended" && (
           <Button
-            variant="ghost"
-            className="justify-start text-danger hover:bg-danger/10"
+            variant="destructive"
             disabled={busy}
             onClick={() => setConfirmingEnd(true)}
           >

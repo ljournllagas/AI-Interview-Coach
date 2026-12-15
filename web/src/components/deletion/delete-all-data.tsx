@@ -61,8 +61,7 @@ export function DeleteAllData() {
   return (
     <>
       <Button
-        variant="ghost"
-        className="justify-start text-danger hover:bg-danger/10"
+        variant="destructive"
         onClick={() => {
           setConfirm("");
           setError(null);
