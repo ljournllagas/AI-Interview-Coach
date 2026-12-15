@@ -1,4 +1,5 @@
 using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Ai;
@@ -10,7 +11,8 @@ namespace InterviewCoach.Infrastructure.Interviews;
 public sealed class LiveUsageRecorder(
     AppDbContext db,
     IUsageLedger ledger,
-    GeminiOptions gemini)
+    GeminiOptions gemini,
+    IVoiceEventLog voiceLog)
 {
     public const string TaskAlias = "gemini.live.voice";
 
@@ -38,6 +40,18 @@ public sealed class LiveUsageRecorder(
         await ledger.RecordAsync(
             new UsageRecord(operationId, TaskAlias, modelId, inputTokens, outputTokens, 0, """{"source":"live"}"""),
             ct);
+        voiceLog.Write(
+            "api",
+            "info",
+            "voice.api.usage.recorded",
+            new
+            {
+                interviewId = interview.Id,
+                usageId = usage.UsageId,
+                modelId,
+                inputTokens,
+                outputTokens,
+            });
         return true;
     }
 }

@@ -97,6 +97,53 @@ public sealed class LiveTokenTests(ApiFactory factory) : InterviewTestBase(facto
     }
 
     [Fact]
+    public async Task Success_logs_the_token_issue_with_the_connection_headers()
+    {
+        var id = await CreateAsync("voice", start: true);
+        var log = new RecordingVoiceEventLog();
+        using var host = Factory.WithLiveTokenFake(new FakeLiveTokenIssuer(), log);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/interviews/{id}/live-token");
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        request.Headers.Add("X-Voice-Connection-Id", "conn-token-1");
+        request.Headers.Add("X-Voice-Attempt", "2");
+        var response = await client.SendAsync(request, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var entry = Assert.Single(log.Events, item => item.EventName == "voice.api.token.issued");
+        Assert.Equal("api", entry.Source);
+        Assert.Equal("info", entry.Level);
+        Assert.Equal(id, entry.Fields.GetProperty("interviewId").GetGuid());
+        Assert.Equal("conn-token-1", entry.Fields.GetProperty("connectionId").GetString());
+        Assert.Equal(2, entry.Fields.GetProperty("attempt").GetInt32());
+        Assert.Equal("test-live", entry.Fields.GetProperty("modelId").GetString());
+        Assert.True(entry.Fields.GetProperty("latencyMs").GetInt32() >= 0);
+    }
+
+    [Fact]
+    public async Task Missing_voice_consent_logs_a_rejection_with_the_connection_id()
+    {
+        var id = await CreateAsync("voice", start: true);
+        await SetVoiceConsentAsync(null, null, null);
+        var log = new RecordingVoiceEventLog();
+        using var host = Factory.WithLiveTokenFake(new FakeLiveTokenIssuer(), log);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/interviews/{id}/live-token");
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        request.Headers.Add("X-Voice-Connection-Id", "conn-reject-1");
+        var response = await client.SendAsync(request, Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var entry = Assert.Single(log.Events, item => item.EventName == "voice.api.token.rejected");
+        Assert.Equal("warning", entry.Level);
+        Assert.Equal(id, entry.Fields.GetProperty("interviewId").GetGuid());
+        Assert.Equal("conn-reject-1", entry.Fields.GetProperty("connectionId").GetString());
+        Assert.Equal("voice_consent_required", entry.Fields.GetProperty("reason").GetString());
+    }
+
+    [Fact]
     public async Task Success_returns_constrained_url_and_fake_saw_live_model()
     {
         var id = await CreateAsync("voice", start: true);

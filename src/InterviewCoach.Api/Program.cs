@@ -81,6 +81,7 @@ JobDescriptionEndpoints.Map(app);
 ResumeEndpoints.Map(app);
 SkillEndpoints.Map(app);
 InterviewEndpoints.Map(app);
+VoiceDiagnosticsEndpoints.Map(app);
 SettingsEndpoints.Map(app);
 BootstrapEndpoints.Map(app);
 DeletionEndpoints.Map(app);

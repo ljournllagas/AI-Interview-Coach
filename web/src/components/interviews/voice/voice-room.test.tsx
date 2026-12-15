@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFetch, getBootstrap } from "@/lib/api/client";
+import { apiFetch, getBootstrap, getCachedBootstrap } from "@/lib/api/client";
 import type { InterviewEnvelope, TranscriptView } from "@/lib/interviews/types";
 
 import type { LiveSessionOptions, LiveSessionSnapshot } from "./live-session";
@@ -50,10 +50,12 @@ vi.mock("@/lib/api/client", () => ({
   apiFetch: vi.fn(),
   getBootstrap: vi.fn(),
   invalidateBootstrap: vi.fn(),
+  getCachedBootstrap: vi.fn(() => undefined),
 }));
 
 const apiFetchMock = vi.mocked(apiFetch);
 const getBootstrapMock = vi.mocked(getBootstrap);
+const getCachedBootstrapMock = vi.mocked(getCachedBootstrap);
 
 function transcript(overrides: Partial<TranscriptView["interview"]> = {}): TranscriptView {
   return {
@@ -170,9 +172,12 @@ beforeEach(() => {
   harness.listener = null;
   harness.order = [];
   getBootstrapMock.mockResolvedValue({
+    appVersion: "build-1",
+    csrfToken: "csrf-1",
     voiceConsentState: "current",
     voiceConsentVersion: "2026-12-13",
   } as never);
+  getCachedBootstrapMock.mockReturnValue(undefined);
   apiFetchMock.mockImplementation(async (path: string) => {
     harness.order.push(`api:${path}`);
     if (path.endsWith("/pause")) return envelope("paused") as never;
@@ -339,6 +344,37 @@ describe("VoiceRoom", () => {
     render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
 
     expect(await screen.findByText(/requesting microphone permission/i)).toBeTruthy();
+  });
+
+  it("emits_connect_and_microphone_events_for_a_denied_microphone", async () => {
+    getCachedBootstrapMock.mockReturnValue({
+      appVersion: "build-1",
+      csrfToken: "csrf-1",
+    } as never);
+    (navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error("denied"),
+    );
+    const fetchMock = vi.fn<typeof fetch>(async () => ({ ok: true, status: 204 }) as Response);
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const { unmount } = render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+      expect(
+        await screen.findByText(
+          "Microphone access is blocked. Allow it in your browser, or continue in text.",
+        ),
+      ).toBeTruthy();
+
+      unmount();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string);
+      const events = body.events.map((entry: { event: string }) => entry.event);
+      expect(events).toContain("voice.client.connect.requested");
+      expect(events).toContain("voice.client.mic.requested");
+      expect(events).toContain("voice.client.mic.denied");
+      expect(events).toContain("voice.client.session.summary");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("microphone_denial_shows_the_fallback_action", async () => {

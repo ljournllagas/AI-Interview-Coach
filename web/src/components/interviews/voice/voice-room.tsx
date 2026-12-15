@@ -33,6 +33,11 @@ import {
   type LiveSocket,
 } from "./live-session";
 import { base64Pcm16ToFloat, downsample, floatToPcm16, pcm16ToBase64 } from "./pcm";
+import {
+  createVoiceTelemetry,
+  voiceErrorFields,
+  type VoiceTelemetry,
+} from "./voice-telemetry";
 
 const MIC_DENIED_MESSAGE =
   "Microphone access is blocked. Allow it in your browser, or continue in text.";
@@ -73,12 +78,44 @@ export function VoiceRoom({
   const mutedRef = useRef(false);
   const playbackRef = useRef<PlaybackState>({ sources: [], nextTime: 0 });
   const onEnvelopeRef = useRef(onEnvelope);
+  const telemetryRef = useRef<VoiceTelemetry | null>(null);
+  const socketStateRef = useRef("idle");
+  const metricsRef = useRef({
+    audioFramesSent: 0,
+    audioFramesReceived: 0,
+    audioChunksPlayed: 0,
+    connectionAttempts: 0,
+  });
 
   useEffect(() => {
     onEnvelopeRef.current = onEnvelope;
   }, [onEnvelope]);
 
+  const getTelemetry = () => {
+    if (!telemetryRef.current) {
+      telemetryRef.current = createVoiceTelemetry({ interviewId: id });
+    }
+    return telemetryRef.current;
+  };
+
+  const emitHealth = (eventName: "voice.client.session.health" | "voice.client.session.summary") => {
+    const telemetry = telemetryRef.current;
+    if (!telemetry) return;
+    const metrics = metricsRef.current;
+    const stats = telemetry.stats();
+    telemetry.emit(eventName, {
+      audioFramesSent: metrics.audioFramesSent,
+      audioFramesReceived: metrics.audioFramesReceived,
+      audioChunksPlayed: metrics.audioChunksPlayed,
+      reconnectCount: Math.max(0, metrics.connectionAttempts - 1),
+      socketState: socketStateRef.current,
+      queuedEvents: stats.queuedEvents,
+      droppedEvents: stats.droppedEvents,
+    });
+  };
+
   const createSocket = (url: string): LiveSocket => {
+    metricsRef.current.connectionAttempts += 1;
     const ws = new WebSocket(url);
     // Gemini Live sends its JSON messages as binary frames; without this the browser hands us Blobs.
     ws.binaryType = "arraybuffer";
@@ -92,7 +129,10 @@ export function VoiceRoom({
       onclose: null,
     };
     ws.onopen = () => adapter.onopen?.();
-    ws.onmessage = (event) => adapter.onmessage?.({ data: event.data });
+    ws.onmessage = (event) => {
+      metricsRef.current.audioFramesReceived += 1;
+      adapter.onmessage?.({ data: event.data });
+    };
     ws.onclose = (event) => adapter.onclose?.({ code: event.code, reason: event.reason });
     socketRef.current = adapter;
     return adapter;
@@ -111,12 +151,18 @@ export function VoiceRoom({
       const startAt = Math.max(ctx.currentTime, playbackRef.current.nextTime);
       source.start(startAt);
       playbackRef.current.nextTime = startAt + buffer.duration;
+      metricsRef.current.audioChunksPlayed += 1;
       source.onended = () => {
         playbackRef.current.sources = playbackRef.current.sources.filter((entry) => entry !== source);
       };
       playbackRef.current.sources.push(source);
-    } catch {
+    } catch (caught) {
       // Playback is best-effort; the transcript still records the turn.
+      getTelemetry().emit(
+        "voice.client.audio.playback_failed",
+        voiceErrorFields(caught),
+        "warning",
+      );
     }
   };
 
@@ -134,12 +180,17 @@ export function VoiceRoom({
   const ensureSession = (): LiveSession => {
     if (sessionRef.current) return sessionRef.current;
 
+    const telemetry = getTelemetry();
     const session = createLiveSession({
       createSocket,
       now: () => Date.now(),
-      fetchToken: async () => {
+      fetchToken: async (connectionId, attempt) => {
         const view = await apiFetch<LiveTokenView>(`/api/v1/interviews/${id}/live-token`, {
           method: "POST",
+          headers: {
+            "X-Voice-Connection-Id": connectionId,
+            "X-Voice-Attempt": String(attempt),
+          },
         });
         return {
           token: view.token,
@@ -157,15 +208,22 @@ export function VoiceRoom({
           },
         );
         onEnvelopeRef.current(response.envelope);
-        if (response.voiceContext) sessionRef.current?.sendSteeringNote(response.voiceContext);
+        if (response.voiceContext) {
+          telemetry.emit("voice.client.steering.received", { received: true });
+          sessionRef.current?.sendSteeringNote(response.voiceContext);
+        }
       },
       playAudio,
       stopAudio,
+      emit: (event, fields, level) => telemetry.emit(event, fields, level),
       initialTurnIndex: seedTurnIndex(
         transcript.turns.map((turn) => ({ sequence: turn.sequence, answeredAt: turn.answeredAt })),
       ),
     });
-    session.onStateChange((state) => setSnap({ ...state }));
+    session.onStateChange((state) => {
+      socketStateRef.current = state.status;
+      setSnap({ ...state });
+    });
     sessionRef.current = session;
     return session;
   };
@@ -201,13 +259,15 @@ export function VoiceRoom({
       if (mutedRef.current) return;
       const samples = event.data as Float32Array;
       const down = downsample(samples, ctx.sampleRate, 16000);
-      socketRef.current?.send(
+      if (!socketRef.current) return;
+      socketRef.current.send(
         JSON.stringify({
           realtimeInput: {
             audio: { data: pcm16ToBase64(floatToPcm16(down)), mimeType: "audio/pcm;rate=16000" },
           },
         }),
       );
+      metricsRef.current.audioFramesSent += 1;
     };
     const source = ctx.createMediaStreamSource(stream);
     source.connect(node);
@@ -240,6 +300,8 @@ export function VoiceRoom({
     setMicError(null);
     stopMicCapture();
     setMicPending(true);
+    const telemetry = getTelemetry();
+    telemetry.emit("voice.client.mic.requested");
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -250,20 +312,24 @@ export function VoiceRoom({
           autoGainControl: true,
         },
       });
-    } catch {
+    } catch (caught) {
       setMicPending(false);
       setMicError(MIC_DENIED_MESSAGE);
+      telemetry.emit("voice.client.mic.denied", voiceErrorFields(caught), "warning");
       return;
     }
+    telemetry.emit("voice.client.mic.granted");
     setMicPending(false);
     streamRef.current = stream;
     try {
       await startMicCapture(stream);
-    } catch {
+      telemetry.emit("voice.client.mic.capture.started");
+    } catch (caught) {
       // Without capture the session would stay "live" while sending no audio.
       stopMicCapture();
       sessionRef.current?.stop();
       setMicError(MIC_CAPTURE_FAILED_MESSAGE);
+      telemetry.emit("voice.client.mic.capture.failed", voiceErrorFields(caught), "warning");
       return;
     }
     await ensureSession().start();
@@ -272,8 +338,11 @@ export function VoiceRoom({
   const connectFlow = async () => {
     setError(null);
     if (interview.status !== "active") return;
+    const telemetry = getTelemetry();
+    telemetry.emit("voice.client.connect.requested", { state: interview.status });
     const bootstrap = await getBootstrap().catch(() => null);
     if (bootstrap && bootstrap.voiceConsentState !== "current") {
+      telemetry.emit("voice.client.consent.required");
       setConsentVersion(bootstrap.voiceConsentVersion ?? "");
       setConsentOpen(true);
       return;
@@ -306,11 +375,30 @@ export function VoiceRoom({
     [],
   );
 
+  useEffect(() => {
+    if (interview.status !== "active") return;
+    const healthTimer = window.setInterval(() => {
+      emitHealth("voice.client.session.health");
+    }, 60_000);
+    return () => window.clearInterval(healthTimer);
+  }, [interview.status]);
+
+  useEffect(() => {
+    getTelemetry();
+    return () => {
+      emitHealth("voice.client.session.summary");
+      telemetryRef.current?.close();
+      telemetryRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   const toggleMute = () => {
     const next = !muted;
     setMutedState(next);
     mutedRef.current = next;
     sessionRef.current?.setMuted(next);
+    getTelemetry().emit("voice.client.mute.changed", { muted: next });
   };
 
   // A transition must not drop the last utterance, so a failed flush leaves the room live to retry.
@@ -327,16 +415,23 @@ export function VoiceRoom({
   const pause = async () => {
     setBusy(true);
     setError(null);
+    const telemetry = getTelemetry();
+    telemetry.emit("voice.client.pause.requested");
     try {
-      if (!(await flushLastAnswer(sessionRef.current))) return;
+      if (!(await flushLastAnswer(sessionRef.current))) {
+        telemetry.emit("voice.client.pause.failed", { reason: "flush_failed" }, "warning");
+        return;
+      }
       const envelope = await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/pause`, {
         method: "POST",
       });
       sessionRef.current?.stop();
       stopMicCapture();
+      telemetry.emit("voice.client.pause.succeeded");
       onEnvelope(envelope);
     } catch (caught) {
       setError(userMessage(caught, "Couldn't pause the session. Try again."));
+      telemetry.emit("voice.client.pause.failed", voiceErrorFields(caught), "warning");
     } finally {
       setBusy(false);
     }
@@ -345,16 +440,23 @@ export function VoiceRoom({
   const endInterview = async () => {
     setBusy(true);
     setError(null);
+    const telemetry = getTelemetry();
+    telemetry.emit("voice.client.end.requested");
     try {
-      if (!(await flushLastAnswer(sessionRef.current))) return;
+      if (!(await flushLastAnswer(sessionRef.current))) {
+        telemetry.emit("voice.client.end.failed", { reason: "flush_failed" }, "warning");
+        return;
+      }
       const response = await apiFetch<CompleteInterviewResponse>(`/api/v1/interviews/${id}/complete`, {
         method: "POST",
       });
       sessionRef.current?.stop();
       stopMicCapture();
+      telemetry.emit("voice.client.end.succeeded");
       onEnvelope(response);
     } catch (caught) {
       setError(userMessage(caught, "Couldn't end the session. Try again."));
+      telemetry.emit("voice.client.end.failed", voiceErrorFields(caught), "warning");
     } finally {
       setBusy(false);
     }
@@ -363,17 +465,27 @@ export function VoiceRoom({
   const continueInText = async () => {
     setBusy(true);
     setError(null);
+    const telemetry = getTelemetry();
+    telemetry.emit("voice.client.continue_in_text.requested");
     try {
       if (interview.status === "paused" || interview.status === "interrupted") {
         await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/resume`, { method: "POST" });
       }
-      if (!(await flushLastAnswer(ensureSession()))) return;
+      if (!(await flushLastAnswer(ensureSession()))) {
+        telemetry.emit(
+          "voice.client.continue_in_text.failed",
+          { reason: "flush_failed" },
+          "warning",
+        );
+        return;
+      }
       const envelope = await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/continue-in-text`, {
         method: "POST",
       });
       invalidateBootstrap();
       sessionRef.current?.stop();
       stopMicCapture();
+      telemetry.emit("voice.client.continue_in_text.succeeded");
       onEnvelope(envelope);
     } catch (caught) {
       const reason = userMessage(caught, "");
@@ -381,6 +493,11 @@ export function VoiceRoom({
         reason
           ? `${reason} You're still in the voice session; retry or end the interview.`
           : "Couldn't switch to text. The voice session is still open; retry or end the interview.",
+      );
+      telemetry.emit(
+        "voice.client.continue_in_text.failed",
+        voiceErrorFields(caught),
+        "warning",
       );
     } finally {
       setBusy(false);

@@ -1,4 +1,5 @@
 using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
@@ -18,41 +19,67 @@ public sealed class LiveTokenService(
     ILiveTokenIssuer issuer,
     AnswerEvaluationService evaluations,
     GeminiOptions gemini,
+    IVoiceEventLog voiceLog,
     TimeProvider clock)
 {
     private static readonly InterviewPlanner Planner = new();
 
-    public async Task<DocumentOutcome<LiveTokenView>> IssueAsync(Guid interviewId, CancellationToken ct)
+    public async Task<DocumentOutcome<LiveTokenView>> IssueAsync(
+        Guid interviewId,
+        string? connectionId,
+        int? attempt,
+        CancellationToken ct)
     {
+        var startedAt = clock.GetUtcNow();
         await sweep.RunAsync(ct);
-        var interview = await db.Interviews.FirstOrDefaultAsync(row => row.Id == interviewId, ct);
+        Interview? interview = await db.Interviews.FirstOrDefaultAsync(row => row.Id == interviewId, ct);
+        void Reject(string reason) => voiceLog.Write(
+            "api",
+            "warning",
+            "voice.api.token.rejected",
+            new
+            {
+                interviewId,
+                connectionId,
+                attempt,
+                reason,
+                status = interview?.Status,
+            },
+            timestamp: clock.GetUtcNow());
+
         if (interview is null)
         {
+            Reject("not_found");
             return Failed(InterviewErrors.NotFound);
         }
 
         if (interview.Channel != InterviewChannels.Voice)
         {
+            Reject("not_voice");
             return Failed(InterviewErrors.InvalidState("This interview isn't a voice interview."));
         }
 
         if (interview.Status != InterviewStatuses.Active)
         {
+            Reject("not_active");
             return Failed(InterviewErrors.InvalidState("This interview isn't active."));
         }
 
         if (await settings.GetStateAsync(ct) != AiConsentState.Current)
         {
+            Reject("ai_consent_required");
             return Failed(InterviewErrors.ConsentRequired);
         }
 
         if (await settings.GetVoiceStateAsync(ct) != AiConsentState.Current)
         {
+            Reject("voice_consent_required");
             return Failed(InterviewErrors.VoiceConsentRequired);
         }
 
         if (!await budget.HasHeldReservationAsync(interview, ct))
         {
+            Reject("budget_limit_reached");
             return Failed(InterviewErrors.BudgetLimitReached);
         }
 
@@ -100,10 +127,40 @@ public sealed class LiveTokenService(
         }
         catch (AiException error)
         {
+            voiceLog.Write(
+                "api",
+                "warning",
+                "voice.api.token.failed",
+                new
+                {
+                    interviewId,
+                    connectionId,
+                    attempt,
+                    modelId,
+                    latencyMs = (int)(clock.GetUtcNow() - startedAt).TotalMilliseconds,
+                    errorName = error.GetType().Name,
+                    message = error.Message,
+                },
+                timestamp: clock.GetUtcNow());
             return new DocumentOutcome<LiveTokenView>.AiFailed(error);
         }
 
         var url = $"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.{gemini.ApiVersion}.GenerativeService.BidiGenerateContentConstrained?access_token={token.Token}";
+        voiceLog.Write(
+            "api",
+            "info",
+            "voice.api.token.issued",
+            new
+            {
+                interviewId,
+                connectionId,
+                attempt,
+                modelId,
+                latencyMs = (int)(clock.GetUtcNow() - startedAt).TotalMilliseconds,
+                expiresAt = token.ExpiresAt,
+                newSessionExpiresAt = token.NewSessionExpiresAt,
+            },
+            timestamp: clock.GetUtcNow());
         return new DocumentOutcome<LiveTokenView>.Ok(
             new LiveTokenView(token.Token, token.Model, url, token.ExpiresAt, token.NewSessionExpiresAt));
     }

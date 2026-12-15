@@ -1,4 +1,5 @@
 using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Persistence;
@@ -138,11 +139,25 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IDocumentStorage>(storage);
         }));
 
-    public WebApplicationFactory<Program> WithLiveTokenFake(FakeLiveTokenIssuer fake) =>
+    public WebApplicationFactory<Program> WithLiveTokenFake(
+        FakeLiveTokenIssuer fake,
+        RecordingVoiceEventLog? voiceLog = null) =>
         WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<ILiveTokenIssuer>();
             services.AddScoped<ILiveTokenIssuer>(_ => fake);
+            if (voiceLog is not null)
+            {
+                services.RemoveAll<IVoiceEventLog>();
+                services.AddSingleton<IVoiceEventLog>(voiceLog);
+            }
+        }));
+
+    public WebApplicationFactory<Program> WithVoiceLog(RecordingVoiceEventLog log) =>
+        WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IVoiceEventLog>();
+            services.AddSingleton<IVoiceEventLog>(log);
         }));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

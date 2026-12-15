@@ -5,6 +5,11 @@ import {
   reduceLive,
   type LiveState,
 } from "./protocol";
+import {
+  voiceErrorFields,
+  type VoiceEventFields,
+  type VoiceEventLevel,
+} from "./voice-telemetry";
 
 /** The socket surface the session needs; the voice room adapts a real WebSocket to it. */
 export interface LiveSocket {
@@ -52,14 +57,16 @@ export interface LiveSessionSnapshot extends LiveState {
 export interface LiveSessionOptions {
   createSocket: (url: string) => LiveSocket;
   now: () => number;
-  fetchToken: () => Promise<LiveTokenLike>;
+  fetchToken: (connectionId: string, attempt: number) => Promise<LiveTokenLike>;
   postBatch: (batch: SegmentBatch) => Promise<void>;
   playAudio: (base64: string) => void;
   stopAudio: () => void;
   schedule?: (fn: () => void, ms: number) => unknown;
   unschedule?: (handle: unknown) => void;
   idGen?: () => string;
+  newConnectionId?: () => string;
   initialTurnIndex?: number;
+  emit?: (event: string, fields?: VoiceEventFields, level?: VoiceEventLevel) => void;
 }
 
 export interface LiveSession {
@@ -93,6 +100,10 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   const schedule = options.schedule ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
   const unschedule = options.unschedule ?? ((handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>));
   const idGen = options.idGen ?? (() => crypto.randomUUID());
+  const newConnectionId = options.newConnectionId ?? (() => crypto.randomUUID());
+  const report = (event: string, fields: VoiceEventFields = {}, level: VoiceEventLevel = "info") => {
+    options.emit?.(event, fields, level);
+  };
 
   let state: LiveState = initialLiveState(options.initialTurnIndex ?? 1);
   // The session owns its turn counter; the reducer's counters are display state only.
@@ -109,6 +120,9 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   let retryHandle: unknown = null;
   let setupTimer: unknown = null;
   let connectEpoch = 0;
+  let connectionId: string | null = null;
+  let connectionAttempt = 0;
+  let setupStartedAt: number | null = null;
   const listeners: ((state: LiveSessionSnapshot) => void)[] = [];
 
   let outputUtterance: Utterance | null = null;
@@ -177,15 +191,44 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   async function post(segments: SegmentBatchItem[]): Promise<void> {
     if (segments.length === 0) return;
     const usage = usagePayload();
+    const startedAt = options.now();
+    const batchFields: VoiceEventFields = {
+      connectionId: connectionId ?? undefined,
+      attempt: connectionAttempt,
+      turnIndex: segments[0]?.turnIndex,
+      segmentId: segments[0]?.segmentId,
+      usageId: usage?.usageId,
+      segmentCount: segments.length,
+      finalCount: segments.filter((segment) => segment.final).length,
+    };
+    report("voice.client.transcript.posting", batchFields);
     try {
       await options.postBatch({ segments, ...(usage ? { usage } : {}) });
+      report("voice.client.transcript.posted", {
+        ...batchFields,
+        latencyMs: options.now() - startedAt,
+      });
     } catch (caught) {
       const statusCode = (caught as { status?: unknown } | null)?.status;
       if (statusCode === 409) {
         // The interview is no longer active; the batch is discarded for good.
+        report(
+          "voice.client.transcript.post_failed",
+          { ...batchFields, status: 409, reason: "inactive" },
+          "warning",
+        );
         clearUsage();
         return;
       }
+      report(
+        "voice.client.transcript.post_failed",
+        {
+          ...batchFields,
+          latencyMs: options.now() - startedAt,
+          ...voiceErrorFields(caught),
+        },
+        "warning",
+      );
       // Other failures keep the utterance and usage for the next flush/retry.
       throw caught;
     }
@@ -291,7 +334,8 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   }
 
   function sendSteeringNoteNow(text: string) {
-    socket?.send(
+    if (!socket) return;
+    socket.send(
       JSON.stringify({
         clientContent: {
           turns: [{ role: "user", parts: [{ text }] }],
@@ -299,6 +343,11 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
         },
       }),
     );
+    report("voice.client.steering.sent", {
+      connectionId: connectionId ?? undefined,
+      attempt: connectionAttempt,
+      steeringLength: text.length,
+    });
   }
 
   function flushSteeringNotes() {
@@ -308,14 +357,36 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     }
   }
 
-  async function ensureToken(allowReuse: boolean, epoch: number): Promise<boolean> {
+  async function ensureToken(
+    allowReuse: boolean,
+    epoch: number,
+    attemptConnectionId: string,
+    attempt: number,
+  ): Promise<boolean> {
     if (allowReuse && token && options.now() < token.expiresAt) return true;
+    const startedAt = options.now();
+    report("voice.client.token.requested", { connectionId: attemptConnectionId, attempt });
     let fetched: LiveTokenLike;
     try {
-      fetched = await options.fetchToken();
-    } catch {
+      fetched = await options.fetchToken(attemptConnectionId, attempt);
+    } catch (caught) {
+      report(
+        "voice.client.token.failed",
+        {
+          connectionId: attemptConnectionId,
+          attempt,
+          latencyMs: options.now() - startedAt,
+          ...voiceErrorFields(caught),
+        },
+        "warning",
+      );
       return false;
     }
+    report("voice.client.token.received", {
+      connectionId: attemptConnectionId,
+      attempt,
+      latencyMs: options.now() - startedAt,
+    });
     // A mute, stop or newer connect superseded this attempt while the token was in flight.
     if (!isCurrentAttempt(epoch)) return false;
     token = fetched;
@@ -344,6 +415,10 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   async function connect(viaHandle: boolean): Promise<void> {
     if (stopped || muted) return;
     const epoch = ++connectEpoch;
+    connectionAttempt += 1;
+    const attempt = connectionAttempt;
+    const attemptConnectionId = newConnectionId();
+    connectionId = attemptConnectionId;
     // Only a handle-resumed reconnect may reuse a token that already started a session.
     const canReuseToken =
       viaHandle &&
@@ -352,7 +427,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       options.now() < token.expiresAt &&
       state.handle !== null;
     usedHandleOnConnect = canReuseToken;
-    if (!(await ensureToken(canReuseToken, epoch))) {
+    if (!(await ensureToken(canReuseToken, epoch, attemptConnectionId, attempt))) {
       if (isCurrentAttempt(epoch)) scheduleReconnect();
       return;
     }
@@ -363,22 +438,49 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     tokenSessionStarted = true;
 
     setupComplete = false;
+    report("voice.client.socket.opening", {
+      connectionId: attemptConnectionId,
+      attempt,
+      resumed: usedHandleOnConnect && !!state.handle,
+    });
     const current = options.createSocket(token!.websocketUrl);
     socket = current;
 
     current.onopen = () => {
       if (socket !== current || stopped) return;
+      const resumed = usedHandleOnConnect && !!state.handle;
+      report("voice.client.socket.opened", {
+        connectionId: attemptConnectionId,
+        attempt,
+        resumed,
+      });
       current.send(
         JSON.stringify(
-          usedHandleOnConnect && state.handle
+          resumed && state.handle
             ? { setup: { sessionResumption: { handle: state.handle } } }
             : { setup: {} },
         ),
       );
+      setupStartedAt = options.now();
+      report("voice.client.setup.sent", {
+        connectionId: attemptConnectionId,
+        attempt,
+        resumed,
+      });
       clearSetupTimer();
       setupTimer = schedule(() => {
         setupTimer = null;
         if (socket !== current || stopped || setupComplete) return;
+        report(
+          "voice.client.setup.failed",
+          {
+            connectionId: attemptConnectionId,
+            attempt,
+            reason: "timeout",
+            latencyMs: setupStartedAt === null ? undefined : options.now() - setupStartedAt,
+          },
+          "warning",
+        );
         socket = null;
         current.close();
         handleClose();
@@ -388,9 +490,20 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       if (socket !== current || stopped) return;
       void handleMessage(message.data);
     };
-    current.onclose = () => {
+    current.onclose = (close) => {
       if (socket !== current || stopped) return;
       socket = null;
+      report(
+        "voice.client.socket.closed",
+        {
+          connectionId: attemptConnectionId,
+          attempt,
+          closeCode: close.code,
+          reason: close.reason || undefined,
+          setupComplete,
+        },
+        close.code === 1000 ? "info" : "warning",
+      );
       clearSetupTimer();
       handleClose();
     };
@@ -414,9 +527,26 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
         setupComplete = true;
         failures = 0;
         clearSetupTimer();
+        report("voice.client.setup.completed", {
+          connectionId: connectionId ?? undefined,
+          attempt: connectionAttempt,
+          setupComplete: true,
+          latencyMs: setupStartedAt === null ? undefined : options.now() - setupStartedAt,
+        });
         setStatus("live");
         flushSteeringNotes();
+      } else if (event.type === "resumption") {
+        report("voice.client.resumption.updated", {
+          connectionId: connectionId ?? undefined,
+          attempt: connectionAttempt,
+          hasHandle: true,
+        });
       } else if (event.type === "goAway") {
+        report("voice.client.go_away", {
+          connectionId: connectionId ?? undefined,
+          attempt: connectionAttempt,
+          timeLeftMs: event.timeLeftMs ?? undefined,
+        });
         reconnectNow();
       } else if (event.type === "server-content") {
         // Serialize content handling so a burst still being posted cannot absorb the next chunk.
@@ -440,11 +570,30 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   function scheduleReconnect() {
     if (stopped) return;
     if (failures >= BACKOFF_MS.length) {
+      report(
+        "voice.client.session.failed",
+        {
+          connectionId: connectionId ?? undefined,
+          attempt: connectionAttempt,
+          failures,
+        },
+        "error",
+      );
       setStatus("failed");
       return;
     }
     const delay = BACKOFF_MS[failures];
     failures += 1;
+    report(
+      "voice.client.reconnect.scheduled",
+      {
+        connectionId: connectionId ?? undefined,
+        attempt: connectionAttempt,
+        delayMs: delay,
+        failures,
+      },
+      "warning",
+    );
     setStatus("reconnecting");
     retryHandle = schedule(() => {
       retryHandle = null;
@@ -474,6 +623,9 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     async start() {
       stopped = false;
       failures = 0;
+      connectionAttempt = 0;
+      connectionId = null;
+      setupStartedAt = null;
       if (muted) {
         setStatus("muted-wait");
         return;

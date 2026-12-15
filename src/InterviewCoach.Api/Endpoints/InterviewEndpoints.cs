@@ -89,11 +89,22 @@ public static class InterviewEndpoints
 
     private static async Task<IResult> LiveToken(
         Guid id,
+        HttpContext context,
         LiveTokenService service,
-        CancellationToken cancellationToken) =>
-        DocumentResults.ToHttp(
-            await service.IssueAsync(id, cancellationToken),
+        CancellationToken cancellationToken)
+    {
+        var connectionId = context.Request.Headers["X-Voice-Connection-Id"].FirstOrDefault()?.Trim();
+        if (connectionId is { Length: > 100 })
+        {
+            connectionId = connectionId[..100];
+        }
+
+        var attemptText = context.Request.Headers["X-Voice-Attempt"].FirstOrDefault();
+        var attempt = int.TryParse(attemptText, out var parsed) && parsed > 0 ? parsed : (int?)null;
+        return DocumentResults.ToHttp(
+            await service.IssueAsync(id, connectionId, attempt, cancellationToken),
             view => Results.Ok(view));
+    }
 
     private static async Task<IResult> TranscriptSegments(
         Guid id,

@@ -1,3 +1,4 @@
+using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
@@ -13,6 +14,7 @@ public sealed class TranscriptSegmentService(
     InterviewBudget budget,
     AnswerEvaluationService evaluations,
     LiveUsageRecorder liveUsage,
+    IVoiceEventLog voiceLog,
     TimeProvider clock)
 {
     private const int MaxQuestionLength = 4000;
@@ -26,9 +28,18 @@ public sealed class TranscriptSegmentService(
         TranscriptSegmentBatch batch,
         CancellationToken ct)
     {
+        var startedAt = clock.GetUtcNow();
+        void Reject(string reason, string? status = null) => voiceLog.Write(
+            "api",
+            "warning",
+            "voice.api.segment_batch.rejected",
+            new { interviewId, reason, status },
+            timestamp: clock.GetUtcNow());
+
         var validation = Validate(batch);
         if (validation is not null)
         {
+            Reject("invalid_batch");
             return validation;
         }
 
@@ -36,16 +47,19 @@ public sealed class TranscriptSegmentService(
         var interview = await db.Interviews.FirstOrDefaultAsync(row => row.Id == interviewId, ct);
         if (interview is null)
         {
+            Reject("not_found");
             return Failed(InterviewErrors.NotFound);
         }
 
         if (interview.Channel != InterviewChannels.Voice)
         {
+            Reject("not_voice", interview.Status);
             return Failed(InterviewErrors.InvalidState("This interview isn't a voice interview."));
         }
 
         if (interview.Status != InterviewStatuses.Active)
         {
+            Reject("not_active", interview.Status);
             return Failed(InterviewErrors.InvalidState("This interview isn't active."));
         }
 
@@ -64,12 +78,14 @@ public sealed class TranscriptSegmentService(
             if (interview.Channel != InterviewChannels.Voice)
             {
                 await transaction.RollbackAsync(ct);
+                Reject("not_voice", interview.Status);
                 return Failed(InterviewErrors.InvalidState("This interview isn't a voice interview."));
             }
 
             if (interview.Status != InterviewStatuses.Active)
             {
                 await transaction.RollbackAsync(ct);
+                Reject("not_active", interview.Status);
                 return Failed(InterviewErrors.InvalidState("This interview isn't active."));
             }
 
@@ -85,6 +101,7 @@ public sealed class TranscriptSegmentService(
                         || existing.Sequence != input.Sequence))
                 {
                     await transaction.RollbackAsync(ct);
+                    Reject("segment_conflict");
                     return Invalid("Keep a segment's turn, direction and order.");
                 }
             }
@@ -160,12 +177,41 @@ public sealed class TranscriptSegmentService(
         {
             await InterviewPause.PauseForBudgetAsync(db, budget, clock, interview, ct);
             paused = true;
+            voiceLog.Write(
+                "api",
+                "warning",
+                "voice.api.usage.overrun",
+                new { interviewId, reason = "budget", paused = true },
+                timestamp: clock.GetUtcNow());
         }
 
         if (!paused && interview.Status == InterviewStatuses.Active && attachedAnswers.Count > 0)
         {
             voiceContext = await BuildSteeringContextAsync(interview, plan, attachedAnswers, ct);
         }
+
+        var firstSegmentId = parsed.Count > 0 ? parsed[0].Id : (Guid?)null;
+        var usageId = Guid.TryParse(batch.Usage?.UsageId, out var parsedUsageId)
+            ? parsedUsageId
+            : (Guid?)null;
+        voiceLog.Write(
+            "api",
+            "info",
+            "voice.api.segment_batch.accepted",
+            new
+            {
+                interviewId,
+                segmentId = firstSegmentId,
+                turnIndex = batch.Segments?.FirstOrDefault()?.TurnIndex,
+                usageId,
+                segmentCount = parsed.Count,
+                finalCount = batch.Segments?.Count(segment => segment.Final) ?? 0,
+                attachedAnswers = attachedAnswers.Count,
+                paused,
+                steeringQueued = voiceContext is not null,
+                latencyMs = (int)(clock.GetUtcNow() - startedAt).TotalMilliseconds,
+            },
+            timestamp: clock.GetUtcNow());
 
         return new DocumentOutcome<TranscriptSegmentResponse>.Ok(
             new TranscriptSegmentResponse(await EnvelopeAsync(interview, ct), voiceContext));
@@ -215,6 +261,20 @@ public sealed class TranscriptSegmentService(
             };
             db.InterviewTurns.Add(turn);
             await db.SaveChangesAsync(ct);
+            voiceLog.Write(
+                "api",
+                "info",
+                "voice.api.turn.materialized",
+                new
+                {
+                    interviewId = interview.Id,
+                    turnIndex = nextIndex,
+                    sequence = turn.Sequence,
+                    turnId = turn.Id,
+                    questionLength = turn.Question.Length,
+                    competencyKey = competency,
+                },
+                timestamp: now);
 
             var inputs = await FinalSegmentsAsync(interview.Id, nextIndex, TranscriptDirections.Input, ct);
             if (inputs.Count > 0 && AttachAnswer(turn, inputs, now))
@@ -321,8 +381,21 @@ public sealed class TranscriptSegmentService(
         var remainingMinutes = Math.Max(
             0,
             (int)Math.Ceiling((interview.DurationLimitMinutes * 60 - interview.ActiveSeconds) / 60m));
-        return VoicePrompts.SteeringNote(
+        var note = VoicePrompts.SteeringNote(
             new VoicePromptInput(interview, plan, remainingMinutes, nextKey, lagged, null, FreshSession: false));
+        voiceLog.Write(
+            "api",
+            "info",
+            "voice.api.steering.queued",
+            new
+            {
+                interviewId = interview.Id,
+                turnIndex = lastAnswered.Sequence + 1,
+                competencyKey = nextKey,
+                steeringLength = note.Length,
+            },
+            timestamp: clock.GetUtcNow());
+        return note;
     }
 
     private async Task<List<TranscriptSegment>> FinalSegmentsAsync(

@@ -55,6 +55,8 @@ function flushMicrotasks(): Promise<void> {
 function createHarness(options?: {
   initialTurnIndex?: number;
   postBatchImpl?: (batch: SegmentBatch) => Promise<void>;
+  emit?: (event: string, fields?: Record<string, unknown>, level?: string) => void;
+  newConnectionId?: () => string;
 }): Harness {
   const sockets: FakeSocket[] = [];
   const urls: string[] = [];
@@ -103,6 +105,8 @@ function createHarness(options?: {
       timers = timers.filter((timer) => timer.id !== handle);
     },
     idGen: () => `seg-${++segmentCount}`,
+    newConnectionId: options?.newConnectionId,
+    emit: options?.emit,
     initialTurnIndex: options?.initialTurnIndex,
   });
   session.onStateChange((state) => states.push(state.status));
@@ -139,6 +143,53 @@ async function openSocket(harness: Harness, index = 0): Promise<FakeSocket> {
 }
 
 describe("live session reconnect policy", () => {
+  it("emits_connection_correlated_events_for_the_socket_lifecycle", async () => {
+    const events: { event: string; fields?: Record<string, unknown>; level?: string }[] = [];
+    let connection = 0;
+    const harness = createHarness({
+      emit: (event, fields, level) => events.push({ event, fields, level }),
+      newConnectionId: () => `conn-${++connection}`,
+    });
+    void harness.session.start();
+    await flushMicrotasks();
+
+    const first = harness.sockets[0];
+    first.open();
+    first.emit({ setupComplete: {} });
+    first.emit({ sessionResumptionUpdate: { newHandle: "handle-1", resumable: true } });
+    first.emit({ goAway: { timeLeft: "1s" } });
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(2);
+    harness.sockets[1].open();
+    harness.sockets[1].emit({ setupComplete: {} });
+    harness.sockets[1].emitClose(1006);
+    await flushMicrotasks();
+
+    const names = events.map((entry) => entry.event);
+    expect(names).toContain("voice.client.token.requested");
+    expect(names).toContain("voice.client.token.received");
+    expect(names).toContain("voice.client.socket.opened");
+    expect(names).toContain("voice.client.setup.sent");
+    expect(names).toContain("voice.client.setup.completed");
+    expect(names).toContain("voice.client.resumption.updated");
+    expect(names).toContain("voice.client.go_away");
+    expect(names).toContain("voice.client.socket.closed");
+    expect(names).toContain("voice.client.reconnect.scheduled");
+    expect(events.find((entry) => entry.event === "voice.client.socket.opening")?.fields).toMatchObject({
+      connectionId: "conn-1",
+      attempt: 1,
+    });
+    expect(
+      events.find((entry) => entry.event === "voice.client.reconnect.scheduled")?.level,
+    ).toBe("warning");
+
+    // The second socket attempt has a new connection id and a higher attempt number.
+    expect(
+      events.filter((entry) => entry.event === "voice.client.socket.opening")[1]?.fields,
+    ).toMatchObject({ connectionId: "conn-2", attempt: 2 });
+    harness.session.stop();
+  });
+
   it("accepts_binary_arraybuffer_frames_for_setup_and_stops_the_setup_watchdog", async () => {
     const harness = createHarness();
     void harness.session.start();

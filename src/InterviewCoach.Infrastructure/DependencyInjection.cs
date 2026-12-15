@@ -1,6 +1,8 @@
+using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Infrastructure.Audit;
+using InterviewCoach.Infrastructure.Diagnostics;
 using InterviewCoach.Infrastructure.Documents;
 using InterviewCoach.Infrastructure.Documents.Extraction;
 using InterviewCoach.Infrastructure.Interviews;
@@ -22,6 +24,9 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
 
         services.AddHostedService<AuditPurgeService>();
+        services.AddSingleton<IVoiceEventLog>(provider => new JsonVoiceEventLog(
+            provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<VoiceDiagnosticsIngest>();
 
         var r2 = configuration.GetSection("R2");
         services.AddSingleton(new R2Options

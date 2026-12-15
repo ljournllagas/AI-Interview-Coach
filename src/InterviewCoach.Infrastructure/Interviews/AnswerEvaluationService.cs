@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
@@ -12,7 +13,7 @@ using Npgsql;
 namespace InterviewCoach.Infrastructure.Interviews;
 
 // One evaluation call per answered Turn in its own child scope, upserted by turn_id (R2/R3/R4).
-public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, TimeProvider clock)
+public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceEventLog voiceLog, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -27,6 +28,7 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, TimePro
         Guid turnId,
         CancellationToken ct)
     {
+        var startedAt = clock.GetUtcNow();
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var ai = scope.ServiceProvider.GetRequiredService<IGenerativeAIProvider>();
@@ -39,22 +41,49 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, TimePro
             return Failed<TurnEvaluationResponse>(InterviewErrors.NotFound);
         }
 
+        var voice = interview.Channel == InterviewChannels.Voice;
+        void FailedEvaluation(string reason, string? errorName = null, string? message = null)
+        {
+            if (!voice)
+            {
+                return;
+            }
+
+            voiceLog.Write(
+                "api",
+                "warning",
+                "voice.api.evaluation.failed",
+                new
+                {
+                    interviewId,
+                    turnId,
+                    reason,
+                    errorName,
+                    message,
+                    latencyMs = (int)(clock.GetUtcNow() - startedAt).TotalMilliseconds,
+                },
+                timestamp: clock.GetUtcNow());
+        }
+
         var turn = await db.InterviewTurns
             .AsNoTracking()
             .FirstOrDefaultAsync(row => row.Id == turnId && row.InterviewId == interviewId, ct);
         if (turn is null)
         {
+            FailedEvaluation("turn_not_found");
             return Failed<TurnEvaluationResponse>(EvaluationErrors.TurnNotFound);
         }
 
         if (string.IsNullOrWhiteSpace(turn.Answer))
         {
+            FailedEvaluation("turn_not_answered");
             return Failed<TurnEvaluationResponse>(EvaluationErrors.TurnNotAnswered);
         }
 
         var rubric = await RubricSnapshot.LoadAsync(db, interview.CareerProfileVersionId, ct);
         if (rubric is null)
         {
+            FailedEvaluation("rubric_missing");
             return Failed<TurnEvaluationResponse>(EvaluationErrors.AiOutputInvalid);
         }
 
@@ -87,6 +116,7 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, TimePro
         }
         catch (AiException error)
         {
+            FailedEvaluation("ai_provider_error", error.GetType().Name, error.Message);
             return new DocumentOutcome<TurnEvaluationResponse>.AiFailed(error);
         }
 
@@ -94,6 +124,7 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, TimePro
         if (view is null)
         {
             // Zero usable dimensions: no row, so the retry route can run it again (R2/R4).
+            FailedEvaluation("ai_output_invalid");
             return Failed<TurnEvaluationResponse>(EvaluationErrors.AiOutputInvalid);
         }
 
@@ -142,6 +173,24 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, TimePro
             existing.PromptVersion = EvaluationPrompts.PromptVersion;
             existing.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
+        }
+
+        if (voice)
+        {
+            voiceLog.Write(
+                "api",
+                "info",
+                "voice.api.evaluation.completed",
+                new
+                {
+                    interviewId,
+                    turnId,
+                    modelId,
+                    judgedLevel = view.JudgedLevel,
+                    dimensionCount = view.Dimensions?.Count ?? 0,
+                    latencyMs = (int)(clock.GetUtcNow() - startedAt).TotalMilliseconds,
+                },
+                timestamp: clock.GetUtcNow());
         }
 
         return Ok(new TurnEvaluationResponse(

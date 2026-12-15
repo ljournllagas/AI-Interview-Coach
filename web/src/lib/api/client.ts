@@ -14,19 +14,30 @@ export type Bootstrap = {
 };
 
 let bootstrapRequest: Promise<Bootstrap> | undefined;
+let bootstrapValue: Bootstrap | undefined;
 
 /** The bootstrap payload, fetched once per page load. */
 export function getBootstrap(): Promise<Bootstrap> {
-  bootstrapRequest ??= apiFetch<Bootstrap>("/api/v1/bootstrap").catch((error: unknown) => {
-    bootstrapRequest = undefined;
-    throw error;
-  });
+  bootstrapRequest ??= apiFetch<Bootstrap>("/api/v1/bootstrap")
+    .then((bootstrap) => {
+      bootstrapValue = bootstrap;
+      return bootstrap;
+    })
+    .catch((error: unknown) => {
+      bootstrapRequest = undefined;
+      throw error;
+    });
 
   return bootstrapRequest;
 }
 
+export function getCachedBootstrap(): Bootstrap | undefined {
+  return bootstrapValue;
+}
+
 export function invalidateBootstrap(): void {
   bootstrapRequest = undefined;
+  bootstrapValue = undefined;
 }
 
 /** Calls the API from the browser. Non-GET requests carry the antiforgery token. */

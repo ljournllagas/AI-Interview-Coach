@@ -1,5 +1,6 @@
 using System.Text.Json;
 using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.Settings;
@@ -25,6 +26,7 @@ public sealed class InterviewService(
     ReportService reports,
     SettingsService settings,
     GeminiOptions gemini,
+    IVoiceEventLog voiceLog,
     TimeProvider clock)
 {
     private static readonly TimeSpan ResumeWindow = InterviewViews.ResumeWindow;
@@ -298,6 +300,14 @@ public sealed class InterviewService(
             return NotFound<InterviewEnvelope>();
         }
 
+        var wasVoice = interview.Channel == InterviewChannels.Voice;
+        void ContinueFailed(string reason) => voiceLog.Write(
+            "api",
+            "warning",
+            "voice.api.continue_in_text.failed",
+            new { interviewId = id, reason, status = interview.Status },
+            timestamp: clock.GetUtcNow());
+
         if (interview.Channel == InterviewChannels.Text)
         {
             return InvalidState<InterviewEnvelope>("This interview is already a text interview.");
@@ -305,6 +315,7 @@ public sealed class InterviewService(
 
         if (interview.Status != InterviewStatuses.Active)
         {
+            ContinueFailed("not_active");
             return InvalidState<InterviewEnvelope>("This interview isn't active.");
         }
 
@@ -330,6 +341,7 @@ public sealed class InterviewService(
         }
         catch (AiException error)
         {
+            ContinueFailed("ai_provider_error");
             return new DocumentOutcome<InterviewEnvelope>.AiFailed(error);
         }
 
@@ -346,6 +358,7 @@ public sealed class InterviewService(
         if (affected == 0)
         {
             await transaction.RollbackAsync(ct);
+            ContinueFailed("state_conflict");
             return interview.Channel == InterviewChannels.Text
                 ? InvalidState<InterviewEnvelope>("This interview is already a text interview.")
                 : InvalidState<InterviewEnvelope>("This interview isn't active.");
@@ -388,15 +401,40 @@ public sealed class InterviewService(
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
             await transaction.RollbackAsync(ct);
+            ContinueFailed("unique_conflict");
             await db.Entry(interview).ReloadAsync(ct);
             return interview.Channel == InterviewChannels.Text
                 ? InvalidState<InterviewEnvelope>("This interview is already a text interview.")
                 : InvalidState<InterviewEnvelope>("This interview isn't active.");
         }
 
+        var paused = false;
         if (await budget.IsOverReservedAsync(interview, ct))
         {
             await PauseForBudgetAsync(interview, ct);
+            paused = true;
+            voiceLog.Write(
+                "api",
+                "warning",
+                "voice.api.usage.overrun",
+                new { interviewId = id, reason = "budget", paused = true },
+                timestamp: clock.GetUtcNow());
+        }
+
+        if (wasVoice)
+        {
+            voiceLog.Write(
+                "api",
+                "info",
+                "voice.api.continue_in_text.succeeded",
+                new
+                {
+                    interviewId = id,
+                    paused,
+                    hasOpening = opening is not null,
+                    turnIndex = decision is not null && newest is not null ? newest.Sequence + 1 : 1,
+                },
+                timestamp: clock.GetUtcNow());
         }
 
         return Ok(await EnvelopeAsync(interview, ct));
