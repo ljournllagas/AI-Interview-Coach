@@ -276,6 +276,12 @@ describe("ReportView", () => {
 
     expect(screen.getByText("The report couldn't be generated.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(
+      screen.getByText(
+        "This session ended before any answers were saved, so there is no report to rebuild.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Retrying only rebuilds/)).toBeNull();
   });
 
   it("a_pending_report_polls_then_renders_the_completed_report", async () => {

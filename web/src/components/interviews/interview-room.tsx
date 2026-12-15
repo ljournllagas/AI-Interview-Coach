@@ -296,6 +296,7 @@ export function InterviewRoom({
 
       invalidateBootstrap();
       applyResponse(response);
+      router.refresh();
     } catch (caught) {
       if (
         caught instanceof ApiError &&
@@ -304,6 +305,7 @@ export function InterviewRoom({
       ) {
         // A retried close after a lost response is success.
         await refresh();
+        router.refresh();
         return;
       }
       if (caught instanceof ApiError && caught.status === 409) await refresh();
@@ -494,7 +496,7 @@ export function InterviewRoom({
         {interview.status === "ended" ? (
           <details
             id="report-transcript"
-            className="scroll-mt-24 rounded-[var(--radius-card)] border border-border bg-surface p-4"
+            className="scroll-mt-32 rounded-[var(--radius-card)] border border-border bg-surface p-4 xl:scroll-mt-24"
           >
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-text-primary">
               Transcript · {turns.length} {turns.length === 1 ? "question" : "questions"}
@@ -504,7 +506,7 @@ export function InterviewRoom({
                 <li
                   key={turn.id}
                   id={`question-${turn.id}`}
-                  className="flex scroll-mt-24 flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0"
+                  className="flex scroll-mt-32 flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0 xl:scroll-mt-24"
                 >
                   <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                     Question {turn.sequence}
@@ -533,7 +535,7 @@ export function InterviewRoom({
                 <li
                   key={turn.id}
                   id={`question-${turn.id}`}
-                  className="flex scroll-mt-24 flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0"
+                  className="flex scroll-mt-32 flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0 xl:scroll-mt-24"
                 >
                   <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                     Question {turn.sequence}
@@ -553,7 +555,14 @@ export function InterviewRoom({
         ) : null}
 
         {voiceActive && (
-          <VoiceRoom transcript={state} onEnvelope={(envelope) => applyResponse(envelope)} />
+          <VoiceRoom
+            transcript={state}
+            onEnvelope={(envelope) => {
+              const statusChanged = envelope.interview.status !== interview.status;
+              applyResponse(envelope);
+              if (envelope.ended || statusChanged) router.refresh();
+            }}
+          />
         )}
 
         {answering && !voiceActive && newest !== null && (

@@ -90,7 +90,7 @@ export function ReportNav() {
       </div>
       <nav
         aria-label="Report sections"
-        className="@container hidden flex-wrap items-baseline gap-x-1 gap-y-0.5 border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur lg:sticky lg:top-14 lg:z-10 lg:flex xl:hidden"
+        className="@container hidden flex-wrap items-center gap-x-1 gap-y-0.5 border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur lg:sticky lg:top-14 lg:z-10 lg:flex xl:hidden"
       >
         <span className="hidden px-1 text-xs font-medium tracking-[0.12em] text-text-muted uppercase lg:inline">
           On this page
@@ -102,7 +102,7 @@ export function ReportNav() {
             onClick={() => revealSection(section.id)}
             aria-current={active === section.id ? "location" : undefined}
             className={cn(
-              "tap-link border-b-2 px-2 py-1 transition-colors @max-[42rem]:px-1",
+              "inline-flex min-h-11 items-center border-b-2 px-2 py-1 transition-colors @max-[42rem]:px-1",
               active === section.id
                 ? "border-primary font-medium text-primary"
                 : "border-transparent text-text-secondary hover:text-primary",
@@ -134,7 +134,7 @@ export function ReportRailNav({ questions }: { questions: { id: string; label: s
               onClick={() => revealSection(section.id)}
               aria-current={current(section.id)}
               className={cn(
-                "tap-link block rounded-r-[var(--radius-control)] border-l-2 px-3 py-2 text-sm transition-colors",
+                "flex min-h-11 items-center rounded-r-[var(--radius-control)] border-l-2 px-3 py-2 text-sm transition-colors",
                 active === section.id
                   ? "border-primary bg-primary-subtle font-medium text-primary"
                   : "border-transparent text-text-secondary hover:border-primary hover:bg-primary-subtle hover:text-text-primary",
@@ -151,7 +151,7 @@ export function ReportRailNav({ questions }: { questions: { id: string; label: s
                 key={question.id}
                 href={`#${question.id}`}
                 onClick={() => revealSection(question.id)}
-                className="tap-link rounded-r-[var(--radius-control)] border-l-2 border-transparent py-1.5 pr-3 pl-6 text-xs text-text-secondary transition-colors hover:text-primary"
+                className="flex min-h-11 items-center rounded-r-[var(--radius-control)] border-l-2 border-transparent py-1.5 pr-3 pl-6 text-xs text-text-secondary transition-colors hover:text-primary"
               >
                 {question.label}
               </a>

@@ -75,7 +75,7 @@ export default async function SettingsPage() {
         <SettingsNav sections={sections} />
 
         <div className="flex max-w-3xl flex-col gap-4">
-          <Card id="appearance" className="scroll-mt-24">
+          <Card id="appearance" className="scroll-mt-36 lg:scroll-mt-24">
             <CardHeader>
               <CardTitle>Appearance</CardTitle>
               <CardDescription>Light, dark, or follow your operating system.</CardDescription>
@@ -85,7 +85,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="developer-profile" className="scroll-mt-24">
+          <Card id="developer-profile" className="scroll-mt-36 lg:scroll-mt-24">
             <CardHeader>
               <CardTitle>Developer Profile</CardTitle>
               <CardDescription>Used to prefill new interviews and set a default level.</CardDescription>
@@ -99,7 +99,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="ai-budget" className="scroll-mt-24">
+          <Card id="ai-budget" className="scroll-mt-36 lg:scroll-mt-24">
             <CardHeader>
               <CardTitle>AI Budget</CardTitle>
               <CardDescription>Cap monthly spend and set the default session length.</CardDescription>
@@ -114,7 +114,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="privacy" className="scroll-mt-24">
+          <Card id="privacy" className="scroll-mt-36 lg:scroll-mt-24">
             <CardHeader>
               <CardTitle>Privacy &amp; AI</CardTitle>
               <CardDescription>What is sent to the AI provider, and your consent.</CardDescription>
@@ -124,7 +124,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="data" className="scroll-mt-24 border-danger/40">
+          <Card id="data" className="scroll-mt-36 border-danger/40 lg:scroll-mt-24">
             <CardHeader>
               <CardTitle>Data</CardTitle>
               <CardDescription>Permanently remove every record in this workspace.</CardDescription>
@@ -134,7 +134,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="account" className="scroll-mt-24">
+          <Card id="account" className="scroll-mt-36 lg:scroll-mt-24">
             <CardHeader>
               <CardTitle>Account</CardTitle>
               <CardDescription>Session and access to this workspace.</CardDescription>

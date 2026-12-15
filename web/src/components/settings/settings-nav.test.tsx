@@ -159,5 +159,25 @@ describe("SettingsNav", () => {
     expect(current("Developer Profile")).toBe("location");
     expect(current("Appearance")).toBeNull();
   });
+
+  it("keeps_a_deep_linked_section_current_until_the_reader_scrolls_away", () => {
+    window.location.hash = "#developer-profile";
+    render(
+      <>
+        <div id="appearance" />
+        <div id="developer-profile" />
+        <SettingsNav sections={sections} />
+      </>,
+    );
+
+    expect(current("Developer Profile")).toBe("location");
+    enter(lastObserver(), "appearance", true);
+    expect(current("Developer Profile")).toBe("location");
+
+    fireEvent.wheel(window);
+    enter(lastObserver(), "appearance", true);
+    expect(current("Appearance")).toBe("location");
+    window.location.hash = "";
+  });
 });
 

@@ -9,8 +9,10 @@ const jumpHoldMs = 1_200;
 
 export function SettingsNav({ sections }: { sections: { id: string; label: string }[] }) {
   const [active, setActive] = useState(sections[0]?.id ?? "");
-  // A clicked section that the reading band cannot reach — the last two — still wins.
+  // A clicked section that the reading band cannot reach - the last two - still wins.
   const jumpRef = useRef<{ id: string; until: number } | null>(null);
+  // An explicit or deep-linked section owns the highlight until the reader navigates elsewhere.
+  const hashRef = useRef<string | null>(null);
 
   useEffect(() => {
     const elements = sections
@@ -19,11 +21,20 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
     if (elements.length === 0) return;
     if (typeof IntersectionObserver === "undefined") return;
 
+    const initialHash = window.location.hash.slice(1);
+    if (sections.some((section) => section.id === initialHash)) {
+      hashRef.current = initialHash;
+      // A deep link's hash is only readable in the browser, after hydration.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setActive(initialHash);
+    }
+
     const inView = new Set<string>();
     // A section holding focus wins until the reader scrolls or points somewhere else.
     let focused: string | null = null;
     const release = () => {
       focused = null;
+      hashRef.current = null;
     };
 
     const sync = () => {
@@ -31,13 +42,39 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
       if (jump !== null && performance.now() < jump.until) return;
       jumpRef.current = null;
 
+      const hashed = hashRef.current;
+      if (hashed !== null && sections.some((section) => section.id === hashed)) {
+        setActive(hashed);
+        return;
+      }
+
       const atEnd =
         document.documentElement.scrollHeight > window.innerHeight + 4 &&
         window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      const next = atEnd
-        ? sections.at(-1)?.id
-        : sections.find((section) => inView.has(section.id))?.id;
+      // The section crossing the reading line wins even when the page is at its bottom.
+      let next: string | undefined;
+      for (const section of sections) {
+        const node = document.getElementById(section.id);
+        if (!node) continue;
+        const rect = node.getBoundingClientRect();
+        if (rect.top <= 140 && rect.bottom > 140) {
+          next = section.id;
+          break;
+        }
+      }
+      if (next === undefined) {
+        next = atEnd
+          ? sections.at(-1)?.id
+          : sections.find((section) => inView.has(section.id))?.id;
+      }
       if (next !== undefined) setActive(next);
+    };
+
+    const onHash = () => {
+      const id = window.location.hash.slice(1);
+      if (!sections.some((section) => section.id === id)) return;
+      hashRef.current = id;
+      setActive(id);
     };
 
     const observer = new IntersectionObserver(
@@ -76,17 +113,21 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
 
     window.addEventListener("focusin", onFocus);
     window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    window.addEventListener("hashchange", onHash);
     window.addEventListener("wheel", release, { passive: true });
     window.addEventListener("touchmove", release, { passive: true });
     window.addEventListener("pointerdown", release);
+    window.addEventListener("keydown", release);
 
     return () => {
       observer.disconnect();
       window.removeEventListener("focusin", onFocus);
       window.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("hashchange", onHash);
       window.removeEventListener("wheel", release);
       window.removeEventListener("touchmove", release);
       window.removeEventListener("pointerdown", release);
+      window.removeEventListener("keydown", release);
     };
   }, [sections]);
 
@@ -101,7 +142,14 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
           className="field-input"
           defaultValue=""
           onChange={(event) => {
-            if (event.target.value) window.location.hash = event.target.value;
+            const id = event.target.value;
+            if (!id) return;
+            if (window.location.hash === `#${id}`) {
+              document.getElementById(id)?.scrollIntoView({ block: "start" });
+            } else {
+              window.location.hash = id;
+            }
+            event.target.value = "";
           }}
         >
           <option value="">Choose a section</option>
@@ -112,30 +160,30 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
           ))}
         </select>
       </div>
-    <nav aria-label="Settings sections" className="hidden lg:block">
-      <ul className="sticky top-20 flex flex-col gap-0.5 border-l border-border">
-        {sections.map((section) => (
-          <li key={section.id}>
-            <a
-              href={`#${section.id}`}
-              onClick={() => {
-                jumpRef.current = { id: section.id, until: performance.now() + jumpHoldMs };
-                setActive(section.id);
-              }}
-              aria-current={active === section.id ? "location" : undefined}
-              className={cn(
-                "tap-link block rounded-r-[var(--radius-control)] border-l-2 px-3 py-3 text-sm transition-colors",
-                active === section.id
-                  ? "border-primary bg-primary-subtle font-medium text-primary"
-                  : "border-transparent text-text-secondary hover:border-primary hover:bg-primary-subtle hover:text-text-primary",
-              )}
-            >
-              {section.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+      <nav aria-label="Settings sections" className="hidden lg:block">
+        <ul className="sticky top-20 flex flex-col gap-0.5 border-l border-border">
+          {sections.map((section) => (
+            <li key={section.id}>
+              <a
+                href={`#${section.id}`}
+                onClick={() => {
+                  jumpRef.current = { id: section.id, until: performance.now() + jumpHoldMs };
+                  setActive(section.id);
+                }}
+                aria-current={active === section.id ? "location" : undefined}
+                className={cn(
+                  "flex min-h-11 items-center rounded-r-[var(--radius-control)] border-l-2 px-3 py-3 text-sm transition-colors",
+                  active === section.id
+                    ? "border-primary bg-primary-subtle font-medium text-primary"
+                    : "border-transparent text-text-secondary hover:border-primary hover:bg-primary-subtle hover:text-text-primary",
+                )}
+              >
+                {section.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </>
   );
 }

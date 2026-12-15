@@ -156,14 +156,19 @@ export function ReportView({
             <AlertTriangle aria-hidden className="size-5 text-danger" />
             <p className="text-text-secondary">The report couldn&apos;t be generated.</p>
             <div className="ml-auto flex items-center gap-3">
-              <Link href="#report-transcript" className="text-sm font-medium text-primary hover:underline">
+              <Link
+                href="#report-transcript"
+                className="tap-link text-sm font-medium text-primary hover:underline"
+              >
                 View transcript
               </Link>
               {canRetry && <Button onClick={onRetry}>Retry</Button>}
             </div>
           </div>
           <p className="text-sm text-text-secondary">
-            Your answers and transcript are saved. Retrying only rebuilds the report.
+            {hasAnsweredTurn
+              ? "Your answers and transcript are saved. Retrying only rebuilds the report."
+              : "This session ended before any answers were saved, so there is no report to rebuild."}
           </p>
         </div>
       )}
@@ -214,7 +219,7 @@ export function ReportView({
 
       {reportDocument !== null && (
         <>
-          <div id="report-score" className="grid scroll-mt-24 gap-4 lg:grid-cols-[1.15fr_1fr]">
+          <div id="report-score" className="grid scroll-mt-32 gap-4 lg:grid-cols-[1.15fr_1fr] xl:scroll-mt-24">
             <Card className="studio-panel border-signal/25">
               <CardContent className="flex flex-col gap-4 pt-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
@@ -337,7 +342,7 @@ export function ReportView({
             </Card>
           </div>
 
-          <Card id="report-dimensions" className="scroll-mt-24">
+          <Card id="report-dimensions" className="scroll-mt-32 xl:scroll-mt-24">
             <CardHeader>
               <CardTitle>Dimensions</CardTitle>
               <p className="text-xs text-text-muted">
@@ -404,7 +409,7 @@ export function ReportView({
           </Card>
 
           {languageDimensions.length > 0 && (
-            <Card id="report-language" className="scroll-mt-24">
+            <Card id="report-language" className="scroll-mt-32 xl:scroll-mt-24">
               <CardHeader>
                 <CardTitle>Language &amp; delivery</CardTitle>
                 <p className="text-xs text-text-muted">
@@ -473,7 +478,7 @@ export function ReportView({
             </Card>
           )}
 
-          <div id="report-plan" className="grid scroll-mt-24 gap-4 md:grid-cols-2">
+          <div id="report-plan" className="grid scroll-mt-32 gap-4 md:grid-cols-2 xl:scroll-mt-24">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -523,7 +528,7 @@ export function ReportView({
           </Card>
 
           {report != null && report.evaluations.length > 0 && (
-            <Card id="report-questions" className="scroll-mt-24">
+            <Card id="report-questions" className="scroll-mt-32 xl:scroll-mt-24">
               <CardHeader>
                 <CardTitle>Per-question review</CardTitle>
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
@@ -533,7 +538,7 @@ export function ReportView({
                       key={evaluation.turnId}
                       href={`#review-${evaluation.turnId}`}
                       onClick={() => revealSection(`review-${evaluation.turnId}`)}
-                      className="tap-link inline-flex min-h-6 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-border px-2.5 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-border px-2.5 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
                     >
                       Question {evaluation.sequence}
                     </a>
@@ -546,7 +551,7 @@ export function ReportView({
                     <li
                       key={evaluation.turnId}
                       id={`review-${evaluation.turnId}`}
-                      className="scroll-mt-24 border-t border-border py-3 first:border-t-0 first:pt-0"
+                      className="scroll-mt-32 border-t border-border py-3 first:border-t-0 first:pt-0 xl:scroll-mt-24"
                     >
                       <details open={index === 0}>
                         <summary className="min-h-11 cursor-pointer text-text-primary">
