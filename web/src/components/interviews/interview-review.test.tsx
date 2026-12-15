@@ -220,7 +220,7 @@ describe("InterviewReview", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Abandon interview" }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/new"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/new?notice=abandoned"));
   });
 
   it("names_the_api_reason_when_starting_fails", async () => {

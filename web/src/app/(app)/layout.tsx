@@ -52,7 +52,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Header email={email} openInterviewId={openInterviewId} />
         <main
           id="main-content"
-          className="rise-in relative mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 md:px-6 md:py-8"
+          tabIndex={-1}
+          className="rise-in relative mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 outline-none md:px-6 md:py-8"
         >
           {children}
         </main>

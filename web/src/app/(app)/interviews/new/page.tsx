@@ -28,6 +28,7 @@ export default async function NewInterviewPage({
     role?: string;
     jd?: string;
     resume?: string;
+    notice?: string;
   }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/interviews/new";
@@ -66,6 +67,14 @@ export default async function NewInterviewPage({
 
   return (
     <div className="flex flex-col gap-6">
+      {params.notice === "abandoned" && (
+        <p
+          role="status"
+          className="rounded-[var(--radius-control)] border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary dark:bg-info/10"
+        >
+          Plan abandoned — nothing was charged. Set up a new plan whenever you&apos;re ready.
+        </p>
+      )}
       <PageHeader
         title="New Interview"
         description="Choose the Career Profile and level you want to be challenged at. You can pause at any point."

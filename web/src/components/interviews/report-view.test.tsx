@@ -231,6 +231,29 @@ describe("ReportView", () => {
     delete globalThis.document.documentElement.dataset.theme;
   });
 
+  it("printing_expands_collapsed_questions_and_restores_them", () => {
+    const print = vi.fn();
+    const original = window.print;
+    window.print = print;
+    const { container } = renderReport(
+      report({ evaluations: [evaluation(), evaluation({ turnId: "turn-2", sequence: 2 })] }),
+    );
+    const collapsed = container.querySelectorAll<HTMLDetailsElement>(
+      "#report-questions details",
+    )[1];
+    expect(collapsed.open).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Print report" }));
+
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(collapsed.open).toBe(true);
+
+    window.dispatchEvent(new Event("afterprint"));
+    expect(collapsed.open).toBe(false);
+
+    window.print = original;
+  });
+
   it("hides_a_punctuation_only_improved_answer", () => {
     renderReport(report({ evaluations: [evaluation({ improvedAnswer: "…" })] }));
 

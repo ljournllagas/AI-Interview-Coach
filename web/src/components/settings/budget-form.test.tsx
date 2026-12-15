@@ -86,6 +86,8 @@ describe("BudgetForm", () => {
 
     expect(await screen.findByText(/of ₱750 used this month/)).toBeTruthy();
     expect(screen.getByText("₱750 remaining")).toBeTruthy();
+    expect(screen.getByText("Saved")).toBeTruthy();
+    expect(screen.queryByText("Nothing to save yet")).toBeNull();
   });
 
   it("uses_the_designed_inline_budget_error_instead_of_native_validation", async () => {

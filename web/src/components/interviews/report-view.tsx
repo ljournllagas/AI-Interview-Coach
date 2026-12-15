@@ -127,12 +127,18 @@ export function ReportView({
   const competencyName = (key: string) =>
     interview.coverage.find((item) => item.competencyKey === key)?.displayName ?? key;
 
-  // Print with the light theme so a dark-mode report is still a clean sheet of paper.
+  // Print with the light theme and every disclosure open so the sheet is the whole report.
   const printReport = () => {
     const root = document.documentElement;
     const previous = root.dataset.theme;
+    const opened = [...document.querySelectorAll<HTMLDetailsElement>("details")].filter(
+      (detail) => !detail.open,
+    );
+    for (const detail of opened) detail.open = true;
+
     const restore = () => {
       root.dataset.theme = previous;
+      for (const detail of opened) detail.open = false;
       window.removeEventListener("afterprint", restore);
     };
 

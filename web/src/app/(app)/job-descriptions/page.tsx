@@ -55,10 +55,12 @@ export default async function JobDescriptionsPage({
             >
               {status === "archived" ? "Show active" : "Show archived"}
             </LinkButton>
-            <LinkButton href="/job-descriptions/new">
-              <Plus aria-hidden className="size-4" />
-              New job description
-            </LinkButton>
+            {!(status === "active" && jobs.length === 0) && (
+              <LinkButton href="/job-descriptions/new">
+                <Plus aria-hidden className="size-4" />
+                New job description
+              </LinkButton>
+            )}
           </>
         }
       />
@@ -80,12 +82,12 @@ export default async function JobDescriptionsPage({
           }
           className="w-full"
           action={
-            <LinkButton
-              href={status === "active" ? "/job-descriptions/new" : "/job-descriptions"}
-              variant="outline"
-            >
-              {status === "active" ? "New job description" : "Show active job descriptions"}
-            </LinkButton>
+            status === "active" ? (
+              <LinkButton href="/job-descriptions/new">
+                <Plus aria-hidden className="size-4" />
+                New job description
+              </LinkButton>
+            ) : undefined
           }
         />
       ) : (

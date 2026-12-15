@@ -160,7 +160,7 @@ export default async function DashboardPage() {
             </div>
             {!openInterview && recentJobDescription && (
               <p className="flex flex-wrap items-center gap-x-2 text-sm text-text-secondary">
-                <span>Reuse your latest job description:</span>
+                <span>Reuse your latest job description:</span>{" "}
                 <Link
                   href={`/interviews/new?jd=${encodeURIComponent(recentJobDescription.id)}`}
                   className="tap-link inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:underline"

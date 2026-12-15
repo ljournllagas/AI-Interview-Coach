@@ -15,6 +15,8 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`redirect:${url}`);
   },
+  usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
 }));
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
@@ -44,5 +46,17 @@ describe("AppLayout", () => {
     render(await AppLayout({ children: null }));
 
     expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+
+  it("skip_link_target_is_programmatically_focusable", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada@example.com" };
+      if (path === "/api/v1/bootstrap") return { appVersion: "dev" };
+      return [];
+    });
+
+    render(await AppLayout({ children: null }));
+
+    expect(screen.getByRole("main").getAttribute("tabindex")).toBe("-1");
   });
 });

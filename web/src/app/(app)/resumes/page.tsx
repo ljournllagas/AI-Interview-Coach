@@ -48,7 +48,9 @@ export default async function ResumesPage({
             >
               {status === "archived" ? "Show active" : "Show archived"}
             </LinkButton>
-            <UploadResume label="Upload resume" emphasis />
+            {!(status === "active" && resumes.length === 0) && (
+              <UploadResume label="Upload resume" emphasis />
+            )}
           </>
         }
       />
@@ -62,19 +64,17 @@ export default async function ResumesPage({
       {resumes.length === 0 ? (
         <EmptyState
           icon={FileUser}
-          title={status === "archived" ? "No archived resumes" : "No resumes yet"}
+          title={status === "archived" ? "No archived resume" : "No resume yet"}
           description={
             status === "archived"
               ? "Archived resumes stay linked to the interviews that used them."
-              : "Nothing uploaded yet."
+              : "Upload a PDF or DOCX so every interview can reuse its latest version."
           }
           className="w-full"
           action={
-            status === "active" ? undefined : (
-              <LinkButton href="/resumes" variant="outline">
-                Show active resumes
-              </LinkButton>
-            )
+            status === "active" ? (
+              <UploadResume label="Upload resume" emphasis />
+            ) : undefined
           }
         />
       ) : (

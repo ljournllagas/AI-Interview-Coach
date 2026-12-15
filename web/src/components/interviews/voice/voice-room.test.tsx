@@ -345,7 +345,23 @@ describe("VoiceRoom", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Continue in text" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry microphone" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mute" })).toBeNull();
+  });
+
+  it("retrying_the_microphone_connects_once_permission_is_granted", async () => {
+    const getUserMedia = navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>;
+    getUserMedia
+      .mockRejectedValueOnce(new Error("denied"))
+      .mockResolvedValueOnce({ getTracks: () => [{ stop: trackStop }] });
+
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+
+    const retry = await screen.findByRole("button", { name: "Retry microphone" });
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Retry microphone" })).toBeNull();
   });
 
   it("capture_start_failure_reports_text_fallback", async () => {

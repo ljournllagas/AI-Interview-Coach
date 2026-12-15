@@ -487,6 +487,11 @@ export function VoiceRoom({
             Reconnect
           </Button>
         )}
+        {interview.status === "active" && micError && (
+          <Button variant="outline" disabled={busy || micPending} onClick={() => void connectFlow()}>
+            Retry microphone
+          </Button>
+        )}
         <Button variant="outline" disabled={busy} onClick={() => void continueInText()}>
           Continue in text
         </Button>

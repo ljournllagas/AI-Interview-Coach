@@ -190,6 +190,18 @@ describe("NewInterviewPage", () => {
     );
   });
 
+  it("acknowledges_an_abandoned_plan_when_returned_to_setup", async () => {
+    mockSetupApis([]);
+
+    render(await NewInterviewPage({ searchParams: Promise.resolve({ notice: "abandoned" }) }));
+
+    expect(
+      screen.getByText(
+        "Plan abandoned — nothing was charged. Set up a new plan whenever you're ready.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("reopens_the_form_with_the_setup_choices_in_the_url", async () => {
     mockSetupApis([]);
 
@@ -389,7 +401,9 @@ describe("InterviewPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Abandon" }));
     fireEvent.click(await screen.findByRole("button", { name: "Abandon interview" }));
 
-    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/new"));
+    await vi.waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/interviews/new?notice=abandoned"),
+    );
     expect(invalidateBootstrapMock).toHaveBeenCalled();
   });
 

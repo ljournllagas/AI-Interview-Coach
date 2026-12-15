@@ -11,6 +11,7 @@ import { JobDescriptionAnalysisForm } from "@/components/documents/job-descripti
 import { StatusBadge, analysisStatusWithConsent } from "@/components/documents/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import type { Bootstrap } from "@/lib/api/client";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
@@ -120,6 +121,7 @@ export function JobDescriptionDetail({
             onSave={saveTitle}
           />
           <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
+            {job.status === "archived" && <StatusPill tone="neutral">Archived</StatusPill>}
             {analysisStatus === "consent_required" ? (
               <Link
                 href="/settings#privacy"

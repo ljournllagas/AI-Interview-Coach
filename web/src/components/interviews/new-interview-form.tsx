@@ -659,11 +659,19 @@ export function NewInterviewForm({
         )}
 
         {disabled && !busy && missing.length > 0 && (
-          <p className="text-xs text-text-secondary">
+          <p id="new-interview-missing" className="text-xs text-text-secondary">
             Choose {missing.join(" and ")} to continue.
           </p>
         )}
-        <Button type="submit" size="lg" disabled={disabled} className={cn("hidden w-full lg:inline-flex", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}>
+        <Button
+          type="submit"
+          size="lg"
+          disabled={disabled}
+          aria-describedby={
+            disabled && missing.length > 0 ? "new-interview-missing" : undefined
+          }
+          className={cn("hidden w-full lg:inline-flex", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}
+        >
           {busy && <Loader2 aria-hidden className="animate-spin" />}
           {busy ? "Preparing…" : "Review & start"}
           {!busy && <ArrowRight aria-hidden />}
@@ -680,7 +688,15 @@ export function NewInterviewForm({
           · {channel === "voice" ? "Voice" : "Text"} ·{" "}
           {mode === "learning" ? "Learning" : "Interview"}
         </p>
-        <Button type="submit" size="lg" disabled={disabled} className={cn("w-full", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}>
+        <Button
+          type="submit"
+          size="lg"
+          disabled={disabled}
+          aria-describedby={
+            disabled && missing.length > 0 ? "new-interview-missing" : undefined
+          }
+          className={cn("w-full", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}
+        >
           {busy && <Loader2 aria-hidden className="animate-spin" />}
           {busy ? "Preparing…" : "Review & start"}
           {!busy && <ArrowRight aria-hidden />}

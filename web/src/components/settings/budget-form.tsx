@@ -226,7 +226,7 @@ export function BudgetForm({
         {dirty && !saving && (
           <span className="text-xs font-medium text-warning">Unsaved changes</span>
         )}
-        {!dirty && !saving && (
+        {!dirty && !saving && !saved && (
           <span className="text-xs text-text-muted">Nothing to save yet</span>
         )}
       </div>

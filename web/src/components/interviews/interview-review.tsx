@@ -145,7 +145,7 @@ export function InterviewReview({
 
       invalidateBootstrap();
       if (action === "abandon") {
-        router.push("/interviews/new");
+        router.push("/interviews/new?notice=abandoned");
         return;
       }
       router.refresh();
