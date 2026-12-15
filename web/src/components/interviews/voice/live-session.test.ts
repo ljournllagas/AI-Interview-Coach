@@ -139,6 +139,45 @@ async function openSocket(harness: Harness, index = 0): Promise<FakeSocket> {
 }
 
 describe("live session reconnect policy", () => {
+  it("accepts_binary_arraybuffer_frames_for_setup_and_stops_the_setup_watchdog", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    await flushMicrotasks();
+    const socket = harness.sockets[0];
+    socket.open();
+
+    const frame = new TextEncoder().encode(JSON.stringify({ setupComplete: {} })).buffer;
+    socket.onmessage?.({ data: frame });
+    await flushMicrotasks();
+
+    expect(harness.session.snapshot().status).toBe("live");
+    harness.advance(20_000);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(1);
+    harness.session.stop();
+  });
+
+  it("reconnects_when_a_socket_never_completes_setup", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    await flushMicrotasks();
+    const first = harness.sockets[0];
+    first.open();
+
+    harness.advance(14_999);
+    await flushMicrotasks();
+    expect(first.closed).toBe(false);
+
+    harness.advance(1);
+    await flushMicrotasks();
+    expect(first.closed).toBe(true);
+
+    harness.advance(1_000);
+    await flushMicrotasks();
+    expect(harness.sockets).toHaveLength(2);
+    harness.session.stop();
+  });
+
   it("Reconnect_policy", async () => {
     const harness = createHarness();
     const { session } = harness;

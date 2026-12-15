@@ -81,6 +81,7 @@ export function seedTurnIndex(turns: { sequence: number; answeredAt: string | nu
 
 const BACKOFF_MS = [1000, 2000, 4000];
 const PARTIAL_INTERVAL_MS = 15_000;
+const SETUP_TIMEOUT_MS = 15_000;
 
 interface Utterance {
   segmentId: string;
@@ -106,6 +107,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   let usedHandleOnConnect = false;
   let failures = 0;
   let retryHandle: unknown = null;
+  let setupTimer: unknown = null;
   let connectEpoch = 0;
   const listeners: ((state: LiveSessionSnapshot) => void)[] = [];
 
@@ -332,6 +334,13 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     }
   }
 
+  function clearSetupTimer() {
+    if (setupTimer !== null) {
+      unschedule(setupTimer);
+      setupTimer = null;
+    }
+  }
+
   async function connect(viaHandle: boolean): Promise<void> {
     if (stopped || muted) return;
     const epoch = ++connectEpoch;
@@ -366,6 +375,14 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
             : { setup: {} },
         ),
       );
+      clearSetupTimer();
+      setupTimer = schedule(() => {
+        setupTimer = null;
+        if (socket !== current || stopped || setupComplete) return;
+        socket = null;
+        current.close();
+        handleClose();
+      }, SETUP_TIMEOUT_MS);
     };
     current.onmessage = (message) => {
       if (socket !== current || stopped) return;
@@ -374,12 +391,20 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     current.onclose = () => {
       if (socket !== current || stopped) return;
       socket = null;
+      clearSetupTimer();
       handleClose();
     };
   }
 
   async function handleMessage(data: unknown) {
-    const raw = typeof data === "string" ? data : data instanceof ArrayBuffer ? data : String(data ?? "");
+    const raw =
+      typeof data === "string"
+        ? data
+        : data instanceof ArrayBuffer
+          ? new TextDecoder().decode(data)
+          : typeof Blob !== "undefined" && data instanceof Blob
+            ? await data.text()
+            : String(data ?? "");
     for (const event of parseLiveMessages(raw)) {
       const before = state;
       state = reduceLive(state, event);
@@ -388,6 +413,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       if (event.type === "setup") {
         setupComplete = true;
         failures = 0;
+        clearSetupTimer();
         setStatus("live");
         flushSteeringNotes();
       } else if (event.type === "goAway") {
@@ -404,6 +430,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     const current = socket;
     socket = null;
     current?.close();
+    clearSetupTimer();
     cancelReconnect();
     failures = 0;
     setStatus("reconnecting");
@@ -460,6 +487,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       token = null;
       tokenSessionStarted = false;
       state = { ...state, handle: null };
+      clearSetupTimer();
       cancelReconnect();
       socket?.close();
       socket = null;
@@ -471,6 +499,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       if (next) {
         // A pending token fetch or armed retry must not connect a muted session.
         connectEpoch += 1;
+        clearSetupTimer();
         cancelReconnect();
         const current = socket;
         socket = null;

@@ -80,6 +80,8 @@ export function VoiceRoom({
 
   const createSocket = (url: string): LiveSocket => {
     const ws = new WebSocket(url);
+    // Gemini Live sends its JSON messages as binary frames; without this the browser hands us Blobs.
+    ws.binaryType = "arraybuffer";
     const adapter: LiveSocket = {
       send: (data: string) => {
         if (ws.readyState === WebSocket.OPEN) ws.send(data);

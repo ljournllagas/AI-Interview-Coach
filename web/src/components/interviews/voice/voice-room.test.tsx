@@ -443,6 +443,46 @@ describe("VoiceRoom", () => {
     expect(fakeSession.start).toHaveBeenCalledTimes(1);
   });
 
+  it("configures_the_live_socket_for_binary_arraybuffer_frames", async () => {
+    const instances: FakeWebSocket[] = [];
+    class FakeWebSocket {
+      static OPEN = 1;
+      binaryType = "blob";
+      readyState = 1;
+      send = vi.fn();
+      close = vi.fn();
+      onopen: (() => void) | null = null;
+      onmessage: ((event: { data: unknown }) => void) | null = null;
+      onclose: ((event: { code: number; reason?: string }) => void) | null = null;
+
+      constructor(public url: string) {
+        instances.push(this);
+      }
+    }
+
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    try {
+      render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+      await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+
+      const adapter = harness.options!.createSocket("wss://live.test/socket");
+      expect(instances).toHaveLength(1);
+      expect(instances[0].url).toBe("wss://live.test/socket");
+      expect(instances[0].binaryType).toBe("arraybuffer");
+
+      const received: unknown[] = [];
+      adapter.onmessage = (event) => received.push(event.data);
+      const frame = new ArrayBuffer(4);
+      instances[0].onmessage?.({ data: frame });
+      expect(received).toEqual([frame]);
+
+      adapter.close();
+      expect(instances[0].close).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("end_opens_its_own_confirm_dialog", async () => {
     render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
     await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
