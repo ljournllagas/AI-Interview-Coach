@@ -41,9 +41,9 @@ Lifecycle: `connect.requested`, `consent.required`, `mic.requested`, `mic.grante
 `kickoff.sent`, `resumption.updated`, `go_away`, `socket.closed`, `reconnect.scheduled`,
 `session.failed`.
 
-Data/control: `transcript.posting`, `transcript.posted`, `transcript.post_failed`,
-`steering.received`, `steering.sent`, `audio.playback_failed`, `mute.changed`,
-`pause.requested`, `pause.succeeded`, `pause.failed`, `continue_in_text.requested`,
+Data/control: `answer.submitted`, `transcript.posting`, `transcript.posted`,
+`transcript.post_failed`, `steering.received`, `steering.sent`, `audio.playback_failed`,
+`mute.changed`, `pause.requested`, `pause.succeeded`, `pause.failed`, `continue_in_text.requested`,
 `continue_in_text.succeeded`, `continue_in_text.failed`, `end.requested`, `end.succeeded`,
 `end.failed`.
 
@@ -100,6 +100,17 @@ gcloud logging read $filter --project $project --order=desc --limit=100 --format
   `setup.completed`. Gemini Live stays silent on a fresh constrained socket until the client sends a
   `clientContent` kickoff turn; resumptions with a handle continue without one. Check the next
   `session.health` shows `audioFramesReceived` and `audioChunksPlayed` increasing after kickoff.
+- **Answer cut off on pauses / no clear end of answer**: the locked Live token sets
+  `realtimeInputConfig.automaticActivityDetection` to `silenceDurationMs: 1800`,
+  `endOfSpeechSensitivity: "END_SENSITIVITY_LOW"`, `prefixPaddingMs: 300`. Gemini input
+  transcription is emitted when the user turn ends; the room shows local “Hearing you...” from mic
+  level while speaking, then `answer.submitted` when the user selects **Done answering** (which
+  sends `realtimeInput.audioStreamEnd` and pauses mic frames until the model finishes its turn).
+  Gemini audio playback is dispatched immediately and never waits behind transcript POSTs.
+- **Slow transcript persistence**: answer evaluation runs in the background, so
+  `segment_batch.accepted` latency should stay low while `voice.api.evaluation.completed` or
+  `.failed` appears later for the same `turnId`. A long `segment_batch.accepted` latency points to
+  the database or AI call blocking again.
 - **Reconnect loop**: inspect `socket.closed` (`closeCode`, `reason`, `setupComplete`),
   `session.failed` and `reconnect.scheduled` (`delayMs`, `failures`).
 - **No questions/answers persisted**: compare `transcript.posting` / `transcript.posted` /

@@ -221,6 +221,34 @@ public sealed class GeminiProviderTests
     }
 
     [Fact]
+    public async Task Live_token_locks_tolerant_turn_detection()
+    {
+        var handler = new StubHandler(_ => Response(
+            HttpStatusCode.OK,
+            """{"name":"auth_tokens/test-token"}"""));
+        var issuer = new GeminiLiveTokenIssuer(
+            new HttpClient(handler),
+            new GeminiOptions { ApiKey = ApiKey, ApiVersion = "v1beta", LiveModelId = "live-model" },
+            TimeProvider.System);
+
+        var token = await issuer.IssueAsync(
+            new LiveTokenRequest(Guid.NewGuid(), "live-model", "instruction"),
+            Ct);
+
+        Assert.Equal("auth_tokens/test-token", token.Token);
+        using var body = JsonDocument.Parse(Assert.Single(handler.Bodies));
+        var detection = body.RootElement
+            .GetProperty("bidiGenerateContentSetup")
+            .GetProperty("realtimeInputConfig")
+            .GetProperty("automaticActivityDetection");
+        Assert.False(detection.GetProperty("disabled").GetBoolean());
+        Assert.Equal("START_SENSITIVITY_HIGH", detection.GetProperty("startOfSpeechSensitivity").GetString());
+        Assert.Equal("END_SENSITIVITY_LOW", detection.GetProperty("endOfSpeechSensitivity").GetString());
+        Assert.Equal(300, detection.GetProperty("prefixPaddingMs").GetInt32());
+        Assert.Equal(1800, detection.GetProperty("silenceDurationMs").GetInt32());
+    }
+
+    [Fact]
     public async Task Live_token_response_without_name_throws_unavailable()
     {
         var issuer = new GeminiLiveTokenIssuer(

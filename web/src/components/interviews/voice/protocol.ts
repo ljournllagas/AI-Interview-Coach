@@ -125,7 +125,7 @@ export function reduceLive(state: LiveState, event: LiveEvent): LiveState {
         questionText: state.questionText + (event.outputText ?? ""),
         answerText: state.answerText + (event.inputText ?? ""),
       };
-      if (event.outputText) next = { ...next, speaking: true };
+      if (event.outputText || event.audioBase64) next = { ...next, speaking: true };
       if (event.interrupted) next = { ...next, speaking: false };
       if (event.turnComplete) {
         if (next.questionText && next.answerText) {

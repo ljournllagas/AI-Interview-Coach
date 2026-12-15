@@ -61,6 +61,7 @@ export function VoiceRoom({
   const id = interview.id;
   const [snap, setSnap] = useState<LiveSessionSnapshot | null>(null);
   const [muted, setMutedState] = useState(false);
+  const [micActive, setMicActive] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
   const [micPending, setMicPending] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
@@ -76,6 +77,9 @@ export function VoiceRoom({
   const workletRef = useRef<AudioWorkletNode | null>(null);
   const micSinkRef = useRef<GainNode | null>(null);
   const mutedRef = useRef(false);
+  const micActiveRef = useRef(false);
+  const pauseMicSendingRef = useRef(false);
+  const lastMicLevelAtRef = useRef(0);
   const playbackRef = useRef<PlaybackState>({ sources: [], nextTime: 0 });
   const onEnvelopeRef = useRef(onEnvelope);
   const telemetryRef = useRef<VoiceTelemetry | null>(null);
@@ -86,6 +90,12 @@ export function VoiceRoom({
     audioChunksPlayed: 0,
     connectionAttempts: 0,
   });
+
+  const markMicInactive = () => {
+    if (!micActiveRef.current) return;
+    micActiveRef.current = false;
+    setMicActive(false);
+  };
 
   useEffect(() => {
     onEnvelopeRef.current = onEnvelope;
@@ -222,6 +232,9 @@ export function VoiceRoom({
     });
     session.onStateChange((state) => {
       socketStateRef.current = state.status;
+      pauseMicSendingRef.current =
+        state.status !== "live" || state.speaking || state.awaitingResponse;
+      if (pauseMicSendingRef.current) markMicInactive();
       setSnap({ ...state });
     });
     sessionRef.current = session;
@@ -259,7 +272,20 @@ export function VoiceRoom({
       if (mutedRef.current) return;
       const samples = event.data as Float32Array;
       const down = downsample(samples, ctx.sampleRate, 16000);
-      if (!socketRef.current) return;
+      if (!socketRef.current || pauseMicSendingRef.current) return;
+      const now = Date.now();
+      if (now - lastMicLevelAtRef.current >= 250) {
+        lastMicLevelAtRef.current = now;
+        let sum = 0;
+        for (let index = 0; index < down.length; index += 1) {
+          sum += down[index] * down[index];
+        }
+        const active = Math.sqrt(sum / Math.max(1, down.length)) > 0.012;
+        if (active !== micActiveRef.current) {
+          micActiveRef.current = active;
+          setMicActive(active);
+        }
+      }
       socketRef.current.send(
         JSON.stringify({
           realtimeInput: {
@@ -292,6 +318,7 @@ export function VoiceRoom({
     streamRef.current = null;
     const ctx = ctxRef.current;
     ctxRef.current = null;
+    markMicInactive();
     if (ctx) void ctx.close?.();
   };
 
@@ -372,6 +399,7 @@ export function VoiceRoom({
       sessionRef.current?.stop();
       stopMicCapture();
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
@@ -397,6 +425,7 @@ export function VoiceRoom({
     const next = !muted;
     setMutedState(next);
     mutedRef.current = next;
+    if (next) markMicInactive();
     sessionRef.current?.setMuted(next);
     getTelemetry().emit("voice.client.mute.changed", { muted: next });
   };
@@ -528,9 +557,13 @@ export function VoiceRoom({
                 : snap?.status === "failed"
                   ? "Connection failed"
                   : snap?.status === "live"
-                    ? snap.speaking
-                      ? "AI speaking"
-                      : "Listening"
+                    ? snap.awaitingResponse
+                      ? "Processing your answer."
+                      : snap.speaking
+                        ? "AI speaking"
+                        : micActive
+                          ? "Hearing you..."
+                          : "Listening"
                     : "Connecting…";
 
   return (
@@ -545,6 +578,11 @@ export function VoiceRoom({
           {statusText && (
             <p role="status" className="text-sm text-text-secondary">
               {statusText}
+            </p>
+          )}
+          {isLive && !snap?.speaking && !snap?.awaitingResponse && (
+            <p className="text-xs text-text-muted">
+              Speak your answer, then pause or select Done answering.
             </p>
           )}
           {muted && <StatusPill tone="warning">Muted</StatusPill>}
@@ -591,6 +629,11 @@ export function VoiceRoom({
       )}
 
       <div className="flex flex-wrap gap-2">
+        {isLive && !snap?.speaking && !snap?.awaitingResponse && (
+          <Button disabled={busy} onClick={() => sessionRef.current?.finishAnswer()}>
+            Done answering
+          </Button>
+        )}
         {isLive && (
           <Button variant="outline" disabled={busy} onClick={toggleMute}>
             {muted ? "Unmute" : "Mute"}

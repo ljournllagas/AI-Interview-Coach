@@ -25,6 +25,7 @@ const fakeSession = {
     harness.order.push(`setMuted:${muted}`);
   }),
   sendSteeringNote: vi.fn(),
+  finishAnswer: vi.fn(),
   flush: vi.fn(async () => {
     harness.order.push("flush");
   }),
@@ -126,6 +127,7 @@ function snapshot(overrides: Partial<LiveSessionSnapshot> = {}): LiveSessionSnap
     questionPosted: false,
     status: "live",
     muted: false,
+    awaitingResponse: false,
     ...overrides,
   };
 }
@@ -250,6 +252,28 @@ describe("VoiceRoom", () => {
     drive(snapshot({ status: "failed" }));
     expect(screen.getByText("Connection failed")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reconnect" })).toBeTruthy();
+  });
+
+  it("done_answering_finishes_the_turn_and_shows_the_processing_flow", async () => {
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+    drive(snapshot({ status: "live" }));
+
+    expect(screen.getByText("Speak your answer, then pause or select Done answering.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Done answering" }));
+    expect(fakeSession.finishAnswer).toHaveBeenCalledTimes(1);
+
+    drive(snapshot({ status: "live", awaitingResponse: true, answerText: "My answer." }));
+    expect(screen.getByText("Processing your answer.")).toBeTruthy();
+    expect(screen.getByText("You: My answer.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Done answering" })).toBeNull();
+
+    drive(snapshot({ status: "live", speaking: true }));
+    expect(screen.getByText("AI speaking")).toBeTruthy();
+
+    drive(snapshot({ status: "live" }));
+    expect(screen.getByText("Listening")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Done answering" })).toBeTruthy();
   });
 
   it("mute_toggles_label_and_calls_set_muted", async () => {

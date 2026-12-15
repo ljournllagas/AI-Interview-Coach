@@ -156,14 +156,8 @@ public sealed class TranscriptSegmentService(
 
         foreach (var turn in attachedAnswers.OrderBy(turn => turn.Sequence))
         {
-            try
-            {
-                await evaluations.EvaluateAsync(interview.Id, turn.Id, ct);
-            }
-            catch (Exception)
-            {
-                // A failed evaluation never fails the batch.
-            }
+            // Evaluation calls the reasoning model and must never hold up the Live turn response.
+            _ = EvaluateInBackgroundAsync(interview.Id, turn.Id);
         }
 
         if (batch.Usage is not null)
@@ -215,6 +209,18 @@ public sealed class TranscriptSegmentService(
 
         return new DocumentOutcome<TranscriptSegmentResponse>.Ok(
             new TranscriptSegmentResponse(await EnvelopeAsync(interview, ct), voiceContext));
+    }
+
+    private async Task EvaluateInBackgroundAsync(Guid interviewId, Guid turnId)
+    {
+        try
+        {
+            await evaluations.EvaluateAsync(interviewId, turnId, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // A failed evaluation never fails the batch; the evaluation service logs AI failures.
+        }
     }
 
     private async Task LockAsync(Interview interview, CancellationToken ct)

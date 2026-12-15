@@ -257,6 +257,86 @@ describe("live session reconnect policy", () => {
     harness.session.stop();
   });
 
+  it("finish_answer_signals_audio_stream_end_and_waits_for_response", async () => {
+    const events: { event: string; fields?: Record<string, unknown> }[] = [];
+    const harness = createHarness({
+      emit: (event, fields) => events.push({ event, fields }),
+    });
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+    expect(harness.session.snapshot().awaitingResponse).toBe(false);
+
+    harness.session.finishAnswer();
+    harness.session.finishAnswer();
+
+    expect(socket.sent).toContain(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+    expect(harness.session.snapshot().awaitingResponse).toBe(true);
+    expect(events.filter((entry) => entry.event === "voice.client.answer.submitted")).toHaveLength(1);
+
+    socket.emit({ serverContent: { outputTranscription: { text: "Got it." } } });
+    await flushMicrotasks();
+    expect(harness.session.snapshot().awaitingResponse).toBe(false);
+    expect(harness.session.snapshot().speaking).toBe(true);
+    harness.session.stop();
+  });
+
+  it("plays_audio_while_a_transcript_post_is_still_pending", async () => {
+    let release: () => void = () => undefined;
+    const harness = createHarness({
+      postBatchImpl: () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    });
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({
+      serverContent: {
+        outputTranscription: { text: "Q1?" },
+        modelTurn: { parts: [{ inlineData: { data: "first-chunk" } }] },
+      },
+    });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+    // The Q1 transcript POST is now blocked, but the next audio frame must still play immediately.
+    socket.emit({
+      serverContent: { modelTurn: { parts: [{ inlineData: { data: "second-chunk" } }] } },
+    });
+    await flushMicrotasks();
+    expect(harness.played).toEqual(["first-chunk", "second-chunk"]);
+
+    release();
+    await flushMicrotasks();
+    harness.session.stop();
+  });
+
+  it("combined_input_and_output_content_finalizes_the_answer_before_the_next_question", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+
+    socket.emit({ serverContent: { outputTranscription: { text: "Q1?" } } });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+
+    socket.emit({
+      serverContent: {
+        inputTranscription: { text: "A1." },
+        outputTranscription: { text: "Q2?" },
+      },
+    });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+
+    expect(harness.batches.map((batch) => batch.segments)).toMatchObject([
+      [{ turnIndex: 1, direction: "output", text: "Q1?", final: true }],
+      [{ turnIndex: 1, direction: "input", text: "A1.", final: true }],
+      [{ turnIndex: 2, direction: "output", text: "Q2?", final: true }],
+    ]);
+    harness.session.stop();
+  });
+
   it("accepts_binary_arraybuffer_frames_for_setup_and_stops_the_setup_watchdog", async () => {
     const harness = createHarness();
     void harness.session.start();

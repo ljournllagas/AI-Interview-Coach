@@ -33,6 +33,17 @@ public sealed class GeminiLiveTokenIssuer(HttpClient http, GeminiOptions options
                 generationConfig = new { responseModalities = new[] { "AUDIO" } },
                 inputAudioTranscription = new { },
                 outputAudioTranscription = new { },
+                realtimeInputConfig = new
+                {
+                    automaticActivityDetection = new
+                    {
+                        disabled = false,
+                        startOfSpeechSensitivity = "START_SENSITIVITY_HIGH",
+                        endOfSpeechSensitivity = "END_SENSITIVITY_LOW",
+                        prefixPaddingMs = 300,
+                        silenceDurationMs = 1800,
+                    },
+                },
                 contextWindowCompression = new { slidingWindow = new { } },
                 sessionResumption = new { },
             },

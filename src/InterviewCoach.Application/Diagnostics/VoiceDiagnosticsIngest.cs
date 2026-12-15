@@ -43,6 +43,7 @@ public sealed partial class VoiceDiagnosticsIngest(IVoiceEventLog log, TimeProvi
         "voice.client.transcript.post_failed",
         "voice.client.steering.received",
         "voice.client.steering.sent",
+        "voice.client.answer.submitted",
         "voice.client.audio.playback_failed",
         "voice.client.mute.changed",
         "voice.client.pause.requested",

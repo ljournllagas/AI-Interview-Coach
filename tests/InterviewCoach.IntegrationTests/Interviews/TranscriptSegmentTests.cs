@@ -368,8 +368,44 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
 
         await PostSegments(client, token, id, Batch(Seg("input", 1, 1, "Answer.", final: true)));
 
+        await WaitForEvaluationsAsync(id);
         await using var db = Factory.CreateDbContext();
         Assert.True(await db.AnswerEvaluations.AnyAsync(e => e.InterviewId == id, Ct));
+    }
+
+    [Fact]
+    public async Task Attached_answer_response_does_not_wait_for_evaluation()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ai = EvalAi();
+        ai.BeforeOperation = async operation =>
+        {
+            if (operation == FakeAiProvider.Operations.Eval)
+            {
+                started.TrySetResult();
+                await release.Task;
+            }
+        };
+        var (client, token, id) = await ActiveVoiceAsync(ai);
+        await PostSegments(client, token, id, Batch(Seg("output", 1, 1, "Question?", final: true)));
+
+        try
+        {
+            var response = await PostSegments(client, token, id, Batch(Seg("input", 1, 1, "Answer.", final: true)))
+                .WaitAsync(TimeSpan.FromSeconds(5), Ct);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Ct);
+            await using var db = Factory.CreateDbContext();
+            Assert.False(await db.AnswerEvaluations.AnyAsync(e => e.InterviewId == id, Ct));
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+
+        await WaitForEvaluationsAsync(id);
     }
 
     [Fact]
@@ -416,6 +452,7 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
 
         await PostSegments(client, token, id, Batch(Seg("output", 1, 1, "Q1?", final: true)));
         await PostSegments(client, token, id, Batch(Seg("input", 1, 1, "A1.", final: true)));
+        await WaitForEvaluationsAsync(id);
         await PostSegments(client, token, id, Batch(Seg("output", 2, 1, "Q2?", final: true)));
         var response = await PostSegments(client, token, id, Batch(Seg("input", 2, 1, "A2.", final: true)));
 
@@ -465,6 +502,22 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
         await using var db = Factory.CreateDbContext();
         Assert.Equal(2, await db.TranscriptSegments.CountAsync(
             s => s.SegmentId == Guid.Parse(segment["segmentId"]!.ToString()!), Ct));
+    }
+
+    private async Task WaitForEvaluationsAsync(Guid interviewId)
+    {
+        for (var attempt = 0; attempt < 100; attempt += 1)
+        {
+            await using var db = Factory.CreateDbContext();
+            if (await db.AnswerEvaluations.AnyAsync(e => e.InterviewId == interviewId, Ct))
+            {
+                return;
+            }
+
+            await Task.Delay(25, Ct);
+        }
+
+        Assert.Fail("Background evaluation did not finish in time.");
     }
 
     private async Task<string> NextCompetencyDisplayAsync(Guid interviewId)

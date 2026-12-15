@@ -52,6 +52,7 @@ export type LiveSessionStatus =
 export interface LiveSessionSnapshot extends LiveState {
   status: LiveSessionStatus;
   muted: boolean;
+  awaitingResponse: boolean;
 }
 
 export interface LiveSessionOptions {
@@ -73,6 +74,7 @@ export interface LiveSession {
   start(): Promise<void>;
   stop(): void;
   setMuted(muted: boolean): void;
+  finishAnswer(): void;
   sendSteeringNote(text: string): void;
   flush(): Promise<void>;
   onStateChange(listener: (state: LiveSessionSnapshot) => void): void;
@@ -110,6 +112,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   let turnIndex = options.initialTurnIndex ?? 1;
   let status: LiveSessionStatus = "idle";
   let muted = false;
+  let awaitingResponse = false;
   let stopped = false;
   let socket: LiveSocket | null = null;
   let token: LiveTokenLike | null = null;
@@ -136,7 +139,14 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   let contentQueue: Promise<void> = Promise.resolve();
 
   function snapshot(): LiveSessionSnapshot {
-    return { ...state, turnIndex, pendingUsage: { ...state.pendingUsage }, status, muted };
+    return {
+      ...state,
+      turnIndex,
+      pendingUsage: { ...state.pendingUsage },
+      status,
+      muted,
+      awaitingResponse,
+    };
   }
 
   function emit() {
@@ -295,12 +305,9 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   async function handleServerContent(event: Extract<ReturnType<typeof parseLiveMessage>, { type: "server-content" }>) {
     const now = options.now();
 
-    if (event.audioBase64) options.playAudio(event.audioBase64);
-    if (event.interrupted) {
-      // Interrupted only stops playback; the partial question stays buffered.
-      options.stopAudio();
+    if (event.inputText) {
+      ensureUtterance("input").text += event.inputText;
     }
-
     if (event.outputText) {
       if (heldOutputText || (inputUtterance?.text && outputPostedThisTurn)) {
         // The model replied: the candidate's answer is complete. Until that post lands,
@@ -314,9 +321,6 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       } else {
         ensureUtterance("output").text += event.outputText;
       }
-    }
-    if (event.inputText) {
-      ensureUtterance("input").text += event.inputText;
     }
 
     if (event.turnComplete) {
@@ -542,7 +546,16 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     for (const event of parseLiveMessages(raw)) {
       const before = state;
       state = reduceLive(state, event);
-      if (state !== before) emit();
+      let changed = state !== before;
+      if (
+        awaitingResponse &&
+        event.type === "server-content" &&
+        (event.outputText || event.audioBase64 || event.turnComplete || event.interrupted)
+      ) {
+        awaitingResponse = false;
+        changed = true;
+      }
+      if (changed) emit();
 
       if (event.type === "setup") {
         setupComplete = true;
@@ -572,7 +585,9 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
         });
         reconnectNow();
       } else if (event.type === "server-content") {
-        // Serialize content handling so a burst still being posted cannot absorb the next chunk.
+        // Playback must never wait behind a transcript POST; persistence handling stays ordered.
+        if (event.audioBase64) options.playAudio(event.audioBase64);
+        if (event.interrupted) options.stopAudio();
         contentQueue = contentQueue.then(() => handleServerContent(event));
         await contentQueue;
       }
@@ -646,6 +661,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
     async start() {
       stopped = false;
       failures = 0;
+      awaitingResponse = false;
       connectionAttempt = 0;
       connectionId = null;
       setupStartedAt = null;
@@ -661,6 +677,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       connectEpoch += 1;
       token = null;
       tokenSessionStarted = false;
+      awaitingResponse = false;
       state = { ...state, handle: null };
       clearSetupTimer();
       cancelReconnect();
@@ -689,6 +706,20 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
         setStatus("reconnecting");
         void connect(true);
       }
+    },
+    finishAnswer() {
+      if (stopped || muted || !socket || !setupComplete || awaitingResponse || state.speaking) {
+        return;
+      }
+
+      awaitingResponse = true;
+      socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+      report("voice.client.answer.submitted", {
+        connectionId: connectionId ?? undefined,
+        attempt: connectionAttempt,
+        turnIndex,
+      });
+      emit();
     },
     sendSteeringNote(text: string) {
       if (socket && setupComplete) {
