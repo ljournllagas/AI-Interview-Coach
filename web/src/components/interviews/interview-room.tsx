@@ -673,7 +673,7 @@ export function InterviewRoom({
           </dl>
         </div>
 
-        {interview.status !== "ended" && (
+        {!closedStatuses.includes(interview.status) && (
         <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-border bg-surface p-4 text-sm">
           <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
             Plan coverage
@@ -694,7 +694,7 @@ export function InterviewRoom({
         </div>
         )}
 
-        {interview.status !== "ended" && (
+        {!closedStatuses.includes(interview.status) && (
           <p className="text-xs text-text-muted">
             {interview.mode === "interview"
               ? "In Interview Mode, scores stay hidden until the session ends."

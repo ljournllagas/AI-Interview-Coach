@@ -144,6 +144,10 @@ export function InterviewReview({
       if (!envelope) return;
 
       invalidateBootstrap();
+      if (action === "abandon") {
+        router.push("/interviews/new");
+        return;
+      }
       router.refresh();
     } catch (caught) {
       if (action === "start") setStartFailed(true);

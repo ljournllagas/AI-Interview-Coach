@@ -5,6 +5,7 @@ using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Documents.Analysis;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace InterviewCoach.Infrastructure.Documents;
 
@@ -22,7 +23,8 @@ public sealed class DocumentAnalyzer(
     AppDbContext db,
     IGenerativeAIProvider ai,
     GeminiOptions gemini,
-    TimeProvider time)
+    TimeProvider time,
+    ILogger<DocumentAnalyzer> logger)
 {
     public async Task<IReadOnlyList<CatalogueSkill>> ActiveCatalogueAsync(CancellationToken ct) =>
         await db.SkillCatalog
@@ -99,9 +101,20 @@ public sealed class DocumentAnalyzer(
 
             return new AnalysisRun(key, analysisJson, false, null);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (AiException error)
         {
             return new AnalysisRun(key, null, false, error);
+        }
+        catch (Exception error)
+        {
+            // The document is already saved; an unexpected provider/schema failure must not
+            // surface as a 500 that makes the saved write look lost.
+            logger.LogError(error, "Document analysis failed unexpectedly for {Kind}.", kind);
+            return new AnalysisRun(key, null, false, new AiProviderException());
         }
     }
 

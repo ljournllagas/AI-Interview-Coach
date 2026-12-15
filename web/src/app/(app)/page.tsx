@@ -13,6 +13,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import type { JobDescriptionSummary } from "@/lib/documents/types";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
@@ -50,12 +51,14 @@ export default async function DashboardPage() {
   let profile: DeveloperProfile;
   let bootstrap: Bootstrap;
   let interviews: InterviewHistoryItem[];
+  let jobDescriptions: JobDescriptionSummary[];
 
   try {
-    [profile, bootstrap, interviews] = await Promise.all([
+    [profile, bootstrap, interviews, jobDescriptions] = await Promise.all([
       serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
       serverApiJson<Bootstrap>("/api/v1/bootstrap"),
       serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews"),
+      serverApiJson<JobDescriptionSummary[]>("/api/v1/job-descriptions").catch(() => []),
     ]);
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
@@ -102,6 +105,9 @@ export default async function DashboardPage() {
       detail?.targetRoleTitle ? [[detail.id, detail.targetRoleTitle] as const] : [],
     ),
   );
+  const recentJobDescription = (Array.isArray(jobDescriptions) ? jobDescriptions : [])
+    .filter((job) => job.status === "active")
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
   const latestReport = reports[0];
   const latestInterview = latestReport
     ? interviews.find((interview) => interview.id === latestReport.interviewId)
@@ -152,6 +158,18 @@ export default async function DashboardPage() {
                 Progress &amp; insights
               </LinkButton>
             </div>
+            {!openInterview && recentJobDescription && (
+              <p className="flex flex-wrap items-center gap-x-2 text-sm text-text-secondary">
+                <span>Reuse your latest job description:</span>
+                <Link
+                  href={`/interviews/new?jd=${encodeURIComponent(recentJobDescription.id)}`}
+                  className="tap-link inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:underline"
+                >
+                  {recentJobDescription.title?.trim() || "Untitled job description"}
+                  <ArrowRight aria-hidden className="size-4" />
+                </Link>
+              </p>
+            )}
           </div>
           <div className="hidden justify-self-end sm:block">
             <SignalOrb live={openInterview !== undefined} className="w-32 lg:w-44" />
@@ -285,7 +303,10 @@ export default async function DashboardPage() {
           <CardHeader>
             <div className="flex w-full items-center justify-between gap-2">
               <CardTitle>Recent interviews</CardTitle>
-              <Link href="/interviews" className="tap-link text-sm font-medium text-primary hover:underline">
+              <Link
+                href="/interviews"
+                className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+              >
                 View all
               </Link>
             </div>
@@ -375,7 +396,7 @@ export default async function DashboardPage() {
               {latestReport && (
                 <Link
                   href={`/interviews/${latestReport.interviewId}`}
-                  className="tap-link inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                  className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
                 >
                   View the report behind these
                   <ArrowRight aria-hidden className="size-4" />
@@ -395,7 +416,7 @@ export default async function DashboardPage() {
                 </span>
                 <Link
                   href="/settings#ai-budget"
-                  className="tap-link text-sm font-medium text-primary hover:underline"
+                  className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
                 >
                   Manage
                 </Link>

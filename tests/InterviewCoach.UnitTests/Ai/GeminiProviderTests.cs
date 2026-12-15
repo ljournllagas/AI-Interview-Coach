@@ -44,6 +44,21 @@ public sealed class GeminiProviderTests
     }
 
     [Fact]
+    public async Task Reusing_a_schema_across_calls_does_not_crash_the_second_call()
+    {
+        var ledger = new RecordingLedger();
+        var handler = new StubHandler(_ => Response(HttpStatusCode.OK, Reply(Valid)));
+        var provider = CreateProvider(handler, ledger);
+
+        var first = await provider.GenerateStructuredAsync<Answer>(Request("op1"), Ct);
+        var second = await provider.GenerateStructuredAsync<Answer>(Request("op2"), Ct);
+
+        Assert.True(first.Value.Ok);
+        Assert.True(second.Value.Ok);
+        Assert.Equal(2, handler.Calls);
+    }
+
+    [Fact]
     public async Task Invalid_then_repaired_records_two_rows()
     {
         var ledger = new RecordingLedger();

@@ -292,7 +292,7 @@ export function HistoryList({
           {search.trim() !== "" && <StatusPill tone="primary">{search.trim()}</StatusPill>}
           <button
             type="button"
-            className="tap-link text-sm font-medium text-primary hover:underline"
+            className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
             onClick={() => {
               setSearch("");
               router.push("/interviews");

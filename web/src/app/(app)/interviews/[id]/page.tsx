@@ -122,7 +122,10 @@ export default async function InterviewPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="print:hidden">
-        <Link href={backHref} className="tap-link text-sm font-medium text-primary hover:underline">
+        <Link
+          href={backHref}
+          className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+        >
           ← Interview History
         </Link>
       </div>

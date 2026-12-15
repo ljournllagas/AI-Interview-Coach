@@ -72,6 +72,7 @@ describe("SettingsNav", () => {
     );
 
     expect(current("Appearance")).toBe("location");
+    expect((screen.getByLabelText("Jump to section") as HTMLSelectElement).value).toBe("appearance");
     expect(setIntervalSpy).not.toHaveBeenCalled();
     setIntervalSpy.mockRestore();
 
@@ -79,6 +80,9 @@ describe("SettingsNav", () => {
 
     expect(current("Developer Profile")).toBe("location");
     expect(current("Appearance")).toBeNull();
+    expect((screen.getByLabelText("Jump to section") as HTMLSelectElement).value).toBe(
+      "developer-profile",
+    );
   });
 
   it("hands_the_highlight_back_to_the_viewport_when_a_key_press_scrolls", () => {
@@ -171,12 +175,16 @@ describe("SettingsNav", () => {
     );
 
     expect(current("Developer Profile")).toBe("location");
+    expect((screen.getByLabelText("Jump to section") as HTMLSelectElement).value).toBe(
+      "developer-profile",
+    );
     enter(lastObserver(), "appearance", true);
     expect(current("Developer Profile")).toBe("location");
 
     fireEvent.wheel(window);
     enter(lastObserver(), "appearance", true);
     expect(current("Appearance")).toBe("location");
+    expect((screen.getByLabelText("Jump to section") as HTMLSelectElement).value).toBe("appearance");
     window.location.hash = "";
   });
 });

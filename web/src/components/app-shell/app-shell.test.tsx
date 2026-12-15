@@ -21,7 +21,10 @@ function renderShell() {
   );
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 describe("AppShell", () => {
   it("nav_lists_every_section_in_order", () => {
@@ -100,6 +103,13 @@ describe("AppShell", () => {
 
     expect(screen.queryByText("Settings")).toBeNull();
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+  });
+
+  it("remembers_a_collapsed_sidebar_after_reload", async () => {
+    window.localStorage.setItem("sidebar-collapsed", "true");
+    renderShell();
+
+    expect(await screen.findByRole("button", { name: "Expand sidebar" })).toBeTruthy();
   });
 
   it("mobile_drawer_opens", async () => {

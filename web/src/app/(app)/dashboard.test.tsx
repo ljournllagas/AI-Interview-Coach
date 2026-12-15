@@ -167,6 +167,51 @@ describe("DashboardPage", () => {
     expect(screen.queryByText(/session · started/)).toBeNull();
   });
 
+  it("offers_to_reuse_the_latest_active_job_description", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { displayName: "Ada" };
+      if (path === "/api/v1/interviews") return [];
+      if (path === "/api/v1/job-descriptions") {
+        return [
+          {
+            id: "jd-old",
+            title: "Old role",
+            company: null,
+            status: "active",
+            latestVersionNumber: 1,
+            analysisStatus: "completed",
+            updatedAt: "2026-12-01T00:00:00Z",
+          },
+          {
+            id: "jd-new",
+            title: "Payments platform engineer",
+            company: null,
+            status: "active",
+            latestVersionNumber: 2,
+            analysisStatus: "completed",
+            updatedAt: "2026-12-12T00:00:00Z",
+          },
+          {
+            id: "jd-archived",
+            title: "Archived role",
+            company: null,
+            status: "archived",
+            latestVersionNumber: 1,
+            analysisStatus: "completed",
+            updatedAt: "2026-12-13T00:00:00Z",
+          },
+        ];
+      }
+
+      return bootstrap;
+    });
+
+    render(await DashboardPage());
+
+    const link = screen.getByRole("link", { name: /Payments platform engineer/ });
+    expect(link.getAttribute("href")).toBe("/interviews/new?jd=jd-new");
+  });
+
   it("reads_the_latest_score_caption_as_a_sentence", async () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === "/api/v1/developer-profile") return { displayName: "Ada" };

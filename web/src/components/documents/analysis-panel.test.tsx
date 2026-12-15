@@ -133,6 +133,30 @@ describe("AnalysisPanel", () => {
     );
   });
 
+  it("a_retry_that_stays_failed_says_so_instead_of_going_silent", async () => {
+    apiFetchMock.mockResolvedValue({
+      ...detail,
+      latestVersion: { ...detail.latestVersion, analysisStatus: "failed", analysis: null },
+    });
+
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={{ ...version, analysisStatus: "failed" as const, analysis: null }}
+        textAvailable
+        consentCurrent
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Analysis still failed. Your text is saved; try again later.",
+    );
+  });
+
   it("failed_shows_message_and_retry_uses_the_cache", async () => {
     apiFetchMock.mockResolvedValue(detail);
 
@@ -156,6 +180,25 @@ describe("AnalysisPanel", () => {
         expect.objectContaining({ method: "POST", body: JSON.stringify({ force: false }) }),
       ),
     );
+  });
+
+  it("a_failed_retry_shows_a_visible_reason_to_retry", async () => {
+    apiFetchMock.mockRejectedValue(new ApiError(500, "Request failed with status 500"));
+
+    render(
+      <AnalysisPanel
+        documentPath={path}
+        version={{ ...version, analysisStatus: "failed" as const, analysis: null }}
+        textAvailable
+        consentCurrent={false}
+        renderForm={renderForm}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Analysis failed. Try again.");
   });
 
   it("consent_required_points_at_settings_and_demotes_retry", () => {

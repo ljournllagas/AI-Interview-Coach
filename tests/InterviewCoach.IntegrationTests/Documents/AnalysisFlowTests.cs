@@ -6,6 +6,7 @@ using InterviewCoach.Infrastructure.Documents.Analysis;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InterviewCoach.IntegrationTests.Documents;
 
@@ -166,7 +167,15 @@ public sealed class AnalysisFlowTests(ApiFactory factory)
         System.Text.Json.Nodes.JsonNode.Parse(analysisJson)!["title"]!.GetValue<string>();
 
     private static AnalysisFlow Flow(AppDbContext db, FakeAiProvider provider) =>
-        new(db, new DocumentAnalyzer(db, provider, new GeminiOptions { EconomyModelId = "test-economy" }, TimeProvider.System), TimeProvider.System);
+        new(
+            db,
+            new DocumentAnalyzer(
+                db,
+                provider,
+                new GeminiOptions { EconomyModelId = "test-economy" },
+                TimeProvider.System,
+                NullLogger<DocumentAnalyzer>.Instance),
+            TimeProvider.System);
 
     private static async Task<JobDescriptionVersion> SeedAsync(
         AppDbContext db,

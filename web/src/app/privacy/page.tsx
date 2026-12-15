@@ -12,7 +12,10 @@ export const metadata = {
 export default function PrivacyPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-6 px-6 py-12">
-      <Link href="/" className="tap-link self-start text-sm font-medium text-primary hover:underline">
+      <Link
+        href="/"
+        className="tap-link inline-flex min-h-11 items-center self-start text-sm font-medium text-primary hover:underline"
+      >
         ← AI Interview Coach
       </Link>
 

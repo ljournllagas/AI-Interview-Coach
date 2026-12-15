@@ -24,7 +24,9 @@ type AnalysedVersion = {
   analysisEdited: boolean;
 };
 
-type DetailLike = { latestVersion: { analysis: unknown } };
+type DetailLike = {
+  latestVersion: { analysis: unknown; analysisStatus: AnalysisStatus };
+};
 
 const jsonHeaders = { "Content-Type": "application/json" };
 
@@ -69,6 +71,13 @@ export function AnalysisPanel({
       setDraft(detail.latestVersion.analysis);
       setSaved(detail.latestVersion.analysis);
       onUpdated(detail);
+
+      // The API records a provider failure as a failed analysis, not an HTTP error.
+      if (detail.latestVersion.analysisStatus === "failed") {
+        setError("Analysis still failed. Your text is saved; try again later.");
+      } else if (detail.latestVersion.analysisStatus === "consent_required") {
+        setError("Turn on AI features in Settings, then try again.");
+      }
     } catch (caught) {
       // A failed re-analysis leaves the existing analysis and its form in place.
       if (force) {
@@ -182,6 +191,12 @@ export function AnalysisPanel({
     );
   }
 
+  const errorNotice = error && (
+    <p role="alert" className="text-sm text-danger">
+      {error}
+    </p>
+  );
+
   const retryButton = (
     <div>
       <Button disabled={busy !== null} onClick={() => void runAnalysis(false)}>
@@ -194,6 +209,7 @@ export function AnalysisPanel({
     // The stored status is a snapshot; consent was granted after it was written.
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
+        {errorNotice}
         <p>Analysis hasn&apos;t run yet. AI features are on, so you can analyse this text now.</p>
         <p className="text-xs text-text-muted">
           Analysis sends this text to Google Gemini and uses your AI budget.
@@ -210,6 +226,7 @@ export function AnalysisPanel({
   if (version.analysisStatus === "consent_required") {
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
+        {errorNotice}
         <p>
           Analysis sends this text to Google Gemini. It stays off until you turn on AI features.
         </p>
@@ -239,6 +256,7 @@ export function AnalysisPanel({
   if (version.analysisStatus === "failed") {
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
+        {errorNotice}
         <p className="font-medium text-text-primary">Analysis failed.</p>
         <FailureReason consentCurrent={consentCurrent} />
         <p>Your text is saved; only the analysis is missing.</p>
@@ -249,6 +267,7 @@ export function AnalysisPanel({
 
   return (
     <div className="flex flex-col gap-3 text-sm text-text-secondary">
+      {errorNotice}
       <p>{message}</p>
       {retryButton}
     </div>

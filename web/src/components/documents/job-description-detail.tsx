@@ -104,7 +104,10 @@ export function JobDescriptionDetail({
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Link href="/job-descriptions" className="tap-link text-sm font-medium text-primary hover:underline">
+      <Link
+        href="/job-descriptions"
+        className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+      >
         ← Job Descriptions
       </Link>
 
@@ -197,7 +200,7 @@ export function JobDescriptionDetail({
             </p>
           )}
           {!textDirty && <AnalysisPanel
-            key={job.latestVersion.updatedAt}
+            key={job.latestVersion.id}
             documentPath={`/api/v1/job-descriptions/${job.id}`}
             version={job.latestVersion}
             textAvailable={job.latestVersion.text.trim().length > 0}

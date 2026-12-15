@@ -23,6 +23,9 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
 
     public AiException? Fail { get; set; }
 
+    // Lets a test exercise an unexpected provider/schema fault that is not an AiException.
+    public Exception? Unexpected { get; set; }
+
     // Per-operation overrides keyed by the operation segment of the id: turn, eval or report.
     public Dictionary<string, Func<StructuredRequest, object>> RespondByOperation { get; } =
         new(StringComparer.Ordinal);
@@ -51,6 +54,11 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
         if (FailByOperation.TryGetValue(operation, out var failure))
         {
             throw failure;
+        }
+
+        if (Unexpected is not null)
+        {
+            throw Unexpected;
         }
 
         if (Fail is not null)

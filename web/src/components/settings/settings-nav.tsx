@@ -140,16 +140,17 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
         <select
           id="settings-section"
           className="field-input"
-          defaultValue=""
+          value={active}
           onChange={(event) => {
             const id = event.target.value;
             if (!id) return;
+            hashRef.current = id;
+            setActive(id);
             if (window.location.hash === `#${id}`) {
               document.getElementById(id)?.scrollIntoView({ block: "start" });
             } else {
               window.location.hash = id;
             }
-            event.target.value = "";
           }}
         >
           <option value="">Choose a section</option>

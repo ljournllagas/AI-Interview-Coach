@@ -119,7 +119,10 @@ export function ResumeDetail({
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Link href="/resumes" className="tap-link text-sm font-medium text-primary hover:underline">
+      <Link
+        href="/resumes"
+        className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+      >
         ← Resume
       </Link>
 
@@ -220,7 +223,7 @@ export function ResumeDetail({
             </p>
           )}
           {!textDirty && <AnalysisPanel
-            key={resume.latestVersion.updatedAt}
+            key={resume.latestVersion.id}
             documentPath={`/api/v1/resumes/${resume.id}`}
             version={resume.latestVersion}
             textAvailable={extractionCompleted}

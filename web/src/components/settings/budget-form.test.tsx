@@ -66,6 +66,28 @@ describe("BudgetForm", () => {
     expect(sessionStorage.length).toBe(0);
   });
 
+  it("updates_the_usage_summary_as_soon_as_a_new_cap_is_saved", async () => {
+    apiFetchMock.mockResolvedValue({ monthlyBudgetPhp: 750, defaultDurationMinutes: 30 } as never);
+
+    render(
+      <BudgetForm
+        monthlyBudgetPhp={1000}
+        defaultDurationMinutes={30}
+        usage={{ spentPhp: 0, capPhp: 1000, remainingPhp: 1000 }}
+        account={account}
+      />,
+    );
+
+    expect(screen.getByText(/of ₱1,000 used this month/)).toBeTruthy();
+
+    const input = screen.getByLabelText("Monthly AI budget");
+    fireEvent.change(input, { target: { value: "750" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save budget" }));
+
+    expect(await screen.findByText(/of ₱750 used this month/)).toBeTruthy();
+    expect(screen.getByText("₱750 remaining")).toBeTruthy();
+  });
+
   it("uses_the_designed_inline_budget_error_instead_of_native_validation", async () => {
     render(
       <BudgetForm

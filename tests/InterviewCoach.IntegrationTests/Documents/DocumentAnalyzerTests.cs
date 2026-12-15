@@ -8,6 +8,7 @@ using InterviewCoach.Infrastructure.Documents.Analysis;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InterviewCoach.IntegrationTests.Documents;
 
@@ -134,6 +135,24 @@ public sealed class DocumentAnalyzerTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Unexpected_provider_failure_is_reported_as_failed_not_thrown()
+    {
+        var provider = new FakeAiProvider { Unexpected = new InvalidOperationException("boom") };
+        await using var db = factory.CreateDbContext();
+
+        var run = await Analyzer(db, provider).RunAsync(
+            DocumentKinds.JobDescription,
+            UniqueText(),
+            "paste-1",
+            true,
+            Ct);
+
+        Assert.False(run.Succeeded);
+        Assert.IsType<AiProviderException>(run.Error);
+        Assert.Equal(AnalysisStatuses.Failed, run.FailureStatus);
+    }
+
+    [Fact]
     public async Task Provider_failure_returns_failed()
     {
         var provider = new FakeAiProvider { Fail = new AiProviderUnavailableException() };
@@ -172,7 +191,12 @@ public sealed class DocumentAnalyzerTests(ApiFactory factory)
     }
 
     private static DocumentAnalyzer Analyzer(AppDbContext db, FakeAiProvider provider) =>
-        new(db, provider, new GeminiOptions { EconomyModelId = "test-economy" }, TimeProvider.System);
+        new(
+            db,
+            provider,
+            new GeminiOptions { EconomyModelId = "test-economy" },
+            TimeProvider.System,
+            NullLogger<DocumentAnalyzer>.Instance);
 
     private static string UniqueText() => $"Senior .NET role {Guid.NewGuid():N}";
 

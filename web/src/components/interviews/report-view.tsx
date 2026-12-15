@@ -382,14 +382,14 @@ export function ReportView({
                       {evidenceTurn(dimension.key) ? (
                         <a
                           href={`#review-${evidenceTurn(dimension.key)}`}
-                          className="tap-link ml-1 whitespace-nowrap font-medium text-primary hover:underline"
+                          className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
                         >
                           View evidence
                         </a>
                       ) : (
                         <a
                           href="#report-questions"
-                          className="tap-link ml-1 whitespace-nowrap font-medium text-primary hover:underline"
+                          className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
                         >
                           View questions
                         </a>
@@ -444,7 +444,7 @@ export function ReportView({
                             {dimension.evidence}
                             <a
                               href="#report-questions"
-                              className="tap-link ml-1 whitespace-nowrap font-medium text-primary hover:underline"
+                              className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
                             >
                               View questions
                             </a>
@@ -455,7 +455,7 @@ export function ReportView({
                             {dimension.evidence}
                             <a
                               href="#report-questions"
-                              className="tap-link ml-1 whitespace-nowrap font-medium text-primary hover:underline"
+                              className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
                             >
                               View questions
                             </a>
@@ -642,10 +642,16 @@ export function ReportView({
 
       {report?.status === "completed" && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm print:hidden">
-          <a href="#report-score" className="tap-link text-text-secondary hover:text-primary">
+          <a
+            href="#report-score"
+            className="tap-link inline-flex min-h-11 items-center text-text-secondary hover:text-primary"
+          >
             Back to the top of the report
           </a>
-          <Link href="/interviews" className="tap-link font-medium text-primary hover:underline">
+          <Link
+            href="/interviews"
+            className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+          >
             All interviews
           </Link>
         </div>

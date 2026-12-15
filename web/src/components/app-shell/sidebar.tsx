@@ -3,7 +3,7 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -12,12 +12,28 @@ import { BrandMark } from "./brand-mark";
 import { isCurrent, navFor } from "./nav";
 import { NavPending } from "./nav-pending";
 
+const collapsedKey = "sidebar-collapsed";
+
 export function Sidebar({ openInterviewId }: { openInterviewId?: string | null }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const items = navFor(openInterviewId);
 
-  const toggle = () => setCollapsed((value) => !value);
+  useEffect(() => {
+    if (window.localStorage.getItem(collapsedKey) === "true") {
+      // The saved preference is only readable in the browser, after hydration.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCollapsed(true);
+    }
+  }, []);
+
+  const toggle = () => {
+    setCollapsed((value) => {
+      const next = !value;
+      window.localStorage.setItem(collapsedKey, String(next));
+      return next;
+    });
+  };
 
   return (
     <aside

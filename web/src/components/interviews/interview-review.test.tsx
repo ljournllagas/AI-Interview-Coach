@@ -212,6 +212,17 @@ describe("InterviewReview", () => {
     expect(url.searchParams.get("resume")).toBe("r-1");
   });
 
+  it("returns_to_setup_after_abandoning_a_ready_plan", async () => {
+    apiFetchMock.mockResolvedValue({ interview, latestTurn: null, ended: false } as never);
+
+    render(<InterviewReview interview={interview} budget={budget} voiceConsentState="current" />);
+    fireEvent.click(screen.getByRole("button", { name: "Abandon" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Abandon interview" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/new"));
+  });
+
   it("names_the_api_reason_when_starting_fails", async () => {
     apiFetchMock.mockRejectedValue(
       new ApiError(

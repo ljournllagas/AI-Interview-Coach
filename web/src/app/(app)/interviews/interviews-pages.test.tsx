@@ -377,7 +377,7 @@ describe("InterviewPage", () => {
     expect(invalidateBootstrapMock).toHaveBeenCalled();
   });
 
-  it("a_successful_abandon_refreshes_and_invalidates_bootstrap", async () => {
+  it("a_successful_abandon_returns_to_setup_and_invalidates_bootstrap", async () => {
     mockInterviewApis("ready");
     apiFetchMock.mockResolvedValue({
       interview: { ...interview, status: "abandoned" },
@@ -389,7 +389,7 @@ describe("InterviewPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Abandon" }));
     fireEvent.click(await screen.findByRole("button", { name: "Abandon interview" }));
 
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/new"));
     expect(invalidateBootstrapMock).toHaveBeenCalled();
   });
 

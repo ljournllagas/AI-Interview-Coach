@@ -368,7 +368,7 @@ export default async function ProgressPage(
                 </div>
                 <Link
                   href={`/interviews?careerProfileKey=${encodeURIComponent(selected.key)}`}
-                  className="tap-link text-sm font-medium text-primary hover:underline"
+                  className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
                 >
                   View sessions
                 </Link>
@@ -390,7 +390,7 @@ export default async function ProgressPage(
                     {selected.reports.length > 0 && (
                       <Link
                         href={`/interviews/${selected.reports.at(-1)!.interviewId}`}
-                        className="tap-link text-sm font-medium text-primary hover:underline"
+                        className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
                       >
                         View latest report
                       </Link>
@@ -562,14 +562,14 @@ export default async function ProgressPage(
                             {drill.latestInterviewId && (
                               <Link
                                 href={`/interviews/${drill.latestInterviewId}#report-dimensions`}
-                                className="tap-link text-xs font-medium text-primary hover:underline"
+                                className="tap-link inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
                               >
                                 See evidence
                               </Link>
                             )}
                             <Link
                               href={practiceHref}
-                              className="tap-link text-xs font-medium text-primary hover:underline"
+                              className="tap-link inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
                             >
                               New interview
                             </Link>
@@ -669,7 +669,7 @@ export default async function ProgressPage(
                                     <Link
                                       href={`/interviews/${skill.latestInterviewId}`}
                                       aria-label={`View report for ${skill.displayName}`}
-                                      className="tap-link font-medium text-primary hover:underline"
+                                      className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
                                     >
                                       View report
                                     </Link>

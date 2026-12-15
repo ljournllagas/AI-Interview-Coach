@@ -124,6 +124,11 @@ export function BudgetForm({
     );
   }
 
+  const displayCap = savedBudget;
+  const displayRemaining = usage
+    ? Math.max(0, usage.remainingPhp + (displayCap - usage.capPhp))
+    : 0;
+
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {usage && (
@@ -131,17 +136,17 @@ export function BudgetForm({
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="text-text-secondary">
               <span className="font-medium text-text-primary">{pesos.format(usage.spentPhp)}</span>{" "}
-              of {pesos.format(usage.capPhp)} used this month
+              of {pesos.format(displayCap)} used this month
             </span>
             <span className="text-xs text-text-muted">
-              {pesos.format(usage.remainingPhp)} remaining
+              {pesos.format(displayRemaining)} remaining
             </span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-border">
             <div
               className="h-full rounded-full bg-primary"
               style={{
-                width: `${Math.min(100, (usage.spentPhp / Math.max(1, usage.capPhp)) * 100)}%`,
+                width: `${Math.min(100, (usage.spentPhp / Math.max(1, displayCap)) * 100)}%`,
               }}
             />
           </div>

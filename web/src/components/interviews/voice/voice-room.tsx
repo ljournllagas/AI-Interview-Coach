@@ -374,7 +374,12 @@ export function VoiceRoom({
       stopMicCapture();
       onEnvelope(envelope);
     } catch (caught) {
-      setError(userMessage(caught, "Couldn't continue in text. Try again."));
+      const reason = userMessage(caught, "");
+      setError(
+        reason
+          ? `${reason} You're still in the voice session; retry or end the interview.`
+          : "Couldn't switch to text. The voice session is still open; retry or end the interview.",
+      );
     } finally {
       setBusy(false);
     }

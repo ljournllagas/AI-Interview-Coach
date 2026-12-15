@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -34,6 +35,10 @@ public sealed class GeminiProvider(
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    // Json.Schema registers schemas by $id. Rebuilding the same $id crashes the second call, so
+    // compile each schema once; a local registry keeps unrelated schemas from colliding.
+    private static readonly ConcurrentDictionary<string, Lazy<JsonSchema>> Schemas = new();
+
     public async Task<StructuredResult<T>> GenerateStructuredAsync<T>(
         StructuredRequest request,
         CancellationToken cancellationToken)
@@ -46,7 +51,12 @@ public sealed class GeminiProvider(
         await budget.EnsureCanSpendAsync(request.InterviewId, cancellationToken);
 
         var modelId = ModelId(request.TaskAlias);
-        var schema = JsonSchema.FromText(request.ResponseJsonSchema);
+        var schema = Schemas
+            .GetOrAdd(
+                request.ResponseJsonSchema,
+                static text => new Lazy<JsonSchema>(() =>
+                    JsonSchema.FromText(text, new BuildOptions { SchemaRegistry = new SchemaRegistry() })))
+            .Value;
         var attempts = 0;
         var retries = 0;
         var repair = false;
