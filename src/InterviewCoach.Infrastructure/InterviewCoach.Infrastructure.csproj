@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="InterviewCoach.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="CareerProfiles\*.schema.json" />
     <EmbeddedResource Include="Documents\Analysis\*.schema.json" />
     <EmbeddedResource Include="Interviews\*.schema.json" />

@@ -60,16 +60,19 @@ public sealed class R2DocumentStorage : IDocumentStorage
     public async Task WriteAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken)
     {
         using var stream = new MemoryStream(content, writable: false);
-        await client.Value.PutObjectAsync(
-            new PutObjectRequest
-            {
-                BucketName = options.Bucket,
-                Key = key,
-                InputStream = stream,
-                ContentType = contentType,
-            },
-            cancellationToken);
+        await client.Value.PutObjectAsync(CreatePutRequest(key, stream, contentType), cancellationToken);
     }
+
+    internal PutObjectRequest CreatePutRequest(string key, Stream stream, string contentType) =>
+        new()
+        {
+            BucketName = options.Bucket,
+            Key = key,
+            InputStream = stream,
+            ContentType = contentType,
+            // R2 rejects the SDK's default aws-chunked streaming signature.
+            UseChunkEncoding = false,
+        };
 
     public async Task CopyAsync(string sourceKey, string destinationKey, CancellationToken cancellationToken)
     {

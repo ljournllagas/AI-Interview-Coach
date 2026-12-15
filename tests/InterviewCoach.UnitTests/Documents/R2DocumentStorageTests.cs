@@ -6,6 +6,27 @@ namespace InterviewCoach.UnitTests.Documents;
 public sealed class R2DocumentStorageTests
 {
     [Fact]
+    public void Put_request_disables_chunked_encoding_for_r2()
+    {
+        var storage = new R2DocumentStorage(new R2Options
+        {
+            AccountId = "acct",
+            AccessKeyId = "k",
+            SecretAccessKey = "s",
+            Bucket = "b",
+        });
+        using var stream = new MemoryStream([1, 2, 3]);
+
+        var request = storage.CreatePutRequest("deletion-ledger/x.json", stream, "application/json");
+
+        Assert.False(request.UseChunkEncoding);
+        Assert.Equal("b", request.BucketName);
+        Assert.Equal("deletion-ledger/x.json", request.Key);
+        Assert.Same(stream, request.InputStream);
+        Assert.Equal("application/json", request.ContentType);
+    }
+
+    [Fact]
     public void Upload_url_is_presigned_for_the_bucket_key_and_content_type()
     {
         var storage = new R2DocumentStorage(new R2Options
