@@ -17,24 +17,25 @@ public sealed class PrepBriefValidationTests
                 "",
                 "  Action  "))
             .ToList();
-        var gaps = Enumerable.Range(1, 6)
-            .Select(index => new PrepGapModel(
-                index == 1 ? " Same Gap " : $" Gap {index} ",
-                index == 1 ? " HIGH " : "MEDIUM",
-                new string('w', 600),
-                " Do this. "))
-            .Append(new PrepGapModel("same gap", "low", "duplicate", "do that"))
-            .ToList();
+        var gaps = new List<PrepGapModel>
+        {
+            new(" Same Gap ", " HIGH ", new string('w', 600), " Do this. "),
+            new("same gap", "low", "duplicate", "do that"),
+            new(" Gap 2 ", "MEDIUM", "why", "act"),
+            new(" GAP 2 ", "low", "duplicate", "act"),
+            new(" Gap 3 ", "LOW", "why", "act"),
+            new(" Gap 4 ", "low", "why", "act"),
+            new(" Gap 5 ", "low", "why", "act"),
+            new(" Gap 6 ", "low", "why", "act"),
+        };
         var questions = Enumerable.Range(1, 11)
             .Select(index => new PrepQuestionModel(
                 $"  Question {index}?  ",
                 index == 1 ? " TECHNICAL " : "Behavioral",
                 index == 1 ? "  " : " Focus "))
             .ToList();
-        var actions = Enumerable.Range(1, 9)
-            .Select(index => $"  Action {index}  ")
-            .Append("Action 1")
-            .ToList();
+        var actions = new List<string> { " Action 1 ", "Action 1" };
+        actions.AddRange(Enumerable.Range(2, 8).Select(index => $"  Action {index}  "));
         var model = new PrepBriefModel(
             "  " + new string('s', 1100) + "  ",
             requirements,
@@ -56,14 +57,15 @@ public sealed class PrepBriefValidationTests
         Assert.Equal("No interview evidence yet.", result.Requirements[1].InterviewEvidence);
         Assert.Equal("Action", result.Requirements[0].Action);
         Assert.Equal(5, result.Gaps.Count);
+        Assert.Equal(["Same Gap", "Gap 2", "Gap 3", "Gap 4", "Gap 5"], result.Gaps.Select(gap => gap.Title));
         Assert.Equal("high", result.Gaps[0].Priority);
         Assert.Equal(500, result.Gaps[0].Why.Length);
         Assert.Equal(10, result.LikelyQuestions.Count);
         Assert.Equal("technical", result.LikelyQuestions[0].Kind);
         Assert.Equal("General", result.LikelyQuestions[0].Focus);
-        Assert.Equal(8, result.StudyActions.Count);
-        Assert.Equal("Action 1", result.StudyActions[0]);
-        Assert.Equal(8, result.StudyActions.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(
+            ["Action 1", "Action 2", "Action 3", "Action 4", "Action 5", "Action 6", "Action 7", "Action 8"],
+            result.StudyActions);
     }
 
     [Fact]
@@ -124,7 +126,7 @@ public sealed class PrepBriefValidationTests
     [Fact]
     public void Normalize_does_not_split_surrogate_pairs()
     {
-        var summary = new string('a', 999) + "😀" + "tail";
+        var summary = new string('a', 998) + "😀" + "tail";
 
         var result = PrepBriefValidation.Normalize(new PrepBriefModel(
             summary,
@@ -134,8 +136,7 @@ public sealed class PrepBriefValidationTests
             ["Action"]));
 
         Assert.NotNull(result);
-        Assert.True(result!.Summary.Length <= 1000);
-        Assert.False(char.IsHighSurrogate(result.Summary[^1]));
+        Assert.Equal(new string('a', 998) + ".", result!.Summary);
         for (var index = 0; index < result.Summary.Length; index++)
         {
             if (char.IsHighSurrogate(result.Summary[index]))

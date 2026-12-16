@@ -120,6 +120,40 @@ public sealed class PrepBriefPromptsTests
     }
 
     [Fact]
+    public void User_content_truncates_oversized_progress_summary_and_includes_prompt_fields()
+    {
+        var manyDimensions = Enumerable.Range(1, 60)
+            .Select(index => new ProgressDimensionView(
+                $"dim-{index}",
+                $"Dimension {index} " + new string('d', 90),
+                7.5m,
+                2,
+                Guid.NewGuid()))
+            .ToList();
+        var oversized = Input() with
+        {
+            Overview = Input().Overview with { Dimensions = manyDimensions },
+            Skills = new SkillsProgressView("dotnet-backend-engineer", ".NET Backend Engineer", 2, "1", []),
+        };
+
+        var content = PrepBriefPrompts.UserContent(oversized);
+        var repeated = PrepBriefPrompts.UserContent(oversized);
+
+        Assert.Equal(content, repeated);
+        Assert.Contains("3 to 10", content);
+        Assert.Contains("resumeEvidence", content);
+        Assert.Contains("interviewEvidence", content);
+        Assert.Contains("likelyQuestions", content);
+        var blocks = Regex.Matches(
+            content,
+            "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+        Assert.Equal(5, blocks.Count);
+        var progress = blocks[4].Groups[1].Value;
+        Assert.Equal(PrepBriefPrompts.MaxProgressCharacters, progress.Length);
+        Assert.EndsWith(".", progress);
+    }
+
+    [Fact]
     public void User_content_handles_no_resume_and_is_deterministic()
     {
         var input = Input() with
