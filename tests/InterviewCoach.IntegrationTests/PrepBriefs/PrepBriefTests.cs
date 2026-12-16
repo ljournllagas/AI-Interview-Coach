@@ -4,9 +4,11 @@ using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.PrepBriefs;
+using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Infrastructure.Deletion;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
@@ -92,6 +94,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(1, body.GetProperty("resumeVersionNumber").GetInt32());
         Assert.Equal(ProfileKey, body.GetProperty("careerProfileKey").GetString());
         Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("careerProfileDisplayName").GetString()));
+        Assert.Equal("chunk-by-size", body.GetProperty("recommendedCodingChallengeKey").GetString());
         var content = body.GetProperty("content");
         Assert.Equal("Strong backend fit.", content.GetProperty("summary").GetString());
         var requirement = content.GetProperty("requirements")[0];
@@ -126,17 +129,106 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
 
         var byId = await client.GetAsync($"/api/v1/prep-briefs/{id}", Ct);
         Assert.Equal(HttpStatusCode.OK, byId.StatusCode);
-        Assert.Equal(id, (await ApiClient.ReadJson(byId)).GetProperty("id").GetGuid());
+        var byIdBody = await ApiClient.ReadJson(byId);
+        Assert.Equal(id, byIdBody.GetProperty("id").GetGuid());
+        Assert.Equal("chunk-by-size", byIdBody.GetProperty("recommendedCodingChallengeKey").GetString());
         var latest = await client.GetAsync(
             $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}",
             Ct);
         Assert.Equal(HttpStatusCode.OK, latest.StatusCode);
-        Assert.Equal(id, (await ApiClient.ReadJson(latest)).GetProperty("id").GetGuid());
+        var latestBody = await ApiClient.ReadJson(latest);
+        Assert.Equal(id, latestBody.GetProperty("id").GetGuid());
+        Assert.Equal("chunk-by-size", latestBody.GetProperty("recommendedCodingChallengeKey").GetString());
         var progress = await client.GetAsync(
             $"/api/v1/progress/overview?careerProfileKey={ProfileKey}",
             Ct);
         Assert.Equal(HttpStatusCode.OK, progress.StatusCode);
         Assert.Equal(0, (await ApiClient.ReadJson(progress)).GetProperty("completedReportCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Recommended_coding_challenge_follows_profile_and_is_null_without_track()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        foreach (var (profileKey, expectedKey) in new[]
+        {
+            ("dotnet-backend-engineer", "chunk-by-size"),
+            ("ai-engineer", "cosine-similarity"),
+        })
+        {
+            var body = new { careerProfileKey = profileKey, resumeVersionId = seeded.ResumeVersionId };
+            var created = await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+                token,
+                body);
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            var createdBody = await ApiClient.ReadJson(created);
+            var id = createdBody.GetProperty("id").GetGuid();
+            Assert.Equal(expectedKey, createdBody.GetProperty("recommendedCodingChallengeKey").GetString());
+            var byId = await ApiClient.ReadJson(await client.GetAsync($"/api/v1/prep-briefs/{id}", Ct));
+            Assert.Equal(expectedKey, byId.GetProperty("recommendedCodingChallengeKey").GetString());
+            var nested = await ApiClient.ReadJson(await client.GetAsync(
+                $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={profileKey}&resumeVersionId={seeded.ResumeVersionId}",
+                Ct));
+            Assert.Equal(expectedKey, nested.GetProperty("recommendedCodingChallengeKey").GetString());
+        }
+
+        var tempProfileId = Guid.NewGuid();
+        var tempBriefId = Guid.NewGuid();
+        try
+        {
+            await using (var db = factory.CreateDbContext())
+            {
+                var now = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
+                db.CareerProfiles.Add(new CareerProfile
+                {
+                    Id = tempProfileId,
+                    ProfileKey = $"temp-{tempProfileId:N}",
+                    DisplayName = "Temp Track",
+                    Description = string.Empty,
+                    LifecycleStatus = "active",
+                    CurrentVersionNumber = null,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                });
+                await db.SaveChangesAsync(Ct);
+                db.PrepBriefs.Add(new PrepBrief
+                {
+                    Id = tempBriefId,
+                    JobDescriptionVersionId = seeded.JobVersionId,
+                    ResumeVersionId = null,
+                    CareerProfileId = tempProfileId,
+                    InputHash = new string('d', 64),
+                    PromptVersion = "prep-brief-4",
+                    ModelId = "test-reasoning",
+                    Content = """{"summary":"Temp.","requirements":[],"gaps":[],"likelyQuestions":[],"studyActions":[]}""",
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                });
+                await db.SaveChangesAsync(Ct);
+            }
+
+            var response = await client.GetAsync($"/api/v1/prep-briefs/{tempBriefId}", Ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await ApiClient.ReadJson(response);
+            Assert.Equal(JsonValueKind.Null, body.GetProperty("recommendedCodingChallengeKey").ValueKind);
+        }
+        finally
+        {
+            await using var cleanup = factory.CreateDbContext();
+            await cleanup.PrepBriefs.Where(row => row.Id == tempBriefId).ExecuteDeleteAsync(Ct);
+            await cleanup.CareerProfiles.Where(row => row.Id == tempProfileId).ExecuteDeleteAsync(Ct);
+        }
     }
 
     [Fact]

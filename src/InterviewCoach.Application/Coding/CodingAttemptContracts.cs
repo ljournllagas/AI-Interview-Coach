@@ -26,6 +26,24 @@ public sealed record CodingAttemptView(
     CodingAttemptPreviousView? PreviousAttempt,
     CodingFeedbackView? Feedback);
 
+public sealed record CodingAttemptHistoryView(
+    Guid Id,
+    string ChallengeKey,
+    string ChallengeTitle,
+    string Language,
+    string CareerProfileKey,
+    string Status,
+    int PassedTests,
+    int TotalTests,
+    IReadOnlyList<CodeTestResult> Tests,
+    string? CompileError,
+    string? RuntimeError,
+    bool TimedOut,
+    DateTimeOffset CreatedAt,
+    CodingAttemptPreviousView? PreviousAttempt,
+    CodingFeedbackView? Feedback,
+    string Code);
+
 public static class CodingAttemptErrors
 {
     public static readonly (int Status, string Code, string Detail) NotFound =

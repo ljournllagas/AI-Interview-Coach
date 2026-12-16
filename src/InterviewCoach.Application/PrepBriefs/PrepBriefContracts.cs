@@ -40,7 +40,8 @@ public sealed record PrepBriefView(
     string CareerProfileDisplayName,
     PrepBriefContent Content,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? RecommendedCodingChallengeKey);
 
 public sealed record PrepBriefInput(string? CareerProfileKey, Guid? ResumeVersionId);
 

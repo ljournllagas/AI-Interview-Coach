@@ -314,6 +314,176 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
     }
 
     [Fact]
+    public async Task History_endpoint_auth_validation_filter_limit_order_feedback_and_previous_attempt()
+    {
+        using var host = Factory.WithCodingRunner(new FakeRunner());
+        var (client, _) = await ApiClient.SignedInAsync(host);
+        var baseTime = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
+        Guid IdFor(int index) => Guid.Parse($"00000000-0000-0000-0000-{index:D12}");
+        var decoyId = IdFor(999);
+        var singleId = IdFor(100);
+        await using (var seed = Factory.CreateDbContext())
+        {
+            for (var index = 1; index <= 12; index++)
+            {
+                var compileError = index == 11;
+                var createdAt = baseTime.AddMinutes(index);
+                seed.CodingAttempts.Add(new CodingAttempt
+                {
+                    Id = IdFor(index),
+                    ChallengeKey = "distinct-in-order",
+                    Language = "csharp",
+                    CareerProfileKey = "dotnet-backend-engineer",
+                    Code = $"  code-{index}  ",
+                    Status = compileError ? "compile_error" : "passed",
+                    PassedTests = compileError ? 0 : 4,
+                    TotalTests = 4,
+                    Result = compileError
+                        ? """{"status":"compile_error","passedTests":0,"totalTests":4,"tests":[],"compileError":"Solution could not be compiled.","runtimeError":null,"timedOut":false}"""
+                        : """{"status":"passed","passedTests":4,"totalTests":4,"tests":[{"name":"empty input","passed":true,"message":""}],"compileError":null,"runtimeError":null,"timedOut":false}""",
+                    Feedback = index == 12
+                        ? """{"summary":"Coach summary.","rootCause":"Coach cause.","suggestions":["Try again."],"nextSteps":["Add edge test."]}"""
+                        : index == 11 ? "{}" : null,
+                    FeedbackPromptVersion = index >= 11 ? "coding-review-1" : null,
+                    FeedbackModelId = index >= 11 ? "test-reasoning" : null,
+                    FeedbackAt = index >= 11 ? createdAt.AddSeconds(5) : null,
+                    CreatedAt = createdAt,
+                });
+            }
+            seed.CodingAttempts.Add(new CodingAttempt
+            {
+                Id = decoyId,
+                ChallengeKey = "distinct-in-order",
+                Language = "python",
+                CareerProfileKey = "ai-engineer",
+                Code = "decoy",
+                Status = "passed",
+                PassedTests = 4,
+                TotalTests = 4,
+                Result = """{"status":"passed","passedTests":4,"totalTests":4,"tests":[],"compileError":null,"runtimeError":null,"timedOut":false}""",
+                CreatedAt = baseTime.AddHours(2),
+            });
+            seed.CodingAttempts.Add(new CodingAttempt
+            {
+                Id = singleId,
+                ChallengeKey = "retry-delays",
+                Language = "csharp",
+                CareerProfileKey = "dotnet-backend-engineer",
+                Code = "  single-code  ",
+                Status = "passed",
+                PassedTests = 4,
+                TotalTests = 4,
+                Result = """{"status":"passed","passedTests":4,"totalTests":4,"tests":[],"compileError":null,"runtimeError":null,"timedOut":false}""",
+                CreatedAt = baseTime.AddDays(1),
+            });
+            await seed.SaveChangesAsync(Ct);
+        }
+
+        using var anonymous = host.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/v1/coding-attempts/history?challengeKey=distinct-in-order", Ct)).StatusCode);
+        await AssertValidation(
+            await client.GetAsync("/api/v1/coding-attempts/history", Ct),
+            "challengeKey",
+            "Choose a coding challenge.");
+        await AssertValidation(
+            await client.GetAsync("/api/v1/coding-attempts/history?challengeKey=%20", Ct),
+            "challengeKey",
+            "Choose a coding challenge.");
+        await AssertProblem(
+            await client.GetAsync("/api/v1/coding-attempts/history?challengeKey=missing", Ct),
+            HttpStatusCode.NotFound,
+            "CODING_CHALLENGE_NOT_FOUND",
+            "Coding challenge not found.");
+        var emptyHistory = await client.GetAsync("/api/v1/coding-attempts/history?challengeKey=%20top-k-tokens%20", Ct);
+        Assert.Equal(HttpStatusCode.OK, emptyHistory.StatusCode);
+        Assert.Equal(0, (await ApiClient.ReadJson(emptyHistory)).GetArrayLength());
+
+        var historyResponse = await client.GetAsync("/api/v1/coding-attempts/history?challengeKey=distinct-in-order", Ct);
+        Assert.Equal(HttpStatusCode.OK, historyResponse.StatusCode);
+        var history = await ApiClient.ReadJson(historyResponse);
+        Assert.Equal(JsonValueKind.Array, history.ValueKind);
+        var items = history.EnumerateArray().ToList();
+        Assert.Equal(10, items.Count);
+        for (var position = 0; position < items.Count; position++)
+        {
+            var item = items[position];
+            Assert.Equal(IdFor(12 - position), item.GetProperty("id").GetGuid());
+            Assert.Equal($"code-{12 - position}", item.GetProperty("code").GetString());
+            Assert.Equal("Distinct values in order", item.GetProperty("challengeTitle").GetString());
+            Assert.Equal("csharp", item.GetProperty("language").GetString());
+            Assert.Equal("dotnet-backend-engineer", item.GetProperty("careerProfileKey").GetString());
+            Assert.NotEqual(decoyId, item.GetProperty("id").GetGuid());
+        }
+
+        var newest = items[0];
+        Assert.Equal("distinct-in-order", newest.GetProperty("challengeKey").GetString());
+        Assert.Equal("passed", newest.GetProperty("status").GetString());
+        Assert.Equal(4, newest.GetProperty("passedTests").GetInt32());
+        Assert.Equal(4, newest.GetProperty("totalTests").GetInt32());
+        Assert.Equal(baseTime.AddMinutes(12), newest.GetProperty("createdAt").GetDateTimeOffset());
+        var newestTests = newest.GetProperty("tests");
+        Assert.Equal(1, newestTests.GetArrayLength());
+        Assert.Equal("empty input", newestTests[0].GetProperty("name").GetString());
+        Assert.True(newestTests[0].GetProperty("passed").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, newest.GetProperty("compileError").ValueKind);
+        Assert.Equal(JsonValueKind.Null, newest.GetProperty("runtimeError").ValueKind);
+        Assert.False(newest.GetProperty("timedOut").GetBoolean());
+        Assert.Equal(IdFor(11), newest.GetProperty("previousAttempt").GetProperty("id").GetGuid());
+        Assert.Equal("compile_error", newest.GetProperty("previousAttempt").GetProperty("status").GetString());
+        Assert.Equal(0, newest.GetProperty("previousAttempt").GetProperty("passedTests").GetInt32());
+        Assert.Equal(4, newest.GetProperty("previousAttempt").GetProperty("totalTests").GetInt32());
+        Assert.Equal(baseTime.AddMinutes(11), newest.GetProperty("previousAttempt").GetProperty("createdAt").GetDateTimeOffset());
+        var newestFeedback = newest.GetProperty("feedback");
+        Assert.Equal("Coach summary.", newestFeedback.GetProperty("summary").GetString());
+        Assert.Equal("Coach cause.", newestFeedback.GetProperty("rootCause").GetString());
+        Assert.Equal("Try again.", newestFeedback.GetProperty("suggestions")[0].GetString());
+        Assert.Equal("Add edge test.", newestFeedback.GetProperty("nextSteps")[0].GetString());
+        Assert.Equal("coding-review-1", newestFeedback.GetProperty("promptVersion").GetString());
+        Assert.Equal("test-reasoning", newestFeedback.GetProperty("modelId").GetString());
+        Assert.Equal(baseTime.AddMinutes(12).AddSeconds(5), newestFeedback.GetProperty("createdAt").GetDateTimeOffset());
+
+        var compileRow = items[1];
+        Assert.Equal("compile_error", compileRow.GetProperty("status").GetString());
+        Assert.Equal("Solution could not be compiled.", compileRow.GetProperty("compileError").GetString());
+        Assert.Equal(0, compileRow.GetProperty("tests").GetArrayLength());
+        Assert.Equal(JsonValueKind.Null, compileRow.GetProperty("feedback").ValueKind);
+        Assert.Equal(IdFor(12), compileRow.GetProperty("previousAttempt").GetProperty("id").GetGuid());
+        for (var position = 2; position < items.Count; position++)
+        {
+            Assert.Equal(IdFor(12), items[position].GetProperty("previousAttempt").GetProperty("id").GetGuid());
+        }
+
+        foreach (var position in new[] { 0, 1 })
+        {
+            var row = items[position];
+            var read = await ApiClient.ReadJson(await client.GetAsync($"/api/v1/coding-attempts/{row.GetProperty("id").GetGuid()}", Ct));
+            Assert.False(read.TryGetProperty("code", out _));
+            Assert.Equal(
+                row.GetProperty("previousAttempt").GetProperty("id").GetGuid(),
+                read.GetProperty("previousAttempt").GetProperty("id").GetGuid());
+            Assert.Equal(
+                row.GetProperty("feedback").ValueKind,
+                read.GetProperty("feedback").ValueKind);
+            if (row.GetProperty("feedback").ValueKind != JsonValueKind.Null)
+            {
+                Assert.Equal(
+                    row.GetProperty("feedback").GetProperty("summary").GetString(),
+                    read.GetProperty("feedback").GetProperty("summary").GetString());
+            }
+        }
+
+        var single = await ApiClient.ReadJson(await client.GetAsync("/api/v1/coding-attempts/history?challengeKey=retry-delays", Ct));
+        var singleItem = Assert.Single(single.EnumerateArray());
+        Assert.Equal(singleId, singleItem.GetProperty("id").GetGuid());
+        Assert.Equal("single-code", singleItem.GetProperty("code").GetString());
+        Assert.Equal(JsonValueKind.Null, singleItem.GetProperty("previousAttempt").ValueKind);
+    }
+
+    [Fact]
     public async Task Challenges_available_when_runner_unavailable()
     {
         using var host = Factory.WithCodingRunner(new FakeRunner { Failure = new CodeRunnerUnavailableException("down") });

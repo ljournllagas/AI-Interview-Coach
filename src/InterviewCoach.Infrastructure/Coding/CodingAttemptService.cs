@@ -97,6 +97,59 @@ public sealed class CodingAttemptService(
             : Ok(await ViewAsync(attempt, ct));
     }
 
+    public async Task<DocumentOutcome<IReadOnlyList<CodingAttemptHistoryView>>> ReadHistoryAsync(
+        string? challengeKey,
+        CancellationToken ct)
+    {
+        var key = challengeKey?.Trim();
+        if (string.IsNullOrEmpty(key))
+        {
+            return Invalid<IReadOnlyList<CodingAttemptHistoryView>>("challengeKey", "Choose a coding challenge.");
+        }
+
+        var entry = CodingChallengeCatalog.Find(key);
+        if (entry is null)
+        {
+            return Failed<IReadOnlyList<CodingAttemptHistoryView>>(CodingAttemptErrors.ChallengeNotFound);
+        }
+
+        var rows = await db.CodingAttempts
+            .AsNoTracking()
+            .Where(row => row.ChallengeKey == entry.Challenge.Key
+                && row.CareerProfileKey == entry.Challenge.CareerProfileKey)
+            .OrderByDescending(row => row.CreatedAt)
+            .ThenByDescending(row => row.Id)
+            .Take(10)
+            .ToListAsync(ct);
+
+        var views = new List<CodingAttemptHistoryView>(rows.Count);
+        for (var index = 0; index < rows.Count; index++)
+        {
+            var row = rows[index];
+            var previousRow = rows.Count < 2 ? null : index == 0 ? rows[1] : rows[0];
+            var result = ParseStoredResult(row.Result);
+            views.Add(new CodingAttemptHistoryView(
+                row.Id,
+                row.ChallengeKey,
+                entry.Challenge.Title,
+                row.Language,
+                row.CareerProfileKey,
+                row.Status,
+                row.PassedTests,
+                row.TotalTests,
+                result?.Tests ?? [],
+                result?.CompileError,
+                result?.RuntimeError,
+                result?.TimedOut ?? false,
+                row.CreatedAt,
+                previousRow is null ? null : PreviousView(previousRow),
+                ParseFeedback(row),
+                row.Code.Trim()));
+        }
+
+        return Ok<IReadOnlyList<CodingAttemptHistoryView>>(views);
+    }
+
     public async Task<DocumentOutcome<CodingFeedbackView>> AddFeedbackAsync(Guid id, CancellationToken ct)
     {
         var attempt = await db.CodingAttempts
@@ -179,44 +232,10 @@ public sealed class CodingAttemptService(
                 && row.Id != attempt.Id)
             .OrderByDescending(row => row.CreatedAt)
             .ThenByDescending(row => row.Id)
-            .Select(row => new CodingAttemptPreviousView(
-                row.Id,
-                row.Status,
-                row.PassedTests,
-                row.TotalTests,
-                row.CreatedAt))
             .FirstOrDefaultAsync(ct);
+        var previousView = previous is null ? null : PreviousView(previous);
         var title = CodingChallengeCatalog.Find(attempt.ChallengeKey)?.Challenge.Title ?? attempt.ChallengeKey;
         var result = ParseStoredResult(attempt.Result);
-        CodingFeedbackView? feedback = null;
-        if (!string.IsNullOrWhiteSpace(attempt.Feedback)
-            && attempt.FeedbackAt is { } feedbackAt
-            && !string.IsNullOrWhiteSpace(attempt.FeedbackPromptVersion)
-            && !string.IsNullOrWhiteSpace(attempt.FeedbackModelId))
-        {
-            try
-            {
-                var content = JsonSerializer.Deserialize<CodingReviewContent>(attempt.Feedback, JsonOptions);
-                if (content is not null
-                    && !string.IsNullOrWhiteSpace(content.Summary)
-                    && content.RootCause is not null)
-                {
-                    feedback = new CodingFeedbackView(
-                        content.Summary,
-                        content.RootCause,
-                        content.Suggestions ?? [],
-                        content.NextSteps ?? [],
-                        attempt.FeedbackPromptVersion,
-                        attempt.FeedbackModelId,
-                        feedbackAt);
-                }
-            }
-            catch (JsonException)
-            {
-                // Malformed stored feedback is treated as absent.
-            }
-        }
-
         return new CodingAttemptView(
             attempt.Id,
             attempt.ChallengeKey,
@@ -231,8 +250,51 @@ public sealed class CodingAttemptService(
             result?.RuntimeError,
             result?.TimedOut ?? false,
             attempt.CreatedAt,
-            previous,
-            feedback);
+            previousView,
+            ParseFeedback(attempt));
+    }
+
+    private static CodingAttemptPreviousView PreviousView(CodingAttempt attempt) =>
+        new(
+            attempt.Id,
+            attempt.Status,
+            attempt.PassedTests,
+            attempt.TotalTests,
+            attempt.CreatedAt);
+
+    private static CodingFeedbackView? ParseFeedback(CodingAttempt attempt)
+    {
+        if (string.IsNullOrWhiteSpace(attempt.Feedback)
+            || attempt.FeedbackAt is not { } feedbackAt
+            || string.IsNullOrWhiteSpace(attempt.FeedbackPromptVersion)
+            || string.IsNullOrWhiteSpace(attempt.FeedbackModelId))
+        {
+            return null;
+        }
+
+        try
+        {
+            var content = JsonSerializer.Deserialize<CodingReviewContent>(attempt.Feedback, JsonOptions);
+            if (content is not null
+                && !string.IsNullOrWhiteSpace(content.Summary)
+                && content.RootCause is not null)
+            {
+                return new CodingFeedbackView(
+                    content.Summary,
+                    content.RootCause,
+                    content.Suggestions ?? [],
+                    content.NextSteps ?? [],
+                    attempt.FeedbackPromptVersion,
+                    attempt.FeedbackModelId,
+                    feedbackAt);
+            }
+        }
+        catch (JsonException)
+        {
+            // Malformed stored feedback is treated as absent.
+        }
+
+        return null;
     }
 
     private static StoredResult? ParseStoredResult(string? resultJson)

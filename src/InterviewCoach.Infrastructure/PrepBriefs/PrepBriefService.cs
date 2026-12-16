@@ -426,6 +426,9 @@ public sealed class PrepBriefService(
 
         var content = JsonSerializer.Deserialize<PrepBriefContent>(brief.Content, JsonOptions)
             ?? new PrepBriefContent(string.Empty, [], [], [], []);
+        var careerProfileKey = profile?.ProfileKey ?? string.Empty;
+        var recommendedCodingChallengeKey = CodingChallengeCatalog.PublicViews
+            .FirstOrDefault(view => view.CareerProfileKey == careerProfileKey)?.Key;
         return new PrepBriefView(
             brief.Id,
             version?.JobDescriptionId ?? Guid.Empty,
@@ -436,11 +439,12 @@ public sealed class PrepBriefService(
             resumeVersionId,
             resumeName,
             resumeVersionNumber,
-            profile?.ProfileKey ?? string.Empty,
+            careerProfileKey,
             careerProfileDisplayName,
             content,
             brief.CreatedAt,
-            brief.UpdatedAt);
+            brief.UpdatedAt,
+            recommendedCodingChallengeKey);
     }
 
     private static T? Unwrap<T>(
