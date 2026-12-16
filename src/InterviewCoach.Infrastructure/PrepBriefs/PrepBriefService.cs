@@ -1,0 +1,361 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Interviews;
+using InterviewCoach.Application.PrepBriefs;
+using InterviewCoach.Application.Progress;
+using InterviewCoach.Domain.Documents;
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.PrepBriefs;
+using InterviewCoach.Domain.Settings;
+using InterviewCoach.Infrastructure.Ai;
+using InterviewCoach.Infrastructure.Interviews;
+using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.Progress;
+using InterviewCoach.Infrastructure.Settings;
+using Microsoft.EntityFrameworkCore;
+
+namespace InterviewCoach.Infrastructure.PrepBriefs;
+
+public sealed class PrepBriefService(
+    AppDbContext db,
+    IGenerativeAIProvider ai,
+    SettingsService settings,
+    ProgressService progress,
+    GeminiOptions gemini,
+    TimeProvider clock)
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task<DocumentOutcome<PrepBriefView>> GenerateAsync(
+        Guid jobDescriptionId,
+        PrepBriefInput input,
+        CancellationToken ct)
+    {
+        var (context, failure) = await LoadContextAsync(
+            jobDescriptionId,
+            input.CareerProfileKey,
+            input.ResumeVersionId,
+            requireConsent: true,
+            ct);
+        if (context is null)
+        {
+            return failure!;
+        }
+
+        PrepBriefModel model;
+        string modelId;
+        try
+        {
+            var result = await ai.GenerateStructuredAsync<PrepBriefModel>(
+                new StructuredRequest(
+                    PrepBriefPrompts.OperationId(context.Version.Id),
+                    TaskAliases.TextReasoning,
+                    PrepBriefPrompts.SystemInstruction,
+                    context.UserContent,
+                    PrepBriefPrompts.SchemaJson,
+                    InterviewId: null),
+                ct);
+            model = result.Value;
+            modelId = result.ModelId;
+        }
+        catch (AiException error)
+        {
+            return new DocumentOutcome<PrepBriefView>.AiFailed(error);
+        }
+
+        var content = PrepBriefValidation.Normalize(model);
+        if (content is null)
+        {
+            return Failed<PrepBriefView>(EvaluationErrors.AiOutputInvalid);
+        }
+
+        var now = clock.GetUtcNow();
+        var brief = new PrepBrief
+        {
+            Id = Guid.NewGuid(),
+            JobDescriptionVersionId = context.Version.Id,
+            ResumeVersionId = context.ResumeVersion?.Id,
+            CareerProfileId = context.Profile.ProfileId,
+            InputHash = context.InputHash,
+            PromptVersion = PrepBriefPrompts.PromptVersion,
+            ModelId = modelId,
+            Content = JsonSerializer.Serialize(content, JsonOptions),
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.PrepBriefs.Add(brief);
+        await db.SaveChangesAsync(ct);
+
+        return Ok(await ViewAsync(brief, ct));
+    }
+
+    public async Task<DocumentOutcome<PrepBriefView>> ReadLatestAsync(
+        Guid jobDescriptionId,
+        string? careerProfileKey,
+        Guid? resumeVersionId,
+        CancellationToken ct)
+    {
+        var (context, failure) = await LoadContextAsync(
+            jobDescriptionId,
+            careerProfileKey,
+            resumeVersionId,
+            requireConsent: false,
+            ct);
+        if (context is null)
+        {
+            return failure!;
+        }
+
+        var resumeId = context.ResumeVersion?.Id;
+        var brief = await db.PrepBriefs
+            .AsNoTracking()
+            .Where(row => row.JobDescriptionVersionId == context.Version.Id
+                && row.CareerProfileId == context.Profile.ProfileId
+                && row.ResumeVersionId == resumeId
+                && row.InputHash == context.InputHash
+                && row.PromptVersion == PrepBriefPrompts.PromptVersion
+                && row.ModelId == gemini.ReasoningModelId)
+            .OrderByDescending(row => row.CreatedAt)
+            .ThenByDescending(row => row.Id)
+            .FirstOrDefaultAsync(ct);
+        if (brief is null)
+        {
+            return Failed<PrepBriefView>(PrepBriefErrors.NotFound);
+        }
+
+        return Ok(await ViewAsync(brief, ct));
+    }
+
+    public async Task<DocumentOutcome<PrepBriefView>> ReadAsync(
+        Guid id,
+        CancellationToken ct)
+    {
+        var brief = await db.PrepBriefs
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == id, ct);
+        return brief is null
+            ? Failed<PrepBriefView>(PrepBriefErrors.NotFound)
+            : Ok(await ViewAsync(brief, ct));
+    }
+
+    private async Task<(Context? Value, DocumentOutcome<PrepBriefView>? Failure)> LoadContextAsync(
+        Guid jobDescriptionId,
+        string? careerProfileKey,
+        Guid? resumeVersionId,
+        bool requireConsent,
+        CancellationToken ct)
+    {
+        var key = careerProfileKey?.Trim();
+        if (string.IsNullOrEmpty(key))
+        {
+            return (null, Invalid<PrepBriefView>("careerProfileKey", ProgressErrors.CareerProfileRequired));
+        }
+
+        var job = await db.JobDescriptions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == jobDescriptionId, ct);
+        if (job is null)
+        {
+            return (null, Failed<PrepBriefView>(DocumentErrors.JobDescriptionNotFound));
+        }
+
+        var profile = await ProgressProfileContext.LoadAsync(db, key, ct);
+        if (profile is null)
+        {
+            return (null, Failed<PrepBriefView>(ProgressErrors.CareerProfileNotFound));
+        }
+
+        if (requireConsent && await settings.GetStateAsync(ct) != AiConsentState.Current)
+        {
+            return (null, Failed<PrepBriefView>(InterviewErrors.ConsentRequired));
+        }
+
+        var version = await db.JobDescriptionVersions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                row => row.JobDescriptionId == job.Id && row.VersionNumber == job.LatestVersionNumber,
+                ct);
+        if (version is null
+            || version.AnalysisStatus != AnalysisStatuses.Completed
+            || version.Analysis is null)
+        {
+            return (null, Failed<PrepBriefView>(PrepBriefErrors.InputNotReady));
+        }
+
+        ResumeVersion? resumeVersion = null;
+        string? resumeName = null;
+        if (resumeVersionId is { } resumeId)
+        {
+            resumeVersion = await db.ResumeVersions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(row => row.Id == resumeId, ct);
+            if (resumeVersion is null)
+            {
+                return (null, Failed<PrepBriefView>(DocumentErrors.DocumentVersionNotFound));
+            }
+
+            if (resumeVersion.AnalysisStatus != AnalysisStatuses.Completed
+                || resumeVersion.Analysis is null)
+            {
+                return (null, Failed<PrepBriefView>(PrepBriefErrors.InputNotReady));
+            }
+
+            resumeName = await db.Resumes
+                .AsNoTracking()
+                .Where(row => row.Id == resumeVersion.ResumeId)
+                .Select(row => row.DisplayName)
+                .FirstOrDefaultAsync(ct) ?? string.Empty;
+        }
+
+        var overview = Unwrap(
+            await progress.GetOverviewAsync(profile.ProfileKey, ct),
+            out var overviewFailure);
+        if (overview is null)
+        {
+            return (null, overviewFailure);
+        }
+
+        var skills = Unwrap(
+            await progress.GetSkillsAsync(profile.ProfileKey, ct),
+            out var skillsFailure);
+        if (skills is null)
+        {
+            return (null, skillsFailure);
+        }
+
+        var promptInput = new PrepBriefPromptInput(
+            job.Title?.Trim() ?? string.Empty,
+            job.Company?.Trim() ?? string.Empty,
+            version.VersionNumber,
+            version.RawText,
+            version.Analysis,
+            resumeVersion is null ? null : resumeName ?? string.Empty,
+            resumeVersion?.VersionNumber,
+            resumeVersion?.ExtractedText,
+            resumeVersion?.Analysis,
+            profile.DisplayName,
+            overview,
+            skills);
+        var userContent = PrepBriefPrompts.UserContent(promptInput);
+        var inputHash = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(userContent))).ToLowerInvariant();
+        return (new Context(job, version, resumeVersion, profile, promptInput, userContent, inputHash), null);
+    }
+
+    private async Task<PrepBriefView> ViewAsync(PrepBrief brief, CancellationToken ct)
+    {
+        var version = await db.JobDescriptionVersions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == brief.JobDescriptionVersionId, ct);
+        var job = version is null
+            ? null
+            : await db.JobDescriptions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(row => row.Id == version.JobDescriptionId, ct);
+        var profile = await db.CareerProfiles
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == brief.CareerProfileId, ct);
+        var currentDisplayName = profile is null
+            ? null
+            : await db.CareerProfileVersions
+                .AsNoTracking()
+                .Where(row => row.CareerProfileId == profile.Id
+                    && row.Status == "published"
+                    && row.VersionNumber == profile.CurrentVersionNumber)
+                .Select(row => row.DisplayName)
+                .FirstOrDefaultAsync(ct);
+        var careerProfileDisplayName = currentDisplayName
+            ?? await db.CareerProfileVersions
+                .AsNoTracking()
+                .Where(row => row.CareerProfileId == brief.CareerProfileId)
+                .OrderByDescending(row => row.VersionNumber)
+                .ThenByDescending(row => row.PublishedAt)
+                .Select(row => row.DisplayName)
+                .FirstOrDefaultAsync(ct)
+            ?? profile?.DisplayName
+            ?? string.Empty;
+
+        Guid? resumeId = null;
+        Guid? resumeVersionId = brief.ResumeVersionId;
+        string? resumeName = null;
+        int? resumeVersionNumber = null;
+        if (brief.ResumeVersionId is { } linkedResumeVersionId)
+        {
+            var resumeVersion = await db.ResumeVersions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(row => row.Id == linkedResumeVersionId, ct);
+            if (resumeVersion is not null)
+            {
+                resumeId = resumeVersion.ResumeId;
+                resumeVersionNumber = resumeVersion.VersionNumber;
+                resumeName = await db.Resumes
+                    .AsNoTracking()
+                    .Where(row => row.Id == resumeVersion.ResumeId)
+                    .Select(row => row.DisplayName)
+                    .FirstOrDefaultAsync(ct);
+            }
+        }
+
+        var content = JsonSerializer.Deserialize<PrepBriefContent>(brief.Content, JsonOptions)
+            ?? new PrepBriefContent(string.Empty, [], [], [], []);
+        return new PrepBriefView(
+            brief.Id,
+            version?.JobDescriptionId ?? Guid.Empty,
+            brief.JobDescriptionVersionId,
+            string.IsNullOrWhiteSpace(job?.Title) ? "Untitled job description" : job.Title.Trim(),
+            version?.VersionNumber ?? 0,
+            resumeId,
+            resumeVersionId,
+            resumeName,
+            resumeVersionNumber,
+            profile?.ProfileKey ?? string.Empty,
+            careerProfileDisplayName,
+            content,
+            brief.CreatedAt,
+            brief.UpdatedAt);
+    }
+
+    private static T? Unwrap<T>(
+        DocumentOutcome<T> outcome,
+        out DocumentOutcome<PrepBriefView>? failure)
+    {
+        switch (outcome)
+        {
+            case DocumentOutcome<T>.Ok ok:
+                failure = null;
+                return ok.Value;
+            case DocumentOutcome<T>.Failed failed:
+                failure = Failed<PrepBriefView>((failed.Status, failed.Code, failed.Detail));
+                return default;
+            case DocumentOutcome<T>.Invalid invalid:
+                failure = new DocumentOutcome<PrepBriefView>.Invalid(invalid.Errors);
+                return default;
+            case DocumentOutcome<T>.AiFailed aiFailed:
+                failure = new DocumentOutcome<PrepBriefView>.AiFailed(aiFailed.Error);
+                return default;
+            default:
+                failure = Failed<PrepBriefView>(PrepBriefErrors.InputNotReady);
+                return default;
+        }
+    }
+
+    private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);
+
+    private static DocumentOutcome<T> Failed<T>((int Status, string Code, string Detail) error) =>
+        new DocumentOutcome<T>.Failed(error.Status, error.Code, error.Detail);
+
+    private static DocumentOutcome<T> Invalid<T>(string field, string message) =>
+        new DocumentOutcome<T>.Invalid(new Dictionary<string, string[]> { [field] = [message] });
+
+    private sealed record Context(
+        JobDescription Job,
+        JobDescriptionVersion Version,
+        ResumeVersion? ResumeVersion,
+        ProgressProfileContext Profile,
+        PrepBriefPromptInput PromptInput,
+        string UserContent,
+        string InputHash);
+}

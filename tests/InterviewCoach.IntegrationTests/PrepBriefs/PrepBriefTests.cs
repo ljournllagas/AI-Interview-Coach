@@ -1,0 +1,663 @@
+using System.Net;
+using System.Text.Json;
+using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Interviews;
+using InterviewCoach.Application.PrepBriefs;
+using InterviewCoach.Domain.Documents;
+using InterviewCoach.Infrastructure.Deletion;
+using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace InterviewCoach.IntegrationTests.PrepBriefs;
+
+[Collection("api")]
+public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
+{
+    private const string ProfileKey = "dotnet-backend-engineer";
+    private const string JdAnalysisJson =
+        """{"title":"Backend Engineer","company":"Acme","summary":"Build APIs.","seniority":"senior","requiredSkills":[{"name":"C#","skillKey":"csharp"}],"niceToHaveSkills":[],"responsibilities":["Design APIs"]}""";
+    private const string ResumeAnalysisJson =
+        """{"summary":"Backend engineer.","senioritySignal":"senior","yearsOfExperience":6,"skills":[{"name":"C#","skillKey":"csharp"}],"roles":[]}""";
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        await using var db = factory.CreateDbContext();
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            DELETE FROM prep_briefs;
+            DELETE FROM practice_drills;
+            DELETE FROM skill_assessments;
+            DELETE FROM learning_recommendation_sources;
+            DELETE FROM learning_recommendations;
+            DELETE FROM interview_turns;
+            DELETE FROM interviews;
+            DELETE FROM job_description_versions;
+            DELETE FROM job_descriptions;
+            DELETE FROM resume_versions;
+            DELETE FROM resumes;
+            DELETE FROM document_analysis_cache;
+            DELETE FROM deletion_tombstones;
+            DELETE FROM ai_usage_ledger;
+            DELETE FROM audit_events;
+            UPDATE app_settings SET theme_preference = 'system', monthly_budget_php = 1000,
+                default_duration_minutes = 30, ai_consent_at = now(), ai_consent_version = '2026-12-10',
+                ai_consent_withdrawn_at = NULL, voice_consent_at = NULL,
+                voice_consent_version = NULL, voice_consent_withdrawn_at = NULL;
+            UPDATE developer_profile SET display_name = NULL, "current_role" = NULL, years_experience = NULL,
+                default_career_profile_key = NULL, default_target_level = NULL;
+            """,
+            Ct);
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    [Fact]
+    public async Task Generate_persists_normalized_brief_and_returns_view()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        var id = body.GetProperty("id").GetGuid();
+        Assert.Equal($"/api/v1/prep-briefs/{id}", response.Headers.Location?.OriginalString);
+        Assert.Equal(seeded.JobId, body.GetProperty("jobDescriptionId").GetGuid());
+        Assert.Equal(seeded.JobVersionId, body.GetProperty("jobDescriptionVersionId").GetGuid());
+        Assert.Equal("Backend Engineer", body.GetProperty("jobDescriptionTitle").GetString());
+        Assert.Equal(1, body.GetProperty("jobDescriptionVersionNumber").GetInt32());
+        Assert.Equal(seeded.ResumeId, body.GetProperty("resumeId").GetGuid());
+        Assert.Equal(seeded.ResumeVersionId, body.GetProperty("resumeVersionId").GetGuid());
+        Assert.Equal("Backend CV", body.GetProperty("resumeName").GetString());
+        Assert.Equal(1, body.GetProperty("resumeVersionNumber").GetInt32());
+        Assert.Equal(ProfileKey, body.GetProperty("careerProfileKey").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("careerProfileDisplayName").GetString()));
+        var content = body.GetProperty("content");
+        Assert.Equal("Strong backend fit.", content.GetProperty("summary").GetString());
+        var requirement = content.GetProperty("requirements")[0];
+        Assert.Equal("C# and .NET", requirement.GetProperty("requirement").GetString());
+        Assert.Equal("required", requirement.GetProperty("importance").GetString());
+        Assert.Equal("strong", requirement.GetProperty("status").GetString());
+        Assert.Equal("Six years of C#.", requirement.GetProperty("resumeEvidence").GetString());
+        Assert.Equal("No interview evidence yet.", requirement.GetProperty("interviewEvidence").GetString());
+        Assert.Equal("Keep the C# example ready.", requirement.GetProperty("action").GetString());
+        Assert.Equal("Distributed systems", content.GetProperty("gaps")[0].GetProperty("title").GetString());
+        Assert.Equal("high", content.GetProperty("gaps")[0].GetProperty("priority").GetString());
+        Assert.Equal("How do you handle retries?", content.GetProperty("likelyQuestions")[0].GetProperty("question").GetString());
+        Assert.Equal("technical", content.GetProperty("likelyQuestions")[0].GetProperty("kind").GetString());
+        Assert.Equal("Reliability", content.GetProperty("likelyQuestions")[0].GetProperty("focus").GetString());
+        Assert.Equal("Practise retry and idempotency.", content.GetProperty("studyActions")[0].GetString());
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var row = await db.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == id, Ct);
+            Assert.Matches("^[0-9a-f]{64}$", row.InputHash);
+            Assert.Equal("prep-brief-1", row.PromptVersion);
+            Assert.Equal("test-reasoning", row.ModelId);
+            using var stored = JsonDocument.Parse(row.Content);
+            Assert.Equal("Strong backend fit.", stored.RootElement.GetProperty("summary").GetString());
+            Assert.Equal(0, await db.Interviews.CountAsync(Ct));
+            Assert.Equal(0, await db.SkillAssessments.CountAsync(Ct));
+        }
+        var call = Assert.Single(ai.Calls);
+        Assert.Equal(TaskAliases.TextReasoning, call.TaskAlias);
+        Assert.Null(call.InterviewId);
+        Assert.StartsWith($"prep-brief:{seeded.JobVersionId}:gen:", call.OperationId);
+
+        var byId = await client.GetAsync($"/api/v1/prep-briefs/{id}", Ct);
+        Assert.Equal(HttpStatusCode.OK, byId.StatusCode);
+        Assert.Equal(id, (await ApiClient.ReadJson(byId)).GetProperty("id").GetGuid());
+        var latest = await client.GetAsync(
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}",
+            Ct);
+        Assert.Equal(HttpStatusCode.OK, latest.StatusCode);
+        Assert.Equal(id, (await ApiClient.ReadJson(latest)).GetProperty("id").GetGuid());
+        var progress = await client.GetAsync(
+            $"/api/v1/progress/overview?careerProfileKey={ProfileKey}",
+            Ct);
+        Assert.Equal(HttpStatusCode.OK, progress.StatusCode);
+        Assert.Equal(0, (await ApiClient.ReadJson(progress)).GetProperty("completedReportCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Generate_creates_new_row_each_post_and_nested_get_returns_newest()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        var first = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+        var second = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        var firstId = (await ApiClient.ReadJson(first)).GetProperty("id").GetGuid();
+        var secondId = (await ApiClient.ReadJson(second)).GetProperty("id").GetGuid();
+        Assert.NotEqual(firstId, secondId);
+        await using (var db = factory.CreateDbContext())
+        {
+            Assert.Equal(2, await db.PrepBriefs.CountAsync(Ct));
+        }
+        var nested = await client.GetAsync(
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}",
+            Ct);
+        Assert.Equal(secondId, (await ApiClient.ReadJson(nested)).GetProperty("id").GetGuid());
+
+        var withoutResume = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = (Guid?)null });
+        Assert.Equal(HttpStatusCode.Created, withoutResume.StatusCode);
+        var withoutResumeBody = await ApiClient.ReadJson(withoutResume);
+        Assert.Equal(JsonValueKind.Null, withoutResumeBody.GetProperty("resumeId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, withoutResumeBody.GetProperty("resumeVersionId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, withoutResumeBody.GetProperty("resumeName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, withoutResumeBody.GetProperty("resumeVersionNumber").ValueKind);
+        var nestedWithoutResume = await client.GetAsync(
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}",
+            Ct);
+        Assert.Equal(
+            withoutResumeBody.GetProperty("id").GetGuid(),
+            (await ApiClient.ReadJson(nestedWithoutResume)).GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task Generate_matches_nested_get_and_invalidates_on_input_changes()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+        var body = new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId };
+        var path = $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs";
+        var nestedQuery = $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}";
+
+        var first = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, body);
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var firstId = (await ApiClient.ReadJson(first)).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(nestedQuery, Ct)).StatusCode);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync($"UPDATE job_descriptions SET title = 'Staff Engineer' WHERE id = {seeded.JobId}", Ct);
+        }
+        await AssertProblem(
+            await client.GetAsync(nestedQuery, Ct),
+            HttpStatusCode.NotFound,
+            "PREP_BRIEF_NOT_FOUND",
+            "Prep brief not found.");
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync($"UPDATE job_descriptions SET title = 'Backend Engineer' WHERE id = {seeded.JobId}", Ct);
+        }
+        var restored = await client.GetAsync(nestedQuery, Ct);
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+        Assert.Equal(firstId, (await ApiClient.ReadJson(restored)).GetProperty("id").GetGuid());
+
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"""UPDATE job_description_versions SET analysis = jsonb_set(analysis::jsonb, ARRAY['summary'], '"Changed."'::jsonb) WHERE id = {seeded.JobVersionId}""",
+                Ct);
+        }
+        await AssertProblem(
+            await client.GetAsync(nestedQuery, Ct),
+            HttpStatusCode.NotFound,
+            "PREP_BRIEF_NOT_FOUND",
+            "Prep brief not found.");
+        var regenerated = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, body);
+        var newId = (await ApiClient.ReadJson(regenerated)).GetProperty("id").GetGuid();
+        Assert.NotEqual(firstId, newId);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(nestedQuery, Ct)).StatusCode);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync($"UPDATE prep_briefs SET prompt_version = 'prep-brief-old' WHERE id = {newId}", Ct);
+        }
+        await AssertProblem(
+            await client.GetAsync(nestedQuery, Ct),
+            HttpStatusCode.NotFound,
+            "PREP_BRIEF_NOT_FOUND",
+            "Prep brief not found.");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/v1/prep-briefs/{newId}", Ct)).StatusCode);
+
+        var secondRegenerate = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, body);
+        var restoredId = (await ApiClient.ReadJson(secondRegenerate)).GetProperty("id").GetGuid();
+        var restoredNested = await client.GetAsync(nestedQuery, Ct);
+        Assert.Equal(HttpStatusCode.OK, restoredNested.StatusCode);
+        Assert.Equal(restoredId, (await ApiClient.ReadJson(restoredNested)).GetProperty("id").GetGuid());
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync($"UPDATE prep_briefs SET model_id = 'other-model' WHERE id = {restoredId}", Ct);
+        }
+        await AssertProblem(
+            await client.GetAsync(nestedQuery, Ct),
+            HttpStatusCode.NotFound,
+            "PREP_BRIEF_NOT_FOUND",
+            "Prep brief not found.");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/v1/prep-briefs/{restoredId}", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Validation_and_error_order_and_no_ai_on_errors()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+        var validBody = new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId };
+        var createPath = $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs";
+        var created = await ApiClient.SendAsync(client, HttpMethod.Post, createPath, token, validBody);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var callCount = ai.CallCount;
+
+        var blankKey = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{Guid.NewGuid()}/prep-briefs",
+            token,
+            new { careerProfileKey = " ", resumeVersionId = seeded.ResumeVersionId });
+        await AssertValidationAsync(blankKey, "careerProfileKey", "Choose a career profile.");
+
+        var unknownJob = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{Guid.NewGuid()}/prep-briefs",
+            token,
+            validBody);
+        await AssertProblem(unknownJob, HttpStatusCode.NotFound, "JOB_DESCRIPTION_NOT_FOUND", "Job description not found.");
+
+        var unknownProfile = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            createPath,
+            token,
+            new { careerProfileKey = "missing-profile", resumeVersionId = seeded.ResumeVersionId });
+        await AssertProblem(unknownProfile, HttpStatusCode.NotFound, "CAREER_PROFILE_NOT_FOUND", "Career Profile not found.");
+
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync($"UPDATE app_settings SET ai_consent_at = NULL", Ct);
+        }
+        var noConsent = await ApiClient.SendAsync(client, HttpMethod.Post, createPath, token, validBody);
+        await AssertProblem(noConsent, HttpStatusCode.Forbidden, "CONSENT_REQUIRED", "AI consent is required.");
+        var readWithoutConsent = await client.GetAsync(
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}",
+            Ct);
+        Assert.Equal(HttpStatusCode.OK, readWithoutConsent.StatusCode);
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-10', ai_consent_withdrawn_at = NULL",
+                Ct);
+        }
+
+        Seeded pendingJd;
+        Seeded pendingResume;
+        await using (var db = factory.CreateDbContext())
+        {
+            pendingJd = await SeedInputsAsync(db, withResume: false, jdReady: false);
+            pendingResume = await SeedInputsAsync(db, resumeReady: false);
+        }
+        var notReadyJd = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{pendingJd.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = (Guid?)null });
+        await AssertProblem(
+            notReadyJd,
+            HttpStatusCode.Conflict,
+            "PREP_BRIEF_INPUT_NOT_READY",
+            "Analyse the job description and resume before generating a prep brief.");
+
+        var unknownResume = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            createPath,
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = Guid.NewGuid() });
+        await AssertProblem(unknownResume, HttpStatusCode.NotFound, "DOCUMENT_VERSION_NOT_FOUND", "Document version not found.");
+
+        var notReadyResume = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{pendingResume.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = pendingResume.ResumeVersionId });
+        await AssertProblem(
+            notReadyResume,
+            HttpStatusCode.Conflict,
+            "PREP_BRIEF_INPUT_NOT_READY",
+            "Analyse the job description and resume before generating a prep brief.");
+        var unknownJobRead = await client.GetAsync(
+            $"/api/v1/job-descriptions/{Guid.NewGuid()}/prep-brief?careerProfileKey={ProfileKey}",
+            Ct);
+        await AssertProblem(unknownJobRead, HttpStatusCode.NotFound, "JOB_DESCRIPTION_NOT_FOUND", "Job description not found.");
+        Assert.Equal(callCount, ai.CallCount);
+        await using var check = factory.CreateDbContext();
+        Assert.Equal(1, await check.PrepBriefs.CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Ai_failure_and_invalid_output_write_no_row_and_retry_works()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage(), recordLedger: true);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+        var body = new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId };
+        var path = $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs";
+        var prefix = $"prep-brief:{seeded.JobVersionId}:gen:";
+
+        ai.Fail = new AiProviderUnavailableException();
+        var failed = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, body);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, failed.StatusCode);
+        await using (var db = factory.CreateDbContext())
+        {
+            Assert.Equal(0, await db.PrepBriefs.CountAsync(Ct));
+            Assert.Equal(1, await db.AiUsageLedger.CountAsync(row => row.OperationId.StartsWith(prefix), Ct));
+        }
+
+        ai.Fail = null;
+        ai.Respond = _ => new PrepBriefModel(" ", [], [], [], []);
+        var invalid = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, body);
+        await AssertProblem(
+            invalid,
+            HttpStatusCode.BadGateway,
+            "AI_OUTPUT_INVALID",
+            "The AI provider returned output that could not be used.");
+        await using (var db = factory.CreateDbContext())
+        {
+            Assert.Equal(0, await db.PrepBriefs.CountAsync(Ct));
+            var operations = await db.AiUsageLedger
+                .AsNoTracking()
+                .Where(row => row.OperationId.StartsWith(prefix))
+                .Select(row => row.OperationId)
+                .ToListAsync(Ct);
+            Assert.Equal(2, operations.Count);
+            Assert.Equal(2, operations.Distinct().Count());
+        }
+
+        ai.Respond = _ => BriefModel();
+        var retried = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, body);
+        Assert.Equal(HttpStatusCode.Created, retried.StatusCode);
+        await using var check = factory.CreateDbContext();
+        Assert.Equal(1, await check.PrepBriefs.CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Auth_and_antiforgery()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+        var path = $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs";
+        var body = new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId };
+
+        using var anonymous = host.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/api/v1/prep-briefs/{Guid.NewGuid()}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsync(path, content: null, Ct)).StatusCode);
+        var missingToken = await ApiClient.SendAsync(client, HttpMethod.Post, path, null, body);
+        Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
+        var created = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, body);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = (await ApiClient.ReadJson(created)).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/v1/prep-briefs/{id}", Ct)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await client.GetAsync($"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Deleting_job_or_resume_version_or_all_data_removes_briefs()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        Seeded jobSeeded;
+        Guid jobBriefId;
+        await using (var db = factory.CreateDbContext())
+        {
+            jobSeeded = await SeedInputsAsync(db);
+            var created = await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                $"/api/v1/job-descriptions/{jobSeeded.JobId}/prep-briefs",
+                token,
+                new { careerProfileKey = ProfileKey, resumeVersionId = jobSeeded.ResumeVersionId });
+            jobBriefId = (await ApiClient.ReadJson(created)).GetProperty("id").GetGuid();
+            await db.JobDescriptions.Where(row => row.Id == jobSeeded.JobId).ExecuteDeleteAsync(Ct);
+        }
+        await using (var db = factory.CreateDbContext())
+        {
+            Assert.Equal(0, await db.PrepBriefs.CountAsync(Ct));
+        }
+        await AssertProblem(
+            await client.GetAsync($"/api/v1/prep-briefs/{jobBriefId}", Ct),
+            HttpStatusCode.NotFound,
+            "PREP_BRIEF_NOT_FOUND",
+            "Prep brief not found.");
+
+        Seeded resumeSeeded;
+        Guid resumeBriefId;
+        await using (var db = factory.CreateDbContext())
+        {
+            resumeSeeded = await SeedInputsAsync(db);
+            var created = await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                $"/api/v1/job-descriptions/{resumeSeeded.JobId}/prep-briefs",
+                token,
+                new { careerProfileKey = ProfileKey, resumeVersionId = resumeSeeded.ResumeVersionId });
+            resumeBriefId = (await ApiClient.ReadJson(created)).GetProperty("id").GetGuid();
+            await db.ResumeVersions.Where(row => row.Id == resumeSeeded.ResumeVersionId).ExecuteDeleteAsync(Ct);
+        }
+        await using (var db = factory.CreateDbContext())
+        {
+            Assert.Equal(0, await db.PrepBriefs.CountAsync(row => row.Id == resumeBriefId, Ct));
+        }
+
+        Seeded allSeeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            allSeeded = await SeedInputsAsync(db);
+            var created = await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                $"/api/v1/job-descriptions/{allSeeded.JobId}/prep-briefs",
+                token,
+                new { careerProfileKey = ProfileKey, resumeVersionId = allSeeded.ResumeVersionId });
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        }
+        using var scope = host.Services.CreateScope();
+        var deletion = scope.ServiceProvider.GetRequiredService<DeletionService>();
+        Assert.IsType<DocumentOutcome<bool>.Ok>(await deletion.DeleteAllAsync(Ct));
+        await using var check = factory.CreateDbContext();
+        Assert.Equal(0, await check.PrepBriefs.CountAsync(Ct));
+        Assert.Equal(0, await check.JobDescriptions.CountAsync(Ct));
+        Assert.Equal(0, await check.Resumes.CountAsync(Ct));
+    }
+
+    private static FakeAiProvider Ai()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        ai.Respond = _ => BriefModel();
+        return ai;
+    }
+
+    private static PrepBriefModel BriefModel() => new(
+        "Strong backend fit.",
+        [
+            new PrepRequirementModel(
+                "C# and .NET",
+                "required",
+                "strong",
+                "Six years of C#.",
+                "No interview evidence yet.",
+                "Keep the C# example ready."),
+        ],
+        [new PrepGapModel("Distributed systems", "high", "No report evidence yet.", "Study queues.")],
+        [new PrepQuestionModel("How do you handle retries?", "technical", "Reliability")],
+        ["Practise retry and idempotency."]);
+
+    private static async Task AssertProblem(
+        HttpResponseMessage response,
+        HttpStatusCode status,
+        string code,
+        string detail)
+    {
+        Assert.Equal(status, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        Assert.Equal(code, body.GetProperty("code").GetString());
+        Assert.Equal(detail, body.GetProperty("detail").GetString());
+    }
+
+    private static async Task AssertValidationAsync(HttpResponseMessage response, string field, string message)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        var messages = body.GetProperty("errors").GetProperty(field)
+            .EnumerateArray()
+            .Select(value => value.GetString() ?? string.Empty)
+            .ToList();
+        Assert.Contains(message, messages);
+    }
+
+    private static async Task<Seeded> SeedInputsAsync(
+        AppDbContext db,
+        bool withResume = true,
+        bool jdReady = true,
+        bool resumeReady = true)
+    {
+        var now = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
+        var jobId = Guid.NewGuid();
+        var jobVersionId = Guid.NewGuid();
+        db.JobDescriptions.Add(new JobDescription
+        {
+            Id = jobId,
+            Title = "Backend Engineer",
+            Company = "Acme",
+            Status = "active",
+            LatestVersionNumber = 1,
+            CreatedAt = now,
+            UpdatedAt = now,
+        });
+        db.JobDescriptionVersions.Add(new JobDescriptionVersion
+        {
+            Id = jobVersionId,
+            JobDescriptionId = jobId,
+            VersionNumber = 1,
+            RawText = "Build .NET APIs with C#.",
+            Analysis = jdReady ? JdAnalysisJson : null,
+            AnalysisStatus = jdReady ? "completed" : "pending",
+            ParserVersion = "paste-1",
+            PromptVersion = "jd-analysis-1",
+            ModelId = "test-economy",
+            CreatedAt = now,
+            UpdatedAt = now,
+        });
+        Guid? resumeId = null;
+        Guid? resumeVersionId = null;
+        if (withResume)
+        {
+            var resumeGuid = Guid.NewGuid();
+            var versionGuid = Guid.NewGuid();
+            resumeId = resumeGuid;
+            resumeVersionId = versionGuid;
+            db.Resumes.Add(new Resume
+            {
+                Id = resumeGuid,
+                DisplayName = "Backend CV",
+                Status = "active",
+                LatestVersionNumber = 1,
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
+            db.ResumeVersions.Add(new ResumeVersion
+            {
+                Id = versionGuid,
+                ResumeId = resumeGuid,
+                VersionNumber = 1,
+                R2ObjectKey = $"resumes/{resumeGuid}/{versionGuid}.pdf",
+                OriginalFileName = "cv.pdf",
+                ContentType = "application/pdf",
+                FileSizeBytes = 1,
+                FileHash = new string('a', 64),
+                ExtractedText = "Six years of C#.",
+                ExtractionStatus = "completed",
+                Analysis = resumeReady ? ResumeAnalysisJson : null,
+                AnalysisStatus = resumeReady ? "completed" : "pending",
+                ParserVersion = "parser",
+                PromptVersion = "resume-analysis-1",
+                ModelId = "test-economy",
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
+        }
+        await db.SaveChangesAsync(Ct);
+        return new Seeded(jobId, jobVersionId, resumeId, resumeVersionId);
+    }
+
+    private sealed record Seeded(
+        Guid JobId,
+        Guid JobVersionId,
+        Guid? ResumeId,
+        Guid? ResumeVersionId);
+}

@@ -39,6 +39,8 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
 
     public IReadOnlyList<ReportRecommendationModel> DefaultRecommendations { get; set; } = [];
 
+    public string ModelId { get; set; } = "test-economy";
+
     public async Task<StructuredResult<T>> GenerateStructuredAsync<T>(
         StructuredRequest request,
         CancellationToken cancellationToken)
@@ -79,7 +81,7 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
                 _ => Respond!,
             };
 
-        return new StructuredResult<T>((T)respond(request), "test-economy", 1);
+        return new StructuredResult<T>((T)respond(request), ModelId, 1);
     }
 
     private static string Operation(string operationId)
