@@ -1,4 +1,5 @@
 using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Infrastructure.CareerProfiles;
@@ -137,6 +138,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             }
 
             services.AddSingleton<IDocumentStorage>(storage);
+        }));
+
+    public WebApplicationFactory<Program> WithCodingRunner(ICodeExecutionRunner runner) =>
+        WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ICodeExecutionRunner>();
+            services.AddSingleton(runner);
         }));
 
     public WebApplicationFactory<Program> WithLiveTokenFake(

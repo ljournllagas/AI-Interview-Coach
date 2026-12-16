@@ -173,6 +173,7 @@ public sealed class DeletionService(
         }
 
         await db.SkillAssessments.ExecuteDeleteAsync(ct);
+        await db.CodingAttempts.ExecuteDeleteAsync(ct);
         await db.LearningRecommendationSources.ExecuteDeleteAsync(ct);
         await db.LearningRecommendations.ExecuteDeleteAsync(ct);
 

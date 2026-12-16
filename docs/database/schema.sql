@@ -483,3 +483,23 @@ CREATE INDEX ix_prep_briefs_lookup
 ALTER TABLE practice_drills
   ADD CONSTRAINT fk_practice_drills_prep_briefs_source_prep_brief_id
   FOREIGN KEY (source_prep_brief_id) REFERENCES prep_briefs(id) ON DELETE CASCADE;
+
+CREATE TABLE coding_attempts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  challenge_key varchar(80) NOT NULL,
+  language varchar(20) NOT NULL,
+  career_profile_key varchar(80) NOT NULL,
+  code text NOT NULL,
+  status varchar(20) NOT NULL,
+  passed_tests int NOT NULL,
+  total_tests int NOT NULL,
+  result jsonb NOT NULL,
+  created_at timestamptz NOT NULL,
+  CONSTRAINT ck_coding_attempts_language CHECK (language IN ('csharp','python')),
+  CONSTRAINT ck_coding_attempts_status CHECK (status IN ('passed','failed','compile_error','runtime_error','timeout')),
+  CONSTRAINT ck_coding_attempts_counts CHECK (passed_tests >= 0 AND total_tests >= 0 AND passed_tests <= total_tests)
+);
+CREATE INDEX ix_coding_attempts_profile_created_at
+  ON coding_attempts(career_profile_key, created_at DESC, id DESC);
+CREATE INDEX ix_coding_attempts_challenge_profile_created_at
+  ON coding_attempts(career_profile_key, challenge_key, created_at DESC, id DESC);

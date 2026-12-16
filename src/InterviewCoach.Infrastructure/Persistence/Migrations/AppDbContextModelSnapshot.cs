@@ -542,6 +542,81 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Coding.CodingAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("CareerProfileKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("career_profile_key");
+
+                    b.Property<string>("ChallengeKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("challenge_key");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("language");
+
+                    b.Property<int>("PassedTests")
+                        .HasColumnType("integer")
+                        .HasColumnName("passed_tests");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TotalTests")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_tests");
+
+                    b.HasKey("Id")
+                        .HasName("pk_coding_attempts");
+
+                    b.HasIndex("CareerProfileKey", "CreatedAt", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("ix_coding_attempts_profile_created_at");
+
+                    b.HasIndex("CareerProfileKey", "ChallengeKey", "CreatedAt", "Id")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("ix_coding_attempts_challenge_profile_created_at");
+
+                    b.ToTable("coding_attempts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_coding_attempts_counts", "passed_tests >= 0 AND total_tests >= 0 AND passed_tests <= total_tests");
+
+                            t.HasCheckConstraint("ck_coding_attempts_language", "language IN ('csharp','python')");
+
+                            t.HasCheckConstraint("ck_coding_attempts_status", "status IN ('passed','failed','compile_error','runtime_error','timeout')");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Deletion.DeletionTombstone", b =>
                 {
                     b.Property<Guid>("Id")

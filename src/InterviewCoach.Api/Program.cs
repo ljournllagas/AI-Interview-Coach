@@ -66,6 +66,7 @@ builder.Services.AddOptions<CodingRunnerOptions>()
         "CodingRunner:TimeoutSeconds must be between 1 and 120.")
     .ValidateOnStart();
 builder.Services.AddSingleton<ICodeExecutionRunner, ProcessCodeExecutionRunner>();
+builder.Services.AddScoped<CodingAttemptService>();
 builder.Services.AddScoped<DeletionTombstoneWriter>();
 builder.Services.AddScoped<DeletionService>();
 builder.Services.AddScoped<ProgressService>();
@@ -98,6 +99,7 @@ SkillEndpoints.Map(app);
 InterviewEndpoints.Map(app);
 PracticeDrillEndpoints.Map(app);
 PrepBriefEndpoints.Map(app);
+CodingEndpoints.Map(app);
 ProgressEndpoints.Map(app);
 VoiceDiagnosticsEndpoints.Map(app);
 SettingsEndpoints.Map(app);

@@ -1,6 +1,7 @@
 using InterviewCoach.Domain.Ai;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.CareerProfiles;
+using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.DeveloperProfiles;
 using InterviewCoach.Domain.Documents;
@@ -63,6 +64,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<PracticeDrill> PracticeDrills => Set<PracticeDrill>();
 
     public DbSet<PrepBrief> PrepBriefs => Set<PrepBrief>();
+
+    public DbSet<CodingAttempt> CodingAttempts => Set<CodingAttempt>();
 
     public DbSet<SkillAssessment> SkillAssessments => Set<SkillAssessment>();
 

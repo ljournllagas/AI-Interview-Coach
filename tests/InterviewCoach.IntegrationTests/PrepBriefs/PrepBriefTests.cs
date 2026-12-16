@@ -31,6 +31,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         await db.Database.ExecuteSqlAsync(
             $"""
             DELETE FROM prep_briefs;
+            DELETE FROM coding_attempts;
             DELETE FROM practice_drills;
             DELETE FROM skill_assessments;
             DELETE FROM learning_recommendation_sources;
