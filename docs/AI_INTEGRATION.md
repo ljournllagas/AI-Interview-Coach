@@ -67,7 +67,8 @@ The application does not retain raw audio recordings. However, enabling Gemini L
 - Evaluate every answer internally; reveal complete scores and coaching only after interview completion.
 - Confidence-aware scoring: low confidence is retained as uncertain evidence and excluded from automatic skill-level changes.
 - A Turn has exactly one Evaluation: a re-evaluation upserts the row by `turn_id` instead of adding an immutable version.
-- The Report is generated on every path that ends an Interview (complete, the hard-limit answer, the hard-limit heartbeat), one row per attempt versioned per retry, with `promptVersion` `report-1`.
+- The Report is generated on every path that ends an Interview (complete, the hard-limit answer, the hard-limit heartbeat), one row per attempt versioned per retry, with `promptVersion` `report-2`. Evaluations record `promptVersion` `answer-eval-2`, and plans record `promptVersion` `interview-turn-3`; the voice instruction uses `voice-live-2`.
+- The interviewer prompts, improved answers and report narrative use the shared plain-language rules in `PlainLanguageRules` (short active sentences, common words, one question per turn, explained technical terms, no idioms).
 - The report prompt receives the transcript and every stored Evaluation (scores, evidence and improved answers); a Directive's private `note` is never rendered into a prompt or a question.
 
 ## 8. Prompt injection and content safety

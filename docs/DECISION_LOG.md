@@ -65,6 +65,9 @@
 | D-059 | Voice consent | Voice consent is a separate, versioned consent (`2026-12-13`) with its own accept/withdraw surface and audit events. It gates voice creation start and Live token issuance; withdrawing it stops new voice sessions but keeps transcripts and text continuation available. |
 | D-060 | Live budget | Voice reservations price from the Live rate card (audio input $3.00/1M, output $12.00/1M for `gemini-4-live`) at 1500 input / 750 output tokens per minute. Live usage is one ledger row per client usage id under `interview:<id>:live:` and counts toward the reservation; an overrun pauses with `pausedReason = budget`. |
 | D-061 | Continue in text | An active voice interview can flip to the text channel in place: generate first (opening or next Turn as needed), then one conditional flip writes the channel and any generated Turn together. On AI failure nothing flips, so the client can retry; paused voice interviews resume first. |
+| D-062 | Plain-language prompts | Interview questions, improved answers and report narrative use shared plain-language rules: sentences of at most 20 words, one idea per sentence, active voice, common words, one question per turn, explained technical terms, no idioms. Prompt versions bump to `voice-live-2`, `interview-turn-3`, `answer-eval-2` and `report-2`; stored interviews keep their original versions. |
+| D-063 | Prompt context caps | Text turn prompts cap historical questions at 500 and answers at 800 characters and share a 2,500-character document-analysis budget; the newest answer stays in full and the report prompt stays untrimmed. |
+| D-064 | Microphone gate | The voice client sends microphone frames only while RMS is above 0.012 or within a 600 ms hold after speech, and stops sending while the tab is hidden; no reconnect or server change is involved. |
 
 ## Important technical qualifications
 
