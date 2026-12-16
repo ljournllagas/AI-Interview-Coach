@@ -7,10 +7,12 @@ using InterviewCoach.Api.Health;
 using InterviewCoach.Api.Security;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Audit;
+using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Settings;
 using InterviewCoach.Infrastructure;
 using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Audit;
+using InterviewCoach.Infrastructure.Coding;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Deletion;
 using InterviewCoach.Infrastructure.DeveloperProfiles;
@@ -57,6 +59,13 @@ builder.Services.AddScoped<InterviewSweep>();
 builder.Services.AddScoped<InterviewService>();
 builder.Services.AddScoped<PracticeDrillService>();
 builder.Services.AddScoped<PrepBriefService>();
+builder.Services.AddOptions<CodingRunnerOptions>()
+    .Bind(builder.Configuration.GetSection("CodingRunner"))
+    .Validate(
+        options => CodingRunnerOptions.IsValidTimeout(options.TimeoutSeconds),
+        "CodingRunner:TimeoutSeconds must be between 1 and 120.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<ICodeExecutionRunner, ProcessCodeExecutionRunner>();
 builder.Services.AddScoped<DeletionTombstoneWriter>();
 builder.Services.AddScoped<DeletionService>();
 builder.Services.AddScoped<ProgressService>();
