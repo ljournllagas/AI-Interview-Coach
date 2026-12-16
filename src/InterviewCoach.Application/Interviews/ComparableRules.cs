@@ -4,7 +4,8 @@ namespace InterviewCoach.Application.Interviews;
 
 public sealed record ComparableInterview(Guid InterviewId, DateTimeOffset EndedAt, decimal Overall);
 
-// One stored report row plus its Interview's cohort fields; only completed rows with an overall qualify (R9).
+// One stored report row plus its Interview's cohort fields; only an interview whose latest attempt
+// is completed with a numeric overall qualifies (R9).
 public sealed record ComparableCandidate(
     Guid InterviewId,
     string CareerProfileKey,
@@ -27,6 +28,8 @@ public static class ComparableRules
         string rubricVersion,
         IEnumerable<ComparableCandidate> candidates) =>
         candidates
+            .GroupBy(candidate => candidate.InterviewId)
+            .Select(group => group.MaxBy(candidate => candidate.ReportVersion)!)
             .Where(candidate => candidate.InterviewId != currentInterviewId
                 && candidate.CareerProfileKey == careerProfileKey
                 && candidate.TargetLevel == targetLevel
@@ -36,10 +39,8 @@ public static class ComparableRules
                 && candidate.ReportStatus == ReportStatuses.Completed
                 && candidate.EndedAt is not null
                 && candidate.Overall is not null)
-            .GroupBy(candidate => candidate.InterviewId)
-            .Select(group => group.MaxBy(candidate => candidate.ReportVersion)!)
             .OrderByDescending(candidate => candidate.EndedAt!.Value)
-        .ThenBy(candidate => candidate.InterviewId)
+            .ThenBy(candidate => candidate.InterviewId)
             .Take(Limit)
             .Select(candidate => new ComparableInterview(
                 candidate.InterviewId,

@@ -413,7 +413,8 @@ public sealed class ReportService(
             report.UpdatedAt);
     }
 
-    // Comparables are read-time only: same profile, level, rubric and mode, latest completed report each (R9).
+    // Comparables are read-time only: same profile, level, rubric and mode, and each interview's
+    // latest report attempt must be completed with a numeric overall (R9).
     private async Task<IReadOnlyList<ComparableInterview>> ComparableAsync(
         Interview interview,
         InterviewReport latest,
@@ -430,7 +431,6 @@ public sealed class ReportService(
             from report in db.InterviewReports.AsNoTracking()
             join candidate in db.Interviews.AsNoTracking() on report.InterviewId equals candidate.Id
             where candidate.Status == InterviewStatuses.Ended
-                && report.Status == ReportStatuses.Completed
                 && candidate.Id != interview.Id
                 && candidate.CareerProfileKey == interview.CareerProfileKey
                 && candidate.TargetLevel == interview.TargetLevel

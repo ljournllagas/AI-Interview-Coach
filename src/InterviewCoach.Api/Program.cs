@@ -15,6 +15,7 @@ using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Deletion;
 using InterviewCoach.Infrastructure.DeveloperProfiles;
 using InterviewCoach.Infrastructure.Interviews;
+using InterviewCoach.Infrastructure.Progress;
 using InterviewCoach.Infrastructure.Settings;
 
 // Before the host builder, so the command reads no Google, Gemini, R2 or Data Protection config.
@@ -55,6 +56,8 @@ builder.Services.AddScoped<InterviewSweep>();
 builder.Services.AddScoped<InterviewService>();
 builder.Services.AddScoped<DeletionTombstoneWriter>();
 builder.Services.AddScoped<DeletionService>();
+builder.Services.AddScoped<ProgressService>();
+builder.Services.AddScoped<LearningRecommendationService>();
 
 builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
     client => client.Timeout = TimeSpan.FromSeconds(60));
@@ -81,6 +84,7 @@ JobDescriptionEndpoints.Map(app);
 ResumeEndpoints.Map(app);
 SkillEndpoints.Map(app);
 InterviewEndpoints.Map(app);
+ProgressEndpoints.Map(app);
 VoiceDiagnosticsEndpoints.Map(app);
 SettingsEndpoints.Map(app);
 BootstrapEndpoints.Map(app);

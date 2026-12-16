@@ -53,13 +53,28 @@ public sealed class ComparableTests(ApiFactory factory) : InterviewTestBase(fact
         var retried = await SeedAsync(endedAt: Newest);
         await AddReportAsync(retried, 1, ReportStatuses.Completed, 5m);
         await AddReportAsync(retried, 2, ReportStatuses.Completed, 9m);
-        await AddReportAsync(retried, 3, ReportStatuses.Failed, null);
 
         var comparable = await ComparableAsync(client, current);
 
         var item = Assert.Single(comparable);
         Assert.Equal(retried, item.GetProperty("interviewId").GetGuid());
         Assert.Equal(9m, item.GetProperty("overall").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Report_excludes_an_older_completed_report_when_the_latest_attempt_failed()
+    {
+        using var host = Factory.WithConfig();
+        var (client, _) = await ApiClient.SignedInAsync(host);
+        var current = await SeedAsync(endedAt: Newest.AddDays(1));
+        await AddReportAsync(current, 1, ReportStatuses.Completed, 7m);
+        var retried = await SeedAsync(endedAt: Newest);
+        await AddReportAsync(retried, 1, ReportStatuses.Completed, 8m);
+        await AddReportAsync(retried, 2, ReportStatuses.Failed, null);
+
+        var comparable = await ComparableAsync(client, current);
+
+        Assert.Empty(comparable);
     }
 
     [Fact]

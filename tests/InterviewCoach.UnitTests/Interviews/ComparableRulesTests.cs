@@ -33,17 +33,42 @@ public sealed class ComparableRulesTests
     }
 
     [Fact]
-    public void Collapses_retried_reports_to_the_latest_completed_version()
+    public void Uses_the_latest_completed_attempt_when_no_newer_attempt_exists()
+    {
+        var interview = Guid.NewGuid();
+
+        var selected = Select(
+            Candidate(id: interview, version: 1, status: ReportStatuses.Failed, overall: null),
+            Candidate(id: interview, version: 2, overall: 5m),
+            Candidate(id: interview, version: 3, overall: 9m));
+
+        var item = Assert.Single(selected);
+        Assert.Equal(9m, item.Overall);
+    }
+
+    [Fact]
+    public void Excludes_an_interview_when_its_latest_attempt_failed()
     {
         var interview = Guid.NewGuid();
 
         var selected = Select(
             Candidate(id: interview, version: 1, overall: 5m),
             Candidate(id: interview, version: 3, overall: 9m),
-            Candidate(id: interview, version: 4, status: ReportStatuses.Failed));
+            Candidate(id: interview, version: 4, status: ReportStatuses.Failed, overall: null));
 
-        var item = Assert.Single(selected);
-        Assert.Equal(9m, item.Overall);
+        Assert.Empty(selected);
+    }
+
+    [Fact]
+    public void Excludes_an_interview_when_its_latest_attempt_is_pending()
+    {
+        var interview = Guid.NewGuid();
+
+        var selected = Select(
+            Candidate(id: interview, version: 1, overall: 8m),
+            Candidate(id: interview, version: 2, status: ReportStatuses.Pending, overall: null));
+
+        Assert.Empty(selected);
     }
 
     [Fact]
