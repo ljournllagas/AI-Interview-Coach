@@ -31,7 +31,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.Equal(interviewId, row.InterviewId);
         Assert.Equal("mid", row.JudgedLevel);
         Assert.Equal(interview.RubricVersion, row.RubricVersion);
-        Assert.Equal("answer-eval-3", row.PromptVersion);
+        Assert.Equal("answer-eval-4", row.PromptVersion);
         Assert.Equal("test-economy", row.ModelId);
 
         using var directive = JsonDocument.Parse(row.Directive!);

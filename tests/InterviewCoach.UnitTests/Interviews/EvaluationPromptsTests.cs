@@ -82,7 +82,25 @@ public sealed class EvaluationPromptsTests
         var content = EvaluationPrompts.UserContent(Input());
 
         Assert.Contains(PlainLanguageRules.FeedbackRules, content);
-        Assert.Equal("answer-eval-3", EvaluationPrompts.PromptVersion);
+        Assert.Equal("answer-eval-4", EvaluationPrompts.PromptVersion);
+    }
+
+    [Fact]
+    public void Behavioral_prompt_includes_star_guidance_only_for_behavioral_questions()
+    {
+        var behavioral = EvaluationPrompts.UserContent(Input(questionType: "behavioral"));
+        var concept = EvaluationPrompts.UserContent(Input(questionType: "concept"));
+        var live = EvaluationPrompts.UserContent(Input(questionType: "live_voice"));
+
+        Assert.Contains(
+            "This is a behavioral interview question. Judge whether the answer gives a specific, believable example "
+            + "with the candidate's own actions and a clear result. In the improved answer, follow Situation, Task, "
+            + "Action, Result (STAR) structure.",
+            behavioral);
+        Assert.DoesNotContain("behavioral interview question", concept);
+        Assert.DoesNotContain("STAR", concept);
+        Assert.DoesNotContain("behavioral interview question", live);
+        Assert.DoesNotContain("STAR", live);
     }
 
     [Fact]

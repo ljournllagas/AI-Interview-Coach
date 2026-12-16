@@ -17,7 +17,7 @@ public sealed record EvaluationPromptInput(
 // Builds the one evaluation prompt; the question and answer are untrusted data and never logged (R2, R12).
 public static class EvaluationPrompts
 {
-    public const string PromptVersion = "answer-eval-3";
+    public const string PromptVersion = "answer-eval-4";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -90,6 +90,14 @@ public static class EvaluationPrompts
             builder.AppendLine(
                 "Code is judged by static review only: judge correctness plausibility, edge cases, readability, complexity, "
                 + "maintainability and language conventions. Never claim that code compiles, runs or passes tests, and never invent execution results.");
+        }
+
+        if (string.Equals(input.QuestionType?.Trim(), "behavioral", StringComparison.Ordinal))
+        {
+            builder.AppendLine(
+                "This is a behavioral interview question. Judge whether the answer gives a specific, believable example "
+                + "with the candidate's own actions and a clear result. In the improved answer, follow Situation, Task, "
+                + "Action, Result (STAR) structure.");
         }
 
         builder.AppendLine();
