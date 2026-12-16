@@ -156,6 +156,98 @@ describe("CodingPage", () => {
     );
   });
 
+  it("loads prep brief context in parallel, trims and encodes the id and renders the coaching banner", async () => {
+    const calls: string[] = [];
+    let resolveHistory: (value: CodingAttemptHistoryView[]) => void = () => undefined;
+    const historyPromise = new Promise<CodingAttemptHistoryView[]>((resolve) => {
+      resolveHistory = resolve;
+    });
+    let resolveBrief: (value: unknown) => void = () => undefined;
+    const briefPromise = new Promise<unknown>((resolve) => {
+      resolveBrief = resolve;
+    });
+    serverApiJsonMock.mockImplementation(((url: string) => {
+      calls.push(url);
+      if (url === "/api/v1/coding-challenges") return Promise.resolve([pythonChallenge]);
+      if (url === "/api/v1/coding-attempts/history?challengeKey=top-k-tokens") return historyPromise;
+      if (url === "/api/v1/prep-briefs/brief%2Fone") return briefPromise;
+      throw new Error(`unexpected ${url}`);
+    }) as typeof serverApiJson);
+
+    const pagePromise = CodingPage({
+      searchParams: Promise.resolve({
+        challenge: "top-k-tokens",
+        prepBriefId: "  brief/one  ",
+      }),
+    });
+    for (let index = 0; index < 10 && calls.length < 3; index++) {
+      await Promise.resolve();
+    }
+    expect(calls).toContain("/api/v1/coding-attempts/history?challengeKey=top-k-tokens");
+    expect(calls).toContain("/api/v1/prep-briefs/brief%2Fone");
+
+    resolveHistory([]);
+    resolveBrief({ id: "brief-1", jobDescriptionTitle: "Backend Engineer" });
+    const { container } = render(await pagePromise);
+
+    expect(screen.getByRole("heading", { name: "Coding Lab" })).toBeTruthy();
+    expect(await screen.findByTestId("monaco-coding/top-k-tokens.py")).toBeTruthy();
+    const banner = screen.getByText("Coaching for:").closest("p");
+    expect(banner?.textContent).toContain("Backend Engineer");
+    expect(banner?.className).toContain("min-w-0");
+    expect(banner?.className).toContain("flex-wrap");
+    expect(container.querySelector(".ring-focus-ring")).toBeTruthy();
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/prep-briefs/brief%2Fone");
+  });
+
+  it("tolerates prep brief fetch failure with the page rendered and no banner", async () => {
+    mockServer((url) => {
+      if (url === "/api/v1/coding-challenges") return [pythonChallenge];
+      if (url.startsWith("/api/v1/coding-attempts/history?")) return [];
+      if (url === "/api/v1/prep-briefs/brief-1") return Promise.reject(new Error("offline"));
+      throw new Error(`unexpected ${url}`);
+    });
+
+    const { container } = render(
+      await CodingPage({ searchParams: Promise.resolve({ prepBriefId: "brief-1" }) }),
+    );
+
+    expect(screen.getByRole("heading", { name: "Coding Lab" })).toBeTruthy();
+    expect(await screen.findByTestId("monaco-coding/top-k-tokens.py")).toBeTruthy();
+    expect(container.querySelector(".ring-focus-ring")).toBeNull();
+    expect(screen.queryByText("Coaching for:")).toBeNull();
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/prep-briefs/brief-1");
+  });
+
+  it("ignores array or blank prepBriefId without fetching a brief", async () => {
+    const calls: string[] = [];
+    mockServer((url) => {
+      calls.push(url);
+      if (url === "/api/v1/coding-challenges") return [pythonChallenge];
+      if (url.startsWith("/api/v1/coding-attempts/history?")) return [];
+      throw new Error(`unexpected ${url}`);
+    });
+
+    let rendered = render(
+      await CodingPage({ searchParams: Promise.resolve({ prepBriefId: ["brief-1"] }) }),
+    );
+    expect(await screen.findByTestId("monaco-coding/top-k-tokens.py")).toBeTruthy();
+    expect(screen.queryByText("Coaching for:")).toBeNull();
+    rendered.unmount();
+
+    rendered = render(
+      await CodingPage({ searchParams: Promise.resolve({ prepBriefId: "   " }) }),
+    );
+    expect(await screen.findByTestId("monaco-coding/top-k-tokens.py")).toBeTruthy();
+    expect(screen.queryByText("Coaching for:")).toBeNull();
+    rendered.unmount();
+
+    rendered = render(await CodingPage({ searchParams: Promise.resolve({}) }));
+    expect(await screen.findByTestId("monaco-coding/top-k-tokens.py")).toBeTruthy();
+    expect(screen.queryByText("Coaching for:")).toBeNull();
+    expect(calls.filter((url) => url.startsWith("/api/v1/prep-briefs/"))).toHaveLength(0);
+  });
+
   it("connects shell when not ready and redirects or rethrows errors", async () => {
     serverApiJsonMock.mockRejectedValueOnce(new NotReadyError());
     render(await CodingPage());

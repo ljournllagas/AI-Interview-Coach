@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CodeEditor } from "@/components/interviews/code-editor";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import type {
   CodingAttemptView,
   CodingChallenge,
   CodingFeedbackView,
+  CodingJobContext,
 } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
 
@@ -53,11 +54,25 @@ export function CodingLab({
   challenges,
   initialHistory,
   focusChallengeKey,
+  jobContext,
 }: {
   challenges: CodingChallenge[];
   initialHistory?: Record<string, CodingAttemptHistoryView[]>;
   focusChallengeKey?: string | null;
+  jobContext?: CodingJobContext | null;
 }) {
+  const contextBriefId = jobContext?.prepBriefId ?? null;
+  const contextTitle = jobContext?.jobDescriptionTitle ?? null;
+  const [activeJobContext, setActiveJobContext] = useState<CodingJobContext | null>(
+    jobContext ?? null,
+  );
+  useEffect(() => {
+    setActiveJobContext(
+      contextBriefId !== null && contextTitle !== null
+        ? { prepBriefId: contextBriefId, jobDescriptionTitle: contextTitle }
+        : null,
+    );
+  }, [contextBriefId, contextTitle]);
   const rowsFor = (key: string) => initialHistory?.[key] ?? [];
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -123,12 +138,20 @@ export function CodingLab({
     setErrors((current) => ({ ...current, [challenge.key]: null }));
     setConsentErrors((current) => ({ ...current, [challenge.key]: false }));
     try {
-      const feedback = await apiFetch<CodingFeedbackView>(
-        `/api/v1/coding-attempts/${attempt.id}/feedback`,
-        { method: "POST" },
-      );
+      const feedbackPath = activeJobContext
+        ? `/api/v1/coding-attempts/${attempt.id}/feedback?prepBriefId=${encodeURIComponent(activeJobContext.prepBriefId)}`
+        : `/api/v1/coding-attempts/${attempt.id}/feedback`;
+      const feedback = await apiFetch<CodingFeedbackView>(feedbackPath, { method: "POST" });
       setResults((current) => applyFeedback(current, challenge.key, attempt.id, feedback));
     } catch (caught) {
+      if (caught instanceof ApiError && caught.code === "PREP_BRIEF_NOT_FOUND") {
+        setActiveJobContext(null);
+        setErrors((current) => ({
+          ...current,
+          [challenge.key]: "Prep brief context is no longer available. Get feedback again without it.",
+        }));
+        return;
+      }
       setErrors((current) => ({
         ...current,
         [challenge.key]: userMessage(caught, "Couldn't get feedback. Try again."),
@@ -162,6 +185,12 @@ export function CodingLab({
 
   return (
     <div className="flex flex-col gap-6">
+      {activeJobContext && (
+        <p className="flex min-w-0 flex-wrap items-center gap-1 rounded-tile border border-border p-3 text-sm text-text-secondary">
+          <span className="font-medium text-text-primary">Coaching for:</span>{" "}
+          <span className="min-w-0 break-words">{activeJobContext.jobDescriptionTitle}</span>
+        </p>
+      )}
       {groups.map((group) => (
         <section key={group.displayName} className="flex flex-col gap-3">
           <h2 className="font-heading text-xl font-semibold text-text-primary">

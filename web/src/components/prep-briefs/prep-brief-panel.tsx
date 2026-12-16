@@ -552,7 +552,7 @@ export function PrepBriefPanel({
                           </div>
                           <div className="flex min-w-0 flex-wrap items-center gap-2">
                             <Link
-                              href={`/coding?challenge=${encodeURIComponent(item.challengeKey)}#challenge-${item.challengeKey}`}
+                              href={`/coding?challenge=${encodeURIComponent(item.challengeKey)}&prepBriefId=${encodeURIComponent(brief.id)}#challenge-${item.challengeKey}`}
                               aria-label={`Practice this challenge: ${item.challengeTitle}`}
                               className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
                             >
@@ -574,7 +574,7 @@ export function PrepBriefPanel({
                   </Link>
                   {brief.recommendedCodingChallengeKey && (
                     <Link
-                      href={`/coding?challenge=${encodeURIComponent(brief.recommendedCodingChallengeKey)}#challenge-${brief.recommendedCodingChallengeKey}`}
+                      href={`/coding?challenge=${encodeURIComponent(brief.recommendedCodingChallengeKey)}&prepBriefId=${encodeURIComponent(brief.id)}#challenge-${brief.recommendedCodingChallengeKey}`}
                       className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
                     >
                       Practice coding for this role

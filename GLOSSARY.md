@@ -153,7 +153,7 @@ One targeted re-attempt of a graded question from an ended Interview or a likely
 _Avoid_: Retry, drill session, flashcard
 
 **Coding Feedback**:
-AI coaching feedback stored on one Coding Attempt, containing a bounded summary, likely cause, suggestions and next steps; generated only on explicit consent-gated request and summarized (never raw code) into Prep Brief evidence.
+AI coaching feedback stored on one Coding Attempt, containing a bounded summary, likely cause, suggestions and next steps; generated only on explicit consent-gated request, job-grounded in the active Prep Brief's job/resume/focus context when launched from one, and summarized (never raw code) into Prep Brief evidence.
 _Avoid_: Code verdict, AI grade
 
 **Coding Attempt**:

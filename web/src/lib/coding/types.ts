@@ -1,5 +1,10 @@
 export type CodingLanguage = "csharp" | "python";
 
+export type CodingJobContext = {
+  prepBriefId: string;
+  jobDescriptionTitle: string;
+};
+
 export type CodingChallenge = {
   key: string;
   title: string;

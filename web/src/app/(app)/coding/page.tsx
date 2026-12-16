@@ -6,14 +6,23 @@ import { ConnectingShell } from "@/components/connecting-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
-import type { CodingAttemptHistoryView, CodingChallenge } from "@/lib/coding/types";
+import type {
+  CodingAttemptHistoryView,
+  CodingChallenge,
+  CodingJobContext,
+} from "@/lib/coding/types";
+import type { PrepBriefView } from "@/lib/prep-briefs/types";
 
 export default async function CodingPage(props?: {
-  searchParams?: Promise<{ challenge?: string | string[] }>;
+  searchParams?: Promise<{ challenge?: string | string[]; prepBriefId?: string | string[] }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/coding";
-  const requestedChallenge = (await props?.searchParams)?.challenge;
+  const params = await props?.searchParams;
+  const requestedChallenge = params?.challenge;
   const focusChallengeKey = typeof requestedChallenge === "string" ? requestedChallenge : null;
+  const requestedPrepBriefId = params?.prepBriefId;
+  const prepBriefId =
+    typeof requestedPrepBriefId === "string" ? requestedPrepBriefId.trim() : "";
   let challenges: CodingChallenge[];
 
   try {
@@ -27,7 +36,7 @@ export default async function CodingPage(props?: {
     throw error;
   }
 
-  const histories = await Promise.all(
+  const historiesPromise = Promise.all(
     challenges.map(async (challenge) => {
       try {
         const rows = await serverApiJson<CodingAttemptHistoryView[]>(
@@ -39,7 +48,17 @@ export default async function CodingPage(props?: {
       }
     }),
   );
+  const briefPromise: Promise<PrepBriefView | null> =
+    prepBriefId === ""
+      ? Promise.resolve(null)
+      : serverApiJson<PrepBriefView>(
+          `/api/v1/prep-briefs/${encodeURIComponent(prepBriefId)}`,
+        ).catch(() => null);
+  const [histories, brief] = await Promise.all([historiesPromise, briefPromise]);
   const initialHistory: Record<string, CodingAttemptHistoryView[]> = Object.fromEntries(histories);
+  const prepBriefContext: CodingJobContext | null = brief
+    ? { prepBriefId: brief.id, jobDescriptionTitle: brief.jobDescriptionTitle }
+    : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,6 +70,7 @@ export default async function CodingPage(props?: {
         challenges={challenges}
         initialHistory={initialHistory}
         focusChallengeKey={focusChallengeKey}
+        jobContext={prepBriefContext}
       />
     </div>
   );

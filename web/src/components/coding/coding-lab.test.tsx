@@ -301,6 +301,121 @@ describe("CodingLab", () => {
     expect(screen.queryByRole("link", { name: "Open Privacy settings" })).toBeNull();
   });
 
+  it("renders job context banner and sends prepBriefId with feedback requests", async () => {
+    apiFetchMock
+      .mockResolvedValueOnce(attempt())
+      .mockResolvedValueOnce(feedback({ summary: "Grounded coach." }));
+    render(
+      <CodingLab
+        challenges={challenges}
+        jobContext={{ prepBriefId: "brief-1", jobDescriptionTitle: "Backend Engineer" }}
+      />,
+    );
+
+    expect(screen.getByText("Coaching for:").textContent).toBe("Coaching for:");
+    const banner = screen.getByText("Coaching for:").closest("p");
+    expect(banner?.textContent).toContain("Backend Engineer");
+    expect(banner?.className).toContain("min-w-0");
+    expect(banner?.className).toContain("flex-wrap");
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    await screen.findByText("All tests passed.");
+    fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
+
+    expect(await screen.findByText("Grounded coach.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/coding-attempts/attempt-1/feedback?prepBriefId=brief-1",
+      { method: "POST" },
+    );
+  });
+
+  it("clears job context and retries generic feedback after a prep brief 404", async () => {
+    apiFetchMock
+      .mockResolvedValueOnce(attempt())
+      .mockRejectedValueOnce(
+        new (await import("@/lib/api/errors")).ApiError(
+          404,
+          "Prep brief not found.",
+          "PREP_BRIEF_NOT_FOUND",
+        ),
+      )
+      .mockResolvedValueOnce(feedback({ summary: "Generic coach." }));
+    render(
+      <CodingLab
+        challenges={challenges}
+        jobContext={{ prepBriefId: "brief-1", jobDescriptionTitle: "Backend Engineer" }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    await screen.findByText("All tests passed.");
+    fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Prep brief context is no longer available. Get feedback again without it.",
+    );
+    expect(screen.queryByText("Coaching for:")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open Privacy settings" })).toBeNull();
+    expect(apiFetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/v1/coding-attempts/attempt-1/feedback?prepBriefId=brief-1",
+      { method: "POST" },
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
+    expect(await screen.findByText("Generic coach.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/coding-attempts/attempt-1/feedback",
+      { method: "POST" },
+    );
+  });
+
+  it("resynchronizes job context when props change across A, B, null and A", async () => {
+    const contextA = { prepBriefId: "brief-a", jobDescriptionTitle: "Backend Engineer" };
+    const contextB = { prepBriefId: "brief-b", jobDescriptionTitle: "AI Engineer" };
+    apiFetchMock
+      .mockResolvedValueOnce(attempt())
+      .mockResolvedValueOnce(feedback({ summary: "A coach." }))
+      .mockResolvedValueOnce(feedback({ summary: "B coach." }))
+      .mockResolvedValueOnce(feedback({ summary: "None coach." }))
+      .mockResolvedValueOnce(feedback({ summary: "A again." }));
+    const { rerender } = render(<CodingLab challenges={challenges} jobContext={contextA} />);
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    await screen.findByText("All tests passed.");
+    expect(screen.getByText("Coaching for:").closest("p")?.textContent).toContain("Backend Engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
+    expect(await screen.findByText("A coach.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/coding-attempts/attempt-1/feedback?prepBriefId=brief-a",
+      { method: "POST" },
+    );
+
+    rerender(<CodingLab challenges={challenges} jobContext={contextB} />);
+    expect(screen.getByText("Coaching for:").closest("p")?.textContent).toContain("AI Engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
+    expect(await screen.findByText("B coach.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/coding-attempts/attempt-1/feedback?prepBriefId=brief-b",
+      { method: "POST" },
+    );
+
+    rerender(<CodingLab challenges={challenges} jobContext={null} />);
+    expect(screen.queryByText("Coaching for:")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
+    expect(await screen.findByText("None coach.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/coding-attempts/attempt-1/feedback",
+      { method: "POST" },
+    );
+
+    rerender(<CodingLab challenges={challenges} jobContext={contextA} />);
+    expect(screen.getByText("Coaching for:").closest("p")?.textContent).toContain("Backend Engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
+    expect(await screen.findByText("A again.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/coding-attempts/attempt-1/feedback?prepBriefId=brief-a",
+      { method: "POST" },
+    );
+  });
+
   it("initializes latest history draft, result and feedback, and lists up to ten attempts", async () => {
     const rows = Array.from({ length: 11 }, (_, index) =>
       historyItem({

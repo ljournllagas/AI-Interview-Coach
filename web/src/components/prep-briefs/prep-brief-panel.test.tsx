@@ -186,7 +186,7 @@ describe("PrepBriefPanel", () => {
       "/interviews/new?profile=dotnet-backend-engineer&jd=job-1&resume=resume-1",
     );
     expect(screen.getByRole("link", { name: "Practice coding for this role" }).getAttribute("href")).toBe(
-      "/coding?challenge=chunk-by-size#challenge-chunk-by-size",
+      "/coding?challenge=chunk-by-size&prepBriefId=brief-1#challenge-chunk-by-size",
     );
     expect(screen.queryByRole("heading", { name: "Targeted coding practice" })).toBeNull();
   });
@@ -261,19 +261,19 @@ describe("PrepBriefPanel", () => {
       within(items[0])
         .getByRole("link", { name: "Practice this challenge: Retry delay schedule" })
         .getAttribute("href"),
-    ).toBe("/coding?challenge=retry-delays#challenge-retry-delays");
+    ).toBe("/coding?challenge=retry-delays&prepBriefId=brief-1#challenge-retry-delays");
     expect(
       within(items[1])
         .getByRole("link", { name: "Practice this challenge: Paginate a result window" })
         .getAttribute("href"),
-    ).toBe("/coding?challenge=paginate-window#challenge-paginate-window");
+    ).toBe("/coding?challenge=paginate-window&prepBriefId=brief-1#challenge-paginate-window");
     expect(
       within(items[2])
         .getByRole("link", { name: "Practice this challenge: Distinct values in order" })
         .getAttribute("href"),
-    ).toBe("/coding?challenge=distinct-in-order#challenge-distinct-in-order");
+    ).toBe("/coding?challenge=distinct-in-order&prepBriefId=brief-1#challenge-distinct-in-order");
     expect(screen.getByRole("link", { name: "Practice coding for this role" }).getAttribute("href")).toBe(
-      "/coding?challenge=retry-delays#challenge-retry-delays",
+      "/coding?challenge=retry-delays&prepBriefId=brief-1#challenge-retry-delays",
     );
 
     const section = list.closest("section");

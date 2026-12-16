@@ -70,7 +70,7 @@
 - Additional role-specific coding tracks, advanced challenges and review beyond the current eight-challenge library.
 - Publish complete Solutions/Cloud Architect and Machine Learning Engineer profiles using the existing framework.
 
-- Hardened multi-tenant sandboxed coding runner (Coding Lab verified execution, runner-capable image, role-grounded tracks, reloadable attempt history and gap-driven Prep Brief coding plans delivered).
+- Hardened multi-tenant sandboxed coding runner (Coding Lab verified execution, runner-capable image, role-grounded tracks, reloadable attempt history, gap-driven Prep Brief coding plans and job-grounded coding coach feedback delivered).
 - Optional audio recording only if privacy requirements are reconsidered.
 - Multi-user/friend access only if explicitly approved in a future product revision.
 - Additional AI providers, advanced analytics, spaced repetition, and content library.
