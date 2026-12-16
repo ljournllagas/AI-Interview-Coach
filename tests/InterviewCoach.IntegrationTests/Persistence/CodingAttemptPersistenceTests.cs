@@ -56,5 +56,45 @@ public sealed class CodingAttemptPersistenceTests(ApiFactory factory) : IAsyncLi
         });
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync(Ct));
         Assert.Equal("23514", Assert.IsType<PostgresException>(error.InnerException).SqlState);
+
+        await using var third = factory.CreateDbContext();
+        third.CodingAttempts.Add(new CodingAttempt
+        {
+            Id = Guid.NewGuid(),
+            ChallengeKey = "x",
+            Language = "python",
+            CareerProfileKey = "ai-engineer",
+            Code = "code",
+            Status = "unknown_status",
+            PassedTests = 0,
+            TotalTests = 1,
+            Result = "{}",
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        var statusError = await Assert.ThrowsAsync<DbUpdateException>(() => third.SaveChangesAsync(Ct));
+        Assert.Equal("23514", Assert.IsType<PostgresException>(statusError.InnerException).SqlState);
+
+        await using var fourth = factory.CreateDbContext();
+        fourth.CodingAttempts.Add(new CodingAttempt
+        {
+            Id = Guid.NewGuid(),
+            ChallengeKey = "x",
+            Language = "python",
+            CareerProfileKey = "ai-engineer",
+            Code = "code",
+            Status = "passed",
+            PassedTests = 5,
+            TotalTests = 4,
+            Result = "{}",
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        var countError = await Assert.ThrowsAsync<DbUpdateException>(() => fourth.SaveChangesAsync(Ct));
+        Assert.Equal("23514", Assert.IsType<PostgresException>(countError.InnerException).SqlState);
+
+        var indexes = await factory.CreateDbContext().Database
+            .SqlQuery<string>($"SELECT indexname FROM pg_indexes WHERE tablename = 'coding_attempts'")
+            .ToListAsync(Ct);
+        Assert.Contains("ix_coding_attempts_profile_created_at", indexes);
+        Assert.Contains("ix_coding_attempts_challenge_profile_created_at", indexes);
     }
 }
