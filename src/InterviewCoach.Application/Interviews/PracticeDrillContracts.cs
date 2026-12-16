@@ -10,6 +10,8 @@ public sealed record PracticeDrillOriginalView(
     string Answer,
     PracticeDrillEvaluationView Evaluation);
 
+public sealed record PrepBriefDrillInput(int? QuestionIndex);
+
 public sealed record PracticeDrillView(
     Guid Id,
     string Status,
@@ -31,7 +33,11 @@ public sealed record PracticeDrillView(
     PracticeDrillEvaluationView? Evaluation,
     PracticeDrillOriginalView? Original,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string SourceKind,
+    Guid? SourcePrepBriefId,
+    int? SourceQuestionIndex,
+    Guid? SourceJobDescriptionId);
 
 public static class PracticeDrillErrors
 {

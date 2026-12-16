@@ -13,6 +13,10 @@ public static class PracticeDrillEndpoints
         interviews.MapPost("/{id:guid}/turns/{turnId:guid}/practice-drills", Create)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
 
+        var briefs = app.MapGroup("/api/v1/prep-briefs").RequireAuthorization();
+        briefs.MapPost("/{id:guid}/practice-drills", CreateFromPrepBrief)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
+
         var drills = app.MapGroup("/api/v1/practice-drills").RequireAuthorization();
         drills.MapGet("/{id:guid}", Read);
         drills.MapPost("/{id:guid}/answers", Answer)
@@ -20,6 +24,15 @@ public static class PracticeDrillEndpoints
         drills.MapPost("/{id:guid}/evaluate", Evaluate)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
     }
+
+    private static async Task<IResult> CreateFromPrepBrief(
+        Guid id,
+        PrepBriefDrillInput input,
+        PracticeDrillService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.CreateFromPrepBriefAsync(id, input, cancellationToken),
+            view => TypedResults.Created($"/api/v1/practice-drills/{view.Id}", view));
 
     private static async Task<IResult> Create(
         Guid id,
