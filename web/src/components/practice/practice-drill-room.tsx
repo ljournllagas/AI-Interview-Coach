@@ -152,10 +152,20 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
     setError(null);
     setBusy("again");
     try {
-      const next = await apiFetch<PracticeDrillView>(
-        `/api/v1/interviews/${drill.sourceInterviewId}/turns/${drill.sourceTurnId}/practice-drills`,
-        { method: "POST" },
-      );
+      const next =
+        drill.sourceKind === "prep_brief"
+          ? await apiFetch<PracticeDrillView>(
+              `/api/v1/prep-briefs/${drill.sourcePrepBriefId}/practice-drills`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ questionIndex: drill.sourceQuestionIndex }),
+              },
+            )
+          : await apiFetch<PracticeDrillView>(
+              `/api/v1/interviews/${drill.sourceInterviewId}/turns/${drill.sourceTurnId}/practice-drills`,
+              { method: "POST" },
+            );
       router.replace(`/practice/${next.id}`);
     } catch (caught) {
       setError(userMessage(caught, "Couldn't start another practice drill. Try again."));
@@ -167,15 +177,20 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
 
   const evaluation = drill.evaluation;
   const comparison = compareDimensions(drill.original?.evaluation, evaluation);
+  const backHref =
+    drill.sourceKind === "prep_brief"
+      ? `/job-descriptions/${drill.sourceJobDescriptionId}#prep-brief`
+      : `/interviews/${drill.sourceInterviewId}#report-questions`;
+  const backLabel = drill.sourceKind === "prep_brief" ? "Back to prep brief" : "Back to report";
 
   return (
     <div className="flex flex-col gap-6">
       <Link
-        href={`/interviews/${drill.sourceInterviewId}#report-questions`}
+        href={backHref}
         className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
       >
         <ArrowLeft aria-hidden className="size-4" />
-        Back to report
+        {backLabel}
       </Link>
 
       <div className="flex flex-col gap-2 border-b border-border pb-4">
@@ -266,7 +281,8 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
 
           {drill.status === "evaluated" && evaluation && (
             <>
-              <Card>
+              {drill.original !== null ? (
+                <Card>
                 <CardHeader>
                   <CardTitle>Before and after</CardTitle>
                 </CardHeader>
@@ -326,7 +342,50 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
                     </section>
                   </div>
                 </CardContent>
-              </Card>
+                </Card>
+              ) : (
+                <>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Your answer</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-pretty text-text-primary">
+                        {drill.answer}
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Dimension scores</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <ul
+                        aria-label="Dimension scores"
+                        className="flex flex-col divide-y divide-border rounded-tile border border-border"
+                      >
+                        {evaluation.dimensions.map((dimension) => (
+                          <li key={dimension.key} className="flex flex-col gap-1 px-3 py-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-sm font-medium text-text-primary">
+                                {dimension.displayName}
+                              </span>
+                              <span className="text-xs font-semibold text-text-primary tabular-nums">
+                                {dimension.assessed && dimension.score !== null
+                                  ? `Score: ${dimension.score.toFixed(1)}`
+                                  : "Score: Not assessed"}
+                              </span>
+                            </div>
+                            {dimension.evidence.trim() !== "" && (
+                              <p className="text-sm text-text-secondary">{dimension.evidence}</p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+                  </Card>
+                </>
+              )}
 
               <Card>
                 <CardContent className="flex flex-col gap-4 pt-5">

@@ -37,8 +37,12 @@ function drill(overrides: Partial<PracticeDrillView> = {}): PracticeDrillView {
   return {
     id: "drill-1",
     status: "ready",
+    sourceKind: "interview",
     sourceInterviewId: "interview-1",
     sourceTurnId: "turn-1",
+    sourcePrepBriefId: null,
+    sourceQuestionIndex: null,
+    sourceJobDescriptionId: null,
     sourceInterviewTitle: "Senior .NET Engineer",
     careerProfileKey: "dotnet-backend-engineer",
     careerProfileDisplayName: ".NET Backend Engineer",

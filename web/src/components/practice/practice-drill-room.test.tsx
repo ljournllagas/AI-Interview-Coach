@@ -64,8 +64,12 @@ function drill(overrides: Partial<PracticeDrillView> = {}): PracticeDrillView {
   return {
     id: "drill-1",
     status: "ready",
+    sourceKind: "interview",
     sourceInterviewId: "interview-1",
     sourceTurnId: "turn-1",
+    sourcePrepBriefId: null,
+    sourceQuestionIndex: null,
+    sourceJobDescriptionId: null,
     sourceInterviewTitle: "Senior .NET Engineer",
     careerProfileKey: "dotnet-backend-engineer",
     careerProfileDisplayName: ".NET Backend Engineer",
@@ -506,5 +510,97 @@ describe("PracticeDrillRoom", () => {
     );
     expect(screen.queryByRole("button", { name: "Send answer" })).toBeNull();
     expect(screen.queryByLabelText("Your answer")).toBeNull();
+  });
+
+  it("prep_brief_drill_shows_brief_back_link_and_ready_context", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          sourceKind: "prep_brief",
+          sourceInterviewId: null,
+          sourceTurnId: null,
+          sourcePrepBriefId: "brief-1",
+          sourceQuestionIndex: 1,
+          sourceJobDescriptionId: "job-1",
+          sourceInterviewTitle: "Backend Engineer",
+          competencyDisplayName: "Prep brief question",
+          targetLevel: "ai_assessed",
+          judgedLevel: "mid",
+          question: "Tell me about a conflict.",
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Back to prep brief" }).getAttribute("href")).toBe(
+      "/job-descriptions/job-1#prep-brief",
+    );
+    expect(screen.queryByRole("link", { name: "Back to report" })).toBeNull();
+    expect(screen.getByText("Target: AI-assessed")).toBeTruthy();
+    expect(screen.getByText("Judged at: Mid-level")).toBeTruthy();
+    expect(screen.getByText("Prep brief question")).toBeTruthy();
+    expect(screen.getByText("Tell me about a conflict.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send answer" })).toBeTruthy();
+    expect(screen.queryByText("Old answer.")).toBeNull();
+    expect(screen.queryByText("Old improved answer.")).toBeNull();
+  });
+
+  it("evaluated_drill_without_original_shows_single_answer_feedback_without_before_after", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={evaluatedDrill({
+          original: null,
+          evaluation: {
+            ...evaluation(),
+            dimensions: [
+              ...evaluation().dimensions,
+              {
+                key: "leadership",
+                displayName: "Leadership",
+                score: null,
+                assessed: false,
+                evidence: "",
+              },
+            ],
+          },
+        })}
+      />,
+    );
+
+    expect(screen.queryByText("Before and after")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Your answer" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Dimension scores" })).toBeTruthy();
+    const scores = screen.getByRole("list", { name: "Dimension scores" });
+    expect(within(scores).getByText("Technical Accuracy")).toBeTruthy();
+    expect(within(scores).getByText("Score: 8.0")).toBeTruthy();
+    expect(within(scores).getByText("Leadership")).toBeTruthy();
+    expect(within(scores).getByText("Score: Not assessed")).toBeTruthy();
+    expect(within(scores).getByText("New evidence.")).toBeTruthy();
+    expect(screen.getByText("New answer.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What worked" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What to improve" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Stronger answer" })).toBeTruthy();
+  });
+
+  it("prep_brief_try_again_posts_brief_question_route", async () => {
+    const briefDrill = evaluatedDrill({
+      sourceKind: "prep_brief",
+      sourceInterviewId: null,
+      sourceTurnId: null,
+      sourcePrepBriefId: "brief-1",
+      sourceQuestionIndex: 1,
+      sourceJobDescriptionId: "job-1",
+      original: null,
+    });
+    apiFetchMock.mockResolvedValueOnce({ ...briefDrill, id: "drill-2" });
+    render(<PracticeDrillRoom initialDrill={briefDrill} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/practice/drill-2"));
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/prep-briefs/brief-1/practice-drills", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ questionIndex: 1 }),
+    });
   });
 });

@@ -20,11 +20,17 @@ export type PracticeDrillOriginal = {
   evaluation: PracticeDrillEvaluation;
 };
 
+export type PracticeDrillSourceKind = "interview" | "prep_brief";
+
 export type PracticeDrillView = {
   id: string;
   status: PracticeDrillStatus;
-  sourceInterviewId: string;
-  sourceTurnId: string;
+  sourceKind: PracticeDrillSourceKind;
+  sourceInterviewId: string | null;
+  sourceTurnId: string | null;
+  sourcePrepBriefId: string | null;
+  sourceQuestionIndex: number | null;
+  sourceJobDescriptionId: string | null;
   sourceInterviewTitle: string;
   careerProfileKey: string;
   careerProfileDisplayName: string;
