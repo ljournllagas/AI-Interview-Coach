@@ -137,6 +137,7 @@ public sealed class EvaluationPromptsTests
     [Theory]
     [InlineData("concept", "What is async/await?", "It suspends the method without blocking a thread.")]
     [InlineData("concept", "How do you handle retries?", "I record events: each retry emits a metric.")]
+    [InlineData("live_voice", "How do you handle retries?", "Each retry waits longer and records a metric.")]
     public void Purely_spoken_answers_are_not_forced_into_static_code_review(
         string questionType,
         string question,
