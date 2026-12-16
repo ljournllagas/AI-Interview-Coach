@@ -1509,11 +1509,19 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("question_type");
 
-                    b.Property<Guid>("SourceInterviewId")
+                    b.Property<Guid?>("SourceInterviewId")
                         .HasColumnType("uuid")
                         .HasColumnName("source_interview_id");
 
-                    b.Property<Guid>("SourceTurnId")
+                    b.Property<Guid?>("SourcePrepBriefId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_prep_brief_id");
+
+                    b.Property<int?>("SourceQuestionIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("source_question_index");
+
+                    b.Property<Guid?>("SourceTurnId")
                         .HasColumnType("uuid")
                         .HasColumnName("source_turn_id");
 
@@ -1541,6 +1549,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.HasIndex("SourceInterviewId")
                         .HasDatabaseName("ix_practice_drills_source_interview_id");
 
+                    b.HasIndex("SourcePrepBriefId")
+                        .HasDatabaseName("ix_practice_drills_source_prep_brief_id");
+
                     b.HasIndex("SourceTurnId")
                         .HasDatabaseName("ix_practice_drills_source_turn_id");
 
@@ -1550,6 +1561,8 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.ToTable("practice_drills", null, t =>
                         {
                             t.HasCheckConstraint("ck_practice_drills_judged_level", "judged_level IN ('junior','mid','senior','architect')");
+
+                            t.HasCheckConstraint("ck_practice_drills_source", "((source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL) OR (source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL))");
 
                             t.HasCheckConstraint("ck_practice_drills_status", "status IN ('ready','answered','evaluated')");
 
@@ -2166,14 +2179,18 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("SourceInterviewId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_practice_drills_interviews_source_interview_id");
+
+                    b.HasOne("InterviewCoach.Domain.PrepBriefs.PrepBrief", null)
+                        .WithMany()
+                        .HasForeignKey("SourcePrepBriefId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_practice_drills_prep_briefs_source_prep_brief_id");
 
                     b.HasOne("InterviewCoach.Domain.Interviews.InterviewTurn", null)
                         .WithMany()
                         .HasForeignKey("SourceTurnId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_practice_drills_interview_turns_source_turn_id");
 
                     b.HasOne("InterviewCoach.Domain.CareerProfiles.CareerProfileVersion", null)

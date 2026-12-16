@@ -13,8 +13,8 @@ public sealed record PracticeDrillOriginalView(
 public sealed record PracticeDrillView(
     Guid Id,
     string Status,
-    Guid SourceInterviewId,
-    Guid SourceTurnId,
+    Guid? SourceInterviewId,
+    Guid? SourceTurnId,
     string SourceInterviewTitle,
     string CareerProfileKey,
     string CareerProfileDisplayName,

@@ -4,9 +4,13 @@ public sealed class PracticeDrill
 {
     public Guid Id { get; set; }
 
-    public Guid SourceInterviewId { get; set; }
+    public Guid? SourceInterviewId { get; set; }
 
-    public Guid SourceTurnId { get; set; }
+    public Guid? SourceTurnId { get; set; }
+
+    public Guid? SourcePrepBriefId { get; set; }
+
+    public int? SourceQuestionIndex { get; set; }
 
     public Guid CareerProfileId { get; set; }
 

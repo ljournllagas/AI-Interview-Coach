@@ -420,8 +420,10 @@ CREATE TABLE deletion_tombstones (
 -- never feed reports, comparable trends, progress or skill assessments.
 CREATE TABLE practice_drills (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  source_interview_id uuid NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
-  source_turn_id uuid NOT NULL REFERENCES interview_turns(id) ON DELETE CASCADE,
+  source_interview_id uuid NULL REFERENCES interviews(id) ON DELETE CASCADE,
+  source_turn_id uuid NULL REFERENCES interview_turns(id) ON DELETE CASCADE,
+  source_prep_brief_id uuid NULL,
+  source_question_index int NULL,
   career_profile_id uuid NOT NULL,
   career_profile_version_id uuid NOT NULL,
   question text NOT NULL,
@@ -439,12 +441,18 @@ CREATE TABLE practice_drills (
   evaluated_at timestamptz NULL,
   created_at timestamptz NOT NULL,
   updated_at timestamptz NOT NULL,
+  CONSTRAINT ck_practice_drills_source CHECK (
+    (source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL
+      AND source_prep_brief_id IS NULL AND source_question_index IS NULL)
+    OR (source_interview_id IS NULL AND source_turn_id IS NULL
+      AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL)),
   CONSTRAINT fk_practice_drills_career_profile_versions_career_profile_vers
     FOREIGN KEY (career_profile_version_id, career_profile_id)
     REFERENCES career_profile_versions(id, career_profile_id) ON DELETE RESTRICT
 );
 CREATE INDEX ix_practice_drills_source_interview_id ON practice_drills(source_interview_id);
 CREATE INDEX ix_practice_drills_source_turn_id ON practice_drills(source_turn_id);
+CREATE INDEX ix_practice_drills_source_prep_brief_id ON practice_drills(source_prep_brief_id);
 CREATE INDEX ix_practice_drills_career_profile_version_id_career_profile_id
   ON practice_drills(career_profile_version_id, career_profile_id);
 
@@ -472,3 +480,6 @@ CREATE INDEX ix_prep_briefs_resume_version_id ON prep_briefs(resume_version_id);
 CREATE INDEX ix_prep_briefs_career_profile_id ON prep_briefs(career_profile_id);
 CREATE INDEX ix_prep_briefs_lookup
   ON prep_briefs(job_description_version_id, career_profile_id, input_hash);
+ALTER TABLE practice_drills
+  ADD CONSTRAINT fk_practice_drills_prep_briefs_source_prep_brief_id
+  FOREIGN KEY (source_prep_brief_id) REFERENCES prep_briefs(id) ON DELETE CASCADE;

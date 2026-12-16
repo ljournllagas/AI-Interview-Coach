@@ -1,5 +1,6 @@
 using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.PrepBriefs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -20,6 +21,9 @@ public sealed class PracticeDrillConfiguration : IEntityTypeConfiguration<Practi
             table.HasCheckConstraint(
                 "ck_practice_drills_judged_level",
                 "judged_level IN ('junior','mid','senior','architect')");
+            table.HasCheckConstraint(
+                "ck_practice_drills_source",
+                "((source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL) OR (source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL))");
         });
 
         builder.HasKey(drill => drill.Id);
@@ -36,6 +40,7 @@ public sealed class PracticeDrillConfiguration : IEntityTypeConfiguration<Practi
         builder.Property(drill => drill.PromptVersion).HasMaxLength(40);
         builder.HasIndex(drill => drill.SourceInterviewId);
         builder.HasIndex(drill => drill.SourceTurnId);
+        builder.HasIndex(drill => drill.SourcePrepBriefId);
         builder.HasOne<Interview>()
             .WithMany()
             .HasForeignKey(drill => drill.SourceInterviewId)
@@ -43,6 +48,10 @@ public sealed class PracticeDrillConfiguration : IEntityTypeConfiguration<Practi
         builder.HasOne<InterviewTurn>()
             .WithMany()
             .HasForeignKey(drill => drill.SourceTurnId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<PrepBrief>()
+            .WithMany()
+            .HasForeignKey(drill => drill.SourcePrepBriefId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<CareerProfileVersion>()
             .WithMany()
