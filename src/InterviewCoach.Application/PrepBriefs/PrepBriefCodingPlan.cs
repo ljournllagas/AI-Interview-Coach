@@ -1,0 +1,144 @@
+using InterviewCoach.Application.Coding;
+
+namespace InterviewCoach.Application.PrepBriefs;
+
+public static class PrepBriefCodingPlan
+{
+    private const string FallbackReason = "Start with the first challenge for this role.";
+
+    private static readonly IReadOnlyList<TopicRule> Rules =
+    [
+        new(
+            "cosine-similarity",
+            "ai-engineer",
+            ["cosine", "similarity", "embedding", "vector", "semantic", "retrieval", "nearest neighbor"],
+            "Practice embedding similarity and vector ranking."),
+        new(
+            "merge-intervals",
+            "ai-engineer",
+            ["interval", "overlap", "merge interval", "merge-interval", "calendar"],
+            "Practice merging overlapping ranges."),
+        new(
+            "token-f1",
+            "ai-engineer",
+            ["f1", "precision", "metric", "evaluation", "benchmark", "accuracy"],
+            "Practice evaluation metrics and token overlap."),
+        new(
+            "top-k-tokens",
+            "ai-engineer",
+            ["token", "top-k", "top k", "topk", "frequency", "word count", "text processing"],
+            "Practice token counting and top-k ranking."),
+        new(
+            "chunk-by-size",
+            "dotnet-backend-engineer",
+            ["chunk", "batch", "partition", "paging"],
+            "Practice chunking and batching values."),
+        new(
+            "distinct-in-order",
+            "dotnet-backend-engineer",
+            ["dedup", "duplicate", "distinct", "idempot", "unique"],
+            "Practice deduplication and ordering."),
+        new(
+            "paginate-window",
+            "dotnet-backend-engineer",
+            ["paginat", "page size", "page-size", "offset", "skip", "page number"],
+            "Practice pagination windows and boundary handling."),
+        new(
+            "retry-delays",
+            "dotnet-backend-engineer",
+            ["retry", "backoff", "back-off", "delay", "resilien", "transient"],
+            "Practice retry and backoff schedules."),
+    ];
+
+    public static IReadOnlyList<PrepBriefCodingRecommendationView> Build(
+        string careerProfileKey,
+        PrepBriefContent content)
+    {
+        var views = CodingChallengeCatalog.PublicViews
+            .Where(view => view.CareerProfileKey == careerProfileKey)
+            .ToList();
+        if (views.Count == 0)
+        {
+            return [];
+        }
+
+        var rulesByKey = Rules
+            .Where(rule => rule.CareerProfileKey == careerProfileKey)
+            .ToDictionary(rule => rule.ChallengeKey, StringComparer.Ordinal);
+        var selected = new List<PrepBriefCodingRecommendationView>(3);
+
+        void TryAdd(string? gapTitle, string rawText)
+        {
+            if (selected.Count == 3)
+            {
+                return;
+            }
+
+            var normalized = Normalize(rawText);
+            foreach (var view in views)
+            {
+                if (selected.Any(item => item.ChallengeKey == view.Key)
+                    || !rulesByKey.TryGetValue(view.Key, out var rule)
+                    || !rule.Keywords.Any(keyword => normalized.Contains(keyword, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+
+                selected.Add(new PrepBriefCodingRecommendationView(
+                    view.Key,
+                    view.Title,
+                    view.Language,
+                    view.Difficulty,
+                    gapTitle,
+                    rule.Reason,
+                    LatestAttempt: null));
+                return;
+            }
+        }
+
+        foreach (var gap in content.Gaps)
+        {
+            TryAdd(gap.Title, $"{gap.Title} {gap.Why} {gap.Action}");
+            if (selected.Count == 3)
+            {
+                break;
+            }
+        }
+
+        if (selected.Count < 3)
+        {
+            foreach (var requirement in content.Requirements)
+            {
+                TryAdd(null, $"{requirement.Requirement} {requirement.Action}");
+                if (selected.Count == 3)
+                {
+                    break;
+                }
+            }
+        }
+
+        if (selected.Count == 0)
+        {
+            var first = views[0];
+            selected.Add(new PrepBriefCodingRecommendationView(
+                first.Key,
+                first.Title,
+                first.Language,
+                first.Difficulty,
+                GapTitle: null,
+                FallbackReason,
+                LatestAttempt: null));
+        }
+
+        return selected;
+    }
+
+    private static string Normalize(string text) =>
+        string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+
+    private sealed record TopicRule(
+        string ChallengeKey,
+        string CareerProfileKey,
+        IReadOnlyList<string> Keywords,
+        string Reason);
+}

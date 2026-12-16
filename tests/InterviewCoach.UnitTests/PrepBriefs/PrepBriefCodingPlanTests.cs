@@ -1,0 +1,291 @@
+using InterviewCoach.Application.Coding;
+using InterviewCoach.Application.PrepBriefs;
+
+namespace InterviewCoach.UnitTests.PrepBriefs;
+
+public sealed class PrepBriefCodingPlanTests
+{
+    public static IEnumerable<object[]> KeywordCases() =>
+    [
+        ["ai-engineer", "cosine", "cosine-similarity", "Practice embedding similarity and vector ranking."],
+        ["ai-engineer", "similarity", "cosine-similarity", "Practice embedding similarity and vector ranking."],
+        ["ai-engineer", "embedding", "cosine-similarity", "Practice embedding similarity and vector ranking."],
+        ["ai-engineer", "vector", "cosine-similarity", "Practice embedding similarity and vector ranking."],
+        ["ai-engineer", "semantic", "cosine-similarity", "Practice embedding similarity and vector ranking."],
+        ["ai-engineer", "retrieval", "cosine-similarity", "Practice embedding similarity and vector ranking."],
+        ["ai-engineer", "nearest neighbor", "cosine-similarity", "Practice embedding similarity and vector ranking."],
+        ["ai-engineer", "interval", "merge-intervals", "Practice merging overlapping ranges."],
+        ["ai-engineer", "overlap", "merge-intervals", "Practice merging overlapping ranges."],
+        ["ai-engineer", "merge interval", "merge-intervals", "Practice merging overlapping ranges."],
+        ["ai-engineer", "merge-interval", "merge-intervals", "Practice merging overlapping ranges."],
+        ["ai-engineer", "calendar", "merge-intervals", "Practice merging overlapping ranges."],
+        ["ai-engineer", "f1", "token-f1", "Practice evaluation metrics and token overlap."],
+        ["ai-engineer", "precision", "token-f1", "Practice evaluation metrics and token overlap."],
+        ["ai-engineer", "metric", "token-f1", "Practice evaluation metrics and token overlap."],
+        ["ai-engineer", "evaluation", "token-f1", "Practice evaluation metrics and token overlap."],
+        ["ai-engineer", "benchmark", "token-f1", "Practice evaluation metrics and token overlap."],
+        ["ai-engineer", "accuracy", "token-f1", "Practice evaluation metrics and token overlap."],
+        ["ai-engineer", "token", "top-k-tokens", "Practice token counting and top-k ranking."],
+        ["ai-engineer", "top-k", "top-k-tokens", "Practice token counting and top-k ranking."],
+        ["ai-engineer", "top k", "top-k-tokens", "Practice token counting and top-k ranking."],
+        ["ai-engineer", "topk", "top-k-tokens", "Practice token counting and top-k ranking."],
+        ["ai-engineer", "frequency", "top-k-tokens", "Practice token counting and top-k ranking."],
+        ["ai-engineer", "word count", "top-k-tokens", "Practice token counting and top-k ranking."],
+        ["ai-engineer", "text processing", "top-k-tokens", "Practice token counting and top-k ranking."],
+        ["dotnet-backend-engineer", "chunk", "chunk-by-size", "Practice chunking and batching values."],
+        ["dotnet-backend-engineer", "batch", "chunk-by-size", "Practice chunking and batching values."],
+        ["dotnet-backend-engineer", "partition", "chunk-by-size", "Practice chunking and batching values."],
+        ["dotnet-backend-engineer", "paging", "chunk-by-size", "Practice chunking and batching values."],
+        ["dotnet-backend-engineer", "dedup", "distinct-in-order", "Practice deduplication and ordering."],
+        ["dotnet-backend-engineer", "duplicate", "distinct-in-order", "Practice deduplication and ordering."],
+        ["dotnet-backend-engineer", "distinct", "distinct-in-order", "Practice deduplication and ordering."],
+        ["dotnet-backend-engineer", "idempot", "distinct-in-order", "Practice deduplication and ordering."],
+        ["dotnet-backend-engineer", "unique", "distinct-in-order", "Practice deduplication and ordering."],
+        ["dotnet-backend-engineer", "paginat", "paginate-window", "Practice pagination windows and boundary handling."],
+        ["dotnet-backend-engineer", "page size", "paginate-window", "Practice pagination windows and boundary handling."],
+        ["dotnet-backend-engineer", "page-size", "paginate-window", "Practice pagination windows and boundary handling."],
+        ["dotnet-backend-engineer", "offset", "paginate-window", "Practice pagination windows and boundary handling."],
+        ["dotnet-backend-engineer", "skip", "paginate-window", "Practice pagination windows and boundary handling."],
+        ["dotnet-backend-engineer", "page number", "paginate-window", "Practice pagination windows and boundary handling."],
+        ["dotnet-backend-engineer", "retry", "retry-delays", "Practice retry and backoff schedules."],
+        ["dotnet-backend-engineer", "backoff", "retry-delays", "Practice retry and backoff schedules."],
+        ["dotnet-backend-engineer", "back-off", "retry-delays", "Practice retry and backoff schedules."],
+        ["dotnet-backend-engineer", "delay", "retry-delays", "Practice retry and backoff schedules."],
+        ["dotnet-backend-engineer", "resilien", "retry-delays", "Practice retry and backoff schedules."],
+        ["dotnet-backend-engineer", "transient", "retry-delays", "Practice retry and backoff schedules."],
+    ];
+
+    [Theory]
+    [MemberData(nameof(KeywordCases))]
+    public void Keyword_maps_to_expected_challenge_and_reason(
+        string profileKey,
+        string keyword,
+        string expectedKey,
+        string expectedReason)
+    {
+        var content = Content(gaps: [Gap("Need practice", keyword)]);
+
+        var recommendations = PrepBriefCodingPlan.Build(profileKey, content);
+
+        var recommendation = Assert.Single(recommendations);
+        var view = CodingChallengeCatalog.PublicViews.Single(item => item.Key == expectedKey);
+        Assert.Equal(expectedKey, recommendation.ChallengeKey);
+        Assert.Equal(view.Title, recommendation.ChallengeTitle);
+        Assert.Equal(view.Language, recommendation.Language);
+        Assert.Equal(view.Difficulty, recommendation.Difficulty);
+        Assert.Equal("Need practice", recommendation.GapTitle);
+        Assert.Equal(expectedReason, recommendation.Reason);
+        Assert.Null(recommendation.LatestAttempt);
+    }
+
+    [Fact]
+    public void Keyword_table_covers_every_catalog_challenge_with_matching_profile()
+    {
+        var rows = KeywordCases().Select(row => new
+        {
+            Profile = (string)row[0],
+            Key = (string)row[2],
+            Reason = (string)row[3],
+        }).ToList();
+
+        Assert.Equal(
+            CodingChallengeCatalog.Challenges.Select(challenge => challenge.Key).OrderBy(key => key).ToArray(),
+            rows.Select(row => row.Key).Distinct().OrderBy(key => key).ToArray());
+        foreach (var row in rows)
+        {
+            var challenge = CodingChallengeCatalog.Get(row.Key).Challenge;
+            Assert.Equal(challenge.CareerProfileKey, row.Profile);
+            Assert.False(string.IsNullOrWhiteSpace(row.Reason));
+        }
+    }
+
+    [Theory]
+    [InlineData("ai-engineer", "Merge-Interval", "merge-intervals")]
+    [InlineData("dotnet-backend-engineer", "Back-Off", "retry-delays")]
+    [InlineData("ai-engineer", "Nearest   Neighbor", "cosine-similarity")]
+    [InlineData("ai-engineer", "Word   Count", "top-k-tokens")]
+    [InlineData("dotnet-backend-engineer", "Page  Size", "paginate-window")]
+    public void Normalization_preserves_hyphens_and_collapses_whitespace(
+        string profileKey,
+        string phrase,
+        string expectedKey)
+    {
+        var recommendations = PrepBriefCodingPlan.Build(
+            profileKey,
+            Content(gaps: [Gap("Need practice", phrase)]));
+
+        var recommendation = Assert.Single(recommendations);
+        Assert.Equal(expectedKey, recommendation.ChallengeKey);
+        Assert.Equal("Need practice", recommendation.GapTitle);
+    }
+
+    [Theory]
+    [InlineData("dotnet-backend-engineer", "Take ownership of retry and backoff", "retry-delays")]
+    [InlineData("ai-engineer", "Emerging evaluation metrics", "token-f1")]
+    public void Tightened_keywords_avoid_false_positive_challenge(
+        string profileKey,
+        string phrase,
+        string expectedKey)
+    {
+        var recommendation = Assert.Single(
+            PrepBriefCodingPlan.Build(profileKey, Content(gaps: [Gap("Need practice", phrase)])));
+
+        Assert.Equal(expectedKey, recommendation.ChallengeKey);
+        Assert.Equal("Need practice", recommendation.GapTitle);
+    }
+
+    [Theory]
+    [InlineData("dotnet-backend-engineer", "A range of improvements", "chunk-by-size")]
+    [InlineData("dotnet-backend-engineer", "Limitations of current approach", "chunk-by-size")]
+    [InlineData("ai-engineer", "I recall a past project", "cosine-similarity")]
+    public void Excluded_broad_words_fall_back_to_first_profile_challenge(
+        string profileKey,
+        string phrase,
+        string fallbackKey)
+    {
+        var recommendation = Assert.Single(
+            PrepBriefCodingPlan.Build(profileKey, Content(gaps: [Gap("Communication", phrase)])));
+
+        Assert.Equal(fallbackKey, recommendation.ChallengeKey);
+        Assert.Null(recommendation.GapTitle);
+        Assert.Equal("Start with the first challenge for this role.", recommendation.Reason);
+    }
+
+    [Fact]
+    public void A_single_source_matches_only_the_first_public_order_challenge()
+    {
+        var recommendations = PrepBriefCodingPlan.Build(
+            "dotnet-backend-engineer",
+            Content(gaps: [Gap("Need practice", "retry pagination")]));
+
+        var recommendation = Assert.Single(recommendations);
+        Assert.Equal("paginate-window", recommendation.ChallengeKey);
+        Assert.Equal("Need practice", recommendation.GapTitle);
+    }
+
+    [Fact]
+    public void Gaps_take_precedence_and_results_are_capped_at_three()
+    {
+        var recommendations = PrepBriefCodingPlan.Build(
+            "dotnet-backend-engineer",
+            Content(
+                gaps:
+                [
+                    Gap("Retry gap", "retry"),
+                    Gap("Pagination gap", "pagination"),
+                    Gap("Deduplication gap", "idempotency"),
+                    Gap("Batching gap", "batch"),
+                ],
+                requirements:
+                [
+                    Requirement("Embedding", "similarity"),
+                ]));
+
+        Assert.Equal(
+            ["retry-delays", "paginate-window", "distinct-in-order"],
+            recommendations.Select(item => item.ChallengeKey).ToArray());
+        Assert.Equal(
+            ["Retry gap", "Pagination gap", "Deduplication gap"],
+            recommendations.Select(item => item.GapTitle).ToArray());
+        Assert.All(recommendations, item => Assert.Null(item.LatestAttempt));
+    }
+
+    [Fact]
+    public void Requirements_fill_remaining_slots_without_duplicating_and_clear_gap_title()
+    {
+        var recommendations = PrepBriefCodingPlan.Build(
+            "dotnet-backend-engineer",
+            Content(
+                gaps: [Gap("Retry gap", "retry")],
+                requirements:
+                [
+                    Requirement("Retry follow-up", "retry"),
+                    Requirement("Pagination requirement", "page size"),
+                    Requirement("Deduplication requirement", "distinct values"),
+                    Requirement("Batch requirement", "batch"),
+                ]));
+
+        Assert.Equal(
+            ["retry-delays", "paginate-window", "distinct-in-order"],
+            recommendations.Select(item => item.ChallengeKey).ToArray());
+        Assert.Equal("Retry gap", recommendations[0].GapTitle);
+        Assert.Null(recommendations[1].GapTitle);
+        Assert.Null(recommendations[2].GapTitle);
+    }
+
+    [Fact]
+    public void Requirements_alone_can_produce_recommendations()
+    {
+        var recommendations = PrepBriefCodingPlan.Build(
+            "ai-engineer",
+            Content(
+                gaps: [Gap("Communication", "stakeholder updates")],
+                requirements:
+                [
+                    Requirement("Vector search", "build embeddings"),
+                    Requirement("Evaluation", "compare f1"),
+                ]));
+
+        Assert.Equal(
+            ["cosine-similarity", "token-f1"],
+            recommendations.Select(item => item.ChallengeKey).ToArray());
+        Assert.All(recommendations, item => Assert.Null(item.GapTitle));
+    }
+
+    [Theory]
+    [InlineData("ai-engineer", "retry backoff", "cosine-similarity")]
+    [InlineData("dotnet-backend-engineer", "embedding similarity", "chunk-by-size")]
+    public void Profile_isolation_never_crosses_tracks(
+        string profileKey,
+        string phrase,
+        string fallbackKey)
+    {
+        var recommendation = Assert.Single(
+            PrepBriefCodingPlan.Build(profileKey, Content(gaps: [Gap("Need practice", phrase)])));
+
+        Assert.Equal(fallbackKey, recommendation.ChallengeKey);
+        Assert.Null(recommendation.GapTitle);
+        Assert.Equal("Start with the first challenge for this role.", recommendation.Reason);
+    }
+
+    [Theory]
+    [InlineData("dotnet-backend-engineer", "chunk-by-size")]
+    [InlineData("ai-engineer", "cosine-similarity")]
+    public void No_match_falls_back_to_first_profile_challenge(string profileKey, string fallbackKey)
+    {
+        var recommendation = Assert.Single(
+            PrepBriefCodingPlan.Build(
+                profileKey,
+                Content(gaps: [Gap("Communication", "stakeholder updates")])));
+
+        Assert.Equal(fallbackKey, recommendation.ChallengeKey);
+        Assert.Null(recommendation.GapTitle);
+        Assert.Equal("Start with the first challenge for this role.", recommendation.Reason);
+    }
+
+    [Fact]
+    public void Unknown_profile_returns_empty()
+    {
+        var recommendations = PrepBriefCodingPlan.Build(
+            "unknown-track",
+            Content(gaps: [Gap("Retry gap", "retry backoff")]));
+
+        Assert.Empty(recommendations);
+    }
+
+    private static PrepBriefContent Content(
+        IReadOnlyList<PrepGapView>? gaps = null,
+        IReadOnlyList<PrepRequirementView>? requirements = null) =>
+        new(
+            "Summary.",
+            requirements ?? [],
+            gaps ?? [],
+            [],
+            ["Study action."]);
+
+    private static PrepGapView Gap(string title, string action) =>
+        new(title, "high", "Why.", action);
+
+    private static PrepRequirementView Requirement(string requirement, string action) =>
+        new(requirement, "required", "gap", "Resume.", "Interview.", action);
+}

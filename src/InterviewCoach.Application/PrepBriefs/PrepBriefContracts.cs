@@ -26,6 +26,22 @@ public sealed record PrepQuestionView(
     string Kind,
     string Focus);
 
+public sealed record PrepBriefCodingAttemptView(
+    Guid Id,
+    string Status,
+    int PassedTests,
+    int TotalTests,
+    DateTimeOffset CreatedAt);
+
+public sealed record PrepBriefCodingRecommendationView(
+    string ChallengeKey,
+    string ChallengeTitle,
+    string Language,
+    string Difficulty,
+    string? GapTitle,
+    string Reason,
+    PrepBriefCodingAttemptView? LatestAttempt);
+
 public sealed record PrepBriefView(
     Guid Id,
     Guid JobDescriptionId,
@@ -41,7 +57,8 @@ public sealed record PrepBriefView(
     PrepBriefContent Content,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    string? RecommendedCodingChallengeKey);
+    string? RecommendedCodingChallengeKey,
+    IReadOnlyList<PrepBriefCodingRecommendationView> RecommendedCodingChallenges);
 
 public sealed record PrepBriefInput(string? CareerProfileKey, Guid? ResumeVersionId);
 

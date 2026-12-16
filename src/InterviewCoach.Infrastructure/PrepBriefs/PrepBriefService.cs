@@ -444,7 +444,8 @@ public sealed class PrepBriefService(
             content,
             brief.CreatedAt,
             brief.UpdatedAt,
-            recommendedCodingChallengeKey);
+            recommendedCodingChallengeKey,
+            []);
     }
 
     private static T? Unwrap<T>(
