@@ -4,6 +4,7 @@ using System.Text.Json;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Domain.Coding;
 using InterviewCoach.Infrastructure.Coding;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
