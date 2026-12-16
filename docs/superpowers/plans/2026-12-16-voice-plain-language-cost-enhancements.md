@@ -32,7 +32,7 @@ Each line has a test in the task that owns it.
 2. Historical transcript answers/questions and document analyses are capped exactly and the newest answer stays full (Task 2, `InterviewPromptsTests`).
 3. Silent frames are dropped and loud frames resume immediately across the 600 ms hold window (Task 3, `mic-gate.test.ts`).
 4. Hidden tab suppresses microphone sends without closing or reconnecting the socket (Task 3, `voice-room.test.tsx`).
-5. Stored prompt versions and doc references match the new version constants (Task 1 + Task 4, version tests and docs grep).
+5. Stored prompt versions match the new version constants (Task 1, `VoicePromptsTests`, `EvaluationPromptsTests`, `ReportPromptsTests`, `InterviewPlannerTests`), and docs carry no stale old version references (Task 4 Step 6 grep).
 
 ---
 
@@ -84,9 +84,9 @@ public sealed class PlainLanguageRulesTests
     [InlineData("plan")]
     public void Rules_do_not_contain_forbidden_whole_words(string word)
     {
-        var pattern = $@"\b{Regex.Escape(word)}\b";
-        Assert.DoesNotMatch(pattern, PlainLanguageRules.AskRules, RegexOptions.IgnoreCase);
-        Assert.DoesNotMatch(pattern, PlainLanguageRules.FeedbackRules, RegexOptions.IgnoreCase);
+        var pattern = new Regex($@"\b{Regex.Escape(word)}\b", RegexOptions.IgnoreCase);
+        Assert.DoesNotMatch(pattern, PlainLanguageRules.AskRules);
+        Assert.DoesNotMatch(pattern, PlainLanguageRules.FeedbackRules);
     }
 
     [Fact]
@@ -158,6 +158,7 @@ Create `tests/InterviewCoach.UnitTests/Interviews/ReportPromptsTests.cs`:
 
 ```csharp
 using InterviewCoach.Application.Interviews;
+using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Interviews;
 
 namespace InterviewCoach.UnitTests.Interviews;
@@ -345,7 +346,7 @@ In `InterviewPrompts.cs`:
 - add the three constants;
 - add `private static string Truncate(string value, int limit) => value.Length <= limit ? value : value[..(limit - 1)] + "…";`
 - in the transcript loop use `Truncate(turn.Question, MaxTranscriptQuestionCharacters)` and `Truncate(turn.Answer, MaxTranscriptAnswerCharacters)`;
-- replace per-analysis truncation with a running `remaining = MaxAnalysisTotalCharacters`: for each analysis, if `remaining <= 0` stop; `var capped = Truncate(analysis, Math.Min(AnalysisCharacterLimit, remaining)); remaining -= capped.Length;` and append the header + capped text. `NewAnswer` stays `Safe(input.NewAnswer)`.
+- replace per-analysis truncation with a running `remaining = MaxAnalysisTotalCharacters`: for each analysis, if `remaining <= 0` stop; `var capped = Truncate(analysis, Math.Min(AnalysisCharacterLimit, remaining)); remaining -= capped.Length;` and append the header + `Safe(capped)` so truncation happens before fencing. `NewAnswer` stays `Safe(input.NewAnswer)`.
 
 - [ ] **Step 4: Run tests.**
 
@@ -388,8 +389,17 @@ describe("mic gate", () => {
   it("drops silent frames before any voice frame is seen even with a tiny clock", () => {
     const gate = createMicGate();
     expect(MIC_GATE_RMS_THRESHOLD).toBe(0.012);
+    expect(MIC_GATE_HOLD_MS).toBe(600);
     expect(gate.shouldSend(frame(0), 0)).toBe(false);
     expect(gate.shouldSend(frame(0.01), 100)).toBe(false);
+  });
+
+  it("uses custom hold and threshold arguments when provided", () => {
+    const gate = createMicGate(100, 0.2);
+    expect(gate.shouldSend(frame(0.1), 1000)).toBe(false);
+    expect(gate.shouldSend(frame(0.5), 1000)).toBe(true);
+    expect(gate.shouldSend(frame(0), 1100)).toBe(true);
+    expect(gate.shouldSend(frame(0), 1101)).toBe(false);
   });
 
   it("sends a loud frame and holds sending for the window", () => {
@@ -439,8 +449,9 @@ class FakeLiveSocket {
 
 - add tests, each stubbing `WebSocket` with `vi.stubGlobal("WebSocket", FakeLiveSocket)` and `FakeLiveSocket.instances = []` inside `try { ... } finally { vi.unstubAllGlobals(); }`:
   - `silent_frames_are_not_sent_and_loud_frames_are`: render, await `fakeSession.start` called, `drive(snapshot({ status: "live" }))`, call `harness.options!.createSocket("wss://live.test/socket")`, send a silent frame `new Float32Array(256)` through `workletNode!.port.onmessage?.({ data: frame })`, assert zero `FakeLiveSocket.instances[0].send` calls; send a loud frame (`Float32Array.from({ length: 256 }, () => 0.5)`), assert `FakeLiveSocket.instances[0].send` was called once with a string containing `"realtimeInput"`;
-  - `hold_window_keeps_short_pauses_then_drops_silence`: with `vi.spyOn(Date, "now").mockReturnValue(1000)`, send a loud frame (one send); send silence at the same time (second send, inside hold); set `Date.now` to `1000 + 600 + 1` and send silence (no third send); set `Date.now` to `3000` and send a loud frame (third send, resumes immediately);
-  - `hidden_tab_stops_microphone_sends`: `vi.spyOn(document, "hidden", "get").mockReturnValue(true)`, send a loud frame, assert zero sends; `vi.spyOn(document, "hidden", "get").mockReturnValue(false)`, send a loud frame, assert one send, and assert `FakeLiveSocket.instances[0].close` was not called.
+  - `hold_window_keeps_short_pauses_then_drops_silence`: wrap the test in `try { ... } finally { nowSpy.mockRestore(); }`; create `const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1000)`; send a loud frame (one send); send silence at the same time (second send, inside hold); call `nowSpy.mockReturnValue(1000 + 600 + 1)` and send silence (no third send); call `nowSpy.mockReturnValue(3000)` and send a loud frame (third send, resumes immediately);
+  - `hidden_tab_stops_microphone_sends`: create `const hiddenSpy = vi.spyOn(document, "hidden", "get").mockReturnValue(true)` and restore it in `finally`; send a loud frame, assert zero sends; call `hiddenSpy.mockReturnValue(false)`, send a loud frame, assert one send, and assert `FakeLiveSocket.instances[0].close` was not called;
+  - `capture_restart_resets_the_gate`: render, await `fakeSession.start` called, `drive(snapshot({ status: "live" }))`, call `harness.options!.createSocket("wss://live.test/socket")`, `nowSpy = vi.spyOn(Date, "now").mockReturnValue(1000)` (restored in `finally`); send a loud frame (one send); click `Pause` and await `trackStop` called (capture stops and resets the gate); rerender into paused then active (`transcript({ status: "paused" })` then `transcript()`), await `getUserMedia` called twice, `drive(snapshot({ status: "live" }))`; send a silent frame and assert the send count is still one.
 - add `import { MIC_GATE_HOLD_MS } from "./mic-gate";` for the hold constant used in the second test.
 
 - [ ] **Step 2: Run tests to confirm red.**
@@ -492,8 +503,8 @@ export function createMicGate(
 In `voice-room.tsx`:
 - import `createMicGate, frameRms, MIC_GATE_RMS_THRESHOLD` from `./mic-gate`;
 - add `const micGateRef = useRef(createMicGate());`;
-- in `startMicCapture`, call `micGateRef.current.reset();`; in `stopMicCapture`, call `micGateRef.current.reset();`;
-- in the worklet handler, keep the 250 ms activity block but use `const level = frameRms(down); const active = level > MIC_GATE_RMS_THRESHOLD;` (remove duplicated RMS loop); before sending: `if (document.hidden) return;` and `if (!micGateRef.current.shouldSend(down, now)) return;`; then existing `socketRef.current` guard and `send`. Increment `audioFramesSent` only after `send`.
+- in `startMicCapture`, call `micGateRef.current.reset();` at the start of the function; in `stopMicCapture`, call `micGateRef.current.reset();` before returning;
+- in the worklet handler keep the exact existing order: `if (mutedRef.current) return;`, downsample `const down = ...`, `if (!socketRef.current || pauseMicSendingRef.current) return;`, `const now = Date.now();`, then the 250 ms activity indicator block using `const active = frameRms(down) > MIC_GATE_RMS_THRESHOLD;` (remove the duplicated RMS loop). Immediately after that activity block and immediately before `socketRef.current.send(...)`, add `if (document.hidden) return;` and `if (!micGateRef.current.shouldSend(down, now)) return;`. Keep `socketRef.current.send(...)` and increment `audioFramesSent` only after it.
 
 - [ ] **Step 4: Run tests and static checks.**
 
