@@ -11,7 +11,7 @@ import type {
   CodingFeedbackView,
 } from "@/lib/coding/types";
 
-import { CodingLab } from "./coding-lab";
+import { CodingLab, toAttemptView } from "./coding-lab";
 
 vi.mock("@monaco-editor/react", () => ({
   default: ({
@@ -64,7 +64,7 @@ const challenges: CodingChallenge[] = [
     careerProfileDisplayName: "AI Engineer",
     description: "Implement top_k_tokens.",
     starterCode: "def top_k_tokens(text, k):\n    return []",
-    difficulty: "easy",
+    difficulty: "medium",
   },
 ];
 
@@ -129,6 +129,8 @@ describe("CodingLab", () => {
     expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
     expect(screen.getByText("C#")).toBeTruthy();
     expect(screen.getByText("Python")).toBeTruthy();
+    expect(screen.getByText("Easy")).toBeTruthy();
+    expect(screen.getByText("Medium")).toBeTruthy();
     const csharp = await screen.findByTestId("editor-coding/distinct-in-order.cs");
     expect(csharp.getAttribute("data-language")).toBe("csharp");
     expect(csharp.getAttribute("data-default-language")).toBe("csharp");
@@ -318,7 +320,8 @@ describe("CodingLab", () => {
       />,
     );
 
-    expect(screen.getAllByText("Easy")).toHaveLength(2);
+    expect(screen.getAllByText("Easy")).toHaveLength(1);
+    expect(screen.getAllByText("Medium")).toHaveLength(1);
     const editor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
     expect((editor as HTMLTextAreaElement).value).toBe("latest code");
     expect(screen.getByText("Coach summary.")).toBeTruthy();
@@ -465,9 +468,29 @@ describe("CodingLab", () => {
     expect(container.querySelector("#challenge-top-k-tokens")?.className).toContain("ring-focus-ring");
     expect(container.querySelector("#challenge-distinct-in-order")?.className).not.toContain("ring-focus-ring");
     expect(screen.queryByRole("heading", { name: "Attempt history" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Get feedback/ })).toBeNull();
+    expect(screen.queryByText("All tests passed.")).toBeNull();
 
     rerender(<CodingLab challenges={challenges} focusChallengeKey="unknown" />);
     expect(container.querySelector(".ring-focus-ring")).toBeNull();
+  });
+
+  it("maps history rows to attempt views without code", () => {
+    const row = historyItem({
+      id: "history-1",
+      code: "secret history code",
+      status: "failed",
+      passedTests: 2,
+      totalTests: 4,
+      feedback: feedback({ summary: "Mapped coach." }),
+    });
+    const mapped = toAttemptView(row);
+
+    expect("code" in mapped).toBe(false);
+    expect(mapped.id).toBe("history-1");
+    expect(mapped.status).toBe("failed");
+    expect(mapped.passedTests).toBe(2);
+    expect(mapped.feedback?.summary).toBe("Mapped coach.");
   });
 
   it("applyFeedback ignores stale attempt ids", () => {

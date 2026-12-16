@@ -28,7 +28,7 @@ function difficultyLabel(difficulty: CodingChallenge["difficulty"]): string {
   return difficulty === "medium" ? "Medium" : "Easy";
 }
 
-function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView {
+export function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView {
   return {
     id: item.id,
     challengeKey: item.challengeKey,
