@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -14,6 +14,12 @@ import type {
 } from "@/lib/interviews/types";
 
 import { ReportView } from "./report-view";
+
+const push = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+}));
 
 vi.mock("@/lib/api/client", () => ({
   apiFetch: vi.fn(),
@@ -164,6 +170,7 @@ const originalClipboard = Object.getOwnPropertyDescriptor(globalThis.navigator, 
 
 beforeEach(() => {
   apiFetchMock.mockReset();
+  push.mockReset();
 });
 
 afterEach(() => {
@@ -691,5 +698,61 @@ describe("ReportView", () => {
     cleanup();
     const pending = renderReport(report({ status: "pending", report: null, evaluations: [] }));
     expect(pending.container.querySelector("#report-study")).toBeNull();
+  });
+
+  it("re_answer_button_creates_a_drill_and_navigates", async () => {
+    apiFetchMock.mockResolvedValueOnce({ id: "drill-1" });
+    renderReport(report());
+
+    fireEvent.click(screen.getByRole("button", { name: "Re-answer this question" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/practice/drill-1"));
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/interviews/interview-1/turns/turn-1/practice-drills",
+      { method: "POST" },
+    );
+  });
+
+  it("re_answer_button_shows_error_when_create_fails", async () => {
+    apiFetchMock.mockRejectedValueOnce(new Error("offline"));
+    renderReport(report());
+
+    fireEvent.click(screen.getByRole("button", { name: "Re-answer this question" }));
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Couldn't start a practice drill. Try again.",
+    );
+    expect(push).not.toHaveBeenCalled();
+    expect(
+      (screen.getByRole("button", { name: "Re-answer this question" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
+  it("re_answer_button_is_print_hidden_and_only_completed_reports_show_it", () => {
+    renderReport(report());
+    expect(screen.getByRole("button", { name: "Re-answer this question" }).className).toContain(
+      "print:hidden",
+    );
+
+    cleanup();
+    renderReport(report({ status: "failed", evaluations: [evaluation()] }));
+    expect(screen.queryByRole("button", { name: "Re-answer this question" })).toBeNull();
+  });
+
+  it("re_answer_button_disables_while_creating", async () => {
+    apiFetchMock.mockImplementationOnce(() => new Promise(() => undefined));
+    renderReport(report());
+    const button = screen.getByRole("button", {
+      name: "Re-answer this question",
+    }) as HTMLButtonElement;
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(button.disabled).toBe(true));
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.textContent).toContain("Starting…");
+    fireEvent.click(button);
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
   });
 });

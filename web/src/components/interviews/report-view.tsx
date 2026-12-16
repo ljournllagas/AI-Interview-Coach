@@ -7,10 +7,12 @@ import {
   ChevronDown,
   Copy,
   Download,
+  Loader2,
   Printer,
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { ScoreRing } from "@/components/ui/score-ring";
 
@@ -21,10 +23,12 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch } from "@/lib/api/client";
+import { userMessage } from "@/lib/api/errors";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
 import { buildStudyPrompt, targetScoreForLevel } from "@/lib/interviews/study-prompt";
 import type { InterviewDetail, InterviewReportView, TurnView } from "@/lib/interviews/types";
+import type { PracticeDrillView } from "@/lib/practice/types";
 
 const pollIntervalMs = 5_000;
 const pendingRetryAfterMs = 2 * 60_000;
@@ -71,10 +75,13 @@ export function ReportView({
   onReload: () => void;
   onUpdated: () => void;
 }) {
+  const router = useRouter();
   // A pending row polls itself; the room remounts this view when it hands over a newer row.
   const [live, setLive] = useState<InterviewReportView | undefined>(undefined);
   const [stalePending, setStalePending] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [drillBusyTurnId, setDrillBusyTurnId] = useState<string | null>(null);
+  const [drillError, setDrillError] = useState<string | null>(null);
   const report = live ?? initialReport;
   const pending = report?.status === "pending";
 
@@ -154,6 +161,22 @@ export function ReportView({
     report?.status === "completed" && reportDocument !== null
       ? buildStudyPrompt({ interview, report: reportDocument, evaluations: report.evaluations, turns })
       : null;
+
+  const startPracticeDrill = async (turnId: string) => {
+    setDrillError(null);
+    setDrillBusyTurnId(turnId);
+    try {
+      const drill = await apiFetch<PracticeDrillView>(
+        `/api/v1/interviews/${interview.id}/turns/${turnId}/practice-drills`,
+        { method: "POST" },
+      );
+      router.push(`/practice/${drill.id}`);
+    } catch (caught) {
+      setDrillError(userMessage(caught, "Couldn't start a practice drill. Try again."));
+    } finally {
+      setDrillBusyTurnId(null);
+    }
+  };
 
   const copyStudyPrompt = async () => {
     if (!studyPrompt) return;
@@ -657,6 +680,14 @@ export function ReportView({
                 </div>
               </CardHeader>
               <CardContent>
+                {drillError && (
+                  <p
+                    role="alert"
+                    className="mb-3 rounded-field border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
+                  >
+                    {drillError}
+                  </p>
+                )}
                 <ul className="flex flex-col">
                   {report.evaluations.map((evaluation, index) => {
                     const answer = turns.find((turn) => turn.id === evaluation.turnId)?.answer;
@@ -788,6 +819,27 @@ export function ReportView({
                               )}
                             </div>
                           </div>
+                          {report?.status === "completed" && (
+                            <div className="mt-4 flex justify-end">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="w-fit print:hidden"
+                                disabled={drillBusyTurnId !== null}
+                                aria-busy={drillBusyTurnId === evaluation.turnId}
+                                onClick={() => void startPracticeDrill(evaluation.turnId)}
+                              >
+                                {drillBusyTurnId === evaluation.turnId ? (
+                                  <>
+                                    <Loader2 aria-hidden className="animate-spin" />
+                                    Starting…
+                                  </>
+                                ) : (
+                                  "Re-answer this question"
+                                )}
+                              </Button>
+                            </div>
+                          )}
                         </details>
                       </li>
                     );
