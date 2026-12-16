@@ -1,6 +1,6 @@
 # Practice Drills - Re-answer and Improve Weak Answers
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-4-enhancements (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-4-enhancements (from main)
 
 **Goal:** Turn the report from a read-only diagnosis into an improvement loop. From any graded question in an ended Interview, the candidate can start a Practice Drill, re-answer that exact question, receive a new Evaluation scored with the same Rubric and the product's current Evaluation prompts/pipeline (stored prompt version recorded on the Drill), and compare the original and new attempts side by side.
 
