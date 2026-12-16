@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-4-enhancements (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-4-enhancements (from main)
 
 **Goal:** Give candidates hands-on coding practice with real test execution for both target roles: C# challenges for `.NET Backend Engineer` and Python challenges for `AI Engineer`. A signed-in candidate opens a Coding Lab, edits code in Monaco, runs hidden tests against their solution, sees per-test pass/fail and compiler/runtime/timeout errors, and can re-attempt while seeing the previous attempt result. Latest coding attempt summaries also feed Prep Brief regeneration as Progress evidence.
 
