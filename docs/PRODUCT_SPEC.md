@@ -46,7 +46,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Hidden per-answer evaluation; comprehensive feedback only after interview completion.
 - Career profile selection with complete .NET Backend Engineer and AI Engineer profiles.
 - Profile-specific competencies, assessment criteria, rubric weights, question blueprints, and progress tracking.
-- C# coding exercises in Monaco Editor (interview static review) plus Coding Lab verified C# and Python challenge execution with hidden tests across role-grounded easy/medium tracks, reloadable attempt history, consent-gated AI coaching and Prep Brief-to-challenge launch.
+- C# coding exercises in Monaco Editor (interview static review) plus Coding Lab verified C# and Python challenge execution with hidden tests across role-grounded easy/medium tracks, reloadable attempt history, consent-gated AI coaching, gap-driven Prep Brief coding plans with latest-attempt status and per-challenge launch.
 - AI Engineer interviews covering LLMs, RAG, embeddings/vector search, agents/tool calling, evaluation, safety, deployment, MLOps, and cloud AI services through conceptual, scenario, architecture, and code-discussion questions.
 - Historical interview sessions, transcripts, reports, and progress summaries.
 - Skill catalog combining predefined skills and AI-discovered skills.
@@ -176,7 +176,7 @@ Maintain separate proficiency views per profile (no readiness score in MVP). Sha
 - Gemini evaluates likely correctness, readability, complexity, maintainability, and .NET conventions.
 - Ask the user to explain edge cases and tests.
 - Clearly disclose that without compilation/execution the application cannot prove the code builds or passes tests.
-- Coding Lab provides verified C# and Python test execution across eight role-grounded easy/medium challenges with reloadable attempt history and restore, consent-gated AI coaching feedback, and Prep Brief launch into the role's recommended challenge in a runner-capable image; hardened multi-tenant sandboxing remains a later phase.
+- Coding Lab provides verified C# and Python test execution across eight role-grounded easy/medium challenges with reloadable attempt history and restore, consent-gated AI coaching feedback, and Prep Brief launch into gap-driven targeted coding practice with latest-attempt status in a runner-capable image; hardened multi-tenant sandboxing remains a later phase.
 
 ## 9. Document processing
 

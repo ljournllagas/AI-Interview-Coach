@@ -31,6 +31,24 @@ export type PrepBriefContent = {
   studyActions: string[];
 };
 
+export type PrepBriefCodingAttempt = {
+  id: string;
+  status: string;
+  passedTests: number;
+  totalTests: number;
+  createdAt: string;
+};
+
+export type PrepBriefCodingRecommendation = {
+  challengeKey: string;
+  challengeTitle: string;
+  language: string;
+  difficulty: string;
+  gapTitle: string | null;
+  reason: string;
+  latestAttempt: PrepBriefCodingAttempt | null;
+};
+
 export type PrepBriefView = {
   id: string;
   jobDescriptionId: string;
@@ -47,6 +65,7 @@ export type PrepBriefView = {
   createdAt: string;
   updatedAt: string;
   recommendedCodingChallengeKey: string | null;
+  recommendedCodingChallenges: PrepBriefCodingRecommendation[];
 };
 
 export type PrepBriefProfileOption = {

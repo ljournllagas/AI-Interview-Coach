@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import type { PrepBriefView } from "@/lib/prep-briefs/types";
+import type { PrepBriefCodingRecommendation, PrepBriefView } from "@/lib/prep-briefs/types";
 
 import { PrepBriefPanel } from "./prep-brief-panel";
 
@@ -79,6 +79,22 @@ function brief(overrides: Partial<PrepBriefView> = {}): PrepBriefView {
     createdAt: "2026-12-16T00:00:00Z",
     updatedAt: "2026-12-16T00:00:00Z",
     recommendedCodingChallengeKey: "chunk-by-size",
+    recommendedCodingChallenges: [],
+    ...overrides,
+  };
+}
+
+function recommendation(
+  overrides: Partial<PrepBriefCodingRecommendation> = {},
+): PrepBriefCodingRecommendation {
+  return {
+    challengeKey: "retry-delays",
+    challengeTitle: "Retry delay schedule",
+    language: "csharp",
+    difficulty: "medium",
+    gapTitle: "Retry resilience",
+    reason: "Practice retry and backoff schedules.",
+    latestAttempt: null,
     ...overrides,
   };
 }
@@ -172,6 +188,165 @@ describe("PrepBriefPanel", () => {
     expect(screen.getByRole("link", { name: "Practice coding for this role" }).getAttribute("href")).toBe(
       "/coding?challenge=chunk-by-size#challenge-chunk-by-size",
     );
+    expect(screen.queryByRole("heading", { name: "Targeted coding practice" })).toBeNull();
+  });
+
+  it("renders_targeted_coding_practice_with_latest_status_and_single_next_action", async () => {
+    const recommendations = [
+      recommendation({
+        latestAttempt: {
+          id: "attempt-1",
+          status: "passed",
+          passedTests: 4,
+          totalTests: 4,
+          createdAt: "2026-12-17T00:00:00Z",
+        },
+      }),
+      recommendation({
+        challengeKey: "paginate-window",
+        challengeTitle: "Paginate a result window",
+        gapTitle: "Pagination windows",
+        reason: "Practice pagination windows and boundary handling.",
+        latestAttempt: {
+          id: "attempt-2",
+          status: "failed",
+          passedTests: 2,
+          totalTests: 4,
+          createdAt: "2026-12-17T00:00:00Z",
+        },
+      }),
+      recommendation({
+        challengeKey: "distinct-in-order",
+        challengeTitle: "Distinct values in order",
+        difficulty: "easy",
+        gapTitle: null,
+        reason: "Practice deduplication and ordering.",
+        latestAttempt: null,
+      }),
+    ];
+    apiFetchMock.mockResolvedValueOnce(
+      brief({
+        recommendedCodingChallengeKey: "retry-delays",
+        recommendedCodingChallenges: recommendations,
+      }),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Targeted coding practice" })).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Targeted coding practice" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+
+    expect(within(items[0]).getByText("Retry delay schedule")).toBeTruthy();
+    expect(within(items[0]).getByText("C#")).toBeTruthy();
+    expect(within(items[0]).getByText("Medium")).toBeTruthy();
+    expect(within(items[0]).getByText("For gap: Retry resilience")).toBeTruthy();
+    expect(within(items[0]).getByText("Practice retry and backoff schedules.")).toBeTruthy();
+    expect(within(items[0]).getByText("Latest attempt: All tests passed.")).toBeTruthy();
+    expect(within(items[0]).queryByText("Next action")).toBeNull();
+
+    expect(within(items[1]).getByText("Paginate a result window")).toBeTruthy();
+    expect(within(items[1]).getByText("For gap: Pagination windows")).toBeTruthy();
+    expect(within(items[1]).getByText("Latest attempt: 2 of 4 tests passed.")).toBeTruthy();
+    expect(within(items[1]).getByText("Next action")).toBeTruthy();
+
+    expect(within(items[2]).getByText("Distinct values in order")).toBeTruthy();
+    expect(within(items[2]).getByText("Easy")).toBeTruthy();
+    expect(within(items[2]).queryByText(/For gap:/)).toBeNull();
+    expect(within(items[2]).getByText("Not attempted yet")).toBeTruthy();
+    expect(within(items[2]).queryByText("Next action")).toBeNull();
+    expect(screen.getAllByText("Next action")).toHaveLength(1);
+
+    expect(
+      within(items[0])
+        .getByRole("link", { name: "Practice this challenge: Retry delay schedule" })
+        .getAttribute("href"),
+    ).toBe("/coding?challenge=retry-delays#challenge-retry-delays");
+    expect(
+      within(items[1])
+        .getByRole("link", { name: "Practice this challenge: Paginate a result window" })
+        .getAttribute("href"),
+    ).toBe("/coding?challenge=paginate-window#challenge-paginate-window");
+    expect(
+      within(items[2])
+        .getByRole("link", { name: "Practice this challenge: Distinct values in order" })
+        .getAttribute("href"),
+    ).toBe("/coding?challenge=distinct-in-order#challenge-distinct-in-order");
+    expect(screen.getByRole("link", { name: "Practice coding for this role" }).getAttribute("href")).toBe(
+      "/coding?challenge=retry-delays#challenge-retry-delays",
+    );
+
+    const section = list.closest("section");
+    expect(section?.className).toContain("min-w-0");
+    expect(section?.className).toContain("flex-wrap");
+    expect(list.className).toContain("min-w-0");
+    expect(list.className).toContain("flex-wrap");
+    for (const item of items) {
+      expect(item.className).toContain("min-w-0");
+      expect(item.className).toContain("flex-wrap");
+    }
+    expect(within(items[0]).getByText("Retry delay schedule").parentElement?.className).toContain("min-w-0");
+    expect(within(items[0]).getByText("Retry delay schedule").parentElement?.className).toContain("flex-wrap");
+    expect(within(items[0]).getByText(/Latest attempt:/).parentElement?.className).toContain("min-w-0");
+    expect(within(items[0]).getByText(/Latest attempt:/).parentElement?.className).toContain("flex-wrap");
+    expect(
+      within(items[0]).getByRole("link", { name: "Practice this challenge: Retry delay schedule" })
+        .parentElement?.className,
+    ).toContain("min-w-0");
+    expect(
+      within(items[0]).getByRole("link", { name: "Practice this challenge: Retry delay schedule" })
+        .parentElement?.className,
+    ).toContain("flex-wrap");
+    expect(
+      screen.getByRole("link", { name: "Practice coding for this role" }).parentElement?.className,
+    ).toContain("min-w-0");
+    expect(
+      screen.getByRole("link", { name: "Practice coding for this role" }).parentElement?.className,
+    ).toContain("flex-wrap");
+  });
+
+  it("omits_next_action_when_all_recommendations_have_a_passed_attempt", async () => {
+    const passed = {
+      id: "attempt-1",
+      status: "passed",
+      passedTests: 4,
+      totalTests: 4,
+      createdAt: "2026-12-17T00:00:00Z",
+    };
+    apiFetchMock.mockResolvedValueOnce(
+      brief({
+        recommendedCodingChallenges: [
+          recommendation({ latestAttempt: passed }),
+          recommendation({
+            challengeKey: "paginate-window",
+            challengeTitle: "Paginate a result window",
+            latestAttempt: { ...passed, id: "attempt-2" },
+          }),
+        ],
+      }),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Targeted coding practice" })).toBeTruthy();
+    expect(screen.queryByText("Next action")).toBeNull();
+    expect(screen.getAllByText("Latest attempt: All tests passed.")).toHaveLength(2);
+  });
+
+  it("renders_unknown_recommendation_labels_neutrally", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      brief({
+        recommendedCodingChallenges: [
+          recommendation({ language: "ruby", difficulty: "hard" }),
+        ],
+      }),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    const heading = await screen.findByRole("heading", { name: "Targeted coding practice" });
+    const item = within(heading.closest("section")!).getByRole("listitem");
+    expect(within(item).getAllByText("Unknown")).toHaveLength(2);
+    expect(screen.getByText("Not attempted yet")).toBeTruthy();
+    expect(screen.getByText("Next action")).toBeTruthy();
   });
 
   it("omits_coding_practice_link_when_no_challenge_is_recommended", async () => {

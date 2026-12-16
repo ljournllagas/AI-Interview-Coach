@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { applyFeedback } from "@/lib/coding/feedback";
+import { codingStatusSummary } from "@/lib/coding/status";
 import type {
   CodingAttemptHistoryView,
   CodingAttemptView,
@@ -46,23 +47,6 @@ export function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView
     previousAttempt: item.previousAttempt,
     feedback: item.feedback,
   };
-}
-
-function statusSummary(status: string, passed: number, total: number): string {
-  switch (status) {
-    case "passed":
-      return "All tests passed.";
-    case "failed":
-      return `${passed} of ${total} tests passed.`;
-    case "compile_error":
-      return "Compilation failed.";
-    case "runtime_error":
-      return "Runtime error.";
-    case "timeout":
-      return "Timed out.";
-    default:
-      return "Tests finished.";
-  }
 }
 
 export function CodingLab({
@@ -271,7 +255,7 @@ export function CodingLab({
                         className="flex flex-col gap-3 rounded-tile border border-border p-3"
                       >
                         <p className="text-sm font-medium text-text-primary">
-                          {statusSummary(result.status, result.passedTests, result.totalTests)}
+                          {codingStatusSummary(result.status, result.passedTests, result.totalTests)}
                         </p>
                         {result.tests.length > 0 && (
                           <ul aria-label="Test results" className="flex flex-col gap-1.5 text-sm">
@@ -295,7 +279,7 @@ export function CodingLab({
                         )}
                         {previous && (
                           <p className="text-xs text-text-secondary">
-                            {`Previous attempt: ${statusSummary(previous.status, previous.passedTests, previous.totalTests)}`}
+                            {`Previous attempt: ${codingStatusSummary(previous.status, previous.passedTests, previous.totalTests)}`}
                           </p>
                         )}
                       </div>
@@ -386,7 +370,7 @@ export function CodingLab({
                               >
                                 <div className="flex flex-col gap-0.5">
                                   <span className="font-medium text-text-primary">
-                                    {statusSummary(item.status, item.passedTests, item.totalTests)}
+                                    {codingStatusSummary(item.status, item.passedTests, item.totalTests)}
                                   </span>
                                   <time
                                     dateTime={item.createdAt}

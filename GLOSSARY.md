@@ -161,7 +161,7 @@ One persisted test-execution result for a Coding Lab challenge, storing trimmed 
 _Avoid_: Code submission, sandbox run
 
 **Prep Brief**:
-A saved, job-specific preparation analysis generated from one Job Description version, an optional Resume version and a Career Profile's Progress evidence, mapping requirements to evidence and gaps, likely interview questions and study actions.
+A saved, job-specific preparation analysis generated from one Job Description version, an optional Resume version and a Career Profile's Progress evidence, mapping requirements to evidence and gaps, likely interview questions, study actions, and targeted coding practice.
 _Avoid_: Application fit, match report, study plan
 
 **Discovered Skill**:

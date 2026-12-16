@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { AnalysisStatus } from "@/lib/documents/types";
 import { apiFetch, type Bootstrap } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
+import { codingStatusSummary } from "@/lib/coding/status";
 import { formatManilaDate } from "@/lib/dates";
 import type { PracticeDrillView } from "@/lib/practice/types";
 import type {
@@ -39,6 +40,16 @@ const priorityLabels: Record<string, string> = {
 const kindLabels: Record<string, string> = {
   technical: "Technical",
   behavioral: "Behavioral",
+};
+
+const recommendationLanguageLabels: Record<string, string> = {
+  python: "Python",
+  csharp: "C#",
+};
+
+const recommendationDifficultyLabels: Record<string, string> = {
+  easy: "Easy",
+  medium: "Medium",
 };
 
 function labelFor(labels: Record<string, string>, value: string): string {
@@ -229,6 +240,11 @@ export function PrepBriefPanel({
     : null;
   if (practiceQuery && brief?.resumeId) practiceQuery.set("resume", brief.resumeId);
   const practiceHref = practiceQuery ? `/interviews/new?${practiceQuery.toString()}` : "#";
+  const codingRecommendations = brief?.recommendedCodingChallenges ?? [];
+  const nextActionKey =
+    codingRecommendations.find(
+      (item) => item.latestAttempt === null || item.latestAttempt.status !== "passed",
+    )?.challengeKey ?? null;
 
   return (
     <div id="prep-brief" className="scroll-mt-32 xl:scroll-mt-24">
@@ -490,7 +506,66 @@ export function PrepBriefPanel({
                   </ul>
                 </section>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                {brief.recommendedCodingChallenges.length > 0 && (
+                  <section className="flex min-w-0 flex-wrap flex-col gap-2">
+                    <h3 className="font-heading text-base font-semibold text-text-primary">
+                      Targeted coding practice
+                    </h3>
+                    <ul
+                      aria-label="Targeted coding practice"
+                      className="flex min-w-0 flex-wrap flex-col gap-2"
+                    >
+                      {brief.recommendedCodingChallenges.map((item) => (
+                        <li
+                          key={`${item.challengeKey}-${item.gapTitle ?? "role"}`}
+                          className="flex min-w-0 flex-wrap flex-col gap-2 rounded-tile border border-border p-3"
+                        >
+                          <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                            <p className="min-w-0 font-medium text-text-primary">
+                              {item.challengeTitle}
+                            </p>
+                            <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-text-secondary">
+                              <span>{labelFor(recommendationLanguageLabels, item.language)}</span>
+                              <span aria-hidden>·</span>
+                              <span>{labelFor(recommendationDifficultyLabels, item.difficulty)}</span>
+                            </div>
+                          </div>
+                          {item.gapTitle && (
+                            <p className="text-sm text-text-secondary">{`For gap: ${item.gapTitle}`}</p>
+                          )}
+                          <p className="text-sm text-text-secondary">{item.reason}</p>
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <p className="text-xs text-text-secondary">
+                              {item.latestAttempt
+                                ? `Latest attempt: ${codingStatusSummary(
+                                    item.latestAttempt.status,
+                                    item.latestAttempt.passedTests,
+                                    item.latestAttempt.totalTests,
+                                  )}`
+                                : "Not attempted yet"}
+                            </p>
+                            {item.challengeKey === nextActionKey && (
+                              <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
+                                Next action
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <Link
+                              href={`/coding?challenge=${encodeURIComponent(item.challengeKey)}#challenge-${item.challengeKey}`}
+                              aria-label={`Practice this challenge: ${item.challengeTitle}`}
+                              className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                            >
+                              Practice this challenge
+                            </Link>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
                   <Link
                     href={practiceHref}
                     className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
