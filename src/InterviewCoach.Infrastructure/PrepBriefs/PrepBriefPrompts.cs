@@ -32,12 +32,14 @@ public sealed record PrepBriefCodingEvidence(
     string Language,
     string Status,
     int PassedTests,
-    int TotalTests)
+    int TotalTests,
+    string Detail = "")
 {
     public const int MaxTitleCharacters = 200;
     public const int MaxKeyCharacters = 80;
     public const int MaxLanguageCharacters = 20;
     public const int MaxStatusCharacters = 20;
+    public const int MaxDetailCharacters = 300;
 
     private static readonly HashSet<string> AcceptedLanguages = ["csharp", "python"];
     private static readonly HashSet<string> AcceptedStatuses =
@@ -49,7 +51,8 @@ public sealed record PrepBriefCodingEvidence(
         string? language,
         string? status,
         int passedTests,
-        int totalTests)
+        int totalTests,
+        string? detail = null)
     {
         var key = PrepBriefPrompts.Truncate((challengeKey ?? string.Empty).Trim(), MaxKeyCharacters);
         var title = (challengeTitle ?? string.Empty).Trim();
@@ -75,13 +78,17 @@ public sealed record PrepBriefCodingEvidence(
         normalizedStatus = PrepBriefPrompts.Truncate(normalizedStatus, MaxStatusCharacters);
         var total = Math.Max(0, totalTests);
         var passed = Math.Clamp(passedTests, 0, total);
-        return new PrepBriefCodingEvidence(title, normalizedLanguage, normalizedStatus, passed, total);
+        var collapsedDetail = string.IsNullOrWhiteSpace(detail)
+            ? string.Empty
+            : string.Join(" ", detail.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var normalizedDetail = PrepBriefPrompts.Truncate(collapsedDetail, MaxDetailCharacters);
+        return new PrepBriefCodingEvidence(title, normalizedLanguage, normalizedStatus, passed, total, normalizedDetail);
     }
 }
 
 public static class PrepBriefPrompts
 {
-    public const string PromptVersion = "prep-brief-3";
+    public const string PromptVersion = "prep-brief-4";
 
     public const int MaxPracticeDrills = 5;
 
@@ -251,6 +258,11 @@ public static class PrepBriefPrompts
                     + $"({Safe(Truncate((attempt.Language ?? string.Empty).Trim(), PrepBriefCodingEvidence.MaxLanguageCharacters))}): "
                     + $"{Safe(Truncate((attempt.Status ?? string.Empty).Trim(), PrepBriefCodingEvidence.MaxStatusCharacters))} "
                     + $"{Math.Max(0, attempt.PassedTests)}/{Math.Max(0, attempt.TotalTests)}");
+                var detail = (attempt.Detail ?? string.Empty).Trim();
+                if (detail.Length > 0)
+                {
+                    builder.AppendLine($"  Detail: {Safe(Truncate(detail, PrepBriefCodingEvidence.MaxDetailCharacters))}");
+                }
             }
         }
 

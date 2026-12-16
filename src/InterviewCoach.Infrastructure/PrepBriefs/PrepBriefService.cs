@@ -235,7 +235,16 @@ public sealed class PrepBriefService(
             .OrderByDescending(row => row.CreatedAt)
             .ThenByDescending(row => row.Id)
             .Take(3)
-            .Select(row => new { row.ChallengeKey, row.Language, row.Status, row.PassedTests, row.TotalTests })
+            .Select(row => new
+            {
+                row.ChallengeKey,
+                row.Language,
+                row.Status,
+                row.PassedTests,
+                row.TotalTests,
+                row.Feedback,
+                row.Result,
+            })
             .ToListAsync(ct);
         var codingAttempts = codingRows
             .Select(row => PrepBriefCodingEvidence.Normalize(
@@ -244,7 +253,8 @@ public sealed class PrepBriefService(
                 row.Language,
                 row.Status,
                 row.PassedTests,
-                row.TotalTests))
+                row.TotalTests,
+                CodingAttemptDetail.Build(row.Feedback, row.Result)))
             .ToList();
         var promptInput = new PrepBriefPromptInput(
             job.Title?.Trim() ?? string.Empty,

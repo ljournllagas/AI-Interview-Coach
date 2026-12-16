@@ -112,7 +112,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         {
             var row = await db.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == id, Ct);
             Assert.Matches("^[0-9a-f]{64}$", row.InputHash);
-            Assert.Equal("prep-brief-3", row.PromptVersion);
+            Assert.Equal("prep-brief-4", row.PromptVersion);
             Assert.Equal("test-reasoning", row.ModelId);
             using var stored = JsonDocument.Parse(row.Content);
             Assert.Equal("Strong backend fit.", stored.RootElement.GetProperty("summary").GetString());
@@ -247,7 +247,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         using (var check = factory.CreateDbContext())
         {
             var row = await check.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == newId, Ct);
-            Assert.Equal("prep-brief-3", row.PromptVersion);
+            Assert.Equal("prep-brief-4", row.PromptVersion);
             Assert.Equal(0, await check.Interviews.CountAsync(Ct));
         }
 
@@ -300,17 +300,27 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
             };
             foreach (var row in rows)
             {
+                var isDistinct = row.Key == "distinct-in-order";
+                var isMerge = row.Key == "merge-intervals";
                 db.CodingAttempts.Add(new CodingAttempt
                 {
                     Id = row.Id,
                     ChallengeKey = row.Key,
                     Language = row.Profile == "ai-engineer" ? "python" : "csharp",
                     CareerProfileKey = row.Profile,
-                    Code = "code",
-                    Status = "passed",
-                    PassedTests = 4,
+                    Code = isDistinct ? "RAW-CODE-SECRET" : "code",
+                    Status = isDistinct ? "failed" : (isMerge ? "failed" : "passed"),
+                    PassedTests = isDistinct ? 1 : (isMerge ? 0 : 4),
                     TotalTests = 4,
-                    Result = """{"status":"passed","passedTests":4,"totalTests":4,"tests":[],"compileError":null,"runtimeError":null,"timedOut":false}""",
+                    Result = isDistinct
+                        ? """{"status":"failed","passedTests":1,"totalTests":4,"tests":[{"name":"empty input","passed":false,"message":"bad"},{"name":"removes duplicates","passed":false,"message":"bad"}],"compileError":null,"runtimeError":null,"timedOut":false}"""
+                        : """{"status":"passed","passedTests":4,"totalTests":4,"tests":[],"compileError":null,"runtimeError":null,"timedOut":false}""",
+                    Feedback = isMerge
+                        ? """{"summary":"Coach says add edge tests.","rootCause":"HIDDEN-ROOT","suggestions":["HIDDEN-SUGGESTION"],"nextSteps":["HIDDEN-NEXT"]}"""
+                        : null,
+                    FeedbackPromptVersion = isMerge ? "coding-review-1" : null,
+                    FeedbackModelId = isMerge ? "test-reasoning" : null,
+                    FeedbackAt = isMerge ? baseTime.AddMinutes(5) : null,
                     CreatedAt = row.At,
                 });
             }
@@ -330,10 +340,16 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         Assert.True(start >= 0 && end > start);
         var coding = content[start..end];
         var firstIndex = coding.IndexOf("- Top K tokens (csharp): passed 4/4", StringComparison.Ordinal);
-        var secondIndex = coding.IndexOf("- Merge intervals (csharp): passed 4/4", StringComparison.Ordinal);
-        var thirdIndex = coding.IndexOf("- Distinct values in order (csharp): passed 4/4", StringComparison.Ordinal);
+        var secondIndex = coding.IndexOf("- Merge intervals (csharp): failed 0/4", StringComparison.Ordinal);
+        var thirdIndex = coding.IndexOf("- Distinct values in order (csharp): failed 1/4", StringComparison.Ordinal);
         Assert.True(firstIndex >= 0 && secondIndex > firstIndex && thirdIndex > secondIndex);
+        Assert.Contains("  Detail: Coach says add edge tests.\n", coding);
+        Assert.Contains("  Detail: empty input; removes duplicates\n", coding);
         Assert.DoesNotContain("Chunk values by size", coding);
+        Assert.DoesNotContain("RAW-CODE-SECRET", content);
+        Assert.DoesNotContain("HIDDEN-ROOT", content);
+        Assert.DoesNotContain("HIDDEN-SUGGESTION", content);
+        Assert.DoesNotContain("HIDDEN-NEXT", content);
         var createdId = (await ApiClient.ReadJson(created)).GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(nestedPath, Ct)).StatusCode);
 
