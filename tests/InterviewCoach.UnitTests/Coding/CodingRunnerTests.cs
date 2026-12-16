@@ -174,7 +174,7 @@ public sealed class CodingRunnerTests
                 json.dump({"nonce": nonce, "expected": 1, "tests": tests}, handle)
             sys.exit(0 if passed else 1)
             """;
-        var challenge = new CodingChallenge("tamper", "Tamper", "python", "ai-engineer", "AI Engineer", "d", "def run():\n    return True\n", "run");
+        var challenge = new CodingChallenge("tamper", "Tamper", "python", "ai-engineer", "AI Engineer", "d", "def run():\n    return True\n", "run", "easy");
         var entry = new CatalogEntry(
             challenge,
             new CodingChallengeHarness("harness.py", "run", ["one"], harness, "def run():\n    return True\n"));
@@ -342,7 +342,7 @@ public sealed class CodingRunnerTests
                 json.dump(payload, handle)
             sys.exit(0 if passed else 1)
             """;
-        var challenge = new CodingChallenge("env-check", "Env Check", "python", "ai-engineer", "AI Engineer", "d", "x = 1\n", "main");
+        var challenge = new CodingChallenge("env-check", "Env Check", "python", "ai-engineer", "AI Engineer", "d", "x = 1\n", "main", "easy");
         var entry = new CatalogEntry(
             challenge,
             new CodingChallengeHarness("harness.py", "main", ["env"], harness, "x = 1\n"));
@@ -377,7 +377,7 @@ public sealed class CodingRunnerTests
             sys.exit(1)
             """;
         var entry = new CatalogEntry(
-            new CodingChallenge("boom", "Boom", "python", "ai-engineer", "AI Engineer", "d", "def boom(value):\n    return value\n", "boom"),
+            new CodingChallenge("boom", "Boom", "python", "ai-engineer", "AI Engineer", "d", "def boom(value):\n    return value\n", "boom", "easy"),
             new CodingChallengeHarness("harness.py", "boom", ["boom"], harness, "def boom(value):\n    return 'SAFE'\n"));
         var runner = Runner(resolver: key => key == "boom" ? entry : CodingChallengeCatalog.Find(key));
 
@@ -410,7 +410,7 @@ public sealed class CodingRunnerTests
             sys.exit(1)
             """;
         var entry = new CatalogEntry(
-            new CodingChallenge("malformed", "Malformed", "python", "ai-engineer", "AI Engineer", "d", "def ok():\n    return True\n", "ok"),
+            new CodingChallenge("malformed", "Malformed", "python", "ai-engineer", "AI Engineer", "d", "def ok():\n    return True\n", "ok", "easy"),
             new CodingChallengeHarness("harness.py", "ok", ["one"], harness, "def ok():\n    return True\n"));
         var runner = Runner(resolver: key => key == "malformed" ? entry : CodingChallengeCatalog.Find(key));
 
@@ -424,7 +424,7 @@ public sealed class CodingRunnerTests
     public async Task Python_harness_syntax_error_fails_preflight_as_unavailable()
     {
         var entry = new CatalogEntry(
-            new CodingChallenge("broken", "Broken", "python", "ai-engineer", "AI Engineer", "d", "def run():\n    return True\n", "run"),
+            new CodingChallenge("broken", "Broken", "python", "ai-engineer", "AI Engineer", "d", "def run():\n    return True\n", "run", "easy"),
             new CodingChallengeHarness("harness.py", "run", ["one"], "this is not valid python :::", "def run():\n    return True\n"));
         var runner = Runner(resolver: key => key == "broken" ? entry : CodingChallengeCatalog.Find(key));
 
@@ -457,6 +457,10 @@ public sealed class CodingRunnerTests
     [Theory]
     [InlineData("chunk-by-size")]
     [InlineData("merge-intervals")]
+    [InlineData("paginate-window")]
+    [InlineData("retry-delays")]
+    [InlineData("cosine-similarity")]
+    [InlineData("token-f1")]
     public async Task Remaining_catalog_reference_solutions_pass_all_tests(string key)
     {
         var entry = CodingChallengeCatalog.Get(key);
@@ -481,7 +485,7 @@ public sealed class CodingRunnerTests
             sys.exit(0)
             """;
         var entry = new CatalogEntry(
-            new CodingChallenge("noisy", "Noisy", "python", "ai-engineer", "AI Engineer", "d", "x = 1\n", "run"),
+            new CodingChallenge("noisy", "Noisy", "python", "ai-engineer", "AI Engineer", "d", "x = 1\n", "run", "easy"),
             new CodingChallengeHarness("harness.py", "run", ["one"], harness, "x = 1\n"));
         var runner = Runner(resolver: key => key == "noisy" ? entry : CodingChallengeCatalog.Find(key));
 
@@ -544,7 +548,7 @@ public sealed class CodingRunnerTests
             sys.exit(0 if passed else 1)
             """;
         var entry = new CatalogEntry(
-            new CodingChallenge("cap", "Cap", "python", "ai-engineer", "AI Engineer", "d", "def ok():\n    return True\n", "ok"),
+            new CodingChallenge("cap", "Cap", "python", "ai-engineer", "AI Engineer", "d", "def ok():\n    return True\n", "ok", "easy"),
             new CodingChallengeHarness("harness.py", "ok", ["one"], harness, "def ok():\n    return True\n"));
         var runner = Runner(resolver: key => key == "cap" ? entry : CodingChallengeCatalog.Find(key));
         const string candidate = "import sys\nprint('{\"nonce\":\"wrong\",\"expected\":1,\"tests\":[{\"name\":\"one\",\"passed\":true,\"message\":\"\"}]}')\ndef ok():\n    return False\n";
@@ -576,7 +580,7 @@ public sealed class CodingRunnerTests
             sys.exit(0)
             """;
         var entry = new CatalogEntry(
-            new CodingChallenge("names", "Names", "python", "ai-engineer", "AI Engineer", "d", "def ok():\n    return True\n", "ok"),
+            new CodingChallenge("names", "Names", "python", "ai-engineer", "AI Engineer", "d", "def ok():\n    return True\n", "ok", "easy"),
             new CodingChallengeHarness("harness.py", "ok", ["one"], harness, "def ok():\n    return True\n"));
         var runner = Runner(resolver: key => key == "names" ? entry : CodingChallengeCatalog.Find(key));
 
@@ -597,7 +601,7 @@ public sealed class CodingRunnerTests
             "    json.dump({\"nonce\": sys.argv[1], \"expected\": len(tests), \"tests\": tests}, handle)\n" +
             "sys.exit(0)\n";
         var entry = new CatalogEntry(
-            new CodingChallenge("many", "Many", "python", "ai-engineer", "AI Engineer", "d", "x = 1\n", "run"),
+            new CodingChallenge("many", "Many", "python", "ai-engineer", "AI Engineer", "d", "x = 1\n", "run", "easy"),
             new CodingChallengeHarness("harness.py", "run", Enumerable.Range(1, 21).Select(index => $"t{index}").ToList(), harness, "x = 1\n"));
         var runner = Runner(resolver: key => key == "many" ? entry : CodingChallengeCatalog.Find(key));
 

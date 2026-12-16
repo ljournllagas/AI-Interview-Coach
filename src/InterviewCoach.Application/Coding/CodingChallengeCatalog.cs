@@ -14,7 +14,8 @@ public static class CodingChallengeCatalog
             entry.Challenge.CareerProfileKey,
             entry.Challenge.CareerProfileDisplayName,
             entry.Challenge.Description,
-            entry.Challenge.StarterCode))
+            entry.Challenge.StarterCode,
+            entry.Challenge.Difficulty))
         .ToList();
 
     public static CatalogEntry? Find(string key) =>
@@ -25,9 +26,17 @@ public static class CodingChallengeCatalog
 
     public static void ValidateCatalog()
     {
-        if (Entries.Count != 4 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 4)
+        if (Entries.Count != 8 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 8)
         {
-            throw new InvalidOperationException("Coding challenge catalog must contain four unique challenges.");
+            throw new InvalidOperationException("Coding challenge catalog must contain eight unique challenges.");
+        }
+
+        foreach (var group in Entries.GroupBy(entry => entry.Challenge.CareerProfileKey, StringComparer.Ordinal))
+        {
+            if (group.Count() != 4)
+            {
+                throw new InvalidOperationException("Each coding profile track must contain four challenges.");
+            }
         }
 
         foreach (var entry in Entries)
@@ -35,7 +44,8 @@ public static class CodingChallengeCatalog
             if (entry.Harness.TestNames.Count != 4
                 || string.IsNullOrWhiteSpace(entry.Harness.Source)
                 || string.IsNullOrWhiteSpace(entry.Harness.ReferenceSolution)
-                || string.IsNullOrWhiteSpace(entry.Challenge.StarterCode))
+                || string.IsNullOrWhiteSpace(entry.Challenge.StarterCode)
+                || entry.Challenge.Difficulty is not ("easy" or "medium"))
             {
                 throw new InvalidOperationException($"Coding challenge '{entry.Challenge.Key}' is incomplete.");
             }
@@ -53,7 +63,7 @@ public static class CodingChallengeCatalog
                 ".NET Backend Engineer",
                 "Implement Solution.DistinctInOrder(int[] values): return the values with duplicates removed, keeping the first occurrence order. Null must throw ArgumentNullException; empty returns an empty array.",
                 "using System;\n\npublic static class Solution\n{\n    public static int[] DistinctInOrder(int[] values)\n    {\n        // TODO: remove duplicates while keeping first-seen order.\n        return values;\n    }\n}\n",
-                "Solution.DistinctInOrder"),
+                "Solution.DistinctInOrder", "easy"),
             new CodingChallengeHarness(
                 "Harness.cs",
                 "Solution.DistinctInOrder",
@@ -69,7 +79,7 @@ public static class CodingChallengeCatalog
                 ".NET Backend Engineer",
                 "Implement Solution.ChunkBySize(int[] values, int size): split values into chunks of at most size while preserving order. Size <= 0 must throw ArgumentException; null must throw ArgumentNullException; empty returns an empty list.",
                 "using System;\nusing System.Collections.Generic;\n\npublic static class Solution\n{\n    public static List<List<int>> ChunkBySize(int[] values, int size)\n    {\n        // TODO: split values into chunks.\n        return new List<List<int>>();\n    }\n}\n",
-                "Solution.ChunkBySize"),
+                "Solution.ChunkBySize", "easy"),
             new CodingChallengeHarness(
                 "Harness.cs",
                 "Solution.ChunkBySize",
@@ -85,7 +95,7 @@ public static class CodingChallengeCatalog
                 "AI Engineer",
                 "Implement top_k_tokens(text, k): lowercase the text, extract ASCII alphanumeric tokens, and return the k most frequent tokens sorted by count descending then token ascending. Empty input or k <= 0 returns an empty list.",
                 "def top_k_tokens(text, k):\n    \"\"\"Return the k most frequent lowercase ASCII alphanumeric tokens.\"\"\"\n    # TODO: count tokens and order them.\n    return []\n",
-                "top_k_tokens"),
+                "top_k_tokens", "easy"),
             new CodingChallengeHarness(
                 "harness.py",
                 "top_k_tokens",
@@ -101,13 +111,81 @@ public static class CodingChallengeCatalog
                 "AI Engineer",
                 "Implement merge_intervals(intervals): given (start, end) tuples, merge overlapping or touching intervals and return sorted merged tuples. Empty input returns an empty list.",
                 "def merge_intervals(intervals):\n    \"\"\"Merge overlapping or touching (start, end) intervals.\"\"\"\n    # TODO: sort and merge intervals.\n    return []\n",
-                "merge_intervals"),
+                "merge_intervals", "easy"),
             new CodingChallengeHarness(
                 "harness.py",
                 "merge_intervals",
                 ["empty input", "merges overlapping intervals", "merges touching intervals", "handles unsorted input"],
                 PythonMergeIntervalsHarness,
                 "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    ordered = sorted(intervals)\n    merged = [list(ordered[0])]\n    for start, end in ordered[1:]:\n        if start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    return [tuple(item) for item in merged]\n")),
+        new(
+            new CodingChallenge(
+                "paginate-window",
+                "Paginate a result window",
+                "csharp",
+                "dotnet-backend-engineer",
+                ".NET Backend Engineer",
+                "Implement Solution.Paginate(int totalItems, int page, int pageSize): validate totalItems >= 0, page >= 1 and pageSize >= 1 (otherwise throw ArgumentOutOfRangeException), then return the (Skip, Take) window; Skip is (page - 1) * pageSize and Take is at most pageSize and never extends past totalItems. Large values saturate Skip at int.MaxValue.",
+                "using System;\n\npublic static class Solution\n{\n    public static (int Skip, int Take) Paginate(int totalItems, int page, int pageSize)\n    {\n        // TODO: validate and compute the pagination window.\n        return (0, 0);\n    }\n}\n",
+                "Solution.Paginate",
+                "medium"),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.Paginate",
+                ["first page", "last partial page", "page past end returns take 0", "invalid arguments are rejected"],
+                CSharpPaginateHarness,
+                "using System;\npublic static class Solution\n{\n    public static (int Skip, int Take) Paginate(int totalItems, int page, int pageSize)\n    {\n        if (totalItems < 0 || page < 1 || pageSize < 1) throw new ArgumentOutOfRangeException(nameof(page));\n        long skip = (long)(page - 1) * pageSize;\n        long take = Math.Min((long)pageSize, Math.Max(0L, (long)totalItems - skip));\n        return ((int)Math.Min(skip, int.MaxValue), (int)take);\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "retry-delays",
+                "Retry delay schedule",
+                "csharp",
+                "dotnet-backend-engineer",
+                ".NET Backend Engineer",
+                "Implement Solution.RetryDelays(int attempts, int baseDelayMs, int maxDelayMs): validate baseDelayMs >= 1 and maxDelayMs >= baseDelayMs (otherwise throw ArgumentException), return an empty array for attempts <= 0, otherwise return attempt delays where delay[i] = min(baseDelayMs * 2^i, maxDelayMs) with overflow-safe capping.",
+                "using System;\n\npublic static class Solution\n{\n    public static int[] RetryDelays(int attempts, int baseDelayMs, int maxDelayMs)\n    {\n        // TODO: produce capped exponential retry delays.\n        return Array.Empty<int>();\n    }\n}\n",
+                "Solution.RetryDelays",
+                "medium"),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.RetryDelays",
+                ["no attempts returns empty", "exponential delays grow", "delays are capped", "invalid delays are rejected"],
+                CSharpRetryHarness,
+                "using System;\npublic static class Solution\n{\n    public static int[] RetryDelays(int attempts, int baseDelayMs, int maxDelayMs)\n    {\n        if (baseDelayMs <= 0 || maxDelayMs < baseDelayMs) throw new ArgumentException(\"invalid delays\");\n        if (attempts <= 0) return Array.Empty<int>();\n        var result = new int[attempts];\n        long delay = baseDelayMs;\n        for (var i = 0; i < attempts; i++)\n        {\n            result[i] = (int)Math.Min(delay, maxDelayMs);\n            delay = Math.Min(delay * 2, maxDelayMs);\n        }\n        return result;\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "cosine-similarity",
+                "Cosine similarity",
+                "python",
+                "ai-engineer",
+                "AI Engineer",
+                "Implement cosine_similarity(a, b): return 0.0 when both sequences are empty; raise ValueError when lengths differ or either vector has zero norm; otherwise return the cosine similarity as a float.",
+                "def cosine_similarity(a, b):\n    \"\"\"Return cosine similarity, or 0.0 when both vectors are empty.\"\"\"\n    # TODO: validate and compute cosine similarity.\n    return 0.0\n",
+                "cosine_similarity",
+                "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "cosine_similarity",
+                ["identical vectors", "orthogonal and opposite vectors", "both empty returns zero", "invalid vectors raise"],
+                PythonCosineHarness,
+                "import math\n\ndef cosine_similarity(a, b):\n    if len(a) == 0 and len(b) == 0:\n        return 0.0\n    if len(a) != len(b):\n        raise ValueError('length mismatch')\n    norm_a = math.sqrt(sum(x * x for x in a))\n    norm_b = math.sqrt(sum(y * y for y in b))\n    if norm_a == 0 or norm_b == 0:\n        raise ValueError('zero norm')\n    return sum(x * y for x, y in zip(a, b)) / (norm_a * norm_b)\n")),
+        new(
+            new CodingChallenge(
+                "token-f1",
+                "Token F1 score",
+                "python",
+                "ai-engineer",
+                "AI Engineer",
+                "Implement token_f1(prediction, reference): lowercase and split on whitespace into tokens, use multiset overlap, return 0.0 when either side is empty or overlap is zero, otherwise return F1 = 2pr/(p+r) as a float.",
+                "def token_f1(prediction, reference):\n    \"\"\"Return the token-level F1 score between prediction and reference.\"\"\"\n    # TODO: compute multiset token F1.\n    return 0.0\n",
+                "token_f1",
+                "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "token_f1",
+                ["identical tokens", "partial overlap", "disjoint or empty returns zero", "repeated tokens use multiset overlap"],
+                PythonTokenF1Harness,
+                "from collections import Counter\n\ndef token_f1(prediction, reference):\n    pred = prediction.lower().split()\n    ref = reference.lower().split()\n    if not pred or not ref:\n        return 0.0\n    overlap = sum((Counter(pred) & Counter(ref)).values())\n    if overlap == 0:\n        return 0.0\n    precision = overlap / len(pred)\n    recall = overlap / len(ref)\n    return 2 * precision * recall / (precision + recall)\n")),
     ];
 
     private const string CSharpHarnessPrelude = """
@@ -202,6 +280,55 @@ public static class CodingChallengeCatalog
         run("merges overlapping intervals", lambda: merge_intervals([(1, 4), (2, 5), (7, 9)]) == [(1, 5), (7, 9)])
         run("merges touching intervals", lambda: merge_intervals([(1, 2), (2, 3)]) == [(1, 3)])
         run("handles unsorted input", lambda: merge_intervals([(5, 7), (1, 3), (2, 2)]) == [(1, 3), (5, 7)])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string CSharpPaginateHarness = CSharpHarnessPrelude + """
+
+                Run("first page", () => Solution.Paginate(25, 1, 10) == (0, 10));
+                Run("last partial page", () => Solution.Paginate(25, 3, 10) == (20, 5));
+                Run("page past end returns take 0", () => Solution.Paginate(25, 4, 10) == (30, 0) && Solution.Paginate(25, int.MaxValue, int.MaxValue) == (int.MaxValue, 0));
+                Run("invalid arguments are rejected", () => { var ok = true; try { Solution.Paginate(-1, 1, 10); ok = false; } catch (ArgumentOutOfRangeException) { } try { Solution.Paginate(10, 0, 10); ok = false; } catch (ArgumentOutOfRangeException) { } try { Solution.Paginate(10, 1, 0); ok = false; } catch (ArgumentOutOfRangeException) { } return ok; });
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpRetryHarness = CSharpHarnessPrelude + """
+                Run("no attempts returns empty", () => Solution.RetryDelays(0, 100, 1000).SequenceEqual(Array.Empty<int>()) && Solution.RetryDelays(-1, 100, 1000).SequenceEqual(Array.Empty<int>()));
+                Run("exponential delays grow", () => Solution.RetryDelays(4, 100, 1000).SequenceEqual(new[] { 100, 200, 400, 800 }));
+                Run("delays are capped", () => { var values = Solution.RetryDelays(64, 1000, 1_000_000); return values.Length == 64 && values[9] == 512000 && values[10] == 1_000_000 && values.All(value => value <= 1_000_000) && values[^1] == 1_000_000; });
+                Run("invalid delays are rejected", () => { var ok = true; try { Solution.RetryDelays(3, 0, 1000); ok = false; } catch (ArgumentException) { } try { Solution.RetryDelays(3, 500, 100); ok = false; } catch (ArgumentException) { } return ok; });
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string PythonCosineHarness = PythonHarnessFooter + """
+        import math
+        from solution import cosine_similarity
+
+        def approx(left, right):
+            return abs(left - right) <= 1e-9
+
+        def raises(error_type, action):
+            try:
+                action()
+                return False
+            except error_type:
+                return True
+            except Exception:
+                return False
+
+        run("identical vectors", lambda: approx(cosine_similarity([1, 0], [1, 0]), 1.0))
+        run("orthogonal and opposite vectors", lambda: approx(cosine_similarity([1, 0], [0, 1]), 0.0) and approx(cosine_similarity([1, 0], [-1, 0]), -1.0))
+        run("both empty returns zero", lambda: approx(cosine_similarity([], []), 0.0))
+        run("invalid vectors raise", lambda: raises(ValueError, lambda: cosine_similarity([], [1])) and raises(ValueError, lambda: cosine_similarity([0, 0], [1, 1])))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonTokenF1Harness = PythonHarnessFooter + """
+        from solution import token_f1
+
+        def approx(left, right):
+            return abs(left - right) <= 1e-9
+
+        run("identical tokens", lambda: approx(token_f1("Hello world", "hello world"), 1.0))
+        run("partial overlap", lambda: approx(token_f1("a b c", "a b"), 0.8))
+        run("disjoint or empty returns zero", lambda: approx(token_f1("a b", "c d"), 0.0) and approx(token_f1("", "a"), 0.0))
+        run("repeated tokens use multiset overlap", lambda: approx(token_f1("a a b", "a b b"), 2.0 / 3.0))
         """ + "\n" + PythonHarnessEnd;
 
     private static readonly IReadOnlyList<CatalogEntry> Entries = Build();
