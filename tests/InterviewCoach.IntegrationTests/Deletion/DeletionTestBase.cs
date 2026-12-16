@@ -26,6 +26,7 @@ public abstract class DeletionTestBase(ApiFactory factory) : IAsyncLifetime
         await db.Database.ExecuteSqlAsync(
             $"""
             DELETE FROM deletion_tombstones;
+            DELETE FROM practice_drills;
             DELETE FROM interview_turns;
             DELETE FROM interviews;
             DELETE FROM learning_recommendation_sources;

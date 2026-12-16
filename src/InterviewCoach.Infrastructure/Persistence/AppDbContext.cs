@@ -59,6 +59,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<InterviewReport> InterviewReports => Set<InterviewReport>();
 
+    public DbSet<PracticeDrill> PracticeDrills => Set<PracticeDrill>();
+
     public DbSet<SkillAssessment> SkillAssessments => Set<SkillAssessment>();
 
     public DbSet<LearningRecommendation> LearningRecommendations => Set<LearningRecommendation>();
