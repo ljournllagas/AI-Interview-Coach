@@ -75,5 +75,22 @@ public sealed class CodingReviewPromptsTests
         Assert.Equal(["step"], normalized.NextSteps);
         Assert.Equal("a", CodingReviewValidation.Normalize(new CodingReviewModel("s", null, ["a"], []))!.Suggestions[0]);
         Assert.Equal("", CodingReviewValidation.Normalize(new CodingReviewModel("s", null, ["a"], []))!.RootCause);
+
+        var suffix = new string('a', 300);
+        var truncatedDedupe = CodingReviewValidation.Normalize(new CodingReviewModel(
+            "s",
+            null,
+            [suffix + "X", suffix + "Y"],
+            ["ok"]))!;
+        Assert.Single(truncatedDedupe.Suggestions);
+        Assert.Equal(new string('a', 299) + ".", truncatedDedupe.Suggestions[0]);
+
+        var surrogate = "a" + char.ConvertFromUtf32(0x1F600) + new string('b', 200);
+        var surrogateResult = CodingReviewValidation.Normalize(new CodingReviewModel(
+            "s",
+            null,
+            [surrogate],
+            ["ok"]))!;
+        Assert.DoesNotContain("\uFFFD", surrogateResult.Suggestions[0]);
     }
 }

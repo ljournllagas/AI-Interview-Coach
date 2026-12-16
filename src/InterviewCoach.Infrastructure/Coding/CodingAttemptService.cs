@@ -197,7 +197,9 @@ public sealed class CodingAttemptService(
             try
             {
                 var content = JsonSerializer.Deserialize<CodingReviewContent>(attempt.Feedback, JsonOptions);
-                if (content is not null)
+                if (content is not null
+                    && !string.IsNullOrWhiteSpace(content.Summary)
+                    && content.RootCause is not null)
                 {
                     feedback = new CodingFeedbackView(
                         content.Summary,
