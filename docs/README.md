@@ -23,7 +23,7 @@ This package combines the approved product requirements, visual design system, A
 
 ## Approved product direction
 
-A private, single-user, multi-specialization AI Interview Coach. The MVP includes complete .NET Backend Engineer and AI Engineer interview profiles, with a shared adaptive interview engine, profile-specific competency frameworks and rubrics, text and real-time voice interviews, resume/JD context, C# code review (without execution), evidence-based feedback, and independent progress histories. Coding Lab provides local/self-hosted verified C# and Python test execution; production Cloud Run runner support is not part of MVP.
+A private, single-user, multi-specialization AI Interview Coach. The MVP includes complete .NET Backend Engineer and AI Engineer interview profiles, with a shared adaptive interview engine, profile-specific competency frameworks and rubrics, text and real-time voice interviews, resume/JD context, C# code review (without execution), evidence-based feedback, and independent progress histories. Coding Lab provides verified C# and Python test execution; the runtime image includes the .NET 10 SDK and Python 3.11+, and Coding Lab also offers consent-gated AI coaching feedback.
 
 ## Approved stack
 

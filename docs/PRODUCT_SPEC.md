@@ -57,12 +57,12 @@ The product simulates realistic interviews tailored to a selected job descriptio
 ### Not included in MVP
 
 - Multi-user support, collaboration, friend sharing, public registration, roles, or admin dashboards.
-- Hardened multi-tenant sandbox infrastructure or candidate package installation (Coding Lab executes C#/Python against hidden tests in a local/self-hosted process runner).
+- Hardened multi-tenant sandbox infrastructure or candidate package installation (Coding Lab executes C#/Python against hidden tests in a runner-capable image using a same-user process boundary).
 - Audio recording storage or downloadable audio.
 - Separate speech-to-text service.
 - Redis, queue service, vector database, dedicated background worker, SignalR, or microservices.
 - Full learning-content library or automatic generation of large courses.
-- Hardened containerized code execution, candidate dependency installation, or production runner image support in the current Cloud Run deployment.
+- Hardened multi-tenant sandboxing or candidate dependency installation.
 - Predictive hiring claims, leaderboards, social features, or complex analytics.
 - Malware scanning service.
 - Data export UI (can be added later; manual database/file backup remains operationally available).
@@ -176,7 +176,7 @@ Maintain separate proficiency views per profile (no readiness score in MVP). Sha
 - Gemini evaluates likely correctness, readability, complexity, maintainability, and .NET conventions.
 - Ask the user to explain edge cases and tests.
 - Clearly disclose that without compilation/execution the application cannot prove the code builds or passes tests.
-- Coding Lab provides local/self-hosted verified C# and Python test execution; production Cloud Run runner image hardening remains a later phase.
+- Coding Lab provides verified C# and Python test execution with consent-gated AI coaching feedback in a runner-capable image; hardened multi-tenant sandboxing remains a later phase.
 
 ## 9. Document processing
 

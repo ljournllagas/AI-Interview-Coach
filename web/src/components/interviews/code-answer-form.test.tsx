@@ -10,6 +10,8 @@ import { CodeAnswerForm } from "./code-answer-form";
 type MockEditorProps = {
   value?: string;
   language?: string;
+  defaultLanguage?: string;
+  path?: string;
   theme?: string;
   options?: { ariaLabel?: string; readOnly?: boolean };
   onChange?: (value: string | undefined, event: unknown) => void;

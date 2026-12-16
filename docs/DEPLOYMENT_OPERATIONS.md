@@ -193,3 +193,5 @@ Do not run production deployment while an interview is active. Before deployment
   Google Cloud billing account catches anything outside it.
 - Workers Free and R2's free allowance cover the frontend; no Cloudflare plan charge.
 - No idle worker or service beyond the API and frontend.
+
+- Coding Lab runner-capable image includes the .NET 10 SDK and Python 3.11+; the current 1 GiB Cloud Run memory setting is below the recommended >=2 GiB for runner builds, so increase memory when enabling heavy Coding Lab usage.

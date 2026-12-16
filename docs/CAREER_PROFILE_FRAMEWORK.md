@@ -113,4 +113,4 @@ MVP editor supports C# static review without compilation or execution. AI Engine
 - Skill assessments and recommendations remain isolated by profile.
 - Shared skills contribute only through explicit mappings.
 - Planned future profiles cannot start an interview.
-- Interview code exercises remain statically reviewed; Coding Lab separately exposes verified C#/Python coding practice on supported local/self-hosted runners (D-072).
+- Interview code exercises remain statically reviewed; Coding Lab separately exposes verified C#/Python coding practice and AI coaching feedback in the runner-capable image (D-072/D-073).

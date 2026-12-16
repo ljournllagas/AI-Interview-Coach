@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
-import type { CodingAttemptView, CodingChallenge } from "@/lib/coding/types";
+import { applyFeedback } from "@/lib/coding/feedback";
+import type { CodingAttemptView, CodingChallenge, CodingFeedbackView } from "@/lib/coding/types";
 
 import { CodingLab } from "./coding-lab";
 
@@ -79,6 +80,20 @@ function attempt(overrides: Partial<CodingAttemptView> = {}): CodingAttemptView 
     timedOut: false,
     createdAt: "2026-12-17T00:00:00Z",
     previousAttempt: null,
+    feedback: null,
+    ...overrides,
+  };
+}
+
+function feedback(overrides: Partial<CodingFeedbackView> = {}): CodingFeedbackView {
+  return {
+    summary: "Coach summary.",
+    rootCause: "Missing empty guard.",
+    suggestions: ["Handle empty arrays."],
+    nextSteps: ["Add an edge-case check."],
+    promptVersion: "coding-review-1",
+    modelId: "test-reasoning",
+    createdAt: "2026-12-17T00:00:00Z",
     ...overrides,
   };
 }
@@ -198,5 +213,69 @@ describe("CodingLab", () => {
     expect((await screen.findByText("The code runner is unavailable. Try again.")).getAttribute("role")).toBe("alert");
     expect(runCsharp.disabled).toBe(false);
     expect(runPython.disabled).toBe(false);
+  });
+
+  it("renders supplied feedback automatically as sibling panel outside result status", async () => {
+    apiFetchMock.mockResolvedValueOnce(attempt({ feedback: feedback() }));
+    render(<CodingLab challenges={challenges} />);
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+
+    expect(await screen.findByRole("heading", { name: "Coach feedback" })).toBeTruthy();
+    expect(screen.getByText("Coach summary.")).toBeTruthy();
+    expect(screen.getByText("Missing empty guard.")).toBeTruthy();
+    expect(screen.getByText("Handle empty arrays.")).toBeTruthy();
+    expect(screen.getByText("Add an edge-case check.")).toBeTruthy();
+    expect(screen.getByText("Suggestions")).toBeTruthy();
+    expect(screen.getByText("Next steps")).toBeTruthy();
+    const resultPanel = screen.getByText("All tests passed.").closest("[role='status']");
+    expect(resultPanel?.textContent).not.toContain("Get feedback");
+    expect(screen.getByRole("button", { name: "Get feedback for Distinct values in order" })).toBeTruthy();
+  });
+
+  it("requests feedback with busy names, disables all controls, ignores duplicates and shows 403 settings link", async () => {
+    let resolveFeedback: (value: CodingFeedbackView) => void = () => undefined;
+    const pendingFeedback = new Promise<CodingFeedbackView>((resolve) => {
+      resolveFeedback = resolve;
+    });
+    apiFetchMock
+      .mockResolvedValueOnce(attempt())
+      .mockReturnValueOnce(pendingFeedback);
+    render(<CodingLab challenges={challenges} />);
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    await screen.findByText("All tests passed.");
+
+    const runCsharp = screen.getByRole("button", { name: "Run tests for Distinct values in order" }) as HTMLButtonElement;
+    const runPython = screen.getByRole("button", { name: "Run tests for Top K tokens" }) as HTMLButtonElement;
+    const getFeedbackButton = screen.getByRole("button", { name: "Get feedback for Distinct values in order" }) as HTMLButtonElement;
+    fireEvent.click(getFeedbackButton);
+
+    const busy = screen.getByRole("button", { name: "Getting feedback. Distinct values in order" }) as HTMLButtonElement;
+    expect(busy.disabled).toBe(true);
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+    expect(runCsharp.disabled).toBe(true);
+    expect(runPython.disabled).toBe(true);
+    fireEvent.click(busy);
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+    expect(apiFetchMock).toHaveBeenLastCalledWith("/api/v1/coding-attempts/attempt-1/feedback", { method: "POST" });
+    resolveFeedback(feedback());
+    expect(await screen.findByText("Coach summary.")).toBeTruthy();
+    expect(runCsharp.disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "Get feedback for Distinct values in order" })).toBeTruthy();
+
+    apiFetchMock.mockRejectedValueOnce(
+      new (await import("@/lib/api/errors")).ApiError(403, "AI consent is required.", "CONSENT_REQUIRED"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("AI consent is required.");
+    expect(screen.getByRole("link", { name: "Open Privacy settings" }).getAttribute("href")).toBe("/settings#privacy");
+  });
+
+  it("applyFeedback ignores stale attempt ids", () => {
+    const current = { "distinct-in-order": attempt({ id: "attempt-1" }) };
+    const unchanged = applyFeedback(current, "distinct-in-order", "attempt-2", feedback());
+    expect(unchanged).toBe(current);
+    const updated = applyFeedback(current, "distinct-in-order", "attempt-1", feedback());
+    expect(updated["distinct-in-order"].feedback?.summary).toBe("Coach summary.");
   });
 });

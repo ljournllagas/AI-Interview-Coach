@@ -24,6 +24,16 @@ export type CodingAttemptPrevious = {
   createdAt: string;
 };
 
+export type CodingFeedbackView = {
+  summary: string;
+  rootCause: string;
+  suggestions: string[];
+  nextSteps: string[];
+  promptVersion: string;
+  modelId: string;
+  createdAt: string;
+};
+
 export type CodingAttemptView = {
   id: string;
   challengeKey: string;
@@ -39,4 +49,5 @@ export type CodingAttemptView = {
   timedOut: boolean;
   createdAt: string;
   previousAttempt: CodingAttemptPrevious | null;
+  feedback: CodingFeedbackView | null;
 };
