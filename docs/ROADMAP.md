@@ -44,15 +44,15 @@
 - [x] Voice session consent disclosure about temporary provider-side state.
 - [x] Real-microphone round trip and 120-minute soak with compression and resumption (manual gates in `docs/setup/voice-verification.md`).
 
-## Phase 3 — Coding and progress
+## Phase 3 - Coding and progress (Done)
 
-- Monaco Editor integration.
-- C# coding exercise templates and prompt types for .NET Backend interviews.
-- AI Engineer Python code-snippet discussion/review as text; dedicated Python Monaco mode and profile-specific Python coding templates are a follow-on capability (no execution).
-- Gemini static code review (no execution).
-- Profile-scoped skill catalogue, proficiency history, evidence, and confidence.
-- Learning recommendations from recurring skill gaps.
-- Progress & Insights page with conservative trend comparisons.
+- [x] Monaco Editor integration.
+- [x] C# coding exercise templates and prompt types for .NET Backend interviews.
+- [x] AI Engineer Python code-snippet discussion/review as text; dedicated Python Monaco mode and profile-specific Python coding templates are a follow-on capability (no execution).
+- [x] Gemini static code review (no execution).
+- [x] Profile-scoped skill catalogue, proficiency history, evidence, and confidence.
+- [x] Learning recommendations from recurring skill gaps.
+- [x] Progress & Insights page with conservative trend comparisons.
 
 ## Phase 4 — Hardening and production readiness
 

@@ -296,7 +296,71 @@ CREATE TABLE profile_competency_skills (
   PRIMARY KEY (profile_competency_id, skill_id)
 );
 
--- skill_assessments and learning_recommendations return with Phase 3.
+-- Profile-scoped proficiency evidence: AI rows belong to an interview/turn and are replaced on
+-- re-evaluation; manual rows are append-only and survive interview deletion.
+CREATE TABLE skill_assessments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  interview_id uuid NULL REFERENCES interviews(id) ON DELETE CASCADE,
+  turn_id uuid NULL REFERENCES interview_turns(id) ON DELETE CASCADE,
+  career_profile_id uuid NOT NULL REFERENCES career_profiles(id) ON DELETE RESTRICT,
+  skill_id uuid NOT NULL REFERENCES skill_catalog(id) ON DELETE RESTRICT,
+  competency_key varchar(120) NULL,
+  source varchar(10) NOT NULL CHECK (source IN ('ai','manual')),
+  proficiency varchar(20) NOT NULL CHECK (proficiency IN ('beginner','basic','intermediate','advanced','expert')),
+  confidence varchar(20) NULL CHECK (confidence IS NULL OR confidence IN ('low','medium','high')),
+  evidence text NULL,
+  explanation text NULL,
+  assessed_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL,
+  CONSTRAINT ck_skill_assessments_shape CHECK (
+    (source = 'ai' AND interview_id IS NOT NULL AND turn_id IS NOT NULL AND competency_key IS NOT NULL
+      AND confidence IS NOT NULL AND evidence IS NOT NULL AND explanation IS NULL)
+    OR (source = 'manual' AND explanation IS NOT NULL AND interview_id IS NULL AND turn_id IS NULL
+      AND competency_key IS NULL AND confidence IS NULL AND evidence IS NULL)
+  )
+);
+CREATE UNIQUE INDEX ux_skill_assessments_turn_skill
+  ON skill_assessments(turn_id, skill_id) WHERE turn_id IS NOT NULL;
+CREATE INDEX ix_skill_assessments_profile_skill_assessed
+  ON skill_assessments(career_profile_id, skill_id, assessed_at DESC);
+CREATE INDEX ix_skill_assessments_interview_id ON skill_assessments(interview_id);
+CREATE INDEX ix_skill_assessments_skill_id ON skill_assessments(skill_id);
+
+-- One recommendation row per profile gap, deduplicated by the canonical SHA-256 key; source
+-- rows count recurrence by distinct interviews.
+CREATE TABLE learning_recommendations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  career_profile_id uuid NOT NULL REFERENCES career_profiles(id) ON DELETE RESTRICT,
+  competency_key varchar(120) NOT NULL,
+  skill_id uuid NULL REFERENCES skill_catalog(id) ON DELETE SET NULL,
+  dedupe_key char(64) NOT NULL,
+  title varchar(160) NOT NULL,
+  activity text NOT NULL,
+  rationale text NOT NULL,
+  recurrence_count int NOT NULL DEFAULT 1 CHECK (recurrence_count >= 1),
+  status varchar(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','completed')),
+  source_interview_id uuid NULL REFERENCES interviews(id) ON DELETE SET NULL,
+  last_source_interview_id uuid NULL REFERENCES interviews(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  completed_at timestamptz NULL
+);
+CREATE UNIQUE INDEX ux_learning_recommendations_profile_dedupe
+  ON learning_recommendations(career_profile_id, dedupe_key);
+CREATE INDEX ix_learning_recommendations_profile_status
+  ON learning_recommendations(career_profile_id, status, recurrence_count DESC, updated_at DESC);
+CREATE INDEX ix_learning_recommendations_skill_id ON learning_recommendations(skill_id);
+CREATE INDEX ix_learning_recommendations_source_interview_id ON learning_recommendations(source_interview_id);
+CREATE INDEX ix_learning_recommendations_last_source_interview_id ON learning_recommendations(last_source_interview_id);
+
+CREATE TABLE learning_recommendation_sources (
+  recommendation_id uuid NOT NULL REFERENCES learning_recommendations(id) ON DELETE CASCADE,
+  interview_id uuid NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL,
+  PRIMARY KEY (recommendation_id, interview_id)
+);
+CREATE INDEX ix_learning_recommendation_sources_interview_id
+  ON learning_recommendation_sources(interview_id);
 
 CREATE TABLE ai_usage_ledger (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

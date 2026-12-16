@@ -143,11 +143,11 @@ Expectations scale with target level. Store rubric version, prompt version, mode
 
 ### Skill progress
 - Skill progress is scoped to a career profile; the same underlying skill may be mapped to more than one profile.
-- Hybrid skill catalogue: profile-defined competencies/skills plus AI-discovered skills, subject to review/normalization.
+- Hybrid skill catalogue: profile-defined competencies/skills plus AI-discovered skills, subject to review/normalization. Discovered-skill auto-add, merge and hide remain deferred beyond Phase 3; Phase 3 ships the profile-defined skill catalogue with AI and manual assessments.
 - Five proficiency labels: Beginner, Basic, Intermediate, Advanced, Expert.
-- Store numeric confidence and evidence separately from the label.
-- Change proficiency only when evidence across sessions is sufficient; low-confidence evaluations do not automatically change proficiency.
-- Allow manual proficiency adjustment with a required explanation and preserve the AI assessment history.
+- Store confidence as a `low`/`medium`/`high` label and evidence separately from the proficiency label.
+- Change proficiency only when evidence across sessions is sufficient (median of the latest 3 qualifying assessments from at least 2 Interviews); low-confidence and Learning Mode assessments are stored as evidence but do not automatically change proficiency.
+- Allow manual proficiency adjustment with a required explanation and preserve the AI assessment history; manual rows are append-only and never count as AI evidence.
 
 ## 7. Career profiles and competency framework
 
@@ -170,8 +170,8 @@ Maintain separate proficiency views per profile (no readiness score in MVP). Sha
 
 ## 8. Coding interview requirements
 
-- Monaco Editor in the interview workspace.
-- C# only for MVP.
+- Monaco Editor in the text interview workspace; coding exercises are text-channel only and voice plans exclude them.
+- C# only for MVP (`.NET Backend Engineer` v2); AI Engineer discusses Python snippets as text with no editor or execution.
 - Support conceptual, code-reading, debugging, and hands-on code-writing prompts.
 - Gemini evaluates likely correctness, readability, complexity, maintainability, and .NET conventions.
 - Ask the user to explain edge cases and tests.

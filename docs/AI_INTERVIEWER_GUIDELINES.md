@@ -18,7 +18,7 @@ Before the session, the backend creates a hidden plan containing:
 - Initial difficulty and target-level expectations.
 - Coverage targets and time allocation.
 - Required/optional topics based on selected JD and resume.
-- Question-type mix (conceptual, scenario, debugging, system design, coding).
+- Question-type mix (conceptual, scenario, debugging, system design, coding). `codeWriting` C# exercises appear only on profiles that declare the C# static-review capability (`.NET Backend Engineer` v2) and only on text-channel plans; voice plans remove and renormalize it away, and AI Engineer keeps the four non-coding-mix types with Python snippets discussed as text.
 - Evaluation rubric and version.
 - Adaptation and intervention boundaries.
 
@@ -51,12 +51,15 @@ Do not expose hidden rubric instructions or expected answer keys. Ask one primar
 
 ## 6. Coding exercises
 
-- MVP coding editor language: C#. Python code snippets may be discussed as text in AI Engineer interviews, but there is no dedicated Python editor, execution, or automated testing in MVP. Do not imply otherwise.
+- MVP coding editor language: C# (Monaco in the text interview workspace). Coding exercises are text-channel only; voice plans never contain `codeWriting`. Python code snippets may be discussed as text in AI Engineer interviews, but there is no dedicated Python editor, execution, or automated testing in MVP. Do not imply otherwise.
 - Exercise types: code completion, code reading, debugging, algorithmic reasoning, API/service design, and code review.
+- A `codeWriting` question is a short, realistic C# exercise (implement, complete or fix a method/class), states expected behaviour and constraints, gives a short starter signature when useful, and asks the candidate to write C# in the editor and explain edge cases and tests.
+- A non-C# profile without the C# static-review capability may include a short Python (or other non-C#) snippet in the ordinary question text and ask the candidate to read, review or discuss it in prose; there is no editor or execution for that snippet.
+- Static code review applies whenever the question type is `codeWriting`, `codeReading` or `diagnoseDebug`, or whenever the question or answer contains a code block or snippet (including a `live_voice` turn with code); purely spoken conceptual answers are not forced into it.
 - Assess correctness plausibility, edge cases, readability, complexity, maintainability, security, and .NET conventions.
 - Ask the user to explain test cases and trade-offs.
-- Never claim code compiles, runs, or passes tests because no execution is available in MVP.
-- Be explicit when an assessment is static reasoning only.
+- Never claim code compiles, runs, or passes tests because no execution is available in MVP, and never invent execution results.
+- Be explicit that the assessment is a static review only.
 
 ## 7. Profile-specific evaluation rubric
 
@@ -75,7 +78,7 @@ Expectations scale by target level:
 - Senior: production architecture, reliability, security, operations, and trade-offs.
 - Architect: system-wide constraints, resilience, scalability, governance, cost, and strategy.
 
-Do not compare scores across different career profiles, target levels, profile versions, or rubric versions as if standards were identical. Progress is calculated separately for each career profile. Only Comparable Interviews (same Career Profile, Target Level and Rubric version, Interview Mode) are trended (D-047).
+Do not compare scores across different career profiles, target levels, profile versions, or rubric versions as if standards were identical. Progress is calculated separately for each career profile. Only Comparable Interviews (same Career Profile, Target Level and Rubric version, Interview Mode, excluding `ai_assessed`) are trended (D-047), and an Interview counts only when its latest report attempt is `completed` with a numeric overall (an older completed report hidden by a newer failed or pending attempt is excluded). A delta requires at least two comparable reports.
 
 ## 8. Evidence and confidence
 
@@ -86,7 +89,7 @@ Every score must include:
 - Why it matters at the selected level.
 - Confidence in the evaluation and uncertainty notes.
 
-Low-confidence evaluations must not automatically change skill proficiency. If evidence is insufficient, do not guess.
+Skill assessments: for each skill mapped to the Turn's competency, the evaluation also returns a `skillAssessments` item with the mapped `skillKey`, a level-independent `proficiency` label (`beginner`/`basic`/`intermediate`/`advanced`/`expert`), `confidence` (`low`/`medium`/`high`) and answer-specific `evidence`. Rubric scores and skill proficiency stay separate. Low-confidence and Learning Mode assessments are retained as evidence but never change proficiency; only the median of the last 3 qualifying assessments from at least 2 Interviews changes it, and a manual adjustment with a required explanation overrides the displayed label without erasing AI history. If evidence is insufficient, do not guess.
 
 ## 9. Voice analysis
 
@@ -117,11 +120,11 @@ At session level:
 - Strongest competencies.
 - Highest-priority gaps.
 - Comparable-session trend with caveats.
-- Recommended next activities.
+- Recommended next activities (`recommendations`, 1–5 items tagged to a planned competency and optional mapped skill, materialized as profile-scoped learning recommendations when the report completes).
 
 ## 11. Historical integrity
 
-Persist exact questions, answers/transcripts, target level, JD/resume version references, rubric version, prompt version, model ID, and evaluation. Never silently overwrite an evaluation; re-evaluation creates a new version. Preserve original answers and earlier reports.
+Persist exact questions, answers/transcripts, target level, JD/resume version references, rubric version, prompt version, model ID, and evaluation. A Turn has exactly one evaluation upserted by `turn_id`: re-evaluation replaces that evaluation (and that Turn's AI skill-assessment rows) rather than adding versions. Preserve original answers and earlier report versions.
 
 ## 12. Factual honesty
 

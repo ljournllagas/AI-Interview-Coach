@@ -22,7 +22,7 @@
 - [ ] Seed .NET Backend Engineer and AI Engineer profile definitions and question blueprints.
 - [ ] Career profile selection in interview setup; persist profile/version snapshot per session.
 - [ ] Profile-specific interview planning, evaluation, progress, and learning recommendations.
-- [ ] Verify that profile progress never leaks or aggregates across unrelated career paths.
+- [x] Verify that profile progress never leaks or aggregates across unrelated career paths.
 - [ ] Dashboard and app shell.
 - [ ] Single-account Google authentication.
 - [ ] Profile and AI consent.
@@ -33,10 +33,10 @@
 - [x] Voice interview and transcript persistence.
 - [x] Seven-day recovery and text fallback.
 - [ ] Hidden evaluation and final report.
-- [ ] C# Monaco exercises and static AI code review.
+- [x] C# Monaco exercises and static AI code review.
 - [ ] AI Engineer profile tests for LLM, RAG, agents, evaluation/safety, deployment, and MLOps topics.
-- [ ] Confirm Python coding execution/editor is not represented as an MVP capability.
-- [ ] History and Progress & Insights.
+- [x] Confirm Python coding execution/editor is not represented as an MVP capability.
+- [x] History and Progress & Insights.
 - [ ] Manual deletion and tombstone ledger.
 
 ## Operations and release
