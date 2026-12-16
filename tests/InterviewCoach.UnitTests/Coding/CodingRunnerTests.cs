@@ -207,6 +207,63 @@ public sealed class CodingRunnerTests
     }
 
     [Fact]
+    public async Task Csharp_runs_without_python_and_python_runs_without_dotnet()
+    {
+        var csharp = CodingChallengeCatalog.Get("distinct-in-order");
+        var csharpResult = await Runner(python: "missing-python-tool-xyz").RunAsync(
+            new CodeExecutionRequest("distinct-in-order", csharp.Harness.ReferenceSolution),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(CodeExecutionStatus.Passed, csharpResult.Status);
+
+        var python = CodingChallengeCatalog.Get("top-k-tokens");
+        var pythonResult = await Runner(dotnet: "missing-dotnet-tool-xyz").RunAsync(
+            new CodeExecutionRequest("top-k-tokens", python.Harness.ReferenceSolution),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(CodeExecutionStatus.Passed, pythonResult.Status);
+    }
+
+    [Fact]
+    public async Task Wrong_non_required_tool_does_not_block_other_language()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"coding-tool-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string fake;
+            if (OperatingSystem.IsWindows())
+            {
+                fake = Path.Combine(dir, "fake-python.cmd");
+                await File.WriteAllTextAsync(fake, "@echo off\r\necho Python 3.9.0\r\n", TestContext.Current.CancellationToken);
+            }
+            else
+            {
+                fake = Path.Combine(dir, "fake-python");
+                await File.WriteAllTextAsync(fake, "#!/bin/sh\necho Python 3.9.0\n", TestContext.Current.CancellationToken);
+                File.SetUnixFileMode(fake, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+
+            var csharp = CodingChallengeCatalog.Get("distinct-in-order");
+            var result = await Runner(python: fake).RunAsync(
+                new CodeExecutionRequest("distinct-in-order", csharp.Harness.ReferenceSolution),
+                TestContext.Current.CancellationToken);
+            Assert.Equal(CodeExecutionStatus.Passed, result.Status);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Required_python_missing_is_unavailable()
+    {
+        await Assert.ThrowsAsync<CodeRunnerUnavailableException>(() =>
+            Runner(python: "missing-python-tool-xyz").RunAsync(
+                new CodeExecutionRequest("top-k-tokens", ""),
+                TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Wrong_tool_capability_is_unavailable()
     {
         var dir = Path.Combine(Path.GetTempPath(), $"coding-tool-test-{Guid.NewGuid():N}");

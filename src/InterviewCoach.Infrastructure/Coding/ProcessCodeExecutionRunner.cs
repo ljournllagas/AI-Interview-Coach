@@ -33,31 +33,41 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
         var entry = _catalogResolver(request.ChallengeKey)
             ?? throw new CodeRunnerUnavailableException("Coding challenge is not available.");
 
-        var (dotnetVersion, pythonVersion) = await EnsureToolsAsync(cancellationToken);
-        await EnsureHarnessAsync(entry, dotnetVersion, pythonVersion, cancellationToken);
+        var toolSignature = await EnsureToolAsync(entry.Challenge.Language, cancellationToken);
+        await EnsureHarnessAsync(entry, toolSignature, cancellationToken);
         return await ExecuteAsync(entry, request.Code, _options.TimeoutSeconds, cancellationToken);
     }
 
-    private async Task<(string DotnetVersion, string PythonVersion)> EnsureToolsAsync(CancellationToken cancellationToken)
+    private async Task<string> EnsureToolAsync(string language, CancellationToken cancellationToken)
     {
-        var dotnet = ResolveExecutable(_options.DotnetExecutable);
-        var python = ResolveExecutable(_options.PythonExecutable);
-        if (dotnet is null || python is null)
+        if (language == "csharp")
         {
-            throw new CodeRunnerUnavailableException("The code runner tools are unavailable.");
-        }
-
-        var dotnetKey = ToolCacheKey("dotnet", dotnet);
-        if (!_toolCapabilities.TryGetValue(dotnetKey, out var dotnetVersion))
-        {
-            var output = await ProbeAsync(dotnet, ["--list-sdks"], cancellationToken);
-            if (!CodingDiagnostics.IsSupportedDotnetSdk(output))
+            var dotnet = ResolveExecutable(_options.DotnetExecutable);
+            if (dotnet is null)
             {
-                throw new CodeRunnerUnavailableException("A supported .NET SDK is unavailable.");
+                throw new CodeRunnerUnavailableException("The code runner tools are unavailable.");
             }
 
-            dotnetVersion = $"10:{output.Trim().GetHashCode(StringComparison.Ordinal)}";
-            _toolCapabilities[dotnetKey] = dotnetVersion;
+            var key = ToolCacheKey("dotnet", dotnet);
+            if (!_toolCapabilities.TryGetValue(key, out var version))
+            {
+                var output = await ProbeAsync(dotnet, ["--list-sdks"], cancellationToken);
+                if (!CodingDiagnostics.IsSupportedDotnetSdk(output))
+                {
+                    throw new CodeRunnerUnavailableException("A supported .NET SDK is unavailable.");
+                }
+
+                version = $"dotnet:10:{output.Trim().GetHashCode(StringComparison.Ordinal)}";
+                _toolCapabilities[key] = version;
+            }
+
+            return version;
+        }
+
+        var python = ResolveExecutable(_options.PythonExecutable);
+        if (python is null)
+        {
+            throw new CodeRunnerUnavailableException("The code runner tools are unavailable.");
         }
 
         var pythonKey = ToolCacheKey("python", python);
@@ -69,11 +79,11 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
                 throw new CodeRunnerUnavailableException("Python 3.11 or newer is unavailable.");
             }
 
-            pythonVersion = $"3.11+:{output.Trim().GetHashCode(StringComparison.Ordinal)}";
+            pythonVersion = $"python:3.11+:{output.Trim().GetHashCode(StringComparison.Ordinal)}";
             _toolCapabilities[pythonKey] = pythonVersion;
         }
 
-        return (dotnetVersion, pythonVersion);
+        return pythonVersion;
     }
 
     private static string ToolCacheKey(string kind, string path)
@@ -124,11 +134,10 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
 
     private async Task EnsureHarnessAsync(
         CatalogEntry entry,
-        string dotnetVersion,
-        string pythonVersion,
+        string toolSignature,
         CancellationToken cancellationToken)
     {
-        var cacheKey = $"{entry.Challenge.Key}:{dotnetVersion}:{pythonVersion}:{entry.Harness.Source.Length}:{entry.Harness.ReferenceSolution.Length}";
+        var cacheKey = $"{entry.Challenge.Key}:{entry.Challenge.Language}:{toolSignature}:{entry.Harness.Source.Length}:{entry.Harness.ReferenceSolution.Length}";
         if (_validatedHarnesses.TryGetValue(cacheKey, out var valid) && valid)
         {
             return;
