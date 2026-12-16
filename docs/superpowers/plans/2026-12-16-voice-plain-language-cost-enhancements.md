@@ -345,7 +345,7 @@ Expected: FAIL on caps and shared budget.
 In `InterviewPrompts.cs`:
 - add the three constants;
 - add `private static string Truncate(string value, int limit) => value.Length <= limit ? value : value[..(limit - 1)] + "…";`
-- in the transcript loop use `Truncate(turn.Question, MaxTranscriptQuestionCharacters)` and `Truncate(turn.Answer, MaxTranscriptAnswerCharacters)`;
+- in the transcript loop use `Safe(Truncate(turn.Question, MaxTranscriptQuestionCharacters))` and `Safe(Truncate(turn.Answer, MaxTranscriptAnswerCharacters))` so truncation stays before fencing;
 - replace per-analysis truncation with a running `remaining = MaxAnalysisTotalCharacters`: for each analysis, if `remaining <= 0` stop; `var capped = Truncate(analysis, Math.Min(AnalysisCharacterLimit, remaining)); remaining -= capped.Length;` and append the header + `Safe(capped)` so truncation happens before fencing. `NewAnswer` stays `Safe(input.NewAnswer)`.
 
 - [ ] **Step 4: Run tests.**
