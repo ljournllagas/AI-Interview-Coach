@@ -1,9 +1,15 @@
 using System.Net;
+using System.Text.Json;
+using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Infrastructure.Deletion;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
@@ -316,6 +322,576 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         var list = await ApiClient.ReadJson(listResponse);
         Assert.Equal(1, list.GetArrayLength());
         Assert.Equal(seeded.InterviewId, list[0].GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task Answers_persist_then_evaluate_and_show_original_only_when_evaluated()
+    {
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+
+        var drillId = await CreateDrillAsync(client, token, seeded);
+        var before = await ReadDrillAsync(client, drillId);
+        Assert.Equal(JsonValueKind.Null, before.GetProperty("original").ValueKind);
+        Assert.Equal(JsonValueKind.Null, before.GetProperty("evaluation").ValueKind);
+        var answerId = Guid.NewGuid();
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = answerId.ToString(), text = "  New answer.  " });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        Assert.Equal("evaluated", body.GetProperty("status").GetString());
+        Assert.Equal("New answer.", body.GetProperty("answer").GetString());
+        Assert.Equal(answerId, body.GetProperty("answerId").GetGuid());
+        Assert.Equal(JsonValueKind.String, body.GetProperty("answeredAt").ValueKind);
+        Assert.Equal(JsonValueKind.String, body.GetProperty("evaluatedAt").ValueKind);
+        var evaluation = body.GetProperty("evaluation");
+        var dimension = evaluation.GetProperty("dimensions")[0];
+        Assert.Equal("technical_accuracy", dimension.GetProperty("key").GetString());
+        Assert.Equal("Technical Accuracy", dimension.GetProperty("displayName").GetString());
+        Assert.Equal(8, dimension.GetProperty("score").GetInt32());
+        Assert.True(dimension.GetProperty("assessed").GetBoolean());
+        Assert.Equal("New evidence.", dimension.GetProperty("evidence").GetString());
+        Assert.Equal("Clearer", evaluation.GetProperty("strengths")[0].GetString());
+        Assert.Equal("Still vague", evaluation.GetProperty("weaknesses")[0].GetString());
+        Assert.Equal("New improved answer.", evaluation.GetProperty("improvedAnswer").GetString());
+        Assert.False(evaluation.TryGetProperty("directive", out _));
+        var original = body.GetProperty("original");
+        Assert.Equal("Old answer.", original.GetProperty("answer").GetString());
+        Assert.Equal(5, original.GetProperty("evaluation").GetProperty("dimensions")[0].GetProperty("score").GetInt32());
+        Assert.Equal("Old improved answer.", original.GetProperty("evaluation").GetProperty("improvedAnswer").GetString());
+
+        await using var checkDb = Factory.CreateDbContext();
+        var row = await checkDb.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
+        Assert.Contains("New evidence.", row.Evaluation);
+        Assert.Equal("test-economy", row.ModelId);
+        Assert.Equal("answer-eval-3", row.PromptVersion);
+        Assert.Equal(0, await checkDb.SkillAssessments.CountAsync(Ct));
+        Assert.Equal(1, await checkDb.AnswerEvaluations.CountAsync(Ct));
+        Assert.Equal(1, await checkDb.Interviews.CountAsync(Ct));
+        var call = Assert.Single(ai.Calls);
+        Assert.StartsWith($"practice-drill:{drillId}:eval:{answerId:D}:gen:", call.OperationId);
+        Assert.Null(call.InterviewId);
+    }
+
+    [Fact]
+    public async Task Replay_same_answer_id_returns_current_view_and_ignores_text()
+    {
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+        var answerId = Guid.NewGuid();
+        var answered = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = answerId.ToString(), text = "New answer." });
+        Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+        var countBefore = ai.CallCount;
+
+        var emptyReplay = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = answerId.ToString(), text = "" });
+        var changedReplay = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = answerId.ToString(), text = "Changed text." });
+
+        Assert.Equal(HttpStatusCode.OK, emptyReplay.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, changedReplay.StatusCode);
+        var replayBody = await ApiClient.ReadJson(changedReplay);
+        Assert.Equal("evaluated", replayBody.GetProperty("status").GetString());
+        Assert.Equal("New answer.", replayBody.GetProperty("answer").GetString());
+        Assert.Equal(countBefore, ai.CallCount);
+    }
+
+    [Fact]
+    public async Task Different_answer_id_is_409_and_does_not_overwrite()
+    {
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+        var answerId = Guid.NewGuid();
+        await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = answerId.ToString(), text = "New answer." });
+        var countBefore = ai.CallCount;
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "Another answer." });
+
+        await AssertProblem(
+            response,
+            HttpStatusCode.Conflict,
+            "PRACTICE_DRILL_ALREADY_ANSWERED",
+            "This drill already has an answer.");
+        Assert.Equal(countBefore, ai.CallCount);
+        await using var checkDb = Factory.CreateDbContext();
+        Assert.Equal("New answer.", (await checkDb.PracticeDrills.AsNoTracking().SingleAsync(row => row.Id == drillId, Ct)).Answer);
+    }
+
+    [Fact]
+    public async Task Answer_validation_and_404_order()
+    {
+        var ai = new FakeAiProvider();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+
+        var invalidId = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = "not-a-guid", text = "Answer." });
+        await AssertValidationAsync(invalidId, "answerId", "Provide an answer id.");
+
+        var unknownDrill = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{Guid.NewGuid()}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = " " });
+        await AssertProblem(unknownDrill, HttpStatusCode.NotFound, "PRACTICE_DRILL_NOT_FOUND", "Practice drill not found.");
+
+        var blank = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "   " });
+        await AssertValidationAsync(blank, "text", "Write between 1 and 20,000 characters.");
+
+        var tooLong = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = new string('x', 20_001) });
+        await AssertValidationAsync(tooLong, "text", "Write between 1 and 20,000 characters.");
+        Assert.Equal(0, ai.CallCount);
+    }
+
+    [Fact]
+    public async Task Failed_ai_keeps_answer_answered_and_retry_records_new_ledger_row()
+    {
+        var ai = new FakeAiProvider();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage(), recordLedger: true);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+        var answerId = Guid.NewGuid();
+        ai.FailByOperation[FakeAiProvider.Operations.Eval] = new AiProviderUnavailableException();
+
+        var failed = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = answerId.ToString(), text = "New answer." });
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, failed.StatusCode);
+        var answered = await ReadDrillAsync(client, drillId);
+        Assert.Equal("answered", answered.GetProperty("status").GetString());
+        Assert.Equal("New answer.", answered.GetProperty("answer").GetString());
+        Assert.Equal(JsonValueKind.Null, answered.GetProperty("evaluation").ValueKind);
+        Assert.Equal(JsonValueKind.Null, answered.GetProperty("original").ValueKind);
+        Assert.Equal(1, ai.CallCount);
+
+        var different = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "Another answer." });
+        await AssertProblem(
+            different,
+            HttpStatusCode.Conflict,
+            "PRACTICE_DRILL_ALREADY_ANSWERED",
+            "This drill already has an answer.");
+
+        var prefix = $"practice-drill:{drillId}:eval:{answerId:D}:gen:";
+        await using (var db = Factory.CreateDbContext())
+        {
+            Assert.Equal(1, await db.AiUsageLedger.CountAsync(row => row.OperationId.StartsWith(prefix), Ct));
+        }
+
+        ai.FailByOperation.Remove(FakeAiProvider.Operations.Eval);
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        var retried = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/evaluate",
+            token,
+            null);
+
+        Assert.Equal(HttpStatusCode.OK, retried.StatusCode);
+        var retriedBody = await ApiClient.ReadJson(retried);
+        Assert.Equal("evaluated", retriedBody.GetProperty("status").GetString());
+        Assert.Equal("New improved answer.", retriedBody.GetProperty("evaluation").GetProperty("improvedAnswer").GetString());
+        Assert.Equal(2, ai.CallCount);
+        await using var check = Factory.CreateDbContext();
+        var rows = await check.AiUsageLedger
+            .AsNoTracking()
+            .Where(row => row.OperationId.StartsWith(prefix))
+            .Select(row => row.OperationId)
+            .ToListAsync(Ct);
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(2, rows.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Zero_usable_dimensions_is_502_and_leaves_answered()
+    {
+        var ai = new FakeAiProvider();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => new EvaluationModel(
+            [new EvaluationDimensionModel("bogus", null, 8m, true, "x")],
+            [],
+            [],
+            "x",
+            null);
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "New answer." });
+
+        await AssertProblem(
+            response,
+            HttpStatusCode.BadGateway,
+            "AI_OUTPUT_INVALID",
+            "The AI provider returned output that could not be used.");
+        var answered = await ReadDrillAsync(client, drillId);
+        Assert.Equal("answered", answered.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, answered.GetProperty("evaluation").ValueKind);
+
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        var retry = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/evaluate",
+            token,
+            null);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Equal("evaluated", (await ApiClient.ReadJson(retry)).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Evaluate_ready_is_409_and_evaluated_is_idempotent()
+    {
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+
+        var readyEvaluate = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/evaluate",
+            token,
+            null);
+        await AssertProblem(
+            readyEvaluate,
+            HttpStatusCode.Conflict,
+            "PRACTICE_DRILL_NOT_ANSWERED",
+            "Answer this question before evaluating.");
+        Assert.Equal(0, ai.CallCount);
+
+        await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "New answer." });
+        Assert.Equal(1, ai.CallCount);
+        var evaluated = await ApiClient.ReadJson(
+            await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/practice-drills/{drillId}/evaluate", token, null));
+        var again = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/practice-drills/{drillId}/evaluate", token, null);
+
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        var againBody = await ApiClient.ReadJson(again);
+        Assert.Equal("evaluated", againBody.GetProperty("status").GetString());
+        Assert.Equal(
+            evaluated.GetProperty("evaluation").GetProperty("improvedAnswer").GetString(),
+            againBody.GetProperty("evaluation").GetProperty("improvedAnswer").GetString());
+        Assert.Equal(1, ai.CallCount);
+    }
+
+    [Fact]
+    public async Task Concurrent_answers_with_different_ids_one_wins_one_409_one_ai_call()
+    {
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+
+        var first = ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "First answer." });
+        var second = ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "Second answer." });
+        var responses = await Task.WhenAll(first, second);
+
+        var winner = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.OK);
+        var loser = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
+        await AssertProblem(
+            loser,
+            HttpStatusCode.Conflict,
+            "PRACTICE_DRILL_ALREADY_ANSWERED",
+            "This drill already has an answer.");
+        var winnerBody = await ApiClient.ReadJson(winner);
+        Assert.Equal(1, ai.CallCount);
+        await using var checkDb = Factory.CreateDbContext();
+        Assert.Equal(
+            winnerBody.GetProperty("answer").GetString(),
+            (await checkDb.PracticeDrills.AsNoTracking().SingleAsync(row => row.Id == drillId, Ct)).Answer);
+    }
+
+    [Fact]
+    public async Task Concurrent_evaluate_calls_run_one_ai_and_return_evaluated_view()
+    {
+        var ai = new FakeAiProvider();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+        ai.FailByOperation[FakeAiProvider.Operations.Eval] = new AiProviderUnavailableException();
+        var failed = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "New answer." });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, failed.StatusCode);
+
+        ai.FailByOperation.Remove(FakeAiProvider.Operations.Eval);
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        var callsBefore = ai.CallCount;
+        ai.BeforeOperation = operation =>
+            operation == FakeAiProvider.Operations.Eval ? Task.Delay(150) : Task.CompletedTask;
+        var first = ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/evaluate",
+            token,
+            null);
+        var second = ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/evaluate",
+            token,
+            null);
+        var responses = await Task.WhenAll(first, second);
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await ApiClient.ReadJson(response);
+            Assert.Equal("evaluated", body.GetProperty("status").GetString());
+            Assert.Equal("New improved answer.", body.GetProperty("evaluation").GetProperty("improvedAnswer").GetString());
+        }
+        Assert.Equal(callsBefore + 1, ai.CallCount);
+        ai.BeforeOperation = null;
+    }
+
+    [Fact]
+    public async Task Deleting_source_interview_cascades_drills()
+    {
+        var ai = new FakeAiProvider();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+
+        var deleted = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Delete,
+            $"/api/v1/interviews/{seeded.InterviewId}",
+            token,
+            null);
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        await using (var db = Factory.CreateDbContext())
+        {
+            Assert.Equal(0, await db.PracticeDrills.CountAsync(Ct));
+        }
+        var read = await client.GetAsync($"/api/v1/practice-drills/{drillId}", Ct);
+        await AssertProblem(read, HttpStatusCode.NotFound, "PRACTICE_DRILL_NOT_FOUND", "Practice drill not found.");
+    }
+
+    [Fact]
+    public async Task Delete_all_removes_practice_drills()
+    {
+        var ai = new FakeAiProvider();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+        Assert.NotEqual(Guid.Empty, drillId);
+
+        using var scope = host.Services.CreateScope();
+        var deletion = scope.ServiceProvider.GetRequiredService<DeletionService>();
+        var outcome = await deletion.DeleteAllAsync(Ct);
+
+        Assert.IsType<DocumentOutcome<bool>.Ok>(outcome);
+        await using var check = Factory.CreateDbContext();
+        Assert.Equal(0, await check.PracticeDrills.CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Drills_are_absent_from_history_progress_and_reservations()
+    {
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+        var drillId = await CreateDrillAsync(client, token, seeded);
+        var answered = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "New answer." });
+        Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+
+        var progress = await client.GetAsync(
+            $"/api/v1/progress/overview?careerProfileKey={Uri.EscapeDataString(seeded.ProfileKey)}",
+            Ct);
+        Assert.Equal(HttpStatusCode.OK, progress.StatusCode);
+        var progressBody = await ApiClient.ReadJson(progress);
+        Assert.Equal(0, progressBody.GetProperty("completedReportCount").GetInt32());
+        var list = await ApiClient.ReadJson(await client.GetAsync("/api/v1/interviews", Ct));
+        Assert.Equal(1, list.GetArrayLength());
+        await using var check = Factory.CreateDbContext();
+        Assert.Equal(1, await check.Interviews.CountAsync(Ct));
+        Assert.Equal(1, await check.PracticeDrills.CountAsync(Ct));
+        Assert.Equal(0, await check.AiUsageLedger.CountAsync(row => row.TaskAlias == "interview.reservation", Ct));
+    }
+
+    private static EvaluationModel EvalModel() => new(
+        [new EvaluationDimensionModel("technical_accuracy", null, 8m, true, "New evidence.")],
+        ["Clearer"],
+        ["Still vague"],
+        "New improved answer.",
+        null);
+
+    private static async Task<Guid> CreateDrillAsync(HttpClient client, string token, SeededTurn seeded)
+    {
+        var response = await ApiClient.SendAsync(client, HttpMethod.Post, PathFor(seeded), token, null);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await ApiClient.ReadJson(response)).GetProperty("id").GetGuid();
+    }
+
+    private static async Task<JsonElement> ReadDrillAsync(HttpClient client, Guid drillId)
+    {
+        var response = await client.GetAsync($"/api/v1/practice-drills/{drillId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ApiClient.ReadJson(response);
+    }
+
+    private static async Task AssertValidationAsync(HttpResponseMessage response, string field, string message)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        var messages = body.GetProperty("errors").GetProperty(field)
+            .EnumerateArray()
+            .Select(value => value.GetString() ?? string.Empty)
+            .ToList();
+        Assert.Contains(message, messages);
     }
 
     private static string PathFor(SeededTurn seeded) =>

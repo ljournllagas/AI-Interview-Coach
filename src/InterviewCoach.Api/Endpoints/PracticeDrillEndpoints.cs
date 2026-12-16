@@ -1,5 +1,6 @@
 using InterviewCoach.Api.Security;
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Interviews;
 using InterviewCoach.Infrastructure.Interviews;
 
 namespace InterviewCoach.Api.Endpoints;
@@ -14,6 +15,10 @@ public static class PracticeDrillEndpoints
 
         var drills = app.MapGroup("/api/v1/practice-drills").RequireAuthorization();
         drills.MapGet("/{id:guid}", Read);
+        drills.MapPost("/{id:guid}/answers", Answer)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
+        drills.MapPost("/{id:guid}/evaluate", Evaluate)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
     }
 
     private static async Task<IResult> Create(
@@ -31,5 +36,22 @@ public static class PracticeDrillEndpoints
         CancellationToken cancellationToken) =>
         DocumentResults.ToHttp(
             await service.ReadAsync(id, cancellationToken),
+            view => Results.Ok(view));
+
+    private static async Task<IResult> Answer(
+        Guid id,
+        AnswerInput input,
+        PracticeDrillService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.AnswerAsync(id, input, cancellationToken),
+            view => Results.Ok(view));
+
+    private static async Task<IResult> Evaluate(
+        Guid id,
+        PracticeDrillService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.EvaluateAsync(id, cancellationToken),
             view => Results.Ok(view));
 }
