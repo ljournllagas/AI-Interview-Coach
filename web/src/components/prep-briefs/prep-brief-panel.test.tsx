@@ -78,6 +78,7 @@ function brief(overrides: Partial<PrepBriefView> = {}): PrepBriefView {
     },
     createdAt: "2026-12-16T00:00:00Z",
     updatedAt: "2026-12-16T00:00:00Z",
+    recommendedCodingChallengeKey: "chunk-by-size",
     ...overrides,
   };
 }
@@ -168,6 +169,18 @@ describe("PrepBriefPanel", () => {
     expect(screen.getByRole("link", { name: "Start an interview for this role" }).getAttribute("href")).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&jd=job-1&resume=resume-1",
     );
+    expect(screen.getByRole("link", { name: "Practice coding for this role" }).getAttribute("href")).toBe(
+      "/coding?challenge=chunk-by-size#challenge-chunk-by-size",
+    );
+  });
+
+  it("omits_coding_practice_link_when_no_challenge_is_recommended", async () => {
+    apiFetchMock.mockResolvedValueOnce(brief({ recommendedCodingChallengeKey: null }));
+    render(<PrepBriefPanel {...props()} />);
+
+    await screen.findByRole("heading", { name: "Requirement match" });
+    expect(screen.queryByRole("link", { name: "Practice coding for this role" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Start an interview for this role" })).toBeTruthy();
   });
 
   it("empty_state_and_generate_posts_and_renders_result", async () => {

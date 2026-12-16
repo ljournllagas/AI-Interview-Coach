@@ -46,6 +46,7 @@ export type PrepBriefView = {
   content: PrepBriefContent;
   createdAt: string;
   updatedAt: string;
+  recommendedCodingChallengeKey: string | null;
 };
 
 export type PrepBriefProfileOption = {

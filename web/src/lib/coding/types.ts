@@ -8,6 +8,7 @@ export type CodingChallenge = {
   careerProfileDisplayName: string;
   description: string;
   starterCode: string;
+  difficulty: "easy" | "medium";
 };
 
 export type CodeTestResult = {
@@ -50,4 +51,8 @@ export type CodingAttemptView = {
   createdAt: string;
   previousAttempt: CodingAttemptPrevious | null;
   feedback: CodingFeedbackView | null;
+};
+
+export type CodingAttemptHistoryView = CodingAttemptView & {
+  code: string;
 };

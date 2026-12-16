@@ -490,13 +490,21 @@ export function PrepBriefPanel({
                   </ul>
                 </section>
 
-                <div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <Link
                     href={practiceHref}
                     className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
                   >
                     Start an interview for this role
                   </Link>
+                  {brief.recommendedCodingChallengeKey && (
+                    <Link
+                      href={`/coding?challenge=${encodeURIComponent(brief.recommendedCodingChallengeKey)}#challenge-${brief.recommendedCodingChallengeKey}`}
+                      className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                    >
+                      Practice coding for this role
+                    </Link>
+                  )}
                 </div>
               </div>
             )}

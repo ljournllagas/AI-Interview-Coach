@@ -10,12 +10,42 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { applyFeedback } from "@/lib/coding/feedback";
-import type { CodingAttemptView, CodingChallenge, CodingFeedbackView } from "@/lib/coding/types";
+import type {
+  CodingAttemptHistoryView,
+  CodingAttemptView,
+  CodingChallenge,
+  CodingFeedbackView,
+} from "@/lib/coding/types";
+import { formatManilaDate } from "@/lib/dates";
 
 const maxCodeLength = 20_000;
 
 function languageLabel(language: string): string {
   return language === "python" ? "Python" : "C#";
+}
+
+function difficultyLabel(difficulty: CodingChallenge["difficulty"]): string {
+  return difficulty === "medium" ? "Medium" : "Easy";
+}
+
+function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView {
+  return {
+    id: item.id,
+    challengeKey: item.challengeKey,
+    challengeTitle: item.challengeTitle,
+    language: item.language,
+    careerProfileKey: item.careerProfileKey,
+    status: item.status,
+    passedTests: item.passedTests,
+    totalTests: item.totalTests,
+    tests: item.tests,
+    compileError: item.compileError,
+    runtimeError: item.runtimeError,
+    timedOut: item.timedOut,
+    createdAt: item.createdAt,
+    previousAttempt: item.previousAttempt,
+    feedback: item.feedback,
+  };
 }
 
 function statusSummary(status: string, passed: number, total: number): string {
@@ -35,11 +65,32 @@ function statusSummary(status: string, passed: number, total: number): string {
   }
 }
 
-export function CodingLab({ challenges }: { challenges: CodingChallenge[] }) {
+export function CodingLab({
+  challenges,
+  initialHistory,
+  focusChallengeKey,
+}: {
+  challenges: CodingChallenge[];
+  initialHistory?: Record<string, CodingAttemptHistoryView[]>;
+  focusChallengeKey?: string | null;
+}) {
+  const rowsFor = (key: string) => initialHistory?.[key] ?? [];
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(challenges.map((challenge) => [challenge.key, challenge.starterCode])),
+    Object.fromEntries(
+      challenges.map((challenge) => [
+        challenge.key,
+        rowsFor(challenge.key)[0]?.code ?? challenge.starterCode,
+      ]),
+    ),
   );
-  const [results, setResults] = useState<Record<string, CodingAttemptView>>({});
+  const [results, setResults] = useState<Record<string, CodingAttemptView>>(() =>
+    Object.fromEntries(
+      challenges.flatMap((challenge) => {
+        const latest = rowsFor(challenge.key)[0];
+        return latest ? [[challenge.key, toAttemptView(latest)] as const] : [];
+      }),
+    ),
+  );
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [consentErrors, setConsentErrors] = useState<Record<string, boolean>>({});
   const [runningKey, setRunningKey] = useState<string | null>(null);
@@ -54,6 +105,7 @@ export function CodingLab({ challenges }: { challenges: CodingChallenge[] }) {
     runningRef.current = true;
     setRunningKey(challenge.key);
     setErrors((current) => ({ ...current, [challenge.key]: null }));
+    setConsentErrors((current) => ({ ...current, [challenge.key]: false }));
     try {
       const attempt = await apiFetch<CodingAttemptView>("/api/v1/coding-attempts", {
         method: "POST",
@@ -70,6 +122,14 @@ export function CodingLab({ challenges }: { challenges: CodingChallenge[] }) {
       runningRef.current = false;
       setRunningKey(null);
     }
+  };
+
+  const loadAttempt = (challenge: CodingChallenge, item: CodingAttemptHistoryView) => {
+    if (runningRef.current || feedbackRef.current) return;
+    setDrafts((current) => ({ ...current, [challenge.key]: item.code }));
+    setResults((current) => ({ ...current, [challenge.key]: toAttemptView(item) }));
+    setErrors((current) => ({ ...current, [challenge.key]: null }));
+    setConsentErrors((current) => ({ ...current, [challenge.key]: false }));
   };
 
   const getFeedback = async (challenge: CodingChallenge, attempt: CodingAttemptView) => {
@@ -134,12 +194,20 @@ export function CodingLab({ challenges }: { challenges: CodingChallenge[] }) {
               const error = errors[challenge.key];
               const previous = result?.previousAttempt;
               return (
-                <Card key={challenge.key}>
+                <Card
+                  key={challenge.key}
+                  id={`challenge-${challenge.key}`}
+                  className={
+                    focusChallengeKey === challenge.key ? "ring-2 ring-focus-ring" : undefined
+                  }
+                >
                   <CardHeader>
                     <CardTitle>{challenge.title}</CardTitle>
-                    <p className="text-xs text-text-secondary">
-                      {languageLabel(challenge.language)}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+                      <span>{languageLabel(challenge.language)}</span>
+                      <span aria-hidden>·</span>
+                      <span>{difficultyLabel(challenge.difficulty)}</span>
+                    </div>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4">
                     <p className="text-sm text-text-secondary">{challenge.description}</p>
@@ -299,6 +367,46 @@ export function CodingLab({ challenges }: { challenges: CodingChallenge[] }) {
                           </div>
                         )}
                       </div>
+                    )}
+                    {rowsFor(challenge.key).length > 0 && (
+                      <section className="flex flex-col gap-2">
+                        <h4 className="font-heading text-sm font-semibold text-text-primary">
+                          Attempt history
+                        </h4>
+                        <ul
+                          aria-label={`Attempt history for ${challenge.title}`}
+                          className="flex flex-col gap-1.5"
+                        >
+                          {rowsFor(challenge.key)
+                            .slice(0, 10)
+                            .map((item, index) => (
+                              <li
+                                key={item.id}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-border p-2 text-sm"
+                              >
+                                <div className="flex flex-col gap-0.5">
+                                  <span className="font-medium text-text-primary">
+                                    {statusSummary(item.status, item.passedTests, item.totalTests)}
+                                  </span>
+                                  <time
+                                    dateTime={item.createdAt}
+                                    className="text-xs text-text-secondary"
+                                  >
+                                    {formatManilaDate(item.createdAt)}
+                                  </time>
+                                </div>
+                                <Button
+                                  type="button"
+                                  disabled={runningKey !== null || feedbackKey !== null}
+                                  aria-label={`Load attempt ${index + 1} for ${challenge.title}`}
+                                  onClick={() => loadAttempt(challenge, item)}
+                                >
+                                  Load attempt
+                                </Button>
+                              </li>
+                            ))}
+                        </ul>
+                      </section>
                     )}
                   </CardContent>
                 </Card>

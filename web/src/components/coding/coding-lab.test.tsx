@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { applyFeedback } from "@/lib/coding/feedback";
-import type { CodingAttemptView, CodingChallenge, CodingFeedbackView } from "@/lib/coding/types";
+import type {
+  CodingAttemptHistoryView,
+  CodingAttemptView,
+  CodingChallenge,
+  CodingFeedbackView,
+} from "@/lib/coding/types";
 
 import { CodingLab } from "./coding-lab";
 
@@ -49,6 +54,7 @@ const challenges: CodingChallenge[] = [
     careerProfileDisplayName: ".NET Backend Engineer",
     description: "Implement DistinctInOrder.",
     starterCode: "public static class Solution { public static int[] DistinctInOrder(int[] values) { return values; } }",
+    difficulty: "easy",
   },
   {
     key: "top-k-tokens",
@@ -58,6 +64,7 @@ const challenges: CodingChallenge[] = [
     careerProfileDisplayName: "AI Engineer",
     description: "Implement top_k_tokens.",
     starterCode: "def top_k_tokens(text, k):\n    return []",
+    difficulty: "easy",
   },
 ];
 
@@ -81,6 +88,16 @@ function attempt(overrides: Partial<CodingAttemptView> = {}): CodingAttemptView 
     createdAt: "2026-12-17T00:00:00Z",
     previousAttempt: null,
     feedback: null,
+    ...overrides,
+  };
+}
+
+function historyItem(
+  overrides: Partial<CodingAttemptHistoryView> = {},
+): CodingAttemptHistoryView {
+  return {
+    ...attempt(overrides),
+    code: "history code",
     ...overrides,
   };
 }
@@ -269,6 +286,188 @@ describe("CodingLab", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("AI consent is required.");
     expect(screen.getByRole("link", { name: "Open Privacy settings" }).getAttribute("href")).toBe("/settings#privacy");
+
+    apiFetchMock.mockRejectedValueOnce(
+      new (await import("@/lib/api/errors")).ApiError(
+        503,
+        "The code runner is unavailable. Try again.",
+        "CODING_RUNNER_UNAVAILABLE",
+      ),
+    );
+    fireEvent.click(runCsharp);
+    await screen.findByText("The code runner is unavailable. Try again.");
+    expect(screen.queryByRole("link", { name: "Open Privacy settings" })).toBeNull();
+  });
+
+  it("initializes latest history draft, result and feedback, and lists up to ten attempts", async () => {
+    const rows = Array.from({ length: 11 }, (_, index) =>
+      historyItem({
+        id: `history-${index}`,
+        code: index === 0 ? "latest code" : `older code ${index}`,
+        status: index === 0 ? "failed" : "passed",
+        passedTests: index === 0 ? 1 : 4,
+        totalTests: 4,
+        createdAt: `2026-12-${String(17 - index).padStart(2, "0")}T00:00:00Z`,
+        feedback: index === 0 ? feedback() : null,
+      }),
+    );
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{ "distinct-in-order": rows }}
+      />,
+    );
+
+    expect(screen.getAllByText("Easy")).toHaveLength(2);
+    const editor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    expect((editor as HTMLTextAreaElement).value).toBe("latest code");
+    expect(screen.getByText("Coach summary.")).toBeTruthy();
+    for (const panel of screen.getAllByRole("status")) {
+      expect(panel.textContent).not.toContain("latest code");
+    }
+    expect(screen.getByRole("heading", { name: "Attempt history" })).toBeTruthy();
+    const list = screen.getByRole("list", {
+      name: "Attempt history for Distinct values in order",
+    });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(10);
+    expect(within(items[0]).getByText("1 of 4 tests passed.")).toBeTruthy();
+    expect(within(items[0]).getByRole("button", {
+      name: "Load attempt 1 for Distinct values in order",
+    })).toBeTruthy();
+    expect(within(items[0]).getByText((_, element) => element?.tagName === "TIME" && element.getAttribute("dateTime") === "2026-12-17T00:00:00Z")).toBeTruthy();
+    expect(within(items[9]).getByRole("button", {
+      name: "Load attempt 10 for Distinct values in order",
+    })).toBeTruthy();
+    expect(within(list).queryByRole("button", {
+      name: "Load attempt 11 for Distinct values in order",
+    })).toBeNull();
+  });
+
+  it("loads a history attempt restoring code, result and feedback while clearing errors", async () => {
+    const rows = [
+      historyItem({
+        id: "history-1",
+        code: "latest code",
+        status: "passed",
+        passedTests: 4,
+        totalTests: 4,
+        feedback: null,
+      }),
+      historyItem({
+        id: "history-2",
+        code: "older code",
+        status: "failed",
+        passedTests: 2,
+        totalTests: 4,
+        createdAt: "2026-12-16T00:00:00Z",
+        feedback: feedback({ summary: "Older coach." }),
+      }),
+    ];
+    apiFetchMock.mockRejectedValueOnce(
+      new (await import("@/lib/api/errors")).ApiError(403, "AI consent is required.", "CONSENT_REQUIRED"),
+    );
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{ "distinct-in-order": rows }}
+      />,
+    );
+    const editor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    expect((editor as HTMLTextAreaElement).value).toBe("latest code");
+    expect(screen.getAllByRole("status").some((panel) => panel.textContent?.includes("All tests passed."))).toBe(true);
+
+    fireEvent.change(editor, { target: { value: "unsaved edit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("AI consent is required.");
+    expect(screen.getByRole("link", { name: "Open Privacy settings" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Load attempt 2 for Distinct values in order",
+    }));
+    expect((editor as HTMLTextAreaElement).value).toBe("older code");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open Privacy settings" })).toBeNull();
+    expect(screen.getAllByText("2 of 4 tests passed.").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Older coach.")).toBeTruthy();
+  });
+
+  it("disables Load attempt while run or feedback is in flight and keeps history unchanged", async () => {
+    let resolveAttempt: (value: CodingAttemptView) => void = () => undefined;
+    const pendingRun = new Promise<CodingAttemptView>((resolve) => {
+      resolveAttempt = resolve;
+    });
+    let resolveFeedback: (value: CodingFeedbackView) => void = () => undefined;
+    const pendingFeedback = new Promise<CodingFeedbackView>((resolve) => {
+      resolveFeedback = resolve;
+    });
+    const rows = [
+      historyItem({ id: "history-1", code: "latest code", status: "passed", passedTests: 4, totalTests: 4 }),
+      historyItem({
+        id: "history-2",
+        code: "older code",
+        status: "failed",
+        passedTests: 2,
+        totalTests: 4,
+        createdAt: "2026-12-16T00:00:00Z",
+      }),
+    ];
+    apiFetchMock.mockReturnValueOnce(pendingRun).mockReturnValueOnce(pendingFeedback);
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{ "distinct-in-order": rows }}
+      />,
+    );
+    const editor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    fireEvent.change(editor, { target: { value: "new submission" } });
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+
+    const loadFirst = screen.getByRole("button", {
+      name: "Load attempt 1 for Distinct values in order",
+    }) as HTMLButtonElement;
+    const loadSecond = screen.getByRole("button", {
+      name: "Load attempt 2 for Distinct values in order",
+    }) as HTMLButtonElement;
+    expect(loadFirst.disabled).toBe(true);
+    expect(loadSecond.disabled).toBe(true);
+    fireEvent.click(loadFirst);
+    expect((editor as HTMLTextAreaElement).value).toBe("new submission");
+
+    resolveAttempt(attempt({ id: "new-attempt", status: "failed", passedTests: 0, totalTests: 4 }));
+    await waitFor(() => expect(loadFirst.disabled).toBe(false));
+    expect(screen.getAllByText("0 of 4 tests passed.").length).toBeGreaterThanOrEqual(1);
+    const list = screen.getByRole("list", {
+      name: "Attempt history for Distinct values in order",
+    });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(within(items[0]).getByText("All tests passed.")).toBeTruthy();
+    expect(within(items[1]).getByText("2 of 4 tests passed.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
+    expect(loadFirst.disabled).toBe(true);
+    expect(loadSecond.disabled).toBe(true);
+    resolveFeedback(feedback({ summary: "New feedback." }));
+    expect(await screen.findByText("New feedback.")).toBeTruthy();
+    expect(loadFirst.disabled).toBe(false);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("highlights the focused challenge and falls back to starter code without history", async () => {
+    const { container, rerender } = render(
+      <CodingLab challenges={challenges} focusChallengeKey="top-k-tokens" />,
+    );
+
+    const editor = await screen.findByTestId("editor-coding/top-k-tokens.py");
+    expect((editor as HTMLTextAreaElement).value).toContain("top_k_tokens");
+    expect(container.querySelector("#challenge-top-k-tokens")?.className).toContain("ring-2");
+    expect(container.querySelector("#challenge-top-k-tokens")?.className).toContain("ring-focus-ring");
+    expect(container.querySelector("#challenge-distinct-in-order")?.className).not.toContain("ring-focus-ring");
+    expect(screen.queryByRole("heading", { name: "Attempt history" })).toBeNull();
+
+    rerender(<CodingLab challenges={challenges} focusChallengeKey="unknown" />);
+    expect(container.querySelector(".ring-focus-ring")).toBeNull();
   });
 
   it("applyFeedback ignores stale attempt ids", () => {
