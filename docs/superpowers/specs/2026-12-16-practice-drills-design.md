@@ -71,7 +71,7 @@ The page works at 320px and up, uses existing Stagecraft card/button/token class
 
 **R9 - Isolation and safety.** Practice Drills never appear in `GET /api/v1/interviews`, `/progress/overview`, `/progress/skills`, `/learning-recommendations`, comparable cohorts, report lists or budget reservations. They do not change any Proficiency or skill evidence in this feature. All Drill writes require authentication and the antiforgery filter; all reads require authentication. No answer or question text is logged. Existing Interview deletion, `DELETE /api/v1/data`, and tombstone behavior keep working; deleting a source Interview removes its Drills via cascade.
 
-**R10 - Documentation.** Update `docs/API_SPEC.md` with the three endpoints, request/response shapes, error codes and replay/retry semantics; update `docs/DATABASE_SCHEMA.md` and `docs/database/schema.sql` with `practice_drills`; keep/verify the existing `Practice Drill` entry in `GLOSSARY.md` (no duplicate row); append a decision row to `docs/DECISION_LOG.md` recording that Drills are separate from Interviews, comparable trends, and Proficiency evidence in this feature.
+**R10 - Documentation.** Update `docs/API_SPEC.md` with the four endpoints (create, read, answers, evaluate), request/response shapes, error codes and replay/retry semantics; update `docs/DATABASE_SCHEMA.md` and `docs/database/schema.sql` with `practice_drills`; keep/verify the existing `Practice Drill` entry in `GLOSSARY.md` (no duplicate row); append a decision row to `docs/DECISION_LOG.md` recording that Drills are separate from Interviews, comparable trends, and Proficiency evidence in this feature.
 
 ## 2. Design
 
