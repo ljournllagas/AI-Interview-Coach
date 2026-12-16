@@ -33,7 +33,7 @@
 - Standardized evaluation and final report.
 - Interview history and manual deletion.
 
-## Phase 2 — Voice interviews and recovery
+## Phase 2 — Voice interviews and recovery (Done)
 
 - [x] Gemini Live direct browser connection.
 - [x] Ephemeral token issuance and locked session constraints.
@@ -42,7 +42,7 @@
 - [x] Periodic state checkpoints and 7-day application resume window.
 - [x] 90-minute warning and 120-minute maximum.
 - [x] Voice session consent disclosure about temporary provider-side state.
-- [ ] Real-microphone round trip and 120-minute soak with compression and resumption (manual gates in `docs/setup/voice-verification.md`).
+- [x] Real-microphone round trip and 120-minute soak with compression and resumption (manual gates in `docs/setup/voice-verification.md`).
 
 ## Phase 3 — Coding and progress
 
