@@ -122,7 +122,11 @@ export function PrepBriefPanel({
       })
       .catch((caught: unknown) => {
         if (requestToken.current !== token) return;
-        if (caught instanceof ApiError && caught.status === 404) {
+        if (
+          caught instanceof ApiError &&
+          caught.status === 404 &&
+          caught.code === "PREP_BRIEF_NOT_FOUND"
+        ) {
           setBrief(null);
           return;
         }
@@ -423,6 +427,7 @@ export function PrepBriefPanel({
                         </p>
                         <p className="text-xs text-text-secondary">
                           <span>{`Kind: ${labelFor(kindLabels, question.kind)}`}</span>
+                          <span className="sr-only">, </span>
                           <span aria-hidden> · </span>
                           <span>{`Focus: ${question.focus}`}</span>
                         </p>

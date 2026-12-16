@@ -250,6 +250,16 @@ describe("PrepBriefPanel", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("non_prep_brief_404_shows_alert_instead_of_empty_state", async () => {
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Career Profile not found.", "CAREER_PROFILE_NOT_FOUND"),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Career Profile not found.");
+    expect(screen.queryByText("No prep brief yet. Generate one for this job description.")).toBeNull();
+  });
+
   it("generate_failure_shows_alert_and_re_enables", async () => {
     apiFetchMock.mockRejectedValueOnce(notFoundError()).mockRejectedValueOnce(new Error("offline"));
     render(<PrepBriefPanel {...props({ resumes: [] })} />);
