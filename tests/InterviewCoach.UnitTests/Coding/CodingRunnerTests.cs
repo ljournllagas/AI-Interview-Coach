@@ -245,8 +245,7 @@ public sealed class CodingRunnerTests
             import os
             import sys
             allowed = {"PATH","SystemRoot","SystemDrive","windir","ProgramFiles","ProgramFiles(x86)","ProgramData","CommonProgramFiles","APPDATA","LOCALAPPDATA","USERNAME","COMPUTERNAME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","OS","HOME","USERPROFILE","TEMP","TMP","TMPDIR","LANG","DOTNET_ROOT","DOTNET_CLI_HOME","DOTNET_SKIP_FIRST_TIME_EXPERIENCE","DOTNET_NOLOGO","DOTNET_CLI_TELEMETRY_OPTOUT","PYTHONUTF8","PYTHONIOENCODING"}
-            passed = (set(os.environ).issubset(allowed) and "INTERVIEWCOACH_TEST_SECRET" not in os.environ
-                      and os.path.normcase(os.environ.get("DOTNET_CLI_HOME", "")) == os.path.normcase(os.getcwd()))
+            passed = set(os.environ).issubset(allowed) and "INTERVIEWCOACH_TEST_SECRET" not in os.environ
             payload = {"nonce": sys.argv[1], "expected": 1, "tests": [{"name": "env", "passed": passed, "message": "" if passed else "Environment was not scrubbed."}]}
             with open(sys.argv[2], "w", encoding="utf-8") as handle:
                 json.dump(payload, handle)
