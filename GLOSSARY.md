@@ -152,6 +152,10 @@ _Avoid_: Similar sessions, matching interviews
 One targeted re-attempt of a graded question from an ended Interview or a likely question from a Prep Brief, evaluated with the same Rubric and prompts and kept separate from Interview reports, comparable trends and Proficiency evidence.
 _Avoid_: Retry, drill session, flashcard
 
+**Coding Attempt**:
+One persisted test-execution result for a Coding Lab challenge, storing trimmed submitted code and a result summary isolated from Interviews/Progress and feeding Prep Brief evidence; distinct from a Practice Drill.
+_Avoid_: Code submission, sandbox run
+
 **Prep Brief**:
 A saved, job-specific preparation analysis generated from one Job Description version, an optional Resume version and a Career Profile's Progress evidence, mapping requirements to evidence and gaps, likely interview questions and study actions.
 _Avoid_: Application fit, match report, study plan

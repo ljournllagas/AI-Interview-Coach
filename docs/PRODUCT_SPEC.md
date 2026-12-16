@@ -46,7 +46,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Hidden per-answer evaluation; comprehensive feedback only after interview completion.
 - Career profile selection with complete .NET Backend Engineer and AI Engineer profiles.
 - Profile-specific competencies, assessment criteria, rubric weights, question blueprints, and progress tracking.
-- C# coding exercises in Monaco Editor; Gemini code review only, no execution.
+- C# coding exercises in Monaco Editor (interview static review) plus Coding Lab verified C# and Python challenge execution with hidden tests.
 - AI Engineer interviews covering LLMs, RAG, embeddings/vector search, agents/tool calling, evaluation, safety, deployment, MLOps, and cloud AI services through conceptual, scenario, architecture, and code-discussion questions.
 - Historical interview sessions, transcripts, reports, and progress summaries.
 - Skill catalog combining predefined skills and AI-discovered skills.
@@ -57,12 +57,12 @@ The product simulates realistic interviews tailored to a selected job descriptio
 ### Not included in MVP
 
 - Multi-user support, collaboration, friend sharing, public registration, roles, or admin dashboards.
-- Code compilation, code execution, test runners, or sandbox infrastructure.
+- Hardened multi-tenant sandbox infrastructure or candidate package installation (Coding Lab executes C#/Python against hidden tests in a local/self-hosted process runner).
 - Audio recording storage or downloadable audio.
 - Separate speech-to-text service.
 - Redis, queue service, vector database, dedicated background worker, SignalR, or microservices.
 - Full learning-content library or automatic generation of large courses.
-- Python code editor, Python execution, or automated coding tests in MVP; AI Engineer hands-on Python coding exercises are deferred, while Python concepts and code snippets can be discussed and reviewed as text.
+- Hardened containerized code execution, candidate dependency installation, or production runner image support in the current Cloud Run deployment.
 - Predictive hiring claims, leaderboards, social features, or complex analytics.
 - Malware scanning service.
 - Data export UI (can be added later; manual database/file backup remains operationally available).
@@ -176,7 +176,7 @@ Maintain separate proficiency views per profile (no readiness score in MVP). Sha
 - Gemini evaluates likely correctness, readability, complexity, maintainability, and .NET conventions.
 - Ask the user to explain edge cases and tests.
 - Clearly disclose that without compilation/execution the application cannot prove the code builds or passes tests.
-- Secure code execution is a later phase.
+- Coding Lab provides local/self-hosted verified C# and Python test execution; production Cloud Run runner image hardening remains a later phase.
 
 ## 9. Document processing
 
@@ -236,7 +236,7 @@ Maintain separate proficiency views per profile (no readiness score in MVP). Sha
 - Both MVP career profiles produce profile-appropriate interview plans, questions, rubric-based reports, skill evidence, and separate progress views.
 - A session stores the exact profile version and competency/rubric snapshot used.
 - A user can switch between .NET Backend Engineer and AI Engineer without losing or mixing progress between profiles.
-- AI Engineer interviews assess LLM, RAG, agents, evaluation/safety, deployment, and MLOps competencies; Python code execution is not represented as supported in MVP.
+- AI Engineer interviews assess LLM, RAG, agents, evaluation/safety, deployment, and MLOps competencies; AI Engineer candidates also get Python coding practice in Coding Lab with verified hidden tests.
 - History is retained until manually deleted.
 - AI budget reservation, 80% warning, hard application cap, and Manila reset work.
 - Weekly backups are uploaded to R2 and a restore drill is documented.

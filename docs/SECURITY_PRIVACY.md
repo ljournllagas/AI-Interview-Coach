@@ -2,7 +2,7 @@
 
 ## 1. Threat model
 
-The application is a private, single-user system exposed on the public internet. Its sensitive data includes resumes, job descriptions, interview transcripts, source code answers, evaluation reports, Google identity, and AI credentials. Primary threats include account takeover, exposed uploads, credential leakage, malicious document/parser input, prompt injection, CSRF, unauthorized API access, and accidental data loss.
+The application is a private, single-user system exposed on the public internet. Its sensitive data includes resumes, job descriptions, interview transcripts, source code answers, evaluation reports, Google identity, and AI credentials. Primary threats include account takeover, exposed uploads, credential leakage, malicious document/parser input, prompt injection, CSRF, unauthorized API access, accidental data loss, and candidate code run in Coding Lab (local/self-hosted process boundary: same-user residual risk accepted, not a hardened multi-tenant sandbox; no app secret isolation promise on shared hosts).
 
 ## 2. Authentication
 
@@ -39,7 +39,7 @@ The application is a private, single-user system exposed on the public internet.
 ## 5. AI privacy and consent
 
 - Explicit consent before first AI-powered operation.
-- Explain which data categories may be sent to Google Gemini: selected resume/JD excerpts, stored analyses of those job descriptions and resumes, interview plan/context, answers/transcripts, and submitted C# code. Prep Briefs send job description and resume content, their stored document analyses, and derived Progress evidence (dimension averages, recurring gaps, skills and proficiency from prior answers and reports, plus recent evaluated Practice Drill evidence: question, type, weaknesses and dimension scores); this is covered by the existing AI Consent notice version `2026-12-10` without a version bump. Reading a stored Prep Brief calls no AI and does not require current AI consent; creating a Prep Brief Practice Drill calls no AI, while answering and evaluating that drill is AI processing under the existing consent categories.
+- Explain which data categories may be sent to Google Gemini: selected resume/JD excerpts, stored analyses of those job descriptions and resumes, interview plan/context, answers/transcripts, and submitted C# code. Prep Briefs send job description and resume content, their stored document analyses, and derived Progress evidence (dimension averages, recurring gaps, skills and proficiency from prior answers and reports, plus recent evaluated Practice Drill evidence: question, type, weaknesses and dimension scores); this is covered by the existing AI Consent notice version `2026-12-10` without a version bump. Reading a stored Prep Brief calls no AI and does not require current AI consent; creating a Prep Brief Practice Drill calls no AI, while answering and evaluating that drill is AI processing under the existing consent categories. Coding Lab executes the signed-in candidate's own C#/Python code in a per-run temp directory with scrubbed environment, one total timeout and bounded output; same-user code can still access files/proc/network available to the API identity, so this is a single-user local/self-hosted boundary, not a hardened multi-tenant sandbox and not a secret-isolation guarantee. Coding attempt summaries (title, language, status, passed/total) are included in Prep Brief generations under the same unchanged `2026-12-10` consent; raw code is never sent to AI.
 - Use the paid Gemini API tier for private data. Google's pricing/terms pages state paid-tier content is not used to improve products; free-tier content may be used to improve products.
 - Provide persistent privacy notice and consent version; allow withdrawal. Withdrawal blocks future AI processing but does not silently delete saved history.
 - Never log prompts, transcripts, resume contents, code, audio, API keys, or ephemeral tokens.
@@ -59,13 +59,14 @@ The application is a private, single-user system exposed on the public internet.
 - Application data is retained indefinitely until manually deleted.
 - No app-side raw audio recording retention: voice interviews store only the text transcript (ordered transcript segments materialized into Turns). Audio exists only in flight between the browser and Gemini Live; while session resumption is enabled Google may temporarily keep Live session context, including audio prompts and model outputs, on its systems (disclosed in the voice notice above) — that provider-side state is separate from this app's retention.
 - Keep text transcripts and interview reports indefinitely.
+- Coding Lab attempts (trimmed code and result summary) are retained until explicitly deleted by `DELETE /data`; hidden tests/harness are never returned and diagnostics are sanitized (not unreadable to same-user candidate code at runtime).
 - Operational logs: 7 days.
 - Minimal security/audit events: 90 days.
 - AI usage metadata: retain with budget periods and audit requirements; no content payloads.
 
 ## 8. Deletion
 
-- User can delete an individual interview, resume or job description, or all data.
+- User can delete an individual interview, resume or job description, or all data. `DELETE /data` also deletes all `coding_attempts` in the same transaction.
 - Every deletion route requires a sign-in from the last 15 minutes (cookie `issued_at` claim); an older sign-in gets 403 `REAUTH_REQUIRED` and nothing is deleted or tombstoned. `DELETE /data` also requires the typed `{ "confirm": "DELETE" }` body.
 - Delete active DB records and R2 objects immediately.
 - Write the minimal deletion tombstone to R2 under `deletion-ledger/YYYY/MM/<type>/<id>.json` (`type` = `interviews`, `job-descriptions`, `resumes` or `all`) **before** deleting rows, and only after every existence, status, in-use and confirmation check passes. A rejected request writes nothing. The tombstone is ids only (`entityType`, `entityId`, `deletedAt`); it never carries document text, file names or object keys.

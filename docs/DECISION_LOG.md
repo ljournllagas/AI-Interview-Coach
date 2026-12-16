@@ -81,7 +81,7 @@
 ### 0. Career specialization is data-driven
 The interview engine is shared across career paths. Profile-specific competencies, question blueprints, rubric weights, and skill mappings are versioned reference data and are snapshotted on each interview. This avoids hardcoded role branching and preserves historical comparability. The first two published profiles are .NET Backend Engineer and AI Engineer. Solutions/Cloud Architect and Machine Learning Engineer remain planned profiles until their definitions and tests are complete.
 
-AI Engineer interviews cover conceptual, scenario, architecture, RAG/agent design, model evaluation/safety, deployment, and MLOps topics in MVP. C# remains the only dedicated coding-editor language in MVP; Python snippets may be discussed as text, but no Python editor or code execution is promised.
+AI Engineer interviews cover conceptual, scenario, architecture, RAG/agent design, model evaluation/safety, deployment, and MLOps topics in MVP. Interview code exercises remain statically reviewed C#/text-only Python snippets (D-065), while Coding Lab (D-072) provides verified C# and Python test execution on supported local/self-hosted runners; production Cloud Run runner support is not included.
 
 ### 1. Seven-day app recovery is not seven-day Gemini session resumption
 Current Gemini Live documentation describes provider resumption tokens valid for about two hours after session termination. The application retains transcript/summary for seven days and rebuilds a fresh Live session after the provider handle expires.

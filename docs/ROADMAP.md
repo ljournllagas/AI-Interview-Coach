@@ -67,10 +67,10 @@
 
 ## Later (not MVP)
 
-- Dedicated Python coding editor/workflow and additional language-specific static review.
+- Additional language-specific coding challenges and review.
 - Publish complete Solutions/Cloud Architect and Machine Learning Engineer profiles using the existing framework.
 
-- Secure isolated C# execution and automated test runner.
+- Hardened containerized coding runner and production Cloud Run runner image (Coding Lab local/self-hosted verified execution delivered).
 - Optional audio recording only if privacy requirements are reconsidered.
 - Multi-user/friend access only if explicitly approved in a future product revision.
 - Additional AI providers, advanced analytics, spaced repetition, and content library.
