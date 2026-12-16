@@ -21,7 +21,7 @@
 - **Plain-language constants:** `PlainLanguageRules.AskRules` and `PlainLanguageRules.FeedbackRules` must not contain the whole-word tokens `rubric`, `weight`, `score`, `plan`, or any directive note.
 - **Voice rules ordering:** candidate-control and learning-hint lines go after the competency lines and before the summary fence; learning hint appears only when `input.Interview.Mode == InterviewModes.Learning`.
 - **Trimming caps:** `InterviewPrompts.MaxTranscriptQuestionCharacters = 500`, `MaxTranscriptAnswerCharacters = 800`, `MaxAnalysisTotalCharacters = 2500`, `AnalysisCharacterLimit = 2000`, `TranscriptTurnLimit = 20`. Truncation of a value longer than `limit` returns `value[..(limit - 1)] + "…"` (U+2026), exactly `limit` characters. The `"Document analysis:"` header lines do not count toward the analysis budget. `NewAnswer` is included in full; the transcript copy of the newest turn is still capped. `ReportPrompts` stays untrimmed.
-- **Mic gate:** `MIC_GATE_RMS_THRESHOLD = 0.012`, `MIC_GATE_HOLD_MS = 600`; `lastVoiceAt` starts at `Number.NEGATIVE_INFINITY`; voice means `frameRms(samples) > threshold`; `reset()` restores `Number.NEGATIVE_INFINITY`. `VoiceRoom` feeds the downsampled `down` frame, resets the gate on capture start and stop, reuses `MIC_GATE_RMS_THRESHOLD` for the activity indicator, suppresses sends while `document.hidden`, and does not increment `audioFramesSent` for unsent frames.
+- **Mic gate:** `MIC_GATE_RMS_THRESHOLD = 0.012`, `MIC_GATE_HOLD_MS = 2000`; `lastVoiceAt` starts at `Number.NEGATIVE_INFINITY`; voice means `frameRms(samples) > threshold`; `reset()` restores `Number.NEGATIVE_INFINITY`. `VoiceRoom` feeds the downsampled `down` frame, resets the gate on capture start and stop, reuses `MIC_GATE_RMS_THRESHOLD` for the activity indicator, suppresses sends while `document.hidden`, and does not increment `audioFramesSent` for unsent frames.
 - **Testing:** .NET unit tests run with `dotnet test tests/InterviewCoach.UnitTests/InterviewCoach.UnitTests.csproj`; web tests from `web/` with `npx vitest run <paths>`, then `npx tsc --noEmit` and `npx eslint src/components/interviews/voice`. Every code change ships with its tests in the same commit.
 
 ## Review Focus
@@ -30,7 +30,7 @@ Each line has a test in the task that owns it.
 
 1. Voice instruction carries candidate-control rules, learning-only hint, and preserves the closing fence on truncation (Task 1, `VoicePromptsTests`).
 2. Historical transcript answers/questions and document analyses are capped exactly and the newest answer stays full (Task 2, `InterviewPromptsTests`).
-3. Silent frames are dropped and loud frames resume immediately across the 600 ms hold window (Task 3, `mic-gate.test.ts`).
+3. Silent frames are dropped and loud frames resume immediately across the 2000 ms hold window (Task 3, `mic-gate.test.ts`).
 4. Hidden tab suppresses microphone sends without closing or reconnecting the socket (Task 3, `voice-room.test.tsx`).
 5. Stored prompt versions match the new version constants (Task 1, `VoicePromptsTests`, `EvaluationPromptsTests`, `ReportPromptsTests`, `InterviewPlannerTests`), and docs carry no stale old version references (Task 4 Step 6 grep).
 
@@ -367,7 +367,7 @@ Run Step 2 command, then `dotnet test tests/InterviewCoach.UnitTests/InterviewCo
 - Test: `web/src/components/interviews/voice/voice-room.test.tsx`
 
 **Interfaces:**
-- `mic-gate.ts` exports `MIC_GATE_RMS_THRESHOLD = 0.012`, `MIC_GATE_HOLD_MS = 600`, `frameRms(samples: Float32Array): number`, `createMicGate(holdMs?: number, threshold?: number): { shouldSend(samples: Float32Array, now: number): boolean; reset(): void }`.
+- `mic-gate.ts` exports `MIC_GATE_RMS_THRESHOLD = 0.012`, `MIC_GATE_HOLD_MS = 2000`, `frameRms(samples: Float32Array): number`, `createMicGate(holdMs?: number, threshold?: number): { shouldSend(samples: Float32Array, now: number): boolean; reset(): void }`.
 - `VoiceRoom` imports `createMicGate` and `MIC_GATE_RMS_THRESHOLD`; gate lifecycle and send checks follow Global Constraints.
 
 **Global Constraints for this task:** mic gate semantics, lifecycle and telemetry rules from Global Constraints apply.
@@ -389,7 +389,7 @@ describe("mic gate", () => {
   it("drops silent frames before any voice frame is seen even with a tiny clock", () => {
     const gate = createMicGate();
     expect(MIC_GATE_RMS_THRESHOLD).toBe(0.012);
-    expect(MIC_GATE_HOLD_MS).toBe(600);
+    expect(MIC_GATE_HOLD_MS).toBe(2000);
     expect(gate.shouldSend(frame(0), 0)).toBe(false);
     expect(gate.shouldSend(frame(0.01), 100)).toBe(false);
   });
@@ -449,7 +449,7 @@ class FakeLiveSocket {
 
 - add tests, each stubbing `WebSocket` with `vi.stubGlobal("WebSocket", FakeLiveSocket)` and `FakeLiveSocket.instances = []` inside `try { ... } finally { vi.unstubAllGlobals(); }`:
   - `silent_frames_are_not_sent_and_loud_frames_are`: render, await `fakeSession.start` called, `drive(snapshot({ status: "live" }))`, call `harness.options!.createSocket("wss://live.test/socket")`, send a silent frame `new Float32Array(256)` through `workletNode!.port.onmessage?.({ data: frame })`, assert zero `FakeLiveSocket.instances[0].send` calls; send a loud frame (`Float32Array.from({ length: 256 }, () => 0.5)`), assert `FakeLiveSocket.instances[0].send` was called once with a string containing `"realtimeInput"`;
-  - `hold_window_keeps_short_pauses_then_drops_silence`: wrap the test in `try { ... } finally { nowSpy.mockRestore(); }`; create `const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1000)`; send a loud frame (one send); send silence at the same time (second send, inside hold); call `nowSpy.mockReturnValue(1000 + 600 + 1)` and send silence (no third send); call `nowSpy.mockReturnValue(3000)` and send a loud frame (third send, resumes immediately);
+  - `hold_window_keeps_short_pauses_then_drops_silence`: wrap the test in `try { ... } finally { nowSpy.mockRestore(); }`; create `const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1000)`; send a loud frame (one send); send silence at the same time (second send, inside hold); call `nowSpy.mockReturnValue(1000 + 2000 + 1)` and send silence (no third send); call `nowSpy.mockReturnValue(3000)` and send a loud frame (third send, resumes immediately);
   - `hidden_tab_stops_microphone_sends`: create `const hiddenSpy = vi.spyOn(document, "hidden", "get").mockReturnValue(true)` and restore it in `finally`; send a loud frame, assert zero sends; call `hiddenSpy.mockReturnValue(false)`, send a loud frame, assert one send, and assert `FakeLiveSocket.instances[0].close` was not called;
   - `capture_restart_resets_the_gate`: render, await `fakeSession.start` called, `drive(snapshot({ status: "live" }))`, call `harness.options!.createSocket("wss://live.test/socket")`, `nowSpy = vi.spyOn(Date, "now").mockReturnValue(1000)` (restored in `finally`); send a loud frame (one send); click `Pause` and await `trackStop` called (capture stops and resets the gate); rerender into paused then active (`transcript({ status: "paused" })` then `transcript()`), await `getUserMedia` called twice, `drive(snapshot({ status: "live" }))`; send a silent frame and assert the send count is still one.
 - add `import { MIC_GATE_HOLD_MS } from "./mic-gate";` for the hold constant used in the second test.
@@ -465,7 +465,7 @@ Create `mic-gate.ts`:
 
 ```ts
 export const MIC_GATE_RMS_THRESHOLD = 0.012;
-export const MIC_GATE_HOLD_MS = 600;
+export const MIC_GATE_HOLD_MS = 2000;
 
 export function frameRms(samples: Float32Array): number {
   let sum = 0;
@@ -533,7 +533,7 @@ Add a "Plain language" subsection: one idea per sentence, at most 20 words, acti
 
 - [ ] **Step 2: Update `docs/COST_MODEL.md` §6.**
 
-Add items: text turn prompts cap historical questions at 500 characters and answers at 800 characters, share a 2,500-character document-analysis budget, keep the newest answer full; the voice client stops sending microphone frames during long silence (600 ms hold) and while the browser tab is hidden, reducing Live audio input tokens; prompt versions are bumped with the wording changes.
+Add items: text turn prompts cap historical questions at 500 characters and answers at 800 characters, share a 2,500-character document-analysis budget, keep the newest answer full; the voice client stops sending microphone frames during long silence (2000 ms hold) and while the browser tab is hidden, reducing Live audio input tokens; prompt versions are bumped with the wording changes.
 
 - [ ] **Step 3: Update `docs/AI_INTEGRATION.md`.**
 
@@ -548,7 +548,7 @@ At §7 line 124 and §8 line 178 replace `voice-live-1` with `voice-live-2`; in 
 Append rows:
 - `| D-062 | Plain-language prompts | Interview questions, improved answers and report narrative use shared plain-language rules: sentences of at most 20 words, one idea per sentence, active voice, common words, one question per turn, explained technical terms, no idioms. Prompt versions bump to voice-live-2, interview-turn-3, answer-eval-2 and report-2; stored interviews keep their original versions. |`
 - `| D-063 | Prompt context caps | Text turn prompts cap historical questions at 500 and answers at 800 characters and share a 2,500-character document-analysis budget; the newest answer stays in full and the report prompt stays untrimmed. |`
-- `| D-064 | Microphone gate | The voice client sends microphone frames only while RMS is above 0.012 or within a 600 ms hold after speech, and stops sending while the tab is hidden; no reconnect or server change is involved. |`
+- `| D-064 | Microphone gate | The voice client sends microphone frames only while RMS is above 0.012 or within a 2000 ms hold after speech, and stops sending while the tab is hidden; no reconnect or server change is involved. |`
 
 - [ ] **Step 6: Verify and commit.**
 
