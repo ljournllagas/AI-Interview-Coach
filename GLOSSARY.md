@@ -148,6 +148,10 @@ _Avoid_: Valid assessment
 Interview Mode Interviews with the same Career Profile, Target Level and Rubric version; only these are trended against each other.
 _Avoid_: Similar sessions, matching interviews
 
+**Practice Drill**:
+One targeted re-attempt of a graded question from an ended Interview, evaluated with the same Rubric and prompts and kept separate from Interview reports, comparable trends and Proficiency evidence.
+_Avoid_: Retry, drill session, flashcard
+
 **Discovered Skill**:
 A skill the AI identified from an answer or document that wasn't in the Career Profile's catalog; added automatically and mergeable or hideable by the user.
 _Avoid_: AI skill, custom skill
