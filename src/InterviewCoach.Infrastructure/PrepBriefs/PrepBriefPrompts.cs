@@ -17,11 +17,32 @@ public sealed record PrepBriefPromptInput(
     string? ResumeAnalysisJson,
     string CareerProfileDisplayName,
     ProgressOverviewView Overview,
-    SkillsProgressView Skills);
+    SkillsProgressView Skills,
+    IReadOnlyList<PrepBriefDrillEvidence> PracticeDrills);
+
+public sealed record PrepBriefDrillEvidence(
+    string Question,
+    string QuestionType,
+    IReadOnlyList<string> Weaknesses,
+    IReadOnlyList<string> DimensionScores);
 
 public static class PrepBriefPrompts
 {
-    public const string PromptVersion = "prep-brief-1";
+    public const string PromptVersion = "prep-brief-2";
+
+    public const int MaxPracticeDrills = 5;
+
+    public const int MaxDrillQuestionCharacters = 200;
+
+    public const int MaxDrillTypeCharacters = 40;
+
+    public const int MaxDrillWeaknesses = 3;
+
+    public const int MaxDrillWeaknessCharacters = 200;
+
+    public const int MaxDrillScores = 5;
+
+    public const int MaxDrillScoreCharacters = 80;
 
     public const int MaxJobDescriptionCharacters = 12000;
 
@@ -128,6 +149,40 @@ public static class PrepBriefPrompts
     private static string ProgressSummary(PrepBriefPromptInput input)
     {
         var builder = new StringBuilder();
+        var drills = input.PracticeDrills ?? [];
+        if (drills.Count == 0)
+        {
+            builder.AppendLine("Practice drills: None.");
+        }
+        else
+        {
+            builder.AppendLine("Practice drills:");
+            foreach (var drill in drills.Take(MaxPracticeDrills))
+            {
+                var question = Safe(Truncate((drill.Question ?? string.Empty).Trim(), MaxDrillQuestionCharacters));
+                var type = Safe(Truncate((drill.QuestionType ?? string.Empty).Trim(), MaxDrillTypeCharacters));
+                builder.AppendLine($"- {question} ({type})");
+                var weaknesses = (drill.Weaknesses ?? [])
+                    .Select(value => (value ?? string.Empty).Trim())
+                    .Where(value => value.Length > 0)
+                    .Take(MaxDrillWeaknesses)
+                    .Select(value => Safe(Truncate(value, MaxDrillWeaknessCharacters)))
+                    .ToList();
+                builder.AppendLine(weaknesses.Count == 0
+                    ? "  Weaknesses: None."
+                    : "  Weaknesses: " + string.Join("; ", weaknesses));
+                var scores = (drill.DimensionScores ?? [])
+                    .Select(value => (value ?? string.Empty).Trim())
+                    .Where(value => value.Length > 0)
+                    .Take(MaxDrillScores)
+                    .Select(value => Safe(Truncate(value, MaxDrillScoreCharacters)))
+                    .ToList();
+                builder.AppendLine(scores.Count == 0
+                    ? "  Scores: None."
+                    : "  Scores: " + string.Join("; ", scores));
+            }
+        }
+
         builder.AppendLine($"Career Profile: {Safe(input.CareerProfileDisplayName)}");
         builder.AppendLine($"Completed reports: {input.Overview.CompletedReportCount}");
         builder.AppendLine(input.Overview.Dimensions.Count == 0

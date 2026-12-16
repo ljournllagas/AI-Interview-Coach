@@ -5,6 +5,7 @@ using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.PrepBriefs;
 using InterviewCoach.Domain.Documents;
+using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Deletion;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
@@ -109,7 +110,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         {
             var row = await db.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == id, Ct);
             Assert.Matches("^[0-9a-f]{64}$", row.InputHash);
-            Assert.Equal("prep-brief-1", row.PromptVersion);
+            Assert.Equal("prep-brief-2", row.PromptVersion);
             Assert.Equal("test-reasoning", row.ModelId);
             using var stored = JsonDocument.Parse(row.Content);
             Assert.Equal("Strong backend fit.", stored.RootElement.GetProperty("summary").GetString());
@@ -135,6 +136,147 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, progress.StatusCode);
         Assert.Equal(0, (await ApiClient.ReadJson(progress)).GetProperty("completedReportCount").GetInt32());
     }
+
+    [Fact]
+    public async Task Generate_includes_evaluated_practice_drills_and_invalidates_nested_get()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        var postPath = $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs";
+        var body = new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId };
+        var nestedPath =
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}";
+        var firstResponse = await ApiClient.SendAsync(client, HttpMethod.Post, postPath, token, body);
+        Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
+        var oldId = (await ApiClient.ReadJson(firstResponse)).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/v1/prep-briefs/{oldId}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(nestedPath, Ct)).StatusCode);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var profile = await db.CareerProfiles.SingleAsync(row => row.ProfileKey == ProfileKey, Ct);
+            var version = await db.CareerProfileVersions.SingleAsync(
+                row => row.CareerProfileId == profile.Id && row.VersionNumber == profile.CurrentVersionNumber,
+                Ct);
+            var baseTime = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
+            var q1Dimensions = new object[]
+            {
+                Dimension("technical_accuracy", "Technical Accuracy", 8, true),
+                Dimension("depth", "Depth", 7, true),
+                Dimension("communication", "Communication", 9, true),
+                Dimension("confidence", "Confidence", 6, true),
+                Dimension("practical_application", "Practical Application", 8, true),
+                Dimension("problem_solving", "Problem Solving", 7, true),
+                Dimension("unassessed", "Unassessed", 9, false),
+                Dimension("null_score", "Null Score", null, true),
+                Dimension("blank_name", "  ", 8, true),
+            };
+            var q1Evaluation = JsonSerializer.Serialize(new
+            {
+                dimensions = q1Dimensions,
+                strengths = Array.Empty<string>(),
+                weaknesses = new[]
+                {
+                    "  ",
+                    "Start with the result.",
+                    "  Start with the result.  ",
+                    "Explain the trade-off.",
+                    "Show the impact.",
+                },
+                improvedAnswer = "Better.",
+            });
+            var rows = new[]
+            {
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000001"), Question: "Q1", Type: "behavioral", At: baseTime.AddMinutes(5), Eval: q1Evaluation),
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000002"), Question: "Q2", Type: "technical", At: baseTime.AddMinutes(4), Eval: """{"dimensions":"x","weaknesses":7}"""),
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000003"), Question: "Q3", Type: "technical", At: baseTime.AddMinutes(3), Eval: "null"),
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000004"), Question: "Q4", Type: "technical", At: baseTime.AddMinutes(2), Eval: """{"weaknesses":null,"dimensions":null}"""),
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000005"), Question: "Q5", Type: "technical", At: baseTime.AddMinutes(2), Eval: """{"dimensions":[{"assessed":true,"score":8}]}"""),
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000006"), Question: "Q6", Type: "technical", At: baseTime.AddMinutes(1), Eval: """{"weaknesses":[],"dimensions":[]}"""),
+            };
+            for (var index = 0; index < rows.Length; index++)
+            {
+                var row = rows[index];
+                db.PracticeDrills.Add(new PracticeDrill
+                {
+                    Id = row.Id,
+                    SourceInterviewId = null,
+                    SourceTurnId = null,
+                    SourcePrepBriefId = oldId,
+                    SourceQuestionIndex = index,
+                    CareerProfileId = profile.Id,
+                    CareerProfileVersionId = version.Id,
+                    Question = row.Question,
+                    CompetencyKey = "prep-brief",
+                    QuestionType = row.Type,
+                    TargetLevel = "ai_assessed",
+                    JudgedLevel = "mid",
+                    Status = PracticeDrillStatuses.Evaluated,
+                    Evaluation = row.Eval,
+                    ModelId = "test-reasoning",
+                    PromptVersion = "answer-eval-4",
+                    EvaluatedAt = row.At,
+                    CreatedAt = row.At,
+                    UpdatedAt = row.At,
+                });
+            }
+
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var nestedAfterDrill = await client.GetAsync(nestedPath, Ct);
+        await AssertProblem(
+            nestedAfterDrill,
+            HttpStatusCode.NotFound,
+            "PREP_BRIEF_NOT_FOUND",
+            "Prep brief not found.");
+
+        var secondResponse = await ApiClient.SendAsync(client, HttpMethod.Post, postPath, token, body);
+        Assert.Equal(HttpStatusCode.Created, secondResponse.StatusCode);
+        var newId = (await ApiClient.ReadJson(secondResponse)).GetProperty("id").GetGuid();
+        Assert.NotEqual(oldId, newId);
+        using (var check = factory.CreateDbContext())
+        {
+            var row = await check.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == newId, Ct);
+            Assert.Equal("prep-brief-2", row.PromptVersion);
+            Assert.Equal(0, await check.Interviews.CountAsync(Ct));
+        }
+
+        var content = ai.Calls[^1].UserContent.ReplaceLineEndings("\n");
+        var start = content.IndexOf("Practice drills:", StringComparison.Ordinal);
+        var end = content.IndexOf("Career Profile:", start, StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var drills = content[start..end];
+        Assert.Contains("- Q1 (behavioral)\n  Weaknesses: Start with the result.; Explain the trade-off.; Show the impact.\n  Scores: Technical Accuracy: 8.0; Depth: 7.0; Communication: 9.0; Confidence: 6.0; Practical Application: 8.0\n", drills);
+        Assert.Contains("- Q2 (technical)\n  Weaknesses: None.\n  Scores: None.\n", drills);
+        Assert.Contains("- Q3 (technical)\n  Weaknesses: None.\n  Scores: None.\n", drills);
+        Assert.Contains("- Q5 (technical)\n  Weaknesses: None.\n  Scores: None.\n", drills);
+        Assert.Contains("- Q4 (technical)\n  Weaknesses: None.\n  Scores: None.\n", drills);
+        Assert.DoesNotContain("Q6", drills);
+        Assert.DoesNotContain("Problem Solving", drills);
+        Assert.DoesNotContain("Unassessed", drills);
+        Assert.DoesNotContain("Null Score", drills);
+        Assert.DoesNotContain("Better.", drills);
+        Assert.True(
+            drills.IndexOf("- Q1 ", StringComparison.Ordinal) < drills.IndexOf("- Q2 ", StringComparison.Ordinal)
+            && drills.IndexOf("- Q2 ", StringComparison.Ordinal) < drills.IndexOf("- Q3 ", StringComparison.Ordinal)
+            && drills.IndexOf("- Q3 ", StringComparison.Ordinal) < drills.IndexOf("- Q5 ", StringComparison.Ordinal)
+            && drills.IndexOf("- Q5 ", StringComparison.Ordinal) < drills.IndexOf("- Q4 ", StringComparison.Ordinal));
+
+        var oldRead = await client.GetAsync($"/api/v1/prep-briefs/{oldId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, oldRead.StatusCode);
+        Assert.Equal(oldId, (await ApiClient.ReadJson(oldRead)).GetProperty("id").GetGuid());
+    }
+
+    private static object Dimension(string key, string displayName, int? score, bool assessed) =>
+        new { key, displayName, score, assessed, evidence = "e" };
 
     [Fact]
     public async Task Generate_creates_new_row_each_post_and_nested_get_returns_newest()

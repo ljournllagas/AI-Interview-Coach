@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -226,6 +227,7 @@ public sealed class PrepBriefService(
             return (null, skillsFailure);
         }
 
+        var practiceDrills = await LoadPracticeDrillsAsync(profile.ProfileId, ct);
         var promptInput = new PrepBriefPromptInput(
             job.Title?.Trim() ?? string.Empty,
             job.Company?.Trim() ?? string.Empty,
@@ -238,11 +240,105 @@ public sealed class PrepBriefService(
             resumeVersion?.Analysis,
             profile.DisplayName,
             overview,
-            skills);
+            skills,
+            practiceDrills);
         var userContent = PrepBriefPrompts.UserContent(promptInput);
         var inputHash = Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(userContent))).ToLowerInvariant();
         return (new Context(job, version, resumeVersion, profile, promptInput, userContent, inputHash), null);
+    }
+
+    private async Task<IReadOnlyList<PrepBriefDrillEvidence>> LoadPracticeDrillsAsync(
+        Guid profileId,
+        CancellationToken ct)
+    {
+        var rows = await db.PracticeDrills
+            .AsNoTracking()
+            .Where(row => row.CareerProfileId == profileId
+                && row.Status == PracticeDrillStatuses.Evaluated
+                && row.Evaluation != null
+                && row.EvaluatedAt != null)
+            .OrderByDescending(row => row.EvaluatedAt)
+            .ThenByDescending(row => row.Id)
+            .Take(PrepBriefPrompts.MaxPracticeDrills)
+            .Select(row => new { row.Question, row.QuestionType, row.Evaluation })
+            .ToListAsync(ct);
+
+        var drills = new List<PrepBriefDrillEvidence>();
+        foreach (var row in rows)
+        {
+            var weaknesses = new List<string>();
+            var scores = new List<string>();
+            try
+            {
+                var evaluation = JsonSerializer.Deserialize<PracticeDrillEvaluationView>(
+                    row.Evaluation!,
+                    JsonOptions);
+                if (evaluation is not null)
+                {
+                    if (evaluation.Weaknesses is not null)
+                    {
+                        var seen = new HashSet<string>(StringComparer.Ordinal);
+                        foreach (var raw in evaluation.Weaknesses)
+                        {
+                            var value = raw?.Trim();
+                            if (string.IsNullOrEmpty(value) || !seen.Add(value))
+                            {
+                                continue;
+                            }
+
+                            weaknesses.Add(value);
+                            if (weaknesses.Count == PrepBriefPrompts.MaxDrillWeaknesses)
+                            {
+                                break;
+                            }
+                        }
+                    }
+
+                    if (evaluation.Dimensions is not null)
+                    {
+                        foreach (var dimension in evaluation.Dimensions)
+                        {
+                            if (dimension is null)
+                            {
+                                continue;
+                            }
+
+                            var displayName = dimension.DisplayName?.Trim();
+                            if (!dimension.Assessed
+                                || dimension.Score is null
+                                || string.IsNullOrEmpty(displayName))
+                            {
+                                continue;
+                            }
+
+                            scores.Add(
+                                $"{displayName}: {dimension.Score.Value.ToString("0.0", CultureInfo.InvariantCulture)}");
+                            if (scores.Count == PrepBriefPrompts.MaxDrillScores)
+                            {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+                // Unusable stored output contributes no weaknesses or scores.
+            }
+            catch (NotSupportedException)
+            {
+                // Unusable stored output contributes no weaknesses or scores.
+            }
+
+            drills.Add(new PrepBriefDrillEvidence(
+                row.Question ?? string.Empty,
+                row.QuestionType ?? string.Empty,
+                weaknesses,
+                scores));
+        }
+
+        return drills;
     }
 
     private async Task<PrepBriefView> ViewAsync(PrepBrief brief, CancellationToken ct)

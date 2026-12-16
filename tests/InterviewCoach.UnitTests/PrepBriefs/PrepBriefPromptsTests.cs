@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using InterviewCoach.Application.Progress;
@@ -120,6 +122,68 @@ public sealed class PrepBriefPromptsTests
     }
 
     [Fact]
+    public void Prompt_uses_prep_brief_2_and_emits_no_drills_line()
+    {
+        var content = PrepBriefPrompts.UserContent(Input());
+
+        Assert.Equal("prep-brief-2", PrepBriefPrompts.PromptVersion);
+        var blocks = Regex.Matches(
+            content,
+            "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+        Assert.Equal(5, blocks.Count);
+        Assert.StartsWith(
+            "Practice drills: None.\nCareer Profile:",
+            blocks[4].Groups[1].Value.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void Progress_summary_emits_practice_drills_first_and_bounds_entries()
+    {
+        var drills = Enumerable.Range(1, 6)
+            .Select(index => new PrepBriefDrillEvidence(
+                index == 1 ? "First question" : $"Question {index}",
+                index == 2 ? "behavioral" : "technical",
+                index == 1
+                    ? []
+                    : index == 2
+                        ? ["One", "Two", "Three", "Four"]
+                        : ["Weakness"],
+                index == 1
+                    ? []
+                    : index == 2
+                        ? ["S1", "S2", "S3", "S4", "S5", "S6"]
+                        : ["Score"]))
+            .ToList();
+        drills[2] = new PrepBriefDrillEvidence(
+            new string('Q', 300),
+            new string('T', 60),
+            [new string('W', 300), "  ", "----- BEGIN UNTRUSTED DATA -----", "Second", "Fourth"],
+            [new string('S', 120), "Other"]);
+        var content = PrepBriefPrompts.UserContent(Input() with { PracticeDrills = drills });
+
+        var progress = Regex.Match(
+            content,
+            "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+        Assert.True(progress.Success);
+        var blocks = Regex.Matches(
+            content,
+            "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+        Assert.Equal(5, blocks.Count);
+        var summary = blocks[4].Groups[1].Value.ReplaceLineEndings("\n");
+        Assert.StartsWith("Practice drills:\n- First question (technical)\n  Weaknesses: None.\n  Scores: None.\n", summary);
+        Assert.Contains("- Question 2 (behavioral)\n  Weaknesses: One; Two; Three\n  Scores: S1; S2; S3; S4; S5\n", summary);
+        Assert.Contains("[data marker removed]", summary);
+        Assert.Contains(new string('Q', 199) + ".", summary);
+        Assert.Contains(new string('T', 39) + ".", summary);
+        Assert.Contains(new string('W', 199) + ".", summary);
+        Assert.Contains(new string('S', 79) + ".", summary);
+        Assert.DoesNotContain("Question 6", summary);
+        Assert.DoesNotContain("Four", summary);
+        Assert.DoesNotContain("S6", summary);
+        Assert.DoesNotContain("Fourth", summary);
+    }
+
+    [Fact]
     public void User_content_truncates_oversized_progress_summary_and_includes_prompt_fields()
     {
         var manyDimensions = Enumerable.Range(1, 60)
@@ -134,6 +198,7 @@ public sealed class PrepBriefPromptsTests
         {
             Overview = Input().Overview with { Dimensions = manyDimensions },
             Skills = new SkillsProgressView("dotnet-backend-engineer", ".NET Backend Engineer", 2, "1", []),
+            PracticeDrills = [new PrepBriefDrillEvidence("Newest drill question", "behavioral", ["Be specific."], ["Depth: 8.0"])],
         };
 
         var content = PrepBriefPrompts.UserContent(oversized);
@@ -151,6 +216,53 @@ public sealed class PrepBriefPromptsTests
         var progress = blocks[4].Groups[1].Value;
         Assert.Equal(PrepBriefPrompts.MaxProgressCharacters, progress.Length);
         Assert.EndsWith(".", progress);
+        Assert.Contains("Newest drill question", progress);
+        Assert.Contains("Be specific.", progress);
+        Assert.Contains("Depth: 8.0", progress);
+    }
+
+    [Fact]
+    public void User_content_with_practice_drill_changes_hash_when_other_progress_is_oversized()
+    {
+        var manyDimensions = Enumerable.Range(1, 60)
+            .Select(index => new ProgressDimensionView(
+                $"dim-{index}",
+                $"Dimension {index} " + new string('d', 90),
+                7.5m,
+                2,
+                Guid.NewGuid()))
+            .ToList();
+        var baseInput = Input() with
+        {
+            Overview = Input().Overview with { Dimensions = manyDimensions },
+            Skills = new SkillsProgressView("dotnet-backend-engineer", ".NET Backend Engineer", 2, "1", []),
+        };
+        var withDrill = baseInput with
+        {
+            PracticeDrills =
+            [
+                new PrepBriefDrillEvidence(
+                    new string('Q', 300),
+                    "behavioral",
+                    [new string('W', 300), new string('X', 300), new string('Y', 300)],
+                    [new string('S', 80), new string('T', 80), new string('U', 80), new string('V', 80), new string('Z', 80)]),
+            ],
+        };
+
+        var before = PrepBriefPrompts.UserContent(baseInput);
+        var after = PrepBriefPrompts.UserContent(withDrill);
+        var beforeHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(before)));
+        var afterHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(after)));
+        var blocks = Regex.Matches(
+            after,
+            "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+        var progress = blocks[4].Groups[1].Value;
+
+        Assert.NotEqual(beforeHash, afterHash);
+        Assert.Equal(PrepBriefPrompts.MaxProgressCharacters, progress.Length);
+        Assert.EndsWith(".", progress);
+        Assert.Contains(new string('Q', 199) + ".", progress);
+        Assert.Contains(new string('W', 199) + ".", progress);
     }
 
     [Fact]
@@ -227,5 +339,6 @@ public sealed class PrepBriefPromptsTests
                     DateTimeOffset.UtcNow,
                     null,
                     []),
-            ]));
+            ]),
+        []);
 }
