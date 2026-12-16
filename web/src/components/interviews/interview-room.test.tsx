@@ -29,6 +29,26 @@ vi.mock("@/components/interviews/voice/voice-room", () => ({
   VoiceRoom: () => <div>Voice room</div>,
 }));
 
+vi.mock("@monaco-editor/react", () => ({
+  default: function MockEditor({
+    value = "",
+    options,
+    onChange,
+  }: {
+    value?: string;
+    options?: { ariaLabel?: string };
+    onChange?: (value: string | undefined, event: unknown) => void;
+  }) {
+    return (
+      <textarea
+        aria-label={options?.ariaLabel}
+        value={value}
+        onChange={(event) => onChange?.(event.target.value, {})}
+      />
+    );
+  },
+}));
+
 const apiFetchMock = vi.mocked(apiFetch);
 const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
 
@@ -911,5 +931,54 @@ describe("InterviewRoom", () => {
     renderRoom(transcriptOf("active", [turn()], { channel: "text" }));
 
     expect(screen.queryByText("Voice room")).toBeNull();
+  });
+
+  it("uses_the_code_form_only_for_code_writing_turns_and_submits_the_code_text", async () => {
+    const nextTurn = turn({ id: "turn-2", sequence: 2, question: "Explain edge cases." });
+
+    mockApi({
+      [`GET ${interviewPath}/transcript`]: () =>
+        transcriptOf("active", [
+          turn({ answer: "public static int Add(int a, int b) => a + b;" }),
+          nextTurn,
+        ]),
+      [`POST ${interviewPath}/answers`]: () => envelope("active", nextTurn),
+    });
+
+    renderRoom(
+      transcriptOf("active", [
+        turn({ questionType: "codeWriting", question: "Write an Add method in C#." }),
+      ]),
+    );
+
+    const editor = (await screen.findByRole("textbox", {
+      name: "Your code",
+    })) as HTMLTextAreaElement;
+    expect(screen.queryByLabelText("Your answer")).toBeNull();
+    expect(
+      screen.getByText(
+        "Static review only — your code is not compiled or run, and tests are not executed.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.change(editor, {
+      target: { value: "public static int Add(int a, int b) => a + b;" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    expect(await screen.findByText(nextTurn.question)).toBeTruthy();
+    const [body] = requestBodies(`${interviewPath}/answers`);
+    expect(body).toEqual({
+      answerId: expect.any(String),
+      text: "public static int Add(int a, int b) => a + b;",
+    });
+  });
+
+  it("keeps_the_textarea_answer_form_for_non_code_turns", () => {
+    mockApi({});
+    renderRoom(transcriptOf("active", [turn({ questionType: "concept" })]));
+
+    expect(screen.getByLabelText("Your answer")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Your code" })).toBeNull();
   });
 });

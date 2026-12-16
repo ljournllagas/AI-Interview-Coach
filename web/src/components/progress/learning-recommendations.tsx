@@ -1,0 +1,114 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api/client";
+import { userMessage } from "@/lib/api/errors";
+import type { LearningRecommendationView } from "@/lib/progress/types";
+
+/** Active learning recommendations with the profile-scoped complete action. */
+export function LearningRecommendations({
+  careerProfileKey,
+  recommendations,
+}: {
+  careerProfileKey: string;
+  recommendations: LearningRecommendationView[];
+}) {
+  const router = useRouter();
+  const [completingId, setCompletingId] = useState<string | null>(null);
+  const [completedIds, setCompletedIds] = useState<Set<string>>(() => new Set());
+  const [error, setError] = useState<string | null>(null);
+
+  const active = recommendations.filter((recommendation) => !completedIds.has(recommendation.id));
+
+  const complete = async (id: string) => {
+    setError(null);
+    setCompletingId(id);
+    try {
+      await apiFetch<LearningRecommendationView>(
+        `/api/v1/learning-recommendations/${id}/complete?careerProfileKey=${encodeURIComponent(careerProfileKey)}`,
+        { method: "POST" },
+      );
+      setCompletedIds((current) => new Set(current).add(id));
+      router.refresh();
+    } catch (caught) {
+      setError(userMessage(caught, "Couldn't mark the recommendation complete. Try again."));
+    } finally {
+      setCompletingId(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      {error && (
+        <p
+          role="alert"
+          className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger"
+        >
+          {error}
+        </p>
+      )}
+      {active.length === 0 ? (
+        <p className="text-sm text-text-secondary">
+          No active learning recommendations yet. Complete a report to generate activities from
+          its gaps.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {active.map((recommendation) => (
+            <li
+              key={recommendation.id}
+              className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-border-control p-3"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <h3 className="text-sm font-medium text-text-primary">
+                    {recommendation.title}
+                  </h3>
+                  <span className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="rounded-[var(--radius-pill)] bg-primary-subtle px-2 py-0.5 font-medium text-primary">
+                      {recommendation.competencyDisplayName}
+                    </span>
+                    {recommendation.skillDisplayName && (
+                      <span className="rounded-[var(--radius-pill)] border border-border bg-surface px-2 py-0.5 text-text-secondary">
+                        {recommendation.skillDisplayName}
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <span className="shrink-0 text-xs text-text-muted">
+                  Recurrence count: {recommendation.recurrenceCount}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5 text-xs">
+                <span className="font-medium tracking-[0.12em] text-text-muted uppercase">
+                  Activity
+                </span>
+                <p className="text-sm text-text-secondary">{recommendation.activity}</p>
+              </div>
+              <div className="flex flex-col gap-0.5 text-xs">
+                <span className="font-medium tracking-[0.12em] text-text-muted uppercase">
+                  Rationale
+                </span>
+                <p className="text-sm text-text-secondary">{recommendation.rationale}</p>
+              </div>
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={completingId === recommendation.id}
+                  onClick={() => void complete(recommendation.id)}
+                >
+                  {completingId === recommendation.id ? "Completing…" : "Mark complete"}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

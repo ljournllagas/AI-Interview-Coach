@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
-import type { InterviewHistoryItem, InterviewReportView } from "@/lib/interviews/types";
+import { formatManilaDate } from "@/lib/dates";
+import type {
+  CareerProfileSummary,
+  LearningRecommendationView,
+  ProgressOverviewView,
+  SkillsProgressView,
+} from "@/lib/progress/types";
 
 import ProgressPage from "./page";
 
@@ -16,80 +22,149 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`redirect:${url}`);
   },
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
 
-function interview(
-  id: string,
-  careerProfileKey: string,
-  careerProfileDisplayName: string,
-): InterviewHistoryItem {
+function profile(key: string, displayName: string): CareerProfileSummary {
+  return { key, displayName, description: "", currentVersion: 2 };
+}
+
+const dotnet = profile("dotnet-backend-engineer", ".NET Backend Engineer");
+const ai = profile("ai-engineer", "AI Engineer");
+
+function overview(overrides: Partial<ProgressOverviewView> = {}): ProgressOverviewView {
   return {
-    id,
-    status: "ended",
-    careerProfileKey,
-    careerProfileDisplayName,
-    targetLevel: "senior",
-    mode: "interview",
-    channel: "text",
-    durationLimitMinutes: 45,
-    activeSeconds: 1_800,
-    closedAt: "2026-12-12T00:30:00Z",
-    createdAt: "2026-12-12T00:00:00Z",
-    updatedAt: "2026-12-12T00:30:00Z",
-    reportStatus: "completed",
-    jobDescriptionVersionId: null,
-    jobDescriptionName: null,
-    jobDescriptionVersionNumber: null,
-    resumeVersionId: null,
-    resumeName: null,
-    resumeVersionNumber: null,
-    resumeExpiresAt: null,
+    careerProfileKey: dotnet.key,
+    displayName: dotnet.displayName,
+    profileVersionNumber: 2,
+    rubricVersion: "1",
+    completedReportCount: 0,
+    recentReports: [],
+    comparable: [],
+    latest: null,
+    previous: null,
+    delta: null,
+    dimensions: [],
+    recurringGaps: [],
+    ...overrides,
   };
 }
 
-function report(interviewId: string, overall: number): InterviewReportView {
+function comparableReport(
+  interviewId: string,
+  overall: number,
+  targetLevel = "senior",
+): NonNullable<ProgressOverviewView["latest"]> {
   return {
-    id: `report-${interviewId}`,
     interviewId,
-    version: 1,
-    status: "completed",
-    assessedLevel: "senior",
-    coveragePartial: false,
-    report: {
-      overall,
-      assessedLevel: "senior",
-      dimensions: [
-        {
-          key: "technical",
-          displayName: "Technical depth",
-          score: overall,
-          assessed: true,
-          weight: 1,
-          evidence: "",
-        },
-      ],
-      strengths: [],
-      weaknesses: ["Rarely mentions monitoring"],
-      improvedAnswers: [],
-      recommendedPractice: "",
-      coverage: { coveredCompetencies: [], missedCompetencies: [] },
-    },
-    evaluations: [],
-    comparable: [],
+    endedAt: "2026-12-12T00:30:00Z",
+    targetLevel,
+    rubricVersion: "1",
+    overall,
+    dimensions: [],
+  };
+}
+
+function skillsOverview(overrides: Partial<SkillsProgressView> = {}): SkillsProgressView {
+  return {
+    careerProfileKey: dotnet.key,
+    displayName: dotnet.displayName,
+    profileVersionNumber: 2,
+    rubricVersion: "1",
+    skills: [
+      {
+        id: "skill-1",
+        skillKey: "async-await",
+        displayName: "Async/await",
+        category: "C# and .NET runtime",
+        competencies: [{ key: "dotnet.async-concurrency", displayName: "Async and concurrency" }],
+        proficiency: "intermediate",
+        source: "ai",
+        confidence: "medium",
+        evidenceCount: 4,
+        qualifyingCount: 3,
+        lastAssessedAt: "2026-12-12T00:30:00Z",
+        manualExplanation: null,
+        history: [
+          {
+            id: "assess-1",
+            source: "ai",
+            proficiency: "intermediate",
+            confidence: "medium",
+            evidence: "Explained async deadlocks clearly.",
+            explanation: null,
+            assessedAt: "2026-12-12T00:30:00Z",
+            interviewId: "i2",
+            turnId: "turn-1",
+            competencyKey: "dotnet.async-concurrency",
+          },
+        ],
+      },
+      {
+        id: "skill-2",
+        skillKey: "linq",
+        displayName: "LINQ",
+        category: "C# and .NET runtime",
+        competencies: [{ key: "dotnet.async-concurrency", displayName: "Async and concurrency" }],
+        proficiency: null,
+        source: null,
+        confidence: null,
+        evidenceCount: 0,
+        qualifyingCount: 0,
+        lastAssessedAt: null,
+        manualExplanation: null,
+        history: [],
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function recommendation(
+  overrides: Partial<LearningRecommendationView> = {},
+): LearningRecommendationView {
+  return {
+    id: "rec-1",
+    careerProfileKey: dotnet.key,
+    competencyKey: "dotnet.async-concurrency",
+    competencyDisplayName: "Async and concurrency",
+    skillId: "skill-1",
+    skillKey: "async-await",
+    skillDisplayName: "Async/await",
+    title: "Practice cancellation tokens",
+    activity: "Refactor a slow endpoint to cancel work on disconnect.",
+    rationale: "Cancellation was missing in two reports.",
+    recurrenceCount: 2,
+    status: "active",
+    sourceInterviewId: "i2",
     createdAt: "2026-12-12T00:30:00Z",
     updatedAt: "2026-12-12T00:30:00Z",
+    completedAt: null,
+    ...overrides,
   };
 }
 
-function apiReturns(interviews: InterviewHistoryItem[], reports: Record<string, InterviewReportView>) {
+type ProfileData = {
+  overview: ProgressOverviewView;
+  skills: SkillsProgressView;
+  recommendations: LearningRecommendationView[];
+};
+
+function setupApi(profiles: CareerProfileSummary[], byProfile: Record<string, ProfileData>) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
-    if (path === "/api/v1/interviews") return interviews as never;
-    const match = path.match(/^\/api\/v1\/interviews\/([^/]+)\/report$/);
-    if (match && reports[match[1]]) return reports[match[1]] as never;
+    if (path === "/api/v1/career-profiles") return profiles as never;
+    const url = new URL(path, "http://test");
+    const key = url.searchParams.get("careerProfileKey") ?? "";
+    const data = key ? byProfile[key] : undefined;
+    if (url.pathname === "/api/v1/progress/overview" && data) return data.overview as never;
+    if (url.pathname === "/api/v1/progress/skills" && data) return data.skills as never;
+    if (url.pathname === "/api/v1/learning-recommendations" && data) {
+      return data.recommendations as never;
+    }
     throw new Error(`unexpected path: ${path}`);
   });
 }
@@ -101,334 +176,377 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ProgressPage", () => {
-  it("shows_averages_per_career_profile_without_mixing_them", async () => {
-    apiReturns(
-      [
-        interview("a1", "dotnet-backend", ".NET Backend Engineer"),
-        interview("a2", "dotnet-backend", ".NET Backend Engineer"),
-        interview("b1", "ai-engineer", "AI Engineer"),
-      ],
-      {
-        a1: report("a1", 8),
-        a2: report("a2", 6),
-        b1: report("b1", 5),
+  it("loads_the_selected_profile_and_its_progress_endpoints", async () => {
+    setupApi([dotnet, ai], {
+      [dotnet.key]: {
+        overview: overview({ latest: comparableReport("i1", 8), completedReportCount: 1 }),
+        skills: skillsOverview(),
+        recommendations: [],
       },
-    );
-
-    render(await ProgressPage());
-
-    expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "AI Engineer" })).toBeTruthy();
-    expect(screen.getAllByText("7.0").length).toBeGreaterThan(0);
-    expect(screen.getByText("Solid, with room to grow")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "View latest report" }).getAttribute("href")).toBe(
-      "/interviews/a2",
-    );
-    expect(screen.queryByText("5.0")).toBeNull();
-    expect(screen.getByText("Rarely mentions monitoring")).toBeTruthy();
-  });
-
-  it("reports_the_delta_from_the_scores_it_prints", async () => {
-    apiReturns(
-      [
-        interview("a1", "dotnet-backend", ".NET Backend Engineer"),
-        interview("a2", "dotnet-backend", ".NET Backend Engineer"),
-      ],
-      { a1: report("a1", 6.1), a2: report("a2", 7.55) },
-    );
-
-    render(await ProgressPage());
-
-    expect(screen.getByText("+1.4 from the previous report (6.1 → 7.5)")).toBeTruthy();
-  });
-
-  it("puts_practice_actions_before_the_collapsed_catalogue", async () => {
-    apiReturns(
-      [interview("a1", "dotnet-backend", ".NET Backend Engineer")],
-      { a1: report("a1", 8) },
-    );
-
-    render(await ProgressPage());
-
-    const gaps = screen.getByRole("heading", { name: /Recurring gaps to practice/ });
-    const catalogue = screen.getByText("Skill catalogue");
-
-    expect(gaps.compareDocumentPosition(catalogue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(catalogue.closest("details")?.hasAttribute("open")).toBe(false);
-  });
-
-  it("labels_recent_reports_with_the_target_level_not_the_assessed_level", async () => {
-    const target = interview("a1", "dotnet-backend", ".NET Backend Engineer");
-    const assessedMid = report("a1", 7.5);
-    assessedMid.assessedLevel = "mid";
-    assessedMid.report!.assessedLevel = "mid";
-    serverApiJsonMock.mockImplementation(async (path: string) => {
-      if (path === "/api/v1/interviews") return [target] as never;
-      if (path === "/api/v1/interviews/a1/report") return assessedMid as never;
-      if (path === "/api/v1/interviews/a1") {
-        return {
-          id: "a1",
-          status: "ended",
-          careerProfileKey: "dotnet-backend",
-          rubricVersion: "1",
-          targetLevel: "senior",
-          targetRoleTitle: "Staff Engineer",
-          coverage: [],
-          createdAt: "2026-12-12T00:00:00Z",
-          endedAt: "2026-12-12T00:30:00Z",
-        } as never;
-      }
-      throw new Error(`unexpected path: ${path}`);
+      [ai.key]: {
+        overview: overview({
+          careerProfileKey: ai.key,
+          displayName: ai.displayName,
+          completedReportCount: 1,
+          recentReports: [
+            {
+              interviewId: "ai1",
+              endedAt: "2026-12-12T00:30:00Z",
+              targetLevel: "mid",
+              rubricVersion: "1",
+              mode: "interview",
+              overall: 5,
+              comparable: true,
+            },
+          ],
+          latest: comparableReport("ai1", 5, "mid"),
+        }),
+        skills: skillsOverview({
+          careerProfileKey: ai.key,
+          displayName: ai.displayName,
+          skills: [
+            {
+              ...skillsOverview().skills[0],
+              id: "ai-skill",
+              displayName: "Retrieval",
+              category: "AI systems",
+            },
+          ],
+        }),
+        recommendations: [],
+      },
     });
 
-    render(await ProgressPage());
-
-    const recent = screen.getByRole("link", { name: /View report/ });
-    expect(recent.textContent).toContain("Senior");
-    expect(recent.textContent).toContain("rubric 1");
-    expect(recent.textContent).not.toContain("mid");
-  });
-
-  it("switches_profile_from_the_query_string", async () => {
-    apiReturns(
-      [
-        interview("a1", "dotnet-backend", ".NET Backend Engineer"),
-        interview("b1", "ai-engineer", "AI Engineer"),
-      ],
-      { a1: report("a1", 8), b1: report("b1", 5) },
-    );
-
-    render(await ProgressPage({ searchParams: Promise.resolve({ profile: "ai-engineer" }) }));
+    render(await ProgressPage({ searchParams: Promise.resolve({ profile: ai.key }) }));
 
     expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
     expect(screen.getAllByText("5.0").length).toBeGreaterThan(0);
+    expect(screen.getByText("Retrieval")).toBeTruthy();
+    expect(screen.getByRole("link", { name: ".NET Backend Engineer" })).toBeTruthy();
+    expect(
+      serverApiJsonMock.mock.calls.every(([path]) =>
+        path === "/api/v1/career-profiles" || path.includes(`careerProfileKey=${ai.key}`),
+      ),
+    ).toBe(true);
+    expect(serverApiJsonMock.mock.calls.some(([path]) => path.includes(dotnet.key))).toBe(false);
   });
 
-  it("prefills_the_new_interview_link_from_the_latest_session", async () => {
-    serverApiJsonMock.mockImplementation(async (path: string) => {
-      if (path === "/api/v1/interviews") {
-        return [interview("a1", "dotnet-backend", ".NET Backend Engineer")] as never;
-      }
-      if (path === "/api/v1/interviews/a1/report") return report("a1", 7) as never;
-      if (path === "/api/v1/interviews/a1") {
-        return {
-          id: "a1",
-          status: "ended",
-          careerProfileKey: "dotnet-backend",
-          targetLevel: "senior",
-          targetRoleTitle: "Staff Engineer",
-          coverage: [],
-          createdAt: "2026-12-12T00:00:00Z",
-          endedAt: "2026-12-12T00:30:00Z",
-        } as never;
-      }
-      throw new Error(`unexpected path: ${path}`);
+  it("falls_back_to_the_first_profile_for_an_unknown_or_missing_profile", async () => {
+    setupApi([dotnet, ai], {
+      [dotnet.key]: {
+        overview: overview({ completedReportCount: 1, latest: comparableReport("i1", 7) }),
+        skills: skillsOverview(),
+        recommendations: [],
+      },
+      [ai.key]: {
+        overview: overview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+        skills: skillsOverview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+        recommendations: [],
+      },
     });
 
-    render(await ProgressPage());
+    render(await ProgressPage({ searchParams: Promise.resolve({ profile: "missing" }) }));
 
-    expect(screen.getByRole("link", { name: /New interview/ }).getAttribute("href")).toBe(
-      "/interviews/new?profile=dotnet-backend&level=senior",
-    );
+    expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
+    expect(
+      serverApiJsonMock.mock.calls.some(
+        ([path]) => path.includes("/api/v1/progress/overview?careerProfileKey=dotnet-backend-engineer"),
+      ),
+    ).toBe(true);
   });
 
-  it("leads_with_the_recommendation_and_offers_its_evidence", async () => {
-    serverApiJsonMock.mockImplementation(async (path: string) => {
-      if (path === "/api/v1/interviews") {
-        return [interview("a1", "dotnet-backend", ".NET Backend Engineer")] as never;
-      }
-      if (path === "/api/v1/interviews/a1/report") return report("a1", 7) as never;
-      if (path === "/api/v1/interviews/a1") {
-        return {
-          id: "a1",
-          status: "ended",
-          careerProfileKey: "dotnet-backend",
-          targetLevel: "senior",
-          targetRoleTitle: "Staff Engineer",
-          coverage: [],
-          createdAt: "2026-12-12T00:00:00Z",
-          endedAt: "2026-12-12T00:30:00Z",
-        } as never;
-      }
-      throw new Error(`unexpected path: ${path}`);
+  it("shows_a_no_profiles_message_and_skips_progress_requests", async () => {
+    setupApi([], {});
+
+    render(await ProgressPage());
+
+    expect(screen.getByText("No active career profiles")).toBeTruthy();
+    expect(serverApiJsonMock).toHaveBeenCalledTimes(1);
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/career-profiles");
+  });
+
+  it("shows_no_completed_reports_without_a_score_but_keeps_catalogue_and_recommendations", async () => {
+    setupApi([dotnet, ai], {
+      [ai.key]: {
+        overview: overview({
+          careerProfileKey: ai.key,
+          displayName: ai.displayName,
+          completedReportCount: 0,
+        }),
+        skills: skillsOverview({
+          careerProfileKey: ai.key,
+          displayName: ai.displayName,
+          skills: [
+            {
+              ...skillsOverview().skills[0],
+              displayName: "Retrieval",
+              category: "AI systems",
+            },
+          ],
+        }),
+        recommendations: [recommendation({ careerProfileKey: ai.key })],
+      },
     });
 
-    render(await ProgressPage());
-
-    expect(screen.getByText("Last score 7.0 out of 10")).toBeTruthy();
-    expect(screen.getAllByText("Technical depth").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "See evidence" }).getAttribute("href")).toBe(
-      "/interviews/a1#report-dimensions",
-    );
-    for (const name of ["See evidence", "New interview"]) {
-      expect(screen.getByRole("link", { name }).className).toContain("tap-link");
-    }
-  });
-
-  it("shows_the_profile_skill_catalogue_and_marks_evidenced_skills", async () => {
-    serverApiJsonMock.mockImplementation(async (path: string) => {
-      if (path === "/api/v1/interviews") {
-        return [interview("a1", "dotnet-backend", ".NET Backend Engineer")] as never;
-      }
-      if (path === "/api/v1/interviews/a1/report") {
-        return {
-          ...report("a1", 7),
-          evaluations: [
-            {
-              turnId: "turn-1",
-              sequence: 1,
-              question: "Explain async.",
-              judgedLevel: "senior",
-              competencyKey: "dotnet.async-concurrency",
-              dimensions: [
-                {
-                  key: "technical",
-                  displayName: "Technical depth",
-                  score: 8,
-                  assessed: true,
-                  evidence: "",
-                },
-              ],
-              strengths: [],
-              weaknesses: [],
-              improvedAnswer: "",
-              directive: { type: "probe", competencyKey: null, note: null },
-            },
-          ],
-        } as never;
-      }
-      if (path === "/api/v1/interviews/a1") {
-        return {
-          id: "a1",
-          status: "ended",
-          careerProfileKey: "dotnet-backend",
-          targetLevel: "senior",
-          targetRoleTitle: "Staff Engineer",
-          coverage: [
-            {
-              competencyKey: "dotnet.async-concurrency",
-              displayName: "Async and concurrency",
-              weight: 1,
-              minutes: 9,
-            },
-          ],
-          createdAt: "2026-12-12T00:00:00Z",
-          endedAt: "2026-12-12T00:30:00Z",
-        } as never;
-      }
-      if (path === "/api/v1/career-profiles") {
-        return [
-          { key: "dotnet-backend", displayName: ".NET Backend Engineer" },
-          { key: "ai-engineer", displayName: "AI Engineer" },
-        ] as never;
-      }
-      if (path === "/api/v1/career-profiles/dotnet-backend/competencies") {
-        return {
-          competencies: [
-            {
-              key: "dotnet.async-concurrency",
-              displayName: "Async and concurrency",
-              skills: [
-                { key: "async", displayName: "Async and concurrency", category: "Platform" },
-                { key: "linq", displayName: "LINQ", category: "Languages and runtime" },
-              ],
-            },
-            {
-              key: "dotnet.memory-gc",
-              displayName: "Memory management",
-              skills: [{ key: "gc", displayName: "Garbage collection", category: "Platform" }],
-            },
-          ],
-        } as never;
-      }
-      if (path === "/api/v1/career-profiles/ai-engineer/competencies") {
-        return { competencies: [] } as never;
-      }
-      throw new Error(`unexpected path: ${path}`);
-    });
-
-    render(await ProgressPage());
-
-    expect(screen.getByRole("link", { name: "AI Engineer" })).toBeTruthy();
-    expect(screen.getAllByText("Evidenced in sessions")).toHaveLength(2);
-    expect(screen.getAllByText("8.0 · Advanced")).toHaveLength(2);
-    expect(screen.getByText("Not yet covered")).toBeTruthy();
-  });
-
-  it("explains_the_empty_state_before_the_first_report", async () => {
-    apiReturns([], {});
-
-    render(await ProgressPage());
+    render(await ProgressPage({ searchParams: Promise.resolve({ profile: ai.key }) }));
 
     expect(
-      screen.getByText("Insights unlock after your first completed interview"),
+      screen.getByRole("heading", { name: "No completed reports for AI Engineer yet" }),
+    ).toBeTruthy();
+    expect(screen.getByText("No completed reports for this profile yet.")).toBeTruthy();
+    expect(screen.queryByText("Latest comparable score")).toBeNull();
+    expect(screen.queryByText("View sessions")).toBeNull();
+    const start = screen.getByRole("link", { name: "Start an AI Engineer interview" });
+    expect(start.getAttribute("href")).toBe("/interviews/new?profile=ai-engineer");
+    expect(screen.getByText("Skill catalogue")).toBeTruthy();
+    expect(screen.getByText("Retrieval")).toBeTruthy();
+    expect(screen.getByText("Practice cancellation tokens")).toBeTruthy();
+  });
+
+  it("shows_a_conservative_caveat_and_no_trend_with_zero_comparable_reports", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({
+          completedReportCount: 1,
+          recentReports: [
+            {
+              interviewId: "learning-1",
+              endedAt: "2026-12-12T00:30:00Z",
+              targetLevel: "senior",
+              rubricVersion: "1",
+              mode: "learning",
+              overall: 6,
+              comparable: false,
+            },
+          ],
+        }),
+        skills: skillsOverview(),
+        recommendations: [],
+      },
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByText("No comparable interview reports yet.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Only comparable interviews (same profile, target level and rubric version) are trended.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("Latest comparable score")).toBeNull();
+    expect(screen.queryByText("First comparable data point. A trend appears once two comparable reports exist.")).toBeNull();
+    expect(screen.getByText("Not comparable")).toBeTruthy();
+  });
+
+  it("shows_the_latest_comparable_score_without_previous_or_delta_when_only_one_exists", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({
+          completedReportCount: 1,
+          recentReports: [
+            {
+              interviewId: "i1",
+              endedAt: "2026-12-12T00:30:00Z",
+              targetLevel: "senior",
+              rubricVersion: "1",
+              mode: "interview",
+              overall: 7.4,
+              comparable: true,
+            },
+          ],
+          latest: comparableReport("i1", 7.4),
+        }),
+        skills: skillsOverview(),
+        recommendations: [],
+      },
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByText("Latest comparable score")).toBeTruthy();
+    expect(screen.getAllByText("7.4").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText("First comparable data point. A trend appears once two comparable reports exist."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/from the previous report/)).toBeNull();
+    expect(screen.getByText("Comparable")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Only comparable interviews (same profile, target level and rubric version) are trended.",
+      ),
     ).toBeTruthy();
   });
 
-  it("offers_a_start_action_for_an_empty_profile_and_keeps_its_catalogue", async () => {
-    serverApiJsonMock.mockImplementation(async (path: string) => {
-      if (path === "/api/v1/interviews") {
-        return [interview("a1", "dotnet-backend", ".NET Backend Engineer")] as never;
-      }
-      if (path === "/api/v1/interviews/a1/report") return report("a1", 8) as never;
-      if (path === "/api/v1/career-profiles") {
-        return [
-          { key: "dotnet-backend", displayName: ".NET Backend Engineer" },
-          { key: "ai-engineer", displayName: "AI Engineer" },
-        ] as never;
-      }
-      if (path === "/api/v1/career-profiles/ai-engineer/competencies") {
-        return {
-          competencies: [
+  it("shows_previous_and_delta_only_when_the_delta_is_non_null", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({
+          completedReportCount: 2,
+          recentReports: [
             {
-              key: "ai.rag",
-              displayName: "RAG",
-              skills: [{ key: "rag", displayName: "Retrieval", category: "AI systems" }],
+              interviewId: "i2",
+              endedAt: "2026-12-12T00:30:00Z",
+              targetLevel: "senior",
+              rubricVersion: "1",
+              mode: "interview",
+              overall: 7.5,
+              comparable: true,
             },
           ],
-        } as never;
-      }
-      if (path === "/api/v1/interviews/a1") {
-        return {
-          id: "a1",
-          status: "ended",
-          careerProfileKey: "dotnet-backend",
-          targetLevel: "senior",
-          targetRoleTitle: "Staff Engineer",
-          coverage: [],
-          createdAt: "2026-12-12T00:00:00Z",
-          endedAt: "2026-12-12T00:30:00Z",
-        } as never;
-      }
-      if (path === "/api/v1/career-profiles/dotnet-backend/competencies") {
-        return { competencies: [] } as never;
-      }
-      if (path === "/api/v1/interviews/a1") {
-        return { id: "a1" } as never;
-      }
-      throw new Error(`unexpected path: ${path}`);
+          latest: comparableReport("i2", 7.5),
+          previous: comparableReport("i1", 6.8),
+          delta: 0.7,
+        }),
+        skills: skillsOverview(),
+        recommendations: [],
+      },
     });
 
-    render(await ProgressPage({ searchParams: Promise.resolve({ profile: "ai-engineer" }) }));
+    render(await ProgressPage());
 
-    const start = screen.getByRole("link", { name: "Start an AI Engineer interview" });
-    expect(start.getAttribute("href")).toBe("/interviews/new?profile=ai-engineer");
-    expect(screen.queryByText("Average score")).toBeNull();
-    expect(screen.queryByRole("link", { name: "View sessions" })).toBeNull();
-    expect(screen.getByText("Skill catalogue")).toBeTruthy();
-    expect(screen.getByText("Retrieval")).toBeTruthy();
+    expect(screen.getByText("+0.7 from the previous report (6.8 → 7.5)")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View latest report" }).getAttribute("href")).toBe(
+      "/interviews/i2",
+    );
+    expect(screen.queryByText(/First comparable data point/)).toBeNull();
   });
 
-  it("signed_out_redirects_to_signin", async () => {
+  it("renders_dimensions_weakest_first_gaps_with_links_and_recent_report_labels", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({
+          completedReportCount: 2,
+          dimensions: [
+            {
+              key: "technical_accuracy",
+              displayName: "Technical accuracy",
+              score: 8,
+              assessedCount: 2,
+              latestInterviewId: "i2",
+            },
+            {
+              key: "communication",
+              displayName: "Communication",
+              score: 5,
+              assessedCount: 1,
+              latestInterviewId: "i1",
+            },
+          ],
+          recurringGaps: [
+            {
+              label: "Rarely mentions monitoring",
+              count: 2,
+              latestInterviewId: "i2",
+            },
+          ],
+          recentReports: [
+            {
+              interviewId: "i2",
+              endedAt: "2026-12-12T00:30:00Z",
+              targetLevel: "senior",
+              rubricVersion: "1",
+              mode: "interview",
+              overall: 7.5,
+              comparable: true,
+            },
+            {
+              interviewId: "i1",
+              endedAt: "2026-12-11T00:30:00Z",
+              targetLevel: "mid",
+              rubricVersion: "1",
+              mode: "learning",
+              overall: 5.5,
+              comparable: false,
+            },
+          ],
+          latest: comparableReport("i2", 7.5),
+          previous: comparableReport("i1", 6.8),
+          delta: 0.7,
+        }),
+        skills: skillsOverview(),
+        recommendations: [],
+      },
+    });
+
+    render(await ProgressPage());
+
+    const communication = screen.getByText("Communication");
+    const technical = screen.getByText("Technical accuracy");
+    expect(
+      communication.compareDocumentPosition(technical) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText("Assessed in 1 report")).toBeTruthy();
+    expect(screen.getByText("Rarely mentions monitoring")).toBeTruthy();
+    expect(screen.getByText("(reported 2 times)")).toBeTruthy();
+    const gapLink = screen
+      .getAllByRole("link", { name: "See evidence" })
+      .find((link) => link.getAttribute("href") === "/interviews/i2");
+    expect(gapLink).toBeTruthy();
+    expect(screen.getByText("Comparable")).toBeTruthy();
+    expect(screen.getByText("Not comparable")).toBeTruthy();
+    expect(screen.getAllByText(/rubric 1/).length).toBeGreaterThan(0);
+  });
+
+  it("shows_the_collapsed_skill_catalogue_with_confidence_history_and_recommendations", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({ completedReportCount: 1, latest: comparableReport("i2", 7.5) }),
+        skills: skillsOverview(),
+        recommendations: [recommendation()],
+      },
+    });
+
+    render(await ProgressPage());
+
+    const catalogueSummary = screen.getByText("Skill catalogue");
+    expect(catalogueSummary.closest("details")?.hasAttribute("open")).toBe(false);
+    const asyncSkill = within(
+      screen.getByRole("heading", { name: "Async/await" }).closest("li")!,
+    );
+    expect(asyncSkill.getByText("Intermediate", { selector: "span" })).toBeTruthy();
+    expect(asyncSkill.getByText("Source: AI · Confidence: Medium")).toBeTruthy();
+    expect(asyncSkill.getByText("Evidence: 4 · Qualifying: 3")).toBeTruthy();
+    expect(
+      asyncSkill.getByText(`Last assessed: ${formatManilaDate("2026-12-12T00:30:00Z")}`),
+    ).toBeTruthy();
+    expect(asyncSkill.getByText("History (1)")).toBeTruthy();
+    expect(asyncSkill.getByText("Explained async deadlocks clearly.")).toBeTruthy();
+    expect(asyncSkill.getByRole("link", { name: "View interview" }).getAttribute("href")).toBe(
+      "/interviews/i2",
+    );
+    const linqSkill = within(screen.getByText("LINQ").closest("li")!);
+    expect(linqSkill.getByText("Not yet assessed")).toBeTruthy();
+    expect(linqSkill.getByText("Source: — · Confidence: —")).toBeTruthy();
+    expect(linqSkill.getByText("Last assessed: Never")).toBeTruthy();
+
+    const recommendationItem = screen.getByText("Practice cancellation tokens").closest("li")!;
+    const item = within(recommendationItem);
+    expect(item.getByText("Async and concurrency")).toBeTruthy();
+    expect(item.getByText("Async/await")).toBeTruthy();
+    expect(item.getByText("Refactor a slow endpoint to cancel work on disconnect.")).toBeTruthy();
+    expect(item.getByText("Cancellation was missing in two reports.")).toBeTruthy();
+    expect(item.getByText("Recurrence count: 2")).toBeTruthy();
+    expect(item.getByRole("button", { name: "Mark complete" })).toBeTruthy();
+
+    const form = screen.getByRole("form", {
+      name: "Manual proficiency for Async/await",
+    });
+    expect(within(form).getByLabelText("Proficiency")).toBeTruthy();
+    expect(within(form).getByLabelText("Explanation")).toBeTruthy();
+    expect(within(form).getByRole("button", { name: "Save proficiency" })).toBeTruthy();
+  });
+
+  it("redirects_to_signin_when_unauthorized", async () => {
     serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
 
-    await expect(ProgressPage()).rejects.toThrow(
-      "redirect:/signin?returnUrl=%2Fprogress",
-    );
+    await expect(ProgressPage()).rejects.toThrow("redirect:/signin?returnUrl=%2Fprogress");
   });
 
-  it("not_ready_renders_the_connecting_shell", async () => {
-    serverApiJsonMock.mockRejectedValue(new NotReadyError());
+  it("renders_the_connecting_shell_when_the_progress_api_is_not_ready", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/career-profiles") return [dotnet] as never;
+      throw new NotReadyError();
+    });
 
     render(await ProgressPage());
 

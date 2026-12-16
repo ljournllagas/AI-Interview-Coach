@@ -1,0 +1,97 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useMemo, useSyncExternalStore } from "react";
+
+import { themeChangeEvent } from "@/lib/theme-preference";
+
+const MonacoEditor = dynamic(() => import("@monaco-editor/react").then((mod) => mod.default), {
+  ssr: false,
+  loading: () => <EditorLoading />,
+});
+
+function EditorLoading() {
+  return (
+    <div
+      role="status"
+      className="grid h-72 place-items-center rounded-[var(--radius-control)] border border-border-control bg-surface text-sm text-text-secondary"
+    >
+      Loading code editor…
+    </div>
+  );
+}
+
+function subscribeToTheme(onChange: () => void) {
+  window.addEventListener(themeChangeEvent, onChange);
+  const query = window.matchMedia("(prefers-color-scheme: dark)");
+  query.addEventListener("change", onChange);
+
+  return () => {
+    window.removeEventListener(themeChangeEvent, onChange);
+    query.removeEventListener("change", onChange);
+  };
+}
+
+function resolvedMonacoTheme(): "vs" | "vs-dark" {
+  if (typeof document === "undefined") return "vs";
+  const preference = document.documentElement.dataset.theme;
+  if (preference === "dark") return "vs-dark";
+  if (preference === "light") return "vs";
+
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "vs-dark" : "vs";
+}
+
+/** Browser-only Monaco editor for C# answers; Monaco is dynamically imported on the client. */
+export function CodeEditor({
+  value,
+  onChange,
+  label,
+  describedBy,
+  readOnly = false,
+  height = "20rem",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  describedBy?: string;
+  readOnly?: boolean;
+  height?: string;
+}) {
+  const theme = useSyncExternalStore(subscribeToTheme, resolvedMonacoTheme, () => "vs");
+  const options = useMemo(
+    () => ({
+      readOnly,
+      ariaLabel: label,
+      minimap: { enabled: false },
+      fontSize: 14,
+      tabSize: 4,
+      wordWrap: "on" as const,
+      scrollBeyondLastLine: false,
+      automaticLayout: true,
+      renderLineHighlight: "line" as const,
+      padding: { top: 12, bottom: 12 },
+    }),
+    [label, readOnly],
+  );
+
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      aria-describedby={describedBy}
+      className="overflow-hidden rounded-[var(--radius-control)] border border-border-control bg-surface focus-within:ring-2 focus-within:ring-[var(--color-focus-ring)]"
+    >
+      <MonacoEditor
+        height={height}
+        language="csharp"
+        defaultLanguage="csharp"
+        path="answer.cs"
+        value={value}
+        theme={theme}
+        onChange={(next) => onChange(next ?? "")}
+        loading={<EditorLoading />}
+        options={options}
+      />
+    </div>
+  );
+}

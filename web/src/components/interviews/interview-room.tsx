@@ -32,6 +32,7 @@ import type {
 } from "@/lib/interviews/types";
 
 import { AnswerForm } from "./answer-form";
+import { CodeAnswerForm } from "./code-answer-form";
 import { VoiceRoom } from "./voice/voice-room";
 import { useConsentGate } from "./consent-gate";
 import { startHeartbeat } from "./heartbeat";
@@ -610,19 +611,33 @@ export function InterviewRoom({
           </p>
         )}
 
-        {answering && !voiceActive && (
+        {answering && !voiceActive && newest !== null && (
           <div className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
-            <AnswerForm
-              value={draft}
-              onChange={setDraft}
-              locked={pendingAnswerId !== null}
-              onSubmit={() => {
-                const text = draft.trim();
-                if (text !== "") void send(crypto.randomUUID(), text);
-              }}
-              busy={busy === "answer"}
-              savedAt={draftSavedAt}
-            />
+            {newest.questionType === "codeWriting" ? (
+              <CodeAnswerForm
+                value={draft}
+                onChange={setDraft}
+                locked={pendingAnswerId !== null}
+                onSubmit={() => {
+                  const text = draft.trim();
+                  if (text !== "") void send(crypto.randomUUID(), text);
+                }}
+                busy={busy === "answer"}
+                savedAt={draftSavedAt}
+              />
+            ) : (
+              <AnswerForm
+                value={draft}
+                onChange={setDraft}
+                locked={pendingAnswerId !== null}
+                onSubmit={() => {
+                  const text = draft.trim();
+                  if (text !== "") void send(crypto.randomUUID(), text);
+                }}
+                busy={busy === "answer"}
+                savedAt={draftSavedAt}
+              />
+            )}
           </div>
         )}
 
