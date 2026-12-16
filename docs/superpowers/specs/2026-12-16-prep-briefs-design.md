@@ -1,6 +1,6 @@
 # Job-Specific Prep Briefs
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-4-enhancements (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-4-enhancements (from main)
 
 **Goal:** Turn a job description, an optional resume and prior practice evidence into a saved, job-specific prep brief: requirement-by-requirement resume/interview evidence, prioritized gaps, likely technical and behavioral questions, and concrete study actions. Generate it on demand from the job description page and reload the newest matching brief for the selected inputs.
 
