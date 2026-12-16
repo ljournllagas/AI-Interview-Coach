@@ -152,6 +152,10 @@ _Avoid_: Similar sessions, matching interviews
 One targeted re-attempt of a graded question from an ended Interview, evaluated with the same Rubric and prompts and kept separate from Interview reports, comparable trends and Proficiency evidence.
 _Avoid_: Retry, drill session, flashcard
 
+**Prep Brief**:
+A saved, job-specific preparation analysis generated from one Job Description version, an optional Resume version and a Career Profile's Progress evidence, mapping requirements to evidence and gaps, likely interview questions and study actions.
+_Avoid_: Application fit, match report, study plan
+
 **Discovered Skill**:
 A skill the AI identified from an answer or document that wasn't in the Career Profile's catalog; added automatically and mergeable or hideable by the user.
 _Avoid_: AI skill, custom skill
