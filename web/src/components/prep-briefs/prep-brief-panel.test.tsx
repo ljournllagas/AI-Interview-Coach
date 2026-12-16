@@ -1,0 +1,386 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import type { PrepBriefView } from "@/lib/prep-briefs/types";
+
+import { PrepBriefPanel } from "./prep-brief-panel";
+
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+}));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+function brief(overrides: Partial<PrepBriefView> = {}): PrepBriefView {
+  return {
+    id: "brief-1",
+    jobDescriptionId: "job-1",
+    jobDescriptionVersionId: "version-1",
+    jobDescriptionTitle: "Backend Engineer",
+    jobDescriptionVersionNumber: 1,
+    resumeId: "resume-1",
+    resumeVersionId: "resume-version-1",
+    resumeName: "Backend CV",
+    resumeVersionNumber: 2,
+    careerProfileKey: "dotnet-backend-engineer",
+    careerProfileDisplayName: ".NET Backend Engineer",
+    content: {
+      summary: "Strong backend fit.",
+      requirements: [
+        {
+          requirement: "C# and .NET",
+          importance: "required",
+          status: "strong",
+          resumeEvidence: "Six years of C#.",
+          interviewEvidence: "No interview evidence yet.",
+          action: "Keep the C# example ready.",
+        },
+        {
+          requirement: "Monitoring",
+          importance: "nice_to_have",
+          status: "partial",
+          resumeEvidence: "No resume evidence.",
+          interviewEvidence: "Mentioned in one report.",
+          action: "Add a monitoring example.",
+        },
+      ],
+      gaps: [
+        {
+          title: "Distributed systems",
+          priority: "high",
+          why: "No report evidence yet.",
+          action: "Study queues.",
+        },
+      ],
+      likelyQuestions: [
+        {
+          question: "How do you handle retries?",
+          kind: "technical",
+          focus: "Reliability",
+        },
+        {
+          question: "Tell me about a conflict.",
+          kind: "behavioral",
+          focus: "Collaboration",
+        },
+      ],
+      studyActions: ["Practise retry and idempotency.", "Prepare a monitoring story."],
+    },
+    createdAt: "2026-12-16T00:00:00Z",
+    updatedAt: "2026-12-16T00:00:00Z",
+    ...overrides,
+  };
+}
+
+function props(overrides: Partial<Parameters<typeof PrepBriefPanel>[0]> = {}) {
+  return {
+    jobDescriptionId: "job-1",
+    jobVersionId: "version-1",
+    jobAnalysisUpdatedAt: "2026-12-16T00:00:00Z",
+    jobAnalysisStatus: "completed" as const,
+    jobTitle: "Backend Engineer",
+    jobCompany: "Acme",
+    textDirty: false,
+    aiConsentState: "current" as const,
+    profiles: [
+      { key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" },
+      { key: "ai-engineer", displayName: "AI Engineer" },
+    ],
+    resumes: [
+      {
+        resumeId: "resume-1",
+        displayName: "Backend CV",
+        versionId: "resume-version-1",
+        versionNumber: 2,
+        analysisStatus: "completed" as const,
+      },
+      {
+        resumeId: "resume-2",
+        displayName: "Unanalysed CV",
+        versionId: "resume-version-2",
+        versionNumber: 1,
+        analysisStatus: "pending" as const,
+      },
+    ],
+    defaultCareerProfileKey: "dotnet-backend-engineer",
+    ...overrides,
+  };
+}
+
+function notFoundError(): ApiError {
+  return new ApiError(404, "Prep brief not found.", "PREP_BRIEF_NOT_FOUND");
+}
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("PrepBriefPanel", () => {
+  it("loads_existing_brief_and_renders_all_sections", async () => {
+    apiFetchMock.mockResolvedValueOnce(brief());
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Requirement match" })).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&resumeVersionId=resume-version-1",
+    );
+    expect(screen.getByText("Strong backend fit.")).toBeTruthy();
+    expect(screen.getByText("C# and .NET")).toBeTruthy();
+    expect(screen.getByText("Required")).toBeTruthy();
+    expect(screen.getByText("Strong")).toBeTruthy();
+    expect(screen.getByText("Nice-to-have")).toBeTruthy();
+    expect(screen.getByText("Partial")).toBeTruthy();
+    expect(screen.getByText("Six years of C#.")).toBeTruthy();
+    expect(screen.getByText("Mentioned in one report.")).toBeTruthy();
+    expect(screen.getByText("Keep the C# example ready.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Priority gaps" })).toBeTruthy();
+    expect(screen.getByText("Priority: High")).toBeTruthy();
+    expect(screen.getByText("Distributed systems")).toBeTruthy();
+    expect(screen.getByText("Study queues.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Likely interview questions" })).toBeTruthy();
+    expect(screen.getByText("How do you handle retries?")).toBeTruthy();
+    expect(screen.getByText("Kind: Technical")).toBeTruthy();
+    expect(screen.getByText("Focus: Reliability")).toBeTruthy();
+    expect(screen.getByText("Kind: Behavioral")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Study actions" })).toBeTruthy();
+    expect(screen.getByText("Practise retry and idempotency.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Regenerate prep brief" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Start an interview for this role" }).getAttribute("href")).toBe(
+      "/interviews/new?profile=dotnet-backend-engineer&jd=job-1&resume=resume-1",
+    );
+  });
+
+  it("empty_state_and_generate_posts_and_renders_result", async () => {
+    apiFetchMock
+      .mockRejectedValueOnce(notFoundError())
+      .mockResolvedValueOnce(
+        brief({
+          resumeId: null,
+          resumeVersionId: null,
+          resumeName: null,
+          resumeVersionNumber: null,
+        }),
+      );
+    render(<PrepBriefPanel {...props({ resumes: [] })} />);
+
+    expect(
+      await screen.findByText("No prep brief yet. Generate one for this job description."),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Generate prep brief" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenNthCalledWith(2, "/api/v1/job-descriptions/job-1/prep-briefs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          careerProfileKey: "dotnet-backend-engineer",
+          resumeVersionId: null,
+        }),
+      }),
+    );
+    expect(await screen.findByRole("heading", { name: "Requirement match" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Regenerate prep brief" })).toBeTruthy();
+    expect(screen.getByText(".NET Backend Engineer · No resume selected")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Start an interview for this role" }).getAttribute("href")).toBe(
+      "/interviews/new?profile=dotnet-backend-engineer&jd=job-1",
+    );
+  });
+
+  it("generate_failure_shows_alert_and_re_enables", async () => {
+    apiFetchMock.mockRejectedValueOnce(notFoundError()).mockRejectedValueOnce(new Error("offline"));
+    render(<PrepBriefPanel {...props({ resumes: [] })} />);
+    await screen.findByText("No prep brief yet. Generate one for this job description.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate prep brief" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Couldn't generate the prep brief. Try again.",
+    );
+    expect((screen.getByRole("button", { name: "Generate prep brief" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+  });
+
+  it("disabled_precedence_and_messages", async () => {
+    apiFetchMock.mockRejectedValueOnce(notFoundError());
+    render(<PrepBriefPanel {...props({ aiConsentState: "outdated" })} />);
+    expect(
+      (screen.getByRole("button", { name: "Generate prep brief" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.getByText(/AI consent is not current/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Privacy settings" }).getAttribute("href")).toBe(
+      "/settings#privacy",
+    );
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(1));
+
+    cleanup();
+    apiFetchMock.mockReset();
+    render(<PrepBriefPanel {...props({ jobAnalysisStatus: "pending", textDirty: true })} />);
+    expect(screen.getByText("Analyse the job description first.")).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Generate prep brief" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+
+    cleanup();
+    apiFetchMock.mockReset().mockRejectedValueOnce(notFoundError());
+    render(<PrepBriefPanel {...props({ textDirty: true })} />);
+    expect(
+      screen.getByText("Save or discard the job description text before generating a prep brief."),
+    ).toBeTruthy();
+
+    cleanup();
+    apiFetchMock.mockReset().mockRejectedValueOnce(notFoundError());
+    render(
+      <PrepBriefPanel
+        {...props({
+          resumes: [
+            {
+              resumeId: "resume-2",
+              displayName: "Unanalysed CV",
+              versionId: "resume-version-2",
+              versionNumber: 1,
+              analysisStatus: "pending",
+            },
+          ],
+        })}
+      />,
+    );
+    await screen.findByText("No prep brief yet. Generate one for this job description.");
+    const resumeSelect = screen.getByLabelText("Resume");
+    fireEvent.change(resumeSelect, { target: { value: "resume-version-2" } });
+
+    expect(screen.getByText("Analyse the selected resume first.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect((screen.getByRole("button", { name: "Generate prep brief" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+
+    cleanup();
+    apiFetchMock.mockReset();
+    render(<PrepBriefPanel {...props({ profiles: [] })} />);
+    expect(screen.getByText("No active Career Profile is available to generate a prep brief.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Generate prep brief" })).toBeNull();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("generate_busy_blocks_duplicate_clicks_and_disables_selects", async () => {
+    apiFetchMock
+      .mockRejectedValueOnce(notFoundError())
+      .mockImplementationOnce(() => new Promise(() => undefined));
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findByText("No prep brief yet. Generate one for this job description.");
+    fireEvent.click(screen.getByRole("button", { name: "Generate prep brief" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generating…" })).toBeTruthy());
+    const pending = screen.getByRole("button", { name: "Generating…" }) as HTMLButtonElement;
+    expect(pending.disabled).toBe(true);
+    expect(pending.getAttribute("aria-busy")).toBe("true");
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Resume") as HTMLSelectElement).disabled).toBe(true);
+    fireEvent.click(pending);
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("selection_change_clears_old_brief_and_ignores_stale_response", async () => {
+    const stale = brief({ id: "brief-1", content: { ...brief().content, summary: "From dotnet." } });
+    apiFetchMock.mockResolvedValueOnce(stale);
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findByText("From dotnet.");
+
+    const stalePromise = new Promise<PrepBriefView>(() => undefined);
+    apiFetchMock.mockReturnValueOnce(stalePromise);
+    fireEvent.change(screen.getByLabelText("Career Profile"), {
+      target: { value: "ai-engineer" },
+    });
+    expect(screen.getByRole("status").textContent).toContain("Loading prep brief…");
+    expect(screen.queryByText("From dotnet.")).toBeNull();
+    expect(apiFetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=ai-engineer&resumeVersionId=resume-version-1",
+    );
+  });
+
+  it("selection_change_ignores_stale_load_response", async () => {
+    let resolveDotnet: (value: PrepBriefView) => void = () => undefined;
+    const dotnetPromise = new Promise<PrepBriefView>((resolve) => {
+      resolveDotnet = resolve;
+    });
+    const aiBrief = brief({
+      id: "brief-2",
+      careerProfileKey: "ai-engineer",
+      careerProfileDisplayName: "AI Engineer",
+      content: { ...brief().content, summary: "From AI profile." },
+    });
+    apiFetchMock.mockReturnValueOnce(dotnetPromise).mockResolvedValueOnce(aiBrief);
+    render(<PrepBriefPanel {...props()} />);
+    expect(screen.getByRole("status").textContent).toContain("Loading prep brief…");
+
+    fireEvent.change(screen.getByLabelText("Career Profile"), {
+      target: { value: "ai-engineer" },
+    });
+    await screen.findByText("From AI profile.");
+    resolveDotnet(brief({ content: { ...brief().content, summary: "Stale dotnet response." } }));
+
+    await waitFor(() => expect(screen.getByText("From AI profile.")).toBeTruthy());
+    expect(screen.queryByText("Stale dotnet response.")).toBeNull();
+  });
+
+  it("job_input_changes_clear_and_refetch_or_skip", async () => {
+    apiFetchMock.mockRejectedValueOnce(notFoundError());
+    const { rerender } = render(<PrepBriefPanel {...props()} />);
+    await screen.findByText("No prep brief yet. Generate one for this job description.");
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+
+    const newBrief = brief({
+      jobDescriptionTitle: "Staff Engineer",
+      content: { ...brief().content, summary: "After title change." },
+    });
+    apiFetchMock.mockResolvedValueOnce(newBrief);
+    rerender(<PrepBriefPanel {...props({ jobTitle: "Staff Engineer" })} />);
+    expect(await screen.findByText("After title change.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+
+    rerender(<PrepBriefPanel {...props({ jobTitle: "Staff Engineer", jobAnalysisStatus: "pending" })} />);
+    expect(screen.queryByText("After title change.")).toBeNull();
+    expect(screen.getByText("Analyse the job description first.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("generate_discards_response_when_inputs_change_and_re_enables", async () => {
+    let resolvePost: (value: PrepBriefView) => void = () => undefined;
+    const pendingPost = new Promise<PrepBriefView>((resolve) => {
+      resolvePost = resolve;
+    });
+    apiFetchMock
+      .mockRejectedValueOnce(notFoundError())
+      .mockReturnValueOnce(pendingPost)
+      .mockRejectedValueOnce(notFoundError());
+    const { rerender } = render(<PrepBriefPanel {...props({ resumes: [] })} />);
+    await screen.findByText("No prep brief yet. Generate one for this job description.");
+    fireEvent.click(screen.getByRole("button", { name: "Generate prep brief" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generating…" })).toBeTruthy());
+
+    rerender(<PrepBriefPanel {...props({ resumes: [], jobTitle: "Changed Job" })} />);
+    resolvePost(
+      brief({
+        resumeId: null,
+        resumeVersionId: null,
+        resumeName: null,
+        resumeVersionNumber: null,
+        content: { ...brief().content, summary: "Stale generated brief." },
+      }),
+    );
+
+    await waitFor(() => {
+      const button = screen.getByRole("button", { name: "Generate prep brief" }) as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
+    });
+    expect(screen.queryByText("Stale generated brief.")).toBeNull();
+  });
+});

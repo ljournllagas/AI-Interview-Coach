@@ -1,0 +1,466 @@
+"use client";
+
+import { Loader2 } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { AnalysisStatus } from "@/lib/documents/types";
+import { apiFetch, type Bootstrap } from "@/lib/api/client";
+import { ApiError, userMessage } from "@/lib/api/errors";
+import { formatManilaDate } from "@/lib/dates";
+import type {
+  PrepBriefProfileOption,
+  PrepBriefResumeOption,
+  PrepBriefView,
+} from "@/lib/prep-briefs/types";
+
+const importanceLabels: Record<string, string> = {
+  required: "Required",
+  nice_to_have: "Nice-to-have",
+  responsibility: "Responsibility",
+};
+
+const statusLabels: Record<string, string> = {
+  strong: "Strong",
+  partial: "Partial",
+  gap: "Gap",
+};
+
+const priorityLabels: Record<string, string> = {
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+};
+
+const kindLabels: Record<string, string> = {
+  technical: "Technical",
+  behavioral: "Behavioral",
+};
+
+function labelFor(labels: Record<string, string>, value: string): string {
+  return labels[value] ?? value;
+}
+
+function defaultProfile(profiles: PrepBriefProfileOption[], defaultKey?: string | null): string {
+  const match = profiles.find((profile) => profile.key === defaultKey);
+  return match?.key ?? profiles[0]?.key ?? "";
+}
+
+function defaultResume(resumes: PrepBriefResumeOption[]): string {
+  return resumes.find((resume) => resume.analysisStatus === "completed")?.versionId ?? "";
+}
+
+export function PrepBriefPanel({
+  jobDescriptionId,
+  jobVersionId,
+  jobAnalysisUpdatedAt,
+  jobAnalysisStatus,
+  jobTitle,
+  jobCompany,
+  textDirty,
+  aiConsentState,
+  profiles,
+  resumes,
+  defaultCareerProfileKey,
+}: {
+  jobDescriptionId: string;
+  jobVersionId: string;
+  jobAnalysisUpdatedAt: string;
+  jobAnalysisStatus: AnalysisStatus;
+  jobTitle: string;
+  jobCompany: string;
+  textDirty: boolean;
+  aiConsentState: Bootstrap["aiConsentState"];
+  profiles: PrepBriefProfileOption[];
+  resumes: PrepBriefResumeOption[];
+  defaultCareerProfileKey?: string | null;
+}) {
+  const [profileKey, setProfileKey] = useState(() =>
+    defaultProfile(profiles, defaultCareerProfileKey),
+  );
+  const [resumeVersionId, setResumeVersionId] = useState(() => defaultResume(resumes));
+  const [brief, setBrief] = useState<PrepBriefView | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const requestToken = useRef(0);
+  const jobInputKey = `${jobVersionId}|${jobAnalysisUpdatedAt}|${jobAnalysisStatus}|${jobTitle}|${jobCompany}`;
+  const selectedResume = resumes.find((resume) => resume.versionId === resumeVersionId);
+  const inputsRef = useRef({ profileKey, resumeVersionId, jobInputKey });
+
+  useEffect(() => {
+    inputsRef.current = { profileKey, resumeVersionId, jobInputKey };
+  }, [profileKey, resumeVersionId, jobInputKey]);
+
+  useEffect(() => {
+    const token = ++requestToken.current;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBrief(null);
+    setError(null);
+
+    if (profiles.length === 0 || profileKey === "" || jobAnalysisStatus !== "completed") {
+      setLoading(false);
+      return;
+    }
+    if (resumeVersionId !== "" && selectedResume?.analysisStatus !== "completed") {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    const query = new URLSearchParams({ careerProfileKey: profileKey });
+    if (resumeVersionId !== "") query.set("resumeVersionId", resumeVersionId);
+    apiFetch<PrepBriefView>(
+      `/api/v1/job-descriptions/${jobDescriptionId}/prep-brief?${query.toString()}`,
+    )
+      .then((loaded) => {
+        if (requestToken.current !== token) return;
+        setBrief(loaded);
+        setError(null);
+      })
+      .catch((caught: unknown) => {
+        if (requestToken.current !== token) return;
+        if (caught instanceof ApiError && caught.status === 404) {
+          setBrief(null);
+          return;
+        }
+        setError(userMessage(caught, "Couldn't load the prep brief. Try again."));
+      })
+      .finally(() => {
+        if (requestToken.current === token) setLoading(false);
+      });
+  }, [
+    jobDescriptionId,
+    profileKey,
+    resumeVersionId,
+    jobInputKey,
+    jobAnalysisStatus,
+    selectedResume?.analysisStatus,
+    profiles.length,
+  ]);
+
+  const disabledReason =
+    profiles.length === 0
+      ? null
+      : aiConsentState !== "current"
+        ? "AI consent is not current. Review it in Settings before generating a prep brief."
+        : jobAnalysisStatus !== "completed"
+          ? "Analyse the job description first."
+          : textDirty
+            ? "Save or discard the job description text before generating a prep brief."
+            : resumeVersionId !== "" && selectedResume?.analysisStatus !== "completed"
+              ? "Analyse the selected resume first."
+              : null;
+  const consentBlocked = profiles.length > 0 && aiConsentState !== "current";
+
+  const generate = async () => {
+    if (generating || loading || disabledReason !== null) return;
+    const request = { profileKey, resumeVersionId, jobInputKey };
+    setError(null);
+    setGenerating(true);
+    try {
+      const created = await apiFetch<PrepBriefView>(
+        `/api/v1/job-descriptions/${jobDescriptionId}/prep-briefs`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            careerProfileKey: request.profileKey,
+            resumeVersionId: request.resumeVersionId === "" ? null : request.resumeVersionId,
+          }),
+        },
+      );
+      const current = inputsRef.current;
+      if (
+        current.profileKey === request.profileKey &&
+        current.resumeVersionId === request.resumeVersionId &&
+        current.jobInputKey === request.jobInputKey
+      ) {
+        setBrief(created);
+        setLoading(false);
+      }
+    } catch (caught) {
+      const current = inputsRef.current;
+      if (
+        current.profileKey === request.profileKey &&
+        current.resumeVersionId === request.resumeVersionId &&
+        current.jobInputKey === request.jobInputKey
+      ) {
+        setError(userMessage(caught, "Couldn't generate the prep brief. Try again."));
+      }
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const practiceQuery = brief
+    ? new URLSearchParams({ profile: brief.careerProfileKey, jd: jobDescriptionId })
+    : null;
+  if (practiceQuery && brief?.resumeId) practiceQuery.set("resume", brief.resumeId);
+  const practiceHref = practiceQuery ? `/interviews/new?${practiceQuery.toString()}` : "#";
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Prep brief</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {profiles.length === 0 ? (
+          <p className="text-sm text-text-secondary">
+            No active Career Profile is available to generate a prep brief.
+          </p>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="prep-brief-profile" className="text-sm font-medium text-text-primary">
+                  Career Profile
+                </label>
+                <select
+                  id="prep-brief-profile"
+                  className="field-input"
+                  value={profileKey}
+                  disabled={generating}
+                  onChange={(event) => setProfileKey(event.target.value)}
+                >
+                  {profiles.map((profile) => (
+                    <option key={profile.key} value={profile.key}>
+                      {profile.displayName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="prep-brief-resume" className="text-sm font-medium text-text-primary">
+                  Resume
+                </label>
+                <select
+                  id="prep-brief-resume"
+                  className="field-input"
+                  value={resumeVersionId}
+                  disabled={generating}
+                  onChange={(event) => setResumeVersionId(event.target.value)}
+                >
+                  <option value="">No resume</option>
+                  {resumes.map((resume) => (
+                    <option key={resume.versionId} value={resume.versionId}>
+                      {`${resume.displayName} · version ${resume.versionNumber}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {disabledReason && (
+              <p className="rounded-field border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
+                {consentBlocked ? (
+                  <>
+                    {disabledReason}{" "}
+                    <Link
+                      href="/settings#privacy"
+                      className="tap-link font-medium text-primary hover:underline"
+                    >
+                      Open Privacy settings
+                    </Link>
+                  </>
+                ) : (
+                  disabledReason
+                )}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                disabled={generating || loading || disabledReason !== null}
+                aria-busy={generating}
+                onClick={() => void generate()}
+              >
+                {generating ? (
+                  <>
+                    <Loader2 aria-hidden className="animate-spin" />
+                    Generating…
+                  </>
+                ) : brief ? (
+                  "Regenerate prep brief"
+                ) : (
+                  "Generate prep brief"
+                )}
+              </Button>
+            </div>
+
+            {loading && (
+              <p role="status" className="text-sm text-text-secondary">
+                Loading prep brief…
+              </p>
+            )}
+            {error && (
+              <p
+                role="alert"
+                className="rounded-field border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
+              >
+                {error}
+              </p>
+            )}
+
+            {!loading && !brief && !disabledReason && (
+              <p className="text-sm text-text-secondary">
+                No prep brief yet. Generate one for this job description.
+              </p>
+            )}
+
+            {brief && (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                  <p className="text-sm text-text-secondary">
+                    {`${brief.jobDescriptionTitle} · version ${brief.jobDescriptionVersionNumber}`}
+                  </p>
+                  <p className="text-sm text-text-secondary">
+                    {brief.resumeName && brief.resumeVersionNumber
+                      ? `${brief.careerProfileDisplayName} · ${brief.resumeName} · version ${brief.resumeVersionNumber}`
+                      : `${brief.careerProfileDisplayName} · No resume selected`}
+                  </p>
+                  <p className="text-xs text-text-muted">
+                    {`Generated ${formatManilaDate(brief.createdAt)}`}
+                  </p>
+                </div>
+                <p className="text-pretty text-sm leading-relaxed text-text-primary">
+                  {brief.content.summary}
+                </p>
+
+                <section className="flex flex-col gap-2">
+                  <h3 className="font-heading text-base font-semibold text-text-primary">
+                    Requirement match
+                  </h3>
+                  <ul className="flex flex-col gap-3">
+                    {brief.content.requirements.map((requirement, index) => (
+                      <li
+                        key={`${requirement.requirement}-${index}`}
+                        className="flex flex-col gap-2 rounded-tile border border-border p-3"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <p className="min-w-0 font-medium text-text-primary">
+                            {requirement.requirement}
+                          </p>
+                          <span className="flex flex-wrap items-center gap-1.5 text-xs">
+                            <span className="rounded-full bg-primary-subtle px-2 py-0.5 font-medium text-primary">
+                              {labelFor(importanceLabels, requirement.importance)}
+                            </span>
+                            <span
+                              className={
+                                requirement.status === "strong"
+                                  ? "rounded-full bg-success/10 px-2 py-0.5 font-medium text-success"
+                                  : requirement.status === "partial"
+                                    ? "rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning"
+                                    : "rounded-full bg-danger/10 px-2 py-0.5 font-medium text-danger"
+                              }
+                            >
+                              {labelFor(statusLabels, requirement.status)}
+                            </span>
+                          </span>
+                        </div>
+                        <p className="text-sm text-text-secondary">
+                          <span className="font-medium text-text-primary">Resume evidence:</span>{" "}
+                          {requirement.resumeEvidence}
+                        </p>
+                        <p className="text-sm text-text-secondary">
+                          <span className="font-medium text-text-primary">
+                            Interview evidence:
+                          </span>{" "}
+                          {requirement.interviewEvidence}
+                        </p>
+                        <p className="text-sm text-text-secondary">
+                          <span className="font-medium text-text-primary">Action:</span>{" "}
+                          {requirement.action}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                {brief.content.gaps.length > 0 && (
+                  <section className="flex flex-col gap-2">
+                    <h3 className="font-heading text-base font-semibold text-text-primary">
+                      Priority gaps
+                    </h3>
+                    <ul className="flex flex-col gap-3">
+                      {brief.content.gaps.map((gap, index) => (
+                        <li
+                          key={`${gap.title}-${index}`}
+                          className="flex flex-col gap-1.5 rounded-tile border border-border p-3"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="font-medium text-text-primary">{gap.title}</p>
+                            <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
+                              {`Priority: ${labelFor(priorityLabels, gap.priority)}`}
+                            </span>
+                          </div>
+                          <p className="text-sm text-text-secondary">{gap.why}</p>
+                          <p className="text-sm text-text-secondary">
+                            <span className="font-medium text-text-primary">Action:</span>{" "}
+                            {gap.action}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                <section className="flex flex-col gap-2">
+                  <h3 className="font-heading text-base font-semibold text-text-primary">
+                    Likely interview questions
+                  </h3>
+                  <ul className="flex flex-col gap-2">
+                    {brief.content.likelyQuestions.map((question, index) => (
+                      <li
+                        key={`${question.question}-${index}`}
+                        className="flex flex-col gap-1 rounded-tile border border-border p-3"
+                      >
+                        <p className="text-sm font-medium text-text-primary">
+                          {question.question}
+                        </p>
+                        <p className="text-xs text-text-secondary">
+                          <span>{`Kind: ${labelFor(kindLabels, question.kind)}`}</span>
+                          <span aria-hidden> · </span>
+                          <span>{`Focus: ${question.focus}`}</span>
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section className="flex flex-col gap-2">
+                  <h3 className="font-heading text-base font-semibold text-text-primary">
+                    Study actions
+                  </h3>
+                  <ul className="flex flex-col gap-1.5 text-sm text-text-secondary">
+                    {brief.content.studyActions.map((action) => (
+                      <li key={action} className="flex gap-2">
+                        <span
+                          aria-hidden
+                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
+                        />
+                        <span className="text-pretty">{action}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                <div>
+                  <Link
+                    href={practiceHref}
+                    className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                  >
+                    Start an interview for this role
+                  </Link>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
