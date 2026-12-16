@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import type { AnalysisStatus } from "@/lib/documents/types";
 import { apiFetch, type Bootstrap } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { formatManilaDate } from "@/lib/dates";
+import type { PracticeDrillView } from "@/lib/practice/types";
 import type {
   PrepBriefProfileOption,
   PrepBriefResumeOption,
@@ -84,7 +86,9 @@ export function PrepBriefPanel({
   const [brief, setBrief] = useState<PrepBriefView | null>(null);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [practicingIndex, setPracticingIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
   const requestToken = useRef(0);
   const jobInputKey = `${jobVersionId}|${jobAnalysisUpdatedAt}|${jobAnalysisStatus}|${jobTitle}|${jobCompany}`;
   const selectedResume = resumes.find((resume) => resume.versionId === resumeVersionId);
@@ -199,6 +203,27 @@ export function PrepBriefPanel({
     }
   };
 
+  const practiceQuestion = async (index: number) => {
+    if (!brief || practicingIndex !== null) return;
+    setError(null);
+    setPracticingIndex(index);
+    try {
+      const created = await apiFetch<PracticeDrillView>(
+        `/api/v1/prep-briefs/${brief.id}/practice-drills`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ questionIndex: index }),
+        },
+      );
+      router.push(`/practice/${created.id}`);
+    } catch (caught) {
+      setError(userMessage(caught, "Couldn't start a practice drill. Try again."));
+    } finally {
+      setPracticingIndex(null);
+    }
+  };
+
   const practiceQuery = brief
     ? new URLSearchParams({ profile: brief.careerProfileKey, jd: jobDescriptionId })
     : null;
@@ -206,7 +231,8 @@ export function PrepBriefPanel({
   const practiceHref = practiceQuery ? `/interviews/new?${practiceQuery.toString()}` : "#";
 
   return (
-    <Card>
+    <div id="prep-brief" className="scroll-mt-32 xl:scroll-mt-24">
+      <Card>
       <CardHeader>
         <CardTitle>Prep brief</CardTitle>
       </CardHeader>
@@ -431,6 +457,17 @@ export function PrepBriefPanel({
                           <span aria-hidden> · </span>
                           <span>{`Focus: ${question.focus}`}</span>
                         </p>
+                        <div>
+                          <Button
+                            type="button"
+                            disabled={practicingIndex !== null}
+                            aria-busy={practicingIndex === index}
+                            aria-label={`Practice this: ${question.question}`}
+                            onClick={() => void practiceQuestion(index)}
+                          >
+                            {practicingIndex === index ? "Starting." : "Practice this"}
+                          </Button>
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -467,5 +504,6 @@ export function PrepBriefPanel({
         )}
       </CardContent>
     </Card>
+    </div>
   );
 }

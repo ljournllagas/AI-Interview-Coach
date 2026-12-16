@@ -8,6 +8,12 @@ import type { PrepBriefView } from "@/lib/prep-briefs/types";
 
 import { PrepBriefPanel } from "./prep-brief-panel";
 
+const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock, replace: vi.fn(), refresh: vi.fn() }),
+}));
+
 vi.mock("@/lib/api/client", () => ({
   apiFetch: vi.fn(),
   invalidateBootstrap: vi.fn(),
@@ -117,6 +123,7 @@ function notFoundError(): ApiError {
 
 beforeEach(() => {
   apiFetchMock.mockReset();
+  pushMock.mockReset();
 });
 
 afterEach(cleanup);
@@ -460,5 +467,86 @@ describe("PrepBriefPanel", () => {
       expect(button.disabled).toBe(false);
     });
     expect(screen.queryByText("Stale generated brief.")).toBeNull();
+  });
+
+  it("renders_practice_action_per_question_and_starts_selected_question", async () => {
+    apiFetchMock
+      .mockResolvedValueOnce(brief())
+      .mockResolvedValueOnce({ id: "drill-1" });
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findByRole("heading", { name: "Likely interview questions" });
+
+    const root = document.getElementById("prep-brief");
+    expect(root).toBeTruthy();
+    expect(root?.className).toContain("scroll-mt-32");
+    expect(root?.className).toContain("xl:scroll-mt-24");
+    expect(
+      screen.getByRole("button", { name: "Practice this: How do you handle retries?" }),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Practice this: Tell me about a conflict." }),
+    );
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        "/api/v1/prep-briefs/brief-1/practice-drills",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ questionIndex: 1 }),
+        },
+      ),
+    );
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/practice/drill-1"));
+  });
+
+  it("practice_action_disables_all_buttons_and_shows_starting", async () => {
+    let resolveDrill: (value: { id: string }) => void = () => undefined;
+    const pending = new Promise<{ id: string }>((resolve) => {
+      resolveDrill = resolve;
+    });
+    apiFetchMock.mockResolvedValueOnce(brief()).mockReturnValueOnce(pending);
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findByRole("heading", { name: "Likely interview questions" });
+
+    const first = screen.getByRole("button", {
+      name: "Practice this: How do you handle retries?",
+    }) as HTMLButtonElement;
+    const second = screen.getByRole("button", {
+      name: "Practice this: Tell me about a conflict.",
+    }) as HTMLButtonElement;
+    fireEvent.click(first);
+
+    expect(first.disabled).toBe(true);
+    expect(second.disabled).toBe(true);
+    expect(first.getAttribute("aria-busy")).toBe("true");
+    expect(first.textContent).toContain("Starting.");
+    fireEvent.click(second);
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+    resolveDrill({ id: "drill-9" });
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/practice/drill-9"));
+  });
+
+  it("practice_failure_shows_alert_and_re_enables", async () => {
+    apiFetchMock.mockResolvedValueOnce(brief()).mockRejectedValueOnce(new Error("offline"));
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findByRole("heading", { name: "Likely interview questions" });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Practice this: How do you handle retries?" }),
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Couldn't start a practice drill. Try again.",
+    );
+    expect(
+      (screen.getByRole("button", { name: "Practice this: How do you handle retries?" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    expect(
+      (screen.getByRole("button", { name: "Practice this: Tell me about a conflict." }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    expect(pushMock).not.toHaveBeenCalled();
   });
 });
