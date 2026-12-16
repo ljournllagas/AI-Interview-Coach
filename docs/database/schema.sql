@@ -415,3 +415,35 @@ CREATE TABLE deletion_tombstones (
 -- Deletion ledger: one row per deleted item, written before the rows are removed.
 -- entity_type is one of 'interview', 'job_description', 'resume' or 'all';
 -- r2_ledger_key mirrors the deletion-ledger/YYYY/MM/<segment>/<id>.json object.
+
+-- Practice drills: isolated re-answer attempts of graded turns. They are not interviews and
+-- never feed reports, comparable trends, progress or skill assessments.
+CREATE TABLE practice_drills (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  source_interview_id uuid NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
+  source_turn_id uuid NOT NULL REFERENCES interview_turns(id) ON DELETE CASCADE,
+  career_profile_id uuid NOT NULL,
+  career_profile_version_id uuid NOT NULL,
+  question text NOT NULL,
+  competency_key varchar(120) NOT NULL,
+  question_type varchar(40) NOT NULL,
+  target_level varchar(20) NOT NULL CHECK (target_level IN ('junior','mid','senior','architect','ai_assessed')),
+  judged_level varchar(20) NOT NULL CHECK (judged_level IN ('junior','mid','senior','architect')),
+  status varchar(20) NOT NULL DEFAULT 'ready' CHECK (status IN ('ready','answered','evaluated')),
+  answer_id uuid NULL,
+  answer text NULL,
+  answered_at timestamptz NULL,
+  evaluation jsonb NULL,
+  model_id varchar(120) NULL,
+  prompt_version varchar(40) NULL,
+  evaluated_at timestamptz NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  CONSTRAINT fk_practice_drills_career_profile_versions_career_profile_vers
+    FOREIGN KEY (career_profile_version_id, career_profile_id)
+    REFERENCES career_profile_versions(id, career_profile_id) ON DELETE RESTRICT
+);
+CREATE INDEX ix_practice_drills_source_interview_id ON practice_drills(source_interview_id);
+CREATE INDEX ix_practice_drills_source_turn_id ON practice_drills(source_turn_id);
+CREATE INDEX ix_practice_drills_career_profile_version_id_career_profile_id
+  ON practice_drills(career_profile_version_id, career_profile_id);
