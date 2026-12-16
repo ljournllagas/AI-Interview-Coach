@@ -355,6 +355,54 @@ public sealed class CodingRunnerTests
     }
 
     [Fact]
+    public async Task Python_tab_error_is_compile_error()
+    {
+        var result = await Runner().RunAsync(
+            new CodeExecutionRequest("top-k-tokens", "def top_k_tokens(text, k):\n\tif True:\n        return []\n    return []\n"),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.CompileError, result.Status);
+        Assert.Contains("TabError", result.CompileError);
+    }
+
+    [Theory]
+    [InlineData("chunk-by-size")]
+    [InlineData("merge-intervals")]
+    public async Task Remaining_catalog_reference_solutions_pass_all_tests(string key)
+    {
+        var entry = CodingChallengeCatalog.Get(key);
+        var result = await Runner().RunAsync(
+            new CodeExecutionRequest(key, entry.Harness.ReferenceSolution),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.Passed, result.Status);
+        Assert.Equal(4, result.PassedTests);
+        Assert.Equal(4, result.TotalTests);
+    }
+
+    [Fact]
+    public async Task Output_cap_drains_large_output_without_blocking()
+    {
+        const string harness = """
+            import json
+            import sys
+            print("x" * 200000)
+            with open(sys.argv[2], "w", encoding="utf-8") as handle:
+                json.dump({"nonce": sys.argv[1], "expected": 1, "tests": [{"name": "one", "passed": True, "message": ""}]}, handle)
+            sys.exit(0)
+            """;
+        var entry = new CatalogEntry(
+            new CodingChallenge("noisy", "Noisy", "python", "ai-engineer", "AI Engineer", "d", "x = 1\n", "run"),
+            new CodingChallengeHarness("harness.py", "run", ["one"], harness, "x = 1\n"));
+        var runner = Runner(resolver: key => key == "noisy" ? entry : CodingChallengeCatalog.Find(key));
+
+        var result = await runner.RunAsync(new CodeExecutionRequest("noisy", "x = 1\n"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.Passed, result.Status);
+        Assert.Equal(1, result.TotalTests);
+    }
+
+    [Fact]
     public async Task Wrong_python_version_is_unavailable()
     {
         var dir = Path.Combine(Path.GetTempPath(), $"coding-tool-test-{Guid.NewGuid():N}");

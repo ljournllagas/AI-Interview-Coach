@@ -21,7 +21,7 @@ public static partial class CodingDiagnostics
     [GeneratedRegex(@"Python\s+(\d+)\.(\d+)")]
     private static partial Regex PythonVersionPattern();
 
-    [GeneratedRegex(@"\berror\s+(NETSDK|MSB|NU)\d+|It was not possible to find any installed \.NET SDK|The SDK '[^']+' (cannot|could not) be found", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\berror\s+(NETSDK|MSB|NU|DOTNET_)[A-Z0-9_]*\d*|It was not possible to find any installed \.NET SDK|The SDK '[^']+' (cannot|could not) be found|not recognized as an internal or external command|The system cannot find the file specified|dotnet: not found|No such file or directory", RegexOptions.IgnoreCase)]
     private static partial Regex InfrastructurePattern();
 
     [GeneratedRegex(@"\berror\s+(CS|SYSLIB)\d+", RegexOptions.IgnoreCase)]

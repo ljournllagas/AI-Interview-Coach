@@ -252,7 +252,8 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
             {
                 var error = buildOrCompile.StandardOutput + "\n" + buildOrCompile.StandardError;
                 if (!error.Contains("SyntaxError", StringComparison.Ordinal) &&
-                    !error.Contains("IndentationError", StringComparison.Ordinal))
+                    !error.Contains("IndentationError", StringComparison.Ordinal) &&
+                    !error.Contains("TabError", StringComparison.Ordinal))
                 {
                     throw new CodeRunnerUnavailableException("The Python toolchain is unavailable.");
                 }

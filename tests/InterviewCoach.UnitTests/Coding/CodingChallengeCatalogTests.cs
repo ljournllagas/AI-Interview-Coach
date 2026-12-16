@@ -104,6 +104,12 @@ public sealed class CodingChallengeCatalogTests
             CodingDiagnostics.ClassifyBuildFailure("error NU1101: Unable to find package."));
         Assert.Equal(
             BuildFailureKind.Infrastructure,
+            CodingDiagnostics.ClassifyBuildFailure("error DOTNET_HOST_PATH is not set."));
+        Assert.Equal(
+            BuildFailureKind.Infrastructure,
+            CodingDiagnostics.ClassifyBuildFailure("dotnet: not found"));
+        Assert.Equal(
+            BuildFailureKind.Infrastructure,
             CodingDiagnostics.ClassifyBuildFailure("It was not possible to find any installed .NET SDK"));
     }
 
