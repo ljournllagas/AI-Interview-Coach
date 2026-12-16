@@ -199,6 +199,41 @@ describe("PrepBriefPanel", () => {
     );
   });
 
+  it("unknown_contract_values_render_neutral_unknown_label", async () => {
+    const unusual = brief({
+      content: {
+        ...brief().content,
+        requirements: [
+          {
+            ...brief().content.requirements[0],
+            importance: "mystery_importance" as never,
+            status: "mystery_status" as never,
+          },
+        ],
+        gaps: [
+          {
+            ...brief().content.gaps[0],
+            priority: "mystery_priority" as never,
+          },
+        ],
+        likelyQuestions: [
+          {
+            ...brief().content.likelyQuestions[0],
+            kind: "mystery_kind" as never,
+          },
+        ],
+      },
+    });
+    apiFetchMock.mockResolvedValueOnce(unusual);
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Requirement match" })).toBeTruthy();
+    expect(screen.getAllByText("Unknown")).toHaveLength(2);
+    expect(screen.getByText("Priority: Unknown")).toBeTruthy();
+    expect(screen.getByText("Kind: Unknown")).toBeTruthy();
+    expect(screen.queryByText(/mystery_/)).toBeNull();
+  });
+
   it("load_failure_shows_alert_without_empty_state_and_clears_on_selection_change", async () => {
     apiFetchMock.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(brief());
     render(<PrepBriefPanel {...props()} />);
