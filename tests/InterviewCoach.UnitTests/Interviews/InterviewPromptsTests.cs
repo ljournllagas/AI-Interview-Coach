@@ -163,6 +163,78 @@ public sealed class InterviewPromptsTests
         Assert.Contains("Difficulty: mid to architect.", content);
     }
 
+    [Fact]
+    public void Code_writing_mix_adds_the_csharp_coding_guidance()
+    {
+        var content = InterviewPrompts.UserContent(Input(
+            mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
+            {
+                ["concept"] = 0.8m,
+                ["codeWriting"] = 0.2m,
+            }));
+
+        Assert.Contains(CodingExerciseTemplates.CodeWritingGuidance, content);
+        Assert.Contains("codeWriting", content);
+        Assert.Contains("C# coding exercise", content);
+        Assert.Contains("implement, complete or fix a method or class", content);
+        Assert.Contains("expected behaviour and constraints", content);
+        Assert.Contains("starter signature", content);
+        Assert.Contains("write C# in the editor", content);
+        Assert.Contains("edge cases and tests", content);
+        Assert.Contains("reviewed statically", content);
+        Assert.Contains("not compiled or run", content);
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonSnippetGuidance, content);
+    }
+
+    [Fact]
+    public void Csharp_static_review_profiles_never_get_python_guidance()
+    {
+        var content = InterviewPrompts.UserContent(Input(
+            hasCSharpStaticReview: true,
+            mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
+            {
+                ["concept"] = 0.5m,
+                ["diagnoseDebug"] = 0.5m,
+            }));
+
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonSnippetGuidance, content);
+        Assert.DoesNotContain("Python", content);
+        Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, content);
+    }
+
+    [Fact]
+    public void Non_csharp_profiles_get_python_snippet_guidance_for_code_reading_or_debugging()
+    {
+        var content = InterviewPrompts.UserContent(Input(
+            hasCSharpStaticReview: false,
+            mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
+            {
+                ["concept"] = 0.5m,
+                ["codeReading"] = 0.5m,
+            }));
+
+        Assert.Contains(CodingExerciseTemplates.PythonSnippetGuidance, content);
+        Assert.Contains("Python", content);
+        Assert.Contains("read, review or discuss it in prose", content);
+        Assert.Contains("no code editor or execution", content);
+        Assert.DoesNotContain("Python editor", content);
+        Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, content);
+    }
+
+    [Fact]
+    public void Non_csharp_profiles_without_code_reading_or_debugging_get_no_python_guidance()
+    {
+        var content = InterviewPrompts.UserContent(Input(
+            hasCSharpStaticReview: false,
+            mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
+            {
+                ["concept"] = 1m,
+            }));
+
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonSnippetGuidance, content);
+        Assert.DoesNotContain("Python", content);
+    }
+
     private static int Count(string value, string token) =>
         (value.Length - value.Replace(token, string.Empty, StringComparison.Ordinal).Length) / token.Length;
 
@@ -171,9 +243,13 @@ public sealed class InterviewPromptsTests
         IReadOnlyList<string>? analyses = null,
         PlanDifficulty? difficulty = null,
         EvaluationDirective? directive = null,
-        string? newAnswer = null) =>
-        new(
-            Plan(),
+        string? newAnswer = null,
+        bool hasCSharpStaticReview = true,
+        IReadOnlyDictionary<string, decimal>? mix = null)
+    {
+        var plan = Plan(mix);
+        return new(
+            plan,
             "c0",
             turns ?? [],
             newAnswer ?? "The newest answer.",
@@ -182,10 +258,12 @@ public sealed class InterviewPromptsTests
             "Senior .NET Engineer",
             analyses ?? ["analysis"],
             Opening: false,
-            difficulty ?? Plan().Difficulty,
+            difficulty ?? plan.Difficulty,
+            hasCSharpStaticReview,
             directive);
+    }
 
-    private static InterviewPlan Plan() => new(
+    private static InterviewPlan Plan(IReadOnlyDictionary<string, decimal>? mix = null) => new(
         "dotnet-backend-engineer",
         1,
         "r1",
@@ -196,7 +274,7 @@ public sealed class InterviewPromptsTests
         2,
         InterviewPlanner.PromptVersion,
         "test-reasoning",
-        new Dictionary<string, decimal>(StringComparer.Ordinal)
+        mix ?? new Dictionary<string, decimal>(StringComparer.Ordinal)
         {
             ["concept"] = 0.5m,
             ["diagnoseDebug"] = 0.5m,

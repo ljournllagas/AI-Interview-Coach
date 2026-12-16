@@ -5,6 +5,7 @@ using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.DeveloperProfiles;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Settings;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +58,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<AnswerEvaluation> AnswerEvaluations => Set<AnswerEvaluation>();
 
     public DbSet<InterviewReport> InterviewReports => Set<InterviewReport>();
+
+    public DbSet<SkillAssessment> SkillAssessments => Set<SkillAssessment>();
+
+    public DbSet<LearningRecommendation> LearningRecommendations => Set<LearningRecommendation>();
+
+    public DbSet<LearningRecommendationSource> LearningRecommendationSources => Set<LearningRecommendationSource>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

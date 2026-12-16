@@ -10,8 +10,10 @@ public sealed class SeedContentTests
         var set = Load();
 
         Assert.Empty(set.Violations);
-        Assert.Equal(2, set.Files.Count);
-        Assert.Equal(["ai-engineer", "dotnet-backend-engineer"], set.Files.Select(file => file.Content.ProfileKey));
+        Assert.Equal(3, set.Files.Count);
+        Assert.Equal(
+            new[] { "ai-engineer", "dotnet-backend-engineer", "dotnet-backend-engineer" },
+            set.Files.Select(file => file.Content.ProfileKey));
     }
 
     [Fact]
@@ -49,11 +51,48 @@ public sealed class SeedContentTests
     {
         var set = Load();
 
-        var dotnet = set.Files.Single(file => file.Content.ProfileKey == "dotnet-backend-engineer").Content.CodingCapabilities;
-        var ai = set.Files.Single(file => file.Content.ProfileKey == "ai-engineer").Content.CodingCapabilities;
+        var dotnet = Latest(set, "dotnet-backend-engineer").Content.CodingCapabilities;
+        var ai = Latest(set, "ai-engineer").Content.CodingCapabilities;
 
         Assert.Equal([new CodingCapability("csharp", "static-review", true, false)], dotnet);
         Assert.Empty(ai);
+    }
+
+    [Fact]
+    public void Dotnet_v2_adds_the_exact_code_writing_mix()
+    {
+        var set = Load();
+
+        var v1 = set.Files.Single(file =>
+            file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 1);
+        var v2 = set.Files.Single(file =>
+            file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 2);
+
+        Assert.Equal(v1.Content.DisplayName, v2.Content.DisplayName);
+        Assert.Equal(v1.Content.Description, v2.Content.Description);
+        Assert.Equal(v1.Content.Rubric.RubricVersion, v2.Content.Rubric.RubricVersion);
+        Assert.Contains("codeWriting", v2.Content.ChangeNotes ?? string.Empty);
+
+        AssertShare(v2, "junior", "concept", 0.30m);
+        AssertShare(v2, "junior", "scenarioDesign", 0.20m);
+        AssertShare(v2, "junior", "diagnoseDebug", 0.20m);
+        AssertShare(v2, "junior", "codeReading", 0.10m);
+        AssertShare(v2, "junior", "codeWriting", 0.20m);
+        AssertShare(v2, "mid", "concept", 0.20m);
+        AssertShare(v2, "mid", "scenarioDesign", 0.25m);
+        AssertShare(v2, "mid", "diagnoseDebug", 0.20m);
+        AssertShare(v2, "mid", "codeReading", 0.15m);
+        AssertShare(v2, "mid", "codeWriting", 0.20m);
+        AssertShare(v2, "senior", "concept", 0.10m);
+        AssertShare(v2, "senior", "scenarioDesign", 0.35m);
+        AssertShare(v2, "senior", "diagnoseDebug", 0.20m);
+        AssertShare(v2, "senior", "codeReading", 0.15m);
+        AssertShare(v2, "senior", "codeWriting", 0.20m);
+        AssertShare(v2, "architect", "concept", 0.05m);
+        AssertShare(v2, "architect", "scenarioDesign", 0.50m);
+        AssertShare(v2, "architect", "diagnoseDebug", 0.15m);
+        AssertShare(v2, "architect", "codeReading", 0.10m);
+        AssertShare(v2, "architect", "codeWriting", 0.20m);
     }
 
     [Fact]
@@ -73,8 +112,17 @@ public sealed class SeedContentTests
         }
     }
 
+    private static void AssertShare(LoadedVersionFile file, string level, string type, decimal expected) =>
+        Assert.Equal(expected, file.Content.QuestionTypeMix[level][type]);
+
     private static ContentSet Load() => CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
 
     private static IReadOnlyList<RubricDimension> Dimensions(string profileKey) =>
-        Load().Files.Single(file => file.Content.ProfileKey == profileKey).Content.Rubric.Dimensions;
+        Latest(Load(), profileKey).Content.Rubric.Dimensions;
+
+    private static LoadedVersionFile Latest(ContentSet set, string profileKey) =>
+        set.Files
+            .Where(file => file.Content.ProfileKey == profileKey)
+            .OrderByDescending(file => file.Content.Version)
+            .First();
 }

@@ -26,4 +26,5 @@ public sealed record PlanInput(
     IReadOnlyList<PriorTurnEvidence> PriorTurns,
     int DurationLimitMinutes,
     string ReasoningModelId,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<string, decimal>> QuestionBlueprint);
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, decimal>> QuestionBlueprint,
+    string Channel);

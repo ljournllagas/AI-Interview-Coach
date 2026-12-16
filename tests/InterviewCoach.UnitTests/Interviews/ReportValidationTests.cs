@@ -215,13 +215,125 @@ public sealed class ReportValidationTests
         Assert.Equal(string.Empty, report.RecommendedPractice);
     }
 
+    [Fact]
+    public void Recommendations_are_normalized_with_plan_and_mapped_skills()
+    {
+        var report = Normalize(
+            Model(
+                [Dimension("technical_accuracy", 8m, "A measurable claim.")],
+                recommendations:
+                [
+                    new ReportRecommendationModel(
+                        " a ", " skill-a ", "  Practice async  ", "  Write an async method.  ", "  Improves fluency.  "),
+                ]),
+            plan: Plan("a", "b"));
+
+        var recommendation = Assert.Single(report!.Recommendations);
+        Assert.Equal("a", recommendation.CompetencyKey);
+        Assert.Equal("skill-a", recommendation.SkillKey);
+        Assert.Equal("Practice async", recommendation.Title);
+        Assert.Equal("Write an async method.", recommendation.Activity);
+        Assert.Equal("Improves fluency.", recommendation.Rationale);
+    }
+
+    [Fact]
+    public void Unplanned_competencies_and_blank_fields_are_dropped()
+    {
+        var report = Normalize(
+            Model(
+                [Dimension("technical_accuracy", 8m, "A measurable claim.")],
+                recommendations:
+                [
+                    new ReportRecommendationModel("unknown", null, "Title", "Activity", "Rationale"),
+                    new ReportRecommendationModel("a", null, "   ", "Activity", "Rationale"),
+                    new ReportRecommendationModel("a", null, "Title", "", "Rationale"),
+                    new ReportRecommendationModel("a", null, "Title", "Activity", "   "),
+                    new ReportRecommendationModel("a", null, "Valid", "Activity", "Rationale"),
+                ]),
+            plan: Plan("a", "b"));
+
+        var recommendation = Assert.Single(report!.Recommendations);
+        Assert.Equal("Valid", recommendation.Title);
+    }
+
+    [Fact]
+    public void Unlisted_or_wrongly_mapped_skill_keys_become_null()
+    {
+        var report = Normalize(
+            Model(
+                [Dimension("technical_accuracy", 8m, "A measurable claim.")],
+                recommendations:
+                [
+                    new ReportRecommendationModel("a", "unknown-skill", "One", "Activity", "Rationale"),
+                    new ReportRecommendationModel("a", "skill-b", "Two", "Activity", "Rationale"),
+                    new ReportRecommendationModel("b", null, "Three", "Activity", "Rationale"),
+                ]),
+            plan: Plan("a", "b"));
+
+        Assert.Equal(3, report!.Recommendations.Count);
+        Assert.Null(report.Recommendations[0].SkillKey);
+        Assert.Null(report.Recommendations[1].SkillKey);
+        Assert.Null(report.Recommendations[2].SkillKey);
+    }
+
+    [Fact]
+    public void Recommendation_text_is_truncated_to_limit_minus_one_plus_ellipsis()
+    {
+        var report = Normalize(
+            Model(
+                [Dimension("technical_accuracy", 8m, "A measurable claim.")],
+                recommendations:
+                [
+                    new ReportRecommendationModel(
+                        "a",
+                        null,
+                        new string('t', 161),
+                        new string('c', 1001),
+                        new string('r', 501)),
+                ]),
+            plan: Plan("a"));
+
+        var recommendation = Assert.Single(report!.Recommendations);
+        Assert.Equal(160, recommendation.Title.Length);
+        Assert.EndsWith("…", recommendation.Title);
+        Assert.Equal(1000, recommendation.Activity.Length);
+        Assert.EndsWith("…", recommendation.Activity);
+        Assert.Equal(500, recommendation.Rationale.Length);
+        Assert.EndsWith("…", recommendation.Rationale);
+    }
+
+    [Fact]
+    public void Duplicate_recommendations_keep_the_first_and_at_most_five_are_kept()
+    {
+        var recommendations = new List<ReportRecommendationModel>
+        {
+            new("a", "skill-a", "Repeat", "First activity", "First rationale"),
+            new("a", "skill-a", " repeat ", "Second activity", "Second rationale"),
+        };
+        for (var index = 0; index < 7; index++)
+        {
+            recommendations.Add(new ReportRecommendationModel(
+                "a", null, $"Title {index}", "Activity", "Rationale"));
+        }
+
+        var report = Normalize(
+            Model([Dimension("technical_accuracy", 8m, "A measurable claim.")], recommendations: recommendations),
+            plan: Plan("a"));
+
+        Assert.Equal(5, report!.Recommendations.Count);
+        Assert.Equal("First activity", report.Recommendations[0].Activity);
+        Assert.Equal("Title 0", report.Recommendations[1].Title);
+        Assert.Equal("Title 3", report.Recommendations[4].Title);
+    }
+
     private static ReportDocument? Normalize(
         ReportModel model,
         InterviewPlan? plan = null,
         IReadOnlyList<ReportTurnEvidence>? turns = null,
         IReadOnlyList<EvaluationView>? evaluations = null,
         string targetLevel = InterviewTargetLevels.Mid,
-        string startingLevel = InterviewTargetLevels.Mid) =>
+        string startingLevel = InterviewTargetLevels.Mid,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? competencySkillKeys = null) =>
         ReportValidation.Normalize(
             model,
             Rubric(),
@@ -229,7 +341,12 @@ public sealed class ReportValidationTests
             turns ?? [],
             evaluations ?? [],
             targetLevel,
-            startingLevel);
+            startingLevel,
+            competencySkillKeys ?? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                ["a"] = ["skill-a"],
+                ["b"] = ["skill-b"],
+            });
 
     private static InterviewPlan Plan(params string[] competencyKeys) => new(
         "dotnet-backend-engineer",
@@ -252,8 +369,9 @@ public sealed class ReportValidationTests
     private static ReportModel Model(
         IReadOnlyList<ReportDimensionModel> dimensions,
         decimal? overall = null,
-        string? assessedLevel = null) =>
-        new(overall, assessedLevel, dimensions, ["a strength"], ["a weakness"], "Practice more.", null);
+        string? assessedLevel = null,
+        IReadOnlyList<ReportRecommendationModel>? recommendations = null) =>
+        new(overall, assessedLevel, dimensions, ["a strength"], ["a weakness"], "Practice more.", null, recommendations);
 
     private static ReportDimensionModel Dimension(
         string key,

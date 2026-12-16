@@ -5,6 +5,12 @@ namespace InterviewCoach.Infrastructure.Interviews;
 // Server-side normalization of one model evaluation (R2): the model never decides a score without evidence.
 public static class EvaluationValidation
 {
+    private const int MaxEvidenceLength = 2000;
+
+    private static readonly string[] ProficiencyLabels = ["beginner", "basic", "intermediate", "advanced", "expert"];
+
+    private static readonly string[] ConfidenceLabels = ["low", "medium", "high"];
+
     public static EvaluationView? Normalize(
         EvaluationModel model,
         RubricSnapshot rubric,
@@ -55,6 +61,49 @@ public static class EvaluationValidation
             model.Weaknesses ?? [],
             model.ImprovedAnswer ?? string.Empty,
             NormalizeDirective(model.Directive, rubric));
+    }
+
+    public static IReadOnlyList<NormalizedSkillAssessment> NormalizeSkillAssessments(
+        EvaluationModel model,
+        IReadOnlyList<MappedSkill> mappedSkills)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(mappedSkills);
+
+        var mappedKeys = mappedSkills.Select(skill => skill.Key).ToHashSet(StringComparer.Ordinal);
+        var accepted = new List<NormalizedSkillAssessment>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var assessment in model.SkillAssessments ?? [])
+        {
+            var skillKey = assessment.SkillKey?.Trim();
+            if (string.IsNullOrEmpty(skillKey) || !mappedKeys.Contains(skillKey) || seen.Contains(skillKey))
+            {
+                continue;
+            }
+
+            var proficiency = assessment.Proficiency?.Trim().ToLowerInvariant();
+            if (proficiency is null || !ProficiencyLabels.Contains(proficiency, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
+            var confidence = assessment.Confidence?.Trim().ToLowerInvariant();
+            if (confidence is null || !ConfidenceLabels.Contains(confidence, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
+            var evidence = assessment.Evidence?.Trim();
+            if (string.IsNullOrEmpty(evidence) || evidence.Length > MaxEvidenceLength)
+            {
+                continue;
+            }
+
+            seen.Add(skillKey);
+            accepted.Add(new NormalizedSkillAssessment(skillKey, proficiency, confidence, evidence));
+        }
+
+        return accepted;
     }
 
     private static int Clamp(decimal score)

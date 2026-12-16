@@ -33,6 +33,20 @@
         "competencyKey": { "type": "string" },
         "note": { "type": "string" }
       }
+    },
+    "skillAssessments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["skillKey", "proficiency", "confidence", "evidence"],
+        "properties": {
+          "skillKey": { "type": "string" },
+          "proficiency": { "type": "string" },
+          "confidence": { "type": "string" },
+          "evidence": { "type": "string" }
+        }
+      }
     }
   }
 }

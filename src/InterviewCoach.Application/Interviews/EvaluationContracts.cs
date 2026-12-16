@@ -47,7 +47,22 @@ public sealed record EvaluationModel(
     string[]? Strengths,
     string[]? Weaknesses,
     string? ImprovedAnswer,
-    EvaluationDirectiveModel? Directive);
+    EvaluationDirectiveModel? Directive,
+    IReadOnlyList<SkillAssessmentModel>? SkillAssessments = null);
+
+public sealed record SkillAssessmentModel(
+    string? SkillKey,
+    string? Proficiency,
+    string? Confidence,
+    string? Evidence);
+
+public sealed record MappedSkill(string Key, string DisplayName);
+
+public sealed record NormalizedSkillAssessment(
+    string SkillKey,
+    string Proficiency,
+    string Confidence,
+    string Evidence);
 
 // Score and evidence stay loose so the server normalization is reachable (R2).
 public sealed record EvaluationDimensionModel(

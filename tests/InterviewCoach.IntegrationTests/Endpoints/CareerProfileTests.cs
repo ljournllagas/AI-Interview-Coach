@@ -19,8 +19,9 @@ public sealed class CareerProfileTests(ApiFactory factory)
     [Fact]
     public async Task List_returns_active_profiles_by_display_name()
     {
-        var files = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent).Files
-            .ToDictionary(file => file.Content.ProfileKey, file => file.Content);
+        var loaded = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
+        Assert.Equal(3, loaded.Files.Count);
+        var files = LatestByProfile(loaded);
         using var host = factory.WithConfig();
         using var client = Client(host);
         await SignInAsync(client);
@@ -32,6 +33,8 @@ public sealed class CareerProfileTests(ApiFactory factory)
         Assert.Equal(2, body.GetArrayLength());
         Assert.Equal("dotnet-backend-engineer", body[0].GetProperty("key").GetString());
         Assert.Equal("ai-engineer", body[1].GetProperty("key").GetString());
+        Assert.Equal(2, body[0].GetProperty("currentVersion").GetInt32());
+        Assert.Equal(1, body[1].GetProperty("currentVersion").GetInt32());
         foreach (var profile in body.EnumerateArray())
         {
             var expected = files[profile.GetProperty("key").GetString()!];
@@ -47,9 +50,7 @@ public sealed class CareerProfileTests(ApiFactory factory)
     [Fact]
     public async Task Detail_returns_profile()
     {
-        var file = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent).Files
-            .Single(loaded => loaded.Content.ProfileKey == "dotnet-backend-engineer")
-            .Content;
+        var file = LatestByProfile(CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent))["dotnet-backend-engineer"];
         using var host = factory.WithConfig();
         using var client = Client(host);
         await SignInAsync(client);
@@ -84,9 +85,7 @@ public sealed class CareerProfileTests(ApiFactory factory)
     [Fact]
     public async Task Competencies_are_in_sort_order_with_stable_skill_order()
     {
-        var file = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent).Files
-            .Single(loaded => loaded.Content.ProfileKey == "dotnet-backend-engineer")
-            .Content;
+        var file = LatestByProfile(CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent))["dotnet-backend-engineer"];
         CareerProfileValidator.ValidateSkills(
             File.ReadAllText(Path.Combine(RepoPaths.CareerProfileContent, "skills.json")),
             out var skills);
@@ -234,6 +233,14 @@ public sealed class CareerProfileTests(ApiFactory factory)
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
     }
+
+    private static Dictionary<string, CareerProfileVersionFile> LatestByProfile(ContentSet loaded) =>
+        loaded.Files
+            .GroupBy(file => file.Content.ProfileKey, StringComparer.Ordinal)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderByDescending(file => file.Content.Version).First().Content,
+                StringComparer.Ordinal);
 
     private async Task SetLifecycleStatusAsync(string profileKey, string status)
     {

@@ -140,7 +140,8 @@
         "concept": { "type": "number" },
         "scenarioDesign": { "type": "number" },
         "diagnoseDebug": { "type": "number" },
-        "codeReading": { "type": "number" }
+        "codeReading": { "type": "number" },
+        "codeWriting": { "type": "number" }
       }
     }
   }

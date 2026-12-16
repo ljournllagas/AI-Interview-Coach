@@ -42,7 +42,22 @@ public sealed record ReportModel(
     string[]? Strengths,
     string[]? Weaknesses,
     string? RecommendedPractice,
-    ReportCoverageModel? Coverage);
+    ReportCoverageModel? Coverage,
+    IReadOnlyList<ReportRecommendationModel>? Recommendations = null);
+
+public sealed record ReportRecommendationModel(
+    string? CompetencyKey,
+    string? SkillKey,
+    string? Title,
+    string? Activity,
+    string? Rationale);
+
+public sealed record ReportRecommendationView(
+    string CompetencyKey,
+    string? SkillKey,
+    string Title,
+    string Activity,
+    string Rationale);
 
 public sealed record ReportDimensionModel(
     string? Key,
@@ -79,7 +94,8 @@ public sealed record ReportDocument(
     string[] Weaknesses,
     IReadOnlyList<ReportImprovedAnswer> ImprovedAnswers,
     string RecommendedPractice,
-    ReportCoverageView Coverage);
+    ReportCoverageView Coverage,
+    IReadOnlyList<ReportRecommendationView> Recommendations);
 
 // One Turn as coverage evidence: only an answered Turn counts as covered.
 public sealed record ReportTurnEvidence(int Sequence, string CompetencyKey, bool Answered);

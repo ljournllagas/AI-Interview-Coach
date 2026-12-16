@@ -20,6 +20,8 @@ public sealed class PublishCommandTests(ApiFactory api)
 
         Assert.Equal(0, exitCode);
         Assert.Contains("ai-engineer v1", stdout);
+        Assert.Contains("dotnet-backend-engineer v1", stdout);
+        Assert.Contains("dotnet-backend-engineer v2", stdout);
         Assert.Equal(string.Empty, stderr);
     }
 

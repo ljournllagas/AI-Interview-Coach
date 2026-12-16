@@ -155,6 +155,68 @@ public sealed class EvaluationValidationTests
         Assert.Equal("mid", view.JudgedLevel);
     }
 
+    [Fact]
+    public void Skill_assessments_trim_lowercase_and_keep_mapped_skills()
+    {
+        var accepted = NormalizeSkills(
+            new SkillAssessmentModel(" async-await ", " Intermediate ", " MEDIUM ", "  Explained awaits.  "),
+            new SkillAssessmentModel("thread-safety-synchronization", "ADVANCED", "High", "Used a lock correctly."));
+
+        Assert.Equal(2, accepted.Count);
+        Assert.Equal(new NormalizedSkillAssessment("async-await", "intermediate", "medium", "Explained awaits."), accepted[0]);
+        Assert.Equal(
+            new NormalizedSkillAssessment("thread-safety-synchronization", "advanced", "high", "Used a lock correctly."),
+            accepted[1]);
+    }
+
+    [Fact]
+    public void Unmapped_duplicate_blank_and_invalid_skill_assessments_are_dropped()
+    {
+        var accepted = NormalizeSkills(
+            new SkillAssessmentModel("unknown-skill", "intermediate", "medium", "Evidence."),
+            new SkillAssessmentModel("async-await", "intermediate", "medium", "First accepted."),
+            new SkillAssessmentModel("async-await", "expert", "high", "Duplicate dropped."),
+            new SkillAssessmentModel("cancellation", "wizard", "medium", "Invalid proficiency."),
+            new SkillAssessmentModel("cancellation", "basic", "certain", "Invalid confidence."),
+            new SkillAssessmentModel("cancellation", "basic", "low", "   "),
+            new SkillAssessmentModel("parallelism-channels", "basic", "low", new string('a', 2001)),
+            new SkillAssessmentModel("cancellation", "basic", "low", "Valid after invalid entries."),
+            new SkillAssessmentModel(null, "basic", "low", "Missing key."));
+
+        Assert.Equal(["async-await", "cancellation"], accepted.Select(item => item.SkillKey));
+        Assert.Equal("First accepted.", accepted[0].Evidence);
+        Assert.Equal("Valid after invalid entries.", accepted[1].Evidence);
+    }
+
+    [Fact]
+    public void Evidence_at_exactly_two_thousand_characters_is_accepted()
+    {
+        var accepted = NormalizeSkills(
+            new SkillAssessmentModel("async-await", "basic", "low", new string('a', 2000)));
+
+        Assert.Single(accepted);
+        Assert.Equal(2000, accepted[0].Evidence.Length);
+    }
+
+    private static IReadOnlyList<NormalizedSkillAssessment> NormalizeSkills(params SkillAssessmentModel[] assessments) =>
+        EvaluationValidation.NormalizeSkillAssessments(
+            new EvaluationModel(
+                [Dimension("technical_accuracy", 8m, "A measurable claim.")],
+                ["a strength"],
+                ["a weakness"],
+                "a better answer",
+                null,
+                assessments),
+            MappedSkills());
+
+    private static IReadOnlyList<MappedSkill> MappedSkills() =>
+    [
+        new MappedSkill("async-await", "Async/await"),
+        new MappedSkill("thread-safety-synchronization", "Thread safety and synchronization"),
+        new MappedSkill("cancellation", "Cancellation"),
+        new MappedSkill("parallelism-channels", "Parallelism and channels"),
+    ];
+
     private static EvaluationView? Normalize(EvaluationModel model) =>
         EvaluationValidation.Normalize(model, Rubric(), TurnId, "dotnet.async-concurrency", "mid");
 

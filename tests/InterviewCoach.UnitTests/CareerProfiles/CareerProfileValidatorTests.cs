@@ -20,6 +20,66 @@ public sealed class CareerProfileValidatorTests
     }
 
     [Fact]
+    public void Real_v2_file_has_no_violations()
+    {
+        var violations = CareerProfileValidator.ValidateVersion(
+            RealV2Json(),
+            "dotnet-backend-engineer/v2.json",
+            SkillKeys,
+            out var content);
+
+        Assert.Empty(violations);
+        Assert.NotNull(content);
+        Assert.Equal(2, content.Version);
+        Assert.Equal(5, content.QuestionTypeMix["mid"].Count);
+    }
+
+    [Fact]
+    public void Code_writing_is_accepted_when_shares_sum_to_one()
+    {
+        var violations = ValidateV2(root =>
+        {
+            root["questionTypeMix"]!["mid"]!["concept"] = 0.30m;
+            root["questionTypeMix"]!["mid"]!["codeWriting"] = 0.10m;
+        });
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void Code_writing_requires_the_csharp_static_review_capability()
+    {
+        var violations = ValidateV2(root => root["codingCapabilities"] = new JsonArray());
+
+        Assert.Contains(violations, violation => violation.Path == "$.questionTypeMix.mid.codeWriting");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1.2)]
+    public void Code_writing_share_must_be_less_than_one(decimal share)
+    {
+        var violations = ValidateV2(root =>
+        {
+            root["questionTypeMix"]!["mid"]!["concept"] = 0m;
+            root["questionTypeMix"]!["mid"]!["scenarioDesign"] = 0m;
+            root["questionTypeMix"]!["mid"]!["diagnoseDebug"] = 0m;
+            root["questionTypeMix"]!["mid"]!["codeReading"] = 0m;
+            root["questionTypeMix"]!["mid"]!["codeWriting"] = share;
+        });
+
+        Assert.Contains(violations, violation => violation.Path == "$.questionTypeMix.mid.codeWriting");
+    }
+
+    [Fact]
+    public void Code_writing_share_sum_is_validated()
+    {
+        var violations = ValidateV2(root => root["questionTypeMix"]!["mid"]!["codeWriting"] = 0.25m);
+
+        Assert.Contains(violations, violation => violation.Path == "$.questionTypeMix.mid");
+    }
+
+    [Fact]
     public void Rule1_unknown_field()
     {
         var violations = Violations(root => root["extra"] = 1);
@@ -296,8 +356,23 @@ public sealed class CareerProfileValidatorTests
         return CareerProfileValidator.ValidateVersion(root.ToJsonString(), RelativePath, SkillKeys, out _);
     }
 
+    private static IReadOnlyList<ContentViolation> ValidateV2(Action<JsonObject> mutate)
+    {
+        var root = JsonNode.Parse(RealV2Json())!.AsObject();
+        mutate(root);
+
+        return CareerProfileValidator.ValidateVersion(
+            root.ToJsonString(),
+            "dotnet-backend-engineer/v2.json",
+            SkillKeys,
+            out _);
+    }
+
     private static string RealJson() =>
         File.ReadAllText(Path.Combine(RepoPaths.CareerProfileContent, "dotnet-backend-engineer", "v1.json"));
+
+    private static string RealV2Json() =>
+        File.ReadAllText(Path.Combine(RepoPaths.CareerProfileContent, "dotnet-backend-engineer", "v2.json"));
 
     private static IReadOnlySet<string> RealSkillKeys()
     {

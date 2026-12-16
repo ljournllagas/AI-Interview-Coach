@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Interviews;
@@ -773,6 +774,87 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal("CONSENT_REQUIRED", (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
         Assert.Equal("An answer.", (await ReadTurnAsync(turnId)).Answer);
+    }
+
+    [Fact]
+    public async Task Text_dotnet_prompt_includes_code_writing_guidance_and_no_python_guidance()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Opening question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+
+        await PostAsync(client, token, id, "start");
+
+        var prompt = TurnPrompt(ai, 1);
+        Assert.Contains(CodingExerciseTemplates.CodeWritingGuidance, prompt);
+        Assert.DoesNotContain("Python", prompt);
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonSnippetGuidance, prompt);
+    }
+
+    [Fact]
+    public async Task Historical_dotnet_v1_prompt_has_no_python_guidance()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Opening question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await using (var db = Factory.CreateDbContext())
+        {
+            var version = await db.CareerProfileVersions
+                .Include(row => row.CareerProfile)
+                .SingleAsync(
+                    row => row.CareerProfile.ProfileKey == "dotnet-backend-engineer" && row.VersionNumber == 1,
+                    Ct);
+            var interview = await db.Interviews.SingleAsync(row => row.Id == id, Ct);
+            var plan = JsonNode.Parse(interview.Plan)!.AsObject();
+            plan["questionTypeMix"]!.AsObject().Remove("codeWriting");
+
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE interviews
+                SET career_profile_version_id = {version.Id}, profile_version_number = 1,
+                    rubric_version = {version.RubricVersion}, plan = {plan.ToJsonString()}::jsonb
+                WHERE id = {id}
+                """,
+                Ct);
+        }
+
+        await PostAsync(client, token, id, "start");
+
+        var prompt = TurnPrompt(ai, 1);
+        Assert.DoesNotContain("Python", prompt);
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonSnippetGuidance, prompt);
+        Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, prompt);
+    }
+
+    [Fact]
+    public async Task Ai_engineer_prompt_includes_python_snippet_guidance()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Opening question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var created = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/api/v1/interviews",
+            token,
+            new
+            {
+                careerProfileKey = "ai-engineer",
+                targetLevel = "mid",
+                mode = "interview",
+                channel = "text",
+            });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = IdOf(await ApiClient.ReadJson(created));
+
+        await PostAsync(client, token, id, "start");
+
+        var prompt = TurnPrompt(ai, 1);
+        Assert.Contains(CodingExerciseTemplates.PythonSnippetGuidance, prompt);
+        Assert.Contains("Python", prompt);
+        Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, prompt);
     }
 
     [Fact]

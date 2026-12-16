@@ -172,6 +172,10 @@ public sealed class DeletionService(
             await budget.ReleaseAsync(interview, ct);
         }
 
+        await db.SkillAssessments.ExecuteDeleteAsync(ct);
+        await db.LearningRecommendationSources.ExecuteDeleteAsync(ct);
+        await db.LearningRecommendations.ExecuteDeleteAsync(ct);
+
         db.Interviews.RemoveRange(interviews);
         await db.SaveChangesAsync(ct);
 

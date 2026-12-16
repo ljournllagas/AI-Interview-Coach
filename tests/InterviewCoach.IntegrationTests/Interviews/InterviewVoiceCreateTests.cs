@@ -34,6 +34,11 @@ public sealed class InterviewVoiceCreateTests(ApiFactory factory) : InterviewTes
         var row = await db.Interviews.AsNoTracking().SingleAsync(r => r.Id == id, Ct);
         Assert.Equal("voice-live-2", row.VoicePromptVersion);
         Assert.Equal("test-live", row.LiveModelId);
+        using var plan = JsonDocument.Parse(row.Plan);
+        var mix = plan.RootElement.GetProperty("questionTypeMix");
+        Assert.False(mix.TryGetProperty("codeWriting", out _));
+        Assert.Equal(1m, mix.EnumerateObject().Sum(entry => entry.Value.GetDecimal()));
+        Assert.Equal(0.25m, mix.GetProperty("concept").GetDecimal());
         var ledger = await db.AiUsageLedger.AsNoTracking()
             .SingleAsync(entry => entry.OperationId == $"interview:{id}:reservation", Ct);
         Assert.Equal("test-live", ledger.ModelId);

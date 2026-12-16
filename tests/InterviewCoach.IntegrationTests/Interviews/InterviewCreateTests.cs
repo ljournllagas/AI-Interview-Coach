@@ -32,7 +32,7 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
         Assert.Equal("ready", interview.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, interview.GetProperty("pausedReason").ValueKind);
         Assert.Equal(ProfileKey, interview.GetProperty("careerProfileKey").GetString());
-        Assert.Equal(1, interview.GetProperty("profileVersionNumber").GetInt32());
+        Assert.Equal(2, interview.GetProperty("profileVersionNumber").GetInt32());
         Assert.Equal("mid", interview.GetProperty("targetLevel").GetString());
         Assert.Equal("mid", interview.GetProperty("startingLevel").GetString());
         Assert.Equal(".NET Backend Engineer", interview.GetProperty("targetRoleTitle").GetString());
@@ -49,7 +49,14 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
         await using var db = Factory.CreateDbContext();
         var row = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == id, Ct);
         Assert.Equal("ready", row.Status);
+        Assert.Equal(2, row.ProfileVersionNumber);
         Assert.NotNull(row.ReservationLedgerEntryId);
+        using var plan = JsonDocument.Parse(row.Plan);
+        Assert.Equal("interview-turn-4", plan.RootElement.GetProperty("promptVersion").GetString());
+        var mix = plan.RootElement.GetProperty("questionTypeMix");
+        Assert.True(mix.TryGetProperty("codeWriting", out var codeWriting));
+        Assert.Equal(0.2m, codeWriting.GetDecimal());
+        Assert.Equal(1m, mix.EnumerateObject().Sum(entry => entry.Value.GetDecimal()));
         var ledger = await db.AiUsageLedger.AsNoTracking()
             .SingleAsync(entry => entry.OperationId == $"interview:{id}:reservation", Ct);
         Assert.Equal("interview.reservation", ledger.TaskAlias);

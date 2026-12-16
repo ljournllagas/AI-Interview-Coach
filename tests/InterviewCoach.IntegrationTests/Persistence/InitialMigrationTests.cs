@@ -34,10 +34,13 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "interviews",
                 "job_description_versions",
                 "job_descriptions",
+                "learning_recommendation_sources",
+                "learning_recommendations",
                 "profile_competencies",
                 "profile_competency_skills",
                 "resume_versions",
                 "resumes",
+                "skill_assessments",
                 "skill_catalog",
             ],
             tables.Order(StringComparer.Ordinal));

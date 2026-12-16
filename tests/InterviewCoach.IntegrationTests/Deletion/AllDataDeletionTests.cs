@@ -3,6 +3,7 @@ using System.Text.Json;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.Progress;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -24,15 +25,71 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
             await SeedReservationAsync(db, reservationId);
             var interview = await SeedInterviewAsync(
                 db, InterviewStatuses.Active, reservationEntryId: reservationId);
+            var turnId = Guid.NewGuid();
             db.InterviewTurns.Add(new InterviewTurn
             {
-                Id = Guid.NewGuid(),
+                Id = turnId,
                 InterviewId = interview.Id,
                 Sequence = 1,
                 Question = "Q",
                 CompetencyKey = "c",
                 QuestionType = "opening",
                 CreatedAt = DateTimeOffset.UtcNow,
+            });
+            var profileRow = await db.CareerProfiles.SingleAsync(
+                row => row.ProfileKey == "dotnet-backend-engineer", Ct);
+            var skillId = await db.SkillCatalog.AsNoTracking().Select(row => row.Id).FirstAsync(Ct);
+            var progressNow = DateTimeOffset.UtcNow;
+            db.SkillAssessments.AddRange(
+                new SkillAssessment
+                {
+                    Id = Guid.NewGuid(),
+                    CareerProfileId = profileRow.Id,
+                    SkillId = skillId,
+                    Source = "manual",
+                    Proficiency = "advanced",
+                    Explanation = "Manual override.",
+                    AssessedAt = progressNow,
+                    CreatedAt = progressNow,
+                },
+                new SkillAssessment
+                {
+                    Id = Guid.NewGuid(),
+                    InterviewId = interview.Id,
+                    TurnId = turnId,
+                    CareerProfileId = profileRow.Id,
+                    SkillId = skillId,
+                    CompetencyKey = "c",
+                    Source = "ai",
+                    Proficiency = "intermediate",
+                    Confidence = "medium",
+                    Evidence = "Evidence.",
+                    AssessedAt = progressNow,
+                    CreatedAt = progressNow,
+                });
+            var recommendationId = Guid.NewGuid();
+            db.LearningRecommendations.Add(new LearningRecommendation
+            {
+                Id = recommendationId,
+                CareerProfileId = profileRow.Id,
+                CompetencyKey = "c",
+                SkillId = skillId,
+                DedupeKey = new string('d', 64),
+                Title = "Delete me",
+                Activity = "Activity.",
+                Rationale = "Rationale.",
+                RecurrenceCount = 1,
+                Status = "active",
+                SourceInterviewId = interview.Id,
+                LastSourceInterviewId = interview.Id,
+                CreatedAt = progressNow,
+                UpdatedAt = progressNow,
+            });
+            db.LearningRecommendationSources.Add(new LearningRecommendationSource
+            {
+                RecommendationId = recommendationId,
+                InterviewId = interview.Id,
+                CreatedAt = progressNow,
             });
             await SeedJobDescriptionAsync(db, Hash('a'));
             resumeId = await SeedResumeAsync(db, Hash('b'));
@@ -85,6 +142,9 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         await using var check = Factory.CreateDbContext();
         Assert.False(await check.Interviews.AnyAsync(Ct));
         Assert.False(await check.InterviewTurns.AnyAsync(Ct));
+        Assert.False(await check.SkillAssessments.AnyAsync(Ct));
+        Assert.False(await check.LearningRecommendations.AnyAsync(Ct));
+        Assert.False(await check.LearningRecommendationSources.AnyAsync(Ct));
         Assert.False(await check.JobDescriptions.AnyAsync(Ct));
         Assert.False(await check.JobDescriptionVersions.AnyAsync(Ct));
         Assert.False(await check.Resumes.AnyAsync(row => row.Id == resumeId, Ct));

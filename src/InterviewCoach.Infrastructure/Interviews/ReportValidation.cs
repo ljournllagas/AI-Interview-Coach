@@ -21,7 +21,8 @@ public static class ReportValidation
         IReadOnlyList<ReportTurnEvidence> turns,
         IReadOnlyList<EvaluationView> evaluations,
         string targetLevel,
-        string startingLevel)
+        string startingLevel,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> competencySkillKeys)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(rubric);
@@ -80,13 +81,73 @@ public static class ReportValidation
                 .Select(evaluation => new ReportImprovedAnswer(evaluation.TurnId, evaluation.ImprovedAnswer))
                 .ToList(),
             model.RecommendedPractice ?? string.Empty,
-            new ReportCoverageView(covered, missed));
+            new ReportCoverageView(covered, missed),
+            NormalizeRecommendations(model.Recommendations, plan, competencySkillKeys));
     }
 
     // A completed report is partial when a planned competency was never answered or a dimension is unassessed.
     public static bool IsPartial(ReportDocument report) =>
         report.Coverage.MissedCompetencies.Length > 0
         || report.Dimensions.Any(dimension => !dimension.Assessed);
+
+    private static IReadOnlyList<ReportRecommendationView> NormalizeRecommendations(
+        IReadOnlyList<ReportRecommendationModel>? models,
+        InterviewPlan plan,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> competencySkillKeys)
+    {
+        var planKeys = plan.Competencies.Select(competency => competency.Key).ToHashSet(StringComparer.Ordinal);
+        var accepted = new List<ReportRecommendationView>();
+        var seen = new HashSet<(string Competency, string Skill, string Title)>();
+        foreach (var model in models ?? [])
+        {
+            if (accepted.Count >= 5)
+            {
+                break;
+            }
+
+            var competencyKey = model.CompetencyKey?.Trim();
+            if (string.IsNullOrEmpty(competencyKey) || !planKeys.Contains(competencyKey))
+            {
+                continue;
+            }
+
+            var skillKey = model.SkillKey?.Trim();
+            if (string.IsNullOrEmpty(skillKey)
+                || !competencySkillKeys.TryGetValue(competencyKey, out var mappedSkills)
+                || !mappedSkills.Contains(skillKey, StringComparer.Ordinal))
+            {
+                skillKey = null;
+            }
+
+            var title = CleanText(model.Title, 160);
+            var activity = CleanText(model.Activity, 1000);
+            var rationale = CleanText(model.Rationale, 500);
+            if (title is null || activity is null || rationale is null)
+            {
+                continue;
+            }
+
+            if (!seen.Add((competencyKey, skillKey ?? string.Empty, title.ToLowerInvariant())))
+            {
+                continue;
+            }
+
+            accepted.Add(new ReportRecommendationView(competencyKey, skillKey, title, activity, rationale));
+        }
+
+        return accepted;
+    }
+
+    private static string? CleanText(string? value, int limit)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
+        return trimmed.Length <= limit ? trimmed : trimmed[..(limit - 1)] + "…";
+    }
 
     private static string AssessedLevel(string? modelLevel, string targetLevel, string startingLevel)
     {

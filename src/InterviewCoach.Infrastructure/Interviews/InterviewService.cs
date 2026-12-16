@@ -129,7 +129,8 @@ public sealed class InterviewService(
             signals,
             priorTurns,
             duration,
-            gemini.ReasoningModelId);
+            gemini.ReasoningModelId,
+            input.Channel!);
 
         var now = clock.GetUtcNow();
         var interview = new Interview

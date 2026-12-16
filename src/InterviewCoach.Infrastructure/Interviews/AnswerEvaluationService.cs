@@ -5,6 +5,7 @@ using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.Progress;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -91,6 +92,24 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
             ? InterviewTargetLevels.Mid
             : interview.StartingLevel;
 
+        var mappedSkillRows = await (
+            from profileCompetency in db.ProfileCompetencies.AsNoTracking()
+            join mapping in db.ProfileCompetencySkills.AsNoTracking()
+                on profileCompetency.Id equals mapping.ProfileCompetencyId
+            join skill in db.SkillCatalog.AsNoTracking()
+                on mapping.SkillId equals skill.Id
+            where profileCompetency.CareerProfileVersionId == interview.CareerProfileVersionId
+                && profileCompetency.Competency.CompetencyKey == turn.CompetencyKey
+            orderby skill.SkillKey
+            select new { skill.Id, skill.SkillKey, skill.DisplayName }).ToListAsync(ct);
+        var mappedSkills = mappedSkillRows
+            .Select(row => new MappedSkill(row.SkillKey, row.DisplayName))
+            .ToList();
+        var skillIdsByKey = mappedSkillRows.ToDictionary(
+            row => row.SkillKey,
+            row => row.Id,
+            StringComparer.Ordinal);
+
         EvaluationModel model;
         string modelId;
         try
@@ -107,7 +126,8 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
                         turn.QuestionType,
                         interview.TargetLevel,
                         judgedLevel,
-                        rubric)),
+                        rubric,
+                        mappedSkills)),
                     EvaluationPrompts.SchemaJson,
                     interview.Id),
                 ct);
@@ -128,6 +148,7 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
             return Failed<TurnEvaluationResponse>(EvaluationErrors.AiOutputInvalid);
         }
 
+        var normalizedAssessments = EvaluationValidation.NormalizeSkillAssessments(model, mappedSkills);
         var now = clock.GetUtcNow();
         var evaluation = await db.AnswerEvaluations
             .FirstOrDefaultAsync(row => row.TurnId == turn.Id, ct);
@@ -140,39 +161,63 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
                 TurnId = turn.Id,
                 CreatedAt = now,
             };
-            db.AnswerEvaluations.Add(evaluation);
         }
 
-        evaluation.JudgedLevel = view.JudgedLevel;
-        evaluation.RubricVersion = rubric.RubricVersion;
-        evaluation.Scores = JsonSerializer.Serialize(
-            new EvaluationScores(view.Dimensions, view.Strengths, view.Weaknesses, view.ImprovedAnswer),
-            JsonOptions);
-        evaluation.Directive = JsonSerializer.Serialize(view.Directive, DirectiveJsonOptions);
-        evaluation.ModelId = modelId;
-        evaluation.PromptVersion = EvaluationPrompts.PromptVersion;
-        evaluation.UpdatedAt = now;
+        var conflicted = false;
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        {
+            await db.SkillAssessments
+                .Where(assessment => assessment.TurnId == turn.Id && assessment.Source == "ai")
+                .ExecuteDeleteAsync(ct);
+            if (db.Entry(evaluation).State == EntityState.Detached)
+            {
+                db.AnswerEvaluations.Add(evaluation);
+            }
 
-        try
-        {
-            await db.SaveChangesAsync(ct);
+            ApplyEvaluation(evaluation, view, rubric, modelId, now);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+            {
+                await transaction.RollbackAsync(ct);
+                conflicted = true;
+            }
+
+            if (!conflicted)
+            {
+                AddSkillAssessments(
+                    db,
+                    interview,
+                    turn,
+                    normalizedAssessments,
+                    skillIdsByKey,
+                    now);
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
         }
-        catch (DbUpdateException exception)
-            when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+
+        if (conflicted)
         {
-            // A concurrent evaluation won the turn_id insert; replace its values with this run.
+            // A concurrent evaluation won the turn_id insert; replace it and its AI rows with this run.
             db.ChangeTracker.Clear();
             var existing = await db.AnswerEvaluations.SingleAsync(row => row.TurnId == turn.Id, ct);
-            existing.JudgedLevel = view.JudgedLevel;
-            existing.RubricVersion = rubric.RubricVersion;
-            existing.Scores = JsonSerializer.Serialize(
-                new EvaluationScores(view.Dimensions, view.Strengths, view.Weaknesses, view.ImprovedAnswer),
-                JsonOptions);
-            existing.Directive = JsonSerializer.Serialize(view.Directive, DirectiveJsonOptions);
-            existing.ModelId = modelId;
-            existing.PromptVersion = EvaluationPrompts.PromptVersion;
-            existing.UpdatedAt = now;
+            await using var retryTransaction = await db.Database.BeginTransactionAsync(ct);
+            await db.SkillAssessments
+                .Where(assessment => assessment.TurnId == turn.Id && assessment.Source == "ai")
+                .ExecuteDeleteAsync(ct);
+            ApplyEvaluation(existing, view, rubric, modelId, now);
+            AddSkillAssessments(
+                db,
+                interview,
+                turn,
+                normalizedAssessments,
+                skillIdsByKey,
+                now);
             await db.SaveChangesAsync(ct);
+            await retryTransaction.CommitAsync(ct);
         }
 
         if (voice)
@@ -240,6 +285,61 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
         return directive is null
             ? null
             : JsonSerializer.Deserialize<EvaluationDirective>(directive, JsonOptions);
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    private static void ApplyEvaluation(
+        AnswerEvaluation evaluation,
+        EvaluationView view,
+        RubricSnapshot rubric,
+        string modelId,
+        DateTimeOffset now)
+    {
+        evaluation.JudgedLevel = view.JudgedLevel;
+        evaluation.RubricVersion = rubric.RubricVersion;
+        evaluation.Scores = JsonSerializer.Serialize(
+            new EvaluationScores(view.Dimensions, view.Strengths, view.Weaknesses, view.ImprovedAnswer),
+            JsonOptions);
+        evaluation.Directive = JsonSerializer.Serialize(view.Directive, DirectiveJsonOptions);
+        evaluation.ModelId = modelId;
+        evaluation.PromptVersion = EvaluationPrompts.PromptVersion;
+        evaluation.UpdatedAt = now;
+    }
+
+    private static void AddSkillAssessments(
+        AppDbContext db,
+        Interview interview,
+        InterviewTurn turn,
+        IReadOnlyList<NormalizedSkillAssessment> assessments,
+        IReadOnlyDictionary<string, Guid> skillIdsByKey,
+        DateTimeOffset now)
+    {
+        foreach (var assessment in assessments)
+        {
+            if (!skillIdsByKey.TryGetValue(assessment.SkillKey, out var skillId))
+            {
+                continue;
+            }
+
+            db.SkillAssessments.Add(new SkillAssessment
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interview.Id,
+                TurnId = turn.Id,
+                CareerProfileId = interview.CareerProfileId,
+                SkillId = skillId,
+                CompetencyKey = turn.CompetencyKey,
+                Source = "ai",
+                Proficiency = assessment.Proficiency,
+                Confidence = assessment.Confidence,
+                Evidence = assessment.Evidence,
+                Explanation = null,
+                AssessedAt = now,
+                CreatedAt = now,
+            });
+        }
     }
 
     private static EvaluationView? View(AnswerEvaluation evaluation, string competencyKey)

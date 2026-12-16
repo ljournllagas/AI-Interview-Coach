@@ -7,6 +7,7 @@ using InterviewCoach.Infrastructure.Documents;
 using InterviewCoach.Infrastructure.Documents.Extraction;
 using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.Progress;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<TranscriptSegmentService>();
         services.AddScoped<LiveUsageRecorder>();
         services.AddScoped<ReportService>();
+        services.AddScoped<LearningRecommendationWriter>();
 
         return services;
     }

@@ -1,9 +1,11 @@
+using System.Text.Json;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Ai;
+using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -408,6 +410,7 @@ public sealed class InterviewTurnService(
             analyses.Add(resumeAnalysis);
         }
 
+        var hasCSharpStaticReview = await HasCSharpStaticReviewAsync(interview, ct);
         return InterviewPrompts.UserContent(new TurnPromptInput(
             plan,
             requestedCompetency,
@@ -419,7 +422,37 @@ public sealed class InterviewTurnService(
             analyses,
             opening,
             difficulty,
+            hasCSharpStaticReview,
             previousDirective));
+    }
+
+    private async Task<bool> HasCSharpStaticReviewAsync(Interview interview, CancellationToken ct)
+    {
+        var capabilities = await db.CareerProfileVersions
+            .AsNoTracking()
+            .Where(version => version.Id == interview.CareerProfileVersionId)
+            .Select(version => version.CodingCapabilities)
+            .FirstOrDefaultAsync(ct);
+        if (string.IsNullOrWhiteSpace(capabilities))
+        {
+            return false;
+        }
+
+        try
+        {
+            var parsed = JsonSerializer.Deserialize<List<CodingCapability>>(
+                capabilities,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            return parsed?.Any(capability =>
+                capability.Language == "csharp"
+                && capability.EditorMode == "static-review"
+                && capability.StaticReview
+                && !capability.Execution) ?? false;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     // Only the request whose conditional update flips 'active' to 'ended' generates the report and reconciles (R3/R5/R9).

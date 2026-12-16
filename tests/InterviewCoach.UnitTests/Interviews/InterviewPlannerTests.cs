@@ -430,9 +430,46 @@ public sealed class InterviewPlannerTests
     }
 
     [Fact]
-    public void The_turn_template_is_prompt_version_three()
+    public void The_turn_template_is_prompt_version_four()
     {
-        Assert.Equal("interview-turn-3", InterviewPlanner.PromptVersion);
+        Assert.Equal("interview-turn-4", InterviewPlanner.PromptVersion);
+    }
+
+    [Fact]
+    public void Voice_plans_remove_code_writing_and_renormalize_the_remaining_shares()
+    {
+        var blueprint = new Dictionary<string, IReadOnlyDictionary<string, decimal>>(StringComparer.Ordinal)
+        {
+            ["mid"] = new Dictionary<string, decimal>(StringComparer.Ordinal)
+            {
+                ["concept"] = 0.20m,
+                ["scenarioDesign"] = 0.25m,
+                ["diagnoseDebug"] = 0.20m,
+                ["codeReading"] = 0.15m,
+                ["codeWriting"] = 0.20m,
+            },
+        };
+
+        var voice = _planner.Build(Input([Competency("c0", 1m, 0)], channel: "voice", blueprint: blueprint));
+        var text = _planner.Build(Input([Competency("c0", 1m, 0)], channel: "text", blueprint: blueprint));
+
+        Assert.False(voice.QuestionTypeMix.ContainsKey("codeWriting"));
+        Assert.Equal(0.25m, voice.QuestionTypeMix["concept"]);
+        Assert.Equal(0.3125m, voice.QuestionTypeMix["scenarioDesign"]);
+        Assert.Equal(0.25m, voice.QuestionTypeMix["diagnoseDebug"]);
+        Assert.Equal(0.1875m, voice.QuestionTypeMix["codeReading"]);
+        Assert.Equal(1m, voice.QuestionTypeMix.Values.Sum());
+        Assert.Equal(0.20m, text.QuestionTypeMix["codeWriting"]);
+        Assert.Equal(5, text.QuestionTypeMix.Count);
+    }
+
+    [Fact]
+    public void Voice_plans_without_code_writing_keep_the_mix()
+    {
+        var plan = _planner.Build(Input([Competency("c0", 1m, 0)], channel: "voice"));
+
+        Assert.Equal(new[] { "concept", "diagnoseDebug" }, plan.QuestionTypeMix.Keys);
+        Assert.Equal(0.5m, plan.QuestionTypeMix["concept"]);
     }
 
     private static EvaluationDirective Difficulty() =>
@@ -443,7 +480,9 @@ public sealed class InterviewPlannerTests
         string targetLevel = "mid",
         int duration = 30,
         JobDescriptionSignals? jobSignals = null,
-        IReadOnlyList<PriorTurnEvidence>? priorTurns = null) =>
+        IReadOnlyList<PriorTurnEvidence>? priorTurns = null,
+        string channel = "text",
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, decimal>>? blueprint = null) =>
         new(
             "dotnet-backend-engineer",
             2,
@@ -454,7 +493,8 @@ public sealed class InterviewPlannerTests
             priorTurns ?? [],
             duration,
             Reasoner,
-            Blueprint);
+            blueprint ?? Blueprint,
+            channel);
 
     private static PlanCompetencySource Competency(
         string key,

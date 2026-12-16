@@ -35,6 +35,10 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
     // Lets a test hold one operation open (for example while a superseding report version is written).
     public Func<string, Task>? BeforeOperation { get; set; }
 
+    public IReadOnlyList<SkillAssessmentModel> DefaultSkillAssessments { get; set; } = [];
+
+    public IReadOnlyList<ReportRecommendationModel> DefaultRecommendations { get; set; } = [];
+
     public async Task<StructuredResult<T>> GenerateStructuredAsync<T>(
         StructuredRequest request,
         CancellationToken cancellationToken)
@@ -85,16 +89,17 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
     }
 
     // A valid evaluation for the seeded profile rubric, for tests that only care about the question call.
-    private static object Evaluation(StructuredRequest request) =>
+    private object Evaluation(StructuredRequest request) =>
         new EvaluationModel(
             [new EvaluationDimensionModel("technical_accuracy", null, 8m, true, "Evidence from the answer.")],
             [],
             [],
             "A better answer.",
-            null);
+            null,
+            DefaultSkillAssessments);
 
     // A valid report for the seeded profile rubric; omitted dimensions normalize to unassessed.
-    private static object Report(StructuredRequest request) =>
+    private object Report(StructuredRequest request) =>
         new ReportModel(
             7m,
             InterviewTargetLevels.Mid,
@@ -110,7 +115,8 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
             ["A strength."],
             ["A weakness."],
             "Practice more.",
-            null);
+            null,
+            DefaultRecommendations);
 
     public static class Operations
     {

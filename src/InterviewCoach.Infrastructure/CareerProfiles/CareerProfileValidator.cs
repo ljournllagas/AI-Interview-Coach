@@ -18,6 +18,8 @@ public static class CareerProfileValidator
     private const int MaxDisplayNameLength = 160;
     private const int MaxCategoryLength = 120;
 
+    private const string CodeWritingQuestionType = "codeWriting";
+
     private static readonly string[] Levels = ["junior", "mid", "senior", "architect"];
 
     private static readonly string[] QuestionTypes = ["concept", "scenarioDesign", "diagnoseDebug", "codeReading"];
@@ -367,12 +369,39 @@ public static class CareerProfileValidator
                 total += share;
             }
 
+            if (shares.TryGetValue(CodeWritingQuestionType, out var codeWritingShare))
+            {
+                if (!HasCSharpStaticReview(parsed.CodingCapabilities))
+                {
+                    Add(violations, file, $"{path}.{CodeWritingQuestionType}", "Question type 'codeWriting' requires the csharp static-review capability.");
+                }
+
+                if (codeWritingShare < 0m || codeWritingShare >= 1m)
+                {
+                    Add(violations, file, $"{path}.{CodeWritingQuestionType}", "Share must be at least 0 and less than 1.");
+                }
+
+                if (codeWritingShare.Scale > 5)
+                {
+                    Add(violations, file, $"{path}.{CodeWritingQuestionType}", "Share must have at most 5 decimal places.");
+                }
+
+                total += codeWritingShare;
+            }
+
             if (Math.Abs(total - 1m) > SumTolerance)
             {
                 Add(violations, file, path, $"Question type shares for '{level}' sum to {total} instead of 1.");
             }
         }
     }
+
+    private static bool HasCSharpStaticReview(IReadOnlyList<CodingCapability> capabilities) =>
+        capabilities.Any(capability =>
+            capability.Language == "csharp"
+            && capability.EditorMode == "static-review"
+            && capability.StaticReview
+            && !capability.Execution);
 
     private static void ValidateRubric(string file, CareerProfileVersionFile parsed, List<ContentViolation> violations)
     {

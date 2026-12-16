@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using InterviewCoach.Application.Interviews;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Interviews;
 using Json.Schema;
@@ -81,7 +82,89 @@ public sealed class EvaluationPromptsTests
         var content = EvaluationPrompts.UserContent(Input());
 
         Assert.Contains(PlainLanguageRules.FeedbackRules, content);
-        Assert.Equal("answer-eval-2", EvaluationPrompts.PromptVersion);
+        Assert.Equal("answer-eval-3", EvaluationPrompts.PromptVersion);
+    }
+
+    [Fact]
+    public void Prompt_lists_mapped_skills_and_requests_one_assessment_per_skill()
+    {
+        var content = EvaluationPrompts.UserContent(Input());
+
+        Assert.Contains("Mapped skills for this competency:", content);
+        Assert.Contains("- async-await (Async/await)", content);
+        Assert.Contains("- thread-safety-synchronization (Thread safety and synchronization)", content);
+        Assert.Contains("one skill assessment per listed skill", content);
+        Assert.Contains("beginner, basic, intermediate, advanced, expert", content);
+        Assert.Contains("low, medium, high", content);
+        Assert.Contains("non-empty reason specific to this answer", content);
+    }
+
+    [Fact]
+    public void No_mapped_skills_asks_for_an_empty_assessment_list()
+    {
+        var content = EvaluationPrompts.UserContent(Input(mappedSkills: []));
+
+        Assert.Contains("No mapped skills are defined for this competency", content);
+    }
+
+    [Theory]
+    [InlineData("codeWriting", "Write a method.", "An answer.")]
+    [InlineData("codeReading", "Read this.", "An answer.")]
+    [InlineData("diagnoseDebug", "Find the bug.", "An answer.")]
+    [InlineData("concept", "What does this code do?\n```csharp\nvar x = 1;\n```", "An answer.")]
+    [InlineData("live_voice", "What does this snippet do?", "public int Add(int a, int b) { return a + b; }")]
+    public void Static_review_rules_apply_to_code_question_types_and_code_blocks(
+        string questionType,
+        string question,
+        string answer)
+    {
+        var content = EvaluationPrompts.UserContent(Input(
+            questionType: questionType,
+            question: question,
+            answer: answer));
+
+        Assert.Contains("static review", content);
+        Assert.Contains("correctness plausibility", content);
+        Assert.Contains("edge cases", content);
+        Assert.Contains("readability", content);
+        Assert.Contains("complexity", content);
+        Assert.Contains("maintainability", content);
+        Assert.Contains("language conventions", content);
+        Assert.Contains("Never claim that code compiles, runs or passes tests", content);
+        Assert.Contains("never invent execution results", content);
+    }
+
+    [Theory]
+    [InlineData("concept", "What is async/await?", "It suspends the method without blocking a thread.")]
+    [InlineData("live_voice", "How do you handle retries?", "I use exponential backoff with jitter.")]
+    public void Purely_spoken_answers_are_not_forced_into_static_code_review(
+        string questionType,
+        string question,
+        string answer)
+    {
+        var content = EvaluationPrompts.UserContent(Input(
+            questionType: questionType,
+            question: question,
+            answer: answer));
+
+        Assert.DoesNotContain("static review", content);
+        Assert.DoesNotContain("Never claim that code compiles", content);
+    }
+
+    [Fact]
+    public void Schema_accepts_optional_skill_assessments()
+    {
+        var schema = JsonNode.Parse(EvaluationPrompts.SchemaJson)!;
+
+        Assert.DoesNotContain(
+            "skillAssessments",
+            schema["required"]!.AsArray().Select(item => item!.GetValue<string>()));
+        var assessment = schema["properties"]!["skillAssessments"]!["items"]!;
+        Assert.Equal("object", assessment["type"]!.GetValue<string>());
+        foreach (var property in new[] { "skillKey", "proficiency", "confidence", "evidence" })
+        {
+            Assert.Equal("string", assessment["properties"]![property]!["type"]!.GetValue<string>());
+        }
     }
 
     [Fact]
@@ -128,12 +211,14 @@ public sealed class EvaluationPromptsTests
 
     private static EvaluationPromptInput Input(
         string question = "A question about async.",
-        string answer = "An answer about async.") =>
+        string answer = "An answer about async.",
+        string questionType = "concept",
+        IReadOnlyList<MappedSkill>? mappedSkills = null) =>
         new(
             question,
             answer,
             "dotnet.async-concurrency",
-            "concept",
+            questionType,
             "senior",
             "mid",
             new RubricSnapshot(
@@ -146,5 +231,9 @@ public sealed class EvaluationPromptsTests
                         "A checkable technical claim.",
                         new Dictionary<string, string> { ["1-2"] = "Wrong." }),
                 ],
-                new HashSet<string>(["dotnet.async-concurrency"], StringComparer.Ordinal)));
+                new HashSet<string>(["dotnet.async-concurrency"], StringComparer.Ordinal)),
+            mappedSkills ?? [
+                new MappedSkill("async-await", "Async/await"),
+                new MappedSkill("thread-safety-synchronization", "Thread safety and synchronization"),
+            ]);
 }

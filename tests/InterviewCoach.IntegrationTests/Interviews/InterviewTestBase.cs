@@ -69,11 +69,21 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
         AppDbContext db,
         string status = InterviewStatuses.Ready,
         Guid? reservationEntryId = null,
-        int durationMinutes = 30)
+        int durationMinutes = 30,
+        string? profileKey = null,
+        int? versionNumber = null)
     {
-        var profile = await db.CareerProfiles.OrderBy(profile => profile.ProfileKey).FirstAsync(Ct);
-        var version = await db.CareerProfileVersions
-            .FirstAsync(version => version.CareerProfileId == profile.Id, Ct);
+        var profile = profileKey is null
+            ? await db.CareerProfiles.OrderBy(profile => profile.ProfileKey).FirstAsync(Ct)
+            : await db.CareerProfiles.SingleAsync(profile => profile.ProfileKey == profileKey, Ct);
+        var version = profileKey is null
+            ? await db.CareerProfileVersions
+                .FirstAsync(version => version.CareerProfileId == profile.Id, Ct)
+            : await db.CareerProfileVersions
+                .FirstAsync(
+                    version => version.CareerProfileId == profile.Id
+                        && version.VersionNumber == (versionNumber ?? profile.CurrentVersionNumber ?? 1),
+                    Ct);
         var now = DateTimeOffset.UtcNow;
 
         var interview = new Interview

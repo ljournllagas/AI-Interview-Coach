@@ -5,6 +5,7 @@ using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.Progress;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -17,6 +18,7 @@ public sealed class ReportService(
     InterviewBudget budget,
     InterviewSweep sweep,
     GeminiOptions gemini,
+    LearningRecommendationWriter recommendationWriter,
     TimeProvider clock)
 {
     private static readonly TimeSpan PendingRetryAfter = TimeSpan.FromMinutes(2);
@@ -71,6 +73,7 @@ public sealed class ReportService(
             return await FinishAsync(interview, row, ReportStatuses.Failed, null, null, false, now, ct);
         }
 
+        var competencySkillKeys = await CompetencySkillKeysAsync(interview.CareerProfileVersionId, ct);
         var evaluations = await LoadEvaluationsAsync(interview.Id, ct);
         var plan = ParsePlan(interview.Plan);
         var evidence = turns
@@ -103,7 +106,8 @@ public sealed class ReportService(
                                 turn.CompetencyKey,
                                 turn.QuestionType))
                             .ToList(),
-                        evaluations)),
+                        evaluations,
+                        competencySkillKeys)),
                     ReportPrompts.SchemaJson,
                     interview.Id),
                 ct);
@@ -123,7 +127,8 @@ public sealed class ReportService(
             evidence,
             evaluations,
             interview.TargetLevel,
-            interview.StartingLevel);
+            interview.StartingLevel,
+            competencySkillKeys);
         if (document is null)
         {
             return await FinishAsync(interview, row, ReportStatuses.Failed, null, null, false, now, ct);
@@ -138,7 +143,38 @@ public sealed class ReportService(
             ReportValidation.IsPartial(document),
             now,
             ct,
-            modelId);
+            modelId,
+            document.Recommendations);
+    }
+
+    private async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> CompetencySkillKeysAsync(
+        Guid careerProfileVersionId,
+        CancellationToken ct)
+    {
+        var rows = await (
+            from profileCompetency in db.ProfileCompetencies.AsNoTracking()
+            join mapping in db.ProfileCompetencySkills.AsNoTracking()
+                on profileCompetency.Id equals mapping.ProfileCompetencyId
+            join skill in db.SkillCatalog.AsNoTracking()
+                on mapping.SkillId equals skill.Id
+            where profileCompetency.CareerProfileVersionId == careerProfileVersionId
+            select new
+            {
+                profileCompetency.Competency.CompetencyKey,
+                SkillKey = skill.SkillKey,
+                mapping.RelevanceWeight,
+            }).ToListAsync(ct);
+
+        return rows
+            .GroupBy(row => row.CompetencyKey, StringComparer.Ordinal)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyList<string>)group
+                    .OrderByDescending(row => row.RelevanceWeight)
+                    .ThenBy(row => row.SkillKey, StringComparer.Ordinal)
+                    .Select(row => row.SkillKey)
+                    .ToList(),
+                StringComparer.Ordinal);
     }
 
     public async Task<DocumentOutcome<ReportView>> ReadAsync(Guid interviewId, CancellationToken ct)
@@ -282,21 +318,68 @@ public sealed class ReportService(
         bool coveragePartial,
         DateTimeOffset now,
         CancellationToken ct,
-        string? modelId = null)
+        string? modelId = null,
+        IReadOnlyList<ReportRecommendationView>? recommendations = null)
     {
-        // A late write may only land while its row is still pending and is the latest version (R6).
-        await db.Database.ExecuteSqlAsync(
-            $"""
-            UPDATE interview_reports
-            SET status = {status}, report = {reportJson}::jsonb, assessed_level = {assessedLevel},
-                coverage_partial = {coveragePartial}, updated_at = {now},
-                model_id = COALESCE({modelId}, model_id)
-            WHERE id = {row.Id}
-                AND status = 'pending'
-                AND version = (
-                    SELECT MAX(version) FROM interview_reports WHERE interview_id = {interview.Id})
-            """,
-            ct);
+        if (status == ReportStatuses.Completed)
+        {
+            try
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+                // A late write may only land while its row is still pending and is the latest version (R6).
+                var affected = await db.Database.ExecuteSqlAsync(
+                    $"""
+                    UPDATE interview_reports
+                    SET status = {status}, report = {reportJson}::jsonb, assessed_level = {assessedLevel},
+                        coverage_partial = {coveragePartial}, updated_at = {now},
+                        model_id = COALESCE({modelId}, model_id)
+                    WHERE id = {row.Id}
+                        AND status = 'pending'
+                        AND version = (
+                            SELECT MAX(version) FROM interview_reports WHERE interview_id = {interview.Id})
+                    """,
+                    ct);
+                if (affected == 1)
+                {
+                    await recommendationWriter.RecordAsync(
+                        interview,
+                        recommendations ?? [],
+                        now,
+                        ct);
+                }
+
+                await transaction.CommitAsync(ct);
+            }
+            catch (Exception)
+            {
+                // Materialization failure rolls back the completion and marks the report failed so it can be retried.
+                return await FinishAsync(
+                    interview,
+                    row,
+                    ReportStatuses.Failed,
+                    null,
+                    null,
+                    false,
+                    now,
+                    CancellationToken.None);
+            }
+        }
+        else
+        {
+            // A late write may only land while its row is still pending and is the latest version (R6).
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE interview_reports
+                SET status = {status}, report = {reportJson}::jsonb, assessed_level = {assessedLevel},
+                    coverage_partial = {coveragePartial}, updated_at = {now},
+                    model_id = COALESCE({modelId}, model_id)
+                WHERE id = {row.Id}
+                    AND status = 'pending'
+                    AND version = (
+                        SELECT MAX(version) FROM interview_reports WHERE interview_id = {interview.Id})
+                """,
+                ct);
+        }
 
         var latest = await LatestAsync(interview.Id, ct) ?? row;
         // Reconcile after the row write so eval and report spend is in actual_cost_php (R9).

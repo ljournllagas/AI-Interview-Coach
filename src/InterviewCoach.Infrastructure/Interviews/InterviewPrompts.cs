@@ -17,6 +17,7 @@ public sealed record TurnPromptInput(
     IReadOnlyList<string> DocumentAnalyses,
     bool Opening,
     PlanDifficulty Difficulty,
+    bool HasCSharpStaticReview,
     EvaluationDirective? PreviousDirective = null);
 
 // Builds the one prompt per turn; every candidate-supplied value is wrapped as untrusted data (R7, R12).
@@ -82,6 +83,17 @@ public static class InterviewPrompts
             + string.Join(", ", plan.QuestionTypeMix.Select(entry => $"{entry.Key} {Format(entry.Value)}")));
         builder.AppendLine($"Difficulty: {input.Difficulty.MinLevel} to {input.Difficulty.MaxLevel}.");
         builder.AppendLine($"Follow-up cap per competency: {plan.FollowUpCapPerCompetency}.");
+
+        if (plan.QuestionTypeMix.ContainsKey("codeWriting"))
+        {
+            builder.AppendLine(CodingExerciseTemplates.CodeWritingGuidance);
+        }
+
+        if (!input.HasCSharpStaticReview
+            && (plan.QuestionTypeMix.ContainsKey("codeReading") || plan.QuestionTypeMix.ContainsKey("diagnoseDebug")))
+        {
+            builder.AppendLine(CodingExerciseTemplates.PythonSnippetGuidance);
+        }
 
         // Only the type and rubric-validated key steer the Turn; the evaluation's note is never rendered (R3).
         if (input.PreviousDirective is { Type: not EvaluationDirectiveTypes.None } directive)

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using InterviewCoach.Application.Interviews;
 
 namespace InterviewCoach.Infrastructure.Interviews;
 
@@ -10,12 +11,13 @@ public sealed record EvaluationPromptInput(
     string QuestionType,
     string TargetLevel,
     string JudgedLevel,
-    RubricSnapshot Rubric);
+    RubricSnapshot Rubric,
+    IReadOnlyList<MappedSkill> MappedSkills);
 
 // Builds the one evaluation prompt; the question and answer are untrusted data and never logged (R2, R12).
 public static class EvaluationPrompts
 {
-    public const string PromptVersion = "answer-eval-2";
+    public const string PromptVersion = "answer-eval-3";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -62,6 +64,32 @@ public static class EvaluationPrompts
             {
                 builder.AppendLine($"  {anchor.Key}: {Safe(anchor.Value)}");
             }
+        }
+
+        if (input.MappedSkills.Count > 0)
+        {
+            builder.AppendLine("Mapped skills for this competency:");
+            foreach (var skill in input.MappedSkills)
+            {
+                builder.AppendLine($"- {skill.Key} ({Safe(skill.DisplayName)})");
+            }
+
+            builder.AppendLine(
+                "Return one skill assessment per listed skill in skillAssessments: skillKey must be one of the listed keys; "
+                + "proficiency must be one of beginner, basic, intermediate, advanced, expert; "
+                + "confidence must be one of low, medium, high; "
+                + "evidence must be a non-empty reason specific to this answer.");
+        }
+        else
+        {
+            builder.AppendLine("No mapped skills are defined for this competency; return an empty skillAssessments list.");
+        }
+
+        if (CodingExerciseTemplates.RequiresStaticReview(input.QuestionType, input.Question, input.Answer))
+        {
+            builder.AppendLine(
+                "Code is judged by static review only: judge correctness plausibility, edge cases, readability, complexity, "
+                + "maintainability and language conventions. Never claim that code compiles, runs or passes tests, and never invent execution results.");
         }
 
         builder.AppendLine();

@@ -18,12 +18,13 @@ public sealed record ReportPromptInput(
     string Mode,
     RubricSnapshot Rubric,
     IReadOnlyList<ReportPromptTurn> Turns,
-    IReadOnlyList<EvaluationView> Evaluations);
+    IReadOnlyList<EvaluationView> Evaluations,
+    IReadOnlyDictionary<string, IReadOnlyList<string>> CompetencySkillKeys);
 
 // Builds the one report prompt; every transcript and evaluation value is untrusted data (R5, R12).
 public static class ReportPrompts
 {
-    public const string PromptVersion = "report-2";
+    public const string PromptVersion = "report-3";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -79,6 +80,10 @@ public static class ReportPrompts
             builder.AppendLine(
                 $"- {competency.Key} ({competency.DisplayName}): weight {Format(competency.Weight)}, "
                 + $"targetTurns {competency.TargetTurns}");
+            var skillKeys = input.CompetencySkillKeys.TryGetValue(competency.Key, out var mapped)
+                ? mapped
+                : [];
+            builder.AppendLine($"  mapped skills: {(skillKeys.Count > 0 ? string.Join(", ", skillKeys) : "(none)")}");
         }
 
         builder.AppendLine();
@@ -114,7 +119,18 @@ public static class ReportPrompts
         builder.AppendLine(EndData);
         builder.AppendLine();
         builder.AppendLine("Score every rubric dimension the evaluations and transcript support; leave the rest out.");
+        builder.AppendLine(
+            "Return 1 to 5 concrete recommendations in recommendations, each tagged to a planned competencyKey and, "
+            + "when it fits, a skillKey mapped to that competency. Each item needs title, activity and rationale.");
         builder.AppendLine(PlainLanguageRules.FeedbackRules + " Apply these rules to the report narrative.");
+        if (input.Turns.Any(turn => CodingExerciseTemplates.RequiresStaticReview(turn.QuestionType, turn.Question, turn.Answer)))
+        {
+            builder.AppendLine(
+                "Code in this interview was reviewed by static review only: judge correctness plausibility, edge cases, "
+                + "readability, complexity, maintainability and language conventions. Never claim that code compiles, runs or passes tests, "
+                + "and never invent execution results.");
+        }
+
         builder.AppendLine("Return only the JSON object described by the schema.");
 
         return builder.ToString();

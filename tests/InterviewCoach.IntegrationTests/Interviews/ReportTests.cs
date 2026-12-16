@@ -8,6 +8,7 @@ using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.Progress;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +41,7 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
         var row = Assert.Single(rows);
         Assert.Equal(1, row.Version);
         Assert.Equal(ReportStatuses.Completed, row.Status);
-        Assert.Equal("report-2", row.PromptVersion);
+        Assert.Equal("report-3", row.PromptVersion);
         Assert.Equal("test-economy", row.ModelId);
         Assert.NotNull(row.Report);
         Assert.Single(ai.Calls, call => call.OperationId.Contains(":report:1:gen:", StringComparison.Ordinal));
@@ -771,6 +772,242 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
         Assert.Equal(HttpStatusCode.BadRequest, retry.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, evaluate.StatusCode);
     }
+
+    [Fact]
+    public async Task Complete_persists_normalized_recommendations_and_sources()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        var (competencyKey, skillKey) = await PlannedCompetencyAndSkillAsync(id);
+        var title = $"Practice async flows {Guid.NewGuid():N}";
+        ai.RespondByOperation[FakeAiProvider.Operations.Report] = _ => ReportWithRecommendation(
+            competencyKey,
+            skillKey,
+            $"  {title}  ",
+            "  Write an async pipeline.  ",
+            "  Missed cancellation.  ");
+        await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+
+        var response = await PostAsync(client, token, id, "complete");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("completed", (await ApiClient.ReadJson(response)).GetProperty("reportStatus").GetString());
+        await using var db = Factory.CreateDbContext();
+        var reportRow = Assert.Single(await ReportRowsAsync(id));
+        Assert.Equal(ReportStatuses.Completed, reportRow.Status);
+        using (var report = JsonDocument.Parse(reportRow.Report!))
+        {
+            var stored = Assert.Single(report.RootElement.GetProperty("recommendations").EnumerateArray());
+            Assert.Equal(competencyKey, stored.GetProperty("competencyKey").GetString());
+            Assert.Equal(skillKey, stored.GetProperty("skillKey").GetString());
+            Assert.Equal(title, stored.GetProperty("title").GetString());
+            Assert.Equal("Write an async pipeline.", stored.GetProperty("activity").GetString());
+            Assert.Equal("Missed cancellation.", stored.GetProperty("rationale").GetString());
+        }
+
+        var recommendation = await db.LearningRecommendations.AsNoTracking()
+            .SingleAsync(row => row.Title == title, Ct);
+        var interview = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == id, Ct);
+        var skillId = await db.SkillCatalog.AsNoTracking()
+            .Where(skill => skill.SkillKey == skillKey)
+            .Select(skill => skill.Id)
+            .SingleAsync(Ct);
+        Assert.Equal(interview.CareerProfileId, recommendation.CareerProfileId);
+        Assert.Equal(competencyKey, recommendation.CompetencyKey);
+        Assert.Equal(skillId, recommendation.SkillId);
+        Assert.Equal(64, recommendation.DedupeKey.Length);
+        Assert.Equal(recommendation.DedupeKey.ToLowerInvariant(), recommendation.DedupeKey);
+        Assert.Equal(
+            LearningRecommendationWriter.DedupeKey(
+                new ReportRecommendationView(competencyKey, skillKey, title, "Write an async pipeline.", "Missed cancellation.")),
+            recommendation.DedupeKey);
+        Assert.Equal("Write an async pipeline.", recommendation.Activity);
+        Assert.Equal("Missed cancellation.", recommendation.Rationale);
+        Assert.Equal(1, recommendation.RecurrenceCount);
+        Assert.Equal("active", recommendation.Status);
+        Assert.Equal(id, recommendation.SourceInterviewId);
+        Assert.Equal(id, recommendation.LastSourceInterviewId);
+        Assert.Null(recommendation.CompletedAt);
+        var source = await db.LearningRecommendationSources.AsNoTracking()
+            .SingleAsync(row => row.RecommendationId == recommendation.Id, Ct);
+        Assert.Equal(id, source.InterviewId);
+        Assert.Equal(recommendation.CreatedAt, source.CreatedAt);
+    }
+
+    [Fact]
+    public async Task Failed_reports_write_no_recommendations()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        ai.FailByOperation[FakeAiProvider.Operations.Report] = new AiProviderException();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+
+        var response = await PostAsync(client, token, id, "complete");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("failed", (await ApiClient.ReadJson(response)).GetProperty("reportStatus").GetString());
+        Assert.Equal(ReportStatuses.Failed, Assert.Single(await ReportRowsAsync(id)).Status);
+        await using var db = Factory.CreateDbContext();
+        Assert.False(await db.LearningRecommendations.AnyAsync(row => row.SourceInterviewId == id, Ct));
+        Assert.False(await db.LearningRecommendationSources.AnyAsync(row => row.InterviewId == id, Ct));
+    }
+
+    [Fact]
+    public async Task Recommendation_write_is_idempotent_for_the_same_interview_and_reactivates_completed_rows()
+    {
+        await using var db = Factory.CreateDbContext();
+        var writer = new LearningRecommendationWriter(db);
+        var firstInterview = await SeedInterviewAsync(db, InterviewStatuses.Ended, profileKey: "dotnet-backend-engineer");
+        var secondInterview = await SeedInterviewAsync(db, InterviewStatuses.Ended, profileKey: "dotnet-backend-engineer");
+        var thirdInterview = await SeedInterviewAsync(db, InterviewStatuses.Ended, profileKey: "dotnet-backend-engineer");
+        var competencyKey = "dotnet.async-concurrency";
+        var skillKey = "async-await";
+        var title = $"Recurring async practice {Guid.NewGuid():N}";
+        var first = new ReportRecommendationView(competencyKey, skillKey, title, "First activity", "First rationale");
+        var t1 = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        var t2 = t1.AddMinutes(5);
+        var t3 = t1.AddMinutes(10);
+        var t4 = t1.AddMinutes(15);
+        var t5 = t1.AddMinutes(20);
+        var t6 = t1.AddMinutes(30);
+
+        await using (var transaction = await db.Database.BeginTransactionAsync(Ct))
+        {
+            await writer.RecordAsync(firstInterview, [first], t1, Ct);
+            await transaction.CommitAsync(Ct);
+        }
+
+        await using (var retry = await db.Database.BeginTransactionAsync(Ct))
+        {
+            await writer.RecordAsync(
+                firstInterview,
+                [first with { Activity = "Retry must not change this", Rationale = "Retry rationale" }],
+                t2,
+                Ct);
+            await retry.CommitAsync(Ct);
+        }
+
+        var recommendation = await db.LearningRecommendations.AsNoTracking().SingleAsync(row => row.Title == title, Ct);
+        Assert.Equal(1, recommendation.RecurrenceCount);
+        Assert.Equal("First activity", recommendation.Activity);
+        Assert.Equal(t1, recommendation.UpdatedAt);
+        Assert.Equal(firstInterview.Id, recommendation.SourceInterviewId);
+        Assert.Equal(firstInterview.Id, recommendation.LastSourceInterviewId);
+        Assert.Equal(
+            1,
+            await db.LearningRecommendationSources.CountAsync(row => row.RecommendationId == recommendation.Id, Ct));
+
+        await using (var second = await db.Database.BeginTransactionAsync(Ct))
+        {
+            await writer.RecordAsync(
+                secondInterview,
+                [first with { Activity = "Second activity", Rationale = "Second rationale" }],
+                t3,
+                Ct);
+            await second.CommitAsync(Ct);
+        }
+
+        recommendation = await db.LearningRecommendations.AsNoTracking().SingleAsync(row => row.Id == recommendation.Id, Ct);
+        Assert.Equal(2, recommendation.RecurrenceCount);
+        Assert.Equal("Second activity", recommendation.Activity);
+        Assert.Equal(t3, recommendation.UpdatedAt);
+        Assert.Equal(firstInterview.Id, recommendation.SourceInterviewId);
+        Assert.Equal(secondInterview.Id, recommendation.LastSourceInterviewId);
+
+        // Returning to an interview that already materialized this gap is a complete no-op.
+        await using (var third = await db.Database.BeginTransactionAsync(Ct))
+        {
+            await writer.RecordAsync(
+                firstInterview,
+                [first with { Activity = "Return must not change this", Rationale = "Return rationale" }],
+                t4,
+                Ct);
+            await third.CommitAsync(Ct);
+        }
+
+        recommendation = await db.LearningRecommendations.AsNoTracking().SingleAsync(row => row.Id == recommendation.Id, Ct);
+        Assert.Equal(2, recommendation.RecurrenceCount);
+        Assert.Equal("Second activity", recommendation.Activity);
+        Assert.Equal(t3, recommendation.UpdatedAt);
+        Assert.Equal(secondInterview.Id, recommendation.LastSourceInterviewId);
+
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE learning_recommendations
+            SET status = 'completed', completed_at = {t5}, updated_at = {t5}
+            WHERE id = {recommendation.Id}
+            """,
+            Ct);
+        await using (var fourth = await db.Database.BeginTransactionAsync(Ct))
+        {
+            await writer.RecordAsync(
+                thirdInterview,
+                [first with { Activity = "Reactivated activity", Rationale = "Reactivated rationale" }],
+                t6,
+                Ct);
+            await fourth.CommitAsync(Ct);
+        }
+
+        recommendation = await db.LearningRecommendations.AsNoTracking().SingleAsync(row => row.Id == recommendation.Id, Ct);
+        Assert.Equal(3, recommendation.RecurrenceCount);
+        Assert.Equal("active", recommendation.Status);
+        Assert.Null(recommendation.CompletedAt);
+        Assert.Equal("Reactivated activity", recommendation.Activity);
+        Assert.Equal("Reactivated rationale", recommendation.Rationale);
+        Assert.Equal(t6, recommendation.UpdatedAt);
+        Assert.Equal(firstInterview.Id, recommendation.SourceInterviewId);
+        Assert.Equal(thirdInterview.Id, recommendation.LastSourceInterviewId);
+        Assert.Equal(
+            3,
+            await db.LearningRecommendationSources.CountAsync(row => row.RecommendationId == recommendation.Id, Ct));
+    }
+
+    private async Task<(string CompetencyKey, string SkillKey)> PlannedCompetencyAndSkillAsync(Guid interviewId)
+    {
+        await using var db = Factory.CreateDbContext();
+        var interview = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == interviewId, Ct);
+        using var plan = JsonDocument.Parse(interview.Plan);
+        var competencyKey = plan.RootElement.GetProperty("competencies")[0].GetProperty("key").GetString()!;
+        var skillKey = await (
+            from profileCompetency in db.ProfileCompetencies.AsNoTracking()
+            join mapping in db.ProfileCompetencySkills.AsNoTracking()
+                on profileCompetency.Id equals mapping.ProfileCompetencyId
+            join skill in db.SkillCatalog.AsNoTracking()
+                on mapping.SkillId equals skill.Id
+            where profileCompetency.CareerProfileVersionId == interview.CareerProfileVersionId
+                && profileCompetency.Competency.CompetencyKey == competencyKey
+            orderby skill.SkillKey
+            select skill.SkillKey).FirstAsync(Ct);
+        return (competencyKey, skillKey);
+    }
+
+    private static ReportModel ReportWithRecommendation(
+        string competencyKey,
+        string? skillKey,
+        string title,
+        string activity,
+        string rationale) =>
+        new(
+            7m,
+            InterviewTargetLevels.Mid,
+            [
+                new ReportDimensionModel(
+                    "technical_accuracy",
+                    "Technical Accuracy",
+                    8m,
+                    true,
+                    0.35m,
+                    "Evidence from the transcript."),
+            ],
+            ["A strength."],
+            ["A weakness."],
+            "Practice more.",
+            null,
+            [new ReportRecommendationModel(competencyKey, skillKey, title, activity, rationale)]);
 
     private static async Task<HttpResponseMessage> EvaluateAsync(
         HttpClient client,

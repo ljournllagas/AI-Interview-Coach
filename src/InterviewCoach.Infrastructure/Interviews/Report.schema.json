@@ -34,6 +34,22 @@
         "coveredCompetencies": { "type": "array", "items": { "type": "string" } },
         "missedCompetencies": { "type": "array", "items": { "type": "string" } }
       }
+    },
+    "recommendations": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["competencyKey", "title", "activity", "rationale"],
+        "properties": {
+          "competencyKey": { "type": "string" },
+          "skillKey": { "type": "string" },
+          "title": { "type": "string" },
+          "activity": { "type": "string" },
+          "rationale": { "type": "string" }
+        }
+      }
     }
   }
 }

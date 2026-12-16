@@ -5,7 +5,9 @@ namespace InterviewCoach.Application.Interviews;
 
 public sealed class InterviewPlanner
 {
-    public const string PromptVersion = "interview-turn-3";
+    public const string PromptVersion = "interview-turn-4";
+
+    private const string CodeWriting = "codeWriting";
 
     private const int WrapUpMinutes = 3;
     private const int FollowUpCapPerCompetency = 2;
@@ -78,10 +80,20 @@ public sealed class InterviewPlanner
                 competency.ScenarioSeeds.ToList()))
             .ToList();
 
-        IReadOnlyDictionary<string, decimal> questionTypeMix =
+        var questionTypeMix =
             input.QuestionBlueprint.TryGetValue(startingLevel, out var levelMix)
                 ? new Dictionary<string, decimal>(levelMix, StringComparer.Ordinal)
                 : new Dictionary<string, decimal>(StringComparer.Ordinal);
+        if (input.Channel == InterviewChannels.Voice
+            && questionTypeMix.Remove(CodeWriting, out var codeWritingShare))
+        {
+            // Coding exercises are text-channel only; voice renormalizes the remaining shares.
+            var remaining = 1m - codeWritingShare;
+            foreach (var questionType in questionTypeMix.Keys.ToList())
+            {
+                questionTypeMix[questionType] /= remaining;
+            }
+        }
 
         var difficulty = input.TargetLevel == InterviewTargetLevels.AiAssessed
             ? new PlanDifficulty(Levels[0], Levels[^1])

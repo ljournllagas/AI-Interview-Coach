@@ -31,7 +31,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.Equal(interviewId, row.InterviewId);
         Assert.Equal("mid", row.JudgedLevel);
         Assert.Equal(interview.RubricVersion, row.RubricVersion);
-        Assert.Equal("answer-eval-2", row.PromptVersion);
+        Assert.Equal("answer-eval-3", row.PromptVersion);
         Assert.Equal("test-economy", row.ModelId);
 
         using var directive = JsonDocument.Parse(row.Directive!);
@@ -212,6 +212,179 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.Null(await LatestDirectiveAsync(interviewId, 0));
     }
 
+    [Fact]
+    public async Task Skill_assessments_are_persisted_for_mapped_skills_only()
+    {
+        var ai = Eval();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model(
+            "A measurable claim.",
+            skillAssessments:
+            [
+                new SkillAssessmentModel(" async-await ", " Intermediate ", " MEDIUM ", "  Explained awaits.  "),
+                new SkillAssessmentModel("unknown-skill", "advanced", "high", "Not mapped."),
+                new SkillAssessmentModel("async-await", "expert", "high", "Duplicate."),
+                new SkillAssessmentModel("cancellation", "wizard", "low", "Invalid proficiency."),
+                new SkillAssessmentModel("cancellation", "basic", "certain", "Invalid confidence."),
+            ]);
+        var (interviewId, turnId) = await SeedAsync(profileKey: "dotnet-backend-engineer");
+
+        var outcome = await EvaluateAsync(ai, interviewId, turnId);
+
+        Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(outcome);
+        await using var db = Factory.CreateDbContext();
+        var interview = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == interviewId, Ct);
+        var rows = await db.SkillAssessments.AsNoTracking()
+            .Where(row => row.TurnId == turnId)
+            .OrderBy(row => row.Proficiency)
+            .ToListAsync(Ct);
+        var row = Assert.Single(rows);
+        Assert.Equal(interviewId, row.InterviewId);
+        Assert.Equal(turnId, row.TurnId);
+        Assert.Equal(interview.CareerProfileId, row.CareerProfileId);
+        Assert.Equal("dotnet.async-concurrency", row.CompetencyKey);
+        Assert.Equal("ai", row.Source);
+        Assert.Equal("intermediate", row.Proficiency);
+        Assert.Equal("medium", row.Confidence);
+        Assert.Equal("Explained awaits.", row.Evidence);
+        Assert.Null(row.Explanation);
+        Assert.NotEqual(Guid.Empty, row.SkillId);
+        var skillKey = await db.SkillCatalog.AsNoTracking()
+            .Where(skill => skill.Id == row.SkillId)
+            .Select(skill => skill.SkillKey)
+            .SingleAsync(Ct);
+        Assert.Equal("async-await", skillKey);
+
+        var prompt = Assert.Single(ai.Calls, call => call.OperationId.Contains(":eval:", StringComparison.Ordinal));
+        Assert.Contains("async-await (async/await and Task)", prompt.UserContent);
+    }
+
+    [Fact]
+    public async Task Re_evaluation_replaces_the_turns_ai_skill_assessments()
+    {
+        var ai = Eval();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model(
+            "first evidence",
+            skillAssessments:
+            [
+                new SkillAssessmentModel("async-await", "basic", "low", "First await evidence."),
+                new SkillAssessmentModel("cancellation", "initiate", "medium", "First cancellation evidence."),
+                new SkillAssessmentModel("cancellation", "intermediate", "medium", "First cancellation evidence."),
+            ]);
+        var (interviewId, turnId) = await SeedAsync(profileKey: "dotnet-backend-engineer");
+        Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(await EvaluateAsync(ai, interviewId, turnId));
+
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model(
+            "second evidence",
+            skillAssessments:
+            [
+                new SkillAssessmentModel("thread-safety-synchronization", "advanced", "high", "Second lock evidence."),
+            ]);
+        Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(await EvaluateAsync(ai, interviewId, turnId));
+
+        await using var db = Factory.CreateDbContext();
+        var rows = await db.SkillAssessments.AsNoTracking()
+            .Where(row => row.TurnId == turnId)
+            .ToListAsync(Ct);
+        var row = Assert.Single(rows);
+        Assert.Equal("advanced", row.Proficiency);
+        Assert.Equal("high", row.Confidence);
+        Assert.Equal("Second lock evidence.", row.Evidence);
+        var skillKey = await db.SkillCatalog.AsNoTracking()
+            .Where(skill => skill.Id == row.SkillId)
+            .Select(skill => skill.SkillKey)
+            .SingleAsync(Ct);
+        Assert.Equal("thread-safety-synchronization", skillKey);
+        var evaluation = await db.AnswerEvaluations.AsNoTracking().SingleAsync(item => item.TurnId == turnId, Ct);
+        Assert.Contains("second evidence", evaluation.Scores);
+        Assert.DoesNotContain("first evidence", evaluation.Scores);
+    }
+
+    [Fact]
+    public async Task Re_evaluation_with_no_assessments_removes_the_turns_ai_rows()
+    {
+        var ai = Eval();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model(
+            "evidence",
+            skillAssessments:
+            [
+                new SkillAssessmentModel("async-await", "basic", "low", "Evidence."),
+            ]);
+        var (interviewId, turnId) = await SeedAsync(profileKey: "dotnet-backend-engineer");
+        Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(await EvaluateAsync(ai, interviewId, turnId));
+
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model("no assessments");
+        Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(await EvaluateAsync(ai, interviewId, turnId));
+
+        await using var db = Factory.CreateDbContext();
+        Assert.False(await db.SkillAssessments.AnyAsync(row => row.TurnId == turnId, Ct));
+    }
+
+    [Fact]
+    public async Task Concurrent_evaluations_leave_one_evaluation_and_one_set_of_skill_assessments()
+    {
+        var count = 0;
+        var responses = 0;
+        var bothEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ai = new FakeAiProvider();
+        ai.BeforeOperation = async operation =>
+        {
+            if (operation != FakeAiProvider.Operations.Eval)
+            {
+                return;
+            }
+
+            if (Interlocked.Increment(ref count) == 2)
+            {
+                bothEntered.TrySetResult(true);
+            }
+
+            await release.Task;
+        };
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ =>
+        {
+            var index = Interlocked.Increment(ref responses);
+            return index == 1
+                ? Model(
+                    "run one",
+                    skillAssessments:
+                    [
+                        new SkillAssessmentModel("async-await", "basic", "low", "Run one await."),
+                    ])
+                : Model(
+                    "run two",
+                    skillAssessments:
+                    [
+                        new SkillAssessmentModel("async-await", "advanced", "high", "Run two await."),
+                        new SkillAssessmentModel("cancellation", "intermediate", "medium", "Run two cancellation."),
+                    ]);
+        };
+        var (interviewId, turnId) = await SeedAsync(profileKey: "dotnet-backend-engineer");
+
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var tasks = Enumerable.Range(0, 2).Select(async _ =>
+        {
+            using var scope = host.Services.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<AnswerEvaluationService>();
+            return await service.EvaluateAsync(interviewId, turnId, Ct);
+        }).ToList();
+        await bothEntered.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        release.TrySetResult(true);
+        var outcomes = await Task.WhenAll(tasks);
+
+        Assert.All(outcomes, outcome => Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(outcome));
+        await using var db = Factory.CreateDbContext();
+        Assert.Single(await db.AnswerEvaluations.Where(row => row.TurnId == turnId).ToListAsync(Ct));
+        var rows = await db.SkillAssessments.AsNoTracking().Where(row => row.TurnId == turnId).ToListAsync(Ct);
+        Assert.NotEmpty(rows);
+        Assert.Equal(rows.Count, rows.Select(row => row.SkillId).Distinct().Count());
+        var evidence = rows.Select(row => row.Evidence!).ToHashSet(StringComparer.Ordinal);
+        Assert.True(
+            evidence.SetEquals(["Run one await."])
+            || evidence.SetEquals(["Run two await.", "Run two cancellation."]),
+            $"Unexpected evidence set: {string.Join(", ", evidence)}");
+    }
+
     private async Task<DocumentOutcome<TurnEvaluationResponse>> EvaluateAsync(
         FakeAiProvider ai,
         Guid interviewId,
@@ -255,10 +428,11 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
 
     private async Task<(Guid InterviewId, Guid TurnId)> SeedAsync(
         string status = InterviewStatuses.Active,
-        string? answer = "An answer about async.")
+        string? answer = "An answer about async.",
+        string? profileKey = null)
     {
         await using var db = Factory.CreateDbContext();
-        var interview = await SeedInterviewAsync(db, status);
+        var interview = await SeedInterviewAsync(db, status, profileKey: profileKey);
         var turnId = await SeedTurnAsync(db, interview.Id, 1, "A question about async?", answer);
         return (interview.Id, turnId);
     }
@@ -307,13 +481,15 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
 
     private static EvaluationModel Model(
         string evidence = "A measurable claim.",
-        EvaluationDirectiveModel? directive = null) =>
+        EvaluationDirectiveModel? directive = null,
+        IReadOnlyList<SkillAssessmentModel>? skillAssessments = null) =>
         new(
             [new EvaluationDimensionModel("technical_accuracy", "Model Name", 8m, true, evidence)],
             ["a strength"],
             ["a weakness"],
             "a better answer",
-            directive);
+            directive,
+            skillAssessments);
 
     private static void Assert404(DocumentOutcome<TurnEvaluationResponse> outcome, string code, string detail)
     {
