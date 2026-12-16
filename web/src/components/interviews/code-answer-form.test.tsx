@@ -20,6 +20,8 @@ vi.mock("@monaco-editor/react", () => ({
   default: function MockEditor({
     value = "",
     language,
+    defaultLanguage,
+    path,
     theme,
     options,
     onChange,
@@ -33,7 +35,7 @@ vi.mock("@monaco-editor/react", () => ({
     }, [onMount]);
 
     return (
-      <div ref={rootRef} data-testid="monaco-editor" data-language={language} data-theme={theme}>
+      <div ref={rootRef} data-testid="monaco-editor" data-language={language} data-default-language={defaultLanguage} data-path={path} data-theme={theme}>
         <textarea
           aria-label={options?.ariaLabel}
           value={draft}
@@ -89,6 +91,8 @@ describe("CodeAnswerForm", () => {
     expect(await screen.findByRole("textbox", { name: "Your code" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Your code" })).toBeTruthy();
     expect(screen.getByTestId("monaco-editor").getAttribute("data-language")).toBe("csharp");
+    expect(screen.getByTestId("monaco-editor").getAttribute("data-default-language")).toBe("csharp");
+    expect(screen.getByTestId("monaco-editor").getAttribute("data-path")).toBe("answer.cs");
     expect(screen.getByTestId("monaco-editor").getAttribute("data-theme")).toBe("vs-dark");
     expect(
       screen.getByText(
