@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -135,6 +135,13 @@ function comparedDrill(): PracticeDrillView {
           assessed: false,
           evidence: "",
         },
+        {
+          key: "testing",
+          displayName: "Testing",
+          score: 4,
+          assessed: true,
+          evidence: "New testing.",
+        },
       ],
       strengths: ["Clearer"],
       weaknesses: ["Still vague"],
@@ -164,6 +171,13 @@ function comparedDrill(): PracticeDrillView {
             score: 6,
             assessed: true,
             evidence: "Old delivery.",
+          },
+          {
+            key: "testing",
+            displayName: "Testing",
+            score: 7,
+            assessed: true,
+            evidence: "Old testing.",
           },
         ],
         strengths: ["Old strength"],
@@ -210,6 +224,8 @@ describe("PracticeDrillRoom", () => {
     expect(screen.getByRole("button", { name: "Send answer" })).toBeTruthy();
     expect(screen.queryByText("Old answer.")).toBeNull();
     expect(screen.queryByText("Old improved answer.")).toBeNull();
+    expect(screen.queryByText("Old strength")).toBeNull();
+    expect(screen.queryByText("Old weakness")).toBeNull();
     expect(screen.queryByText("Your submitted answer")).toBeNull();
     expect(screen.getByRole("link", { name: "Back to report" }).getAttribute("href")).toBe(
       "/interviews/interview-1#report-questions",
@@ -233,10 +249,36 @@ describe("PracticeDrillRoom", () => {
       }),
     );
     await waitFor(() => expect(screen.getByText("Before and after")).toBeTruthy());
-    expect(screen.getByText("+3")).toBeTruthy();
-    expect(screen.getByText("0")).toBeTruthy();
-    expect(screen.getAllByText("Not assessed").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText("Not comparable").length).toBeGreaterThanOrEqual(2);
+    const comparison = screen.getByRole("list", { name: "Dimension comparison" });
+    const rows = within(comparison).getAllByRole("listitem");
+    const rowFor = (name: string) => {
+      const row = rows.find((item) => within(item).queryByText(name) !== null);
+      expect(row).toBeTruthy();
+      return row!;
+    };
+
+    const technical = rowFor("Technical Accuracy");
+    expect(within(technical).getByText("5.0")).toBeTruthy();
+    expect(within(technical).getByText("8.0")).toBeTruthy();
+    expect(within(technical).getByText("+3")).toBeTruthy();
+
+    const depth = rowFor("Depth of Knowledge");
+    expect(within(depth).getAllByText("4.0")).toHaveLength(2);
+    expect(within(depth).getByText("0")).toBeTruthy();
+
+    const leadership = rowFor("Leadership");
+    expect(within(leadership).getAllByText("Not assessed")).toHaveLength(2);
+    expect(within(leadership).getByText("Not comparable")).toBeTruthy();
+
+    const delivery = rowFor("Delivery");
+    expect(within(delivery).getByText("6.0")).toBeTruthy();
+    expect(within(delivery).getByText("Not assessed")).toBeTruthy();
+    expect(within(delivery).getByText("Not comparable")).toBeTruthy();
+
+    const testing = rowFor("Testing");
+    expect(within(testing).getByText("7.0")).toBeTruthy();
+    expect(within(testing).getByText("4.0")).toBeTruthy();
+    expect(within(testing).getByText("-3")).toBeTruthy();
     expect(screen.getByText("Old answer.")).toBeTruthy();
     expect(screen.getByText("New answer.")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What worked" })).toBeTruthy();
@@ -261,8 +303,12 @@ describe("PracticeDrillRoom", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
 
-    expect(await screen.findByText("The AI provider is temporarily unavailable. Try again.")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "The AI provider is temporarily unavailable. Try again.",
+    );
     await waitFor(() => expect(screen.getByRole("button", { name: "Retry evaluation" })).toBeTruthy());
+    expect(screen.getByText("Your submitted answer")).toBeTruthy();
+    expect(screen.getByText("New answer.")).toBeTruthy();
     expect(apiFetchMock).toHaveBeenNthCalledWith(2, "/api/v1/practice-drills/drill-1");
 
     fireEvent.click(screen.getByRole("button", { name: "Retry evaluation" }));
@@ -341,7 +387,9 @@ describe("PracticeDrillRoom", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
 
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Practice drill not found.",
+    );
     expect(screen.getByRole("link", { name: "Interview History" }).getAttribute("href")).toBe(
       "/interviews",
     );
@@ -425,7 +473,7 @@ describe("PracticeDrillRoom", () => {
     );
     render(<PracticeDrillRoom initialDrill={answeredDrill()} />);
     fireEvent.click(screen.getByRole("button", { name: "Retry evaluation" }));
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("Practice drill not found.");
     expect(screen.getByRole("link", { name: "Interview History" }).getAttribute("href")).toBe(
       "/interviews",
     );
@@ -437,7 +485,7 @@ describe("PracticeDrillRoom", () => {
     );
     render(<PracticeDrillRoom initialDrill={evaluatedDrill()} />);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("Practice drill not found.");
     expect(screen.getByRole("link", { name: "Interview History" }).getAttribute("href")).toBe(
       "/interviews",
     );
@@ -452,7 +500,7 @@ describe("PracticeDrillRoom", () => {
       target: { value: "Draft answer." },
     });
     fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("Practice drill not found.");
     expect(screen.getByRole("link", { name: "Interview History" }).getAttribute("href")).toBe(
       "/interviews",
     );
