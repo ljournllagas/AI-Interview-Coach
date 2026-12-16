@@ -92,7 +92,7 @@ public sealed class PrepBriefPersistenceTests(ApiFactory factory) : IAsyncLifeti
         await using (var db = factory.CreateDbContext())
         {
             var seeded = await SeedAsync(db);
-            profileId = seeded.ProfileId;
+            profileId = Guid.NewGuid();
             var now = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
             resumeBriefId = Guid.NewGuid();
             db.PrepBriefs.Add(new PrepBrief
@@ -115,12 +115,21 @@ public sealed class PrepBriefPersistenceTests(ApiFactory factory) : IAsyncLifeti
             Assert.Equal(0, await db.PrepBriefs.CountAsync(row => row.Id == resumeBriefId, Ct));
 
             restrictedBriefId = Guid.NewGuid();
+            var profileKey = $"temp-{profileId:N}";
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO career_profiles (
+                    id, profile_key, display_name, description, lifecycle_status,
+                    current_version_number, created_at, updated_at)
+                VALUES ({profileId}, {profileKey}, 'Temp Profile', '', 'planned', NULL, {now}, {now})
+                """,
+                Ct);
             db.PrepBriefs.Add(new PrepBrief
             {
                 Id = restrictedBriefId,
                 JobDescriptionVersionId = seeded.JobVersionId,
                 ResumeVersionId = null,
-                CareerProfileId = seeded.ProfileId,
+                CareerProfileId = profileId,
                 InputHash = new string('c', 64),
                 PromptVersion = "prep-brief-1",
                 ModelId = "test-reasoning",
@@ -136,7 +145,10 @@ public sealed class PrepBriefPersistenceTests(ApiFactory factory) : IAsyncLifeti
             var error = await Assert.ThrowsAsync<PostgresException>(() =>
                 db.Database.ExecuteSqlAsync($"DELETE FROM career_profiles WHERE id = {profileId}", Ct));
             Assert.Equal("23503", error.SqlState);
+            Assert.Contains("fk_prep_briefs_career_profiles", error.ConstraintName ?? string.Empty);
             Assert.Equal(1, await db.PrepBriefs.CountAsync(row => row.Id == restrictedBriefId, Ct));
+            await db.PrepBriefs.Where(row => row.Id == restrictedBriefId).ExecuteDeleteAsync(Ct);
+            await db.Database.ExecuteSqlAsync($"DELETE FROM career_profiles WHERE id = {profileId}", Ct);
         }
     }
 
