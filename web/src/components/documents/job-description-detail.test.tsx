@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionDetail as Detail } from "@/lib/documents/types";
 
 import { JobDescriptionDetail } from "./job-description-detail";
@@ -230,5 +231,58 @@ describe("JobDescriptionDetail", () => {
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/job-descriptions/job-1", {
       method: "DELETE",
     });
+  });
+
+  it("renders_prep_brief_panel_after_analysis_card_with_job_inputs", async () => {
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Prep brief not found.", "PREP_BRIEF_NOT_FOUND"),
+    );
+    render(
+      <JobDescriptionDetail
+        initial={completed}
+        catalogue={[]}
+        aiConsentState="current"
+        profiles={[{ key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" }]}
+        resumes={[
+          {
+            resumeId: "resume-1",
+            displayName: "Backend CV",
+            versionId: "resume-version-1",
+            versionNumber: 2,
+            analysisStatus: "completed",
+          },
+        ]}
+        defaultCareerProfileKey="dotnet-backend-engineer"
+      />,
+    );
+
+    expect(
+      await screen.findByText("No prep brief yet. Generate one for this job description."),
+    ).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&resumeVersionId=resume-version-1",
+    );
+    const analysisHeading = screen.getByRole("heading", { name: "Analysis" });
+    const prepHeading = screen.getByRole("heading", { name: "Prep brief" });
+    expect(
+      analysisHeading.compareDocumentPosition(prepHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Job description text"), {
+      target: { value: "Unsaved changed text" },
+    });
+    expect(
+      screen.getByText("Save or discard the job description text before generating a prep brief."),
+    ).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows_no_profile_panel_message_without_profiles", () => {
+    render(<JobDescriptionDetail initial={completed} catalogue={[]} aiConsentState="current" />);
+
+    expect(
+      screen.getByText("No active Career Profile is available to generate a prep brief."),
+    ).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
   });
 });

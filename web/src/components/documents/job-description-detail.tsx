@@ -9,6 +9,7 @@ import { AnalysisPanel } from "@/components/documents/analysis-panel";
 import { InlineName } from "@/components/documents/inline-name";
 import { JobDescriptionAnalysisForm } from "@/components/documents/job-description-analysis-form";
 import { StatusBadge, analysisStatusWithConsent } from "@/components/documents/status-badge";
+import { PrepBriefPanel } from "@/components/prep-briefs/prep-brief-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -21,6 +22,10 @@ import type {
   JobDescriptionAnalysis,
   JobDescriptionDetail as Detail,
 } from "@/lib/documents/types";
+import type {
+  PrepBriefProfileOption,
+  PrepBriefResumeOption,
+} from "@/lib/prep-briefs/types";
 
 const jsonHeaders = { "Content-Type": "application/json" };
 
@@ -34,10 +39,16 @@ export function JobDescriptionDetail({
   initial,
   catalogue,
   aiConsentState,
+  profiles = [],
+  resumes = [],
+  defaultCareerProfileKey = null,
 }: {
   initial: Detail;
   catalogue: CatalogueSkill[];
   aiConsentState: Bootstrap["aiConsentState"];
+  profiles?: PrepBriefProfileOption[];
+  resumes?: PrepBriefResumeOption[];
+  defaultCareerProfileKey?: string | null;
 }) {
   const [job, setJob] = useState(initial);
   const [text, setText] = useState(initial.latestVersion.text);
@@ -222,6 +233,20 @@ export function JobDescriptionDetail({
             />}
         </CardContent>
       </Card>
+
+      <PrepBriefPanel
+        jobDescriptionId={job.id}
+        jobVersionId={job.latestVersion.id}
+        jobAnalysisUpdatedAt={job.latestVersion.updatedAt}
+        jobAnalysisStatus={job.latestVersion.analysisStatus}
+        jobTitle={job.title ?? ""}
+        jobCompany={job.company ?? ""}
+        textDirty={textDirty}
+        aiConsentState={aiConsentState}
+        profiles={profiles}
+        resumes={resumes}
+        defaultCareerProfileKey={defaultCareerProfileKey}
+      />
 
       <div className="flex flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
         <p className="text-xs font-semibold tracking-wide text-danger uppercase">Danger zone</p>
