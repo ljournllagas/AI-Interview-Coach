@@ -1,6 +1,6 @@
 # Prep Brief Targeted Practice and Behavioral STAR Drills
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-4-enhancements (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-4-enhancements (from main)
 
 **Goal:** Turn a Prep Brief's likely interview questions into first-class Practice Drills that work without a prior ended Interview, including behavioral questions with STAR-aware evaluation feedback, and feed evaluated Practice Drill outcomes back into regenerated Prep Briefs. A candidate can practise a job-specific likely question directly from the Job Description page, answer it, receive rubric-based feedback and an improved answer, try again with one click, and regenerate the Prep Brief so its interview evidence reflects the new practice evidence.
 
