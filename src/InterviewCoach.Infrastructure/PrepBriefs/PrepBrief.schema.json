@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/prep-brief.schema.json",
+  "title": "Prep brief",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "requirements", "gaps", "likelyQuestions", "studyActions"],
+  "properties": {
+    "summary": { "type": "string" },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requirement", "importance", "status", "resumeEvidence", "interviewEvidence", "action"],
+        "properties": {
+          "requirement": { "type": "string" },
+          "importance": { "type": "string", "enum": ["required", "nice_to_have", "responsibility"] },
+          "status": { "type": "string", "enum": ["strong", "partial", "gap"] },
+          "resumeEvidence": { "type": "string" },
+          "interviewEvidence": { "type": "string" },
+          "action": { "type": "string" }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "priority", "why", "action"],
+        "properties": {
+          "title": { "type": "string" },
+          "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+          "why": { "type": "string" },
+          "action": { "type": "string" }
+        }
+      }
+    },
+    "likelyQuestions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["question", "kind", "focus"],
+        "properties": {
+          "question": { "type": "string" },
+          "kind": { "type": "string", "enum": ["technical", "behavioral"] },
+          "focus": { "type": "string" }
+        }
+      }
+    },
+    "studyActions": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

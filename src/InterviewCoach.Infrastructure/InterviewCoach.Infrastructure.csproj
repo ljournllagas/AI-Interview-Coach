@@ -27,6 +27,7 @@
     <EmbeddedResource Include="CareerProfiles\*.schema.json" />
     <EmbeddedResource Include="Documents\Analysis\*.schema.json" />
     <EmbeddedResource Include="Interviews\*.schema.json" />
+    <EmbeddedResource Include="PrepBriefs\*.schema.json" />
   </ItemGroup>
 
 </Project>
