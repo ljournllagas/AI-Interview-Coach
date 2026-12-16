@@ -557,7 +557,7 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
         var feedback = await ApiClient.ReadJson(feedbackResponse);
         Assert.Equal("Missing edge guard.", feedback.GetProperty("summary").GetString());
         Assert.Equal("Empty input was not handled.", feedback.GetProperty("rootCause").GetString());
-        Assert.Equal("coding-review-1", feedback.GetProperty("promptVersion").GetString());
+        Assert.Equal("coding-review-2", feedback.GetProperty("promptVersion").GetString());
         Assert.Equal("test-reasoning", feedback.GetProperty("modelId").GetString());
         Assert.Equal(2, feedback.GetProperty("suggestions").GetArrayLength());
 

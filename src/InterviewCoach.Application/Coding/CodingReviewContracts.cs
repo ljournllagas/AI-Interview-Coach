@@ -2,6 +2,15 @@ namespace InterviewCoach.Application.Coding;
 
 public sealed record CodingReviewTestInput(string? Name, bool Passed, string? Message);
 
+public sealed record CodingReviewJobContext(
+    string? JobTitle,
+    string? Company,
+    string? JobDescriptionText,
+    string? JobDescriptionAnalysis,
+    string? ResumeText,
+    string? ResumeAnalysis,
+    string? PrepBriefFocus);
+
 public sealed record CodingReviewPromptInput(
     string? ChallengeKey,
     string? ChallengeTitle,
@@ -15,7 +24,8 @@ public sealed record CodingReviewPromptInput(
     IReadOnlyList<CodingReviewTestInput> Tests,
     string? CompileError,
     string? RuntimeError,
-    string? Code);
+    string? Code,
+    CodingReviewJobContext? JobContext = null);
 
 public sealed record CodingReviewModel(
     string? Summary,
