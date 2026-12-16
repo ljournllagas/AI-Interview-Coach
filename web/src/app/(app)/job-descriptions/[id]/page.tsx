@@ -33,18 +33,20 @@ export default async function JobDescriptionPage({
   let defaultCareerProfileKey: string | null = null;
 
   try {
-    [job, catalogue, bootstrap] = await Promise.all([
-      serverApiJson<Detail>(`/api/v1/job-descriptions/${id}`),
-      serverApiJson<CatalogueSkill[]>("/api/v1/skills").catch(() => []),
-      serverApiJson<Bootstrap>("/api/v1/bootstrap"),
-    ]);
-    const [profileRows, resumeSummaries, developerProfile] = await Promise.all([
-      serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
-      serverApiJson<ResumeSummary[]>("/api/v1/resumes").catch(() => []),
-      serverApiJson<{ defaultCareerProfileKey?: string | null }>(
-        "/api/v1/developer-profile",
-      ).catch(() => null),
-    ]);
+    const [loadedJob, loadedCatalogue, loadedBootstrap, profileRows, resumeSummaries, developerProfile] =
+      await Promise.all([
+        serverApiJson<Detail>(`/api/v1/job-descriptions/${id}`),
+        serverApiJson<CatalogueSkill[]>("/api/v1/skills").catch(() => []),
+        serverApiJson<Bootstrap>("/api/v1/bootstrap"),
+        serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
+        serverApiJson<ResumeSummary[]>("/api/v1/resumes").catch(() => []),
+        serverApiJson<{ defaultCareerProfileKey?: string | null }>(
+          "/api/v1/developer-profile",
+        ).catch(() => null),
+      ]);
+    job = loadedJob;
+    catalogue = loadedCatalogue;
+    bootstrap = loadedBootstrap;
     profiles = (Array.isArray(profileRows) ? profileRows : []).map((profile) => ({
       key: profile.key,
       displayName: profile.displayName,

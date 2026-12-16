@@ -212,6 +212,89 @@ describe("JobDescriptionPage", () => {
     expect(apiFetchMock).not.toHaveBeenCalled();
   });
 
+  it("drops_an_active_resume_when_its_detail_fetch_fails", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      switch (path) {
+        case "/api/v1/job-descriptions/job-1":
+          return job as never;
+        case "/api/v1/skills":
+          return [] as never;
+        case "/api/v1/bootstrap":
+          return bootstrap as never;
+        case "/api/v1/career-profiles":
+          return profiles as never;
+        case "/api/v1/resumes":
+          return resumes as never;
+        case "/api/v1/developer-profile":
+          return { defaultCareerProfileKey: "dotnet-backend-engineer" } as never;
+        case "/api/v1/resumes/resume-1":
+          throw new Error("resume detail unavailable");
+        default:
+          throw new Error(`unexpected path: ${path}`);
+      }
+    });
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Prep brief not found.", "PREP_BRIEF_NOT_FOUND"),
+    );
+
+    render(await JobDescriptionPage({ params: Promise.resolve({ id: "job-1" }) }));
+
+    expect(
+      await screen.findByText("No prep brief yet. Generate one for this job description."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Backend CV · version 2" })).toBeNull();
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer",
+    );
+  });
+
+  it("skips_inactive_resumes_without_fetching_their_details", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      switch (path) {
+        case "/api/v1/job-descriptions/job-1":
+          return job as never;
+        case "/api/v1/skills":
+          return [] as never;
+        case "/api/v1/bootstrap":
+          return bootstrap as never;
+        case "/api/v1/career-profiles":
+          return profiles as never;
+        case "/api/v1/resumes":
+          return [
+            ...resumes,
+            {
+              id: "resume-2",
+              displayName: "Archived CV",
+              status: "archived",
+              latestVersionNumber: 1,
+              extractionStatus: "completed",
+              analysisStatus: "completed",
+              updatedAt: "2026-12-15T00:00:00Z",
+            },
+          ] as never;
+        case "/api/v1/developer-profile":
+          return { defaultCareerProfileKey: "dotnet-backend-engineer" } as never;
+        case "/api/v1/resumes/resume-1":
+          return resumeDetail as never;
+        default:
+          throw new Error(`unexpected path: ${path}`);
+      }
+    });
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Prep brief not found.", "PREP_BRIEF_NOT_FOUND"),
+    );
+
+    render(await JobDescriptionPage({ params: Promise.resolve({ id: "job-1" }) }));
+
+    expect(
+      await screen.findByText("No prep brief yet. Generate one for this job description."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Archived CV/ })).toBeNull();
+    expect(screen.getByRole("option", { name: "Backend CV · version 2" })).toBeTruthy();
+    const paths = serverApiJsonMock.mock.calls.map(([path]) => path);
+    expect(paths).not.toContain("/api/v1/resumes/resume-2");
+  });
+
   it("redirects_unauthenticated_and_not_found_on_404", async () => {
     serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
     await expect(
