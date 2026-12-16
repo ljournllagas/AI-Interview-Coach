@@ -434,6 +434,41 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
     }
 
     [Fact]
+    public async Task Feedback_unknown_stored_challenge_key_falls_back_to_key_and_empty_metadata()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        ai.Respond = _ => new CodingReviewModel("Summary.", "Cause.", ["Suggestion."], ["Next."]);
+        using var host = Factory.WithCodingRunnerAndAi(new FakeRunner(), ai);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var attemptId = Guid.NewGuid();
+        await using (var db = Factory.CreateDbContext())
+        {
+            db.CodingAttempts.Add(new CodingAttempt
+            {
+                Id = attemptId,
+                ChallengeKey = "mystery-challenge",
+                Language = "python",
+                CareerProfileKey = "ai-engineer",
+                Code = "def mystery():\n    return 1",
+                Status = "failed",
+                PassedTests = 0,
+                TotalTests = 4,
+                Result = """{"status":"failed","passedTests":0,"totalTests":4,"tests":[],"compileError":null,"runtimeError":null,"timedOut":false}""",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var response = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/coding-attempts/{attemptId}/feedback", token, null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var prompt = Assert.Single(ai.Calls).UserContent.ReplaceLineEndings("\n");
+        Assert.Contains("Challenge key: mystery-challenge", prompt);
+        Assert.Contains("Title: mystery-challenge", prompt);
+        Assert.Contains("Description: \n", prompt);
+        Assert.Contains("Entry point: \n", prompt);
+    }
+
+    [Fact]
     public async Task Required_tool_missing_returns_503_and_no_row()
     {
         using var host = Factory.WithConfig(

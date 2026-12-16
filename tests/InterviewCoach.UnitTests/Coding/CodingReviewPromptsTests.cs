@@ -85,12 +85,14 @@ public sealed class CodingReviewPromptsTests
         Assert.Single(truncatedDedupe.Suggestions);
         Assert.Equal(new string('a', 299) + ".", truncatedDedupe.Suggestions[0]);
 
-        var surrogate = "a" + char.ConvertFromUtf32(0x1F600) + new string('b', 200);
+        var surrogate = new string('a', 298) + char.ConvertFromUtf32(0x1F600) + new string('b', 20);
         var surrogateResult = CodingReviewValidation.Normalize(new CodingReviewModel(
             "s",
             null,
             [surrogate],
             ["ok"]))!;
+        Assert.Equal(new string('a', 298) + ".", surrogateResult.Suggestions[0]);
+        Assert.DoesNotContain("\uD83D", surrogateResult.Suggestions[0]);
         Assert.DoesNotContain("\uFFFD", surrogateResult.Suggestions[0]);
     }
 }
