@@ -41,7 +41,7 @@ public static partial class CodingExerciseTemplates
     private static partial Regex InlineCode();
 
     [GeneratedRegex(
-        @"(?m)(^\s*(public|private|protected|internal)\s+|\b(class|interface|struct|record|enum)\s+\w+\s*[{(:]|\bdef\s+\w+\s*\(|\bfunction\s+\w+\s*\(|\bimport\s+[\w.]+|^\s*using\s+[\w.]+\s*;)",
+        @"(?m)(^\s*(public|private|protected|internal)\s+(?:(?:static|async|virtual|override|sealed|abstract|partial|readonly|const|extern|unsafe|new)\s+)*[\w<>\[\],.?]+\s+\w+\s*[({;=]|^\s*(?:class|interface|struct|record|enum)\s+[A-Z]\w*\s*(?:\{|\(|:|$)|^\s*class\s+\w+\s*(?:\([^)\r\n]*\))?\s*:|^\s*(?:async\s+)?def\s+\w+\s*\(|\bfunction\s+\w+\s*\(|^\s*(?:import|from)\s+[\w.]+|^\s*using\s+[\w.]+\s*;)",
         RegexOptions.CultureInvariant)]
     private static partial Regex CodeDeclaration();
 
@@ -49,7 +49,7 @@ public static partial class CodingExerciseTemplates
     private static partial Regex BracesOrArrow();
 
     [GeneratedRegex(
-        @"(?m)(^\s*(return|if|for|foreach|while|switch|try|catch|throw)\b.*[;{()]|\b\w+(?:\.\w+)*\s*\([^()\r\n]*\)\s*;|\b\w+\s*=\s*[^=\r\n]+;)",
+        @"(?m)(^\s*(return|if|for|foreach|while|switch|try|catch|throw)\b.*[;{]|\b\w+(?:\.\w+)*\s*\([^()\r\n]*\)\s*;|\b\w+\s*=\s*[^=\r\n]+;)",
         RegexOptions.CultureInvariant)]
     private static partial Regex CodeStatement();
 }

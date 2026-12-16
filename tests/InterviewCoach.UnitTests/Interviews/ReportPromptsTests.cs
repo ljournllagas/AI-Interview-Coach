@@ -47,7 +47,7 @@ public sealed class ReportPromptsTests
 
     [Theory]
     [InlineData("concept", "Question?", "Answer.")]
-    [InlineData("live_voice", "How do you handle retries?", "I use exponential backoff with jitter.")]
+    [InlineData("concept", "How do you handle retries?", "I record events: each retry emits a metric.")]
     public void Purely_spoken_turns_have_no_static_review_caveat(
         string questionType,
         string question,

@@ -150,65 +150,34 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
 
         var normalizedAssessments = EvaluationValidation.NormalizeSkillAssessments(model, mappedSkills);
         var now = clock.GetUtcNow();
-        var evaluation = await db.AnswerEvaluations
-            .FirstOrDefaultAsync(row => row.TurnId == turn.Id, ct);
-        if (evaluation is null)
-        {
-            evaluation = new AnswerEvaluation
-            {
-                Id = Guid.NewGuid(),
-                InterviewId = interview.Id,
-                TurnId = turn.Id,
-                CreatedAt = now,
-            };
-        }
 
-        var conflicted = false;
-        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        // Each Turn's evaluation row serializes re-evaluations; a first insert still races on the unique index.
+        const int maxAttempts = 3;
+        for (var attempt = 0; ; attempt++)
         {
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var evaluation = await db.AnswerEvaluations
+                .FromSqlInterpolated(
+                    $"SELECT * FROM answer_evaluations WHERE turn_id = {turn.Id} FOR UPDATE")
+                .FirstOrDefaultAsync(ct);
             await db.SkillAssessments
                 .Where(assessment => assessment.TurnId == turn.Id && assessment.Source == "ai")
                 .ExecuteDeleteAsync(ct);
-            if (db.Entry(evaluation).State == EntityState.Detached)
+
+            if (evaluation is null)
             {
+                evaluation = new AnswerEvaluation
+                {
+                    Id = Guid.NewGuid(),
+                    InterviewId = interview.Id,
+                    TurnId = turn.Id,
+                    CreatedAt = now,
+                };
                 db.AnswerEvaluations.Add(evaluation);
             }
 
             ApplyEvaluation(evaluation, view, rubric, modelId, now);
-            try
-            {
-                await db.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateException exception) when (IsUniqueViolation(exception))
-            {
-                await transaction.RollbackAsync(ct);
-                conflicted = true;
-            }
-
-            if (!conflicted)
-            {
-                AddSkillAssessments(
-                    db,
-                    interview,
-                    turn,
-                    normalizedAssessments,
-                    skillIdsByKey,
-                    now);
-                await db.SaveChangesAsync(ct);
-                await transaction.CommitAsync(ct);
-            }
-        }
-
-        if (conflicted)
-        {
-            // A concurrent evaluation won the turn_id insert; replace it and its AI rows with this run.
-            db.ChangeTracker.Clear();
-            var existing = await db.AnswerEvaluations.SingleAsync(row => row.TurnId == turn.Id, ct);
-            await using var retryTransaction = await db.Database.BeginTransactionAsync(ct);
-            await db.SkillAssessments
-                .Where(assessment => assessment.TurnId == turn.Id && assessment.Source == "ai")
-                .ExecuteDeleteAsync(ct);
-            ApplyEvaluation(existing, view, rubric, modelId, now);
             AddSkillAssessments(
                 db,
                 interview,
@@ -216,8 +185,17 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
                 normalizedAssessments,
                 skillIdsByKey,
                 now);
-            await db.SaveChangesAsync(ct);
-            await retryTransaction.CommitAsync(ct);
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+                break;
+            }
+            catch (DbUpdateException exception) when (IsUniqueViolation(exception) && attempt < maxAttempts - 1)
+            {
+                await transaction.RollbackAsync(ct);
+            }
         }
 
         if (voice)

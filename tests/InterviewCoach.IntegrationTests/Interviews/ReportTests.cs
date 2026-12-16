@@ -675,6 +675,59 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
     }
 
     [Fact]
+    public async Task Late_superseded_pending_report_write_discards_non_empty_recommendations()
+    {
+        var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ai = new FakeAiProvider
+        {
+            BeforeOperation = async operation =>
+            {
+                if (operation == FakeAiProvider.Operations.Report)
+                {
+                    entered.TrySetResult(true);
+                    await release.Task;
+                }
+            },
+        };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        var (competencyKey, skillKey) = await PlannedCompetencyAndSkillAsync(id);
+        var title = $"Late superseded {Guid.NewGuid():N}";
+        ai.RespondByOperation[FakeAiProvider.Operations.Report] = _ => ReportWithRecommendation(
+            competencyKey,
+            skillKey,
+            title,
+            "Superseded activity",
+            "Superseded rationale");
+        await SetStatusAsync(id, InterviewStatuses.Ended);
+        await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+
+        InterviewReport returned;
+        using (var scope = host.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<ReportService>();
+            var scopeDb = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var interview = await scopeDb.Interviews.SingleAsync(row => row.Id == id, Ct);
+            var generation = Task.Run(() => service.GenerateAsync(interview, Ct), Ct);
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+            await InsertReportAsync(id, 2, ReportStatuses.Completed, DateTimeOffset.UtcNow, Json("2"));
+            release.TrySetResult(true);
+            returned = await generation;
+        }
+
+        Assert.Equal(2, returned.Version);
+        Assert.Equal(ReportStatuses.Completed, returned.Status);
+        var rows = await ReportRowsAsync(id);
+        Assert.Equal(ReportStatuses.Pending, rows.Single(row => row.Version == 1).Status);
+        Assert.Equal(ReportStatuses.Completed, rows.Single(row => row.Version == 2).Status);
+        await using var db = Factory.CreateDbContext();
+        Assert.False(await db.LearningRecommendations.AnyAsync(row => row.Title == title, Ct));
+        Assert.False(await db.LearningRecommendationSources.AnyAsync(row => row.InterviewId == id, Ct));
+    }
+
+    [Fact]
     public async Task Rubric_snapshot_survives_new_publication()
     {
         var ai = new FakeAiProvider();
@@ -854,6 +907,151 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
         await using var db = Factory.CreateDbContext();
         Assert.False(await db.LearningRecommendations.AnyAsync(row => row.SourceInterviewId == id, Ct));
         Assert.False(await db.LearningRecommendationSources.AnyAsync(row => row.InterviewId == id, Ct));
+    }
+
+    [Fact]
+    public async Task Recommendation_materialization_failure_rolls_back_report_completion_and_is_retryable()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        var (competencyKey, skillKey) = await PlannedCompetencyAndSkillAsync(id);
+        var title = $"Materialization failure {Guid.NewGuid():N}";
+        ai.RespondByOperation[FakeAiProvider.Operations.Report] = _ => ReportWithRecommendation(
+            competencyKey,
+            skillKey,
+            title,
+            "Activity",
+            "Rationale");
+        await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+
+        try
+        {
+            await using (var db = Factory.CreateDbContext())
+            {
+                var sql = """
+                    CREATE OR REPLACE FUNCTION test_fail_recommendation_sources_fn() RETURNS trigger AS $$
+                    BEGIN
+                        RAISE EXCEPTION 'test recommendation materialization failure';
+                    END;
+                    $$ LANGUAGE plpgsql;
+                    DROP TRIGGER IF EXISTS test_fail_recommendation_sources ON learning_recommendation_sources;
+                    CREATE TRIGGER test_fail_recommendation_sources
+                        BEFORE INSERT ON learning_recommendation_sources
+                        FOR EACH ROW WHEN (NEW.interview_id = 'INTERVIEW_ID'::uuid)
+                        EXECUTE FUNCTION test_fail_recommendation_sources_fn();
+                    """.Replace("INTERVIEW_ID", id.ToString());
+                await db.Database.ExecuteSqlRawAsync(sql, Ct);
+            }
+
+            var response = await PostAsync(client, token, id, "complete");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("failed", (await ApiClient.ReadJson(response)).GetProperty("reportStatus").GetString());
+            var failed = Assert.Single(await ReportRowsAsync(id));
+            Assert.Equal(ReportStatuses.Failed, failed.Status);
+            Assert.Null(failed.Report);
+            await using (var db = Factory.CreateDbContext())
+            {
+                Assert.False(await db.LearningRecommendations.AnyAsync(row => row.Title == title, Ct));
+                Assert.False(await db.LearningRecommendationSources.AnyAsync(row => row.InterviewId == id, Ct));
+            }
+        }
+        finally
+        {
+            await using var cleanup = Factory.CreateDbContext();
+            await cleanup.Database.ExecuteSqlRawAsync(
+                """
+                DROP TRIGGER IF EXISTS test_fail_recommendation_sources ON learning_recommendation_sources;
+                DROP FUNCTION IF EXISTS test_fail_recommendation_sources_fn();
+                """,
+                Ct);
+        }
+
+        var retry = await PostAsync(client, token, id, "report/retry");
+
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        var retryBody = await ApiClient.ReadJson(retry);
+        Assert.Equal(2, retryBody.GetProperty("version").GetInt32());
+        Assert.Equal(ReportStatuses.Completed, retryBody.GetProperty("status").GetString());
+        var rows = await ReportRowsAsync(id);
+        Assert.Equal(ReportStatuses.Failed, rows.Single(row => row.Version == 1).Status);
+        Assert.Equal(ReportStatuses.Completed, rows.Single(row => row.Version == 2).Status);
+        await using var check = Factory.CreateDbContext();
+        var recommendation = await check.LearningRecommendations.AsNoTracking()
+            .SingleAsync(row => row.Title == title, Ct);
+        Assert.Equal(id, recommendation.SourceInterviewId);
+    }
+
+    [Fact]
+    public async Task Inactive_skills_are_not_mapped_in_reports_or_recommendation_materialization()
+    {
+        Guid skillId;
+        await using (var db = Factory.CreateDbContext())
+        {
+            var skill = await db.SkillCatalog.SingleAsync(row => row.SkillKey == "async-await", Ct);
+            skillId = skill.Id;
+            skill.Status = "merged";
+            await db.SaveChangesAsync(Ct);
+        }
+
+        try
+        {
+            var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+            using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+            var (client, token) = await ApiClient.SignedInAsync(host);
+            var id = await CreateAsync(client, token);
+            var (competencyKey, _) = await PlannedCompetencyAndSkillAsync(id);
+            var title = $"Inactive skill report {Guid.NewGuid():N}";
+            ai.RespondByOperation[FakeAiProvider.Operations.Report] = _ => ReportWithRecommendation(
+                competencyKey,
+                "async-await",
+                title,
+                "Activity",
+                "Rationale");
+            await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+
+            var response = await PostAsync(client, token, id, "complete");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("completed", (await ApiClient.ReadJson(response)).GetProperty("reportStatus").GetString());
+            var reportRow = Assert.Single(await ReportRowsAsync(id));
+            using (var report = JsonDocument.Parse(reportRow.Report!))
+            {
+                var stored = Assert.Single(report.RootElement.GetProperty("recommendations").EnumerateArray());
+                Assert.Equal(JsonValueKind.Null, stored.GetProperty("skillKey").ValueKind);
+            }
+
+            var directTitle = $"Inactive skill direct {Guid.NewGuid():N}";
+            await using (var db = Factory.CreateDbContext())
+            {
+                var recommendation = await db.LearningRecommendations.AsNoTracking()
+                    .SingleAsync(row => row.Title == title, Ct);
+                Assert.Null(recommendation.SkillId);
+                var writer = new LearningRecommendationWriter(db);
+                var interview = await SeedInterviewAsync(db, InterviewStatuses.Ended, profileKey: "dotnet-backend-engineer");
+                await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+                await writer.RecordAsync(
+                    interview,
+                    [new ReportRecommendationView(competencyKey, "async-await", directTitle, "Activity", "Rationale")],
+                    DateTimeOffset.UtcNow,
+                    Ct);
+                await transaction.CommitAsync(Ct);
+            }
+
+            await using var check = Factory.CreateDbContext();
+            var direct = await check.LearningRecommendations.AsNoTracking()
+                .SingleAsync(row => row.Title == directTitle, Ct);
+            Assert.Null(direct.SkillId);
+        }
+        finally
+        {
+            await using var db = Factory.CreateDbContext();
+            var skill = await db.SkillCatalog.SingleAsync(row => row.Id == skillId, Ct);
+            skill.Status = "active";
+            await db.SaveChangesAsync(Ct);
+        }
     }
 
     [Fact]

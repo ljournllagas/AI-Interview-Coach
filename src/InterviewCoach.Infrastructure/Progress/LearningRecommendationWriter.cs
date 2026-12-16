@@ -83,6 +83,7 @@ public sealed partial class LearningRecommendationWriter(AppDbContext db)
             join skill in db.SkillCatalog.AsNoTracking()
                 on mapping.SkillId equals skill.Id
             where profileCompetency.CareerProfileVersionId == interview.CareerProfileVersionId
+                && skill.Status == "active"
             select new { skill.SkillKey, skill.Id }).Distinct().ToListAsync(ct);
         var result = new Dictionary<string, Guid>(StringComparer.Ordinal);
         foreach (var row in rows)

@@ -321,8 +321,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
 
     [Fact]
     public async Task Concurrent_evaluations_leave_one_evaluation_and_one_set_of_skill_assessments()
-    {
-        var count = 0;
+    {        var count = 0;
         var responses = 0;
         var bothEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -360,6 +359,82 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
                     ]);
         };
         var (interviewId, turnId) = await SeedAsync(profileKey: "dotnet-backend-engineer");
+
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var tasks = Enumerable.Range(0, 2).Select(async _ =>
+        {
+            using var scope = host.Services.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<AnswerEvaluationService>();
+            return await service.EvaluateAsync(interviewId, turnId, Ct);
+        }).ToList();
+        await bothEntered.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        release.TrySetResult(true);
+        var outcomes = await Task.WhenAll(tasks);
+
+        Assert.All(outcomes, outcome => Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(outcome));
+        await using var db = Factory.CreateDbContext();
+        Assert.Single(await db.AnswerEvaluations.Where(row => row.TurnId == turnId).ToListAsync(Ct));
+        var rows = await db.SkillAssessments.AsNoTracking().Where(row => row.TurnId == turnId).ToListAsync(Ct);
+        Assert.NotEmpty(rows);
+        Assert.Equal(rows.Count, rows.Select(row => row.SkillId).Distinct().Count());
+        var evidence = rows.Select(row => row.Evidence!).ToHashSet(StringComparer.Ordinal);
+        Assert.True(
+            evidence.SetEquals(["Run one await."])
+            || evidence.SetEquals(["Run two await.", "Run two cancellation."]),
+            $"Unexpected evidence set: {string.Join(", ", evidence)}");
+    }
+
+    [Fact]
+    public async Task Concurrent_re_evaluations_replace_existing_skill_assessments_without_unique_violation()
+    {
+        var (interviewId, turnId) = await SeedAsync(profileKey: "dotnet-backend-engineer");
+        var initialAi = new FakeAiProvider();
+        initialAi.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model(
+            "initial evidence",
+            skillAssessments:
+            [
+                new SkillAssessmentModel("async-await", "basic", "low", "Initial await evidence."),
+            ]);
+        Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(
+            await EvaluateAsync(initialAi, interviewId, turnId));
+
+        var count = 0;
+        var responses = 0;
+        var bothEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ai = new FakeAiProvider();
+        ai.BeforeOperation = async operation =>
+        {
+            if (operation != FakeAiProvider.Operations.Eval)
+            {
+                return;
+            }
+
+            if (Interlocked.Increment(ref count) == 2)
+            {
+                bothEntered.TrySetResult(true);
+            }
+
+            await release.Task;
+        };
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ =>
+        {
+            var index = Interlocked.Increment(ref responses);
+            return index == 1
+                ? Model(
+                    "run one",
+                    skillAssessments:
+                    [
+                        new SkillAssessmentModel("async-await", "advanced", "high", "Run one await."),
+                    ])
+                : Model(
+                    "run two",
+                    skillAssessments:
+                    [
+                        new SkillAssessmentModel("async-await", "basic", "low", "Run two await."),
+                        new SkillAssessmentModel("cancellation", "intermediate", "medium", "Run two cancellation."),
+                    ]);
+        };
 
         using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
         var tasks = Enumerable.Range(0, 2).Select(async _ =>

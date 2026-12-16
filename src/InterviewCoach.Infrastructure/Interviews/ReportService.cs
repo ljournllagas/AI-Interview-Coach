@@ -158,6 +158,7 @@ public sealed class ReportService(
             join skill in db.SkillCatalog.AsNoTracking()
                 on mapping.SkillId equals skill.Id
             where profileCompetency.CareerProfileVersionId == careerProfileVersionId
+                && skill.Status == "active"
             select new
             {
                 profileCompetency.Competency.CompetencyKey,

@@ -133,6 +133,7 @@ public sealed class ProgressMigrationTests(ApiFactory factory)
         Assert.Contains("learning_recommendations->interviews:SET NULL", fks);
         Assert.Contains("learning_recommendation_sources->learning_recommendations:CASCADE", fks);
         Assert.Contains("learning_recommendation_sources->interviews:CASCADE", fks);
+        Assert.Equal(2, fks.Count(value => value == "learning_recommendations->interviews:SET NULL"));
     }
 
     [Fact]
