@@ -6,6 +6,7 @@ import { apiFetch, getBootstrap, getCachedBootstrap } from "@/lib/api/client";
 import type { InterviewEnvelope, TranscriptView } from "@/lib/interviews/types";
 
 import type { LiveSessionOptions, LiveSessionSnapshot } from "./live-session";
+import { MIC_GATE_HOLD_MS } from "./mic-gate";
 import { VoiceRoom } from "./voice-room";
 
 const harness = vi.hoisted(() => ({
@@ -140,9 +141,30 @@ function drive(state: LiveSessionSnapshot) {
 let trackStop: ReturnType<typeof vi.fn> = vi.fn();
 
 class MockWorkletNode {
+  static current: MockWorkletNode | null = null;
   port = { onmessage: null as ((event: { data: Float32Array }) => void) | null, postMessage: vi.fn() };
   connect = vi.fn();
   disconnect = vi.fn();
+
+  constructor() {
+    MockWorkletNode.current = this;
+  }
+}
+
+class FakeLiveSocket {
+  static OPEN = 1;
+  static instances: FakeLiveSocket[] = [];
+  binaryType = "blob";
+  readyState = 1;
+  send = vi.fn();
+  close = vi.fn();
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onclose: ((event: { code: number; reason?: string }) => void) | null = null;
+
+  constructor(public url: string) {
+    FakeLiveSocket.instances.push(this);
+  }
 }
 
 class MockAudioContext {
@@ -580,5 +602,114 @@ describe("VoiceRoom", () => {
     expect(flushAt).toBeGreaterThanOrEqual(0);
     expect(stopAt).toBeGreaterThan(flushAt);
     expect(completeAt).toBeGreaterThan(stopAt);
+  });
+
+  it("silent_frames_are_not_sent_and_loud_frames_are", async () => {
+    vi.stubGlobal("WebSocket", FakeLiveSocket);
+    FakeLiveSocket.instances = [];
+    try {
+      render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+      await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+      drive(snapshot({ status: "live" }));
+      harness.options!.createSocket("wss://live.test/socket");
+      const socket = FakeLiveSocket.instances[0];
+
+      MockWorkletNode.current!.port.onmessage?.({ data: new Float32Array(256) });
+      expect(socket.send).not.toHaveBeenCalled();
+
+      MockWorkletNode.current!.port.onmessage?.({ data: Float32Array.from({ length: 256 }, () => 0.5) });
+      expect(socket.send).toHaveBeenCalledTimes(1);
+      expect(String(socket.send.mock.calls[0][0])).toContain("realtimeInput");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("hold_window_keeps_short_pauses_then_drops_silence", async () => {
+    vi.stubGlobal("WebSocket", FakeLiveSocket);
+    FakeLiveSocket.instances = [];
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1000);
+    try {
+      render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+      await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+      drive(snapshot({ status: "live" }));
+      harness.options!.createSocket("wss://live.test/socket");
+      const socket = FakeLiveSocket.instances[0];
+
+      MockWorkletNode.current!.port.onmessage?.({ data: Float32Array.from({ length: 256 }, () => 0.5) });
+      expect(socket.send).toHaveBeenCalledTimes(1);
+
+      MockWorkletNode.current!.port.onmessage?.({ data: new Float32Array(256) });
+      expect(socket.send).toHaveBeenCalledTimes(2);
+
+      nowSpy.mockReturnValue(1000 + MIC_GATE_HOLD_MS + 1);
+      MockWorkletNode.current!.port.onmessage?.({ data: new Float32Array(256) });
+      expect(socket.send).toHaveBeenCalledTimes(2);
+
+      nowSpy.mockReturnValue(3000);
+      MockWorkletNode.current!.port.onmessage?.({ data: Float32Array.from({ length: 256 }, () => 0.5) });
+      expect(socket.send).toHaveBeenCalledTimes(3);
+    } finally {
+      nowSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("hidden_tab_stops_microphone_sends", async () => {
+    vi.stubGlobal("WebSocket", FakeLiveSocket);
+    FakeLiveSocket.instances = [];
+    const hiddenSpy = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    try {
+      render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+      await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+      drive(snapshot({ status: "live" }));
+      harness.options!.createSocket("wss://live.test/socket");
+      const socket = FakeLiveSocket.instances[0];
+
+      MockWorkletNode.current!.port.onmessage?.({ data: Float32Array.from({ length: 256 }, () => 0.5) });
+      expect(socket.send).not.toHaveBeenCalled();
+
+      hiddenSpy.mockReturnValue(false);
+      MockWorkletNode.current!.port.onmessage?.({ data: Float32Array.from({ length: 256 }, () => 0.5) });
+      expect(socket.send).toHaveBeenCalledTimes(1);
+      expect(socket.close).not.toHaveBeenCalled();
+    } finally {
+      hiddenSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("capture_restart_resets_the_gate", async () => {
+    vi.stubGlobal("WebSocket", FakeLiveSocket);
+    FakeLiveSocket.instances = [];
+    try {
+      const { rerender } = render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+      await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+      drive(snapshot({ status: "live" }));
+      harness.options!.createSocket("wss://live.test/socket");
+      const socket = FakeLiveSocket.instances[0];
+
+      const voiceAt = Date.now();
+      MockWorkletNode.current!.port.onmessage?.({ data: Float32Array.from({ length: 256 }, () => 0.5) });
+      expect(socket.send).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+      await waitFor(() => expect(trackStop).toHaveBeenCalled());
+
+      rerender(<VoiceRoom transcript={transcript({ status: "paused" })} onEnvelope={vi.fn()} />);
+      rerender(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+      await waitFor(() => expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(2));
+      drive(snapshot({ status: "live" }));
+
+      const nowSpy = vi.spyOn(Date, "now").mockReturnValue(voiceAt + 100);
+      try {
+        MockWorkletNode.current!.port.onmessage?.({ data: new Float32Array(256) });
+        expect(socket.send).toHaveBeenCalledTimes(1);
+      } finally {
+        nowSpy.mockRestore();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

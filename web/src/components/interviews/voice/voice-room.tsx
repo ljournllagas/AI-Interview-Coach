@@ -32,6 +32,7 @@ import {
   type LiveSessionSnapshot,
   type LiveSocket,
 } from "./live-session";
+import { createMicGate, frameRms, MIC_GATE_RMS_THRESHOLD } from "./mic-gate";
 import { base64Pcm16ToFloat, downsample, floatToPcm16, pcm16ToBase64 } from "./pcm";
 import {
   createVoiceTelemetry,
@@ -80,6 +81,7 @@ export function VoiceRoom({
   const micActiveRef = useRef(false);
   const pauseMicSendingRef = useRef(false);
   const lastMicLevelAtRef = useRef(0);
+  const micGateRef = useRef(createMicGate());
   const playbackRef = useRef<PlaybackState>({ sources: [], nextTime: 0 });
   const onEnvelopeRef = useRef(onEnvelope);
   const telemetryRef = useRef<VoiceTelemetry | null>(null);
@@ -244,6 +246,7 @@ export function VoiceRoom({
   };
 
   const startMicCapture = async (stream: MediaStream) => {
+    micGateRef.current.reset();
     const Ctor =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -278,16 +281,14 @@ export function VoiceRoom({
       const now = Date.now();
       if (now - lastMicLevelAtRef.current >= 250) {
         lastMicLevelAtRef.current = now;
-        let sum = 0;
-        for (let index = 0; index < down.length; index += 1) {
-          sum += down[index] * down[index];
-        }
-        const active = Math.sqrt(sum / Math.max(1, down.length)) > 0.012;
+        const active = frameRms(down) > MIC_GATE_RMS_THRESHOLD;
         if (active !== micActiveRef.current) {
           micActiveRef.current = active;
           setMicActive(active);
         }
       }
+      if (document.hidden) return;
+      if (!micGateRef.current.shouldSend(down, now)) return;
       socketRef.current.send(
         JSON.stringify({
           realtimeInput: {
@@ -307,6 +308,7 @@ export function VoiceRoom({
   };
 
   const stopMicCapture = () => {
+    micGateRef.current.reset();
     if (workletRef.current) {
       workletRef.current.port.onmessage = null;
       workletRef.current.disconnect();
