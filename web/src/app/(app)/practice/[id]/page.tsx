@@ -28,5 +28,5 @@ export default async function PracticeDrillPage({
     throw error;
   }
 
-  return <PracticeDrillRoom initialDrill={drill} />;
+  return <PracticeDrillRoom key={drill.id} initialDrill={drill} />;
 }

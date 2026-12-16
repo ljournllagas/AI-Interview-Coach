@@ -99,4 +99,19 @@ describe("PracticeDrillPage", () => {
       PracticeDrillPage({ params: Promise.resolve({ id: "drill-1" }) }),
     ).rejects.toThrow("notFound");
   });
+
+  it("page_remounts_the_room_for_a_new_drill_id", async () => {
+    serverApiJsonMock
+      .mockResolvedValueOnce(drill({ id: "drill-1", question: "How do you prevent deadlocks?" }))
+      .mockResolvedValueOnce(drill({ id: "drill-2", question: "What causes a race condition?" }));
+    const { rerender } = render(
+      await PracticeDrillPage({ params: Promise.resolve({ id: "drill-1" }) }),
+    );
+    expect(screen.getByText("How do you prevent deadlocks?")).toBeTruthy();
+
+    rerender(await PracticeDrillPage({ params: Promise.resolve({ id: "drill-2" }) }));
+
+    expect(screen.getByText("What causes a race condition?")).toBeTruthy();
+    expect(screen.queryByText("How do you prevent deadlocks?")).toBeNull();
+  });
 });
