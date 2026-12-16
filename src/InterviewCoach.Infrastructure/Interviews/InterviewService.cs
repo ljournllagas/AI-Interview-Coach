@@ -150,7 +150,7 @@ public sealed class InterviewService(
             TargetRoleTitle = title,
             DurationLimitMinutes = duration,
             Plan = profiles.Serialize(plan),
-            VoicePromptVersion = input.Channel == InterviewChannels.Voice ? "voice-live-1" : null,
+            VoicePromptVersion = input.Channel == InterviewChannels.Voice ? VoicePrompts.PromptVersion : null,
             LiveModelId = input.Channel == InterviewChannels.Voice ? gemini.LiveModelId : null,
             LastCheckpointAt = now,
             CreatedAt = now,

@@ -32,7 +32,7 @@ public sealed class InterviewVoiceCreateTests(ApiFactory factory) : InterviewTes
 
         await using var db = Factory.CreateDbContext();
         var row = await db.Interviews.AsNoTracking().SingleAsync(r => r.Id == id, Ct);
-        Assert.Equal("voice-live-1", row.VoicePromptVersion);
+        Assert.Equal("voice-live-2", row.VoicePromptVersion);
         Assert.Equal("test-live", row.LiveModelId);
         var ledger = await db.AiUsageLedger.AsNoTracking()
             .SingleAsync(entry => entry.OperationId == $"interview:{id}:reservation", Ct);

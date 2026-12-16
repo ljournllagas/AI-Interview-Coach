@@ -430,9 +430,9 @@ public sealed class InterviewPlannerTests
     }
 
     [Fact]
-    public void The_turn_template_is_prompt_version_two()
+    public void The_turn_template_is_prompt_version_three()
     {
-        Assert.Equal("interview-turn-2", InterviewPlanner.PromptVersion);
+        Assert.Equal("interview-turn-3", InterviewPlanner.PromptVersion);
     }
 
     private static EvaluationDirective Difficulty() =>

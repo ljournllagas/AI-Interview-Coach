@@ -152,17 +152,42 @@ public sealed class VoicePromptsTests
         Assert.False(VoicePrompts.IsCompletionMessage("Tell me about caching."));
     }
 
+    [Fact]
+    public void Instruction_uses_plain_language_and_candidate_controls()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Input());
+
+        Assert.Contains(PlainLanguageRules.AskRules, instruction);
+        Assert.Contains("repeat", instruction);
+        Assert.Contains("simpler", instruction);
+        Assert.Contains("slow down", instruction);
+        Assert.Contains("skip", instruction);
+        Assert.Equal("voice-live-2", VoicePrompts.PromptVersion);
+    }
+
+    [Fact]
+    public void Learning_mode_adds_a_hint_rule_and_interview_mode_does_not()
+    {
+        var learning = VoicePrompts.SystemInstruction(Input(mode: InterviewModes.Learning));
+        var interview = VoicePrompts.SystemInstruction(Input(mode: InterviewModes.Interview));
+
+        Assert.Contains("short hint", learning);
+        Assert.DoesNotContain("short hint", interview);
+        Assert.Contains("repeat", interview);
+    }
+
     private static VoicePromptInput Input(
         EvaluationDirective? directive = null,
         string? summary = null,
         bool freshSession = true,
-        int remainingMinutes = 25) =>
+        int remainingMinutes = 25,
+        string mode = InterviewModes.Learning) =>
         new(
             new Interview
             {
                 TargetRoleTitle = "Staff Engineer",
                 TargetLevel = "mid",
-                Mode = InterviewModes.Learning,
+                Mode = mode,
                 DurationLimitMinutes = 30,
             },
             Plan(),

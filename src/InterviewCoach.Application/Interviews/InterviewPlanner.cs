@@ -5,7 +5,7 @@ namespace InterviewCoach.Application.Interviews;
 
 public sealed class InterviewPlanner
 {
-    public const string PromptVersion = "interview-turn-2";
+    public const string PromptVersion = "interview-turn-3";
 
     private const int WrapUpMinutes = 3;
     private const int FollowUpCapPerCompetency = 2;

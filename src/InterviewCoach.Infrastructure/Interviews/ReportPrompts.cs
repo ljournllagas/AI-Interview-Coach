@@ -23,7 +23,7 @@ public sealed record ReportPromptInput(
 // Builds the one report prompt; every transcript and evaluation value is untrusted data (R5, R12).
 public static class ReportPrompts
 {
-    public const string PromptVersion = "report-1";
+    public const string PromptVersion = "report-2";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -114,6 +114,7 @@ public static class ReportPrompts
         builder.AppendLine(EndData);
         builder.AppendLine();
         builder.AppendLine("Score every rubric dimension the evaluations and transcript support; leave the rest out.");
+        builder.AppendLine(PlainLanguageRules.FeedbackRules + " Apply these rules to the report narrative.");
         builder.AppendLine("Return only the JSON object described by the schema.");
 
         return builder.ToString();

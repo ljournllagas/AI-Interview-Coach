@@ -72,6 +72,12 @@ public sealed class InterviewPromptsTests
     }
 
     [Fact]
+    public void System_instruction_includes_plain_language_rules()
+    {
+        Assert.Contains(PlainLanguageRules.AskRules, InterviewPrompts.SystemInstruction);
+    }
+
+    [Fact]
     public void Schema_types_question_and_question_type_as_plain_strings()
     {
         var schema = JsonNode.Parse(InterviewPrompts.SchemaJson)!;

@@ -15,7 +15,7 @@ public sealed record EvaluationPromptInput(
 // Builds the one evaluation prompt; the question and answer are untrusted data and never logged (R2, R12).
 public static class EvaluationPrompts
 {
-    public const string PromptVersion = "answer-eval-1";
+    public const string PromptVersion = "answer-eval-2";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -73,6 +73,7 @@ public static class EvaluationPrompts
         builder.AppendLine("Score only dimensions this answer has evidence for; leave the rest out.");
         builder.AppendLine(
             "Add a directive with type topic, difficulty or none, an optional competencyKey and an optional private note.");
+        builder.AppendLine(PlainLanguageRules.FeedbackRules + " Apply these rules to the improved answer.");
         builder.AppendLine("Return only the JSON object described by the schema.");
 
         return builder.ToString();

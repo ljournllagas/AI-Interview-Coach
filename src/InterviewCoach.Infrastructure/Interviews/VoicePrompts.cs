@@ -15,6 +15,8 @@ public sealed record VoicePromptInput(
 
 public static class VoicePrompts
 {
+    public const string PromptVersion = "voice-live-2";
+
     public const int MaxInstructionLength = 8000;
 
     public const int MaxSteeringNoteLength = 600;
@@ -66,6 +68,15 @@ public static class VoicePrompts
         if (next is not null)
         {
             builder.AppendLine($"Start with {next.DisplayName}.");
+        }
+
+        builder.AppendLine(PlainLanguageRules.AskRules);
+        builder.AppendLine(
+            "If the candidate asks you to repeat, say it simpler, slow down, or skip the current question, do that in the next reply.");
+        if (input.Interview.Mode == InterviewModes.Learning)
+        {
+            builder.AppendLine(
+                "In this learning interview, give a short hint when the candidate asks for one or is clearly blocked.");
         }
 
         if (input.FreshSession && !string.IsNullOrWhiteSpace(input.Summary))

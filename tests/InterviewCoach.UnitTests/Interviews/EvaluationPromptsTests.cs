@@ -76,6 +76,15 @@ public sealed class EvaluationPromptsTests
     }
 
     [Fact]
+    public void Prompt_requires_plain_language_feedback_and_uses_the_new_version()
+    {
+        var content = EvaluationPrompts.UserContent(Input());
+
+        Assert.Contains(PlainLanguageRules.FeedbackRules, content);
+        Assert.Equal("answer-eval-2", EvaluationPrompts.PromptVersion);
+    }
+
+    [Fact]
     public void Schema_leaves_score_and_evidence_to_the_server()
     {
         var dimension = JsonNode.Parse(EvaluationPrompts.SchemaJson)!
