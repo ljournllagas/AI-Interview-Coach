@@ -22,6 +22,7 @@ The application is a private, single-user system exposed on the public internet.
 - Same-origin frontend/API routing through Cloudflare Worker.
 - The API's Cloud Run URL is public, so the API rejects every request without the Worker's `X-Origin-Auth` shared secret (D-050).
 - Validate forwarded headers only from trusted Cloudflare ingress.
+- Coding Lab executes candidate code as a same-user child process in a per-run temp directory with a scrubbed env allowlist, bounded output, total timeout and process-tree kill. This is a single-user local/self-hosted process boundary, not a hardened sandbox; same-user code can still reach files/proc/network available to the API identity, so no secret-isolation claim is made on shared/deployed hosts and production Cloud Run runner support is out of scope (D-072).
 - CSP, secure headers, MIME sniffing protection, and strict CORS (same-origin only where possible).
 - Validate all input server-side; use parameterized EF Core queries.
 - Keep secrets in GitHub Actions secrets (passed to Cloud Run as environment variables) and the Worker secret `ORIGIN_SECRET`; use .NET User Secrets locally.
