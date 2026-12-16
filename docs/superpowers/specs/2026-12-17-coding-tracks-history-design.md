@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-4-enhancements (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-4-enhancements (from main)
 
 **Goal:** Deepen verified coding practice into role-grounded tracks and a resumable loop: eight challenges (four per role, easy/medium with role-realistic tasks), persisted attempt history that reloads in Coding Lab with per-attempt restore including code/feedback, and a Prep Brief action that launches the matching coding challenge for the candidate's target role.
 
