@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Documents;
@@ -280,6 +281,29 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
         var withToken = await ApiClient.SendAsync(client, HttpMethod.Post, PathFor(seeded), token, null);
         Assert.Equal(HttpStatusCode.Created, withToken.StatusCode);
+        var drillId = (await ApiClient.ReadJson(withToken)).GetProperty("id").GetGuid();
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await anonymous.PostAsync($"/api/v1/practice-drills/{drillId}/evaluate", content: null, Ct)).StatusCode);
+        using var anonymousAnswer = JsonContent.Create(new { answerId = Guid.NewGuid().ToString(), text = "Answer." });
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await anonymous.PostAsync($"/api/v1/practice-drills/{drillId}/answers", anonymousAnswer, Ct)).StatusCode);
+        var missingAnswersToken = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            null,
+            new { answerId = Guid.NewGuid().ToString(), text = "Answer." });
+        Assert.Equal(HttpStatusCode.BadRequest, missingAnswersToken.StatusCode);
+        var missingEvaluateToken = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/evaluate",
+            null,
+            null);
+        Assert.Equal(HttpStatusCode.BadRequest, missingEvaluateToken.StatusCode);
     }
 
     [Fact]
@@ -647,6 +671,18 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
             seeded = await SeedGradedTurnAsync(db);
         }
         var drillId = await CreateDrillAsync(client, token, seeded);
+
+        var unknownEvaluate = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{Guid.NewGuid()}/evaluate",
+            token,
+            null);
+        await AssertProblem(
+            unknownEvaluate,
+            HttpStatusCode.NotFound,
+            "PRACTICE_DRILL_NOT_FOUND",
+            "Practice drill not found.");
 
         var readyEvaluate = await ApiClient.SendAsync(
             client,
