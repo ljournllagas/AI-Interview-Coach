@@ -19,6 +19,8 @@ public static class VoicePrompts
 
     public const int MaxSteeringNoteLength = 600;
 
+    public const string CompletionSentence = "Our interview is complete.";
+
     public const string BeginMarker = "----- BEGIN UNTRUSTED DATA -----";
 
     public const string EndMarker = "----- END UNTRUSTED DATA -----";
@@ -34,8 +36,18 @@ public static class VoicePrompts
         builder.AppendLine($"The total duration of this interview is {input.Interview.DurationLimitMinutes} minutes.");
         builder.AppendLine("Ask one question at a time. Keep each spoken question to at most 60 spoken words.");
         builder.AppendLine("If an answer leaves a gap, ask one brief follow-up about that gap before moving on.");
-        builder.AppendLine(
-            $"About {input.RemainingMinutes} minutes remain. Begin wrapping up as time runs short, and in the last 3 minutes close the interview warmly.");
+        if (input.RemainingMinutes <= plan.WrapUpMinutes)
+        {
+            builder.AppendLine($"Only about {input.RemainingMinutes} minutes remain. Wrap up the interview now. Ask no new topic.");
+            builder.AppendLine($"In your final message, include the exact sentence \"{CompletionSentence}\" and do not ask another question after it.");
+        }
+        else
+        {
+            builder.AppendLine(
+                $"About {input.RemainingMinutes} minutes remain. Do not end the interview early or after one answer per topic. Continue with planned topics, follow-ups, and scenario questions.");
+            builder.AppendLine(
+                $"In the last {plan.WrapUpMinutes} minutes, close the interview warmly. In your final message, include the exact sentence \"{CompletionSentence}\" and do not ask another question after it.");
+        }
         builder.AppendLine("Do not wait for the candidate: ask your first question without waiting for any input.");
         builder.AppendLine("Address the candidate directly, speaking to them as you.");
         builder.AppendLine(
@@ -82,6 +94,12 @@ public static class VoicePrompts
     public static string SteeringNote(VoicePromptInput input)
     {
         var plan = input.Plan;
+        if (input.RemainingMinutes <= plan.WrapUpMinutes)
+        {
+            var wrapUp = $"About {input.RemainingMinutes} minutes remain. Wrap up the interview now. Ask no new topic. In your final message, include the exact sentence \"{CompletionSentence}\" and do not ask another question after it.";
+            return wrapUp.Length <= MaxSteeringNoteLength ? wrapUp : wrapUp[..MaxSteeringNoteLength];
+        }
+
         var next = plan.Competencies.FirstOrDefault(competency => competency.Key == input.NextCompetencyKey)
             ?? plan.Competencies.FirstOrDefault();
         if (next is null)
@@ -90,9 +108,57 @@ public static class VoicePrompts
         }
 
         var difficulty = InterviewPlanner.EffectiveDifficulty(plan, input.Directive);
-        var note = $"Next topic: {next.DisplayName}. Objective: {next.Objective}. Difficulty band: {difficulty.MinLevel} to {difficulty.MaxLevel}.";
+        var note = $"Next topic: {next.DisplayName}. Objective: {next.Objective}. Difficulty band: {difficulty.MinLevel} to {difficulty.MaxLevel}. About {input.RemainingMinutes} minutes remain. Continue the interview. Do not end the interview early.";
 
         return note.Length <= MaxSteeringNoteLength ? note : note[..MaxSteeringNoteLength];
+    }
+
+    public static bool IsCompletionMessage(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var normalized = new StringBuilder(text.Length);
+        var pendingSpace = false;
+        foreach (var character in text.ToLowerInvariant())
+        {
+            if (character is '\'' or '\u2019')
+            {
+                continue;
+            }
+
+            if (char.IsLetterOrDigit(character))
+            {
+                if (pendingSpace && normalized.Length > 0)
+                {
+                    normalized.Append(' ');
+                }
+
+                pendingSpace = false;
+                normalized.Append(character);
+            }
+            else
+            {
+                pendingSpace = true;
+            }
+        }
+
+        var value = $" {normalized} ";
+        return value.Contains(" our interview is complete ", StringComparison.Ordinal)
+            || value.Contains(" the interview is complete ", StringComparison.Ordinal)
+            || value.Contains(" the interview is now complete ", StringComparison.Ordinal)
+            || value.Contains(" this concludes our interview ", StringComparison.Ordinal)
+            || value.Contains(" that concludes our interview ", StringComparison.Ordinal)
+            || value.Contains(" this concludes the interview ", StringComparison.Ordinal)
+            || value.Contains(" that concludes the interview ", StringComparison.Ordinal)
+            || value.Contains(" we have covered all our topics ", StringComparison.Ordinal)
+            || value.Contains(" weve covered all our topics ", StringComparison.Ordinal)
+            || value.Contains(" we have covered all the topics ", StringComparison.Ordinal)
+            || value.Contains(" weve covered all the topics ", StringComparison.Ordinal)
+            || value.Contains(" we are done with the interview ", StringComparison.Ordinal)
+            || value.Contains(" were done with the interview ", StringComparison.Ordinal);
     }
 
     public static string StripMarkers(string value) =>

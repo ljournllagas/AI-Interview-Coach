@@ -107,6 +107,13 @@ gcloud logging read $filter --project $project --order=desc --limit=100 --format
   level while speaking, then `answer.submitted` when the user selects **Done answering** (which
   sends `realtimeInput.audioStreamEnd` and pauses mic frames until the model finishes its turn).
   Gemini audio playback is dispatched immediately and never waits behind transcript POSTs.
+- **Interview does not end after the closing message**: the Live instruction requires Gemini to
+  include `Our interview is complete.` in its final message and to ask no question after it. The
+  client detects that closing sentence from output transcription, waits for `turnComplete` and
+  audio playback to finish, flushes, then posts `/complete` with `end.requested` and
+  `reason: "model_completed"`. Closing output is not materialized as a new unanswered Turn. Check
+  `end.requested` / `end.succeeded` / `end.failed` and the `/complete` status if automatic ending
+  fails.
 - **Slow transcript persistence**: answer evaluation runs in the background, so
   `segment_batch.accepted` latency should stay low while `voice.api.evaluation.completed` or
   `.failed` appears later for the same `turnId`. A long `segment_batch.accepted` latency points to

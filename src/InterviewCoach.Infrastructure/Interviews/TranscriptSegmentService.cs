@@ -253,13 +253,19 @@ public sealed class TranscriptSegmentService(
                 competency = await PinnedCompetencyAsync(interview, plan, nextIndex, turns, ct);
             }
 
+            var question = Truncate(JoinSegments(outputs), MaxQuestionLength);
+            if (VoicePrompts.IsCompletionMessage(question))
+            {
+                return;
+            }
+
             interview.VoiceNextCompetency = null;
             var turn = new InterviewTurn
             {
                 Id = Guid.NewGuid(),
                 InterviewId = interview.Id,
                 Sequence = nextIndex,
-                Question = Truncate(JoinSegments(outputs), MaxQuestionLength),
+                Question = question,
                 CompetencyKey = competency,
                 IsFollowUp = false,
                 QuestionType = "live_voice",

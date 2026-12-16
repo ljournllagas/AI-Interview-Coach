@@ -128,6 +128,7 @@ function snapshot(overrides: Partial<LiveSessionSnapshot> = {}): LiveSessionSnap
     status: "live",
     muted: false,
     awaitingResponse: false,
+    interviewComplete: false,
     ...overrides,
   };
 }
@@ -551,5 +552,33 @@ describe("VoiceRoom", () => {
     fireEvent.click(screen.getByRole("button", { name: "End" }));
 
     expect(await screen.findByText("End this interview?")).toBeTruthy();
+  });
+
+  it("auto_ends_without_confirmation_after_the_interviewer_completion_signal", async () => {
+    const onEnvelope = vi.fn();
+    render(<VoiceRoom transcript={transcript()} onEnvelope={onEnvelope} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+    drive(snapshot({ status: "live" }));
+
+    drive(snapshot({ status: "live", interviewComplete: true, speaking: true }));
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => String(path).endsWith("/complete")),
+    ).toBe(false);
+
+    drive(snapshot({ status: "live", interviewComplete: true, speaking: false }));
+
+    await waitFor(() => expect(onEnvelope).toHaveBeenCalled());
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => String(path).endsWith("/complete")),
+    ).toBe(true);
+    expect(screen.queryByText("End this interview?")).toBeNull();
+    expect(fakeSession.stop).toHaveBeenCalled();
+    expect(screen.getByText("Interview complete.")).toBeTruthy();
+    const flushAt = harness.order.indexOf("flush");
+    const stopAt = harness.order.indexOf("stop");
+    const completeAt = harness.order.findIndex((entry) => entry.endsWith("/complete"));
+    expect(flushAt).toBeGreaterThanOrEqual(0);
+    expect(stopAt).toBeGreaterThan(flushAt);
+    expect(completeAt).toBeGreaterThan(stopAt);
   });
 });

@@ -486,6 +486,27 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
     }
 
     [Fact]
+    public async Task Closing_output_is_not_materialized_as_an_unanswered_turn()
+    {
+        var (client, token, id) = await ActiveVoiceAsync(new FakeAiProvider());
+        await PostSegments(client, token, id, Batch(Seg("output", 1, 1, "Question?", final: true)));
+        await PostSegments(client, token, id, Batch(Seg("input", 1, 1, "Answer.", final: true)));
+
+        var response = await PostSegments(client, token, id, Batch(Seg(
+            "output",
+            2,
+            1,
+            "We've covered all our topics for today. Our interview is complete. Thank you for your time.",
+            final: true)));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var db = Factory.CreateDbContext();
+        var turn = await db.InterviewTurns.AsNoTracking().SingleAsync(t => t.InterviewId == id, Ct);
+        Assert.Equal(1, turn.Sequence);
+        Assert.DoesNotContain("interview is complete", turn.Question, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Segment_id_reused_on_another_interview_inserts_a_new_row()
     {
         var (client, token, id) = await ActiveVoiceAsync(new FakeAiProvider());

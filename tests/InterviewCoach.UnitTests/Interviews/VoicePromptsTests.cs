@@ -91,6 +91,25 @@ public sealed class VoicePromptsTests
     }
 
     [Fact]
+    public void Instruction_requires_the_completion_sentence_and_disallows_ending_early()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Input());
+
+        Assert.Contains(VoicePrompts.CompletionSentence, instruction);
+        Assert.Contains("Do not end the interview early", instruction);
+        Assert.Contains("Continue with planned topics", instruction);
+    }
+
+    [Fact]
+    public void Wrap_up_instruction_asks_for_the_closing_sentence_without_a_new_topic()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Input(remainingMinutes: 2));
+
+        Assert.Contains("Wrap up the interview now", instruction);
+        Assert.Contains(VoicePrompts.CompletionSentence, instruction);
+    }
+
+    [Fact]
     public void Steering_note_names_next_competency_objective_and_band_without_secrets()
     {
         var note = VoicePrompts.SteeringNote(Input(
@@ -101,6 +120,8 @@ public sealed class VoicePromptsTests
         Assert.Contains("other objective", note);
         Assert.Contains("mid", note);
         Assert.Contains("architect", note);
+        Assert.Contains("About 25 minutes remain.", note);
+        Assert.Contains("Do not end the interview early.", note);
         Assert.DoesNotContain(PrivateNote, note);
         Assert.DoesNotContain("rubric", note, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("0.4", note);
@@ -108,10 +129,34 @@ public sealed class VoicePromptsTests
         Assert.DoesNotContain("score", note, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void Wrap_up_steering_note_requires_closing_and_no_new_topic()
+    {
+        var note = VoicePrompts.SteeringNote(Input(remainingMinutes: 2));
+
+        Assert.True(note.Length <= 600);
+        Assert.Contains("Wrap up the interview now", note);
+        Assert.Contains(VoicePrompts.CompletionSentence, note);
+        Assert.DoesNotContain("Next topic:", note);
+    }
+
+    [Fact]
+    public void Detects_completion_messages_but_not_ordinary_questions()
+    {
+        Assert.True(VoicePrompts.IsCompletionMessage("Well done. Our interview is complete. Thank you."));
+        Assert.True(VoicePrompts.IsCompletionMessage("We've covered all our topics for today. Thank you."));
+        Assert.True(VoicePrompts.IsCompletionMessage("That concludes our interview."));
+        Assert.False(VoicePrompts.IsCompletionMessage("Is the interview complete yet?"));
+        Assert.False(VoicePrompts.IsCompletionMessage("Our interview is not complete yet."));
+        Assert.False(VoicePrompts.IsCompletionMessage("Our interview is completely different."));
+        Assert.False(VoicePrompts.IsCompletionMessage("Tell me about caching."));
+    }
+
     private static VoicePromptInput Input(
         EvaluationDirective? directive = null,
         string? summary = null,
-        bool freshSession = true) =>
+        bool freshSession = true,
+        int remainingMinutes = 25) =>
         new(
             new Interview
             {
@@ -121,7 +166,7 @@ public sealed class VoicePromptsTests
                 DurationLimitMinutes = 30,
             },
             Plan(),
-            RemainingMinutes: 25,
+            RemainingMinutes: remainingMinutes,
             NextCompetencyKey: "c1",
             Directive: directive ?? new EvaluationDirective(EvaluationDirectiveTypes.None, null, null),
             Summary: summary,

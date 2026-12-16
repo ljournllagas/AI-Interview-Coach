@@ -84,6 +84,8 @@ export function VoiceRoom({
   const onEnvelopeRef = useRef(onEnvelope);
   const telemetryRef = useRef<VoiceTelemetry | null>(null);
   const socketStateRef = useRef("idle");
+  const autoEndRef = useRef(false);
+  const endingRef = useRef(false);
   const metricsRef = useRef({
     audioFramesSent: 0,
     audioFramesReceived: 0,
@@ -466,30 +468,54 @@ export function VoiceRoom({
     }
   };
 
-  const endInterview = async () => {
+  const endInterview = async (reason: "user" | "model_completed" = "user") => {
+    if (endingRef.current) return;
+    endingRef.current = true;
     setBusy(true);
     setError(null);
     const telemetry = getTelemetry();
-    telemetry.emit("voice.client.end.requested");
+    telemetry.emit("voice.client.end.requested", { reason });
     try {
       if (!(await flushLastAnswer(sessionRef.current))) {
         telemetry.emit("voice.client.end.failed", { reason: "flush_failed" }, "warning");
         return;
       }
+      sessionRef.current?.stop();
+      stopMicCapture();
       const response = await apiFetch<CompleteInterviewResponse>(`/api/v1/interviews/${id}/complete`, {
         method: "POST",
       });
-      sessionRef.current?.stop();
-      stopMicCapture();
-      telemetry.emit("voice.client.end.succeeded");
+      telemetry.emit("voice.client.end.succeeded", { reason });
       onEnvelope(response);
     } catch (caught) {
       setError(userMessage(caught, "Couldn't end the session. Try again."));
-      telemetry.emit("voice.client.end.failed", voiceErrorFields(caught), "warning");
+      telemetry.emit("voice.client.end.failed", { reason, ...voiceErrorFields(caught) }, "warning");
     } finally {
+      endingRef.current = false;
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (!snap?.interviewComplete || interview.status !== "active" || autoEndRef.current) return;
+    if (snap.speaking) return;
+
+    if (playbackRef.current.sources.length === 0) {
+      if (endingRef.current) return;
+      autoEndRef.current = true;
+      void endInterview("model_completed");
+      return;
+    }
+    const timer = window.setInterval(() => {
+      if (autoEndRef.current || endingRef.current || interview.status !== "active") return;
+      if (playbackRef.current.sources.length > 0) return;
+      autoEndRef.current = true;
+      window.clearInterval(timer);
+      void endInterview("model_completed");
+    }, 250);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snap?.interviewComplete, snap?.speaking, interview.status]);
 
   const continueInText = async () => {
     setBusy(true);
@@ -548,6 +574,10 @@ export function VoiceRoom({
           ? "Ended"
           : consentOpen
             ? "Voice consent needed"
+            : interview.status === "active" && snap?.interviewComplete && !snap.speaking
+              ? "Interview complete."
+              : snap?.status === "stopped" && busy
+                ? "Ending interview."
             : snap?.status === "muted-wait"
               ? "Muted — reconnect to resume"
               : snap?.status === "connecting"
@@ -629,7 +659,7 @@ export function VoiceRoom({
       )}
 
       <div className="flex flex-wrap gap-2">
-        {isLive && !snap?.speaking && !snap?.awaitingResponse && (
+        {isLive && !snap?.speaking && !snap?.awaitingResponse && !snap?.interviewComplete && (
           <Button disabled={busy} onClick={() => sessionRef.current?.finishAnswer()}>
             Done answering
           </Button>

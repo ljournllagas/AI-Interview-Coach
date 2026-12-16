@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   createLiveSession,
+  isInterviewCompleteText,
   seedTurnIndex,
   type LiveSocket,
   type SegmentBatch,
@@ -254,6 +255,40 @@ describe("live session reconnect policy", () => {
         },
       }),
     );
+    harness.session.stop();
+  });
+
+  it("marks_the_interview_complete_when_the_closing_sentence_arrives_in_output_chunks", async () => {
+    const harness = createHarness();
+    void harness.session.start();
+    const socket = await openSocket(harness, 0);
+    expect(harness.session.snapshot().interviewComplete).toBe(false);
+
+    socket.emit({ serverContent: { outputTranscription: { text: "Is the interview complete yet?" } } });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+    expect(harness.session.snapshot().interviewComplete).toBe(false);
+
+    socket.emit({
+      serverContent: { outputTranscription: { text: "We've covered all our topics for today. Our " } },
+    });
+    socket.emit({
+      serverContent: { outputTranscription: { text: "interview is complete. Thank you for your time." } },
+    });
+    socket.emit({ serverContent: { turnComplete: true } });
+    await flushMicrotasks();
+
+    expect(harness.session.snapshot().interviewComplete).toBe(true);
+    expect(
+      harness.batches.some((batch) =>
+        batch.segments.some(
+          (segment) => segment.direction === "output" && segment.text.includes("interview is complete"),
+        ),
+      ),
+    ).toBe(true);
+    expect(isInterviewCompleteText("Our interview is complete.")).toBe(true);
+    expect(isInterviewCompleteText("Our interview is not complete yet.")).toBe(false);
+    expect(isInterviewCompleteText("Tell me about caching.")).toBe(false);
     harness.session.stop();
   });
 

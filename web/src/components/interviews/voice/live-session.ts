@@ -53,6 +53,7 @@ export interface LiveSessionSnapshot extends LiveState {
   status: LiveSessionStatus;
   muted: boolean;
   awaitingResponse: boolean;
+  interviewComplete: boolean;
 }
 
 export interface LiveSessionOptions {
@@ -88,6 +89,22 @@ export function seedTurnIndex(turns: { sequence: number; answeredAt: string | nu
   return newest.answeredAt ? newest.sequence + 1 : newest.sequence;
 }
 
+/** Detects the interviewer's closing sentence so the client can complete the interview. */
+export function isInterviewCompleteText(text: string): boolean {
+  const normalized = text
+    .toLowerCase()
+    .replace(/['\u2019]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return (
+    /\bour interview is (?:now )?complete\b/.test(normalized) ||
+    /\bthe interview is (?:now )?complete\b/.test(normalized) ||
+    /\b(?:this|that) concludes (?:our|the) interview\b/.test(normalized) ||
+    /\b(?:we have|weve) covered all (?:of )?(?:our|the) topics\b/.test(normalized) ||
+    /\b(?:we are|were) done with (?:our|the) interview\b/.test(normalized)
+  );
+}
+
 const BACKOFF_MS = [1000, 2000, 4000];
 const PARTIAL_INTERVAL_MS = 15_000;
 const SETUP_TIMEOUT_MS = 15_000;
@@ -113,6 +130,8 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   let status: LiveSessionStatus = "idle";
   let muted = false;
   let awaitingResponse = false;
+  let interviewComplete = false;
+  let outputTurnText = "";
   let stopped = false;
   let socket: LiveSocket | null = null;
   let token: LiveTokenLike | null = null;
@@ -146,6 +165,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       status,
       muted,
       awaitingResponse,
+      interviewComplete,
     };
   }
 
@@ -305,6 +325,13 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
   async function handleServerContent(event: Extract<ReturnType<typeof parseLiveMessage>, { type: "server-content" }>) {
     const now = options.now();
 
+    if (event.outputText) {
+      outputTurnText += event.outputText;
+      if (!interviewComplete && isInterviewCompleteText(outputTurnText)) {
+        interviewComplete = true;
+        emit();
+      }
+    }
     if (event.inputText) {
       ensureUtterance("input").text += event.inputText;
     }
@@ -332,6 +359,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       } else if (outputUtterance?.text) {
         await finalizeOutput();
       }
+      outputTurnText = "";
     }
 
     maybePostPartial(now);
@@ -662,6 +690,8 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       stopped = false;
       failures = 0;
       awaitingResponse = false;
+      interviewComplete = false;
+      outputTurnText = "";
       connectionAttempt = 0;
       connectionId = null;
       setupStartedAt = null;
@@ -678,6 +708,7 @@ export function createLiveSession(options: LiveSessionOptions): LiveSession {
       token = null;
       tokenSessionStarted = false;
       awaitingResponse = false;
+      outputTurnText = "";
       state = { ...state, handle: null };
       clearSetupTimer();
       cancelReconnect();
