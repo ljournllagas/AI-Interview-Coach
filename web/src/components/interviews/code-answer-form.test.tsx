@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { themeChangeEvent } from "@/lib/theme-preference";
@@ -13,6 +13,7 @@ type MockEditorProps = {
   theme?: string;
   options?: { ariaLabel?: string; readOnly?: boolean };
   onChange?: (value: string | undefined, event: unknown) => void;
+  onMount?: (editor: { getDomNode: () => HTMLElement | null }) => void;
 };
 
 vi.mock("@monaco-editor/react", () => ({
@@ -22,14 +23,26 @@ vi.mock("@monaco-editor/react", () => ({
     theme,
     options,
     onChange,
+    onMount,
   }: MockEditorProps) {
+    const [draft, setDraft] = useState(value);
+    const rootRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      onMount?.({ getDomNode: () => rootRef.current });
+    }, [onMount]);
+
     return (
-      <div data-testid="monaco-editor" data-language={language} data-theme={theme}>
+      <div ref={rootRef} data-testid="monaco-editor" data-language={language} data-theme={theme}>
         <textarea
           aria-label={options?.ariaLabel}
-          value={value}
+          value={draft}
           readOnly={options?.readOnly}
-          onChange={(event) => onChange?.(event.target.value, {})}
+          onChange={(event) => {
+            const next = event.target.value;
+            setDraft(next);
+            onChange?.(next, {});
+          }}
         />
       </div>
     );
@@ -43,7 +56,7 @@ function Harness({
 }: {
   busy?: boolean;
   locked?: boolean;
-  onSubmit?: () => void;
+  onSubmit?: (value: string) => void;
 }) {
   const [value, setValue] = useState("");
 
@@ -51,7 +64,7 @@ function Harness({
     <CodeAnswerForm
       value={value}
       onChange={setValue}
-      onSubmit={onSubmit}
+      onSubmit={() => onSubmit(value)}
       busy={busy}
       locked={locked}
     />
@@ -94,7 +107,7 @@ describe("CodeAnswerForm", () => {
   it("rejects_edits_over_the_character_cap_and_keeps_the_previous_value", async () => {
     render(<Harness />);
 
-    const editor = (await screen.findByRole("textbox", {
+    let editor = (await screen.findByRole("textbox", {
       name: "Your code",
     })) as HTMLTextAreaElement;
 
@@ -102,10 +115,41 @@ describe("CodeAnswerForm", () => {
     expect(screen.getByText("5 / 20,000 characters")).toBeTruthy();
 
     fireEvent.change(editor, { target: { value: "a".repeat(20_001) } });
+    editor = screen.getByRole("textbox", { name: "Your code" }) as HTMLTextAreaElement;
 
     expect(editor.value).toBe("aaaaa");
     expect(screen.getByText("5 / 20,000 characters")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("limited to 20,000 characters");
+  });
+
+  it("reverts_an_oversized_edit_and_submits_the_accepted_value", async () => {
+    const onSubmit = vi.fn();
+    render(<Harness onSubmit={onSubmit} />);
+
+    let editor = (await screen.findByRole("textbox", {
+      name: "Your code",
+    })) as HTMLTextAreaElement;
+    fireEvent.change(editor, { target: { value: "aaaaa" } });
+    expect(editor.value).toBe("aaaaa");
+
+    fireEvent.change(editor, { target: { value: "a".repeat(20_001) } });
+    editor = screen.getByRole("textbox", { name: "Your code" }) as HTMLTextAreaElement;
+
+    expect(editor.value).toBe("aaaaa");
+    expect(screen.getByText("5 / 20,000 characters")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+    expect(onSubmit).toHaveBeenCalledWith("aaaaa");
+  });
+
+  it("describes_the_static_review_notice_on_the_editor_textarea", async () => {
+    render(<Harness />);
+
+    const editor = await screen.findByRole("textbox", { name: "Your code" });
+    const notice = screen.getByText(
+      "Static review only — your code is not compiled or run, and tests are not executed.",
+    );
+
+    expect(editor.getAttribute("aria-describedby")).toBe(notice.id);
   });
 
   it("disables_submit_while_the_value_is_over_the_limit", async () => {

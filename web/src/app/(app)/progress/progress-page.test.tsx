@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { apiFetch } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
@@ -26,8 +27,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
+const apiFetchMock = vi.mocked(apiFetch);
 
 function profile(key: string, displayName: string): CareerProfileSummary {
   return { key, displayName, description: "", currentVersion: 2 };
@@ -171,6 +174,7 @@ function setupApi(profiles: CareerProfileSummary[], byProfile: Record<string, Pr
 
 beforeEach(() => {
   serverApiJsonMock.mockReset();
+  apiFetchMock.mockReset();
 });
 
 afterEach(cleanup);
@@ -534,6 +538,55 @@ describe("ProgressPage", () => {
     expect(within(form).getByLabelText("Proficiency")).toBeTruthy();
     expect(within(form).getByLabelText("Explanation")).toBeTruthy();
     expect(within(form).getByRole("button", { name: "Save proficiency" })).toBeTruthy();
+  });
+
+  it("resets_skill_form_state_when_switching_profiles_with_a_shared_skill_id", async () => {
+    const sharedSkill = {
+      ...skillsOverview().skills[0],
+      id: "shared-skill-1",
+      skillKey: "unit-testing",
+      displayName: "Unit testing",
+    };
+    setupApi([dotnet, ai], {
+      [dotnet.key]: {
+        overview: overview({ completedReportCount: 1, latest: comparableReport("i1", 7) }),
+        skills: skillsOverview({ skills: [sharedSkill] }),
+        recommendations: [],
+      },
+      [ai.key]: {
+        overview: overview({
+          careerProfileKey: ai.key,
+          displayName: ai.displayName,
+          completedReportCount: 0,
+        }),
+        skills: skillsOverview({
+          careerProfileKey: ai.key,
+          displayName: ai.displayName,
+          skills: [sharedSkill],
+        }),
+        recommendations: [],
+      },
+    });
+    apiFetchMock.mockResolvedValue({ ...sharedSkill, proficiency: "advanced", source: "manual" });
+
+    const { rerender } = render(await ProgressPage());
+    const form = screen.getByRole("form", { name: "Manual proficiency for Unit testing" });
+    fireEvent.change(within(form).getByLabelText("Proficiency"), {
+      target: { value: "advanced" },
+    });
+    fireEvent.change(within(form).getByLabelText("Explanation"), {
+      target: { value: "Dotnet note." },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Save proficiency" }));
+    expect(await within(form).findByText("Saved")).toBeTruthy();
+
+    rerender(await ProgressPage({ searchParams: Promise.resolve({ profile: ai.key }) }));
+
+    expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
+    const nextForm = screen.getByRole("form", { name: "Manual proficiency for Unit testing" });
+    expect((within(nextForm).getByLabelText("Proficiency") as HTMLSelectElement).value).toBe("");
+    expect((within(nextForm).getByLabelText("Explanation") as HTMLTextAreaElement).value).toBe("");
+    expect(within(nextForm).queryByText("Saved")).toBeNull();
   });
 
   it("redirects_to_signin_when_unauthorized", async () => {

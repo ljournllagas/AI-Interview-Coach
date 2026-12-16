@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { themeChangeEvent } from "@/lib/theme-preference";
 
@@ -49,6 +49,7 @@ export function CodeEditor({
   describedBy,
   readOnly = false,
   height = "20rem",
+  revision = 0,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -56,6 +57,7 @@ export function CodeEditor({
   describedBy?: string;
   readOnly?: boolean;
   height?: string;
+  revision?: number;
 }) {
   const theme = useSyncExternalStore(subscribeToTheme, resolvedMonacoTheme, () => "vs");
   const options = useMemo(
@@ -73,6 +75,17 @@ export function CodeEditor({
     }),
     [label, readOnly],
   );
+  const handleMount = useCallback(
+    (editor: { getDomNode: () => HTMLElement | null }) => {
+      if (!describedBy) return;
+
+      editor
+        .getDomNode()
+        ?.querySelector("textarea")
+        ?.setAttribute("aria-describedby", describedBy);
+    },
+    [describedBy],
+  );
 
   return (
     <div
@@ -82,6 +95,7 @@ export function CodeEditor({
       className="overflow-hidden rounded-[var(--radius-control)] border border-border-control bg-surface focus-within:ring-2 focus-within:ring-[var(--color-focus-ring)]"
     >
       <MonacoEditor
+        key={revision}
         height={height}
         language="csharp"
         defaultLanguage="csharp"
@@ -89,6 +103,7 @@ export function CodeEditor({
         value={value}
         theme={theme}
         onChange={(next) => onChange(next ?? "")}
+        onMount={handleMount}
         loading={<EditorLoading />}
         options={options}
       />

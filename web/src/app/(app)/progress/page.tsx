@@ -401,13 +401,14 @@ export default async function ProgressPage(
             </CardHeader>
             <CardContent>
               <LearningRecommendations
+                key={selected.key}
                 careerProfileKey={selected.key}
                 recommendations={recommendations}
               />
             </CardContent>
           </Card>
 
-          <SkillCatalogue careerProfileKey={selected.key} skills={skills.skills} />
+          <SkillCatalogue key={selected.key} careerProfileKey={selected.key} skills={skills.skills} />
         </section>
       </div>
     </div>

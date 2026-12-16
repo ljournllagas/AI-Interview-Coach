@@ -30,6 +30,7 @@ export function CodeAnswerForm({
 }) {
   const noticeId = useId();
   const [limitRejected, setLimitRejected] = useState(false);
+  const [editorRevision, setEditorRevision] = useState(0);
   const overLimit = value.length > maxAnswerLength;
   const disabled = busy || locked;
 
@@ -37,6 +38,7 @@ export function CodeAnswerForm({
     if (disabled) return;
     if (next.length > maxAnswerLength) {
       setLimitRejected(true);
+      setEditorRevision((current) => current + 1);
       return;
     }
 
@@ -66,6 +68,7 @@ export function CodeAnswerForm({
         label="Your code"
         describedBy={noticeId}
         readOnly={disabled}
+        revision={editorRevision}
       />
       {(limitRejected || overLimit) && (
         <p role="alert" className="text-xs text-danger">
