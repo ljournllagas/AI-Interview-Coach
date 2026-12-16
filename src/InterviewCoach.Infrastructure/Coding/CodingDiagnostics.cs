@@ -21,10 +21,10 @@ public static partial class CodingDiagnostics
     [GeneratedRegex(@"Python\s+(\d+)\.(\d+)")]
     private static partial Regex PythonVersionPattern();
 
-    [GeneratedRegex(@"(MSB\d+|NU\d{4}|DOTNET_[A-Z_]+|It was not possible to find any installed \.NET SDK|SDK.*not found|The SDK 'Microsoft\.NET\.Sdk' cannot be found)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\berror\s+(NETSDK|MSB|NU)\d+|It was not possible to find any installed \.NET SDK|The SDK '[^']+' (cannot|could not) be found", RegexOptions.IgnoreCase)]
     private static partial Regex InfrastructurePattern();
 
-    [GeneratedRegex(@"\s(error|fatal error)\s+(CS\d+|SYSLIB|NETSDK)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\berror\s+(CS|SYSLIB)\d+", RegexOptions.IgnoreCase)]
     private static partial Regex CompilerErrorPattern();
 
     public static bool IsSupportedDotnetSdk(string output) => DotnetSdkPattern().IsMatch(output);
@@ -44,17 +44,19 @@ public static partial class CodingDiagnostics
 
     public static BuildFailureKind ClassifyBuildFailure(string output)
     {
+        if (CompilerErrorPattern().IsMatch(output))
+        {
+            return BuildFailureKind.CompileError;
+        }
+
         if (InfrastructurePattern().IsMatch(output))
         {
             return BuildFailureKind.Infrastructure;
         }
 
-        if (CompilerErrorPattern().IsMatch(output) || output.Contains("error CS", StringComparison.OrdinalIgnoreCase))
-        {
-            return BuildFailureKind.CompileError;
-        }
-
-        return BuildFailureKind.Infrastructure;
+        return output.Contains(" error ", StringComparison.OrdinalIgnoreCase)
+            ? BuildFailureKind.CompileError
+            : BuildFailureKind.Infrastructure;
     }
 
     public static string SanitizeBuildError(string output, string tempDirectory, string candidateFile, string harnessFile)
@@ -98,17 +100,54 @@ public static partial class CodingDiagnostics
 
     public static string SanitizeRuntimeError(string output, string tempDirectory, string harnessFile)
     {
-        var lines = output.ReplaceLineEndings("\n").Split('\n')
-            .Select(line => ReplacePaths(line, tempDirectory))
-            .Where(line => !line.Contains(harnessFile, StringComparison.OrdinalIgnoreCase))
-            .Where(line => line.Trim().Length > 0)
-            .ToList();
-        if (lines.Count == 0)
+        var rawLines = output.ReplaceLineEndings("\n").Split('\n');
+        var kept = new List<string>();
+        var keepSourceLine = false;
+        foreach (var raw in rawLines)
+        {
+            var line = ReplacePaths(raw, tempDirectory);
+            var trimmed = line.Trim();
+            if (trimmed.Length == 0)
+            {
+                keepSourceLine = false;
+                continue;
+            }
+
+            if (trimmed.StartsWith("File \"", StringComparison.Ordinal))
+            {
+                keepSourceLine = !line.Contains(harnessFile, StringComparison.OrdinalIgnoreCase);
+                if (keepSourceLine)
+                {
+                    kept.Add(line);
+                }
+
+                continue;
+            }
+
+            if (raw.StartsWith("    ", StringComparison.Ordinal))
+            {
+                if (keepSourceLine)
+                {
+                    kept.Add(line);
+                }
+
+                keepSourceLine = false;
+                continue;
+            }
+
+            keepSourceLine = false;
+            if (!line.Contains(harnessFile, StringComparison.OrdinalIgnoreCase))
+            {
+                kept.Add(line);
+            }
+        }
+
+        if (kept.Count == 0)
         {
             return "Runtime error.";
         }
 
-        return TruncateSurrogateSafe(string.Join("\n", lines), MaxErrorCharacters);
+        return TruncateSurrogateSafe(string.Join("\n", kept), MaxErrorCharacters);
     }
 
     public static string TruncateMessage(string? message) =>

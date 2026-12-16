@@ -10,7 +10,7 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
 {
     private readonly CodingRunnerOptions _options;
     private readonly Func<string, CatalogEntry?> _catalogResolver;
-    private readonly ConcurrentDictionary<string, bool> _toolCapabilities = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, string> _toolCapabilities = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, bool> _validatedHarnesses = new(StringComparer.Ordinal);
 
     public ProcessCodeExecutionRunner(IOptions<CodingRunnerOptions> options)
@@ -33,12 +33,12 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
         var entry = _catalogResolver(request.ChallengeKey)
             ?? throw new CodeRunnerUnavailableException("Coding challenge is not available.");
 
-        await EnsureToolsAsync(cancellationToken);
-        await EnsureHarnessAsync(entry, cancellationToken);
-        return await ExecuteAsync(entry, request.Code, cancellationToken);
+        var (dotnetVersion, pythonVersion) = await EnsureToolsAsync(cancellationToken);
+        await EnsureHarnessAsync(entry, dotnetVersion, pythonVersion, cancellationToken);
+        return await ExecuteAsync(entry, request.Code, _options.TimeoutSeconds, cancellationToken);
     }
 
-    private async Task EnsureToolsAsync(CancellationToken cancellationToken)
+    private async Task<(string DotnetVersion, string PythonVersion)> EnsureToolsAsync(CancellationToken cancellationToken)
     {
         var dotnet = ResolveExecutable(_options.DotnetExecutable);
         var python = ResolveExecutable(_options.PythonExecutable);
@@ -47,31 +47,39 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
             throw new CodeRunnerUnavailableException("The code runner tools are unavailable.");
         }
 
-        var dotnetKey = $"dotnet:{dotnet}";
-        if (!_toolCapabilities.TryGetValue(dotnetKey, out var dotnetOk))
+        var dotnetKey = ToolCacheKey("dotnet", dotnet);
+        if (!_toolCapabilities.TryGetValue(dotnetKey, out var dotnetVersion))
         {
             var output = await ProbeAsync(dotnet, ["--list-sdks"], cancellationToken);
-            dotnetOk = CodingDiagnostics.IsSupportedDotnetSdk(output);
-            _toolCapabilities[dotnetKey] = dotnetOk;
+            if (!CodingDiagnostics.IsSupportedDotnetSdk(output))
+            {
+                throw new CodeRunnerUnavailableException("A supported .NET SDK is unavailable.");
+            }
+
+            dotnetVersion = $"10:{output.Trim().GetHashCode(StringComparison.Ordinal)}";
+            _toolCapabilities[dotnetKey] = dotnetVersion;
         }
 
-        if (!dotnetOk)
-        {
-            throw new CodeRunnerUnavailableException("A supported .NET SDK is unavailable.");
-        }
-
-        var pythonKey = $"python:{python}";
-        if (!_toolCapabilities.TryGetValue(pythonKey, out var pythonOk))
+        var pythonKey = ToolCacheKey("python", python);
+        if (!_toolCapabilities.TryGetValue(pythonKey, out var pythonVersion))
         {
             var output = await ProbeAsync(python, ["--version"], cancellationToken);
-            pythonOk = CodingDiagnostics.IsSupportedPythonVersion(output);
-            _toolCapabilities[pythonKey] = pythonOk;
+            if (!CodingDiagnostics.IsSupportedPythonVersion(output))
+            {
+                throw new CodeRunnerUnavailableException("Python 3.11 or newer is unavailable.");
+            }
+
+            pythonVersion = $"3.11+:{output.Trim().GetHashCode(StringComparison.Ordinal)}";
+            _toolCapabilities[pythonKey] = pythonVersion;
         }
 
-        if (!pythonOk)
-        {
-            throw new CodeRunnerUnavailableException("Python 3.11 or newer is unavailable.");
-        }
+        return (dotnetVersion, pythonVersion);
+    }
+
+    private static string ToolCacheKey(string kind, string path)
+    {
+        var info = new FileInfo(path);
+        return $"{kind}:{path}:{info.Length}:{info.LastWriteTimeUtc.Ticks}";
     }
 
     private async Task<string> ProbeAsync(string executable, string[] args, CancellationToken cancellationToken)
@@ -97,25 +105,32 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
         }
     }
 
-    private async Task EnsureHarnessAsync(CatalogEntry entry, CancellationToken cancellationToken)
+    private async Task EnsureHarnessAsync(
+        CatalogEntry entry,
+        string dotnetVersion,
+        string pythonVersion,
+        CancellationToken cancellationToken)
     {
-        if (_validatedHarnesses.TryGetValue(entry.Challenge.Key, out var valid) && valid)
+        var cacheKey = $"{entry.Challenge.Key}:{dotnetVersion}:{pythonVersion}:{entry.Harness.Source.Length}:{entry.Harness.ReferenceSolution.Length}";
+        if (_validatedHarnesses.TryGetValue(cacheKey, out var valid) && valid)
         {
             return;
         }
 
-        var result = await ExecuteAsync(entry, entry.Harness.ReferenceSolution, cancellationToken);
+        var validationSeconds = Math.Min(5, _options.TimeoutSeconds);
+        var result = await ExecuteAsync(entry, entry.Harness.ReferenceSolution, validationSeconds, cancellationToken);
         if (result.Status != CodeExecutionStatus.Passed)
         {
             throw new CodeRunnerUnavailableException("The coding harness could not be validated.");
         }
 
-        _validatedHarnesses[entry.Challenge.Key] = true;
+        _validatedHarnesses[cacheKey] = true;
     }
 
     private async Task<CodeExecutionResult> ExecuteAsync(
         CatalogEntry entry,
         string code,
+        int timeoutSeconds,
         CancellationToken cancellationToken)
     {
         var harness = entry.Harness;
@@ -123,7 +138,7 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
         var tempDir = Path.Combine(Path.GetTempPath(), $"interviewcoach-coding-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(_options.TimeoutSeconds));
+        timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
         try
         {
             var expectedTests = harness.TestNames.ToList();
@@ -375,10 +390,14 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
         results = [];
         allPassed = false;
         if (root.ValueKind != JsonValueKind.Object
+            || expectedNames.Count > 20
             || !root.TryGetProperty("nonce", out var nonceElement)
+            || nonceElement.ValueKind != JsonValueKind.String
             || nonceElement.GetString() != nonce
             || !root.TryGetProperty("expected", out var expectedElement)
-            || expectedElement.GetInt32() != expectedNames.Count
+            || expectedElement.ValueKind != JsonValueKind.Number
+            || !expectedElement.TryGetInt32(out var expected)
+            || expected != expectedNames.Count
             || !root.TryGetProperty("tests", out var testsElement)
             || testsElement.ValueKind != JsonValueKind.Array
             || testsElement.GetArrayLength() != expectedNames.Count)
@@ -393,6 +412,7 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
         {
             if (item.ValueKind != JsonValueKind.Object
                 || !item.TryGetProperty("name", out var nameElement)
+                || nameElement.ValueKind != JsonValueKind.String
                 || nameElement.GetString() != expectedNames[index]
                 || !item.TryGetProperty("passed", out var passedElement)
                 || passedElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False)
@@ -494,11 +514,18 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
             }
         }
 
-        startInfo.Environment["HOME"] = home;
-        startInfo.Environment["USERPROFILE"] = home;
-        startInfo.Environment["TEMP"] = Path.GetTempPath();
-        startInfo.Environment["TMP"] = Path.GetTempPath();
-        startInfo.Environment["TMPDIR"] = Path.GetTempPath();
+        if (OperatingSystem.IsWindows())
+        {
+            startInfo.Environment["USERPROFILE"] = home;
+        }
+        else
+        {
+            startInfo.Environment["HOME"] = home;
+        }
+
+        startInfo.Environment["TEMP"] = workingDirectory;
+        startInfo.Environment["TMP"] = workingDirectory;
+        startInfo.Environment["TMPDIR"] = workingDirectory;
         startInfo.Environment["LANG"] = "C.UTF-8";
         startInfo.Environment["DOTNET_CLI_HOME"] = home;
         startInfo.Environment["DOTNET_SKIP_FIRST_TIME_EXPERIENCE"] = "1";
@@ -536,10 +563,24 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
             try
             {
                 process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(2));
             }
             catch (InvalidOperationException)
             {
                 // Process already exited.
+            }
+            catch (TimeoutException)
+            {
+                // Best effort wait after tree kill.
+            }
+
+            try
+            {
+                await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (TimeoutException)
+            {
+                // A detached child may still hold pipes; do not hang past the timeout.
             }
 
             if (requestToken.IsCancellationRequested)
@@ -550,8 +591,8 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
             return new ProcessOutput(-1, string.Empty, string.Empty, true);
         }
 
-        var stdout = await stdoutTask;
-        var stderr = await stderrTask;
+        var stdout = await stdoutTask.WaitAsync(TimeSpan.FromSeconds(2));
+        var stderr = await stderrTask.WaitAsync(TimeSpan.FromSeconds(2));
         return new ProcessOutput(process.ExitCode, stdout, stderr, false);
     }
 

@@ -244,8 +244,10 @@ public sealed class CodingRunnerTests
             import json
             import os
             import sys
-            passed = "INTERVIEWCOACH_TEST_SECRET" not in os.environ
-            payload = {"nonce": sys.argv[1], "expected": 1, "tests": [{"name": "env", "passed": passed, "message": "" if passed else "Secret leaked."}]}
+            allowed = {"PATH","SystemRoot","SystemDrive","windir","ProgramFiles","ProgramFiles(x86)","ProgramData","CommonProgramFiles","APPDATA","LOCALAPPDATA","USERNAME","COMPUTERNAME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","OS","HOME","USERPROFILE","TEMP","TMP","TMPDIR","LANG","DOTNET_ROOT","DOTNET_CLI_HOME","DOTNET_SKIP_FIRST_TIME_EXPERIENCE","DOTNET_NOLOGO","DOTNET_CLI_TELEMETRY_OPTOUT","PYTHONUTF8","PYTHONIOENCODING"}
+            passed = (set(os.environ).issubset(allowed) and "INTERVIEWCOACH_TEST_SECRET" not in os.environ
+                      and os.path.normcase(os.environ.get("DOTNET_CLI_HOME", "")) == os.path.normcase(os.getcwd()))
+            payload = {"nonce": sys.argv[1], "expected": 1, "tests": [{"name": "env", "passed": passed, "message": "" if passed else "Environment was not scrubbed."}]}
             with open(sys.argv[2], "w", encoding="utf-8") as handle:
                 json.dump(payload, handle)
             sys.exit(0 if passed else 1)
@@ -269,5 +271,239 @@ public sealed class CodingRunnerTests
         {
             Environment.SetEnvironmentVariable("INTERVIEWCOACH_TEST_SECRET", null);
         }
+    }
+
+    [Fact]
+    public async Task Python_uncaught_exception_keeps_candidate_frames_and_hides_harness_source()
+    {
+        const string harness = """
+            import json
+            import sys
+            from solution import boom
+            if boom("HIDDEN-INPUT-123") == "SAFE":
+                with open(sys.argv[2], "w", encoding="utf-8") as handle:
+                    json.dump({"nonce": sys.argv[1], "expected": 1, "tests": [{"name": "boom", "passed": True, "message": ""}]}, handle)
+                sys.exit(0)
+            sys.exit(1)
+            """;
+        var entry = new CatalogEntry(
+            new CodingChallenge("boom", "Boom", "python", "ai-engineer", "AI Engineer", "d", "def boom(value):\n    return value\n", "boom"),
+            new CodingChallengeHarness("harness.py", "boom", ["boom"], harness, "def boom(value):\n    return 'SAFE'\n"));
+        var runner = Runner(resolver: key => key == "boom" ? entry : CodingChallengeCatalog.Find(key));
+
+        var result = await runner.RunAsync(
+            new CodeExecutionRequest("boom", "def boom(value):\n    raise ValueError('boom')\n"),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.RuntimeError, result.Status);
+        Assert.Contains("solution.py", result.RuntimeError);
+        Assert.Contains("ValueError", result.RuntimeError);
+        Assert.DoesNotContain("HIDDEN-INPUT-123", result.RuntimeError);
+        Assert.DoesNotContain("harness.py", result.RuntimeError);
+    }
+
+    [Fact]
+    public async Task Malformed_result_value_kinds_are_runtime_error()
+    {
+        const string harness = """
+            import json
+            import sys
+            from solution import ok
+            if ok():
+                tests = [{"name": "one", "passed": True, "message": ""}]
+                payload = {"nonce": sys.argv[1], "expected": 1, "tests": tests}
+                with open(sys.argv[2], "w", encoding="utf-8") as handle:
+                    json.dump(payload, handle)
+                sys.exit(0)
+            with open(sys.argv[2], "w", encoding="utf-8") as handle:
+                json.dump({"nonce": 123, "expected": "1", "tests": [{"name": 1, "passed": True, "message": ""}]}, handle)
+            sys.exit(1)
+            """;
+        var entry = new CatalogEntry(
+            new CodingChallenge("malformed", "Malformed", "python", "ai-engineer", "AI Engineer", "d", "def ok():\n    return True\n", "ok"),
+            new CodingChallengeHarness("harness.py", "ok", ["one"], harness, "def ok():\n    return True\n"));
+        var runner = Runner(resolver: key => key == "malformed" ? entry : CodingChallengeCatalog.Find(key));
+
+        var result = await runner.RunAsync(new CodeExecutionRequest("malformed", "def ok():\n    return False\n"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.RuntimeError, result.Status);
+        Assert.Contains("could not be verified", result.RuntimeError);
+    }
+
+    [Fact]
+    public async Task Python_harness_syntax_error_fails_preflight_as_unavailable()
+    {
+        var entry = new CatalogEntry(
+            new CodingChallenge("broken", "Broken", "python", "ai-engineer", "AI Engineer", "d", "def run():\n    return True\n", "run"),
+            new CodingChallengeHarness("harness.py", "run", ["one"], "this is not valid python :::", "def run():\n    return True\n"));
+        var runner = Runner(resolver: key => key == "broken" ? entry : CodingChallengeCatalog.Find(key));
+
+        await Assert.ThrowsAsync<CodeRunnerUnavailableException>(() =>
+            runner.RunAsync(new CodeExecutionRequest("broken", "def run():\n    return True\n"), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Python_indentation_error_is_compile_error()
+    {
+        var result = await Runner().RunAsync(
+            new CodeExecutionRequest("top-k-tokens", "def top_k_tokens(text, k):\nreturn []\n"),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.CompileError, result.Status);
+        Assert.Contains("IndentationError", result.CompileError);
+    }
+
+    [Fact]
+    public async Task Wrong_python_version_is_unavailable()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"coding-tool-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string script;
+            if (OperatingSystem.IsWindows())
+            {
+                script = Path.Combine(dir, "fake-python.cmd");
+                await File.WriteAllTextAsync(script, "@echo off\r\necho Python 3.9.0\r\n", TestContext.Current.CancellationToken);
+            }
+            else
+            {
+                script = Path.Combine(dir, "fake-python");
+                await File.WriteAllTextAsync(script, "#!/bin/sh\necho Python 3.9.0\n", TestContext.Current.CancellationToken);
+                File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+
+            await Assert.ThrowsAsync<CodeRunnerUnavailableException>(() =>
+                Runner(python: script).RunAsync(new CodeExecutionRequest("top-k-tokens", ""), TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Cancellation_during_execution_propagates()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+        const string code = "def top_k_tokens(text, k):\n    while True:\n        pass\n";
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Runner(timeoutSeconds: 10).RunAsync(new CodeExecutionRequest("top-k-tokens", code), cts.Token));
+    }
+
+    [Fact]
+    public async Task Forged_stdout_is_ignored_and_failure_message_is_capped()
+    {
+        const string harness = """
+            import json
+            import sys
+            from solution import ok
+            passed = bool(ok())
+            message = "" if passed else "x" * 400
+            with open(sys.argv[2], "w", encoding="utf-8") as handle:
+                json.dump({"nonce": sys.argv[1], "expected": 1, "tests": [{"name": "one", "passed": passed, "message": message}]}, handle)
+            sys.exit(0 if passed else 1)
+            """;
+        var entry = new CatalogEntry(
+            new CodingChallenge("cap", "Cap", "python", "ai-engineer", "AI Engineer", "d", "def ok():\n    return True\n", "ok"),
+            new CodingChallengeHarness("harness.py", "ok", ["one"], harness, "def ok():\n    return True\n"));
+        var runner = Runner(resolver: key => key == "cap" ? entry : CodingChallengeCatalog.Find(key));
+        const string candidate = "import sys\nprint('{\"nonce\":\"wrong\",\"expected\":1,\"tests\":[{\"name\":\"one\",\"passed\":true,\"message\":\"\"}]}')\ndef ok():\n    return False\n";
+
+        var result = await runner.RunAsync(new CodeExecutionRequest("cap", candidate), TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.Failed, result.Status);
+        Assert.Single(result.Tests);
+        Assert.False(result.Tests[0].Passed);
+        Assert.Equal(CodingDiagnostics.MaxMessageCharacters, result.Tests[0].Message.Length);
+    }
+
+    [Fact]
+    public async Task Result_name_mismatch_is_runtime_error()
+    {
+        const string harness = """
+            import json
+            import sys
+            from solution import ok
+            if ok():
+                tests = [{"name": "one", "passed": True, "message": ""}]
+                payload = {"nonce": sys.argv[1], "expected": 1, "tests": tests}
+                with open(sys.argv[2], "w", encoding="utf-8") as handle:
+                    json.dump(payload, handle)
+                sys.exit(0)
+            tests = [{"name": "wrong", "passed": True, "message": ""}]
+            with open(sys.argv[2], "w", encoding="utf-8") as handle:
+                json.dump({"nonce": sys.argv[1], "expected": 1, "tests": tests}, handle)
+            sys.exit(0)
+            """;
+        var entry = new CatalogEntry(
+            new CodingChallenge("names", "Names", "python", "ai-engineer", "AI Engineer", "d", "def ok():\n    return True\n", "ok"),
+            new CodingChallengeHarness("harness.py", "ok", ["one"], harness, "def ok():\n    return True\n"));
+        var runner = Runner(resolver: key => key == "names" ? entry : CodingChallengeCatalog.Find(key));
+
+        var result = await runner.RunAsync(new CodeExecutionRequest("names", "def ok():\n    return False\n"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.RuntimeError, result.Status);
+        Assert.Contains("could not be verified", result.RuntimeError);
+    }
+
+    [Fact]
+    public async Task More_than_20_tests_fails_harness_validation()
+    {
+        var names = string.Join(",", Enumerable.Range(1, 21).Select(index => $"\"t{index}\""));
+        var harness = "import json\nimport sys\n" +
+            $"names = [{names}]\n" +
+            "tests = [{\"name\": name, \"passed\": True, \"message\": \"\"} for name in names]\n" +
+            "with open(sys.argv[2], 'w', encoding='utf-8') as handle:\n" +
+            "    json.dump({\"nonce\": sys.argv[1], \"expected\": len(tests), \"tests\": tests}, handle)\n" +
+            "sys.exit(0)\n";
+        var entry = new CatalogEntry(
+            new CodingChallenge("many", "Many", "python", "ai-engineer", "AI Engineer", "d", "x = 1\n", "run"),
+            new CodingChallengeHarness("harness.py", "run", Enumerable.Range(1, 21).Select(index => $"t{index}").ToList(), harness, "x = 1\n"));
+        var runner = Runner(resolver: key => key == "many" ? entry : CodingChallengeCatalog.Find(key));
+
+        await Assert.ThrowsAsync<CodeRunnerUnavailableException>(() =>
+            runner.RunAsync(new CodeExecutionRequest("many", "x = 1\n"), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Executable_that_is_not_a_working_tool_is_unavailable()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"coding-tool-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string script;
+            if (OperatingSystem.IsWindows())
+            {
+                script = Path.Combine(dir, "empty.cmd");
+                await File.WriteAllTextAsync(script, "@echo off\r\nexit /b 0\r\n", TestContext.Current.CancellationToken);
+            }
+            else
+            {
+                script = Path.Combine(dir, "empty");
+                await File.WriteAllTextAsync(script, "#!/bin/sh\nexit 0\n", TestContext.Current.CancellationToken);
+                File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+
+            await Assert.ThrowsAsync<CodeRunnerUnavailableException>(() =>
+                Runner(dotnet: script).RunAsync(new CodeExecutionRequest("distinct-in-order", ""), TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Csharp_timeout_during_build_or_run_returns_timeout()
+    {
+        const string code = "public static class Solution\n{\n    public static int[] DistinctInOrder(int[] values)\n    {\n        while (true) { }\n    }\n}\n";
+
+        var result = await Runner(timeoutSeconds: 3).RunAsync(new CodeExecutionRequest("distinct-in-order", code), TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.Timeout, result.Status);
+        Assert.True(result.TimedOut);
     }
 }
