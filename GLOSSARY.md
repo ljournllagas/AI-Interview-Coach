@@ -149,7 +149,7 @@ Interview Mode Interviews with the same Career Profile, Target Level and Rubric 
 _Avoid_: Similar sessions, matching interviews
 
 **Practice Drill**:
-One targeted re-attempt of a graded question from an ended Interview, evaluated with the same Rubric and prompts and kept separate from Interview reports, comparable trends and Proficiency evidence.
+One targeted re-attempt of a graded question from an ended Interview or a likely question from a Prep Brief, evaluated with the same Rubric and prompts and kept separate from Interview reports, comparable trends and Proficiency evidence.
 _Avoid_: Retry, drill session, flashcard
 
 **Prep Brief**:
