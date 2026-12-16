@@ -39,7 +39,7 @@ The application is a private, single-user system exposed on the public internet.
 ## 5. AI privacy and consent
 
 - Explicit consent before first AI-powered operation.
-- Explain which data categories may be sent to Google Gemini: selected resume/JD excerpts, interview plan/context, answers/transcripts, and submitted C# code. Prep Briefs use those same categories plus derived Progress evidence (dimension averages, recurring gaps, skills and proficiency from prior answers and reports); this is covered by the existing AI Consent notice version `2026-12-10` without a version bump. Reading a stored Prep Brief calls no AI and does not require current AI consent.
+- Explain which data categories may be sent to Google Gemini: selected resume/JD excerpts, stored analyses of those job descriptions and resumes, interview plan/context, answers/transcripts, and submitted C# code. Prep Briefs send job description and resume content, their stored document analyses, and derived Progress evidence (dimension averages, recurring gaps, skills and proficiency from prior answers and reports); this is covered by the existing AI Consent notice version `2026-12-10` without a version bump. Reading a stored Prep Brief calls no AI and does not require current AI consent.
 - Use the paid Gemini API tier for private data. Google's pricing/terms pages state paid-tier content is not used to improve products; free-tier content may be used to improve products.
 - Provide persistent privacy notice and consent version; allow withdrawal. Withdrawal blocks future AI processing but does not silently delete saved history.
 - Never log prompts, transcripts, resume contents, code, audio, API keys, or ephemeral tokens.
