@@ -18,7 +18,8 @@ public sealed record PrepBriefPromptInput(
     string CareerProfileDisplayName,
     ProgressOverviewView Overview,
     SkillsProgressView Skills,
-    IReadOnlyList<PrepBriefDrillEvidence> PracticeDrills);
+    IReadOnlyList<PrepBriefDrillEvidence> PracticeDrills,
+    IReadOnlyList<PrepBriefCodingEvidence> CodingAttempts);
 
 public sealed record PrepBriefDrillEvidence(
     string Question,
@@ -26,9 +27,61 @@ public sealed record PrepBriefDrillEvidence(
     IReadOnlyList<string> Weaknesses,
     IReadOnlyList<string> DimensionScores);
 
+public sealed record PrepBriefCodingEvidence(
+    string ChallengeTitle,
+    string Language,
+    string Status,
+    int PassedTests,
+    int TotalTests)
+{
+    public const int MaxTitleCharacters = 200;
+    public const int MaxKeyCharacters = 80;
+    public const int MaxLanguageCharacters = 20;
+    public const int MaxStatusCharacters = 20;
+
+    private static readonly HashSet<string> AcceptedLanguages = ["csharp", "python"];
+    private static readonly HashSet<string> AcceptedStatuses =
+        ["passed", "failed", "compile_error", "runtime_error", "timeout"];
+
+    public static PrepBriefCodingEvidence Normalize(
+        string? challengeKey,
+        string? challengeTitle,
+        string? language,
+        string? status,
+        int passedTests,
+        int totalTests)
+    {
+        var key = PrepBriefPrompts.Truncate((challengeKey ?? string.Empty).Trim(), MaxKeyCharacters);
+        var title = (challengeTitle ?? string.Empty).Trim();
+        if (title.Length == 0)
+        {
+            title = key;
+        }
+
+        title = PrepBriefPrompts.Truncate(title, MaxTitleCharacters);
+        var normalizedLanguage = (language ?? string.Empty).Trim().ToLowerInvariant();
+        if (!AcceptedLanguages.Contains(normalizedLanguage))
+        {
+            normalizedLanguage = "unknown";
+        }
+
+        normalizedLanguage = PrepBriefPrompts.Truncate(normalizedLanguage, MaxLanguageCharacters);
+        var normalizedStatus = (status ?? string.Empty).Trim().ToLowerInvariant();
+        if (!AcceptedStatuses.Contains(normalizedStatus))
+        {
+            normalizedStatus = "unknown";
+        }
+
+        normalizedStatus = PrepBriefPrompts.Truncate(normalizedStatus, MaxStatusCharacters);
+        var total = Math.Max(0, totalTests);
+        var passed = Math.Clamp(passedTests, 0, total);
+        return new PrepBriefCodingEvidence(title, normalizedLanguage, normalizedStatus, passed, total);
+    }
+}
+
 public static class PrepBriefPrompts
 {
-    public const string PromptVersion = "prep-brief-2";
+    public const string PromptVersion = "prep-brief-3";
 
     public const int MaxPracticeDrills = 5;
 
@@ -183,6 +236,24 @@ public static class PrepBriefPrompts
             }
         }
 
+        var codingAttempts = input.CodingAttempts ?? [];
+        if (codingAttempts.Count == 0)
+        {
+            builder.AppendLine("Coding attempts: None.");
+        }
+        else
+        {
+            builder.AppendLine("Coding attempts:");
+            foreach (var attempt in codingAttempts.Take(3))
+            {
+                builder.AppendLine(
+                    $"- {Safe(Truncate((attempt.ChallengeTitle ?? string.Empty).Trim(), PrepBriefCodingEvidence.MaxTitleCharacters))} "
+                    + $"({Safe(Truncate((attempt.Language ?? string.Empty).Trim(), PrepBriefCodingEvidence.MaxLanguageCharacters))}): "
+                    + $"{Safe(Truncate((attempt.Status ?? string.Empty).Trim(), PrepBriefCodingEvidence.MaxStatusCharacters))} "
+                    + $"{Math.Max(0, attempt.PassedTests)}/{Math.Max(0, attempt.TotalTests)}");
+            }
+        }
+
         builder.AppendLine($"Career Profile: {Safe(input.CareerProfileDisplayName)}");
         builder.AppendLine($"Completed reports: {input.Overview.CompletedReportCount}");
         builder.AppendLine(input.Overview.Dimensions.Count == 0
@@ -205,7 +276,7 @@ public static class PrepBriefPrompts
         return builder.ToString().ReplaceLineEndings("\n");
     }
 
-    private static string Truncate(string? value, int limit)
+    public static string Truncate(string? value, int limit)
     {
         if (string.IsNullOrEmpty(value))
         {

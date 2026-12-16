@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.PrepBriefs;
@@ -228,6 +229,23 @@ public sealed class PrepBriefService(
         }
 
         var practiceDrills = await LoadPracticeDrillsAsync(profile.ProfileId, ct);
+        var codingRows = await db.CodingAttempts
+            .AsNoTracking()
+            .Where(row => row.CareerProfileKey == profile.ProfileKey)
+            .OrderByDescending(row => row.CreatedAt)
+            .ThenByDescending(row => row.Id)
+            .Take(3)
+            .Select(row => new { row.ChallengeKey, row.Language, row.Status, row.PassedTests, row.TotalTests })
+            .ToListAsync(ct);
+        var codingAttempts = codingRows
+            .Select(row => PrepBriefCodingEvidence.Normalize(
+                row.ChallengeKey,
+                CodingChallengeCatalog.Find(row.ChallengeKey)?.Challenge.Title,
+                row.Language,
+                row.Status,
+                row.PassedTests,
+                row.TotalTests))
+            .ToList();
         var promptInput = new PrepBriefPromptInput(
             job.Title?.Trim() ?? string.Empty,
             job.Company?.Trim() ?? string.Empty,
@@ -241,7 +259,8 @@ public sealed class PrepBriefService(
             profile.DisplayName,
             overview,
             skills,
-            practiceDrills);
+            practiceDrills,
+            codingAttempts);
         var userContent = PrepBriefPrompts.UserContent(promptInput);
         var inputHash = Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(userContent))).ToLowerInvariant();

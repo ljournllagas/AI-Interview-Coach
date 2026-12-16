@@ -126,14 +126,63 @@ public sealed class PrepBriefPromptsTests
     {
         var content = PrepBriefPrompts.UserContent(Input());
 
-        Assert.Equal("prep-brief-2", PrepBriefPrompts.PromptVersion);
+        Assert.Equal("prep-brief-3", PrepBriefPrompts.PromptVersion);
         var blocks = Regex.Matches(
             content,
             "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
         Assert.Equal(5, blocks.Count);
         Assert.StartsWith(
-            "Practice drills: None.\nCareer Profile:",
+            "Practice drills: None.\nCoding attempts: None.\nCareer Profile:",
             blocks[4].Groups[1].Value.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void Coding_attempt_evidence_normalizes_and_renders_after_drills()
+    {
+        var invalid = PrepBriefCodingEvidence.Normalize("missing-key", null, "ruby", "crashed", -2, -1);
+        Assert.Equal("missing-key", invalid.ChallengeTitle);
+        Assert.Equal("unknown", invalid.Language);
+        Assert.Equal("unknown", invalid.Status);
+        Assert.Equal(0, invalid.PassedTests);
+        Assert.Equal(0, invalid.TotalTests);
+
+        var normalized = PrepBriefCodingEvidence.Normalize(
+            "top-k-tokens",
+            new string('T', 300),
+            "PYTHON",
+            "compile_error",
+            9,
+            4);
+        Assert.Equal(new string('T', 199) + ".", normalized.ChallengeTitle);
+        Assert.Equal("python", normalized.Language);
+        Assert.Equal("compile_error", normalized.Status);
+        Assert.Equal(4, normalized.PassedTests);
+        Assert.Equal(4, normalized.TotalTests);
+
+        var drills = new[]
+        {
+            new PrepBriefDrillEvidence("Drill question", "technical", ["Weak"], ["Depth: 8.0"]),
+        };
+        var attempts = new[]
+        {
+            normalized,
+            PrepBriefCodingEvidence.Normalize("missing", "Missing", "python", "timeout", 0, 4),
+            PrepBriefCodingEvidence.Normalize("extra", "Extra", "csharp", "passed", 4, 4),
+            PrepBriefCodingEvidence.Normalize("fourth", "Fourth", "csharp", "passed", 4, 4),
+        };
+        var content = PrepBriefPrompts.UserContent(Input() with { PracticeDrills = drills, CodingAttempts = attempts });
+        var blocks = Regex.Matches(
+            content,
+            "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+        Assert.Equal(5, blocks.Count);
+        var summary = blocks[4].Groups[1].Value.ReplaceLineEndings("\n");
+        Assert.Contains(
+            "- Drill question (technical)\n  Weaknesses: Weak\n  Scores: Depth: 8.0\nCoding attempts:\n"
+            + $"- {new string('T', 199)}. (python): compile_error 4/4\n"
+            + "- Missing (python): timeout 0/4\n"
+            + "- Extra (csharp): passed 4/4\nCareer Profile:",
+            summary);
+        Assert.DoesNotContain("Fourth", summary);
     }
 
     [Fact]
@@ -340,5 +389,6 @@ public sealed class PrepBriefPromptsTests
                     null,
                     []),
             ]),
+        [],
         []);
 }

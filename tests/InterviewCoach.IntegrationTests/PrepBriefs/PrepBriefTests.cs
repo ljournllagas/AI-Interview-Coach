@@ -4,6 +4,7 @@ using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.PrepBriefs;
+using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Deletion;
@@ -111,7 +112,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         {
             var row = await db.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == id, Ct);
             Assert.Matches("^[0-9a-f]{64}$", row.InputHash);
-            Assert.Equal("prep-brief-2", row.PromptVersion);
+            Assert.Equal("prep-brief-3", row.PromptVersion);
             Assert.Equal("test-reasoning", row.ModelId);
             using var stored = JsonDocument.Parse(row.Content);
             Assert.Equal("Strong backend fit.", stored.RootElement.GetProperty("summary").GetString());
@@ -246,7 +247,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         using (var check = factory.CreateDbContext())
         {
             var row = await check.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == newId, Ct);
-            Assert.Equal("prep-brief-2", row.PromptVersion);
+            Assert.Equal("prep-brief-3", row.PromptVersion);
             Assert.Equal(0, await check.Interviews.CountAsync(Ct));
         }
 
@@ -278,6 +279,86 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
 
     private static object Dimension(string key, string displayName, int? score, bool assessed) =>
         new { key, displayName, score, assessed, evidence = "e" };
+
+    [Fact]
+    public async Task Generate_includes_newest_three_coding_attempts_and_hash_invalidates()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+            var baseTime = new DateTimeOffset(2026, 12, 17, 0, 0, 0, TimeSpan.Zero);
+            var rows = new[]
+            {
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000001"), Key: "top-k-tokens", Profile: "ai-engineer", At: baseTime.AddMinutes(4)),
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000002"), Key: "merge-intervals", Profile: "ai-engineer", At: baseTime.AddMinutes(3)),
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000003"), Key: "distinct-in-order", Profile: "dotnet-backend-engineer", At: baseTime.AddMinutes(2)),
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000004"), Key: "chunk-by-size", Profile: "dotnet-backend-engineer", At: baseTime.AddMinutes(1)),
+            };
+            foreach (var row in rows)
+            {
+                db.CodingAttempts.Add(new CodingAttempt
+                {
+                    Id = row.Id,
+                    ChallengeKey = row.Key,
+                    Language = row.Profile == "ai-engineer" ? "python" : "csharp",
+                    CareerProfileKey = row.Profile,
+                    Code = "code",
+                    Status = "passed",
+                    PassedTests = 4,
+                    TotalTests = 4,
+                    Result = """{"status":"passed","passedTests":4,"totalTests":4,"tests":[],"compileError":null,"runtimeError":null,"timedOut":false}""",
+                    CreatedAt = row.At,
+                });
+            }
+
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var postPath = $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs";
+        var body = new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId };
+        var nestedPath =
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}";
+        var created = await ApiClient.SendAsync(client, HttpMethod.Post, postPath, token, body);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var content = ai.Calls[^1].UserContent.ReplaceLineEndings("\n");
+        var start = content.IndexOf("Coding attempts:", StringComparison.Ordinal);
+        var end = content.IndexOf("Career Profile:", start, StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var coding = content[start..end];
+        Assert.Contains("- Distinct values in order (csharp): passed 4/4", coding);
+        Assert.Contains("- Chunk values by size (csharp): passed 4/4", coding);
+        Assert.DoesNotContain("Top K tokens", coding);
+        Assert.DoesNotContain("Merge intervals", coding);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(nestedPath, Ct)).StatusCode);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            db.CodingAttempts.Add(new CodingAttempt
+            {
+                Id = Guid.NewGuid(),
+                ChallengeKey = "top-k-tokens",
+                Language = "python",
+                CareerProfileKey = ProfileKey,
+                Code = "code",
+                Status = "failed",
+                PassedTests = 1,
+                TotalTests = 4,
+                Result = """{"status":"failed","passedTests":1,"totalTests":4,"tests":[],"compileError":null,"runtimeError":null,"timedOut":false}""",
+                CreatedAt = new DateTimeOffset(2026, 12, 17, 1, 0, 0, TimeSpan.Zero),
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await AssertProblem(
+            await client.GetAsync(nestedPath, Ct),
+            HttpStatusCode.NotFound,
+            "PREP_BRIEF_NOT_FOUND",
+            "Prep brief not found.");
+    }
 
     [Fact]
     public async Task Generate_creates_new_row_each_post_and_nested_get_returns_newest()
