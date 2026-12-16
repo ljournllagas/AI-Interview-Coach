@@ -108,6 +108,12 @@ describe("PrivacySection", () => {
     expect(screen.getByRole("button", { name: "Withdraw voice consent" })).toBeTruthy();
   });
 
+  it("explains_what_withdrawn_means_without_repeating_the_notice", () => {
+    render(<PrivacySection aiConsent={consent({ state: "withdrawn" })} />);
+
+    expect(screen.getByText("AI features are off until you accept the notice again.")).toBeTruthy();
+  });
+
   it("unknown_version_shows_updating_and_no_accept", () => {
     render(<PrivacySection aiConsent={consent({ currentVersion: "2099-01-01" })} />);
 

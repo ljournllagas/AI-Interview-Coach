@@ -124,7 +124,7 @@ function ManualLevelForm({
     <form
       noValidate
       aria-label={`Manual proficiency for ${skill.displayName}`}
-      className="mt-2 flex flex-col gap-2 rounded-[var(--radius-control)] border border-border-control p-3"
+      className="mt-2 flex flex-col gap-2 rounded-field border border-border-control p-3"
       onSubmit={(event) => void submit(event)}
     >
       <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
@@ -209,7 +209,7 @@ export function SkillCatalogue({
   return (
     <Card>
       <details className="group">
-        <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-[var(--radius-control)] px-(--card-spacing) outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+        <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-field px-(--card-spacing) outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
           <span className="flex flex-col gap-1">
             <span className="font-heading text-base leading-snug font-semibold text-text-primary">
               Skill catalogue
@@ -242,7 +242,7 @@ export function SkillCatalogue({
                       </h3>
                       <span className="text-xs text-text-muted">{skill.category}</span>
                     </div>
-                    <span className="rounded-[var(--radius-pill)] bg-primary-subtle px-2 py-0.5 text-xs font-medium text-primary">
+                    <span className="rounded-full bg-primary-subtle px-2 py-0.5 text-xs font-medium text-primary">
                       {skill.proficiency
                         ? labelFor(proficiencyLabels, skill.proficiency)
                         : "Not yet assessed"}

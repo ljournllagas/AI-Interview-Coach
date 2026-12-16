@@ -1,4 +1,13 @@
-import { ArrowRight, CalendarDays, ChartNoAxesCombined, FileText, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  ChartNoAxesCombined,
+  FileText,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -16,6 +25,7 @@ import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import type { JobDescriptionSummary } from "@/lib/documents/types";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
+import { pesos } from "@/lib/money";
 import { scoreBand } from "@/lib/interviews/score-band";
 import { loadCompletedReports } from "@/lib/interviews/reports";
 import { sessionStatus } from "@/lib/interviews/status";
@@ -43,8 +53,6 @@ const longDate = new Intl.DateTimeFormat("en-PH", {
   day: "numeric",
   timeZone: "Asia/Manila",
 });
-
-import { pesos } from "@/lib/money";
 
 export default async function DashboardPage() {
   const path = (await headers()).get("x-pathname") ?? "/";
@@ -126,44 +134,59 @@ export default async function DashboardPage() {
     : undefined;
   const latestOverall =
     typeof latestReport?.report?.overall === "number" ? latestReport.report.overall : null;
+  const latestReportDate = latestReport ? formatManilaDate(latestReport.createdAt) : null;
+  const latestScoreNote = latestReport
+    ? [
+        latestOverall === null ? null : scoreBand(latestOverall).label,
+        latestOverall === null ? null : `${latestOverall.toFixed(1)} of 10`,
+        latestInterview?.careerProfileDisplayName ?? "Profile",
+        latestReportDate,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+        .replace(` · ${latestReportDate}`, `\u00a0·\u00a0${latestReportDate}`)
+    : "Available after your first report";
   // A lone callout spans the full row instead of stopping at half width.
   const calloutCount =
     (!bootstrap.profileComplete ? 1 : 0) + (bootstrap.aiConsentState !== "current" ? 1 : 0);
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="studio-panel relative overflow-hidden px-5 py-7 sm:px-8 sm:py-9">
-        <div className="relative z-10 grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <div className="flex min-w-0 flex-col gap-3">
-            <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-text-muted uppercase">
+    <div className="flex flex-col gap-6 lg:gap-7">
+      <section className="stage-panel rise-in px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
+        <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(15rem,0.65fr)]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-stage-muted uppercase">
               <span
                 aria-hidden
-                className="size-1.5 rounded-full bg-signal shadow-[0_0_8px_var(--palette-mint-400)]"
+                className="size-1.5 rounded-full bg-stage-mint-strong shadow-[0_0_10px_var(--palette-mint-400)]"
               />
               {longDate.format(new Date())}
             </p>
-            <h1 className="font-heading text-3xl leading-[1.06] font-semibold text-balance text-text-primary sm:text-4xl">
+            <h1 className="font-heading text-4xl leading-[0.98] font-semibold tracking-[-0.045em] text-balance text-white sm:text-5xl">
               {displayName ? `Welcome back, ${displayName}` : "Welcome back"}
             </h1>
-            <p className="max-w-xl text-sm text-text-secondary">
+            <p className="max-w-xl text-base leading-relaxed text-stage-secondary">
               Pick up where you left off, or start a focused practice session.
             </p>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <LinkButton href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}>
+            <div className="mt-1 flex flex-wrap items-center gap-2.5">
+              <LinkButton
+                href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
+                variant="stage"
+              >
                 {openInterview ? <ArrowRight aria-hidden /> : <Sparkles aria-hidden />}
                 {openInterview ? "Resume interview" : "Start interview"}
               </LinkButton>
-              <LinkButton href="/progress" variant="outline">
+              <LinkButton href="/progress" variant="stageGhost">
                 <ChartNoAxesCombined aria-hidden />
                 Progress &amp; insights
               </LinkButton>
             </div>
             {!openInterview && recentJobDescription && (
-              <p className="flex flex-wrap items-center gap-x-2 text-sm text-text-secondary">
+              <p className="flex flex-wrap items-center gap-x-2 text-sm text-stage-secondary">
                 <span>Reuse your latest job description:</span>{" "}
                 <Link
                   href={`/interviews/new?jd=${encodeURIComponent(recentJobDescription.id)}`}
-                  className="tap-link inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:underline"
+                  className="tap-link inline-flex min-h-11 items-center gap-1 font-medium text-stage-mint underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-mint-strong"
                 >
                   {recentJobDescription.title?.trim() || "Untitled job description"}
                   <ArrowRight aria-hidden className="size-4" />
@@ -171,67 +194,84 @@ export default async function DashboardPage() {
               </p>
             )}
           </div>
-          <div className="hidden justify-self-end sm:block">
-            <SignalOrb live={openInterview !== undefined} className="w-32 lg:w-44" />
+
+          <div className="hidden justify-self-end lg:block">
+            <div className="flex flex-col items-center gap-2">
+              <SignalOrb live={openInterview !== undefined} className="w-44 xl:w-52" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-stage-soft">
+                <span aria-hidden className="size-1.5 rounded-full bg-stage-mint-strong" />
+                {openInterview ? "Session in progress" : "Ready when you are"}
+              </span>
+            </div>
           </div>
         </div>
+
         <SignalOrb
           live={openInterview !== undefined}
-          className="pointer-events-none absolute -top-8 -right-10 w-44 opacity-30 sm:hidden"
+          className="pointer-events-none absolute -top-10 -right-12 w-48 opacity-35 sm:opacity-45 lg:hidden"
         />
       </section>
 
       {calloutCount > 0 && (
-        <div className={calloutCount > 1 ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"}>
-          {!bootstrap.profileComplete && (
-            <Link
-              href="/settings#developer-profile"
-              className="group rounded-[var(--radius-card)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              <Card className="h-full border-info/30 bg-info/5 transition-colors group-hover:border-info/60">
-                <CardHeader className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-base group-hover:underline">
+        <section
+          aria-label="Before your first session"
+          className="rounded-panel border border-border bg-surface p-2 shadow-[var(--shadow-low)] sm:p-2.5"
+        >
+          <div className={calloutCount > 1 ? "grid gap-1 xl:grid-cols-2" : "grid gap-1"}>
+            {!bootstrap.profileComplete && (
+              <Link
+                href="/settings#developer-profile"
+                className="group flex items-start gap-3 rounded-field p-3.5 outline-none transition-colors hover:bg-primary-subtle/70 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-field bg-info/10 text-info">
+                  <UserRound aria-hidden className="size-4" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="font-medium text-text-primary group-hover:underline">
                     Complete your Developer Profile
-                  </CardTitle>
-                  <ArrowRight
-                    aria-hidden
-                    className="mt-1 size-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary"
-                  />
-                </CardHeader>
-                <CardContent className="text-text-secondary">
-                  Your name, role and Target Level tailor every interview.
-                </CardContent>
-              </Card>
-            </Link>
-          )}
+                  </span>
+                  <span className="text-sm leading-relaxed text-text-secondary">
+                    Your name, role and Target Level tailor every interview.
+                  </span>
+                </span>
+                <ArrowRight
+                  aria-hidden
+                  className="mt-1 size-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary"
+                />
+              </Link>
+            )}
 
-          {bootstrap.aiConsentState !== "current" && (
-            <Link
-              href="/settings#privacy"
-              className="group rounded-[var(--radius-card)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              <Card className="h-full border-warning/40 bg-warning/5 transition-colors group-hover:border-warning/70">
-                <CardHeader className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-base group-hover:underline">
+            {bootstrap.aiConsentState !== "current" && (
+              <Link
+                href="/settings#privacy"
+                className="group flex items-start gap-3 rounded-field p-3.5 outline-none transition-colors hover:bg-warning/10 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-field bg-warning/10 text-warning">
+                  <ShieldCheck aria-hidden className="size-4" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="font-medium text-text-primary group-hover:underline">
                     AI Consent: {consentLabels[bootstrap.aiConsentState]}
-                  </CardTitle>
-                  <ArrowRight
-                    aria-hidden
-                    className="mt-1 size-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary"
-                  />
-                </CardHeader>
-                <CardContent className="text-text-secondary">
-                  Review what is sent to the AI provider before your first interview.
-                </CardContent>
-              </Card>
-            </Link>
-          )}
-        </div>
+                  </span>
+                  <span className="text-sm leading-relaxed text-text-secondary">
+                    {interviews.length > 0
+                      ? "Review what is sent to the AI provider and confirm your consent."
+                      : "Review what is sent to the AI provider before your first interview."}
+                  </span>
+                </span>
+                <ArrowRight
+                  aria-hidden
+                  className="mt-1 size-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary"
+                />
+              </Link>
+            )}
+          </div>
+        </section>
       )}
 
       {openInterview && (
-        <Card className="border-signal/40 bg-primary-subtle">
-          <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <Card className="border-primary/25 bg-primary-subtle">
+          <CardContent className="flex flex-col gap-3 pt-0 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill tone={sessionStatus(openInterview).tone}>
@@ -264,7 +304,7 @@ export default async function DashboardPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
         <StatCard
           label="Interviews completed"
           value={String(completed.length)}
@@ -274,18 +314,7 @@ export default async function DashboardPage() {
         <StatCard
           label="Latest score"
           value={latestOverall === null ? "—" : latestOverall.toFixed(1)}
-          note={
-            latestReport
-              ? [
-                  latestOverall === null ? null : scoreBand(latestOverall).label,
-                  latestOverall === null ? null : `${latestOverall.toFixed(1)} of 10`,
-                  latestInterview?.careerProfileDisplayName ?? "Profile",
-                  formatManilaDate(latestReport.createdAt),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              : "Available after your first report"
-          }
+          note={latestScoreNote}
           href={latestReport ? `/interviews/${latestReport.interviewId}` : undefined}
           icon={FileText}
         />
@@ -293,6 +322,7 @@ export default async function DashboardPage() {
           label="Strongest dimension"
           value={strongest?.displayName ?? "—"}
           size="text"
+          className="sm:col-span-2 xl:col-span-1"
           note={
             strongest === undefined
               ? "Unlocks after your first report"
@@ -303,16 +333,17 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] xl:gap-5">
         <Card>
           <CardHeader>
             <div className="flex w-full items-center justify-between gap-2">
               <CardTitle>Recent interviews</CardTitle>
               <Link
                 href="/interviews"
-                className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
               >
                 View all
+                <ArrowUpRight aria-hidden className="size-3.5" />
               </Link>
             </div>
           </CardHeader>
@@ -330,28 +361,34 @@ export default async function DashboardPage() {
                     {openInterview ? "Resume interview" : "Start interview"}
                   </LinkButton>
                 }
-                className="border-0 bg-transparent px-0 py-6"
+                className="border-0 bg-transparent px-0 py-6 shadow-none"
               />
             ) : (
-              <ul className="flex flex-col">
+              <ul className="flex flex-col gap-1">
                 {recent.map((interview) => (
                   <li key={interview.id}>
                     <Link
                       href={`/interviews/${interview.id}`}
-                      className="-mx-2 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border-t border-border px-2 py-3 transition-colors first:border-t-0 first:pt-0 hover:bg-primary-subtle/60"
+                      className="group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 rounded-field border border-transparent px-3 py-3 transition-colors outline-none hover:border-border hover:bg-primary-subtle/60 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:flex sm:items-center sm:justify-between sm:gap-4"
                     >
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <span className="font-medium text-text-primary">
+                      <span className="col-start-1 row-start-1 flex min-w-0 flex-col gap-1 sm:flex-1">
+                        <span className="text-pretty font-medium text-text-primary">
                           {titles[interview.id] ?? interview.careerProfileDisplayName}
                         </span>
-                        <span className="text-xs text-text-secondary">
+                        <span className="text-xs leading-relaxed text-text-secondary">
                           {interview.careerProfileDisplayName} ·{" "}
                           {levelLabels[interview.targetLevel] ?? interview.targetLevel} ·{" "}
                           {interview.mode === "learning" ? "Learning" : "Interview"} ·{" "}
                           {interview.durationLimitMinutes} min
                         </span>
                       </span>
-                      <span className="flex items-center gap-3">
+                      <span className="col-start-2 row-start-1 flex items-center gap-1.5 self-start sm:hidden">
+                        <span className="metric text-xl font-semibold tabular-nums text-text-primary">
+                          {scoreById[interview.id]?.toFixed(1) ?? "—"}
+                        </span>
+                        <ArrowUpRight aria-hidden className="size-4 text-text-muted" />
+                      </span>
+                      <span className="col-span-2 row-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 sm:hidden">
                         <StatusPill tone={sessionStatus(interview).tone}>
                           {sessionStatus(interview).label}
                         </StatusPill>
@@ -361,9 +398,24 @@ export default async function DashboardPage() {
                         >
                           {formatManilaDate(interview.closedAt ?? interview.createdAt)}
                         </time>
-                        <span className="metric text-lg font-semibold tabular-nums text-text-primary">
+                      </span>
+                      <span className="hidden shrink-0 items-center gap-2.5 sm:flex">
+                        <StatusPill tone={sessionStatus(interview).tone}>
+                          {sessionStatus(interview).label}
+                        </StatusPill>
+                        <time
+                          dateTime={interview.closedAt ?? interview.createdAt}
+                          className="text-xs text-text-muted"
+                        >
+                          {formatManilaDate(interview.closedAt ?? interview.createdAt)}
+                        </time>
+                        <span className="metric min-w-9 text-right text-xl font-semibold tabular-nums text-text-primary">
                           {scoreById[interview.id]?.toFixed(1) ?? "—"}
                         </span>
+                        <ArrowUpRight
+                          aria-hidden
+                          className="size-4 text-text-muted transition-colors group-hover:text-primary"
+                        />
                       </span>
                     </Link>
                   </li>
@@ -373,30 +425,30 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 xl:gap-5">
           <Card>
             <CardHeader>
               <CardTitle>Focus next</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {improvements.length === 0 ? (
-                <p className="text-sm text-text-secondary">
+                <p className="text-sm leading-relaxed text-text-secondary">
                   Complete an interview and your priority improvements will show up here.
                 </p>
               ) : (
-                <ul className="flex flex-col gap-3">
+                <ol className="flex flex-col gap-3">
                   {improvements.map((item, index) => (
-                    <li key={item} className="flex gap-3 text-sm text-text-secondary">
+                    <li key={item} className="flex gap-3 text-sm leading-relaxed text-text-secondary">
                       <span
                         aria-hidden
-                        className="metric shrink-0 text-xs font-semibold text-primary"
+                        className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary"
                       >
-                        {String(index + 1).padStart(2, "0")}
+                        {index + 1}
                       </span>
-                      {item}
+                      <span>{item}</span>
                     </li>
                   ))}
-                </ul>
+                </ol>
               )}
               {latestReport && (
                 <Link
@@ -414,10 +466,13 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle>AI budget</CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-col gap-2">
+            <CardContent className="flex flex-col gap-2.5">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm text-text-secondary tabular-nums">
-                  {pesos.format(bootstrap.budget.remainingPhp)} left
+                <span className="metric text-lg font-semibold text-text-primary tabular-nums">
+                  {pesos.format(bootstrap.budget.remainingPhp)}
+                  <span className="ml-1.5 font-sans text-xs font-normal text-text-secondary">
+                    left
+                  </span>
                 </span>
                 <Link
                   href="/settings#ai-budget"
@@ -440,5 +495,3 @@ export default async function DashboardPage() {
     </div>
   );
 }
-
-

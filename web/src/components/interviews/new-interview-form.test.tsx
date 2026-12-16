@@ -165,14 +165,18 @@ describe("NewInterviewForm", () => {
     expect(bar?.textContent).toContain("Choose a level");
   });
 
-  it("keeps_the_primary_action_available_below_the_sidebar_breakpoint", () => {
+  it("keeps_the_primary_action_available_below_the_booking_pass_breakpoint", () => {
     renderForm();
 
     const bar = document.querySelector("[data-mobile-action]");
+    const summary = screen.getByRole("complementary", { name: "Session summary" });
 
-    expect(bar?.className).toContain("lg:hidden");
+    expect(bar?.className).toContain("xl:hidden");
     expect(bar?.className).not.toContain("sm:hidden");
     expect(within(bar as HTMLElement).getByRole("button", { name: /Review & start/ })).toBeTruthy();
+    expect(
+      within(summary).getByRole("button", { name: /Review & start/ }).className,
+    ).toContain("xl:inline-flex");
   });
 
   it("labels_the_mode_and_channel_groups_on_screen", () => {
@@ -349,6 +353,29 @@ describe("NewInterviewForm", () => {
       targetRoleTitle: "Staff Engineer",
     });
     expect(invalidateBootstrapMock).toHaveBeenCalled();
+  });
+
+  it("stays_idle_on_the_button_while_the_consent_dialog_waits", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED"),
+    );
+
+    renderForm();
+    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
+
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    const pendingButton = screen.getAllByRole("button", {
+      name: "Review & start",
+      hidden: true,
+    })[0];
+    expect(pendingButton.textContent).toBe("Review & start");
+    expect(pendingButton.querySelector(".animate-spin")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).toBeNull(),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(pendingButton));
   });
 
   it("shows_the_already_active_message_verbatim", async () => {

@@ -601,7 +601,7 @@ export function VoiceRoom({
   return (
     <section
       aria-label="Voice interview"
-      className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-4"
+      className="flex flex-col gap-4 rounded-panel border border-border bg-surface p-4"
     >
       <div className="flex items-center gap-4">
         <SignalOrb live={isLive} className="w-14 shrink-0" />

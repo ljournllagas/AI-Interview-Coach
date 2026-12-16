@@ -70,7 +70,7 @@ export default async function NewInterviewPage({
       {params.notice === "abandoned" && (
         <p
           role="status"
-          className="rounded-[var(--radius-control)] border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary dark:bg-info/10"
+          className="rounded-field border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary dark:bg-info/10"
         >
           Plan abandoned — nothing was charged. Set up a new plan whenever you&apos;re ready.
         </p>

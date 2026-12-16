@@ -54,6 +54,14 @@
   --palette-info-50: #EFF6FF;
   --palette-info-600: #2563EB;
   --palette-info-700: #1D4ED8;
+  --palette-stage-from: #07100D;
+  --palette-stage-via: #0B1713;
+  --palette-stage-to: #081712;
+  --palette-stage-card: #0C1915;
+  --palette-stage-card-raised: #0D1D18;
+  --palette-stage-danger: #FF8A80;
+  --palette-stage-danger-soft: #FFD6D2;
+  --palette-stage-warning: #FFD08A;
   /* color.brand */
   --brand-primary: #057C6E;
   --brand-primary-hover: #046356;
@@ -66,18 +74,18 @@
   --accent-pressed: #02402F;
   --accent-selected-background: #E2FAF3;
   /* color.semantic.light */
-  --color-background: #F1F5F1;
+  --color-background: #F3F4EE;
   --color-surface: #FFFFFF;
   --color-surface-raised: #FFFFFF;
-  --color-text-primary: #08120F;
-  --color-text-secondary: #41544E;
-  --color-text-muted: #5F736C;
-  --color-border: #CFDBD4;
-  --color-border-input: #5F736C;
-  --color-border-strong: #BFD1C9;
+  --color-text-primary: #0A1512;
+  --color-text-secondary: #3F514B;
+  --color-text-muted: #5C6E68;
+  --color-border: #D6DDD5;
+  --color-border-input: #5C6E68;
+  --color-border-strong: #C4D0C8;
   --color-primary: #057C6E;
   --color-primary-hover: #046356;
-  --color-primary-subtle: #E2FAF3;
+  --color-primary-subtle: #E1F7EF;
   --color-focus-ring: #057C6E;
   --color-success: #276B2B;
   --color-warning: #8F5300;
@@ -98,6 +106,8 @@
   --text-2xl: 24px;
   --text-3xl: 30px;
   --text-4xl: 36px;
+  --text-5xl: 48px;
+  --text-6xl: 60px;
   /* typography.weights */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
@@ -121,16 +131,23 @@
   --space-16: 64px;
   /* radius */
   --radius-none: 0px;
-  --radius-control: 10px;
-  --radius-card: 14px;
-  --radius-dialog: 18px;
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-dialog: 24px;
   --radius-pill: 9999px;
+  --radius-control-large: 16px;
   /* shadows */
   --shadow-none: none;
   --shadow-low: 0 1px 2px rgba(6, 10, 9, 0.06);
   --shadow-medium: 0 10px 30px -12px rgba(6, 10, 9, 0.25);
   --shadow-overlay: 0 24px 60px -20px rgba(6, 10, 9, 0.55);
   --shadow-glow: 0 0 0 1px rgba(61, 235, 176, 0.28), 0 18px 60px -24px rgba(16, 201, 143, 0.55);
+  --shadow-floating: 0 34px 80px -52px rgba(6, 20, 15, 0.42);
+  --shadow-action: 0 12px 26px -15px rgba(6, 80, 68, 0.55);
+  --shadow-stage-action: 0 16px 36px -18px rgba(61, 235, 176, 0.75);
+  --shadow-danger-action: 0 10px 22px -14px rgba(179, 38, 30, 0.55);
+  --shadow-stage-card: 0 24px 50px -24px rgba(0, 0, 0, 0.9);
+  --shadow-stage-panel: 0 28px 60px -38px rgba(6, 20, 15, 0.65);
   /* motion.durationsMs */
   --duration-instant: 0ms;
   --duration-fast: 100ms;
@@ -146,15 +163,15 @@
 
 [data-theme=dark] {
   /* color.semantic.dark */
-  --color-background: #060A09;
-  --color-surface: #0B1210;
-  --color-surface-raised: #111B18;
-  --color-text-primary: #EAFFF7;
-  --color-text-secondary: #A8BDB5;
-  --color-text-muted: #89A09A;
-  --color-border: #1D2A26;
-  --color-border-input: #89A09A;
-  --color-border-strong: #2B3D37;
+  --color-background: #060B09;
+  --color-surface: #0B1310;
+  --color-surface-raised: #101B17;
+  --color-text-primary: #EFFCF6;
+  --color-text-secondary: #AEC2BA;
+  --color-text-muted: #8FA59E;
+  --color-border: #1E2D28;
+  --color-border-input: #8FA59E;
+  --color-border-strong: #2C4039;
   --color-primary: #3DEBB0;
   --color-primary-hover: #6CF8C7;
   --color-primary-subtle: #0D2A21;
@@ -169,15 +186,15 @@
 @media (prefers-color-scheme: dark) {
   [data-theme=system] {
     /* color.semantic.dark */
-    --color-background: #060A09;
-    --color-surface: #0B1210;
-    --color-surface-raised: #111B18;
-    --color-text-primary: #EAFFF7;
-    --color-text-secondary: #A8BDB5;
-    --color-text-muted: #89A09A;
-    --color-border: #1D2A26;
-    --color-border-input: #89A09A;
-    --color-border-strong: #2B3D37;
+    --color-background: #060B09;
+    --color-surface: #0B1310;
+    --color-surface-raised: #101B17;
+    --color-text-primary: #EFFCF6;
+    --color-text-secondary: #AEC2BA;
+    --color-text-muted: #8FA59E;
+    --color-border: #1E2D28;
+    --color-border-input: #8FA59E;
+    --color-border-strong: #2C4039;
     --color-primary: #3DEBB0;
     --color-primary-hover: #6CF8C7;
     --color-primary-subtle: #0D2A21;

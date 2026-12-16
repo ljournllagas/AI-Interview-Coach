@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { cookies } from "next/headers";
 
 import { PrintTheme } from "@/components/print-theme";
@@ -10,14 +10,14 @@ import "./globals.css";
 
 // The theme comes from the API on every request, so this layout is never prerendered.
 
-// Inter carries the UI; Space Grotesk gives headings and metric numerals a studio voice.
+// Inter carries the UI; Bricolage Grotesque gives headings and numerals an editorial studio voice.
 const uiSans = Inter({
   subsets: ["latin"],
   variable: "--font-ui-sans",
   display: "swap",
 });
 
-const displayFace = Space_Grotesk({
+const displayFace = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-display-face",
   display: "swap",

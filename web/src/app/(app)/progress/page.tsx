@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, ChartNoAxesCombined, Target } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChartNoAxesCombined, Sparkles, Target } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScoreBar } from "@/components/ui/score-bar";
+import { SignalOrb } from "@/components/ui/signal-orb";
 import { StatusPill } from "@/components/ui/status-pill";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
@@ -129,10 +130,18 @@ export default async function ProgressPage(
       : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 lg:gap-7">
       <PageHeader
         title="Progress & Insights"
         description="Scores, recurring gaps and recommendations per Career Profile. Profiles are never mixed, so each picture stands on its own."
+        actions={
+          hasReports ? (
+            <LinkButton href={practiceHref}>
+              <Sparkles aria-hidden className="size-4" />
+              Practice next
+            </LinkButton>
+          ) : undefined
+        }
       />
 
       <div className="flex flex-col gap-6">
@@ -146,9 +155,9 @@ export default async function ProgressPage(
                 href={`/progress?profile=${encodeURIComponent(profile.key)}`}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border px-4 text-sm transition-colors",
+                  "inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors",
                   current
-                    ? "border-primary bg-primary-subtle font-medium text-primary"
+                    ? "border-primary bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
                     : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
                 )}
               >
@@ -158,13 +167,13 @@ export default async function ProgressPage(
           })}
         </nav>
 
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-5">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 className="font-heading text-xl font-semibold text-text-primary">
+              <h2 className="font-heading text-2xl font-semibold tracking-[-0.035em] text-text-primary">
                 {selected.displayName}
               </h2>
-              <p className="text-sm text-text-secondary">
+              <p className="mt-0.5 text-sm text-text-secondary">
                 {hasReports
                   ? `Based on ${overview.completedReportCount} ${
                       overview.completedReportCount === 1 ? "completed report" : "completed reports"
@@ -191,57 +200,112 @@ export default async function ProgressPage(
             />
           ) : (
             <>
-              <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+              <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.25fr)] xl:gap-5">
                 {overview.latest ? (
-                  <Card className="self-start border-primary/25 bg-primary-subtle">
-                    <CardContent className="flex flex-col gap-2 pt-5">
-                      <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
-                        Latest comparable score
-                      </p>
-                      <p className="font-heading text-5xl leading-none font-semibold text-primary">
-                        {overview.latest.overall.toFixed(1)}
-                        <span className="ml-1 text-base font-normal text-text-muted">/ 10</span>
-                      </p>
-                      <p className="text-sm text-text-secondary">
-                        {scoreBand(overview.latest.overall).label}
-                      </p>
-                      <Link
-                        href={latestHref ?? `/interviews/${overview.latest.interviewId}`}
-                        className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-                      >
-                        View latest report
-                      </Link>
-                      {overview.delta !== null && overview.previous !== null ? (
-                        <p className="text-sm text-text-secondary">
-                          <span className="inline-flex items-center gap-1">
-                            {overview.delta >= 0 ? (
-                              <ArrowUpRight aria-hidden className="size-4 text-success" />
-                            ) : (
-                              <ArrowDownRight aria-hidden className="size-4 text-warning" />
-                            )}
-                            {`${overview.delta >= 0 ? "+" : ""}${overview.delta.toFixed(1)} from the previous report (${overview.previous.overall.toFixed(1)} → ${overview.latest.overall.toFixed(1)})`}
+                  <div className="stage-panel flex flex-col gap-3.5 self-start p-5 sm:p-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-col gap-2">
+                        <p className="text-xs font-semibold tracking-[0.14em] text-stage-muted uppercase">
+                          Latest comparable score
+                        </p>
+                        <p className="metric flex items-baseline gap-1.5 leading-none text-stage-mint">
+                          <span className="text-6xl font-semibold tracking-[-0.045em]">
+                            {overview.latest.overall.toFixed(1)}
+                          </span>
+                          <span className="text-base font-normal text-stage-muted">
+                            / 10
                           </span>
                         </p>
-                      ) : (
-                        <p className="text-sm text-text-secondary">
-                          First comparable data point. A trend appears once two comparable reports
-                          exist.
+                        <p className="text-sm font-medium text-stage-faint">
+                          {scoreBand(overview.latest.overall).label}
+                        </p>
+                      </div>
+                      <SignalOrb live={false} className="hidden w-20 shrink-0 sm:block" />
+                    </div>
+
+                    <Link
+                      href={latestHref ?? `/interviews/${overview.latest.interviewId}`}
+                      className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-stage-mint underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-mint-strong"
+                    >
+                      View latest report
+                    </Link>
+
+                    {overview.delta !== null && overview.previous !== null ? (
+                      <p className="text-sm text-stage-soft">
+                        <span className="inline-flex items-center gap-1">
+                          {overview.delta >= 0 ? (
+                            <ArrowUpRight aria-hidden className="size-4 text-stage-mint" />
+                          ) : (
+                            <ArrowDownRight aria-hidden className="size-4 text-stage-warning" />
+                          )}
+                          {`${overview.delta >= 0 ? "+" : ""}${overview.delta.toFixed(1)} from the previous report (${overview.previous.overall.toFixed(1)}\u00a0→\u00a0${overview.latest.overall.toFixed(1)})`}
+                        </span>
+                      </p>
+                    ) : (
+                      <p className="text-sm text-stage-soft">
+                        First comparable data point. A trend appears once two comparable reports
+                        exist.
+                      </p>
+                    )}
+
+                    <div className="flex flex-col gap-3 rounded-tile border border-white/10 bg-white/[0.04] p-4">
+                      <p className="text-xs font-semibold tracking-[0.12em] text-stage-muted uppercase">
+                        {overview.previous ? "Comparable scores" : "Score position"}
+                      </p>
+                      {overview.previous && (
+                        <div className="flex flex-col gap-1.5">
+                          <div className="flex items-baseline justify-between gap-2 text-xs text-stage-secondary">
+                            <span>Previous</span>
+                            <span className="metric font-semibold text-stage-soft">
+                              {overview.previous.overall.toFixed(1)}
+                            </span>
+                          </div>
+                          <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                            <div
+                              className="h-full rounded-full bg-white/35"
+                              style={{
+                                width: `${Math.max(0, Math.min(100, overview.previous.overall * 10))}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex items-baseline justify-between gap-2 text-xs text-stage-secondary">
+                          <span>Latest</span>
+                          <span className="metric font-semibold text-stage-mint">
+                            {overview.latest.overall.toFixed(1)}
+                          </span>
+                        </div>
+                        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className="h-full rounded-full bg-stage-mint-strong"
+                            style={{
+                              width: `${Math.max(0, Math.min(100, overview.latest.overall * 10))}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                      {!overview.previous && (
+                        <p className="text-xs leading-relaxed text-stage-muted">
+                          A second comparable report adds movement here.
                         </p>
                       )}
-                      <p className="text-xs text-text-secondary">
+                    </div>
+
+                    <div className="flex flex-col gap-1.5 border-t border-white/10 pt-3.5 text-xs leading-relaxed text-stage-muted">
+                      <p>
                         Latest report: {formatManilaDate(overview.latest.endedAt)} ·{" "}
                         {levelLabel(overview.latest.targetLevel)} · rubric{" "}
                         {overview.latest.rubricVersion}
                       </p>
-                      <p className="text-xs text-text-secondary">
+                      <p>
                         Only comparable interviews (same profile, target level and rubric version)
                         are trended.
                       </p>
-                      <p className="mt-auto text-xs text-text-muted">
-                        A score is evidence for practice, not a hiring prediction.
-                      </p>
-                    </CardContent>
-                  </Card>
+                      <p>A score is evidence for practice, not a hiring prediction.</p>
+                    </div>
+                  </div>
                 ) : (
                   <Card className="self-start">
                     <CardHeader>
@@ -266,7 +330,7 @@ export default async function ProgressPage(
                       Weakest first, averaged across comparable reports.
                     </p>
                   </CardHeader>
-                  <CardContent className="flex flex-col gap-3">
+                  <CardContent className="flex flex-col gap-4">
                     {dimensions.length === 0 ? (
                       <p className="text-sm text-text-secondary">
                         No dimension scores yet. Finish an interview in this Career Profile and
@@ -275,10 +339,12 @@ export default async function ProgressPage(
                     ) : (
                       <>
                         {dimensions.map((dimension) => (
-                          <div key={dimension.key} className="flex flex-col gap-1">
+                          <div key={dimension.key} className="flex flex-col gap-1.5">
                             <div className="flex items-baseline justify-between gap-2 text-sm">
-                              <span className="text-text-primary">{dimension.displayName}</span>
-                              <span className="font-medium text-text-secondary">
+                              <span className="font-medium text-text-primary">
+                                {dimension.displayName}
+                              </span>
+                              <span className="metric text-base font-semibold text-text-primary tabular-nums">
                                 {dimension.score.toFixed(1)}
                               </span>
                             </div>
@@ -297,7 +363,7 @@ export default async function ProgressPage(
                             </div>
                           </div>
                         ))}
-                        <div className="flex justify-between text-xs text-text-muted">
+                        <div className="flex justify-between border-t border-border pt-1 text-xs text-text-muted">
                           <span>0</span>
                           <span>5</span>
                           <span>10</span>
@@ -308,90 +374,94 @@ export default async function ProgressPage(
                 </Card>
               </div>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Target aria-hidden className="size-4 text-text-muted" />
-                    Recurring gaps to practice
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {overview.recurringGaps.length === 0 ? (
-                    <p className="text-sm text-text-secondary">
-                      No recurring gaps across these reports yet.
-                    </p>
-                  ) : (
-                    <ul className="flex flex-col gap-2">
-                      {overview.recurringGaps.map((gap) => (
-                        <li key={gap.label} className="flex gap-2 text-sm text-text-secondary">
-                          <span
-                            aria-hidden
-                            className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
-                          />
-                          <span className="flex flex-1 flex-wrap items-center justify-between gap-2">
-                            <span>
-                              {gap.label}
-                              {gap.count > 1 && (
-                                <span className="ml-1 text-text-muted">
-                                  (reported {gap.count} times)
-                                </span>
-                              )}
-                            </span>
-                            <Link
-                              href={`/interviews/${gap.latestInterviewId}`}
-                              className="tap-link inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
-                            >
-                              See evidence
-                            </Link>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Recent reports</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {overview.recentReports.length === 0 ? (
-                    <p className="text-sm text-text-secondary">
-                      Finish an interview in this Career Profile to see its reports here.
-                    </p>
-                  ) : (
-                    <ul className="flex flex-col">
-                      {overview.recentReports.map((report) => (
-                        <li
-                          key={report.interviewId}
-                          className="border-t border-border py-2 first:border-t-0 first:pt-0"
-                        >
-                          <Link
-                            href={`/interviews/${report.interviewId}`}
-                            className="flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm hover:text-primary"
-                          >
-                            <span className="text-text-secondary">
-                              {formatManilaDate(report.endedAt)} ·{" "}
-                              {levelLabel(report.targetLevel)} · rubric {report.rubricVersion}
-                              {report.mode === "learning" && " · Learning Mode"}
-                            </span>
-                            <span className="flex flex-wrap items-center gap-2">
-                              <StatusPill tone={report.comparable ? "primary" : "neutral"}>
-                                {report.comparable ? "Comparable" : "Not comparable"}
-                              </StatusPill>
-                              <span className="font-medium text-text-primary tabular-nums">
-                                {report.overall.toFixed(1)}
+              <div className="grid items-start gap-4 xl:grid-cols-2 xl:gap-5">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <span className="grid size-7 place-items-center rounded-field bg-warning/10 text-warning">
+                        <Target aria-hidden className="size-4" />
+                      </span>
+                      Recurring gaps to practice
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {overview.recurringGaps.length === 0 ? (
+                      <p className="text-sm leading-relaxed text-text-secondary">
+                        No recurring gaps across these reports yet.
+                      </p>
+                    ) : (
+                      <ul className="flex flex-col gap-1.5">
+                        {overview.recurringGaps.map((gap) => (
+                          <li key={gap.label} className="flex gap-2.5 border-t border-border py-2 text-sm text-text-secondary first:border-t-0 first:pt-0">
+                            <span
+                              aria-hidden
+                              className="mt-2 size-1.5 shrink-0 rounded-full bg-warning"
+                            />
+                            <span className="flex flex-1 flex-wrap items-center justify-between gap-2">
+                              <span className="leading-relaxed">
+                                {gap.label}
+                                {gap.count > 1 && (
+                                  <span className="ml-1 text-text-muted">
+                                    (reported {gap.count} times)
+                                  </span>
+                                )}
                               </span>
-                              <span className="whitespace-nowrap text-primary">View report</span>
+                              <Link
+                                href={`/interviews/${gap.latestInterviewId}`}
+                                className="tap-link inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
+                              >
+                                See evidence
+                              </Link>
                             </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Recent reports</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {overview.recentReports.length === 0 ? (
+                      <p className="text-sm leading-relaxed text-text-secondary">
+                        Finish an interview in this Career Profile to see its reports here.
+                      </p>
+                    ) : (
+                      <ul className="flex flex-col">
+                        {overview.recentReports.map((report) => (
+                          <li
+                            key={report.interviewId}
+                            className="border-t border-border py-1.5 first:border-t-0 first:pt-0"
+                          >
+                            <Link
+                              href={`/interviews/${report.interviewId}`}
+                              className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-field px-2 text-sm hover:bg-primary-subtle/60 hover:text-primary"
+                            >
+                              <span className="text-text-secondary">
+                                {formatManilaDate(report.endedAt)} ·{" "}
+                                {levelLabel(report.targetLevel)} · rubric {report.rubricVersion}
+                                {report.mode === "learning" && " · Learning Mode"}
+                              </span>
+                              <span className="flex flex-wrap items-center gap-2">
+                                <StatusPill tone={report.comparable ? "primary" : "neutral"}>
+                                  {report.comparable ? "Comparable" : "Not comparable"}
+                                </StatusPill>
+                                <span className="metric font-semibold text-text-primary tabular-nums">
+                                  {report.overall.toFixed(1)}
+                                </span>
+                                <span className="whitespace-nowrap text-primary">View report</span>
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
             </>
           )}
 
@@ -404,6 +474,7 @@ export default async function ProgressPage(
                 key={selected.key}
                 careerProfileKey={selected.key}
                 recommendations={recommendations}
+                hasCompletedReports={hasReports}
               />
             </CardContent>
           </Card>

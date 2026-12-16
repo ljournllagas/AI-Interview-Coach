@@ -66,4 +66,21 @@ describe("design tokens", () => {
       }
     }
   });
+
+  it("keeps body text readable on every canvas in both themes", () => {
+    for (const [theme, tokens] of Object.entries(themes)) {
+      for (const foreground of ["text-primary", "text-secondary", "text-muted"]) {
+        for (const canvas of ["background", "surface", "surface-raised"]) {
+          const ratio = contrast(tokens[foreground], tokens[canvas]);
+          expect(ratio, `${theme} ${foreground} on ${canvas}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
+  it("uses the v4 stagecraft radii and display scale", () => {
+    expect(css).toContain("--radius-control: 12px;");
+    expect(css).toContain("--radius-card: 20px;");
+    expect(css).toContain("--radius-dialog: 24px;");
+  });
 });

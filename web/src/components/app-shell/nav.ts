@@ -97,7 +97,7 @@ export function pageTitle(pathname: string): string {
  * qualifier there instead of being cut mid-word.
  */
 export function pageShortTitle(pathname: string): string {
-  if (pathname === "/interviews/new") return pageTitle(pathname);
+  if (pathname === "/interviews/new") return "New";
   if (pathname === "/job-descriptions/new") return "New job";
   if (pathname.startsWith("/interviews/")) return "Interview";
   if (pathname.startsWith("/interviews")) return "History";

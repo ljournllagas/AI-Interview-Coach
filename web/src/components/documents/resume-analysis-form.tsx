@@ -94,7 +94,7 @@ export function ResumeAnalysisForm({
       <div className="flex flex-col gap-3">
         <span className="text-sm font-medium text-text-primary">Roles</span>
         {analysis.roles.map((role, index) => (
-          <div key={index} className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-border p-3">
+          <div key={index} className="flex flex-col gap-2 rounded-panel border border-border p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold text-text-primary">Role {index + 1}</p>
               <Button

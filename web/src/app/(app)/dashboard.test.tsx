@@ -133,6 +133,16 @@ describe("DashboardPage", () => {
     );
   });
 
+  it("asks_for_consent_review_not_a_first_interview_once_history_exists", async () => {
+    apiReturns("Ada", { aiConsentState: "never" }, [interview("ended")]);
+
+    render(await DashboardPage());
+
+    expect(
+      screen.getByText("Review what is sent to the AI provider and confirm your consent."),
+    ).toBeTruthy();
+  });
+
   it("offers_a_new_interview_entry_point_without_an_open_interview", async () => {
     apiReturns("Ada");
 

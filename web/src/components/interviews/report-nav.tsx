@@ -69,7 +69,7 @@ export function ReportNav() {
 
   return (
     <>
-      <div className="sticky top-14 z-10 bg-background/95 py-1.5 backdrop-blur lg:hidden">
+      <div className="sticky top-16 z-10 bg-background/95 py-1.5 backdrop-blur lg:hidden">
         <label htmlFor="report-section" className="sr-only">
           Report section
         </label>
@@ -91,11 +91,8 @@ export function ReportNav() {
       </div>
       <nav
         aria-label="Report sections"
-        className="@container hidden flex-wrap items-center gap-x-1 gap-y-0.5 border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur lg:sticky lg:top-14 lg:z-10 lg:flex xl:hidden"
+        className="hidden flex-nowrap items-center gap-x-1 overflow-x-auto border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur [scrollbar-width:none] lg:sticky lg:top-16 lg:z-10 lg:flex xl:hidden [&::-webkit-scrollbar]:hidden"
       >
-        <span className="hidden px-1 text-xs font-medium tracking-[0.12em] text-text-muted uppercase lg:inline">
-          On this page
-        </span>
         {reportSections.map((section) => (
           <a
             key={section.id}
@@ -103,7 +100,7 @@ export function ReportNav() {
             onClick={() => revealSection(section.id)}
             aria-current={active === section.id ? "location" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center border-b-2 px-2 py-1 transition-colors @max-[42rem]:px-1",
+              "inline-flex min-h-11 shrink-0 items-center border-b-2 px-2.5 py-1 transition-colors",
               active === section.id
                 ? "border-primary font-medium text-primary"
                 : "border-transparent text-text-secondary hover:text-primary",
@@ -127,7 +124,7 @@ export function ReportRailNav({ questions }: { questions: { id: string; label: s
       <p className="px-3 text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
         On this page
       </p>
-      <ul className="flex flex-col gap-0.5 border-l border-border">
+      <ul className="flex flex-col gap-1 rounded-panel border border-border bg-surface p-2 shadow-[var(--shadow-low)]">
         {reportSections.map((section) => (
           <li key={section.id}>
             <a
@@ -135,10 +132,10 @@ export function ReportRailNav({ questions }: { questions: { id: string; label: s
               onClick={() => revealSection(section.id)}
               aria-current={current(section.id)}
               className={cn(
-                "flex min-h-11 items-center rounded-r-[var(--radius-control)] border-l-2 px-3 py-2 text-sm transition-colors",
+                "flex min-h-11 items-center rounded-field px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]",
                 active === section.id
-                  ? "border-primary bg-primary-subtle font-medium text-primary"
-                  : "border-transparent text-text-secondary hover:border-primary hover:bg-primary-subtle hover:text-text-primary",
+                  ? "bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-primary)_30%,transparent)]"
+                  : "text-text-secondary hover:bg-background hover:text-text-primary",
               )}
             >
               {section.label}
@@ -152,7 +149,7 @@ export function ReportRailNav({ questions }: { questions: { id: string; label: s
                 key={question.id}
                 href={`#${question.id}`}
                 onClick={() => revealSection(question.id)}
-                className="flex min-h-11 items-center rounded-r-[var(--radius-control)] border-l-2 border-transparent py-1.5 pr-3 pl-6 text-xs text-text-secondary transition-colors hover:text-primary"
+                className="flex min-h-11 items-center rounded-field px-3 py-1.5 pl-5 text-xs text-text-secondary transition-colors outline-none hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
               >
                 {question.label}
               </a>

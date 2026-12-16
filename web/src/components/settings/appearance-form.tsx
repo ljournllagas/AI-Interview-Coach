@@ -73,14 +73,14 @@ export function AppearanceForm({ initialTheme }: { initialTheme: Theme }) {
     <div className="flex flex-col gap-3">
       <fieldset disabled={saving}>
         <legend className="field-label mb-2">Theme</legend>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
           {themes.map((option) => {
             const selected = theme === option.value;
 
             return (
               <label
                 key={option.value}
-                className={`flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-2.5 transition-colors ${
+                className={`flex cursor-pointer items-start gap-2.5 rounded-field border px-3 py-2.5 transition-colors ${
                   selected
                     ? "border-primary bg-primary-subtle"
                     : "border-border-control bg-surface hover:border-border-strong"

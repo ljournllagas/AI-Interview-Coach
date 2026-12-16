@@ -6,7 +6,7 @@ function BrandTile({ size = "sm" }: { size?: "sm" | "md" }) {
   return (
     <span
       aria-hidden
-      className={`brand-mark grid shrink-0 place-items-center overflow-hidden rounded-[10px] ${
+      className={`brand-mark grid shrink-0 place-items-center overflow-hidden rounded-field ${
         md ? "size-9" : "size-8"
       }`}
     >
@@ -38,7 +38,7 @@ export function BrandLockup({ onDark = false }: { onDark?: boolean }) {
       <BrandTile size="md" />
       <span
         className={`font-heading text-sm font-semibold ${
-          onDark ? "text-[var(--palette-neutral-50)]" : "text-text-primary"
+          onDark ? "text-stage-text" : "text-text-primary"
         }`}
       >
         AI Interview Coach
@@ -47,16 +47,26 @@ export function BrandLockup({ onDark = false }: { onDark?: boolean }) {
   );
 }
 
-export function BrandMark({ collapsed }: { collapsed: boolean }) {
+export function BrandMark({
+  collapsed,
+  onDark = false,
+}: {
+  collapsed: boolean;
+  onDark?: boolean;
+}) {
   return (
     <Link
       href="/"
-      className="flex min-h-11 items-center gap-2.5 rounded-control px-2 text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className={`flex min-h-11 items-center gap-2.5 rounded-field px-2 outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+        onDark
+          ? "text-stage-text focus-visible:ring-stage-mint-strong focus-visible:ring-offset-stage-from"
+          : "text-text-primary focus-visible:ring-focus-ring focus-visible:ring-offset-background"
+      }`}
       aria-label="AI Interview Coach - Dashboard"
     >
       <BrandTile />
       {!collapsed && (
-        <span className="font-heading text-sm font-semibold whitespace-nowrap">
+        <span className="font-heading text-base font-semibold tracking-[-0.02em] whitespace-nowrap">
           AI Interview Coach
         </span>
       )}

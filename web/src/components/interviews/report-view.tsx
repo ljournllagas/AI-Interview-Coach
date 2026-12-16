@@ -191,13 +191,13 @@ export function ReportView({
     <section aria-label="Interview report" className="flex flex-col gap-5">
       {report?.status === "completed" && <ReportNav />}
       {error !== null && (
-        <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
 
       {report?.status === "failed" && (
-        <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
+        <div className="flex flex-col gap-3 rounded-panel border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
           <div className="flex flex-wrap items-center gap-3">
             <AlertTriangle aria-hidden className="size-5 text-danger" />
             <p className="text-text-secondary">The report couldn&apos;t be generated.</p>
@@ -222,7 +222,7 @@ export function ReportView({
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-info/30 bg-info/5 p-4"
+          className="flex flex-col gap-3 rounded-panel border border-info/30 bg-info/5 p-4"
         >
           <div className="flex flex-wrap items-center gap-3">
             <RefreshCw aria-hidden className="size-4 animate-spin text-info" />
@@ -241,8 +241,8 @@ export function ReportView({
           </div>
           <div aria-hidden className="flex flex-col gap-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="h-24 animate-pulse rounded-[var(--radius-card)] bg-border dark:bg-[var(--color-border-strong)]" />
-              <div className="h-24 animate-pulse rounded-[var(--radius-card)] bg-border dark:bg-[var(--color-border-strong)]" />
+              <div className="h-24 animate-pulse rounded-panel bg-border dark:bg-[var(--color-border-strong)]" />
+              <div className="h-24 animate-pulse rounded-panel bg-border dark:bg-[var(--color-border-strong)]" />
             </div>
             {[0, 1, 2, 3, 4].map((index) => (
               <div key={index} className="flex flex-col gap-1.5">
@@ -340,7 +340,7 @@ export function ReportView({
                     {reportDocument.coverage.coveredCompetencies.map((competency) => (
                       <span
                         key={competency}
-                        className="rounded-[var(--radius-pill)] bg-success/10 px-2 py-0.5 text-xs text-success"
+                        className="rounded-full bg-success/10 px-2 py-0.5 text-xs text-success"
                       >
                         {competencyName(competency)}
                       </span>
@@ -353,7 +353,7 @@ export function ReportView({
                     {reportDocument.coverage.missedCompetencies.map((competency) => (
                       <span
                         key={competency}
-                        className="rounded-[var(--radius-pill)] bg-warning/10 px-2 py-0.5 text-xs text-warning"
+                        className="rounded-full bg-warning/10 px-2 py-0.5 text-xs text-warning"
                       >
                         {competencyName(competency)}
                       </span>
@@ -609,7 +609,7 @@ export function ReportView({
                 <pre
                   aria-label="Study prompt preview"
                   tabIndex={0}
-                  className="max-h-96 overflow-auto rounded-[var(--radius-control)] border border-border bg-background/60 p-3 text-xs whitespace-pre-wrap text-text-secondary"
+                  className="max-h-96 overflow-auto rounded-field border border-border bg-background/60 p-3 text-xs whitespace-pre-wrap text-text-secondary"
                 >
                   {studyPrompt}
                 </pre>
@@ -628,7 +628,7 @@ export function ReportView({
                       key={evaluation.turnId}
                       href={`#review-${evaluation.turnId}`}
                       onClick={() => revealSection(`review-${evaluation.turnId}`)}
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-border px-2.5 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border px-2.5 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
                     >
                       Question {evaluation.sequence}
                     </a>

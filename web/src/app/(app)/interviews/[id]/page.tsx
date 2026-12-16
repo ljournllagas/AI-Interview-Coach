@@ -106,7 +106,7 @@ export default async function InterviewPage({
       {notice === "open-session" && (
         <p
           role="status"
-          className="rounded-[var(--radius-control)] border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary dark:bg-info/10"
+          className="rounded-field border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary dark:bg-info/10"
         >
           You already have an open interview, so it opened here instead of a new setup. Continue it,
           or finish or abandon it before starting another.

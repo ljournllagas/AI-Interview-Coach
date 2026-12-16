@@ -26,7 +26,6 @@ export function ScoreBar({
         style={{
           transform: `scaleX(${width / 100})`,
           background: "linear-gradient(90deg, var(--wave-from), var(--wave-to))",
-          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35)",
         }}
       />
       {targetLeft !== undefined && (

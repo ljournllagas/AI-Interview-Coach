@@ -74,6 +74,7 @@ export function ThemeToggle({ localOnly = false }: { localOnly?: boolean }) {
       aria-label="Dark theme"
       title={dark ? "Switch to light theme" : "Switch to dark theme"}
       onClick={() => void toggle()}
+      className="rounded-full border border-border bg-surface/80 text-text-secondary hover:border-border-strong hover:bg-primary-subtle"
     >
       <Moon aria-hidden className="dark:hidden" />
       <Sun aria-hidden className="hidden dark:block" />
@@ -94,29 +95,29 @@ export function Header({
   const title = pageTitle(pathname);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/80 px-4 backdrop-blur-xl lg:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border/80 bg-background/85 px-4 backdrop-blur-xl lg:px-8">
       <Button
         variant="ghost"
         size="icon-lg"
-        className="md:hidden"
+        className="-ml-1 md:hidden"
         aria-label="Open menu"
         onClick={() => setDrawerOpen(true)}
       >
         <Menu aria-hidden />
       </Button>
 
-      <p className="min-w-0 truncate text-sm lg:hidden">
+      <p className="min-w-0 truncate font-heading text-base font-semibold tracking-[-0.02em] lg:hidden">
         <span className="hidden max-[400px]:inline">{pageShortTitle(pathname)}</span>
         <span className="max-[400px]:hidden">{title}</span>
       </p>
 
-      <nav aria-label="Breadcrumb" className="hidden items-center gap-2 text-sm lg:flex">
-        <span className="text-text-muted">Workspace</span>
-        <span aria-hidden className="text-text-muted">
+      <nav aria-label="Breadcrumb" className="hidden items-center gap-2.5 text-sm lg:flex">
+        <span className="text-text-muted">Studio</span>
+        <span aria-hidden className="text-text-muted/60">
           /
         </span>
         <span className="flex items-center gap-2 font-medium text-text-primary">
-          <span aria-hidden className="size-1.5 rounded-full bg-signal shadow-[0_0_8px_var(--palette-mint-400)]" />
+          <span aria-hidden className="size-1.5 rounded-full bg-signal shadow-[0_0_10px_var(--color-primary)]" />
           {title}
         </span>
       </nav>
@@ -138,10 +139,10 @@ export function Header({
           )}
         </span>
         <ThemeToggle />
-        <span className="hidden max-w-56 truncate text-sm text-text-secondary lg:inline">{email}</span>
+        <span className="hidden max-w-56 truncate text-sm text-text-secondary xl:inline">{email}</span>
         <span
           aria-hidden
-          className="grid size-8 shrink-0 place-items-center rounded-full border border-signal/40 bg-primary-subtle text-xs font-semibold text-primary"
+          className="grid size-9 shrink-0 place-items-center rounded-full border border-primary/25 bg-primary-subtle text-xs font-semibold text-primary"
           title={email}
         >
           {initials(email)}

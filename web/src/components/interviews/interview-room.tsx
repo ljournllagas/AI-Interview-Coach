@@ -359,7 +359,7 @@ export function InterviewRoom({
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div
-        className={`${interview.status === "ended" ? "static" : "sticky top-14 z-20"} flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-card)] border border-border bg-background/85 px-4 py-3 text-sm backdrop-blur-xl xl:static xl:col-span-2`}
+        className={`${interview.status === "ended" ? "static" : "sticky top-16 z-20"} flex flex-wrap items-center gap-x-4 gap-y-2 rounded-panel border border-border bg-background/85 px-4 py-3 text-sm backdrop-blur-xl xl:static xl:col-span-2`}
       >
         <span className="hidden lg:inline-flex">
           <StatusPill
@@ -394,7 +394,7 @@ export function InterviewRoom({
             <span className="hidden text-text-secondary sm:inline">
               {interview.mode === "learning" ? "Learning Mode" : "Interview Mode"}
             </span>
-            <span className="hidden rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 text-xs text-text-secondary ring-1 ring-border sm:inline">
+            <span className="hidden rounded-full bg-surface px-2 py-0.5 text-xs text-text-secondary ring-1 ring-border sm:inline">
               {interview.channel === "voice" ? "Voice" : "Text"}
             </span>
           </>
@@ -446,7 +446,7 @@ export function InterviewRoom({
         {error && (
           <p
             role="alert"
-            className="w-full rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
+            className="w-full rounded-field border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
           >
             {error}
           </p>
@@ -458,13 +458,13 @@ export function InterviewRoom({
           (interview.status === "ended" ? (
             <p className="sr-only">{message}</p>
           ) : (
-            <p className="rounded-[var(--radius-control)] border border-border bg-surface px-3 py-2 text-sm text-text-secondary">
+            <p className="rounded-field border border-border bg-surface px-3 py-2 text-sm text-text-secondary">
               {message}
             </p>
           ))}
 
         {interview.pausedReason === "budget" && (
-          <p className="rounded-[var(--radius-control)] border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
+          <p className="rounded-field border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
             The AI budget for this interview ran out. It is paused.
           </p>
         )}
@@ -495,7 +495,7 @@ export function InterviewRoom({
         {interview.status === "ended" ? (
           <details
             id="report-transcript"
-            className="scroll-mt-32 rounded-[var(--radius-card)] border border-border bg-surface p-4 xl:scroll-mt-24"
+            className="scroll-mt-32 rounded-panel border border-border bg-surface p-4 xl:scroll-mt-24"
           >
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-text-primary">
               Transcript · {turns.length} {turns.length === 1 ? "question" : "questions"}
@@ -525,7 +525,7 @@ export function InterviewRoom({
             </ol>
           </details>
         ) : priorTurns.length > 0 ? (
-          <details className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
+          <details className="rounded-panel border border-border bg-surface p-4">
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-text-primary">
               Previous questions · {priorTurns.length}
             </summary>
@@ -571,7 +571,7 @@ export function InterviewRoom({
           >
             <div className="relative z-10 flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-signal/40 bg-signal/10 px-2.5 py-1 text-xs font-semibold tracking-[0.12em] text-primary uppercase">
+                <span className="inline-flex items-center gap-2 rounded-full border border-signal/40 bg-signal/10 px-2.5 py-1 text-xs font-semibold tracking-[0.12em] text-primary uppercase">
                   <span
                     aria-hidden
                     className="size-1.5 rounded-full bg-signal shadow-[0_0_8px_var(--palette-mint-400)]"
@@ -579,7 +579,7 @@ export function InterviewRoom({
                   Answering now · Question {newest.sequence}
                 </span>
                 {newest.isFollowUp && (
-                  <span className="rounded-[var(--radius-pill)] border border-border bg-surface px-2.5 py-1 text-xs font-medium tracking-wide text-text-secondary uppercase">
+                  <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium tracking-wide text-text-secondary uppercase">
                     Follow-up
                   </span>
                 )}
@@ -612,7 +612,7 @@ export function InterviewRoom({
         )}
 
         {answering && !voiceActive && newest !== null && (
-          <div className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
+          <div className="rounded-panel border border-border bg-surface p-4">
             {newest.questionType === "codeWriting" ? (
               <CodeAnswerForm
                 value={draft}
@@ -667,7 +667,7 @@ export function InterviewRoom({
             }))}
           />
         )}
-        <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 text-sm">
+        <div className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-4 text-sm">
           <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">Session</p>
           <p className="font-medium text-text-primary">
             {profileName ?? interview.careerProfileKey}
@@ -687,7 +687,7 @@ export function InterviewRoom({
         </div>
 
         {!closedStatuses.includes(interview.status) && (
-        <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-border bg-surface p-4 text-sm">
+        <div className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-4 text-sm">
           <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
             Plan coverage
           </p>
@@ -718,7 +718,7 @@ export function InterviewRoom({
       </aside>
 
       {closedStatuses.includes(interview.status) && (
-        <div className="flex max-w-[820px] flex-col gap-2 rounded-[var(--radius-card)] border border-danger/30 bg-danger/5 p-4 print:hidden dark:border-danger/50 dark:bg-danger/10">
+        <div className="flex max-w-[820px] flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 p-4 print:hidden dark:border-danger/50 dark:bg-danger/10">
           <p className="text-xs font-semibold tracking-[0.12em] text-danger uppercase">Danger zone</p>
           <p className="text-xs text-text-secondary">
             This removes the transcript, evaluations and report for this session. It cannot be

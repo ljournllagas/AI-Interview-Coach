@@ -20,61 +20,57 @@ export function StatCard({
   href?: string;
   /** A phrase is not a numeral: it takes the smaller display size. */
   size?: "metric" | "text";
+  /** Layout class for the grid item, so spans apply to links and plain cards alike. */
   className?: string;
 }) {
   const interactive = Boolean(href);
   const card = (
     <div
       className={cn(
-        "group relative flex h-full flex-col gap-3 overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface p-4",
-        interactive && "transition-colors group-hover:border-signal/40",
-        "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px studio-rule",
-        className,
+        "group relative flex h-full flex-col gap-4 overflow-hidden rounded-panel border border-border bg-surface p-5 shadow-[var(--shadow-low)]",
+        interactive && "transition-colors group-hover:border-primary/35",
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-h-9 text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+      <div className="flex items-start justify-between gap-3">
+        <p className="pt-1 text-xs leading-4 font-semibold tracking-[0.13em] text-text-muted uppercase">
           {label}
         </p>
-        <span className="flex shrink-0 items-center gap-1">
+        <span className="flex shrink-0 items-center gap-1.5">
+          {Icon && (
+            <span className="grid size-9 place-items-center rounded-field border border-primary/15 bg-primary-subtle text-primary">
+              <Icon aria-hidden className="size-4" />
+            </span>
+          )}
           {interactive && (
             <ArrowUpRight
               aria-hidden
-              className="size-3.5 text-text-muted transition-colors group-hover:text-primary"
+              className="size-4 text-text-muted transition-colors group-hover:text-primary"
             />
-          )}
-          {Icon && (
-            <span
-              className={cn(
-                "grid size-7 place-items-center rounded-[var(--radius-control)] border border-signal/25 bg-signal/10 text-primary dark:text-signal",
-                interactive && "transition-colors group-hover:bg-signal/20",
-              )}
-            >
-              <Icon aria-hidden className="size-3.5" />
-            </span>
           )}
         </span>
       </div>
       <p
         className={cn(
-          "metric leading-none font-semibold text-text-primary",
-          size === "metric" ? "text-4xl" : "text-2xl leading-tight",
+          "metric leading-[0.95] font-semibold text-text-primary",
+          size === "metric" ? "text-5xl" : "text-2xl leading-[1.12] tracking-[-0.03em]",
         )}
       >
         {value}
       </p>
-      {note && <p className="mt-auto text-xs text-text-secondary">{note}</p>}
+      {note && <p className="mt-auto text-xs leading-relaxed text-text-secondary">{note}</p>}
     </div>
   );
 
-  if (!href) return card;
-
-  return (
+  const content = href ? (
     <Link
       href={href}
-      className="block rounded-[var(--radius-card)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="block h-full rounded-panel outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       {card}
     </Link>
+  ) : (
+    card
   );
+
+  return className ? <div className={cn("min-w-0", className)}>{content}</div> : content;
 }

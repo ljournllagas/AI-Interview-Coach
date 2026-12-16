@@ -133,7 +133,7 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
 
   return (
     <>
-      <div className="sticky top-14 z-10 bg-background/95 py-1.5 backdrop-blur lg:hidden">
+      <div className="sticky top-16 z-10 bg-background/95 py-1.5 backdrop-blur lg:hidden">
         <label htmlFor="settings-section" className="field-label mb-1.5 block">
           Jump to section
         </label>
@@ -162,7 +162,7 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
         </select>
       </div>
       <nav aria-label="Settings sections" className="hidden lg:block">
-        <ul className="sticky top-20 flex flex-col gap-0.5 border-l border-border">
+        <ul className="sticky top-24 flex flex-col gap-1 rounded-panel border border-border bg-surface p-2 shadow-[var(--shadow-low)]">
           {sections.map((section) => (
             <li key={section.id}>
               <a
@@ -173,10 +173,10 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
                 }}
                 aria-current={active === section.id ? "location" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center rounded-r-[var(--radius-control)] border-l-2 px-3 py-3 text-sm transition-colors",
+                  "flex min-h-11 items-center rounded-field px-3.5 py-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]",
                   active === section.id
-                    ? "border-primary bg-primary-subtle font-medium text-primary"
-                    : "border-transparent text-text-secondary hover:border-primary hover:bg-primary-subtle hover:text-text-primary",
+                    ? "bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-primary)_30%,transparent)]"
+                    : "text-text-secondary hover:bg-background hover:text-text-primary",
                 )}
               >
                 {section.label}

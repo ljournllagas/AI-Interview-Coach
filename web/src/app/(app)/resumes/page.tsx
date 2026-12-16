@@ -83,7 +83,7 @@ export default async function ResumesPage({
             <li key={resume.id}>
               <Link
                 href={`/resumes/${resume.id}`}
-                className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-[var(--radius-card)] border border-border bg-surface p-4 transition-colors outline-none hover:border-border-strong hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] md:grid-cols-[minmax(0,2fr)_auto_auto_auto]"
+                className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-panel border border-border bg-surface p-4 transition-colors outline-none hover:border-border-strong hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] md:grid-cols-[minmax(0,2fr)_auto_auto_auto]"
               >
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-medium text-text-primary">{resume.displayName}</span>

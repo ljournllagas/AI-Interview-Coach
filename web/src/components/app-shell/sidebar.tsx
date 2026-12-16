@@ -6,31 +6,45 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  sidebarCollapsedCookie,
+  sidebarCollapsedCookieHeader,
+} from "@/lib/sidebar-preference";
 import { cn } from "@/lib/utils";
 
 import { BrandMark } from "./brand-mark";
 import { isCurrent, navFor } from "./nav";
 import { NavPending } from "./nav-pending";
 
-const collapsedKey = "sidebar-collapsed";
+const collapsedKey = sidebarCollapsedCookie;
 
-export function Sidebar({ openInterviewId }: { openInterviewId?: string | null }) {
+export function Sidebar({
+  openInterviewId,
+  initialCollapsed = false,
+}: {
+  openInterviewId?: string | null;
+  initialCollapsed?: boolean;
+}) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
   const items = navFor(openInterviewId);
 
   useEffect(() => {
+    if (initialCollapsed) return;
     if (window.localStorage.getItem(collapsedKey) === "true") {
+      // Migrate a browser-only preference into the cookie the server renders from.
+      document.cookie = sidebarCollapsedCookieHeader(true);
       // The saved preference is only readable in the browser, after hydration.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCollapsed(true);
     }
-  }, []);
+  }, [initialCollapsed]);
 
   const toggle = () => {
     setCollapsed((value) => {
       const next = !value;
       window.localStorage.setItem(collapsedKey, String(next));
+      document.cookie = sidebarCollapsedCookieHeader(next);
       return next;
     });
   };
@@ -40,18 +54,29 @@ export function Sidebar({ openInterviewId }: { openInterviewId?: string | null }
       aria-label="Workspace navigation"
       data-collapsed={collapsed}
       className={cn(
-        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-surface lg:flex",
+        "studio-rail sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-white/8 lg:flex",
         collapsed ? "w-16" : "w-64",
       )}
     >
-      <div className={cn("flex h-14 items-center border-b border-border", collapsed ? "px-2" : "px-3")}>
-        <BrandMark collapsed={collapsed} />
+      <div
+        className={cn(
+          "flex h-16 items-center border-b border-white/8",
+          collapsed ? "justify-center px-2" : "px-3.5",
+        )}
+      >
+        <BrandMark collapsed={collapsed} onDark />
       </div>
 
-      <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
+      <nav
+        aria-label="Main"
+        className={cn(
+          "flex flex-1 flex-col gap-1 overflow-visible",
+          collapsed ? "p-2" : "p-3",
+        )}
+      >
         {!collapsed && (
-          <p className="px-3 pt-2 pb-1.5 text-xs font-semibold tracking-[0.08em] text-text-muted uppercase">
-            Workspace
+          <p className="px-3 pt-2 pb-1.5 text-xs font-semibold tracking-[0.16em] text-stage-muted uppercase">
+            Studio
           </p>
         )}
         {items.map((item) => {
@@ -65,22 +90,16 @@ export function Sidebar({ openInterviewId }: { openInterviewId?: string | null }
               href={item.href}
               aria-current={current ? "page" : undefined}
               aria-label={collapsed ? item.label : undefined}
-              title={collapsed ? item.label : undefined}
+              data-tooltip={collapsed ? item.label : undefined}
               className={cn(
-                "relative flex min-h-11 items-center gap-3 rounded-control px-3 text-sm text-text-secondary outline-none transition-colors",
-                "hover:bg-primary-subtle hover:text-text-primary focus-visible:ring-2 focus-visible:ring-focus-ring",
-                collapsed && "justify-center px-0",
+                "relative flex min-h-11 min-w-11 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none transition-colors",
+                "hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong focus-visible:ring-offset-2 focus-visible:ring-offset-stage-from",
+                collapsed && "rail-tooltip justify-center px-0",
                 isSettings && "mt-auto",
                 current &&
-                  "bg-primary-subtle font-semibold text-primary hover:bg-primary-subtle hover:text-primary",
+                  "bg-[color-mix(in_srgb,var(--palette-mint-400)_14%,transparent)] font-semibold text-stage-mint shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--palette-mint-400)_28%,transparent)] hover:bg-[color-mix(in_srgb,var(--palette-mint-400)_18%,transparent)] hover:text-stage-mint",
               )}
             >
-              {current && (
-                <span
-                  aria-hidden
-                  className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)]"
-                />
-              )}
               <Icon aria-hidden className="size-[18px] shrink-0" />
               {!collapsed && <span className="truncate">{item.label}</span>}
               <NavPending />
@@ -89,14 +108,19 @@ export function Sidebar({ openInterviewId }: { openInterviewId?: string | null }
         })}
       </nav>
 
-      <div className={cn("border-t border-border p-2", collapsed && "flex justify-center")}>
+      <div className={cn("border-t border-white/8 p-3", collapsed && "flex justify-center")}>
         <Button
           variant="ghost"
           size="icon"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
+          data-tooltip={collapsed ? "Expand sidebar" : undefined}
           onClick={toggle}
-          className={cn(!collapsed && "w-full justify-start gap-3 px-3")}
+          className={cn(
+            "relative text-stage-muted hover:bg-white/[0.06] hover:text-stage-text",
+            collapsed && "rail-tooltip",
+            !collapsed && "w-full justify-start gap-3 px-3",
+          )}
         >
           {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
           {!collapsed && <span className="text-sm font-normal">Collapse</span>}

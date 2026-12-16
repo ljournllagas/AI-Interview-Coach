@@ -160,7 +160,7 @@ export function ResumeDetail({
       </div>
 
       {error && (
-        <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -218,7 +218,7 @@ export function ResumeDetail({
         </CardHeader>
         <CardContent>
           {textDirty && (
-            <p role="status" className="mb-3 rounded-[var(--radius-control)] border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
+            <p role="status" className="mb-3 rounded-field border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
               Save or discard the extracted-text changes above before editing the analysis.
             </p>
           )}
@@ -244,7 +244,7 @@ export function ResumeDetail({
         </CardContent>
       </Card>
 
-      <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
+      <div className="flex flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
         <p className="text-xs font-semibold tracking-wide text-danger uppercase">Danger zone</p>
         <p className="text-sm text-text-secondary">
           Deleting removes this resume and its original file. This cannot be undone.

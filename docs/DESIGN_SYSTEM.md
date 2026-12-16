@@ -1,7 +1,8 @@
 # Design System — .NET AI Interview Coach
 
-**Version:** 3.0.0 | **Status:** Approved for MVP implementation  
-**Visual direction:** Signal Studio — a rehearsal-room console | **Accent:** Signal Mint
+**Version:** 4.0.0 | **Status:** Approved for MVP implementation
+
+**Visual direction:** Signal Studio / Stagecraft - a rehearsal-room console with an ink studio rail, lit stages, editorial type and bento surfaces | **Accent:** Signal Mint
 
 ## 1. Product feel
 
@@ -25,15 +26,19 @@ The one signature motif is the **signal**: a waveform that breathes while the co
 
 ### Visual foundation
 - Primary accent (Signal Mint): teal `#057C6E` in light, bright mint `#3DEBB0` in dark. It is exposed as `--color-primary`, and the decorative signal as `--signal` (light `mint-700`, dark `mint-400`) so the motif stays legible on either canvas.
-- Waveform gradients: `--wave-from`/`--wave-to` — `mint-600 → cyan-600` in light, `mint-500 → cyan-300` in dark.
+- Waveform gradients: `--wave-from`/`--wave-to` - `mint-600 → cyan-600` in light, `mint-500 → cyan-300` in dark.
 - Success is a forest green (`#276B2B` / `#5BE58C`), deliberately a full step away from the teal primary so a status pill never reads as a button.
-- Palette: warm-green-tinted neutrals — paper `#F1F5F1` in light, near-black `#060A09` in dark.
-- Light and dark themes; System is default.
-- Inter for UI; Space Grotesk for headings, metric numerals, and the brand mark; Cascadia Code / Consolas for code.
-- Gradient and glow are allowed only through the named surfaces: `.studio-panel`, `.studio-rule`, `.signal-text`, `.halo`, `.wave-bar`, `.brand-mark`, `.studio-hero-grid`, `.hero-aura`, `.studio-page-glow`, and the `signal` tokens. Do not hand-roll new gradients in components.
-- Primary buttons use the solid accent in light and the mint→cyan gradient with near-black text in dark.
-- Radius: controls 10px, cards 14px, dialogs 18px, pills fully round.
-- Solid accent fills are reserved for primary CTAs — one per screen. Status is text + dot + a 10% tint, never a solid fill.
+- Palette: warm-green-tinted neutrals - paper `#F3F4EE` in light, near-black `#060B09` in dark, with surfaces `#FFFFFF` / `#0B1310` and raised surfaces `#101B17`.
+- Light and dark themes; System is default. The persistent navigation rail and the "stage" panels stay ink-dark in both themes.
+- Inter for UI; Bricolage Grotesque (free, SIL OFL, bundled by `next/font`) for headings, hero statements and metric numerals; Cascadia Code / Consolas for code.
+- Gradient and glow are allowed only through the named surfaces: `.studio-rail`, `.studio-panel`, `.stage-panel`, `.studio-rule`, `.signal-text`, `.halo`, `.wave-bar`, `.brand-mark`, `.studio-hero-grid`, `.hero-aura`, `.studio-page-glow`, `.paper-dots`, and the `signal` tokens. Do not hand-roll new gradients in components.
+- Primary buttons use the solid accent in light and the mint→cyan gradient with near-black text in dark. On a `.stage-panel` use the `stage` / `stageGhost` button variants so contrast stays intentional in both themes.
+- Radius: controls/fields 12px, tiles/stage cards 16px, panels/cards 20px, dialogs/hero cards 24px, pills fully round. Components use the named `rounded-field`, `rounded-tile`, `rounded-panel`, `rounded-modal` utilities backed by the tokens; raw pixel radii are not used in TSX.
+- Stage tokens live in `design-tokens.json` under `color.palette.stage` (ink gradient stops, card surfaces, stage danger/warning) and are mapped to `stage-*` Tailwind colours; components never hardcode the stage hex values.
+- Solid accent fills are reserved for primary CTAs - one per screen. Status is text + dot + a 10% tint, never a solid fill.
+- The **stage** is the one lit room in the product: sign-in hero, dashboard welcome, the New Interview session pass and the latest-score card on Progress. The **studio rail** is the persistent ink navigation on desktop, tablet and in the mobile drawer.
+- **Bento composition:** the dashboard is a bento of a stage hero, setup checklist, stat tiles and a two-column content area; New Interview is a single booking sheet with meaningful step numbers plus a session pass. Avoid stacks of identical icon-heading-text cards.
+- **Editorial scale:** page titles use the display face at 30-48px with tight tracking; section titles stay 20-24px; UI labels and micro-labels never drop below 12px. Empty states are dotted studio canvases with one clear next action, not dashed boxes.
 
 ### Theme behavior
 - Default follows operating-system theme.
@@ -57,12 +62,12 @@ No user management, invitations, role management, team settings, or admin dashbo
 
 ## 5. App shell
 
-- Collapsible sidebar: 256px expanded / 64px collapsed.
-- Header: 56px.
-- Main content max width: 1200px; interview workspace may use wider layout.
-- Desktop: persistent sidebar.
-- Tablet: sidebar may default collapsed.
-- Mobile: dismissible drawer, compact header, single-column flows.
+- Ink studio rail: 256px expanded / 64px collapsed, with a rounded pill active state and the `Signal` brand tile. Icon-only links (tablet rail, collapsed sidebar, collapsed brand) show a CSS tooltip on hover and `:focus-visible` built from `data-tooltip`, while keeping `aria-label` as the accessible name. In dark mode the rail is the same ink room as the canvas, separated by a hairline.
+- Header: 64px, translucent, with the "Studio / page" breadcrumb on desktop and compact page title on mobile.
+- Main content max width: 1280px with 16px mobile, 24px tablet and 40px desktop horizontal padding; interview workspace may use wider layout.
+- Desktop (1024-1279px): persistent rail, single-column task and insight grids where two columns would crowd; two-column grids only from 1280px.
+- Tablet (640-1023px): 64px icon rail, flexible one-column flows, bottom action bars for long forms.
+- Mobile (<640px): dismissible ink drawer, compact header, single-column flows, safe-area bottom action bars.
 - Preserve page context and ensure the active task remains obvious.
 
 ## 6. Core screens
@@ -148,7 +153,7 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Persistent visible labels; placeholders are examples only.
 - Clear required/optional indicators.
 - Inline validation and preserved user input.
-- Standard field height 40px minimum; text areas at least 96px.
+- Standard field height 44px minimum; text areas at least 96px. Buttons and selects also keep a 44px touch height at their smallest size.
 - Keyboard and screen-reader associations for labels, hints, and errors.
 
 ### Cards and panels
@@ -179,10 +184,11 @@ No user management, invitations, role management, team settings, or admin dashbo
 
 ## 8. Responsive behavior
 
-- Mobile: single column, 16px horizontal content padding, touch-first controls.
-- Tablet: compact navigation, flexible columns.
-- Desktop: full workspace and persistent navigation.
+- Mobile: single column, 16px horizontal content padding, touch-first controls; the sign-in stage headline and session pass fold into compact dark stage cards instead of disappearing.
+- Tablet: compact ink icon rail, flexible columns, one-column setup and insight stacks.
+- Desktop: full workspace and persistent rail at 1024px+, with the two-column bento and sticky session pass activating at 1280px+.
 - Voice controls remain reachable with the mobile keyboard open.
+- No horizontal overflow at 320, 390, 768, 1024, 1280 or 1440px in light or dark.
 - Minimum target size 44×44 CSS px where practical.
 
 ## 9. Accessibility
@@ -223,19 +229,42 @@ Target WCAG 2.2 AA:
 
 ## 12. Reference direction
 
-The visual language was extracted (not copied) from two Dribbble shots:
+The visual language was extracted (not copied) from two Dribbble shots found through the connected Dribbble MCP server:
 
-- **Vox Mode — AI Interview Coach LMS Dashboard** by Rakibul Ism
+- **Vox Mode - AI Interview Coach LMS Dashboard** by Rakibul Ism
   <https://dribbble.com/shots/27517386-AI-Voice-SaaS-App-AI-Interview-Coach-LMS-Dashboard-UI-UX>
   Extracted: near-black console surface, one mint accent with a cyan partner, the lit
   waveform orb behind the live question, oversized metric numerals with a signal strip,
   a persistent right-hand performance rail, and pill chips for rubric facets.
-- **AI Interview Coach — Mock Interview & Speech Analytics** by NICKELFOX
+- **AI Interview Coach - Mock Interview & Speech Analytics** by NICKELFOX
   <https://dribbble.com/shots/27865301-AI-Interview-Coach-Mock-Interview-Speech-Analytics-App>
   Extracted: bold display type against the dark canvas, the waveform as a brand motif
   (including the logo mark), neon-outlined selectable tiles, and a single bright CTA per view.
 
-What was deliberately **not** taken: the always-dark-only canvas (this product still
-supports light and dark), the voice-recording controls, and the facial-expression panel —
-none of those exist in this MVP.
+The v4.0.0 Stagecraft pass (16 December 2026) revisited seven free-inspiration catalogues and
+integrated only patterns, never paid assets or lifted components:
+
+- **One Design** <https://one.design/> - a dark, product-led stage with warm/cool light and one
+  framed product moment; became the ink studio rail, stage hero and loud display scale.
+- **Libraries.dev** <https://libraries.dev/> - floating tiles orbiting a centre and a waveform
+  voice motif; became the sign-in still-life of tilted mock interview / report / focus cards and
+  the Progress signal strip.
+- **BoardUI** <https://www.boardui.com/> - editorial sans headline over a clean light canvas,
+  pastel edge glows and rounded bento cards; became the paper canvas, larger radii, calmer cards
+  and the dashboard/bento composition. The public read-only MCP endpoint is
+  `https://www.boardui.com/mcp`.
+- **affectUI** <https://www.affectui.com/> - white space, restrained pill controls and crisp
+  black-on-light centred forms; became the sign-in card, pill chips and calm form hierarchy.
+- **HorizonX** <https://horizonx.so/explore> and **Inspora** <https://www.inspora.design/> -
+  discovery galleries with rounded cards, left filter rails and pill filters; became the
+  profile/status filter pills and rounded list-row treatment in History and Progress.
+- **Appllama** <https://appllama.io/> - a cinematic dark first viewport with floating rounded
+  cards and a single warm accent CTA; became the dark hero stage and session pass.
+
+What was deliberately **not** taken: the always-dark-only app canvas (this product still supports
+both themes, with the dark stage used only for focused moments), paid/proprietary catalogue
+assets, voice-recording controls, and the facial-expression panel - none of those exist in this MVP.
+No new runtime dependency, stock image, icon pack or font licence cost was added; Bricolage
+Grotesque is free under SIL OFL and bundled through `next/font/google`, while icons remain
+open-source Lucide.
 

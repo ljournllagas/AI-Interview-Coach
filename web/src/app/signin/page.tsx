@@ -1,8 +1,10 @@
-import { BarChart3, FileCheck2, Lock } from "lucide-react";
+import { BarChart3, FileCheck2, Lock, ShieldCheck, Target } from "lucide-react";
+import type { CSSProperties } from "react";
 
 import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { ThemeToggle } from "@/components/app-shell/header";
 import { buttonVariants } from "@/components/ui/button";
+import { ScoreRing } from "@/components/ui/score-ring";
 import { SignalWave } from "@/components/ui/signal-wave";
 
 type SignInPageProps = {
@@ -20,12 +22,12 @@ function localPath(value: string | string[] | undefined): string {
 const highlights = [
   {
     icon: BarChart3,
-    title: "Built for .NET and AI roles",
+    title: ".NET and AI roles",
     body: "Adaptive sessions across the competencies that actually get assessed.",
   },
   {
     icon: FileCheck2,
-    title: "Evidence, not vibes",
+    title: "Evidence first",
     body: "Every score comes with the evidence behind it and the next practice step.",
   },
   {
@@ -35,138 +37,242 @@ const highlights = [
   },
 ];
 
+const tilt = (degrees: string) => ({ "--tilt": degrees }) as CSSProperties;
+
+/** Illustrative product still-life: shows the rehearsal → evidence loop at a glance. */
+function StageStill() {
+  return (
+    <div aria-hidden className="relative mt-2 h-[17rem] w-full max-w-[42rem] select-none xl:h-[21.5rem]">
+      <div className="absolute top-3 left-1/2 z-10 w-80 -translate-x-1/2">
+        <div
+          className="stage-float stage-card rounded-modal p-5 backdrop-blur"
+          style={tilt("-2.5deg")}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-stage-mint-strong/25 bg-stage-mint-strong/10 px-2.5 py-1 text-xs font-medium text-stage-mint">
+              <span className="size-1.5 rounded-full bg-stage-mint-strong" />
+              Live rehearsal
+            </span>
+            <span className="text-xs text-stage-muted">Question 02</span>
+          </div>
+          <p className="mt-4 font-heading text-xl leading-[1.15] font-medium tracking-[-0.025em] text-stage-text">
+            How would you make this API retry safe under a burst of traffic?
+          </p>
+          <div className="mt-5 h-10">
+            <SignalWave count={38} seed={17} active />
+          </div>
+          <div className="mt-4 flex items-center justify-between text-xs text-stage-muted">
+            <span>Mock interview · Senior</span>
+            <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-stage-soft">
+              Text or voice
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="absolute top-0 right-0 z-20 hidden w-40 min-[1400px]:block">
+        <div
+          className="stage-float-reverse stage-card stage-card-raised rounded-panel p-3"
+          style={tilt("4deg")}
+        >
+          <div className="flex items-center gap-2.5">
+            <ScoreRing value={7.5} label="Report preview overall score" size={48} tone="stage" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs leading-tight font-semibold tracking-[0.1em] text-stage-muted uppercase">
+                Report preview
+              </p>
+              <p className="mt-1 text-xs leading-tight font-medium text-stage-text">
+                Strong performance
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="absolute bottom-0 left-0 z-20 hidden w-40 min-[1400px]:block">
+        <div
+          className="stage-float stage-card stage-card-raised rounded-panel p-4"
+          style={{ ...tilt("-4deg"), animationDelay: "1.2s" }}
+        >
+          <span className="grid size-8 place-items-center rounded-field bg-stage-mint-strong/12 text-stage-mint">
+            <Target className="size-4" />
+          </span>
+          <p className="mt-3 text-xs font-semibold tracking-[0.12em] text-stage-muted uppercase">
+            Focus next
+          </p>
+          <p className="mt-1 text-xs leading-snug text-stage-faint">
+            Quantify retry budgets and cut-off limits.
+          </p>
+        </div>
+      </div>
+
+      <div className="absolute right-2 bottom-0 z-20 hidden min-[1400px]:block">
+        <div
+          className="stage-float-reverse stage-card flex items-center gap-2.5 rounded-full py-2 pr-4 pl-2.5"
+          style={{ ...tilt("3deg"), animationDelay: "0.6s" }}
+        >
+          <span className="grid size-7 place-items-center rounded-full bg-stage-cyan-strong/15 text-stage-cyan">
+            <FileCheck2 className="size-3.5" />
+          </span>
+          <span className="text-xs font-medium text-stage-faint">
+            Evidence on every score
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default async function SignInPage({ searchParams }: SignInPageProps) {
   const params = await searchParams;
   const returnUrl = localPath(params.returnUrl);
   const failed = typeof params.error === "string";
 
   return (
-    <main className="relative grid min-h-screen bg-background lg:grid-cols-[1.08fr_1fr]">
-      <div className="absolute top-4 right-4 z-20">
+    <main className="relative grid min-h-screen overflow-hidden bg-background lg:grid-cols-[1.12fr_0.88fr]">
+      <div className="absolute top-4 right-4 z-30 sm:top-5 sm:right-5">
         <ThemeToggle localOnly />
       </div>
 
-      {/* The studio hero stays dark in both themes: it sells the product, not the workspace. */}
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-[var(--palette-neutral-950)] p-12 lg:flex">
+      {/* The stage stays dark in both themes: it sells the room, not the workspace. */}
+      <section className="studio-rail relative hidden min-h-screen overflow-hidden p-10 lg:flex lg:flex-col lg:justify-between xl:p-14">
         <div aria-hidden className="studio-hero-grid absolute inset-0" />
         <div
           aria-hidden
-          className="hero-aura hero-aura-mint absolute -top-32 -left-24 size-[26rem]"
+          className="hero-aura hero-aura-mint absolute -top-32 -left-24 size-[30rem]"
         />
         <div
           aria-hidden
-          className="hero-aura hero-aura-cyan absolute -right-20 bottom-0 size-[22rem]"
+          className="hero-aura hero-aura-cyan absolute -right-24 bottom-0 size-[26rem]"
         />
 
         <div className="relative">
           <BrandLockup onDark />
         </div>
 
-        <div className="relative flex max-w-lg flex-col gap-8">
-          <div className="flex flex-col gap-4">
-            <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[var(--palette-mint-300)] uppercase">
-              <span
-                aria-hidden
-                className="size-1.5 rounded-full bg-[var(--palette-mint-400)] shadow-[0_0_10px_var(--palette-mint-400)]"
-              />
-              Interview practice for engineers
+        <div className="relative flex max-w-[42rem] flex-col gap-7">
+          <div className="flex flex-col gap-5">
+            <p className="font-heading text-5xl leading-[0.98] font-semibold tracking-[-0.045em] text-balance text-stage-text xl:text-6xl">
+              Rehearse the interview{" "}
+              <span className="block text-stage-mint">before it counts.</span>
             </p>
-            <p className="font-heading text-4xl leading-[1.05] font-semibold text-balance text-[var(--palette-neutral-50)]">
-              Prepare the way the interview actually works.
-            </p>
-            <p className="text-[var(--palette-neutral-300)]">
+            <p className="max-w-[30rem] text-base leading-relaxed text-stage-secondary">
               Adaptive technical interviews, evidence-backed feedback, and a report you can act on.
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-white/10 bg-white/[0.04] p-3 backdrop-blur">
-            <div className="h-12">
-              <SignalWave count={56} seed={23} active={false} />
-            </div>
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-semibold tracking-[0.16em] text-[var(--palette-neutral-400)] uppercase">
-                Coaching signal · preview
-              </span>
-            </div>
-          </div>
-
-          <ul className="flex flex-col gap-5">
-            {highlights.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="flex gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--palette-mint-500)]/40 bg-[var(--palette-mint-500)]/15 text-[var(--palette-mint-300)]">
-                  <Icon aria-hidden className="size-4" />
-                </span>
-                <span className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium text-[var(--palette-neutral-100)]">{title}</span>
-                  <span className="text-sm text-[var(--palette-neutral-400)]">{body}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <StageStill />
         </div>
 
-        <p className="relative text-xs text-[var(--palette-neutral-500)]">
-          Built for focused, private interview practice.
-        </p>
+        <ul className="relative grid grid-cols-3 gap-5 border-t border-white/10 pt-7">
+          {highlights.map(({ icon: Icon, title, body }) => (
+            <li key={title} className="flex flex-col gap-2">
+              <span className="flex items-center gap-2.5">
+                <span className="grid size-7 shrink-0 place-items-center rounded-field border border-white/10 bg-white/[0.05] text-stage-mint">
+                  <Icon aria-hidden className="size-3.5" />
+                </span>
+                <span className="text-sm font-medium text-stage-faint">
+                  {title}
+                </span>
+              </span>
+              <span className="text-xs leading-relaxed text-stage-muted">{body}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section className="relative flex items-center justify-center bg-background p-6">
+      <section className="relative flex min-h-screen items-center justify-center bg-background px-5 py-20 sm:px-8 lg:px-12">
         <div aria-hidden className="studio-page-glow pointer-events-none absolute inset-0" />
-        <div className="rise-in relative flex w-full max-w-sm flex-col gap-6">
-          <div className="lg:hidden">
+        <div aria-hidden className="paper-dots pointer-events-none absolute inset-0 opacity-35 [mask-image:radial-gradient(70%_60%_at_50%_35%,black,transparent)]" />
+
+        <div className="rise-in relative flex w-full max-w-[27rem] flex-col gap-6">
+          <div className="flex flex-col gap-5 lg:hidden">
             <BrandLockup />
+            <div className="stage-panel p-5">
+              <p className="font-heading text-3xl leading-[1.04] font-semibold tracking-[-0.04em] text-white">
+                Rehearse the interview{" "}
+                <span className="block text-stage-mint">before it counts.</span>
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-stage-secondary">
+                Adaptive technical interviews, evidence-backed feedback, and a report you can act on.
+              </p>
+              <div className="mt-4 flex items-center gap-3 border-t border-white/10 pt-4 text-xs text-stage-secondary">
+                <span className="inline-flex items-center gap-1.5 text-stage-mint">
+                  <span className="size-1.5 rounded-full bg-stage-mint-strong" />
+                  Live rehearsal
+                </span>
+                <span className="text-white/30">·</span>
+                <span>Evidence-backed report</span>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <h1 className="font-heading text-3xl font-semibold text-text-primary">Sign in</h1>
-            <p className="text-sm text-text-secondary">
-              Use your Google account to keep your sessions and reports together.
-            </p>
+          <div className="rounded-modal border border-border bg-surface/95 p-6 shadow-[var(--shadow-floating)] backdrop-blur sm:p-8">
+            <div className="flex flex-col gap-3">
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-background/80 px-2.5 py-1 text-xs font-medium text-text-secondary">
+                <ShieldCheck aria-hidden className="size-3.5 text-primary" />
+                Private workspace
+              </span>
+              <div className="flex flex-col gap-1.5">
+                <h1 className="font-heading text-4xl leading-tight font-semibold tracking-[-0.04em] text-text-primary">
+                  Sign in
+                </h1>
+                <p className="text-sm leading-relaxed text-text-secondary">
+                  Use your Google account to keep your sessions and reports together.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-col gap-4">
+              {failed && (
+                <p
+                  role="alert"
+                  className="rounded-field border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
+                >
+                  Sign-in didn&apos;t work. Please try again.
+                </p>
+              )}
+
+              <a
+                href={`/auth/login?returnUrl=${encodeURIComponent(returnUrl)}`}
+                className={buttonVariants({ size: "lg", className: "h-12 w-full" })}
+              >
+                <svg aria-hidden viewBox="0 0 48 48" className="size-5 rounded-full bg-white p-0.5">
+                  <path
+                    fill="#EA4335"
+                    d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+                  />
+                  <path
+                    fill="#4285F4"
+                    d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+                  />
+                </svg>
+                Sign in with Google
+              </a>
+
+              <p className="text-xs leading-relaxed text-text-muted">
+                Your transcripts stay private to this workspace. Read the{" "}
+                <a
+                  href="/privacy"
+                  className="tap-link font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  privacy and data-use notice
+                </a>
+                . You can delete every interview, document and setting at any time.
+              </p>
+            </div>
           </div>
 
-          {failed && (
-            <p
-              role="alert"
-              className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger"
-            >
-              Sign-in didn&apos;t work. Please try again.
-            </p>
-          )}
-
-          <a
-            href={`/auth/login?returnUrl=${encodeURIComponent(returnUrl)}`}
-            className={buttonVariants({ size: "lg", className: "h-12 w-full" })}
-          >
-            <svg aria-hidden viewBox="0 0 48 48" className="size-5">
-              <path
-                fill="#EA4335"
-                d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-              />
-              <path
-                fill="#4285F4"
-                d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-              />
-              <path
-                fill="#34A853"
-                d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-              />
-            </svg>
-            Sign in with Google
-          </a>
-
-          <p className="text-xs text-text-muted">
-            Your transcripts stay private to this workspace. Read the{" "}
-            <a
-              href="/privacy"
-              className="tap-link font-medium text-primary underline-offset-2 hover:underline"
-            >
-              privacy and data-use notice
-            </a>
-            . You can delete every interview, document and setting at any time.
+          <p className="text-center text-xs text-text-muted">
+            Built for focused, private interview practice.
           </p>
         </div>
       </section>

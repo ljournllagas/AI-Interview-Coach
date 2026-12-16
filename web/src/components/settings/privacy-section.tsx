@@ -100,7 +100,7 @@ function VoiceConsentRow({ voiceConsent }: { voiceConsent: AiConsent }) {
       )}
       <div className="flex flex-wrap gap-2">
         {state !== "current" && (
-          <Button disabled={busy} onClick={() => setModalOpen(true)}>
+          <Button variant="outline" disabled={busy} onClick={() => setModalOpen(true)}>
             Accept voice consent
           </Button>
         )}
@@ -184,7 +184,13 @@ export function PrivacySection({
           {stateLabels[state]}
         </StatusPill>
         <p className="text-sm text-text-secondary">
-          AI features send text you explicitly submit to Google Gemini. Audio is never recorded.
+          {state === "current"
+            ? "You accepted the current AI notice."
+            : state === "outdated"
+              ? "The AI notice changed. Review and accept the current version."
+              : state === "withdrawn"
+                ? "AI features are off until you accept the notice again."
+                : "Review what is sent to Google Gemini before using AI features."}
         </p>
       </div>
 
@@ -195,7 +201,7 @@ export function PrivacySection({
           ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-warning/30 bg-warning/5 p-3">
+        <div className="flex flex-col gap-2 rounded-field border border-warning/30 bg-warning/5 p-3">
           <p className="text-sm text-text-secondary">
             The privacy notice for this version isn&apos;t available yet. AI features stay off
             until it is.

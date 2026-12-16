@@ -43,12 +43,12 @@ export function MobileDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" inert={confirmationOpen || undefined} className="w-72 bg-surface">
-        <SheetHeader className="border-b border-border">
+      <SheetContent side="left" inert={confirmationOpen || undefined} className="studio-rail w-72 border-white/10">
+        <SheetHeader className="h-16 justify-center border-b border-white/8 px-4">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <BrandMark collapsed={false} />
+          <BrandMark collapsed={false} onDark />
         </SheetHeader>
-        <nav aria-label="Main" className="flex flex-col gap-0.5 px-2">
+        <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-2">
           {items.map((item) => {
             const current = isCurrent(item, pathname);
             const Icon = item.icon;
@@ -64,17 +64,12 @@ export function MobileDrawer({
                 }}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-11 items-center gap-3 rounded-control px-3 text-sm text-text-secondary",
-                  "hover:bg-primary-subtle hover:text-text-primary",
-                  current && "bg-primary-subtle font-semibold text-primary",
+                  "relative flex min-h-11 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none",
+                  "hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong",
+                  current &&
+                    "bg-[color-mix(in_srgb,var(--palette-mint-400)_14%,transparent)] font-semibold text-stage-mint shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--palette-mint-400)_28%,transparent)]",
                 )}
               >
-                {current && (
-                  <span
-                    aria-hidden
-                    className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-primary"
-                  />
-                )}
                 <Icon aria-hidden className="size-[18px] shrink-0" />
                 <span>{item.label}</span>
                 <NavPending />

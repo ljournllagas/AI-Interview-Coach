@@ -70,6 +70,20 @@ describe("LearningRecommendations", () => {
     expect(screen.getByText(/No active learning recommendations yet/)).toBeTruthy();
   });
 
+  it("uses report-aware empty copy when completed reports exist", () => {
+    render(
+      <LearningRecommendations
+        careerProfileKey="dotnet-backend-engineer"
+        recommendations={[]}
+        hasCompletedReports
+      />,
+    );
+
+    expect(
+      screen.getByText(/No activities generated from your reports yet/),
+    ).toBeTruthy();
+  });
+
   it("marks_a_recommendation_complete_with_the_profile_key_and_refreshes", async () => {
     apiFetchMock.mockResolvedValue(recommendation({ status: "completed" }));
 

@@ -1,7 +1,7 @@
 {
   "name": "DotNet AI Interview Coach",
-  "version": "3.0.0",
-  "description": "Approved design tokens for the single-user .NET AI Interview Coach MVP. Theme: \"Signal Studio\" — a rehearsal-room console: near-black or paper-warm surfaces, a living mint signal as the only saturated accent, oversized numerals, and waveform motifs that stand for the spoken interview.",
+  "version": "4.0.0",
+  "description": "Design tokens (v4, Signal Studio / Stagecraft) for the single-user AI Interview Coach. Paper-warm light and ink-dark surfaces, a living Signal Mint accent, an ink stage for focused moments, editorial display type, bento surfaces, and motif-driven coaching cues.",
   "principles": [
     "studio, not dashboard",
     "one living signal colour",
@@ -81,22 +81,32 @@
         "50": "#EFF6FF",
         "600": "#2563EB",
         "700": "#1D4ED8"
+      },
+      "stage": {
+        "from": "#07100D",
+        "via": "#0B1713",
+        "to": "#081712",
+        "card": "#0C1915",
+        "cardRaised": "#0D1D18",
+        "danger": "#FF8A80",
+        "dangerSoft": "#FFD6D2",
+        "warning": "#FFD08A"
       }
     },
     "semantic": {
       "light": {
-        "background": "#F1F5F1",
+        "background": "#F3F4EE",
         "surface": "#FFFFFF",
         "surfaceRaised": "#FFFFFF",
-        "textPrimary": "#08120F",
-        "textSecondary": "#41544E",
-        "textMuted": "#5F736C",
-        "border": "#CFDBD4",
-        "borderInput": "#5F736C",
-        "borderStrong": "#BFD1C9",
+        "textPrimary": "#0A1512",
+        "textSecondary": "#3F514B",
+        "textMuted": "#5C6E68",
+        "border": "#D6DDD5",
+        "borderInput": "#5C6E68",
+        "borderStrong": "#C4D0C8",
         "primary": "#057C6E",
         "primaryHover": "#046356",
-        "primarySubtle": "#E2FAF3",
+        "primarySubtle": "#E1F7EF",
         "focusRing": "#057C6E",
         "success": "#276B2B",
         "warning": "#8F5300",
@@ -105,15 +115,15 @@
         "borderControl": "#6B817A"
       },
       "dark": {
-        "background": "#060A09",
-        "surface": "#0B1210",
-        "surfaceRaised": "#111B18",
-        "textPrimary": "#EAFFF7",
-        "textSecondary": "#A8BDB5",
-        "textMuted": "#89A09A",
-        "border": "#1D2A26",
-        "borderInput": "#89A09A",
-        "borderStrong": "#2B3D37",
+        "background": "#060B09",
+        "surface": "#0B1310",
+        "surfaceRaised": "#101B17",
+        "textPrimary": "#EFFCF6",
+        "textSecondary": "#AEC2BA",
+        "textMuted": "#8FA59E",
+        "border": "#1E2D28",
+        "borderInput": "#8FA59E",
+        "borderStrong": "#2C4039",
         "primary": "#3DEBB0",
         "primaryHover": "#6CF8C7",
         "primarySubtle": "#0D2A21",
@@ -170,7 +180,9 @@
       "xl": "20px",
       "2xl": "24px",
       "3xl": "30px",
-      "4xl": "36px"
+      "4xl": "36px",
+      "5xl": "48px",
+      "6xl": "60px"
     },
     "lineHeight": {
       "tight": 1.2,
@@ -181,9 +193,10 @@
       "body": "16px / 1.5",
       "secondary": "14px / 1.5",
       "caption": "12px / 1.4",
-      "pageTitle": "30px / 1.2, weight 600",
-      "sectionTitle": "20px / 1.3, weight 600",
-      "cardTitle": "16px / 1.4, weight 600"
+      "pageTitle": "30-40px / 1.05, weight 600",
+      "sectionTitle": "20px / 1.25, weight 600",
+      "cardTitle": "16-17px / 1.35, weight 600",
+      "display": "Bricolage Grotesque (variable) for page titles, hero statements and numerals; Inter for UI and body."
     }
   },
   "spacingPx": {
@@ -205,7 +218,13 @@
     "medium": "0 10px 30px -12px rgba(6, 10, 9, 0.25)",
     "overlay": "0 24px 60px -20px rgba(6, 10, 9, 0.55)",
     "glow": "0 0 0 1px rgba(61, 235, 176, 0.28), 0 18px 60px -24px rgba(16, 201, 143, 0.55)",
-    "guidance": "Prefer borders, surface contrast and a single mint glow over stacked shadows; reserve overlay shadow for menus, popovers, and dialogs."
+    "guidance": "Prefer borders, surface contrast and a single mint glow over stacked shadows; reserve overlay shadow for menus, popovers, and dialogs.",
+    "floating": "0 34px 80px -52px rgba(6, 20, 15, 0.42)",
+    "action": "0 12px 26px -15px rgba(6, 80, 68, 0.55)",
+    "stageAction": "0 16px 36px -18px rgba(61, 235, 176, 0.75)",
+    "dangerAction": "0 10px 22px -14px rgba(179, 38, 30, 0.55)",
+    "stageCard": "0 24px 50px -24px rgba(0, 0, 0, 0.9)",
+    "stagePanel": "0 28px 60px -38px rgba(6, 20, 15, 0.65)"
   },
   "layout": {
     "appShell": {
@@ -217,15 +236,15 @@
       "sidebar": {
         "expandedWidth": "256px",
         "collapsedWidth": "64px",
-        "behavior": "Collapsible; preserve the user's preference where practical."
+        "behavior": "Ink studio rail; collapsible 256px/64px, tablet icon rail 64px, mobile dismissible drawer; preserve the user's preference."
       },
       "header": {
-        "height": "56px",
+        "height": "64px",
         "behavior": "Persistent application header with page context and primary global actions."
       },
       "content": {
-        "maxWidth": "1200px",
-        "padding": "24px",
+        "maxWidth": "1280px",
+        "padding": "16px mobile / 24px tablet / 40px desktop",
         "behavior": "Flexible responsive content region; allow wider layouts for interview workspaces when needed."
       }
     },
@@ -235,9 +254,9 @@
       "desktop": "1024px and above"
     },
     "responsiveBehavior": {
-      "mobile": "Sidebar becomes a dismissible navigation drawer; header remains compact; content uses 16px horizontal padding.",
-      "tablet": "Sidebar may default to collapsed; content uses 24px horizontal padding.",
-      "desktop": "Sidebar is expanded by default; content uses 24px horizontal padding and a centered max-width."
+      "mobile": "Ink drawer; single column; 16px horizontal padding; compact dark stage cards; safe-area bottom action bars.",
+      "tablet": "64px ink icon rail; one-column task and insight stacks; bottom action bars; 24px padding.",
+      "desktop": "Expanded rail at 1024px+; two-column bento, sticky session pass and report rail from 1280px; 40px padding and centered 1280px max width."
     }
   },
   "motion": {
@@ -349,10 +368,11 @@
   },
   "radius": {
     "none": "0px",
-    "control": "10px",
-    "card": "14px",
-    "dialog": "18px",
-    "pill": "9999px"
+    "control": "12px",
+    "card": "20px",
+    "dialog": "24px",
+    "pill": "9999px",
+    "controlLarge": "16px"
   },
   "componentShape": {
     "button": "control",
@@ -415,8 +435,9 @@
         "Destructive actions should use explicit labels and confirmation when the consequence is irreversible."
       ],
       "shape": "radius.control",
-      "minimumHeight": "36px",
-      "horizontalPadding": "12px"
+      "minimumHeight": "44px",
+      "horizontalPadding": "12px",
+      "radius": "radius.control"
     },
     "formControls": {
       "shared": {
@@ -424,7 +445,7 @@
         "foreground": "semantic.text",
         "border": "semantic.border",
         "radius": "radius.control",
-        "minimumHeight": "40px",
+        "minimumHeight": "44px",
         "focus": {
           "border": "#04785A",
           "ring": "2px solid #04785A",

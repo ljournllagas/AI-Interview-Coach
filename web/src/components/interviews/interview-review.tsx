@@ -214,7 +214,7 @@ export function InterviewReview({
             </div>
           )}
 
-          <div className="rounded-[var(--radius-control)] border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary">
+          <div className="rounded-field border border-info/30 bg-info/5 px-3 py-2 text-sm text-text-secondary">
             The question set adapts to your answers. The counts below show how time is planned, not
             a fixed question limit.
           </div>
@@ -254,7 +254,7 @@ export function InterviewReview({
           {error && (
             <p
               role="alert"
-              className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger"
+              className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger"
             >
               {error}
             </p>

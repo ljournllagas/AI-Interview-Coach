@@ -14,7 +14,7 @@ function EditorLoading() {
   return (
     <div
       role="status"
-      className="grid h-72 place-items-center rounded-[var(--radius-control)] border border-border-control bg-surface text-sm text-text-secondary"
+      className="grid h-72 place-items-center rounded-field border border-border-control bg-surface text-sm text-text-secondary"
     >
       Loading code editor…
     </div>
@@ -92,7 +92,7 @@ export function CodeEditor({
       role="group"
       aria-label={label}
       aria-describedby={describedBy}
-      className="overflow-hidden rounded-[var(--radius-control)] border border-border-control bg-surface focus-within:ring-2 focus-within:ring-[var(--color-focus-ring)]"
+      className="overflow-hidden rounded-field border border-border-control bg-surface focus-within:ring-2 focus-within:ring-[var(--color-focus-ring)]"
     >
       <MonacoEditor
         key={revision}

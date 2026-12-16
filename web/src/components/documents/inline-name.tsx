@@ -64,7 +64,7 @@ export function InlineName({
               event.currentTarget.blur();
             }
           }}
-          className="field-sizing-content min-h-11 w-full resize-none overflow-hidden rounded-[var(--radius-control)] border border-border bg-surface py-2 pr-10 pl-3 font-heading text-2xl leading-tight font-semibold text-text-primary outline-none hover:border-border-strong focus:border-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:text-3xl"
+          className="field-sizing-content min-h-11 w-full resize-none overflow-hidden rounded-field border border-border bg-surface py-2 pr-10 pl-3 font-heading text-2xl leading-tight font-semibold text-text-primary outline-none hover:border-border-strong focus:border-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:text-3xl"
         />
         <Pencil
           aria-hidden

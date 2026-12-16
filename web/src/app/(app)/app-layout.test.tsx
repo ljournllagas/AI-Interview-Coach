@@ -9,6 +9,7 @@ import AppLayout from "./layout";
 
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-pathname": "/settings?x=1" }),
+  cookies: async () => ({ get: () => undefined }),
 }));
 
 vi.mock("next/navigation", () => ({

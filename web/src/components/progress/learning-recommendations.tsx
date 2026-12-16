@@ -12,9 +12,11 @@ import type { LearningRecommendationView } from "@/lib/progress/types";
 export function LearningRecommendations({
   careerProfileKey,
   recommendations,
+  hasCompletedReports = false,
 }: {
   careerProfileKey: string;
   recommendations: LearningRecommendationView[];
+  hasCompletedReports?: boolean;
 }) {
   const router = useRouter();
   const [completingId, setCompletingId] = useState<string | null>(null);
@@ -45,22 +47,23 @@ export function LearningRecommendations({
       {error && (
         <p
           role="alert"
-          className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger"
+          className="rounded-field border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger"
         >
           {error}
         </p>
       )}
       {active.length === 0 ? (
         <p className="text-sm text-text-secondary">
-          No active learning recommendations yet. Complete a report to generate activities from
-          its gaps.
+          {hasCompletedReports
+            ? "No activities generated from your reports yet. Reports with suggested activities will add them here."
+            : "No active learning recommendations yet. Complete a report to generate activities from its gaps."}
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
           {active.map((recommendation) => (
             <li
               key={recommendation.id}
-              className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-border-control p-3"
+              className="flex flex-col gap-2 rounded-field border border-border-control p-3"
             >
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <div className="flex min-w-0 flex-col gap-1">
@@ -68,11 +71,11 @@ export function LearningRecommendations({
                     {recommendation.title}
                   </h3>
                   <span className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="rounded-[var(--radius-pill)] bg-primary-subtle px-2 py-0.5 font-medium text-primary">
+                    <span className="rounded-full bg-primary-subtle px-2 py-0.5 font-medium text-primary">
                       {recommendation.competencyDisplayName}
                     </span>
                     {recommendation.skillDisplayName && (
-                      <span className="rounded-[var(--radius-pill)] border border-border bg-surface px-2 py-0.5 text-text-secondary">
+                      <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-text-secondary">
                         {recommendation.skillDisplayName}
                       </span>
                     )}

@@ -125,7 +125,7 @@ export function JobDescriptionDetail({
             {analysisStatus === "consent_required" ? (
               <Link
                 href="/settings#privacy"
-                className="rounded-[var(--radius-pill)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
               >
                 <StatusBadge status="consent_required" />
               </Link>
@@ -145,7 +145,7 @@ export function JobDescriptionDetail({
       </div>
 
       {error && (
-        <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -196,7 +196,7 @@ export function JobDescriptionDetail({
         </CardHeader>
         <CardContent>
           {textDirty && (
-            <p role="status" className="mb-3 rounded-[var(--radius-control)] border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
+            <p role="status" className="mb-3 rounded-field border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
               Save or discard the text changes above before editing the analysis. The two edits are
               saved separately.
             </p>
@@ -223,7 +223,7 @@ export function JobDescriptionDetail({
         </CardContent>
       </Card>
 
-      <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
+      <div className="flex flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
         <p className="text-xs font-semibold tracking-wide text-danger uppercase">Danger zone</p>
         <p className="text-sm text-text-secondary">
           Deleting removes this job description and all of its versions. This cannot be undone.

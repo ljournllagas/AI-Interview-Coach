@@ -24,6 +24,7 @@ function renderShell() {
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  document.cookie = "sidebar-collapsed=; path=/; max-age=0";
 });
 
 describe("AppShell", () => {
@@ -110,6 +111,12 @@ describe("AppShell", () => {
     renderShell();
 
     expect(await screen.findByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+  });
+
+  it("renders_collapsed_from_the_server_cookie_without_a_hydration_flip", () => {
+    render(<Sidebar initialCollapsed />);
+
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
   });
 
   it("mobile_drawer_opens", async () => {

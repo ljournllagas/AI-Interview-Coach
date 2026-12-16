@@ -23,6 +23,16 @@ describe("ReportNav", () => {
     );
   });
 
+  it("keeps_the_tablet_section_bar_on_one_row_without_hiding_links", () => {
+    render(<ReportNav />);
+
+    const nav = screen.getByRole("navigation", { name: "Report sections" });
+
+    expect(nav.className).toContain("flex-nowrap");
+    expect(nav.className).toContain("overflow-x-auto");
+    expect(nav.className).not.toContain("flex-wrap");
+  });
+
   it("opens_the_transcript_disclosure_before_jumping_to_it", () => {
     render(
       <>

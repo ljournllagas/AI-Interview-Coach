@@ -90,7 +90,7 @@ function FilterLink({
     return (
       <span
         aria-disabled="true"
-        className="inline-flex min-h-11 shrink-0 cursor-not-allowed items-center gap-1.5 rounded-[var(--radius-pill)] border border-border bg-surface px-3.5 text-sm whitespace-nowrap text-text-muted opacity-60"
+        className="inline-flex min-h-11 shrink-0 cursor-not-allowed items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-sm whitespace-nowrap text-text-muted opacity-60"
       >
         {children}
         <span aria-hidden className="text-xs tabular-nums">
@@ -105,7 +105,7 @@ function FilterLink({
       href={href}
       aria-current={current ? "page" : undefined}
       className={cn(
-        "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border px-3.5 text-sm whitespace-nowrap transition-colors",
+        "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors",
         current
           ? "border-primary bg-primary-subtle font-medium text-primary"
           : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",

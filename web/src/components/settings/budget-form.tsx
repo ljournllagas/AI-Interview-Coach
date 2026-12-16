@@ -117,7 +117,7 @@ export function BudgetForm({
         {[0, 1].map((row) => (
           <div key={row} className="flex flex-col gap-2">
             <div className="h-3 w-24 animate-pulse rounded-full bg-text-muted/25" />
-            <div className="h-11 animate-pulse rounded-[var(--radius-control)] bg-text-muted/25" />
+            <div className="h-11 animate-pulse rounded-field bg-text-muted/25" />
           </div>
         ))}
       </div>
@@ -132,7 +132,7 @@ export function BudgetForm({
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {usage && (
-        <div className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-border bg-surface p-3">
+        <div className="flex flex-col gap-2 rounded-field border border-border bg-surface p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="text-text-secondary">
               <span className="font-medium text-text-primary">{pesos.format(usage.spentPhp)}</span>{" "}

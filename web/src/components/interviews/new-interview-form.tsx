@@ -1,6 +1,17 @@
 "use client";
 
-import { ArrowRight, Check, FileText, Layers, Loader2, Wallet } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  FileText,
+  GraduationCap,
+  Layers,
+  Loader2,
+  Mic,
+  ShieldCheck,
+  Type,
+  Wallet,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -9,6 +20,7 @@ import { interviewDurations } from "@/components/settings/budget-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SignalOrb } from "@/components/ui/signal-orb";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
@@ -137,6 +149,10 @@ export function NewInterviewForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
+  const desktopSubmitRef = useRef<HTMLButtonElement>(null);
+  const mobileSubmitRef = useRef<HTMLButtonElement>(null);
+  const submitterRef = useRef<HTMLButtonElement | null>(null);
+  const [focusAfterSubmit, setFocusAfterSubmit] = useState(0);
 
   const setup = useMemo<InterviewSetupDraft>(
     () => ({
@@ -215,10 +231,22 @@ export function NewInterviewForm({
     return detail.latestVersion.id;
   };
 
+  useEffect(() => {
+    if (focusAfterSubmit === 0 || busy) return;
+
+    submitterRef.current?.focus();
+  }, [focusAfterSubmit, busy]);
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    submitterRef.current =
+      submitter instanceof HTMLButtonElement
+        ? submitter
+        : (desktopSubmitRef.current ?? mobileSubmitRef.current);
     setBusy(true);
     setError(null);
+    let leaving = false;
 
     try {
       const [jobDescriptionVersionId, resumeVersionId] = await Promise.all([
@@ -252,6 +280,7 @@ export function NewInterviewForm({
       if (jobDescriptionId) documents.set("jd", jobDescriptionId);
       if (resumeId) documents.set("resume", resumeId);
       const suffix = documents.toString() ? `?${documents.toString()}` : "";
+      leaving = true;
       router.push(`/interviews/${envelope.interview.id}${suffix}`);
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === "INTERVIEW_ALREADY_ACTIVE") {
@@ -260,6 +289,7 @@ export function NewInterviewForm({
             openInterviewStatuses.includes(row.status),
           );
           if (open) {
+            leaving = true;
             router.push(`/interviews/${open.id}`);
             return;
           }
@@ -278,6 +308,7 @@ export function NewInterviewForm({
       );
     } finally {
       setBusy(false);
+      if (!leaving) setFocusAfterSubmit((count) => count + 1);
     }
   };
 
@@ -287,6 +318,8 @@ export function NewInterviewForm({
     targetLevel === "" && "a target level",
   ].filter((choice): choice is string => Boolean(choice));
   const disabled = busy || missing.length > 0;
+  // While the consent dialog is open, nothing is being submitted yet.
+  const submitting = busy && !consent.open;
 
   if (profiles.length === 0) {
     return (
@@ -320,100 +353,150 @@ export function NewInterviewForm({
   }
 
   return (
-    <form id="new-interview-form" onSubmit={submit} className="grid gap-5 pb-32 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-0">
-      <div className="flex flex-col gap-5">
-        <Card>
-          <CardHeader>
-            <CardTitle>Career Profile</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <fieldset>
-              <legend className="sr-only">Career Profile</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {profiles.map((profile) => {
-                  const selected = profile.key === careerProfileKey;
-
-                  return (
-                    <label
-                      key={profile.key}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-3 rounded-[var(--radius-card)] border p-4 transition-colors",
-                        selected
-                          ? "border-primary bg-primary-subtle"
-                          : "border-border bg-surface hover:border-border-strong",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="career-profile"
-                        value={profile.key}
-                        checked={selected}
-                        onChange={() => setCareerProfileKey(profile.key)}
-                        className="radio mt-0.5"
-                      />
-                      <span className="flex flex-col gap-0.5">
-                        <span className="font-medium text-text-primary">{profile.displayName}</span>
-                        <span className="text-xs text-text-secondary">
-                          {profileHints[profile.key] ??
-                            "Competencies and scoring are shaped for this track."}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
+    <form
+      id="new-interview-form"
+      onSubmit={submit}
+      className="grid gap-5 pb-32 xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-6 xl:pb-0"
+    >
+      <div className="overflow-hidden rounded-panel border border-border bg-surface shadow-[var(--shadow-low)]">
+        <section className="p-5 sm:p-7">
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden
+                className="metric pt-1 text-xs font-semibold tracking-[0.08em] text-primary"
+              >
+                01
+              </span>
+              <div className="flex flex-col gap-1">
+                <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
+                  Career Profile
+                </h2>
+                <p className="text-sm leading-relaxed text-text-muted">
+                  The track shapes the competencies, scenarios and scoring.
+                </p>
               </div>
-            </fieldset>
-          </CardContent>
-        </Card>
+            </div>
+            <span className="shrink-0 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-text-secondary">
+              Required
+            </span>
+          </div>
+          <fieldset>
+            <legend className="sr-only">Career Profile</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {profiles.map((profile) => {
+                const selected = profile.key === careerProfileKey;
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Target level</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <fieldset>
-              <legend className="sr-only">Target Level</legend>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {targetLevels.map((level) => {
-                  const selected = level.value === targetLevel;
-
-                  return (
-                    <label
-                      key={level.value}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-2.5 transition-colors",
-                        selected
-                          ? "border-primary bg-primary-subtle"
-                          : "border-border bg-surface hover:border-border-strong",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="target-level"
-                        value={level.value}
-                        checked={selected}
-                        onChange={() => setTargetLevel(level.value)}
-                        className="radio mt-0.5"
-                      />
-                      <span className="flex flex-col">
-                        <span className="text-sm font-medium text-text-primary">{level.label}</span>
-                        <span className="text-xs text-text-secondary">{level.hint}</span>
+                return (
+                  <label
+                    key={profile.key}
+                    className={cn(
+                      "flex cursor-pointer items-start gap-3 rounded-tile border p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface",
+                      selected
+                        ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                        : "border-border bg-background/40 hover:border-border-strong hover:bg-background",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="career-profile"
+                      value={profile.key}
+                      checked={selected}
+                      onChange={() => setCareerProfileKey(profile.key)}
+                      className="radio mt-0.5"
+                    />
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="font-medium text-text-primary">{profile.displayName}</span>
+                      <span className="text-xs leading-relaxed text-text-secondary">
+                        {profileHints[profile.key] ??
+                          "Competencies and scoring are shaped for this track."}
                       </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          </CardContent>
-        </Card>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Session format</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5">
+        <section className="border-t border-border p-5 sm:p-7">
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden
+                className="metric pt-1 text-xs font-semibold tracking-[0.08em] text-primary"
+              >
+                02
+              </span>
+              <div className="flex flex-col gap-1">
+                <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
+                  Target level
+                </h2>
+                <p className="text-sm leading-relaxed text-text-muted">
+                  How much depth and trade-off reasoning the interviewer expects.
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-text-secondary">
+              Required
+            </span>
+          </div>
+          <fieldset>
+            <legend className="sr-only">Target Level</legend>
+            <div className="target-level-grid">
+              {targetLevels.map((level) => {
+                const selected = level.value === targetLevel;
+
+                return (
+                  <label
+                    key={level.value}
+                    className={cn(
+                      "flex cursor-pointer items-start gap-2.5 rounded-tile border px-3.5 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface",
+                      selected
+                        ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                        : "border-border bg-background/40 hover:border-border-strong hover:bg-background",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="target-level"
+                      value={level.value}
+                      checked={selected}
+                      onChange={() => setTargetLevel(level.value)}
+                      className="radio mt-0.5"
+                    />
+                    <span className="flex flex-col">
+                      <span className="text-sm font-medium text-text-primary">{level.label}</span>
+                      <span className="text-xs leading-relaxed text-text-secondary">{level.hint}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        </section>
+
+        <section className="border-t border-border p-5 sm:p-7">
+          <div className="mb-5 flex items-start gap-3.5">
+            <span
+              aria-hidden
+              className="metric pt-1 text-xs font-semibold tracking-[0.08em] text-primary"
+            >
+              03
+            </span>
+            <div className="flex flex-col gap-1">
+              <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
+                Session format
+              </h2>
+              <p className="text-sm leading-relaxed text-text-muted">
+                Choose the length, the pacing and how you want to answer.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-6">
             <fieldset>
-              <legend className="mb-2 text-sm font-medium text-text-primary">Duration</legend>
+              <legend className="mb-2.5 text-sm font-medium text-text-primary">Duration</legend>
               <div className="flex flex-wrap gap-2">
                 {interviewDurations.map((minutes) => {
                   const selected = duration === minutes;
@@ -422,10 +505,10 @@ export function NewInterviewForm({
                     <label
                       key={minutes}
                       className={cn(
-                        "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-focus-ring)]",
+                        "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-focus-ring)]",
                         selected
-                          ? "border-primary bg-primary-subtle font-medium text-primary"
-                          : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
+                          ? "border-primary bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                          : "border-border bg-background/40 text-text-secondary hover:border-border-strong hover:bg-background hover:text-text-primary",
                       )}
                     >
                       <input
@@ -445,22 +528,24 @@ export function NewInterviewForm({
             </fieldset>
 
             <fieldset>
-              <legend className="mb-2 text-sm font-medium text-text-primary">Mode</legend>
+              <legend className="mb-2.5 text-sm font-medium text-text-primary">Mode</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 {modes.map((option) => {
                   const selected = mode === option.value;
+                  const ModeIcon = option.value === "learning" ? GraduationCap : ShieldCheck;
 
                   return (
                     <label
                       key={option.value}
                       className={cn(
-                        "flex items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-3 transition-colors",
+                        "flex items-start gap-3 rounded-tile border px-3.5 py-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface",
                         option.disabled
-                          ? "cursor-not-allowed border-border bg-surface opacity-60"
+                          ? "cursor-not-allowed border-border bg-background/40 opacity-60"
                           : "cursor-pointer",
                         !option.disabled && selected
-                          ? "border-primary bg-primary-subtle"
-                          : !option.disabled && "border-border bg-surface hover:border-border-strong",
+                          ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                          : !option.disabled &&
+                              "border-border bg-background/40 hover:border-border-strong hover:bg-background",
                       )}
                     >
                       <input
@@ -472,36 +557,41 @@ export function NewInterviewForm({
                         onChange={() => setMode(option.value)}
                         className="radio mt-0.5"
                       />
-                      <span className="flex flex-col">
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="flex items-center gap-2 text-sm font-medium text-text-primary">
+                          <ModeIcon aria-hidden className="size-4 text-primary" />
                           {option.label}
                           {option.disabled && (
-                            <span className="rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 text-xs font-normal text-text-muted ring-1 ring-border">
+                            <span className="rounded-full bg-background px-2 py-0.5 text-xs font-normal text-text-muted ring-1 ring-border">
                               Not in this release
                             </span>
                           )}
                         </span>
-                        <span className="text-xs text-text-secondary">{option.hint}</span>
+                        <span className="text-xs leading-relaxed text-text-secondary">
+                          {option.hint}
+                        </span>
                       </span>
                     </label>
                   );
                 })}
               </div>
             </fieldset>
+
             <fieldset>
-              <legend className="mb-2 text-sm font-medium text-text-primary">Channel</legend>
+              <legend className="mb-2.5 text-sm font-medium text-text-primary">Channel</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 {channels.map((option) => {
                   const selected = channel === option.value;
+                  const ChannelIcon = option.value === "voice" ? Mic : Type;
 
                   return (
                     <label
                       key={option.value}
                       className={cn(
-                        "flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-3 transition-colors",
+                        "flex cursor-pointer items-start gap-3 rounded-tile border px-3.5 py-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface",
                         selected
-                          ? "border-primary bg-primary-subtle"
-                          : "border-border bg-surface hover:border-border-strong",
+                          ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                          : "border-border bg-background/40 hover:border-border-strong hover:bg-background",
                       )}
                     >
                       <input
@@ -512,9 +602,14 @@ export function NewInterviewForm({
                         onChange={() => setChannel(option.value)}
                         className="radio mt-0.5"
                       />
-                      <span className="flex flex-col">
-                        <span className="text-sm font-medium text-text-primary">{option.label}</span>
-                        <span className="text-xs text-text-secondary">{option.hint}</span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="flex items-center gap-2 text-sm font-medium text-text-primary">
+                          <ChannelIcon aria-hidden className="size-4 text-primary" />
+                          {option.label}
+                        </span>
+                        <span className="text-xs leading-relaxed text-text-secondary">
+                          {option.hint}
+                        </span>
                       </span>
                     </label>
                   );
@@ -522,18 +617,36 @@ export function NewInterviewForm({
               </div>
             </fieldset>
 
-            <p className="text-xs text-text-muted">
-              Coding exercises and a code editor are not in this release. You can type or speak
-              your answers.
+            <p className="rounded-field border border-border bg-background/50 px-3.5 py-3 text-xs leading-relaxed text-text-muted">
+              Text interviews for .NET roles can include a C# coding exercise with static review.
+              Voice interviews stay conversation-only.
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Context (optional)</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
+        <section className="border-t border-border p-5 sm:p-7">
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden
+                className="metric pt-1 text-xs font-semibold tracking-[0.08em] text-primary"
+              >
+                04
+              </span>
+              <div className="flex flex-col gap-1">
+                <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
+                  Context (optional)
+                </h2>
+                <p className="text-sm leading-relaxed text-text-muted">
+                  Add a real role, job description or resume to sharpen the coverage.
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-text-secondary">
+              Optional
+            </span>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="target-role-title" className="field-label">
                 Target role title
@@ -586,101 +699,140 @@ export function NewInterviewForm({
                 ))}
               </select>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
 
       <aside
         aria-label="Session summary"
-        className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start"
+        className="flex flex-col gap-4 xl:sticky xl:top-24 xl:self-start"
       >
-        <Card className="border-primary/25 bg-primary-subtle">
-          <CardHeader>
-            <CardTitle>Your session</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm text-text-secondary">
-            <p className="font-medium text-text-primary">
-              {selectedProfile?.displayName ?? "Choose a Career Profile"}
-            </p>
-            <p>{targetLevel ? (levelLabels[targetLevel] ?? targetLevel) : "Choose a target level"}</p>
-            <p>{duration} minutes</p>
-            <p>{channel === "voice" ? "Voice" : "Text"}</p>
-            <p>{mode === "learning" ? "Learning Mode" : "Interview Mode"}</p>
-            <p className="flex items-start gap-2 text-xs">
-              <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <div className="stage-panel flex flex-col gap-4 p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-white">
+                Your session
+              </h2>
+              <p className="text-xs text-stage-muted">
+                A quick read of the room before you review the plan.
+              </p>
+            </div>
+            <SignalOrb live={false} className="w-16 shrink-0" />
+          </div>
+
+          <p className="font-heading text-2xl leading-[1.08] font-semibold tracking-[-0.035em] text-stage-mint">
+            {selectedProfile?.displayName ?? "Choose a Career Profile"}
+          </p>
+
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 border-y border-white/10 py-4 text-sm">
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-semibold tracking-[0.12em] text-stage-muted uppercase">
+                Target level
+              </dt>
+              <dd className="font-medium text-stage-text">
+                {targetLevel ? (levelLabels[targetLevel] ?? targetLevel) : "Choose a level"}
+              </dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-semibold tracking-[0.12em] text-stage-muted uppercase">
+                Duration
+              </dt>
+              <dd className="font-medium text-stage-text">{duration} minutes</dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-semibold tracking-[0.12em] text-stage-muted uppercase">
+                Channel
+              </dt>
+              <dd className="font-medium text-stage-text">
+                {channel === "voice" ? "Voice" : "Text"}
+              </dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-semibold tracking-[0.12em] text-stage-muted uppercase">
+                Mode
+              </dt>
+              <dd className="font-medium text-stage-text">
+                {mode === "learning" ? "Learning Mode" : "Interview Mode"}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="flex flex-col gap-2.5 text-xs leading-relaxed text-stage-secondary">
+            <p className="flex items-start gap-2">
+              <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0 text-stage-mint" />
               {jobDescriptionId || resumeId
                 ? "Your selected context sharpens the competencies covered."
                 : "Add a job description or resume to tailor the coverage."}
             </p>
-            <p className="flex items-start gap-2 text-xs">
-              <Wallet aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            <p className="flex items-start gap-2">
+              <Wallet aria-hidden className="mt-0.5 size-3.5 shrink-0 text-stage-mint" />
               The exact AI budget reservation is shown on the review screen before you start, so
               nothing is spent until you confirm.
             </p>
+          </div>
 
-            {careerProfileKey !== "" && (
-              <div className="mt-1 flex flex-col gap-1.5 border-t border-primary/20 pt-3">
-                <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
-                  Typical coverage
-                </p>
-                <ul className="flex flex-wrap gap-1.5">
-                  {(profileCoverage[careerProfileKey] ?? []).map((item) => (
-                    <li
-                      key={item}
-                      className="rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 text-xs text-text-secondary ring-1 ring-border"
-                    >
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          {careerProfileKey !== "" && (
+            <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
+              <p className="text-xs font-semibold tracking-[0.12em] text-stage-muted uppercase">
+                Typical coverage
+              </p>
+              <ul className="flex flex-wrap gap-1.5">
+                {(profileCoverage[careerProfileKey] ?? []).map((item) => (
+                  <li
+                    key={item}
+                    className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-xs text-stage-faint"
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-        <p className="text-xs text-text-secondary">
+          {restored && (
+            <p role="status" className="text-xs text-stage-muted">
+              Restored your unsaved setup.
+            </p>
+          )}
+
+          {error && (
+            <p role="alert" className="stage-alert">
+              {error}
+            </p>
+          )}
+
+          {disabled && !busy && missing.length > 0 && (
+            <p id="new-interview-missing" className="text-xs leading-relaxed text-stage-secondary">
+              Choose {missing.join(" and ")} to continue.
+            </p>
+          )}
+          <Button
+            ref={desktopSubmitRef}
+            type="submit"
+            size="lg"
+            variant="stage"
+            disabled={disabled}
+            aria-busy={submitting}
+            aria-describedby={
+              disabled && missing.length > 0 ? "new-interview-missing" : undefined
+            }
+            className="hidden w-full xl:inline-flex"
+          >
+            {submitting && <Loader2 aria-hidden className="animate-spin" />}
+            {submitting ? "Preparing…" : "Review & start"}
+            {!submitting && <ArrowRight aria-hidden />}
+          </Button>
+        </div>
+
+        <p className="px-1 text-xs leading-relaxed text-text-secondary">
           The plan is adaptive: question count is not fixed. In Interview Mode you will not see
           scores until the session ends.
         </p>
-
-        {restored && (
-          <p role="status" className="text-xs text-text-muted">
-            Restored your unsaved setup.
-          </p>
-        )}
-
-        {error && (
-          <p
-            role="alert"
-            className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger"
-          >
-            {error}
-          </p>
-        )}
-
-        {disabled && !busy && missing.length > 0 && (
-          <p id="new-interview-missing" className="text-xs text-text-secondary">
-            Choose {missing.join(" and ")} to continue.
-          </p>
-        )}
-        <Button
-          type="submit"
-          size="lg"
-          disabled={disabled}
-          aria-describedby={
-            disabled && missing.length > 0 ? "new-interview-missing" : undefined
-          }
-          className={cn("hidden w-full lg:inline-flex", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}
-        >
-          {busy && <Loader2 aria-hidden className="animate-spin" />}
-          {busy ? "Preparing…" : "Review & start"}
-          {!busy && <ArrowRight aria-hidden />}
-        </Button>
       </aside>
 
       <div
         data-mobile-action
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur xl:hidden"
       >
         <p className="mb-2 text-center text-xs text-text-secondary">
           {selectedProfile?.displayName ?? "Choose a profile"} ·{" "}
@@ -688,18 +840,25 @@ export function NewInterviewForm({
           · {channel === "voice" ? "Voice" : "Text"} ·{" "}
           {mode === "learning" ? "Learning" : "Interview"}
         </p>
+        {disabled && !busy && missing.length > 0 && (
+          <span id="new-interview-missing-bar" className="sr-only">
+            Complete the required fields in the form.
+          </span>
+        )}
         <Button
+          ref={mobileSubmitRef}
           type="submit"
           size="lg"
           disabled={disabled}
+          aria-busy={submitting}
           aria-describedby={
-            disabled && missing.length > 0 ? "new-interview-missing" : undefined
+            disabled && missing.length > 0 ? "new-interview-missing-bar" : undefined
           }
-          className={cn("w-full", busy && "disabled:!bg-primary disabled:!text-primary-foreground")}
+          className={cn("w-full", submitting && "disabled:!bg-primary disabled:!text-primary-foreground")}
         >
-          {busy && <Loader2 aria-hidden className="animate-spin" />}
-          {busy ? "Preparing…" : "Review & start"}
-          {!busy && <ArrowRight aria-hidden />}
+          {submitting && <Loader2 aria-hidden className="animate-spin" />}
+          {submitting ? "Preparing…" : "Review & start"}
+          {!submitting && <ArrowRight aria-hidden />}
         </Button>
       </div>
 

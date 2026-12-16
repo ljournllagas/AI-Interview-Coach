@@ -58,7 +58,7 @@ export function CodeAnswerForm({
       <span className="text-sm font-medium text-text-primary">Your code</span>
       <p
         id={noticeId}
-        className="rounded-[var(--radius-control)] border border-border bg-surface px-3 py-2 text-xs text-text-secondary"
+        className="rounded-field border border-border bg-surface px-3 py-2 text-xs text-text-secondary"
       >
         {staticReviewNotice}
       </p>
