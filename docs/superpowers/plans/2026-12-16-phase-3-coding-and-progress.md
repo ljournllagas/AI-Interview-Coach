@@ -146,16 +146,16 @@
 - Modify: `docs/superpowers/plans/2026-12-16-phase-3-coding-and-progress.md` checkboxes as tasks complete (optional but preferred)
 
 **Steps:**
-- [ ] Sync docs to implemented contracts and prompt versions; ensure no stale `interview-turn-3`/`answer-eval-2`/`report-2` claims where Phase 3 applies, keeping historical Phase 2 docs accurate.
-- [ ] Mark Phase 3 roadmap/checklist items done only after code and tests pass.
-- [ ] Run full verification: `dotnet build`, `dotnet test tests/InterviewCoach.UnitTests/InterviewCoach.UnitTests.csproj`, `dotnet test tests/InterviewCoach.IntegrationTests/InterviewCoach.IntegrationTests.csproj`, web test/tsc/lint/build; report any environment-limited check explicitly.
-- [ ] Commit docs with imperative message, e.g. `docs(progress): document Phase 3 coding and progress`.
+- [x] Sync docs to implemented contracts and prompt versions; ensure no stale `interview-turn-3`/`answer-eval-2`/`report-2` claims where Phase 3 applies, keeping historical Phase 2 docs accurate.
+- [x] Mark Phase 3 roadmap/checklist items done only after code and tests pass.
+- [x] Run full verification: `dotnet build`, `dotnet test tests/InterviewCoach.UnitTests/InterviewCoach.UnitTests.csproj`, `dotnet test tests/InterviewCoach.IntegrationTests/InterviewCoach.IntegrationTests.csproj`, web test/tsc/lint/build; report any environment-limited check explicitly.
+- [x] Commit docs with imperative message, e.g. `docs(progress): document Phase 3 coding and progress`.
 
 ### Task 5: Cold code review and fixes
 
 **Covers:** required independent code review after implementation.
 
 **Steps:**
-- [ ] Dispatch a separate read-only reviewer subagent on the full Phase 3 diff against the spec and plan; require findings with file/line and severity, including spec mismatches, security/profile isolation, prompt-injection, data-loss, migration and test gaps.
-- [ ] Fix every blocker and should-fix finding in focused fix commits (with tests); re-run verification; re-review until clean.
-- [ ] Report final status with commit hashes and test output.
+- [x] Dispatch a separate read-only reviewer subagent on the full Phase 3 diff against the spec and plan; require findings with file/line and severity, including spec mismatches, security/profile isolation, prompt-injection, data-loss, migration and test gaps.
+- [x] Fix every blocker and should-fix finding in focused fix commits (with tests); re-run verification; re-review until clean.
+- [x] Report final status with commit hashes and test output.
