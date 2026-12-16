@@ -19,14 +19,18 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Guid interviewId;
         Guid turnId;
         string profileKey;
+        string profileDisplayName;
         string competencyKey;
+        string competencyDisplayName;
         await using (var db = Factory.CreateDbContext())
         {
             var seeded = await SeedGradedTurnAsync(db);
             interviewId = seeded.InterviewId;
             turnId = seeded.TurnId;
             profileKey = seeded.ProfileKey;
+            profileDisplayName = seeded.ProfileDisplayName;
             competencyKey = seeded.CompetencyKey;
+            competencyDisplayName = seeded.CompetencyDisplayName;
         }
 
         var response = await ApiClient.SendAsync(
@@ -45,9 +49,9 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(turnId, body.GetProperty("sourceTurnId").GetGuid());
         Assert.Equal("Engineer", body.GetProperty("sourceInterviewTitle").GetString());
         Assert.Equal(profileKey, body.GetProperty("careerProfileKey").GetString());
-        Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("careerProfileDisplayName").GetString()));
+        Assert.Equal(profileDisplayName, body.GetProperty("careerProfileDisplayName").GetString());
         Assert.Equal(competencyKey, body.GetProperty("competencyKey").GetString());
-        Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("competencyDisplayName").GetString()));
+        Assert.Equal(competencyDisplayName, body.GetProperty("competencyDisplayName").GetString());
         Assert.Equal("How do you prevent deadlocks?", body.GetProperty("question").GetString());
         Assert.Equal("concept", body.GetProperty("questionType").GetString());
         Assert.Equal("mid", body.GetProperty("targetLevel").GetString());
@@ -63,7 +67,46 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         var readBody = await ApiClient.ReadJson(read);
         Assert.Equal(id, readBody.GetProperty("id").GetGuid());
         Assert.Equal("ready", readBody.GetProperty("status").GetString());
+        Assert.Equal(interviewId, readBody.GetProperty("sourceInterviewId").GetGuid());
+        Assert.Equal(turnId, readBody.GetProperty("sourceTurnId").GetGuid());
+        Assert.Equal("Engineer", readBody.GetProperty("sourceInterviewTitle").GetString());
+        Assert.Equal(profileKey, readBody.GetProperty("careerProfileKey").GetString());
+        Assert.Equal(profileDisplayName, readBody.GetProperty("careerProfileDisplayName").GetString());
+        Assert.Equal(competencyKey, readBody.GetProperty("competencyKey").GetString());
+        Assert.Equal(competencyDisplayName, readBody.GetProperty("competencyDisplayName").GetString());
         Assert.Equal("How do you prevent deadlocks?", readBody.GetProperty("question").GetString());
+        Assert.Equal("concept", readBody.GetProperty("questionType").GetString());
+        Assert.Equal("mid", readBody.GetProperty("targetLevel").GetString());
+        Assert.Equal("mid", readBody.GetProperty("judgedLevel").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, readBody.GetProperty("answer").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, readBody.GetProperty("answerId").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, readBody.GetProperty("answeredAt").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, readBody.GetProperty("evaluatedAt").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, readBody.GetProperty("evaluation").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, readBody.GetProperty("original").ValueKind);
+    }
+
+    [Fact]
+    public async Task Create_uses_fallbacks_for_blank_role_title_and_unmapped_competency()
+    {
+        using var host = Factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(
+                db,
+                targetRoleTitle: "  ",
+                competencyKeyOverride: "unmapped.competency");
+        }
+
+        var response = await ApiClient.SendAsync(client, HttpMethod.Post, PathFor(seeded), token, null);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        Assert.Equal("Interview", body.GetProperty("sourceInterviewTitle").GetString());
+        Assert.Equal("unmapped.competency", body.GetProperty("competencyKey").GetString());
+        Assert.Equal("unmapped.competency", body.GetProperty("competencyDisplayName").GetString());
     }
 
     [Fact]
@@ -143,6 +186,20 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         }
         var consent = await ApiClient.SendAsync(client, HttpMethod.Post, PathFor(first), token, null);
         await AssertProblem(consent, HttpStatusCode.Forbidden, "CONSENT_REQUIRED", "AI consent is required.");
+        var unknownWhileRevoked = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/interviews/{Guid.NewGuid()}/turns/{Guid.NewGuid()}/practice-drills",
+            token,
+            null);
+        await AssertProblem(unknownWhileRevoked, HttpStatusCode.NotFound, "INTERVIEW_NOT_FOUND", "Interview not found.");
+        var activeWhileRevoked = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            PathFor(active),
+            token,
+            null);
+        await AssertProblem(activeWhileRevoked, HttpStatusCode.Forbidden, "CONSENT_REQUIRED", "AI consent is required.");
         await using (var db = Factory.CreateDbContext())
         {
             await db.Database.ExecuteSqlAsync(
@@ -280,18 +337,32 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         AppDbContext db,
         string interviewStatus = InterviewStatuses.Ended,
         bool withAnswer = true,
-        bool withEvaluation = true)
+        bool withEvaluation = true,
+        string targetRoleTitle = "Engineer",
+        string? competencyKeyOverride = null)
     {
         var interview = await SeedInterviewAsync(db, interviewStatus);
+        if (interview.TargetRoleTitle != targetRoleTitle)
+        {
+            interview.TargetRoleTitle = targetRoleTitle;
+            await db.SaveChangesAsync(Ct);
+        }
+
         var profile = await db.CareerProfiles.AsNoTracking()
             .SingleAsync(row => row.Id == interview.CareerProfileId, Ct);
-        var competencyKey = await (
+        var profileDisplayName = await db.CareerProfileVersions.AsNoTracking()
+            .Where(row => row.Id == interview.CareerProfileVersionId)
+            .Select(row => row.DisplayName)
+            .SingleAsync(Ct);
+        var mapped = await (
             from profileCompetency in db.ProfileCompetencies.AsNoTracking()
             join competency in db.CareerCompetencies.AsNoTracking()
                 on profileCompetency.CompetencyId equals competency.Id
             where profileCompetency.CareerProfileVersionId == interview.CareerProfileVersionId
             orderby profileCompetency.SortOrder
-            select competency.CompetencyKey).FirstAsync(Ct);
+            select new { competency.CompetencyKey, competency.DisplayName }).FirstAsync(Ct);
+        var competencyKey = competencyKeyOverride ?? mapped.CompetencyKey;
+        var competencyDisplayName = competencyKeyOverride is null ? mapped.DisplayName : competencyKey;
         var now = DateTimeOffset.UtcNow;
         var turn = new InterviewTurn
         {
@@ -328,12 +399,20 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         }
 
         await db.SaveChangesAsync(Ct);
-        return new SeededTurn(interview.Id, turn.Id, profile.ProfileKey, competencyKey);
+        return new SeededTurn(
+            interview.Id,
+            turn.Id,
+            profile.ProfileKey,
+            profileDisplayName,
+            competencyKey,
+            competencyDisplayName);
     }
 
     private sealed record SeededTurn(
         Guid InterviewId,
         Guid TurnId,
         string ProfileKey,
-        string CompetencyKey);
+        string ProfileDisplayName,
+        string CompetencyKey,
+        string CompetencyDisplayName);
 }

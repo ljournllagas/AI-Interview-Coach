@@ -115,7 +115,8 @@ public sealed class PracticeDrillService(
                 && competency.CompetencyKey == drill.CompetencyKey
             select competency.DisplayName).FirstOrDefaultAsync(ct) ?? drill.CompetencyKey;
 
-        PracticeDrillEvaluationView? evaluation = drill.Evaluation is null
+        PracticeDrillEvaluationView? evaluation = drill.Status != PracticeDrillStatuses.Evaluated
+            || drill.Evaluation is null
             ? null
             : JsonSerializer.Deserialize<PracticeDrillEvaluationView>(drill.Evaluation, JsonOptions);
         PracticeDrillOriginalView? original = null;
