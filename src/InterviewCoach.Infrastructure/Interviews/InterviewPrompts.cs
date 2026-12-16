@@ -26,6 +26,12 @@ public static class InterviewPrompts
 
     public const int TranscriptTurnLimit = 20;
 
+    public const int MaxTranscriptQuestionCharacters = 500;
+
+    public const int MaxTranscriptAnswerCharacters = 800;
+
+    public const int MaxAnalysisTotalCharacters = 2500;
+
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
     private const string EndData = "----- END UNTRUSTED DATA -----";
@@ -95,10 +101,18 @@ public static class InterviewPrompts
         builder.AppendLine(BeginData);
         builder.AppendLine($"Target role: {Safe(input.TargetRoleTitle)}.");
         builder.AppendLine($"Job description: {Safe(input.JobDescriptionTitle ?? "(none)")}.");
+        var remainingAnalysis = MaxAnalysisTotalCharacters;
         foreach (var analysis in input.DocumentAnalyses)
         {
+            if (remainingAnalysis <= 0)
+            {
+                break;
+            }
+
+            var capped = Truncate(analysis, Math.Min(AnalysisCharacterLimit, remainingAnalysis));
+            remainingAnalysis -= capped.Length;
             builder.AppendLine("Document analysis:");
-            builder.AppendLine(Safe(Truncate(analysis)));
+            builder.AppendLine(Safe(capped));
         }
 
         var turns = input.Turns.Count > TranscriptTurnLimit
@@ -107,10 +121,10 @@ public static class InterviewPrompts
         builder.AppendLine("Transcript (most recent turns first dropped first):");
         foreach (var turn in turns)
         {
-            builder.AppendLine($"Turn {turn.Sequence}: {Safe(turn.Question)}");
+            builder.AppendLine($"Turn {turn.Sequence}: {Safe(Truncate(turn.Question, MaxTranscriptQuestionCharacters))}");
             if (turn.Answer is not null)
             {
-                builder.AppendLine($"Answer: {Safe(turn.Answer)}");
+                builder.AppendLine($"Answer: {Safe(Truncate(turn.Answer, MaxTranscriptAnswerCharacters))}");
             }
         }
 
@@ -133,8 +147,8 @@ public static class InterviewPrompts
         return builder.ToString();
     }
 
-    private static string Truncate(string value) =>
-        value.Length > AnalysisCharacterLimit ? value[..AnalysisCharacterLimit] : value;
+    private static string Truncate(string value, int limit) =>
+        value.Length <= limit ? value : value[..(limit - 1)] + "…";
 
     // A value must not be able to close the untrusted-data fence from inside it.
     private static string Safe(string value) =>

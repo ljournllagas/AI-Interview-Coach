@@ -45,8 +45,48 @@ public sealed class InterviewPromptsTests
 
         var content = InterviewPrompts.UserContent(Input(analyses: [analysis]));
 
-        Assert.Contains(new string('a', InterviewPrompts.AnalysisCharacterLimit), content);
+        Assert.Contains(new string('a', InterviewPrompts.AnalysisCharacterLimit - 1) + "…", content);
         Assert.DoesNotContain("TAIL-MARKER", content);
+    }
+
+    [Fact]
+    public void Transcript_questions_and_answers_are_capped_but_new_answer_stays_full()
+    {
+        var longQuestion = new string('q', 900);
+        var longAnswer = new string('a', 1500);
+        var newAnswer = new string('n', 1500);
+        var content = InterviewPrompts.UserContent(Input(
+            turns: [new TurnPromptTurn(1, longQuestion, longAnswer)],
+            newAnswer: newAnswer));
+
+        Assert.Contains(new string('q', InterviewPrompts.MaxTranscriptQuestionCharacters - 1) + "…", content);
+        Assert.Contains(new string('a', InterviewPrompts.MaxTranscriptAnswerCharacters - 1) + "…", content);
+        Assert.DoesNotContain(new string('q', InterviewPrompts.MaxTranscriptQuestionCharacters), content);
+        Assert.DoesNotContain(new string('a', InterviewPrompts.MaxTranscriptAnswerCharacters), content);
+        Assert.Contains("New answer: " + newAnswer, content);
+    }
+
+    [Fact]
+    public void Document_analyses_share_a_total_budget_and_headers_are_not_counted()
+    {
+        var first = new string('a', 2500);
+        var second = new string('b', 2000);
+        var content = InterviewPrompts.UserContent(Input(analyses: [first, second]));
+
+        Assert.Contains(new string('a', InterviewPrompts.AnalysisCharacterLimit - 1) + "…", content);
+        Assert.Contains(new string('b', InterviewPrompts.MaxAnalysisTotalCharacters - InterviewPrompts.AnalysisCharacterLimit - 1) + "…", content);
+        Assert.Equal(2, Count(content, "Document analysis:"));
+        Assert.DoesNotContain(new string('b', InterviewPrompts.MaxAnalysisTotalCharacters - InterviewPrompts.AnalysisCharacterLimit), content);
+    }
+
+    [Fact]
+    public void Analyses_after_the_total_budget_are_omitted()
+    {
+        var first = new string('a', 2500);
+        var second = new string('b', 2500);
+        var content = InterviewPrompts.UserContent(Input(analyses: [first, second, "THIRD-ANALYSIS-MARKER"]));
+
+        Assert.DoesNotContain("THIRD-ANALYSIS-MARKER", content);
     }
 
     [Fact]
@@ -130,12 +170,13 @@ public sealed class InterviewPromptsTests
         IReadOnlyList<TurnPromptTurn>? turns = null,
         IReadOnlyList<string>? analyses = null,
         PlanDifficulty? difficulty = null,
-        EvaluationDirective? directive = null) =>
+        EvaluationDirective? directive = null,
+        string? newAnswer = null) =>
         new(
             Plan(),
             "c0",
             turns ?? [],
-            "The newest answer.",
+            newAnswer ?? "The newest answer.",
             12,
             "Staff Engineer",
             "Senior .NET Engineer",
