@@ -27,8 +27,8 @@ No `/hubs/*` route in MVP because SignalR is not required.
 - The Worker hosts Next.js and proxies `/api/*`, `/auth/*` and `/health/*` to the API with
   `fetch()`, passing redirects and `Set-Cookie` back unchanged.
 - The API runs on **Google Cloud Run** in `asia-southeast1` (next to Neon Singapore), built by
-  Cloud Build from the repo's `Dockerfile` (official .NET 10 ASP.NET runtime image): 1 vCPU,
-  1 GiB, min 0 / max 1 instances, so it scales to zero when idle. Validate memory under PDF
+  Cloud Build from the repo's `Dockerfile` (runner-capable .NET 10 SDK + Python 3.11 image):
+  1 vCPU, 1 GiB now; at least 2 GiB is recommended for Coding Lab runner builds, min 0 / max 1 instances, so it scales to zero when idle. Validate memory under PDF
   parsing and interview load. Keep it awake during an active interview with lightweight
   authenticated heartbeat requests through the Worker; otherwise allow idle sleep.
 - **Origin lock.** The `*.run.app` URL is public, so the API rejects (`403`) every request

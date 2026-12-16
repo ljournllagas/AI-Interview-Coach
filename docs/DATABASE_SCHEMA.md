@@ -26,7 +26,7 @@
 | Evaluation | `answer_evaluations`, `interview_reports` | One upserted evaluation per answered Turn and versioned report attempts per ended Interview |
 | Practice drills | `practice_drills` | Isolated re-answer attempts of graded Turns or Prep Brief likely questions, with one stored answer and normalized evaluation JSON |
 | Prep briefs | `prep_briefs` | Saved job-specific preparation analyses generated from a Job Description version, optional Resume version and Progress evidence |
-| Coding attempts | `coding_attempts` | Immutable verified coding submissions and hidden-test result summaries for Coding Lab challenges |
+| Coding attempts | `coding_attempts` | Verified coding submissions and hidden-test result summaries for Coding Lab challenges, with nullable replaceable AI feedback columns |
 | Skills | `skill_catalog`, `profile_competency_skills`, `skill_assessments`, `learning_recommendations`, `learning_recommendation_sources` | Skill catalogue and profile mappings, profile-scoped assessment history and deduplicated learning recommendations |
 | Cost | `ai_usage_ledger` | Monthly cap spend, reservations and actual provider usage |
 | Operations | `audit_events`, `deletion_tombstones` | Minimal audit and deletion reconciliation |
