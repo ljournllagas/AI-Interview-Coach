@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Infrastructure.Coding;
@@ -317,6 +318,117 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
         var response = await client.GetAsync("/api/v1/coding-challenges", Ct);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(4, (await ApiClient.ReadJson(response)).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Feedback_endpoint_consent_persistence_errors_and_prompt_contract()
+    {
+        var runner = new FakeRunner();
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        ai.Respond = _ => new CodingReviewModel("  Missing edge guard.  ", "Empty input was not handled.", ["Handle empty input.", "Return a new array."], ["Add an empty-input test."]);
+        using var host = Factory.WithCodingRunnerAndAi(runner, ai, recordLedger: true);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var created = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/api/v1/coding-attempts",
+            token,
+            new { challengeKey = "distinct-in-order", code = "  public static class Solution { }  " });
+        var createdBody = await ApiClient.ReadJson(created);
+        var attemptId = createdBody.GetProperty("id").GetGuid();
+        Assert.Equal(JsonValueKind.Null, createdBody.GetProperty("feedback").ValueKind);
+        Assert.Equal(0, ai.CallCount);
+
+        using var anonymous = host.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsync($"/api/v1/coding-attempts/{attemptId}/feedback", content: null, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/coding-attempts/{attemptId}/feedback", null, null)).StatusCode);
+        await AssertProblem(
+            await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/coding-attempts/{Guid.NewGuid()}/feedback", token, null),
+            HttpStatusCode.NotFound,
+            "CODING_ATTEMPT_NOT_FOUND",
+            "Coding attempt not found.");
+
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync($"UPDATE app_settings SET ai_consent_at = NULL", Ct);
+        }
+        await AssertProblem(
+            await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/coding-attempts/{attemptId}/feedback", token, null),
+            HttpStatusCode.Forbidden,
+            "CONSENT_REQUIRED",
+            "AI consent is required.");
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-10', ai_consent_withdrawn_at = NULL",
+                Ct);
+        }
+
+        var feedbackResponse = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/coding-attempts/{attemptId}/feedback", token, null);
+        Assert.Equal(HttpStatusCode.OK, feedbackResponse.StatusCode);
+        var feedback = await ApiClient.ReadJson(feedbackResponse);
+        Assert.Equal("Missing edge guard.", feedback.GetProperty("summary").GetString());
+        Assert.Equal("Empty input was not handled.", feedback.GetProperty("rootCause").GetString());
+        Assert.Equal("coding-review-1", feedback.GetProperty("promptVersion").GetString());
+        Assert.Equal("test-reasoning", feedback.GetProperty("modelId").GetString());
+        Assert.Equal(2, feedback.GetProperty("suggestions").GetArrayLength());
+
+        var read = await ApiClient.ReadJson(await client.GetAsync($"/api/v1/coding-attempts/{attemptId}", Ct));
+        Assert.Equal("Missing edge guard.", read.GetProperty("feedback").GetProperty("summary").GetString());
+        var call = Assert.Single(ai.Calls);
+        Assert.Equal(TaskAliases.TextReasoning, call.TaskAlias);
+        Assert.Null(call.InterviewId);
+        Assert.Matches(@"^coding-review:[0-9a-f-]{36}:gen:[0-9a-f]{8}$", call.OperationId);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(call.UserContent, "^----- BEGIN UNTRUSTED DATA -----$", System.Text.RegularExpressions.RegexOptions.Multiline).Count);
+        Assert.Contains("Status: passed", call.UserContent);
+        Assert.Contains("public static class Solution { }", call.UserContent);
+        Assert.Contains("Distinct values in order", call.UserContent);
+
+        await using (var db = Factory.CreateDbContext())
+        {
+            Assert.Equal(1, await db.AiUsageLedger.CountAsync(row => row.OperationId.StartsWith($"coding-review:{attemptId}:gen:"), Ct));
+            Assert.Equal(0, await db.Interviews.CountAsync(Ct));
+            Assert.Equal(0, await db.SkillAssessments.CountAsync(Ct));
+        }
+
+        ai.Respond = _ => new CodingReviewModel(" ", "x", ["y"], []);
+        await AssertProblem(
+            await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/coding-attempts/{attemptId}/feedback", token, null),
+            HttpStatusCode.BadGateway,
+            "AI_OUTPUT_INVALID",
+            "The AI provider returned output that could not be used.");
+        ai.Respond = _ => new CodingReviewModel("Regenerated.", "", ["Better step."], []);
+        var regenerated = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/coding-attempts/{attemptId}/feedback", token, null);
+        Assert.Equal(HttpStatusCode.OK, regenerated.StatusCode);
+        Assert.Equal("Regenerated.", (await ApiClient.ReadJson(regenerated)).GetProperty("summary").GetString());
+
+        ai.Fail = new AiProviderUnavailableException();
+        var failed = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/coding-attempts/{attemptId}/feedback", token, null);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, failed.StatusCode);
+        var body = await failed.Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain("public static class Solution", body);
+        Assert.Equal("Regenerated.", (await ApiClient.ReadJson(await client.GetAsync($"/api/v1/coding-attempts/{attemptId}", Ct))).GetProperty("feedback").GetProperty("summary").GetString());
+    }
+
+    [Fact]
+    public async Task Required_tool_missing_returns_503_and_no_row()
+    {
+        using var host = Factory.WithConfig(
+            ("CodingRunner:DotnetExecutable", "missing-dotnet-tool-xyz"),
+            ("CodingRunner:PythonExecutable", "missing-python-tool-xyz"));
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        foreach (var challengeKey in new[] { "distinct-in-order", "top-k-tokens" })
+        {
+            await AssertProblem(
+                await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/coding-attempts", token, new { challengeKey, code = "x" }),
+                HttpStatusCode.ServiceUnavailable,
+                "CODING_RUNNER_UNAVAILABLE",
+                "The code runner is unavailable. Try again.");
+        }
+
+        await using var check = Factory.CreateDbContext();
+        Assert.Equal(0, await check.CodingAttempts.CountAsync(Ct));
     }
 
     [Fact]

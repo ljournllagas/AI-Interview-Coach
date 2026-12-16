@@ -15,6 +15,8 @@ public static class CodingEndpoints
         var attempts = app.MapGroup("/api/v1/coding-attempts").RequireAuthorization();
         attempts.MapPost("", Create).AddEndpointFilter<AntiforgerySetup.Filter>();
         attempts.MapGet("/{id:guid}", Read);
+        attempts.MapPost("/{id:guid}/feedback", Feedback)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
     }
 
     private static async Task<IResult> Create(
@@ -31,5 +33,13 @@ public static class CodingEndpoints
         CancellationToken cancellationToken) =>
         DocumentResults.ToHttp(
             await service.ReadAsync(id, cancellationToken),
+            view => Results.Ok(view));
+
+    private static async Task<IResult> Feedback(
+        Guid id,
+        CodingAttemptService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.AddFeedbackAsync(id, cancellationToken),
             view => Results.Ok(view));
 }

@@ -1,8 +1,12 @@
 using System.Text.Json;
+using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Coding;
+using InterviewCoach.Domain.Settings;
 using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.Infrastructure.Coding;
@@ -10,6 +14,8 @@ namespace InterviewCoach.Infrastructure.Coding;
 public sealed class CodingAttemptService(
     AppDbContext db,
     ICodeExecutionRunner runner,
+    IGenerativeAIProvider ai,
+    SettingsService settings,
     TimeProvider clock)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -91,6 +97,79 @@ public sealed class CodingAttemptService(
             : Ok(await ViewAsync(attempt, ct));
     }
 
+    public async Task<DocumentOutcome<CodingFeedbackView>> AddFeedbackAsync(Guid id, CancellationToken ct)
+    {
+        var attempt = await db.CodingAttempts
+            .FirstOrDefaultAsync(row => row.Id == id, ct);
+        if (attempt is null)
+        {
+            return Failed<CodingFeedbackView>(CodingAttemptErrors.NotFound);
+        }
+
+        if (await settings.GetStateAsync(ct) != AiConsentState.Current)
+        {
+            return Failed<CodingFeedbackView>(InterviewErrors.ConsentRequired);
+        }
+
+        var challenge = CodingChallengeCatalog.Find(attempt.ChallengeKey);
+        var stored = ParseStoredResult(attempt.Result);
+        var input = new CodingReviewPromptInput(
+            attempt.ChallengeKey,
+            challenge?.Challenge.Title ?? attempt.ChallengeKey,
+            challenge?.Challenge.Description ?? string.Empty,
+            attempt.Language,
+            challenge?.Challenge.EntryPoint ?? string.Empty,
+            attempt.Status,
+            attempt.PassedTests,
+            attempt.TotalTests,
+            stored?.TimedOut ?? false,
+            (stored?.Tests ?? []).Select(test => new CodingReviewTestInput(test.Name, test.Passed, test.Message)).ToList(),
+            stored?.CompileError,
+            stored?.RuntimeError,
+            attempt.Code);
+        CodingReviewModel model;
+        string modelId;
+        try
+        {
+            var result = await ai.GenerateStructuredAsync<CodingReviewModel>(
+                new StructuredRequest(
+                    CodingReviewPrompts.OperationId(attempt.Id),
+                    TaskAliases.TextReasoning,
+                    CodingReviewPrompts.SystemInstruction,
+                    CodingReviewPrompts.UserContent(input),
+                    CodingReviewPrompts.SchemaJson,
+                    InterviewId: null),
+                ct);
+            model = result.Value;
+            modelId = result.ModelId;
+        }
+        catch (AiException error)
+        {
+            return new DocumentOutcome<CodingFeedbackView>.AiFailed(error);
+        }
+
+        var content = CodingReviewValidation.Normalize(model);
+        if (content is null)
+        {
+            return Failed<CodingFeedbackView>(EvaluationErrors.AiOutputInvalid);
+        }
+
+        var now = clock.GetUtcNow();
+        attempt.Feedback = JsonSerializer.Serialize(content, JsonOptions);
+        attempt.FeedbackPromptVersion = CodingReviewPrompts.PromptVersion;
+        attempt.FeedbackModelId = modelId;
+        attempt.FeedbackAt = now;
+        await db.SaveChangesAsync(ct);
+        return Ok(new CodingFeedbackView(
+            content.Summary,
+            content.RootCause,
+            content.Suggestions,
+            content.NextSteps,
+            attempt.FeedbackPromptVersion,
+            attempt.FeedbackModelId,
+            now));
+    }
+
     private async Task<CodingAttemptView> ViewAsync(CodingAttempt attempt, CancellationToken ct)
     {
         var previous = await db.CodingAttempts
@@ -108,7 +187,34 @@ public sealed class CodingAttemptService(
                 row.CreatedAt))
             .FirstOrDefaultAsync(ct);
         var title = CodingChallengeCatalog.Find(attempt.ChallengeKey)?.Challenge.Title ?? attempt.ChallengeKey;
-        var result = JsonSerializer.Deserialize<StoredResult>(attempt.Result, JsonOptions);
+        var result = ParseStoredResult(attempt.Result);
+        CodingFeedbackView? feedback = null;
+        if (!string.IsNullOrWhiteSpace(attempt.Feedback)
+            && attempt.FeedbackAt is { } feedbackAt
+            && !string.IsNullOrWhiteSpace(attempt.FeedbackPromptVersion)
+            && !string.IsNullOrWhiteSpace(attempt.FeedbackModelId))
+        {
+            try
+            {
+                var content = JsonSerializer.Deserialize<CodingReviewContent>(attempt.Feedback, JsonOptions);
+                if (content is not null)
+                {
+                    feedback = new CodingFeedbackView(
+                        content.Summary,
+                        content.RootCause,
+                        content.Suggestions ?? [],
+                        content.NextSteps ?? [],
+                        attempt.FeedbackPromptVersion,
+                        attempt.FeedbackModelId,
+                        feedbackAt);
+                }
+            }
+            catch (JsonException)
+            {
+                // Malformed stored feedback is treated as absent.
+            }
+        }
+
         return new CodingAttemptView(
             attempt.Id,
             attempt.ChallengeKey,
@@ -123,7 +229,25 @@ public sealed class CodingAttemptService(
             result?.RuntimeError,
             result?.TimedOut ?? false,
             attempt.CreatedAt,
-            previous);
+            previous,
+            feedback);
+    }
+
+    private static StoredResult? ParseStoredResult(string? resultJson)
+    {
+        if (string.IsNullOrWhiteSpace(resultJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<StoredResult>(resultJson, JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);

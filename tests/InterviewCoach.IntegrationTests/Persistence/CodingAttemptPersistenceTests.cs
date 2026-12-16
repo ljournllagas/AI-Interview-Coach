@@ -39,6 +39,25 @@ public sealed class CodingAttemptPersistenceTests(ApiFactory factory) : IAsyncLi
         await db.SaveChangesAsync(Ct);
         var read = await db.CodingAttempts.AsNoTracking().SingleAsync(row => row.Id == attempt.Id, Ct);
         Assert.Equal("passed", read.Status);
+        Assert.Null(read.Feedback);
+        Assert.Null(read.FeedbackPromptVersion);
+        Assert.Null(read.FeedbackModelId);
+        Assert.Null(read.FeedbackAt);
+
+        attempt.Feedback = """{"summary":"Coach","rootCause":"Cause","suggestions":["S"],"nextSteps":["N"]}""";
+        attempt.FeedbackPromptVersion = "coding-review-1";
+        attempt.FeedbackModelId = "test-reasoning";
+        attempt.FeedbackAt = new DateTimeOffset(2026, 12, 17, 1, 0, 0, TimeSpan.Zero);
+        await db.SaveChangesAsync(Ct);
+        await using (var feedbackDb = factory.CreateDbContext())
+        {
+            var withFeedback = await feedbackDb.CodingAttempts.AsNoTracking().SingleAsync(row => row.Id == attempt.Id, Ct);
+            using var feedbackJson = System.Text.Json.JsonDocument.Parse(withFeedback.Feedback!);
+            Assert.Equal("Coach", feedbackJson.RootElement.GetProperty("summary").GetString());
+            Assert.Equal("coding-review-1", withFeedback.FeedbackPromptVersion);
+            Assert.Equal("test-reasoning", withFeedback.FeedbackModelId);
+            Assert.Equal(attempt.FeedbackAt, withFeedback.FeedbackAt);
+        }
 
         await using var second = factory.CreateDbContext();
         second.CodingAttempts.Add(new CodingAttempt

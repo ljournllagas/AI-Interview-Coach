@@ -23,7 +23,8 @@ public sealed record CodingAttemptView(
     string? RuntimeError,
     bool TimedOut,
     DateTimeOffset CreatedAt,
-    CodingAttemptPreviousView? PreviousAttempt);
+    CodingAttemptPreviousView? PreviousAttempt,
+    CodingFeedbackView? Feedback);
 
 public static class CodingAttemptErrors
 {

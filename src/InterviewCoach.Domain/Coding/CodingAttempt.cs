@@ -20,5 +20,13 @@ public sealed class CodingAttempt
 
     public string Result { get; set; } = "{}";
 
+    public string? Feedback { get; set; }
+
+    public string? FeedbackPromptVersion { get; set; }
+
+    public string? FeedbackModelId { get; set; }
+
+    public DateTimeOffset? FeedbackAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }

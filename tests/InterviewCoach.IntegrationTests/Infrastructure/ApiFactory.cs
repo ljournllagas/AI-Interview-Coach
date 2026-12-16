@@ -149,6 +149,31 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IDocumentStorage>(new InMemoryDocumentStorage());
         }));
 
+    public WebApplicationFactory<Program> WithCodingRunnerAndAi(
+        ICodeExecutionRunner runner,
+        FakeAiProvider ai,
+        bool recordLedger = false) =>
+        WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ICodeExecutionRunner>();
+            services.AddSingleton(runner);
+            services.RemoveAll<IDocumentStorage>();
+            services.AddSingleton<IDocumentStorage>(new InMemoryDocumentStorage());
+            services.RemoveAll<IGenerativeAIProvider>();
+            if (recordLedger)
+            {
+                var modelId = _config["Gemini:ReasoningModelId"]!;
+                services.AddScoped<IGenerativeAIProvider>(provider => new LedgerRecordingProvider(
+                    ai,
+                    provider.GetRequiredService<IUsageLedger>(),
+                    modelId));
+            }
+            else
+            {
+                services.AddSingleton<IGenerativeAIProvider>(ai);
+            }
+        }));
+
     public WebApplicationFactory<Program> WithLiveTokenFake(
         FakeLiveTokenIssuer fake,
         RecordingVoiceEventLog? voiceLog = null) =>

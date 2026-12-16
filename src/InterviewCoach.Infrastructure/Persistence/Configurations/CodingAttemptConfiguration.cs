@@ -28,6 +28,9 @@ public sealed class CodingAttemptConfiguration : IEntityTypeConfiguration<Coding
         builder.Property(attempt => attempt.Code).HasColumnType("text");
         builder.Property(attempt => attempt.Status).HasMaxLength(20);
         builder.Property(attempt => attempt.Result).HasColumnType("jsonb");
+        builder.Property(attempt => attempt.Feedback).HasColumnType("jsonb");
+        builder.Property(attempt => attempt.FeedbackPromptVersion).HasMaxLength(40);
+        builder.Property(attempt => attempt.FeedbackModelId).HasMaxLength(120);
         builder.HasIndex(attempt => new { attempt.CareerProfileKey, attempt.CreatedAt, attempt.Id })
             .HasDatabaseName("ix_coding_attempts_profile_created_at")
             .IsDescending(false, true, true);

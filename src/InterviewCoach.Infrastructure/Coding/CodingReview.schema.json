@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/coding-review.schema.json",
+  "title": "Coding review",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "rootCause", "suggestions", "nextSteps"],
+  "properties": {
+    "summary": { "type": "string" },
+    "rootCause": { "type": "string" },
+    "suggestions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "nextSteps": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
