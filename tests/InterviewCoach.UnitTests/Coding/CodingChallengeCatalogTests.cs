@@ -88,8 +88,20 @@ public sealed class CodingChallengeCatalogTests
             BuildFailureKind.CompileError,
             CodingDiagnostics.ClassifyBuildFailure("Solution.cs(4,5): error CS1002: ; expected"));
         Assert.Equal(
+            BuildFailureKind.CompileError,
+            CodingDiagnostics.ClassifyBuildFailure("Solution.cs(4,5): error CS0103: The name 'DOTNET_FOO' does not exist"));
+        Assert.Equal(
+            BuildFailureKind.CompileError,
+            CodingDiagnostics.ClassifyBuildFailure("Solution.cs(4,5): error CS0103: The name 'MSB4236' does not exist"));
+        Assert.Equal(
             BuildFailureKind.Infrastructure,
             CodingDiagnostics.ClassifyBuildFailure("MSB4236: The SDK 'Microsoft.NET.Sdk' specified could not be found."));
+        Assert.Equal(
+            BuildFailureKind.Infrastructure,
+            CodingDiagnostics.ClassifyBuildFailure("error NETSDK1045: The current .NET SDK does not support targeting .NET 10.0."));
+        Assert.Equal(
+            BuildFailureKind.Infrastructure,
+            CodingDiagnostics.ClassifyBuildFailure("error NU1101: Unable to find package."));
         Assert.Equal(
             BuildFailureKind.Infrastructure,
             CodingDiagnostics.ClassifyBuildFailure("It was not possible to find any installed .NET SDK"));

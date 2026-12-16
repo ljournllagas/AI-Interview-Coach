@@ -161,7 +161,7 @@ public static class CodingChallengeCatalog
                 Run("empty input", () => { var result = Solution.ChunkBySize(Array.Empty<int>(), 2); return result is not null && result.Count == 0; });
                 Run("chunks preserve order and size", () => SameChunks(Solution.ChunkBySize(new[] { 1, 2, 3, 4 }, 2), new[] { 1, 2 }, new[] { 3, 4 }));
                 Run("last chunk can be smaller", () => SameChunks(Solution.ChunkBySize(new[] { 1, 2, 3, 4, 5 }, 2), new[] { 1, 2 }, new[] { 3, 4 }, new[] { 5 }));
-                Run("invalid size is rejected", () => { try { Solution.ChunkBySize(new[] { 1 }, 0); return false; } catch (ArgumentException) { return true; } catch { return false; } try { Solution.ChunkBySize(null!, 2); return false; } catch (ArgumentNullException) { return true; } catch { return false; } });
+                Run("invalid size is rejected", () => { var badSize = false; try { Solution.ChunkBySize(new[] { 1 }, 0); } catch (ArgumentException) { badSize = true; } catch { badSize = false; } var badNull = false; try { Solution.ChunkBySize(null!, 2); } catch (ArgumentNullException) { badNull = true; } catch { badNull = false; } return badSize && badNull; });
         """ + "\n" + CSharpHarnessEpilogue;
 
     private const string PythonHarnessFooter = """
@@ -192,7 +192,7 @@ public static class CodingChallengeCatalog
         run("empty input", lambda: top_k_tokens("", 3) == [])
         run("orders by count then token", lambda: top_k_tokens("b a b c a b", 2) == ["b", "a"])
         run("respects k", lambda: top_k_tokens("one two three", 2) == ["one", "three"])
-        run("handles punctuation and case", lambda: top_k_tokens("AI, ai! ML ml ml", 2) == ["ml", "ai"] and top_k_tokens("one two", 0) == [] and len(top_k_tokens("one two", 5)) == 2)
+        run("handles punctuation and case", lambda: top_k_tokens("AI, ai! ML ml ml", 2) == ["ml", "ai"] and top_k_tokens("one two", 0) == [] and top_k_tokens("a b", -1) == [] and top_k_tokens("b a", 5) == ["a", "b"])
         """ + "\n" + PythonHarnessEnd;
 
     private static readonly string PythonMergeIntervalsHarness = PythonHarnessFooter + """

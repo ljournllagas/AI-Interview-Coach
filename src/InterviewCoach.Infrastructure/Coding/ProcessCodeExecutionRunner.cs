@@ -84,11 +84,13 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
 
     private async Task<string> ProbeAsync(string executable, string[] args, CancellationToken cancellationToken)
     {
+        var probeDir = Path.Combine(Path.GetTempPath(), $"interviewcoach-probe-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(probeDir);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
         try
         {
-            var result = await RunProcessAsync(executable, args, Environment.CurrentDirectory, timeout.Token, cancellationToken);
+            var result = await RunProcessAsync(executable, args, probeDir, timeout.Token, cancellationToken);
             return result.TimedOut ? string.Empty : result.StandardOutput + "\n" + result.StandardError;
         }
         catch (CodeRunnerUnavailableException)
@@ -102,6 +104,21 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
         catch (Exception error)
         {
             throw new CodeRunnerUnavailableException("The code runner tools are unavailable.", error);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(probeDir, recursive: true);
+            }
+            catch (IOException)
+            {
+                // Best effort cleanup.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Best effort cleanup.
+            }
         }
     }
 
@@ -500,17 +517,20 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
         startInfo.Environment.Clear();
         var home = workingDirectory;
         startInfo.Environment["PATH"] = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-        foreach (var key in new[]
-                 {
-                     "SystemRoot", "SystemDrive", "windir", "ProgramFiles", "ProgramFiles(x86)",
-                     "ProgramData", "CommonProgramFiles", "APPDATA", "LOCALAPPDATA", "USERNAME",
-                     "COMPUTERNAME", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS",
-                 })
+        if (OperatingSystem.IsWindows())
         {
-            var value = Environment.GetEnvironmentVariable(key);
-            if (!string.IsNullOrEmpty(value))
+            foreach (var key in new[]
+                     {
+                         "SystemRoot", "SystemDrive", "windir", "ProgramFiles", "ProgramFiles(x86)",
+                         "ProgramData", "CommonProgramFiles", "APPDATA", "LOCALAPPDATA", "USERNAME",
+                         "COMPUTERNAME", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS",
+                     })
             {
-                startInfo.Environment[key] = value;
+                var value = Environment.GetEnvironmentVariable(key);
+                if (!string.IsNullOrEmpty(value))
+                {
+                    startInfo.Environment[key] = value;
+                }
             }
         }
 
@@ -591,9 +611,16 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
             return new ProcessOutput(-1, string.Empty, string.Empty, true);
         }
 
-        var stdout = await stdoutTask.WaitAsync(TimeSpan.FromSeconds(2));
-        var stderr = await stderrTask.WaitAsync(TimeSpan.FromSeconds(2));
-        return new ProcessOutput(process.ExitCode, stdout, stderr, false);
+        try
+        {
+            var stdout = await stdoutTask.WaitAsync(TimeSpan.FromSeconds(2));
+            var stderr = await stderrTask.WaitAsync(TimeSpan.FromSeconds(2));
+            return new ProcessOutput(process.ExitCode, stdout, stderr, false);
+        }
+        catch (TimeoutException)
+        {
+            return new ProcessOutput(-1, string.Empty, string.Empty, true);
+        }
     }
 
     private static async Task<string> ReadBoundedAsync(Stream stream)
