@@ -1,0 +1,403 @@
+"use client";
+
+import { ArrowLeft, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { AnswerForm } from "@/components/interviews/answer-form";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { apiFetch } from "@/lib/api/client";
+import { ApiError, userMessage } from "@/lib/api/errors";
+import type {
+  PracticeDrillDimension,
+  PracticeDrillEvaluation,
+  PracticeDrillView,
+} from "@/lib/practice/types";
+
+const levelLabels: Record<string, string> = {
+  junior: "Junior",
+  mid: "Mid-level",
+  senior: "Senior",
+  architect: "Architect",
+  ai_assessed: "AI-assessed",
+};
+
+function levelLabel(level: string): string {
+  return levelLabels[level] ?? level;
+}
+
+function formatScore(dimension: PracticeDrillDimension | undefined): string {
+  return dimension && dimension.assessed && dimension.score !== null
+    ? dimension.score.toFixed(1)
+    : "Not assessed";
+}
+
+function deltaLabel(
+  original: PracticeDrillDimension | undefined,
+  next: PracticeDrillDimension | undefined,
+): string {
+  if (
+    !original ||
+    !next ||
+    !original.assessed ||
+    !next.assessed ||
+    original.score === null ||
+    next.score === null
+  ) {
+    return "Not comparable";
+  }
+
+  const difference = next.score - original.score;
+  return difference > 0 ? `+${difference}` : String(difference);
+}
+
+function hasSubstance(value: string | null | undefined): boolean {
+  return (value ?? "").replace(/[^\p{L}\p{N}]/gu, "").length > 0;
+}
+
+function compareDimensions(
+  original: PracticeDrillEvaluation | null | undefined,
+  next: PracticeDrillEvaluation | null | undefined,
+) {
+  const originalDimensions = original?.dimensions ?? [];
+  const nextDimensions = next?.dimensions ?? [];
+  const nextKeys = new Set(nextDimensions.map((dimension) => dimension.key));
+  const keys = [
+    ...nextDimensions.map((dimension) => dimension.key),
+    ...originalDimensions
+      .map((dimension) => dimension.key)
+      .filter((key) => !nextKeys.has(key)),
+  ];
+  return keys.map((key) => ({
+    key,
+    original: originalDimensions.find((dimension) => dimension.key === key),
+    next: nextDimensions.find((dimension) => dimension.key === key),
+  }));
+}
+
+type Busy = "answer" | "evaluate" | "again" | null;
+
+export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDrillView }) {
+  const router = useRouter();
+  const [drill, setDrill] = useState(initialDrill);
+  const [draft, setDraft] = useState("");
+  const [answerId] = useState(() => crypto.randomUUID());
+  const [busy, setBusy] = useState<Busy>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [gone, setGone] = useState(false);
+
+  const isNotFound = (caught: unknown) => caught instanceof ApiError && caught.status === 404;
+
+  const submit = async () => {
+    if (busy !== null) return;
+    setError(null);
+    setBusy("answer");
+    try {
+      const updated = await apiFetch<PracticeDrillView>(
+        `/api/v1/practice-drills/${drill.id}/answers`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ answerId, text: draft }),
+        },
+      );
+      setDrill(updated);
+      if (updated.status !== "ready") setDraft("");
+    } catch (caught) {
+      setError(userMessage(caught, "Couldn't submit your answer. Try again."));
+      if (isNotFound(caught)) {
+        setGone(true);
+        return;
+      }
+
+      try {
+        const current = await apiFetch<PracticeDrillView>(`/api/v1/practice-drills/${drill.id}`);
+        setDrill(current);
+        if (current.status !== "ready") setDraft("");
+      } catch (refreshError) {
+        if (isNotFound(refreshError)) {
+          setError(userMessage(refreshError, "Couldn't refresh this practice drill. Your draft is kept. Try again."));
+          setGone(true);
+          return;
+        }
+        setError(userMessage(refreshError, "Couldn't refresh this practice drill. Your draft is kept. Try again."));
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const retry = async () => {
+    if (busy !== null) return;
+    setError(null);
+    setBusy("evaluate");
+    try {
+      const updated = await apiFetch<PracticeDrillView>(
+        `/api/v1/practice-drills/${drill.id}/evaluate`,
+        { method: "POST" },
+      );
+      setDrill(updated);
+    } catch (caught) {
+      setError(userMessage(caught, "Couldn't evaluate your answer. Retry evaluation. Try again."));
+      if (isNotFound(caught)) setGone(true);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const tryAgain = async () => {
+    if (busy !== null) return;
+    setError(null);
+    setBusy("again");
+    try {
+      const next = await apiFetch<PracticeDrillView>(
+        `/api/v1/interviews/${drill.sourceInterviewId}/turns/${drill.sourceTurnId}/practice-drills`,
+        { method: "POST" },
+      );
+      router.replace(`/practice/${next.id}`);
+    } catch (caught) {
+      setError(userMessage(caught, "Couldn't start another practice drill. Try again."));
+      if (isNotFound(caught)) setGone(true);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const evaluation = drill.evaluation;
+  const comparison = compareDimensions(drill.original?.evaluation, evaluation);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Link
+        href={`/interviews/${drill.sourceInterviewId}#report-questions`}
+        className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
+      >
+        <ArrowLeft aria-hidden className="size-4" />
+        Back to report
+      </Link>
+
+      <div className="flex flex-col gap-2 border-b border-border pb-4">
+        <h1 className="font-heading text-2xl leading-tight font-semibold text-text-primary sm:text-3xl">
+          Practice drill
+        </h1>
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-text-secondary">
+          <span>{drill.sourceInterviewTitle}</span>
+          <span aria-hidden>·</span>
+          <span>{drill.careerProfileDisplayName}</span>
+          <span aria-hidden>·</span>
+          <span>{drill.competencyDisplayName}</span>
+        </p>
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-text-secondary">
+          <span>{`Target: ${levelLabel(drill.targetLevel)}`}</span>
+          <span aria-hidden>·</span>
+          <span>{`Judged at: ${levelLabel(drill.judgedLevel)}`}</span>
+        </p>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-field border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
+        >
+          <p>{error}</p>
+          {gone && (
+            <Link
+              href="/interviews"
+              className="tap-link inline-flex min-h-11 w-fit items-center font-medium text-primary hover:underline"
+            >
+              Interview History
+            </Link>
+          )}
+        </div>
+      )}
+
+      {!gone && (
+        <>
+          <Card>
+            <CardContent className="pt-5">
+              <p className="text-base leading-relaxed text-pretty text-text-primary">{drill.question}</p>
+            </CardContent>
+          </Card>
+
+          {drill.status === "ready" && (
+            <Card>
+              <CardContent className="pt-5">
+                <AnswerForm
+                  value={draft}
+                  onChange={setDraft}
+                  onSubmit={() => void submit()}
+                  busy={busy === "answer"}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {drill.status === "answered" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Your submitted answer</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-pretty text-text-primary">
+                  {drill.answer}
+                </p>
+                <div>
+                  <Button
+                    type="button"
+                    disabled={busy !== null}
+                    aria-busy={busy === "evaluate"}
+                    onClick={() => void retry()}
+                  >
+                    {busy === "evaluate" ? (
+                      <>
+                        <Loader2 aria-hidden className="animate-spin" />
+                        Evaluating…
+                      </>
+                    ) : (
+                      "Retry evaluation"
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {drill.status === "evaluated" && evaluation && (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Before and after</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-5">
+                  <ul
+                    aria-label="Dimension comparison"
+                    className="flex flex-col divide-y divide-border rounded-tile border border-border"
+                  >
+                    {comparison.map(({ key, original, next }) => (
+                      <li
+                        key={key}
+                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2.5"
+                      >
+                        <span className="min-w-0 flex-1 text-sm font-medium text-text-primary">
+                          {next?.displayName ?? original?.displayName ?? key}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary tabular-nums">
+                          <span className="flex gap-1">
+                            <span>Original</span>
+                            <span className="font-semibold text-text-primary">
+                              {formatScore(original)}
+                            </span>
+                          </span>
+                          <span className="flex gap-1">
+                            <span>New</span>
+                            <span className="font-semibold text-text-primary">
+                              {formatScore(next)}
+                            </span>
+                          </span>
+                          <span className="flex gap-1">
+                            <span>Delta</span>
+                            <span className="font-semibold text-text-primary">
+                              {deltaLabel(original, next)}
+                            </span>
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <section className="flex flex-col gap-1.5">
+                      <h3 className="font-heading text-sm font-semibold text-text-primary">
+                        Original answer
+                      </h3>
+                      <p className="whitespace-pre-wrap rounded-tile border border-border bg-background/60 px-3 py-2.5 text-sm leading-relaxed text-pretty text-text-secondary">
+                        {drill.original?.answer}
+                      </p>
+                    </section>
+                    <section className="flex flex-col gap-1.5">
+                      <h3 className="font-heading text-sm font-semibold text-text-primary">
+                        New answer
+                      </h3>
+                      <p className="whitespace-pre-wrap rounded-tile border border-border bg-background/60 px-3 py-2.5 text-sm leading-relaxed text-pretty text-text-secondary">
+                        {drill.answer}
+                      </p>
+                    </section>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="flex flex-col gap-4 pt-5">
+                  {evaluation.strengths.length > 0 && (
+                    <section className="flex flex-col gap-1.5">
+                      <h3 className="font-heading text-sm font-semibold text-success">What worked</h3>
+                      <ul className="flex flex-col gap-1 text-sm text-text-secondary">
+                        {evaluation.strengths.map((strength) => (
+                          <li key={strength} className="flex gap-2">
+                            <span
+                              aria-hidden
+                              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-success"
+                            />
+                            <span className="text-pretty">{strength}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {evaluation.weaknesses.length > 0 && (
+                    <section className="flex flex-col gap-1.5">
+                      <h3 className="font-heading text-sm font-semibold text-warning">
+                        What to improve
+                      </h3>
+                      <ul className="flex flex-col gap-1 text-sm text-text-secondary">
+                        {evaluation.weaknesses.map((weakness) => (
+                          <li key={weakness} className="flex gap-2">
+                            <span
+                              aria-hidden
+                              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
+                            />
+                            <span className="text-pretty">{weakness}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {hasSubstance(evaluation.improvedAnswer) && (
+                    <section className="flex flex-col gap-1.5 rounded-tile border border-primary/25 bg-primary-subtle px-3 py-2.5">
+                      <h3 className="font-heading text-sm font-semibold text-primary">
+                        Stronger answer
+                      </h3>
+                      <p className="text-sm leading-relaxed text-pretty text-text-primary">
+                        {evaluation.improvedAnswer}
+                      </p>
+                    </section>
+                  )}
+                </CardContent>
+              </Card>
+
+              <div className="flex flex-wrap gap-2 print:hidden">
+                <Button
+                  type="button"
+                  disabled={busy !== null}
+                  aria-busy={busy === "again"}
+                  onClick={() => void tryAgain()}
+                >
+                  {busy === "again" ? (
+                    <>
+                      <Loader2 aria-hidden className="animate-spin" />
+                      Starting…
+                    </>
+                  ) : (
+                    "Try again"
+                  )}
+                </Button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,462 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import type {
+  PracticeDrillEvaluation,
+  PracticeDrillView,
+} from "@/lib/practice/types";
+
+import { PracticeDrillRoom } from "./practice-drill-room";
+
+const replace = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace, push: vi.fn(), refresh: vi.fn() }),
+}));
+
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+}));
+
+const apiFetchMock = vi.mocked(apiFetch);
+const generatedAnswerId = "00000000-0000-4000-8000-000000000001";
+
+function evaluation(overrides: Partial<PracticeDrillEvaluation> = {}): PracticeDrillEvaluation {
+  return {
+    dimensions: [
+      {
+        key: "technical_accuracy",
+        displayName: "Technical Accuracy",
+        score: 8,
+        assessed: true,
+        evidence: "New evidence.",
+      },
+    ],
+    strengths: ["Clearer"],
+    weaknesses: ["Still vague"],
+    improvedAnswer: "New improved answer.",
+    ...overrides,
+  };
+}
+
+function originalEvaluation(): PracticeDrillEvaluation {
+  return {
+    dimensions: [
+      {
+        key: "technical_accuracy",
+        displayName: "Technical Accuracy",
+        score: 5,
+        assessed: true,
+        evidence: "Old evidence.",
+      },
+    ],
+    strengths: ["Old strength"],
+    weaknesses: ["Old weakness"],
+    improvedAnswer: "Old improved answer.",
+  };
+}
+
+function drill(overrides: Partial<PracticeDrillView> = {}): PracticeDrillView {
+  return {
+    id: "drill-1",
+    status: "ready",
+    sourceInterviewId: "interview-1",
+    sourceTurnId: "turn-1",
+    sourceInterviewTitle: "Senior .NET Engineer",
+    careerProfileKey: "dotnet-backend-engineer",
+    careerProfileDisplayName: ".NET Backend Engineer",
+    competencyKey: "dotnet.async-concurrency",
+    competencyDisplayName: "Async and concurrency",
+    question: "How do you prevent deadlocks?",
+    questionType: "concept",
+    targetLevel: "senior",
+    judgedLevel: "senior",
+    answer: null,
+    answerId: null,
+    answeredAt: null,
+    evaluatedAt: null,
+    evaluation: null,
+    original: null,
+    createdAt: "2026-12-16T00:00:00Z",
+    updatedAt: "2026-12-16T00:00:00Z",
+    ...overrides,
+  };
+}
+
+function answeredDrill(overrides: Partial<PracticeDrillView> = {}): PracticeDrillView {
+  return drill({
+    status: "answered",
+    answer: "New answer.",
+    answerId: generatedAnswerId,
+    answeredAt: "2026-12-16T00:01:00Z",
+    ...overrides,
+  });
+}
+
+function evaluatedDrill(overrides: Partial<PracticeDrillView> = {}): PracticeDrillView {
+  return drill({
+    status: "evaluated",
+    answer: "New answer.",
+    answerId: generatedAnswerId,
+    answeredAt: "2026-12-16T00:01:00Z",
+    evaluatedAt: "2026-12-16T00:01:05Z",
+    evaluation: evaluation(),
+    original: { answer: "Old answer.", evaluation: originalEvaluation() },
+    ...overrides,
+  });
+}
+
+function comparedDrill(): PracticeDrillView {
+  return evaluatedDrill({
+    evaluation: {
+      dimensions: [
+        {
+          key: "technical_accuracy",
+          displayName: "Technical Accuracy",
+          score: 8,
+          assessed: true,
+          evidence: "New evidence.",
+        },
+        {
+          key: "depth_of_knowledge",
+          displayName: "Depth of Knowledge",
+          score: 4,
+          assessed: true,
+          evidence: "New depth.",
+        },
+        {
+          key: "leadership",
+          displayName: "Leadership",
+          score: null,
+          assessed: false,
+          evidence: "",
+        },
+      ],
+      strengths: ["Clearer"],
+      weaknesses: ["Still vague"],
+      improvedAnswer: "New improved answer.",
+    },
+    original: {
+      answer: "Old answer.",
+      evaluation: {
+        dimensions: [
+          {
+            key: "technical_accuracy",
+            displayName: "Technical Accuracy",
+            score: 5,
+            assessed: true,
+            evidence: "Old evidence.",
+          },
+          {
+            key: "depth_of_knowledge",
+            displayName: "Depth of Knowledge",
+            score: 4,
+            assessed: true,
+            evidence: "Old depth.",
+          },
+          {
+            key: "delivery",
+            displayName: "Delivery",
+            score: 6,
+            assessed: true,
+            evidence: "Old delivery.",
+          },
+        ],
+        strengths: ["Old strength"],
+        weaknesses: ["Old weakness"],
+        improvedAnswer: "Old improved answer.",
+      },
+    },
+  });
+}
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+  replace.mockReset();
+  vi.spyOn(globalThis.crypto, "randomUUID").mockReturnValue(
+    generatedAnswerId as ReturnType<typeof crypto.randomUUID>,
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("PracticeDrillRoom", () => {
+  it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          targetLevel: "ai_assessed",
+          judgedLevel: "mid",
+          original: { answer: "Old answer.", evaluation: originalEvaluation() },
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Practice drill" })).toBeTruthy();
+    expect(screen.getByText("Senior .NET Engineer")).toBeTruthy();
+    expect(screen.getByText(".NET Backend Engineer")).toBeTruthy();
+    expect(screen.getByText("Async and concurrency")).toBeTruthy();
+    expect(screen.getByText("Target: AI-assessed")).toBeTruthy();
+    expect(screen.getByText("Judged at: Mid-level")).toBeTruthy();
+    expect(screen.getByText("How do you prevent deadlocks?")).toBeTruthy();
+    expect(screen.getByLabelText("Your answer")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send answer" })).toBeTruthy();
+    expect(screen.queryByText("Old answer.")).toBeNull();
+    expect(screen.queryByText("Old improved answer.")).toBeNull();
+    expect(screen.queryByText("Your submitted answer")).toBeNull();
+    expect(screen.getByRole("link", { name: "Back to report" }).getAttribute("href")).toBe(
+      "/interviews/interview-1#report-questions",
+    );
+  });
+
+  it("submit_posts_answer_with_generated_id_then_shows_before_after", async () => {
+    apiFetchMock.mockResolvedValueOnce(comparedDrill());
+    render(<PracticeDrillRoom initialDrill={drill()} />);
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "New answer." },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/practice-drills/drill-1/answers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answerId: generatedAnswerId, text: "New answer." }),
+      }),
+    );
+    await waitFor(() => expect(screen.getByText("Before and after")).toBeTruthy());
+    expect(screen.getByText("+3")).toBeTruthy();
+    expect(screen.getByText("0")).toBeTruthy();
+    expect(screen.getAllByText("Not assessed").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Not comparable").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Old answer.")).toBeTruthy();
+    expect(screen.getByText("New answer.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What worked" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What to improve" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Stronger answer" })).toBeTruthy();
+    expect(screen.getByText("New improved answer.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to report" }).getAttribute("href")).toBe(
+      "/interviews/interview-1#report-questions",
+    );
+  });
+
+  it("submit_failure_refreshes_to_retry_state_when_answer_saved", async () => {
+    apiFetchMock
+      .mockRejectedValueOnce(
+        new ApiError(503, "The AI provider is temporarily unavailable. Try again.", "AI_PROVIDER_TEMPORARILY_UNAVAILABLE"),
+      )
+      .mockResolvedValueOnce(answeredDrill())
+      .mockResolvedValueOnce(evaluatedDrill());
+    render(<PracticeDrillRoom initialDrill={drill()} />);
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "New answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    expect(await screen.findByText("The AI provider is temporarily unavailable. Try again.")).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retry evaluation" })).toBeTruthy());
+    expect(apiFetchMock).toHaveBeenNthCalledWith(2, "/api/v1/practice-drills/drill-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry evaluation" }));
+
+    await waitFor(() => expect(screen.getByText("Before and after")).toBeTruthy());
+    expect(apiFetchMock).toHaveBeenNthCalledWith(3, "/api/v1/practice-drills/drill-1/evaluate", {
+      method: "POST",
+    });
+  });
+
+  it("failed_retry_shows_alert_and_re_enables_action", async () => {
+    apiFetchMock.mockRejectedValueOnce(new Error("boom"));
+    render(<PracticeDrillRoom initialDrill={answeredDrill()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry evaluation" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Couldn't evaluate your answer. Retry evaluation. Try again.",
+    );
+    const button = screen.getByRole("button", { name: "Retry evaluation" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+  });
+
+  it("refresh_failure_keeps_draft_and_same_answer_id", async () => {
+    apiFetchMock
+      .mockRejectedValueOnce(new Error("network"))
+      .mockRejectedValueOnce(new Error("refresh failed"))
+      .mockResolvedValueOnce(evaluatedDrill());
+    render(<PracticeDrillRoom initialDrill={drill()} />);
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "Draft answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Couldn't refresh this practice drill. Your draft is kept. Try again.",
+    );
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("Draft answer.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+    await waitFor(() => expect(screen.getByText("Before and after")).toBeTruthy());
+    const firstPost = apiFetchMock.mock.calls[0][1]?.body;
+    const secondPost = apiFetchMock.mock.calls[2][1]?.body;
+    expect(firstPost).toBe(JSON.stringify({ answerId: generatedAnswerId, text: "Draft answer." }));
+    expect(secondPost).toBe(firstPost);
+  });
+
+  it("refresh_shows_ready_drill_restores_form_with_draft_and_same_answer_id", async () => {
+    apiFetchMock
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce(drill())
+      .mockResolvedValueOnce(evaluatedDrill());
+    render(<PracticeDrillRoom initialDrill={drill()} />);
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "Draft answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Couldn't submit your answer. Try again.",
+    );
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("Draft answer.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+    await waitFor(() => expect(screen.getByText("Before and after")).toBeTruthy());
+    expect(apiFetchMock.mock.calls[0][1]?.body).toBe(apiFetchMock.mock.calls[2][1]?.body);
+  });
+
+  it("refresh_404_replaces_form_with_error_and_history_link", async () => {
+    apiFetchMock
+      .mockRejectedValueOnce(new Error("network"))
+      .mockRejectedValueOnce(new ApiError(404, "Practice drill not found.", "PRACTICE_DRILL_NOT_FOUND"));
+    render(<PracticeDrillRoom initialDrill={drill()} />);
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "Draft answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Interview History" }).getAttribute("href")).toBe(
+      "/interviews",
+    );
+    expect(screen.queryByRole("button", { name: "Send answer" })).toBeNull();
+    expect(screen.queryByLabelText("Your answer")).toBeNull();
+  });
+
+  it("submit_button_busy_blocks_duplicate_clicks", async () => {
+    apiFetchMock.mockImplementationOnce(() => new Promise(() => undefined));
+    render(<PracticeDrillRoom initialDrill={drill()} />);
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "New answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sending…" })).toBeTruthy());
+    const pending = screen.getByRole("button", { name: "Sending…" }) as HTMLButtonElement;
+    expect(pending.disabled).toBe(true);
+    expect(pending.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(pending);
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("retry_evaluation_busy_blocks_duplicate_clicks", async () => {
+    apiFetchMock.mockImplementationOnce(() => new Promise(() => undefined));
+    render(<PracticeDrillRoom initialDrill={answeredDrill()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retry evaluation" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Evaluating…" })).toBeTruthy());
+    const pending = screen.getByRole("button", { name: "Evaluating…" }) as HTMLButtonElement;
+    expect(pending.disabled).toBe(true);
+    expect(pending.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(pending);
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("try_again_busy_blocks_duplicate_clicks", async () => {
+    apiFetchMock.mockImplementationOnce(() => new Promise(() => undefined));
+    render(<PracticeDrillRoom initialDrill={evaluatedDrill()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Starting…" })).toBeTruthy());
+    const pending = screen.getByRole("button", { name: "Starting…" }) as HTMLButtonElement;
+    expect(pending.disabled).toBe(true);
+    expect(pending.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(pending);
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("try_again_creates_new_drill_and_replaces_route", async () => {
+    apiFetchMock.mockResolvedValueOnce({ ...evaluatedDrill(), id: "drill-2" });
+    render(<PracticeDrillRoom initialDrill={evaluatedDrill()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/practice/drill-2"));
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/interviews/interview-1/turns/turn-1/practice-drills",
+      { method: "POST" },
+    );
+  });
+
+  it("try_again_failure_shows_fallback_and_stays", async () => {
+    apiFetchMock.mockRejectedValueOnce(new Error("offline"));
+    render(<PracticeDrillRoom initialDrill={evaluatedDrill()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Couldn't start another practice drill. Try again.",
+    );
+    expect(replace).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+  });
+
+  it("action_404s_show_history_link", async () => {
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Practice drill not found.", "PRACTICE_DRILL_NOT_FOUND"),
+    );
+    render(<PracticeDrillRoom initialDrill={answeredDrill()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retry evaluation" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Interview History" }).getAttribute("href")).toBe(
+      "/interviews",
+    );
+    expect(screen.queryByRole("button", { name: "Retry evaluation" })).toBeNull();
+
+    cleanup();
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Practice drill not found.", "PRACTICE_DRILL_NOT_FOUND"),
+    );
+    render(<PracticeDrillRoom initialDrill={evaluatedDrill()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Interview History" }).getAttribute("href")).toBe(
+      "/interviews",
+    );
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+
+    cleanup();
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Practice drill not found.", "PRACTICE_DRILL_NOT_FOUND"),
+    );
+    render(<PracticeDrillRoom initialDrill={drill()} />);
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "Draft answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Interview History" }).getAttribute("href")).toBe(
+      "/interviews",
+    );
+    expect(screen.queryByRole("button", { name: "Send answer" })).toBeNull();
+    expect(screen.queryByLabelText("Your answer")).toBeNull();
+  });
+});
