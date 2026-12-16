@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-4-enhancements (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-4-enhancements (from main)
 
 **Goal:** Make consent-gated Coding Coach feedback hiring-calibrated to the candidate's target job: when feedback is launched from a Prep Brief, send the brief's bounded, fenced job description, resume and gap/requirement focus to `coding-review-2` so coaching connects code failures to the role and its gaps, show the active job context in Coding Lab, and fall back cleanly to generic coaching if the brief context is gone.
 
