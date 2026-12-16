@@ -447,3 +447,28 @@ CREATE INDEX ix_practice_drills_source_interview_id ON practice_drills(source_in
 CREATE INDEX ix_practice_drills_source_turn_id ON practice_drills(source_turn_id);
 CREATE INDEX ix_practice_drills_career_profile_version_id_career_profile_id
   ON practice_drills(career_profile_version_id, career_profile_id);
+
+-- Prep briefs: immutable job-specific preparation analyses tied to exact document versions.
+CREATE TABLE prep_briefs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  job_description_version_id uuid NOT NULL,
+  resume_version_id uuid NULL,
+  career_profile_id uuid NOT NULL,
+  input_hash char(64) NOT NULL,
+  prompt_version varchar(40) NOT NULL,
+  model_id varchar(120) NOT NULL,
+  content jsonb NOT NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  CONSTRAINT fk_prep_briefs_job_description_versions_job_description_versio
+    FOREIGN KEY (job_description_version_id) REFERENCES job_description_versions(id) ON DELETE CASCADE,
+  CONSTRAINT fk_prep_briefs_resume_versions_resume_version_id
+    FOREIGN KEY (resume_version_id) REFERENCES resume_versions(id) ON DELETE CASCADE,
+  CONSTRAINT fk_prep_briefs_career_profiles_career_profile_id
+    FOREIGN KEY (career_profile_id) REFERENCES career_profiles(id) ON DELETE RESTRICT
+);
+CREATE INDEX ix_prep_briefs_job_description_version_id ON prep_briefs(job_description_version_id);
+CREATE INDEX ix_prep_briefs_resume_version_id ON prep_briefs(resume_version_id);
+CREATE INDEX ix_prep_briefs_career_profile_id ON prep_briefs(career_profile_id);
+CREATE INDEX ix_prep_briefs_lookup
+  ON prep_briefs(job_description_version_id, career_profile_id, input_hash);
