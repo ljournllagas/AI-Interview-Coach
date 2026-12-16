@@ -1,6 +1,15 @@
 "use client";
 
-import { AlertTriangle, Check, CheckCircle2, Copy, Download, Printer, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Copy,
+  Download,
+  Printer,
+  RefreshCw,
+} from "lucide-react";
 import Link from "next/link";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { ScoreRing } from "@/components/ui/score-ring";
@@ -29,6 +38,10 @@ const levelLabels: Record<string, string> = {
 
 function scoreLabel(score: number | null, assessed: boolean): string {
   return assessed && score !== null ? score.toFixed(1) : "Not assessed";
+}
+
+function levelLabel(level: string): string {
+  return levelLabels[level] ?? level;
 }
 
 /** An answer that is only punctuation or ellipsis is not a suggestion. */
@@ -320,7 +333,7 @@ export function ReportView({
               <CardContent className="flex flex-col justify-center gap-2 pt-5 text-sm">
                 {interview.targetLevel === "ai_assessed" && (
                   <p className="text-text-secondary">
-                    {`Assessed level: ${levelLabels[reportDocument.assessedLevel] ?? reportDocument.assessedLevel}`}
+                    {`Assessed level: ${levelLabel(reportDocument.assessedLevel)}`}
                   </p>
                 )}
                 <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
@@ -564,58 +577,66 @@ export function ReportView({
             </Card>
           </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Recommended practice</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="max-w-[34rem] text-text-secondary">{reportDocument.recommendedPractice}</p>
-            </CardContent>
-          </Card>
-
-          {studyPrompt && (
-            <Card id="report-study" className="scroll-mt-32 xl:scroll-mt-24 print:hidden">
+          <div
+            className={
+              studyPrompt ? "grid items-start gap-4 xl:grid-cols-2 print:block" : undefined
+            }
+          >
+            <Card>
               <CardHeader>
-                <CardTitle>Study prompt</CardTitle>
-                <p className="text-xs text-text-muted">
-                  Paste this prompt into another AI to study the weak topics in this report.
-                </p>
+                <CardTitle>Recommended practice</CardTitle>
               </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button onClick={() => void copyStudyPrompt()}>
-                    {copyState === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
-                    {copyState === "copied" ? "Copied" : "Copy prompt"}
-                  </Button>
-                  <Button variant="outline" onClick={downloadStudyPrompt}>
-                    <Download aria-hidden />
-                    Download .md
-                  </Button>
-                  {copyState === "copied" && (
-                    <span role="status" className="text-xs text-success">
-                      Copied to clipboard.
-                    </span>
-                  )}
-                  {copyState === "failed" && (
-                    <span role="alert" className="text-xs text-danger">
-                      Could not copy. Select the prompt below and copy it manually.
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-text-muted">
-                  Copying this prompt shares the included interview topics and report evidence with
-                  another AI.
+              <CardContent>
+                <p className="max-w-prose text-base leading-relaxed text-pretty text-text-secondary">
+                  {reportDocument.recommendedPractice}
                 </p>
-                <pre
-                  aria-label="Study prompt preview"
-                  tabIndex={0}
-                  className="max-h-96 overflow-auto rounded-field border border-border bg-background/60 p-3 text-xs whitespace-pre-wrap text-text-secondary"
-                >
-                  {studyPrompt}
-                </pre>
               </CardContent>
             </Card>
-          )}
+
+            {studyPrompt && (
+              <Card id="report-study" className="scroll-mt-32 xl:scroll-mt-24 print:hidden">
+                <CardHeader>
+                  <CardTitle>Study prompt</CardTitle>
+                  <p className="text-xs text-text-muted">
+                    Paste this prompt into another AI to study the weak topics in this report.
+                  </p>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button onClick={() => void copyStudyPrompt()}>
+                      {copyState === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
+                      {copyState === "copied" ? "Copied" : "Copy prompt"}
+                    </Button>
+                    <Button variant="outline" onClick={downloadStudyPrompt}>
+                      <Download aria-hidden />
+                      Download .md
+                    </Button>
+                    {copyState === "copied" && (
+                      <span role="status" className="text-xs text-success">
+                        Copied to clipboard.
+                      </span>
+                    )}
+                    {copyState === "failed" && (
+                      <span role="alert" className="text-xs text-danger">
+                        Could not copy. Select the prompt below and copy it manually.
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-text-muted">
+                    Copying this prompt shares the included interview topics and report evidence
+                    with another AI.
+                  </p>
+                  <pre
+                    aria-label="Study prompt preview"
+                    tabIndex={0}
+                    className="max-h-96 overflow-auto rounded-field border border-border bg-background/60 p-3 text-xs whitespace-pre-wrap text-text-secondary"
+                  >
+                    {studyPrompt}
+                  </pre>
+                </CardContent>
+              </Card>
+            )}
+          </div>
 
           {report != null && report.evaluations.length > 0 && (
             <Card id="report-questions" className="scroll-mt-32 xl:scroll-mt-24">
@@ -636,65 +657,141 @@ export function ReportView({
                 </div>
               </CardHeader>
               <CardContent>
-                <ul className="flex max-w-[34rem] flex-col">
-                  {report.evaluations.map((evaluation, index) => (
-                    <li
-                      key={evaluation.turnId}
-                      id={`review-${evaluation.turnId}`}
-                      className="scroll-mt-32 border-t border-border py-3 first:border-t-0 first:pt-0 xl:scroll-mt-24"
-                    >
-                      <details open={index === 0}>
-                        <summary className="min-h-11 cursor-pointer text-text-primary">
-                          <span className="text-xs text-text-muted">
-                            Question {evaluation.sequence}
-                          </span>
-                          <span className="mt-0.5 block font-medium">{evaluation.question}</span>
-                          <span className="mt-1 block text-xs text-text-secondary">
-                            Judged at {evaluation.judgedLevel}
-                          </span>
-                        </summary>
-                        <div className="mt-3 flex flex-col gap-2 text-sm text-text-secondary">
-                          {turns.find((turn) => turn.id === evaluation.turnId)?.answer && (
-                            <p>
-                              <span className="font-medium text-text-primary">Your answer:</span>{" "}
-                              <span className="text-base text-text-primary">
-                                {turns.find((turn) => turn.id === evaluation.turnId)?.answer}
+                <ul className="flex flex-col">
+                  {report.evaluations.map((evaluation, index) => {
+                    const answer = turns.find((turn) => turn.id === evaluation.turnId)?.answer;
+                    const hasScores = evaluation.dimensions.length > 0;
+                    return (
+                      <li
+                        key={evaluation.turnId}
+                        id={`review-${evaluation.turnId}`}
+                        className="scroll-mt-32 border-t border-border py-4 first:border-t-0 first:pt-0 last:pb-0 xl:scroll-mt-24"
+                      >
+                        <details open={index === 0} className="group">
+                          <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+                            <span className="flex min-w-0 flex-col gap-1">
+                              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted">
+                                <span>Question {evaluation.sequence}</span>
+                                <span aria-hidden>·</span>
+                                <span>Judged at {levelLabel(evaluation.judgedLevel)}</span>
                               </span>
-                            </p>
-                          )}
-                          <ul className="flex flex-col gap-1">
-                            {evaluation.dimensions.map((dimension) => (
-                              <li key={dimension.key}>
-                                <span className="font-medium text-text-primary">
-                                  {dimension.displayName}:
-                                </span>{" "}
-                                {scoreLabel(dimension.score, dimension.assessed)}
-                                {dimension.evidence !== "" && <> — {dimension.evidence}</>}
-                              </li>
-                            ))}
-                          </ul>
-                          {evaluation.strengths.length > 0 && (
-                            <p>
-                              <span className="font-medium text-success">What worked:</span>{" "}
-                              {evaluation.strengths.join(" ")}
-                            </p>
-                          )}
-                          {evaluation.weaknesses.length > 0 && (
-                            <p>
-                              <span className="font-medium text-warning">What to improve:</span>{" "}
-                              {evaluation.weaknesses.join(" ")}
-                            </p>
-                          )}
-                          {hasSubstance(evaluation.improvedAnswer) && (
-                            <p>
-                              <span className="font-medium text-primary">Stronger answer:</span>{" "}
-                              {evaluation.improvedAnswer}
-                            </p>
-                          )}
-                        </div>
-                      </details>
-                    </li>
-                  ))}
+                              <span className="font-medium text-pretty text-text-primary">
+                                {evaluation.question}
+                              </span>
+                              {hasScores && (
+                                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-text-secondary">
+                                  {evaluation.dimensions.map((dimension, dimensionIndex) => (
+                                    <Fragment key={dimension.key}>
+                                      {dimensionIndex > 0 && <span aria-hidden>·</span>}
+                                      <span>
+                                        {`${dimension.displayName} ${scoreLabel(dimension.score, dimension.assessed)}`}
+                                      </span>
+                                    </Fragment>
+                                  ))}
+                                </span>
+                              )}
+                            </span>
+                            <ChevronDown
+                              aria-hidden
+                              className="mt-1 size-4 shrink-0 text-text-muted transition-transform group-open:rotate-180"
+                            />
+                          </summary>
+                          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+                            <div className="flex flex-col gap-4">
+                              {answer && (
+                                <blockquote className="flex flex-col gap-1 rounded-tile border border-border bg-background/60 px-3 py-2.5">
+                                  <span className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
+                                    Your answer
+                                  </span>
+                                  <p className="text-sm leading-relaxed text-pretty text-text-primary">
+                                    {answer}
+                                  </p>
+                                </blockquote>
+                              )}
+                              {hasScores && (
+                                <ul
+                                  aria-label="Dimension scores"
+                                  className="flex flex-col divide-y divide-border rounded-tile border border-border"
+                                >
+                                  {evaluation.dimensions.map((dimension) => (
+                                    <li
+                                      key={dimension.key}
+                                      className="flex flex-col gap-1.5 px-3 py-2.5"
+                                    >
+                                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                                        <span className="text-sm font-medium text-text-primary">
+                                          {dimension.displayName}
+                                        </span>
+                                        <span className="text-sm font-semibold text-text-primary tabular-nums">
+                                          {scoreLabel(dimension.score, dimension.assessed)}
+                                        </span>
+                                      </div>
+                                      {dimension.assessed && dimension.score !== null && (
+                                        <ScoreBar value={dimension.score} />
+                                      )}
+                                      {dimension.evidence !== "" && (
+                                        <p className="text-sm text-pretty text-text-secondary">
+                                          {dimension.evidence}
+                                        </p>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                            <div className="flex flex-col gap-4">
+                              {evaluation.strengths.length > 0 && (
+                                <section className="flex flex-col gap-1.5">
+                                  <h3 className="font-heading text-sm font-semibold text-success">
+                                    What worked
+                                  </h3>
+                                  <ul className="flex flex-col gap-1 text-sm text-text-secondary">
+                                    {evaluation.strengths.map((strength) => (
+                                      <li key={strength} className="flex gap-2">
+                                        <span
+                                          aria-hidden
+                                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-success"
+                                        />
+                                        <span className="text-pretty">{strength}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </section>
+                              )}
+                              {evaluation.weaknesses.length > 0 && (
+                                <section className="flex flex-col gap-1.5">
+                                  <h3 className="font-heading text-sm font-semibold text-warning">
+                                    What to improve
+                                  </h3>
+                                  <ul className="flex flex-col gap-1 text-sm text-text-secondary">
+                                    {evaluation.weaknesses.map((weakness) => (
+                                      <li key={weakness} className="flex gap-2">
+                                        <span
+                                          aria-hidden
+                                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
+                                        />
+                                        <span className="text-pretty">{weakness}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </section>
+                              )}
+                              {hasSubstance(evaluation.improvedAnswer) && (
+                                <section className="flex flex-col gap-1.5 rounded-tile border border-primary/25 bg-primary-subtle px-3 py-2.5">
+                                  <h3 className="font-heading text-sm font-semibold text-primary">
+                                    Stronger answer
+                                  </h3>
+                                  <p className="text-sm leading-relaxed text-pretty text-text-primary">
+                                    {evaluation.improvedAnswer}
+                                  </p>
+                                </section>
+                              )}
+                            </div>
+                          </div>
+                        </details>
+                      </li>
+                    );
+                  })}
                 </ul>
               </CardContent>
             </Card>

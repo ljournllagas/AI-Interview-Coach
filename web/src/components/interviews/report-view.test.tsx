@@ -10,6 +10,7 @@ import type {
   InterviewReportView,
   ReportDimension,
   ReportEvaluation,
+  TurnView,
 } from "@/lib/interviews/types";
 
 import { ReportView } from "./report-view";
@@ -139,6 +140,7 @@ function renderReport(
     error?: string | null;
     loadFailed?: boolean;
     hasAnsweredTurn?: boolean;
+    turns?: TurnView[];
     onRetry?: () => void;
     onReload?: () => void;
   } = {},
@@ -146,6 +148,7 @@ function renderReport(
   return render(
     <ReportView
       interview={detail(options.interview)}
+      turns={options.turns ?? []}
       report={value}
       error={options.error ?? null}
       loadFailed={options.loadFailed ?? false}
@@ -273,7 +276,72 @@ describe("ReportView", () => {
   it("hides_a_punctuation_only_improved_answer", () => {
     renderReport(report({ evaluations: [evaluation({ improvedAnswer: "…" })] }));
 
-    expect(screen.queryByText("Stronger answer:")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Stronger answer" })).toBeNull();
+  });
+
+  it("formats_the_judged_level_and_dimension_scores_in_the_question_header", () => {
+    renderReport(report({ evaluations: [evaluation({ judgedLevel: "mid" })] }));
+
+    const item = screen.getByText("Walk me through a recent design decision.").closest("li");
+    expect(item?.textContent).toContain("Judged at Mid-level");
+    expect(item?.textContent).toContain("Testing 6.0");
+  });
+
+  it("structures_the_expanded_answer_with_score_rows_and_feedback_sections", () => {
+    renderReport(report());
+
+    expect(screen.getByRole("list", { name: "Dimension scores" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What worked" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What to improve" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Stronger answer" })).toBeTruthy();
+  });
+
+  it("keeps_an_unassessed_question_dimension_text_only", () => {
+    renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            dimensions: [
+              dimension({
+                key: "leadership",
+                displayName: "Leadership",
+                score: null,
+                assessed: false,
+                evidence: "",
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
+
+    const scores = screen.getByRole("list", { name: "Dimension scores" });
+    expect(scores.textContent).toContain("Leadership");
+    expect(scores.textContent).toContain("Not assessed");
+    expect(scores.querySelector("[aria-hidden]")).toBeNull();
+  });
+
+  it("shows_the_user_answer_as_its_own_block", () => {
+    renderReport(report(), {
+      turns: [
+        {
+          id: "turn-1",
+          sequence: 1,
+          question: "Walk me through a recent design decision.",
+          answer: "I chose a read replica for reporting reads.",
+          answerId: "answer-1",
+          competencyKey: "system-design",
+          isFollowUp: false,
+          questionType: "primary",
+          createdAt: "2026-12-12T00:02:00Z",
+          answeredAt: "2026-12-12T00:03:00Z",
+        },
+      ],
+    });
+
+    const quote = screen.getByText("I chose a read replica for reporting reads.").closest("blockquote");
+    expect(quote).toBeTruthy();
+    expect(quote?.textContent).toContain("Your answer");
   });
 
   it("an_unassessed_dimension_shows_not_assessed", () => {    renderReport(
