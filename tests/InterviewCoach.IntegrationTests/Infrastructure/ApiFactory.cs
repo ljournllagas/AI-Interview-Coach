@@ -145,6 +145,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.RemoveAll<ICodeExecutionRunner>();
             services.AddSingleton(runner);
+            services.RemoveAll<IDocumentStorage>();
+            services.AddSingleton<IDocumentStorage>(new InMemoryDocumentStorage());
         }));
 
     public WebApplicationFactory<Program> WithLiveTokenFake(
