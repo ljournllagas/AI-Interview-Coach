@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-4-enhancements (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-4-enhancements (from main)
 
 **Goal:** Turn the Prep Brief's static coding pointer into targeted job-specific preparation: derive up to three role-grounded coding recommendations from the brief's gaps (then requirements), tie each recommendation to the candidate's latest attempt for that profile/challenge, highlight the next challenge that still needs a passing attempt, and link each recommendation directly to its focused Coding Lab card.
 
