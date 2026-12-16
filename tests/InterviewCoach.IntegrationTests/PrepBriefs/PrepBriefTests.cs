@@ -1,4 +1,6 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Documents;
@@ -94,7 +96,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(1, body.GetProperty("resumeVersionNumber").GetInt32());
         Assert.Equal(ProfileKey, body.GetProperty("careerProfileKey").GetString());
         Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("careerProfileDisplayName").GetString()));
-        Assert.Equal("chunk-by-size", body.GetProperty("recommendedCodingChallengeKey").GetString());
+        AssertFallbackRecommendation(body, "chunk-by-size");
         var content = body.GetProperty("content");
         Assert.Equal("Strong backend fit.", content.GetProperty("summary").GetString());
         var requirement = content.GetProperty("requirements")[0];
@@ -111,10 +113,16 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal("Reliability", content.GetProperty("likelyQuestions")[0].GetProperty("focus").GetString());
         Assert.Equal("Practise retry and idempotency.", content.GetProperty("studyActions")[0].GetString());
 
+        var call = Assert.Single(ai.Calls);
+        Assert.Equal(TaskAliases.TextReasoning, call.TaskAlias);
+        Assert.Null(call.InterviewId);
+        Assert.StartsWith($"prep-brief:{seeded.JobVersionId}:gen:", call.OperationId);
+        var expectedHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(call.UserContent))).ToLowerInvariant();
         await using (var db = factory.CreateDbContext())
         {
             var row = await db.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == id, Ct);
             Assert.Matches("^[0-9a-f]{64}$", row.InputHash);
+            Assert.Equal(expectedHash, row.InputHash);
             Assert.Equal("prep-brief-4", row.PromptVersion);
             Assert.Equal("test-reasoning", row.ModelId);
             using var stored = JsonDocument.Parse(row.Content);
@@ -122,23 +130,19 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
             Assert.Equal(0, await db.Interviews.CountAsync(Ct));
             Assert.Equal(0, await db.SkillAssessments.CountAsync(Ct));
         }
-        var call = Assert.Single(ai.Calls);
-        Assert.Equal(TaskAliases.TextReasoning, call.TaskAlias);
-        Assert.Null(call.InterviewId);
-        Assert.StartsWith($"prep-brief:{seeded.JobVersionId}:gen:", call.OperationId);
 
         var byId = await client.GetAsync($"/api/v1/prep-briefs/{id}", Ct);
         Assert.Equal(HttpStatusCode.OK, byId.StatusCode);
         var byIdBody = await ApiClient.ReadJson(byId);
         Assert.Equal(id, byIdBody.GetProperty("id").GetGuid());
-        Assert.Equal("chunk-by-size", byIdBody.GetProperty("recommendedCodingChallengeKey").GetString());
+        AssertFallbackRecommendation(byIdBody, "chunk-by-size");
         var latest = await client.GetAsync(
             $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}",
             Ct);
         Assert.Equal(HttpStatusCode.OK, latest.StatusCode);
         var latestBody = await ApiClient.ReadJson(latest);
         Assert.Equal(id, latestBody.GetProperty("id").GetGuid());
-        Assert.Equal("chunk-by-size", latestBody.GetProperty("recommendedCodingChallengeKey").GetString());
+        AssertFallbackRecommendation(latestBody, "chunk-by-size");
         var progress = await client.GetAsync(
             $"/api/v1/progress/overview?careerProfileKey={ProfileKey}",
             Ct);
@@ -174,13 +178,13 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
             var createdBody = await ApiClient.ReadJson(created);
             var id = createdBody.GetProperty("id").GetGuid();
-            Assert.Equal(expectedKey, createdBody.GetProperty("recommendedCodingChallengeKey").GetString());
+            AssertFallbackRecommendation(createdBody, expectedKey);
             var byId = await ApiClient.ReadJson(await client.GetAsync($"/api/v1/prep-briefs/{id}", Ct));
-            Assert.Equal(expectedKey, byId.GetProperty("recommendedCodingChallengeKey").GetString());
+            AssertFallbackRecommendation(byId, expectedKey);
             var nested = await ApiClient.ReadJson(await client.GetAsync(
                 $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={profileKey}&resumeVersionId={seeded.ResumeVersionId}",
                 Ct));
-            Assert.Equal(expectedKey, nested.GetProperty("recommendedCodingChallengeKey").GetString());
+            AssertFallbackRecommendation(nested, expectedKey);
         }
 
         var tempProfileId = Guid.NewGuid();
@@ -222,6 +226,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var body = await ApiClient.ReadJson(response);
             Assert.Equal(JsonValueKind.Null, body.GetProperty("recommendedCodingChallengeKey").ValueKind);
+            Assert.Equal(0, body.GetProperty("recommendedCodingChallenges").GetArrayLength());
         }
         finally
         {
@@ -229,6 +234,232 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
             await cleanup.PrepBriefs.Where(row => row.Id == tempBriefId).ExecuteDeleteAsync(Ct);
             await cleanup.CareerProfiles.Where(row => row.Id == tempProfileId).ExecuteDeleteAsync(Ct);
         }
+    }
+
+    [Fact]
+    public async Task Gap_driven_recommendations_enrich_latest_attempts_and_keep_reads_side_effect_free()
+    {
+        var ai = Ai();
+        ai.Respond = _ => BriefModel() with
+        {
+            Gaps =
+            [
+                new PrepGapModel("Retry resilience", "high", "Backoff is unclear.", "Practice retries."),
+                new PrepGapModel("Pagination windows", "high", "Boundaries are untested.", "Handle page size."),
+                new PrepGapModel("Deduplication", "medium", "Ids repeat.", "Use idempotency and unique values."),
+                new PrepGapModel("Batching gap", "low", "Batch chunking missing.", "Chunk batches."),
+            ],
+        };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage(), recordLedger: true);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        var baseTime = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var lowId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        var highId = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        var paginateId = Guid.Parse("00000000-0000-0000-0000-000000000003");
+        var decoyId = Guid.Parse("00000000-0000-0000-0000-000000000004");
+        await using (var db = factory.CreateDbContext())
+        {
+            db.CodingAttempts.AddRange(
+                Attempt(lowId, "retry-delays", "csharp", ProfileKey, "SECRET-LOW", "failed", 0, 4, baseTime),
+                Attempt(highId, "retry-delays", "csharp", ProfileKey, "SECRET-HIGH", "passed", 4, 4, baseTime),
+                Attempt(paginateId, "paginate-window", "csharp", ProfileKey, "SECRET-PAGINATE", "failed", 2, 4, baseTime.AddMinutes(1)),
+                Attempt(decoyId, "retry-delays", "python", "ai-engineer", "SECRET-DECOY", "passed", 4, 4, baseTime.AddDays(1)));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var raw = await response.Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain("SECRET-", raw);
+        var body = await ApiClient.ReadJson(response);
+        var briefId = body.GetProperty("id").GetGuid();
+        Assert.Equal("retry-delays", body.GetProperty("recommendedCodingChallengeKey").GetString());
+        var recommendations = body.GetProperty("recommendedCodingChallenges");
+        Assert.Equal(3, recommendations.GetArrayLength());
+        var retry = recommendations[0];
+        Assert.Equal("retry-delays", retry.GetProperty("challengeKey").GetString());
+        Assert.Equal("Retry delay schedule", retry.GetProperty("challengeTitle").GetString());
+        Assert.Equal("csharp", retry.GetProperty("language").GetString());
+        Assert.Equal("medium", retry.GetProperty("difficulty").GetString());
+        Assert.Equal("Retry resilience", retry.GetProperty("gapTitle").GetString());
+        Assert.Equal("Practice retry and backoff schedules.", retry.GetProperty("reason").GetString());
+        AssertAttemptSummary(retry.GetProperty("latestAttempt"), highId, "passed", 4, 4, baseTime);
+        var paginate = recommendations[1];
+        Assert.Equal("paginate-window", paginate.GetProperty("challengeKey").GetString());
+        Assert.Equal("Paginate a result window", paginate.GetProperty("challengeTitle").GetString());
+        Assert.Equal("Pagination windows", paginate.GetProperty("gapTitle").GetString());
+        Assert.Equal("Practice pagination windows and boundary handling.", paginate.GetProperty("reason").GetString());
+        AssertAttemptSummary(paginate.GetProperty("latestAttempt"), paginateId, "failed", 2, 4, baseTime.AddMinutes(1));
+        var distinct = recommendations[2];
+        Assert.Equal("distinct-in-order", distinct.GetProperty("challengeKey").GetString());
+        Assert.Equal("Deduplication", distinct.GetProperty("gapTitle").GetString());
+        Assert.Equal("Practice deduplication and ordering.", distinct.GetProperty("reason").GetString());
+        Assert.Equal(JsonValueKind.Null, distinct.GetProperty("latestAttempt").ValueKind);
+
+        var call = Assert.Single(ai.Calls);
+        var expectedHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(call.UserContent))).ToLowerInvariant();
+        (int PrepBriefs, int CodingAttempts, int Ledger, int Interviews, int Skills) beforeGets;
+        await using (var db = factory.CreateDbContext())
+        {
+            var row = await db.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == briefId, Ct);
+            Assert.Equal("prep-brief-4", row.PromptVersion);
+            Assert.Equal(expectedHash, row.InputHash);
+            beforeGets = (
+                await db.PrepBriefs.CountAsync(Ct),
+                await db.CodingAttempts.CountAsync(Ct),
+                await db.AiUsageLedger.CountAsync(Ct),
+                await db.Interviews.CountAsync(Ct),
+                await db.SkillAssessments.CountAsync(Ct));
+            Assert.Equal(1, beforeGets.Ledger);
+            Assert.Equal(4, beforeGets.CodingAttempts);
+        }
+
+        var byIdResponse = await client.GetAsync($"/api/v1/prep-briefs/{briefId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, byIdResponse.StatusCode);
+        var byIdRaw = await byIdResponse.Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain("SECRET-", byIdRaw);
+        var byId = await ApiClient.ReadJson(byIdResponse);
+        Assert.Equal("retry-delays", byId.GetProperty("recommendedCodingChallengeKey").GetString());
+        Assert.Equal(3, byId.GetProperty("recommendedCodingChallenges").GetArrayLength());
+        AssertAttemptSummary(
+            byId.GetProperty("recommendedCodingChallenges")[0].GetProperty("latestAttempt"),
+            highId,
+            "passed",
+            4,
+            4,
+            baseTime);
+        var nested = await client.GetAsync(
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}",
+            Ct);
+        Assert.Equal(HttpStatusCode.OK, nested.StatusCode);
+        var nestedBody = await ApiClient.ReadJson(nested);
+        Assert.Equal(briefId, nestedBody.GetProperty("id").GetGuid());
+        Assert.Equal("retry-delays", nestedBody.GetProperty("recommendedCodingChallengeKey").GetString());
+        Assert.Equal(3, nestedBody.GetProperty("recommendedCodingChallenges").GetArrayLength());
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var afterGets = (
+                await db.PrepBriefs.CountAsync(Ct),
+                await db.CodingAttempts.CountAsync(Ct),
+                await db.AiUsageLedger.CountAsync(Ct),
+                await db.Interviews.CountAsync(Ct),
+                await db.SkillAssessments.CountAsync(Ct));
+            Assert.Equal(beforeGets, afterGets);
+        }
+        Assert.Equal(1, ai.CallCount);
+    }
+
+    [Fact]
+    public async Task Requirement_matches_fill_plan_with_null_gap_title_and_ai_attempt_summary()
+    {
+        var ai = Ai();
+        ai.Respond = _ => BriefModel() with
+        {
+            Requirements =
+            [
+                new PrepRequirementModel("Embedding similarity", "required", "gap", "No vector evidence.", "No interview evidence.", "Practice vector search."),
+                new PrepRequirementModel("Evaluation metrics", "required", "gap", "No eval evidence.", "No interview evidence.", "Compare F1 scores."),
+            ],
+            Gaps = [new PrepGapModel("Communication", "medium", "Needs examples.", "Practice stories.")],
+        };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        var createdAt = new DateTimeOffset(2026, 12, 13, 0, 0, 0, TimeSpan.Zero);
+        var cosineId = Guid.Parse("00000000-0000-0000-0000-000000000011");
+        var decoyId = Guid.Parse("00000000-0000-0000-0000-000000000012");
+        await using (var db = factory.CreateDbContext())
+        {
+            db.CodingAttempts.AddRange(
+                Attempt(cosineId, "cosine-similarity", "python", "ai-engineer", "AI-SECRET", "failed", 1, 4, createdAt),
+                Attempt(decoyId, "cosine-similarity", "csharp", ProfileKey, "DOTNET-SECRET", "passed", 4, 4, createdAt.AddDays(1)));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = "ai-engineer", resumeVersionId = seeded.ResumeVersionId });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var raw = await response.Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain("SECRET", raw);
+        var body = await ApiClient.ReadJson(response);
+        Assert.Equal("cosine-similarity", body.GetProperty("recommendedCodingChallengeKey").GetString());
+        var recommendations = body.GetProperty("recommendedCodingChallenges");
+        Assert.Equal(2, recommendations.GetArrayLength());
+        var cosine = recommendations[0];
+        Assert.Equal("cosine-similarity", cosine.GetProperty("challengeKey").GetString());
+        Assert.Equal(JsonValueKind.Null, cosine.GetProperty("gapTitle").ValueKind);
+        Assert.Equal("Practice embedding similarity and vector ranking.", cosine.GetProperty("reason").GetString());
+        AssertAttemptSummary(cosine.GetProperty("latestAttempt"), cosineId, "failed", 1, 4, createdAt);
+        var tokenF1 = recommendations[1];
+        Assert.Equal("token-f1", tokenF1.GetProperty("challengeKey").GetString());
+        Assert.Equal(JsonValueKind.Null, tokenF1.GetProperty("gapTitle").ValueKind);
+        Assert.Equal("Practice evaluation metrics and token overlap.", tokenF1.GetProperty("reason").GetString());
+        Assert.Equal(JsonValueKind.Null, tokenF1.GetProperty("latestAttempt").ValueKind);
+    }
+
+    [Theory]
+    [InlineData("compile_error", 0, 4)]
+    [InlineData("runtime_error", 0, 4)]
+    [InlineData("timeout", 0, 4)]
+    public async Task Latest_attempt_statuses_round_trip(string status, int passedTests, int totalTests)
+    {
+        var ai = Ai();
+        ai.Respond = _ => BriefModel() with
+        {
+            Gaps = [new PrepGapModel("Retry resilience", "high", "Need backoff.", "Practice retries.")],
+        };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        var attemptId = Guid.Parse("00000000-0000-0000-0000-000000000021");
+        var createdAt = new DateTimeOffset(2026, 12, 14, 0, 0, 0, TimeSpan.Zero);
+        await using (var db = factory.CreateDbContext())
+        {
+            db.CodingAttempts.Add(
+                Attempt(attemptId, "retry-delays", "csharp", ProfileKey, "STATUS-SECRET", status, passedTests, totalTests, createdAt));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var raw = await response.Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain("STATUS-SECRET", raw);
+        var body = await ApiClient.ReadJson(response);
+        Assert.Equal("retry-delays", body.GetProperty("recommendedCodingChallengeKey").GetString());
+        var recommendation = Assert.Single(body.GetProperty("recommendedCodingChallenges").EnumerateArray());
+        Assert.Equal("Retry resilience", recommendation.GetProperty("gapTitle").GetString());
+        AssertAttemptSummary(recommendation.GetProperty("latestAttempt"), attemptId, status, passedTests, totalTests, createdAt);
     }
 
     [Fact]
@@ -871,6 +1102,56 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(0, await check.JobDescriptions.CountAsync(Ct));
         Assert.Equal(0, await check.Resumes.CountAsync(Ct));
     }
+
+    private static void AssertFallbackRecommendation(JsonElement body, string expectedKey)
+    {
+        Assert.Equal(expectedKey, body.GetProperty("recommendedCodingChallengeKey").GetString());
+        var recommendation = Assert.Single(body.GetProperty("recommendedCodingChallenges").EnumerateArray());
+        Assert.Equal(expectedKey, recommendation.GetProperty("challengeKey").GetString());
+        Assert.Equal(JsonValueKind.Null, recommendation.GetProperty("gapTitle").ValueKind);
+        Assert.Equal("Start with the first challenge for this role.", recommendation.GetProperty("reason").GetString());
+        Assert.Equal(JsonValueKind.Null, recommendation.GetProperty("latestAttempt").ValueKind);
+    }
+
+    private static void AssertAttemptSummary(
+        JsonElement element,
+        Guid id,
+        string status,
+        int passedTests,
+        int totalTests,
+        DateTimeOffset createdAt)
+    {
+        Assert.Equal(id, element.GetProperty("id").GetGuid());
+        Assert.Equal(status, element.GetProperty("status").GetString());
+        Assert.Equal(passedTests, element.GetProperty("passedTests").GetInt32());
+        Assert.Equal(totalTests, element.GetProperty("totalTests").GetInt32());
+        Assert.Equal(createdAt, element.GetProperty("createdAt").GetDateTimeOffset());
+        Assert.Equal(5, element.EnumerateObject().Count());
+    }
+
+    private static CodingAttempt Attempt(
+        Guid id,
+        string challengeKey,
+        string language,
+        string profileKey,
+        string code,
+        string status,
+        int passedTests,
+        int totalTests,
+        DateTimeOffset createdAt) =>
+        new()
+        {
+            Id = id,
+            ChallengeKey = challengeKey,
+            Language = language,
+            CareerProfileKey = profileKey,
+            Code = code,
+            Status = status,
+            PassedTests = passedTests,
+            TotalTests = totalTests,
+            Result = $$"""{"status":"{{status}}","passedTests":{{passedTests}},"totalTests":{{totalTests}},"tests":[],"compileError":null,"runtimeError":null,"timedOut":false}""",
+            CreatedAt = createdAt,
+        };
 
     private static FakeAiProvider Ai()
     {

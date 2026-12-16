@@ -427,8 +427,28 @@ public sealed class PrepBriefService(
         var content = JsonSerializer.Deserialize<PrepBriefContent>(brief.Content, JsonOptions)
             ?? new PrepBriefContent(string.Empty, [], [], [], []);
         var careerProfileKey = profile?.ProfileKey ?? string.Empty;
-        var recommendedCodingChallengeKey = CodingChallengeCatalog.PublicViews
-            .FirstOrDefault(view => view.CareerProfileKey == careerProfileKey)?.Key;
+        var plannedChallenges = PrepBriefCodingPlan.Build(careerProfileKey, content);
+        var recommendedCodingChallenges = new List<PrepBriefCodingRecommendationView>(plannedChallenges.Count);
+        foreach (var challenge in plannedChallenges)
+        {
+            var latestAttempt = await db.CodingAttempts
+                .AsNoTracking()
+                .Where(row => row.CareerProfileKey == careerProfileKey
+                    && row.ChallengeKey == challenge.ChallengeKey)
+                .OrderByDescending(row => row.CreatedAt)
+                .ThenByDescending(row => row.Id)
+                .Select(row => new PrepBriefCodingAttemptView(
+                    row.Id,
+                    row.Status,
+                    row.PassedTests,
+                    row.TotalTests,
+                    row.CreatedAt))
+                .FirstOrDefaultAsync(ct);
+            recommendedCodingChallenges.Add(challenge with { LatestAttempt = latestAttempt });
+        }
+        var recommendedCodingChallengeKey = recommendedCodingChallenges.Count == 0
+            ? null
+            : recommendedCodingChallenges[0].ChallengeKey;
         return new PrepBriefView(
             brief.Id,
             version?.JobDescriptionId ?? Guid.Empty,
@@ -445,7 +465,7 @@ public sealed class PrepBriefService(
             brief.CreatedAt,
             brief.UpdatedAt,
             recommendedCodingChallengeKey,
-            []);
+            recommendedCodingChallenges);
     }
 
     private static T? Unwrap<T>(
