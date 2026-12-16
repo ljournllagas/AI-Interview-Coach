@@ -255,6 +255,38 @@ public sealed class CodingRunnerTests
     }
 
     [Fact]
+    public async Task Python_runs_with_wrong_version_dotnet()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"coding-tool-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string fake;
+            if (OperatingSystem.IsWindows())
+            {
+                fake = Path.Combine(dir, "fake-dotnet.cmd");
+                await File.WriteAllTextAsync(fake, "@echo off\r\necho 8.0.100\r\n", TestContext.Current.CancellationToken);
+            }
+            else
+            {
+                fake = Path.Combine(dir, "fake-dotnet");
+                await File.WriteAllTextAsync(fake, "#!/bin/sh\necho 8.0.100\n", TestContext.Current.CancellationToken);
+                File.SetUnixFileMode(fake, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+
+            var python = CodingChallengeCatalog.Get("top-k-tokens");
+            var result = await Runner(dotnet: fake).RunAsync(
+                new CodeExecutionRequest("top-k-tokens", python.Harness.ReferenceSolution),
+                TestContext.Current.CancellationToken);
+            Assert.Equal(CodeExecutionStatus.Passed, result.Status);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Required_python_missing_is_unavailable()
     {
         await Assert.ThrowsAsync<CodeRunnerUnavailableException>(() =>
