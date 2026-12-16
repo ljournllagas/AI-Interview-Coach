@@ -293,8 +293,8 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
             var baseTime = new DateTimeOffset(2026, 12, 17, 0, 0, 0, TimeSpan.Zero);
             var rows = new[]
             {
-                (Id: Guid.Parse("00000000-0000-0000-0000-000000000001"), Key: "top-k-tokens", Profile: "ai-engineer", At: baseTime.AddMinutes(4)),
-                (Id: Guid.Parse("00000000-0000-0000-0000-000000000002"), Key: "merge-intervals", Profile: "ai-engineer", At: baseTime.AddMinutes(3)),
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000001"), Key: "top-k-tokens", Profile: "dotnet-backend-engineer", At: baseTime.AddMinutes(4)),
+                (Id: Guid.Parse("00000000-0000-0000-0000-000000000002"), Key: "merge-intervals", Profile: "dotnet-backend-engineer", At: baseTime.AddMinutes(3)),
                 (Id: Guid.Parse("00000000-0000-0000-0000-000000000003"), Key: "distinct-in-order", Profile: "dotnet-backend-engineer", At: baseTime.AddMinutes(2)),
                 (Id: Guid.Parse("00000000-0000-0000-0000-000000000004"), Key: "chunk-by-size", Profile: "dotnet-backend-engineer", At: baseTime.AddMinutes(1)),
             };
@@ -329,10 +329,12 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         var end = content.IndexOf("Career Profile:", start, StringComparison.Ordinal);
         Assert.True(start >= 0 && end > start);
         var coding = content[start..end];
-        Assert.Contains("- Distinct values in order (csharp): passed 4/4", coding);
-        Assert.Contains("- Chunk values by size (csharp): passed 4/4", coding);
-        Assert.DoesNotContain("Top K tokens", coding);
-        Assert.DoesNotContain("Merge intervals", coding);
+        var firstIndex = coding.IndexOf("- Top K tokens (csharp): passed 4/4", StringComparison.Ordinal);
+        var secondIndex = coding.IndexOf("- Merge intervals (csharp): passed 4/4", StringComparison.Ordinal);
+        var thirdIndex = coding.IndexOf("- Distinct values in order (csharp): passed 4/4", StringComparison.Ordinal);
+        Assert.True(firstIndex >= 0 && secondIndex > firstIndex && thirdIndex > secondIndex);
+        Assert.DoesNotContain("Chunk values by size", coding);
+        var createdId = (await ApiClient.ReadJson(created)).GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(nestedPath, Ct)).StatusCode);
 
         await using (var db = factory.CreateDbContext())
@@ -358,6 +360,9 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
             HttpStatusCode.NotFound,
             "PREP_BRIEF_NOT_FOUND",
             "Prep brief not found.");
+        var byId = await client.GetAsync($"/api/v1/prep-briefs/{createdId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, byId.StatusCode);
+        Assert.Equal(createdId, (await ApiClient.ReadJson(byId)).GetProperty("id").GetGuid());
     }
 
     [Fact]
