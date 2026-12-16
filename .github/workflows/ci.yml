@@ -12,6 +12,10 @@ jobs:
         with:
           global-json-file: global.json
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Restore
         run: dotnet restore
 
