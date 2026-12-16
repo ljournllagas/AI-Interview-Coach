@@ -1121,6 +1121,66 @@ public sealed class ProgressEndpointTests(ApiFactory factory) : InterviewTestBas
     }
 
     [Fact]
+    public async Task Concurrent_complete_calls_keep_the_first_completion_timestamps()
+    {
+        var profile = await ProfileAsync(Dotnet);
+        var recommendationId = await SeedRecommendationAsync(
+            profile,
+            "dotnet.async-concurrency",
+            null,
+            "Concurrent complete");
+        using var host = Factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var locked = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var lockTask = Task.Run(async () =>
+        {
+            await using var db = Factory.CreateDbContext();
+            await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+            await db.LearningRecommendations
+                .FromSqlInterpolated(
+                    $"SELECT * FROM learning_recommendations WHERE id = {recommendationId} FOR UPDATE")
+                .ToListAsync(Ct);
+            locked.TrySetResult(true);
+            await release.Task;
+            await transaction.RollbackAsync(Ct);
+        }, Ct);
+        await locked.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        var first = ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/learning-recommendations/{recommendationId}/complete?careerProfileKey={Dotnet}",
+            token,
+            null);
+        var second = ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/learning-recommendations/{recommendationId}/complete?careerProfileKey={Dotnet}",
+            token,
+            null);
+        await Task.Delay(200, Ct);
+        release.TrySetResult(true);
+        await lockTask;
+        var responses = await Task.WhenAll(first, second);
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        var bodies = await Task.WhenAll(responses.Select(ApiClient.ReadJson));
+        var completedAt = bodies[0].GetProperty("completedAt").GetDateTimeOffset();
+        Assert.Equal(completedAt, bodies[1].GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(bodies[0].GetProperty("updatedAt").GetDateTimeOffset(), completedAt);
+        Assert.Equal(completedAt, bodies[1].GetProperty("updatedAt").GetDateTimeOffset());
+        var stored = await GetRecommendationsAsync(client, Dotnet);
+        Assert.Equal(0, stored.GetArrayLength());
+        await using var check = Factory.CreateDbContext();
+        var row = await check.LearningRecommendations.AsNoTracking()
+            .SingleAsync(item => item.Id == recommendationId, Ct);
+        Assert.Equal("completed", row.Status);
+        Assert.Equal(completedAt, row.CompletedAt);
+        Assert.Equal(completedAt, row.UpdatedAt);
+    }
+
+    [Fact]
     public async Task Recommendations_generate_from_completed_report_reactivate_and_ignore_returning_interview()
     {
         var ai = new FakeAiProvider();

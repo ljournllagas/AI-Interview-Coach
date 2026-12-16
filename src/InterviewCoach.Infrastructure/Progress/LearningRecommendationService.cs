@@ -60,7 +60,21 @@ public sealed class LearningRecommendationService(AppDbContext db, TimeProvider 
             return Failed<LearningRecommendationView>(ProgressErrors.CareerProfileNotFound);
         }
 
+        var now = clock.GetUtcNow();
+        await db.LearningRecommendations
+            .Where(recommendation => recommendation.Id == id
+                && recommendation.CareerProfileId == profile.ProfileId
+                && recommendation.Status == "active")
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(recommendation => recommendation.Status, "completed")
+                    .SetProperty(recommendation => recommendation.CompletedAt, now)
+                    .SetProperty(recommendation => recommendation.UpdatedAt, now),
+                cancellationToken);
+
+        // A concurrent complete may have won the active-row update; reload the stored completion.
         var row = await db.LearningRecommendations
+            .AsNoTracking()
             .FirstOrDefaultAsync(
                 recommendation => recommendation.Id == id
                     && recommendation.CareerProfileId == profile.ProfileId,
@@ -68,16 +82,6 @@ public sealed class LearningRecommendationService(AppDbContext db, TimeProvider 
         if (row is null)
         {
             return Failed<LearningRecommendationView>(ProgressErrors.LearningRecommendationNotFound);
-        }
-
-        if (row.Status != "completed")
-        {
-            var now = clock.GetUtcNow();
-            row.Status = "completed";
-            row.CompletedAt = now;
-            row.UpdatedAt = now;
-            await db.SaveChangesAsync(cancellationToken);
-            await db.Entry(row).ReloadAsync(cancellationToken);
         }
 
         var views = await ToViewsAsync(profile, [row], cancellationToken);
