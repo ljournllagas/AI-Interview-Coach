@@ -109,6 +109,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         await using var check = factory.CreateDbContext();
         var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == id, Ct);
         Assert.Equal(seeded.BriefId, row.SourcePrepBriefId);
+        Assert.Equal(seeded.VersionId, row.CareerProfileVersionId);
         Assert.Equal(1, row.SourceQuestionIndex);
         Assert.Null(row.SourceInterviewId);
         Assert.Null(row.SourceTurnId);
@@ -136,17 +137,28 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             seeded = await SeedBriefAsync(db);
         }
 
+        async Task AssertNoWritesAsync()
+        {
+            await using var db = factory.CreateDbContext();
+            Assert.Equal(0, await db.PracticeDrills.CountAsync(Ct));
+            Assert.Equal(0, ai.CallCount);
+        }
+
         var path = $"/api/v1/prep-briefs/{seeded.BriefId}/practice-drills";
         var missingIndex = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/prep-briefs/{Guid.NewGuid()}/practice-drills", token, new { });
         await AssertValidationAsync(missingIndex, "questionIndex", "Choose a likely question to practise.");
+        await AssertNoWritesAsync();
         var negative = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, new { questionIndex = -1 });
         await AssertValidationAsync(negative, "questionIndex", "Choose a likely question to practise.");
+        await AssertNoWritesAsync();
 
         var unknownBrief = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/prep-briefs/{Guid.NewGuid()}/practice-drills", token, new { questionIndex = 0 });
         await AssertProblem(unknownBrief, HttpStatusCode.NotFound, "PREP_BRIEF_NOT_FOUND", "Prep brief not found.");
+        await AssertNoWritesAsync();
 
         var outOfRange = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, new { questionIndex = 2 });
         await AssertValidationAsync(outOfRange, "questionIndex", "Choose a likely question from this prep brief.");
+        await AssertNoWritesAsync();
 
         await using (var db = factory.CreateDbContext())
         {
@@ -154,8 +166,10 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         }
         var unknownBriefNoConsent = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/prep-briefs/{Guid.NewGuid()}/practice-drills", token, new { questionIndex = 0 });
         await AssertProblem(unknownBriefNoConsent, HttpStatusCode.NotFound, "PREP_BRIEF_NOT_FOUND", "Prep brief not found.");
+        await AssertNoWritesAsync();
         var noConsent = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, new { questionIndex = 0 });
         await AssertProblem(noConsent, HttpStatusCode.Forbidden, "CONSENT_REQUIRED", "AI consent is required.");
+        await AssertNoWritesAsync();
 
         Guid unreadableBriefId;
         await using (var db = factory.CreateDbContext())
@@ -170,6 +184,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             token,
             new { questionIndex = 0 });
         await AssertProblem(unreadableNoConsent, HttpStatusCode.Forbidden, "CONSENT_REQUIRED", "AI consent is required.");
+        await AssertNoWritesAsync();
 
         await using (var db = factory.CreateDbContext())
         {
@@ -202,6 +217,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
                 token,
                 new { questionIndex = 0 });
             await AssertValidationAsync(bad, "questionIndex", "Choose a likely question from this prep brief.");
+            await AssertNoWritesAsync();
         }
 
         using var rawRequest = new HttpRequestMessage(HttpMethod.Post, path);
@@ -221,9 +237,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         var anonymousResponse = await anonymous.PostAsync(path, content: null, Ct);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
 
-        await using var check = factory.CreateDbContext();
-        Assert.Equal(0, await check.PracticeDrills.CountAsync(Ct));
-        Assert.Equal(0, ai.CallCount);
+        await AssertNoWritesAsync();
     }
 
     [Fact]
@@ -237,6 +251,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             seeded = await SeedBriefAsync(db);
         }
         var profileId = Guid.NewGuid();
+        Guid unreadableBriefId;
         Guid briefId;
         try
         {
@@ -251,8 +266,17 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
                     VALUES ({profileId}, {($"temp-{profileId:N}")}, 'Temp Profile', '', 'planned', NULL, {now}, {now})
                     """,
                     Ct);
+                unreadableBriefId = await AddBriefAsync(db, seeded.JobVersionId, profileId, """{"summary":"x"}""", null);
                 briefId = await AddBriefAsync(db, seeded.JobVersionId, profileId, DefaultContent, null);
             }
+
+            var unreadable = await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                $"/api/v1/prep-briefs/{unreadableBriefId}/practice-drills",
+                token,
+                new { questionIndex = 0 });
+            await AssertValidationAsync(unreadable, "questionIndex", "Choose a likely question from this prep brief.");
 
             var response = await ApiClient.SendAsync(
                 client,
@@ -265,7 +289,74 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         finally
         {
             await using var cleanup = factory.CreateDbContext();
+            await cleanup.PracticeDrills.Where(row => row.CareerProfileId == profileId).ExecuteDeleteAsync(Ct);
             await cleanup.PrepBriefs.Where(row => row.CareerProfileId == profileId).ExecuteDeleteAsync(Ct);
+            await cleanup.Database.ExecuteSqlAsync($"DELETE FROM career_profiles WHERE id = {profileId}", Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Create_uses_newest_profile_version_when_no_current_published_version_exists()
+    {
+        using var host = factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededBrief seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedBriefAsync(db);
+        }
+        var profileId = Guid.NewGuid();
+        var olderNumberVersionId = Guid.NewGuid();
+        var newerNumberVersionId = Guid.NewGuid();
+        Guid briefId;
+        try
+        {
+            await using (var db = factory.CreateDbContext())
+            {
+                var now = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
+                var emptyJson = "{}";
+                var emptyArray = "[]";
+                await db.Database.ExecuteSqlAsync(
+                    $"""
+                    INSERT INTO career_profiles (
+                        id, profile_key, display_name, description, lifecycle_status,
+                        current_version_number, created_at, updated_at)
+                    VALUES ({profileId}, {($"temp-{profileId:N}")}, 'Temp Profile', '', 'planned', NULL, {now}, {now});
+                    INSERT INTO career_profile_versions (
+                        id, career_profile_id, version_number, status, display_name, description,
+                        question_blueprint, rubric_definition, rubric_version, coding_capabilities,
+                        change_notes, content_hash, published_at, created_at)
+                    VALUES
+                        ({olderNumberVersionId}, {profileId}, 1, 'published', 'Version One', '',
+                            {emptyJson}::jsonb, {emptyJson}::jsonb, 'r1', {emptyArray}::jsonb, NULL, {new string('a', 64)}, {now.AddDays(1)}, {now}),
+                        ({newerNumberVersionId}, {profileId}, 2, 'retired', 'Version Two', '',
+                            {emptyJson}::jsonb, {emptyJson}::jsonb, 'r1', {emptyArray}::jsonb, NULL, {new string('b', 64)}, {now}, {now});
+                    """,
+                    Ct);
+                briefId = await AddBriefAsync(db, seeded.JobVersionId, profileId, DefaultContent, null);
+            }
+
+            var response = await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                $"/api/v1/prep-briefs/{briefId}/practice-drills",
+                token,
+                new { questionIndex = 0 });
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var body = await ApiClient.ReadJson(response);
+            Assert.Equal("Version Two", body.GetProperty("careerProfileDisplayName").GetString());
+            var id = body.GetProperty("id").GetGuid();
+            await using var check = factory.CreateDbContext();
+            var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == id, Ct);
+            Assert.Equal(newerNumberVersionId, row.CareerProfileVersionId);
+        }
+        finally
+        {
+            await using var cleanup = factory.CreateDbContext();
+            await cleanup.PracticeDrills.Where(row => row.CareerProfileId == profileId).ExecuteDeleteAsync(Ct);
+            await cleanup.PrepBriefs.Where(row => row.CareerProfileId == profileId).ExecuteDeleteAsync(Ct);
+            await cleanup.Database.ExecuteSqlAsync($"DELETE FROM career_profile_versions WHERE career_profile_id = {profileId}", Ct);
             await cleanup.Database.ExecuteSqlAsync($"DELETE FROM career_profiles WHERE id = {profileId}", Ct);
         }
     }
@@ -359,9 +450,12 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         {
             jobCascade = await SeedBriefAsync(db);
         }
-        await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/prep-briefs/{jobCascade.BriefId}/practice-drills", token, new { questionIndex = 0 });
+        var jobDrill = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/prep-briefs/{jobCascade.BriefId}/practice-drills", token, new { questionIndex = 0 });
+        Assert.Equal(HttpStatusCode.Created, jobDrill.StatusCode);
+        var jobDrillId = (await ApiClient.ReadJson(jobDrill)).GetProperty("id").GetGuid();
         await using (var db = factory.CreateDbContext())
         {
+            Assert.Equal(1, await db.PracticeDrills.CountAsync(row => row.Id == jobDrillId, Ct));
             await db.JobDescriptionVersions.Where(row => row.Id == jobCascade.JobVersionId).ExecuteDeleteAsync(Ct);
             Assert.Equal(0, await db.PrepBriefs.CountAsync(row => row.Id == jobCascade.BriefId, Ct));
             Assert.Equal(0, await db.PracticeDrills.CountAsync(Ct));
@@ -374,9 +468,12 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             resumeCascade = await SeedBriefAsync(db, withResume: true);
             resumeVersionId = (await db.PrepBriefs.AsNoTracking().SingleAsync(row => row.Id == resumeCascade.BriefId, Ct)).ResumeVersionId!.Value;
         }
-        await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/prep-briefs/{resumeCascade.BriefId}/practice-drills", token, new { questionIndex = 0 });
+        var resumeDrill = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/prep-briefs/{resumeCascade.BriefId}/practice-drills", token, new { questionIndex = 0 });
+        Assert.Equal(HttpStatusCode.Created, resumeDrill.StatusCode);
+        var resumeDrillId = (await ApiClient.ReadJson(resumeDrill)).GetProperty("id").GetGuid();
         await using (var db = factory.CreateDbContext())
         {
+            Assert.Equal(1, await db.PracticeDrills.CountAsync(row => row.Id == resumeDrillId, Ct));
             await db.ResumeVersions.Where(row => row.Id == resumeVersionId).ExecuteDeleteAsync(Ct);
             Assert.Equal(0, await db.PrepBriefs.CountAsync(row => row.Id == resumeCascade.BriefId, Ct));
             Assert.Equal(0, await db.PracticeDrills.CountAsync(Ct));
@@ -387,7 +484,12 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         {
             deleteAll = await SeedBriefAsync(db);
         }
-        await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/prep-briefs/{deleteAll.BriefId}/practice-drills", token, new { questionIndex = 0 });
+        var deleteAllDrill = await ApiClient.SendAsync(client, HttpMethod.Post, $"/api/v1/prep-briefs/{deleteAll.BriefId}/practice-drills", token, new { questionIndex = 0 });
+        Assert.Equal(HttpStatusCode.Created, deleteAllDrill.StatusCode);
+        await using (var db = factory.CreateDbContext())
+        {
+            Assert.Equal(1, await db.PracticeDrills.CountAsync(Ct));
+        }
         var deleted = await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/data", token, new { confirm = "DELETE" });
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
         await using (var check = factory.CreateDbContext())
@@ -489,6 +591,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             jobVersionId,
             briefId,
             profile.Id,
+            version.Id,
             ProfileKey,
             version.DisplayName,
             DefaultContent);
@@ -551,6 +654,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         Guid JobVersionId,
         Guid BriefId,
         Guid ProfileId,
+        Guid VersionId,
         string ProfileKey,
         string ProfileDisplayName,
         string Content);
