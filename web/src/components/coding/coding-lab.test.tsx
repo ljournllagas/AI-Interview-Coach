@@ -1,0 +1,202 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import type { CodingAttemptView, CodingChallenge } from "@/lib/coding/types";
+
+import { CodingLab } from "./coding-lab";
+
+vi.mock("@monaco-editor/react", () => ({
+  default: ({
+    value,
+    onChange,
+    language,
+    defaultLanguage,
+    path,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    language?: string;
+    defaultLanguage?: string;
+    path?: string;
+  }) => (
+    <textarea
+      data-testid={`editor-${path}`}
+      data-language={language}
+      data-default-language={defaultLanguage}
+      data-path={path}
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+    />
+  ),
+}));
+
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+}));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+const challenges: CodingChallenge[] = [
+  {
+    key: "distinct-in-order",
+    title: "Distinct values in order",
+    language: "csharp",
+    careerProfileKey: "dotnet-backend-engineer",
+    careerProfileDisplayName: ".NET Backend Engineer",
+    description: "Implement DistinctInOrder.",
+    starterCode: "public static class Solution { public static int[] DistinctInOrder(int[] values) { return values; } }",
+  },
+  {
+    key: "top-k-tokens",
+    title: "Top K tokens",
+    language: "python",
+    careerProfileKey: "ai-engineer",
+    careerProfileDisplayName: "AI Engineer",
+    description: "Implement top_k_tokens.",
+    starterCode: "def top_k_tokens(text, k):\n    return []",
+  },
+];
+
+function attempt(overrides: Partial<CodingAttemptView> = {}): CodingAttemptView {
+  return {
+    id: "attempt-1",
+    challengeKey: "distinct-in-order",
+    challengeTitle: "Distinct values in order",
+    language: "csharp",
+    careerProfileKey: "dotnet-backend-engineer",
+    status: "passed",
+    passedTests: 4,
+    totalTests: 4,
+    tests: [
+      { name: "empty input", passed: true, message: "" },
+      { name: "removes duplicates", passed: true, message: "" },
+    ],
+    compileError: null,
+    runtimeError: null,
+    timedOut: false,
+    createdAt: "2026-12-17T00:00:00Z",
+    previousAttempt: null,
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("CodingLab", () => {
+  it("renders grouped challenges with unique editors and starter drafts", async () => {
+    render(<CodingLab challenges={challenges} />);
+
+    expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
+    expect(screen.getByText("C#")).toBeTruthy();
+    expect(screen.getByText("Python")).toBeTruthy();
+    const csharp = await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    expect(csharp.getAttribute("data-language")).toBe("csharp");
+    expect(csharp.getAttribute("data-default-language")).toBe("csharp");
+    expect((csharp as HTMLTextAreaElement).value).toContain("DistinctInOrder");
+    const python = await screen.findByTestId("editor-coding/top-k-tokens.py");
+    expect(python.getAttribute("data-language")).toBe("python");
+    expect(python.getAttribute("data-default-language")).toBe("python");
+    expect((python as HTMLTextAreaElement).value).toContain("top_k_tokens");
+    expect(screen.getByRole("button", { name: "Run tests for Distinct values in order" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Run tests for Top K tokens" })).toBeTruthy();
+    fireEvent.change(python, { target: { value: "def top_k_tokens(text, k):\n    return ['changed']" } });
+    expect((python as HTMLTextAreaElement).value).toContain("changed");
+    expect((csharp as HTMLTextAreaElement).value).not.toContain("changed");
+  });
+
+  it("runs tests with busy state, disables all run buttons, ignores duplicates and renders results", async () => {
+    let resolveAttempt: (value: CodingAttemptView) => void = () => undefined;
+    const pending = new Promise<CodingAttemptView>((resolve) => {
+      resolveAttempt = resolve;
+    });
+    apiFetchMock.mockReturnValueOnce(pending);
+    render(<CodingLab challenges={challenges} />);
+
+    const runCsharp = screen.getByRole("button", { name: "Run tests for Distinct values in order" }) as HTMLButtonElement;
+    const runPython = screen.getByRole("button", { name: "Run tests for Top K tokens" }) as HTMLButtonElement;
+    fireEvent.click(runCsharp);
+    fireEvent.click(runPython);
+
+    expect(runCsharp.disabled).toBe(true);
+    expect(runPython.disabled).toBe(true);
+    expect(runCsharp.getAttribute("aria-busy")).toBe("true");
+    const busy = screen.getByRole("button", { name: "Running. Distinct values in order" });
+    expect(within(busy.closest("div")!.parentElement!).getByText("Running.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/coding-attempts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        challengeKey: "distinct-in-order",
+        code: "public static class Solution { public static int[] DistinctInOrder(int[] values) { return values; } }",
+      }),
+    });
+
+    resolveAttempt(
+      attempt({
+        status: "failed",
+        passedTests: 1,
+        totalTests: 2,
+        tests: [
+          { name: "empty input", passed: true, message: "" },
+          { name: "removes duplicates", passed: false, message: "Output did not match expected behavior." },
+        ],
+        previousAttempt: {
+          id: "attempt-0",
+          status: "compile_error",
+          passedTests: 0,
+          totalTests: 4,
+          createdAt: "2026-12-16T00:00:00Z",
+        },
+      }),
+    );
+
+    await waitFor(() => expect(screen.getByText("1 of 2 tests passed.")).toBeTruthy());
+    expect(screen.getByText("Passed · empty input")).toBeTruthy();
+    expect(screen.getByText("Failed · removes duplicates")).toBeTruthy();
+    expect(screen.getByText("Output did not match expected behavior.")).toBeTruthy();
+    expect(screen.getByText("Previous attempt: Compilation failed.")).toBeTruthy();
+    const status = screen.getByText("1 of 2 tests passed.").closest("[role='status']");
+    expect(status?.getAttribute("aria-live")).toBe("polite");
+    expect(runCsharp.disabled).toBe(false);
+  });
+
+  it("guards empty and over-limit drafts, shows coded error alerts and restores per-challenge guard", async () => {
+    apiFetchMock.mockRejectedValueOnce(
+      new (await import("@/lib/api/errors")).ApiError(
+        503,
+        "The code runner is unavailable. Try again.",
+        "CODING_RUNNER_UNAVAILABLE",
+      ),
+    );
+    render(<CodingLab challenges={challenges} />);
+    const csharpEditor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    const runCsharp = screen.getByRole("button", { name: "Run tests for Distinct values in order" }) as HTMLButtonElement;
+    const runPython = screen.getByRole("button", { name: "Run tests for Top K tokens" }) as HTMLButtonElement;
+
+    fireEvent.change(csharpEditor, { target: { value: "   " } });
+    expect(runCsharp.disabled).toBe(true);
+    expect(screen.queryByText("Write between 1 and 20,000 characters.")).toBeNull();
+    expect(runPython.disabled).toBe(false);
+
+    fireEvent.change(csharpEditor, { target: { value: "a".repeat(20_001) } });
+    expect(screen.getByText("Write between 1 and 20,000 characters.")).toBeTruthy();
+    expect(runCsharp.disabled).toBe(true);
+
+    fireEvent.change(csharpEditor, { target: { value: "  public static class Solution { public static int[] DistinctInOrder(int[] values) { return values; } }  " } });
+    expect(screen.queryByText("Write between 1 and 20,000 characters.")).toBeNull();
+    fireEvent.click(runCsharp);
+
+    expect((await screen.findByText("The code runner is unavailable. Try again.")).getAttribute("role")).toBe("alert");
+    expect(runCsharp.disabled).toBe(false);
+    expect(runPython.disabled).toBe(false);
+  });
+});

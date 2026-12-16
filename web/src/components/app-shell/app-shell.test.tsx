@@ -41,6 +41,7 @@ describe("AppShell", () => {
       "Interview History",
       "Job Descriptions",
       "Resume",
+      "Coding Lab",
       "Progress & Insights",
       "Settings",
     ]);
@@ -50,6 +51,7 @@ describe("AppShell", () => {
       "/interviews",
       "/job-descriptions",
       "/resumes",
+      "/coding",
       "/progress",
       "/settings",
     ]);

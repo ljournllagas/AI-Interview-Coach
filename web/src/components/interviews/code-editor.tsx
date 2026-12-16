@@ -50,6 +50,8 @@ export function CodeEditor({
   readOnly = false,
   height = "20rem",
   revision = 0,
+  language = "csharp",
+  path,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -58,7 +60,10 @@ export function CodeEditor({
   readOnly?: boolean;
   height?: string;
   revision?: number;
+  language?: "csharp" | "python";
+  path?: string;
 }) {
+  const editorPath = path ?? (language === "python" ? "answer.py" : "answer.cs");
   const theme = useSyncExternalStore(subscribeToTheme, resolvedMonacoTheme, () => "vs");
   const options = useMemo(
     () => ({
@@ -97,9 +102,9 @@ export function CodeEditor({
       <MonacoEditor
         key={revision}
         height={height}
-        language="csharp"
-        defaultLanguage="csharp"
-        path="answer.cs"
+        language={language}
+        defaultLanguage={language}
+        path={editorPath}
         value={value}
         theme={theme}
         onChange={(next) => onChange(next ?? "")}

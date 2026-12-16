@@ -1,6 +1,7 @@
 import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
+  Code2,
   FileUser,
   History,
   LayoutDashboard,
@@ -44,6 +45,12 @@ export const navItems: readonly NavItem[] = [
     match: (pathname) => pathname.startsWith("/resumes"),
   },
   {
+    href: "/coding",
+    label: "Coding Lab",
+    icon: Code2,
+    match: (pathname) => pathname.startsWith("/coding"),
+  },
+  {
     href: "/progress",
     label: "Progress & Insights",
     icon: ChartNoAxesCombined,
@@ -84,6 +91,7 @@ export const pageTitles: { match: (pathname: string) => boolean; title: string }
   { match: (pathname) => pathname === "/job-descriptions/new", title: "New Job Description" },
   { match: (pathname) => pathname.startsWith("/job-descriptions"), title: "Job Descriptions" },
   { match: (pathname) => pathname.startsWith("/resumes"), title: "Resume" },
+  { match: (pathname) => pathname.startsWith("/coding"), title: "Coding Lab" },
   { match: (pathname) => pathname.startsWith("/progress"), title: "Progress & Insights" },
   { match: (pathname) => pathname.startsWith("/settings"), title: "Settings" },
 ];

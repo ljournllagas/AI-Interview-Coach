@@ -1,0 +1,42 @@
+export type CodingLanguage = "csharp" | "python";
+
+export type CodingChallenge = {
+  key: string;
+  title: string;
+  language: CodingLanguage;
+  careerProfileKey: string;
+  careerProfileDisplayName: string;
+  description: string;
+  starterCode: string;
+};
+
+export type CodeTestResult = {
+  name: string;
+  passed: boolean;
+  message: string;
+};
+
+export type CodingAttemptPrevious = {
+  id: string;
+  status: string;
+  passedTests: number;
+  totalTests: number;
+  createdAt: string;
+};
+
+export type CodingAttemptView = {
+  id: string;
+  challengeKey: string;
+  challengeTitle: string;
+  language: CodingLanguage;
+  careerProfileKey: string;
+  status: string;
+  passedTests: number;
+  totalTests: number;
+  tests: CodeTestResult[];
+  compileError: string | null;
+  runtimeError: string | null;
+  timedOut: boolean;
+  createdAt: string;
+  previousAttempt: CodingAttemptPrevious | null;
+};
