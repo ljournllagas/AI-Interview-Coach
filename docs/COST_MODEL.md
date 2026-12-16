@@ -76,7 +76,7 @@ The application cap is an estimate-based guard. Provider billing can lag, rates 
 7. Do not add Redis, queues, a separate worker, or a vector database in MVP.
 8. Use text mode when the user wants to conserve the AI budget.
 9. Text turn prompts cap historical questions at 500 characters and answers at 800 characters, share a 2,500-character document-analysis budget, and keep the newest answer in full; the report prompt stays untrimmed.
-10. The voice client sends microphone frames only while RMS is above 0.012 or within a 600 ms hold after speech, and stops sending while the browser tab is hidden, reducing Live audio input tokens.
+10. The voice client sends microphone frames only while RMS is above 0.012 or within a 2000 ms hold after speech, and stops sending while the browser tab is hidden, reducing Live audio input tokens.
 11. Prompt versions bump with the wording changes (`voice-live-2`, `interview-turn-3`, `answer-eval-2`, `report-2`) so stored traces stay accurate.
 
 ## 7. Monthly review

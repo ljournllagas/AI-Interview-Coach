@@ -10,7 +10,7 @@ describe("mic gate", () => {
   it("drops silent frames before any voice frame is seen even with a tiny clock", () => {
     const gate = createMicGate();
     expect(MIC_GATE_RMS_THRESHOLD).toBe(0.012);
-    expect(MIC_GATE_HOLD_MS).toBe(600);
+    expect(MIC_GATE_HOLD_MS).toBe(2000);
     expect(gate.shouldSend(frame(0), 0)).toBe(false);
     expect(gate.shouldSend(frame(0.01), 100)).toBe(false);
   });

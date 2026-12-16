@@ -1,5 +1,5 @@
 export const MIC_GATE_RMS_THRESHOLD = 0.012;
-export const MIC_GATE_HOLD_MS = 600;
+export const MIC_GATE_HOLD_MS = 2000;
 
 export function frameRms(samples: Float32Array): number {
   let sum = 0;
