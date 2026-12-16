@@ -3,6 +3,7 @@ using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
+using InterviewCoach.Application.PrepBriefs;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Settings;
 using InterviewCoach.Infrastructure.Persistence;
@@ -150,13 +151,61 @@ public sealed class CodingAttemptService(
         return Ok<IReadOnlyList<CodingAttemptHistoryView>>(views);
     }
 
-    public async Task<DocumentOutcome<CodingFeedbackView>> AddFeedbackAsync(Guid id, CancellationToken ct)
+    public async Task<DocumentOutcome<CodingFeedbackView>> AddFeedbackAsync(
+        Guid id,
+        Guid? prepBriefId,
+        CancellationToken ct)
     {
         var attempt = await db.CodingAttempts
             .FirstOrDefaultAsync(row => row.Id == id, ct);
         if (attempt is null)
         {
             return Failed<CodingFeedbackView>(CodingAttemptErrors.NotFound);
+        }
+
+        CodingReviewJobContext? jobContext = null;
+        if (prepBriefId is { } briefId)
+        {
+            var brief = await db.PrepBriefs
+                .AsNoTracking()
+                .FirstOrDefaultAsync(row => row.Id == briefId, ct);
+            if (brief is null)
+            {
+                return Failed<CodingFeedbackView>(PrepBriefErrors.NotFound);
+            }
+
+            var briefProfileKey = await db.CareerProfiles
+                .AsNoTracking()
+                .Where(row => row.Id == brief.CareerProfileId)
+                .Select(row => row.ProfileKey)
+                .FirstOrDefaultAsync(ct);
+            if (!string.Equals(briefProfileKey, attempt.CareerProfileKey, StringComparison.Ordinal))
+            {
+                return Failed<CodingFeedbackView>(PrepBriefErrors.NotFound);
+            }
+
+            var version = await db.JobDescriptionVersions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(row => row.Id == brief.JobDescriptionVersionId, ct);
+            var job = version is null
+                ? null
+                : await db.JobDescriptions
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(row => row.Id == version.JobDescriptionId, ct);
+            var resume = brief.ResumeVersionId is { } resumeVersionId
+                ? await db.ResumeVersions
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(row => row.Id == resumeVersionId, ct)
+                : null;
+
+            jobContext = new CodingReviewJobContext(
+                job?.Title?.Trim() ?? string.Empty,
+                job?.Company?.Trim() ?? string.Empty,
+                version?.RawText,
+                version?.Analysis,
+                resume?.ExtractedText,
+                resume?.Analysis,
+                BuildPrepBriefFocus(brief.Content));
         }
 
         if (await settings.GetStateAsync(ct) != AiConsentState.Current)
@@ -179,7 +228,8 @@ public sealed class CodingAttemptService(
             (stored?.Tests ?? []).Select(test => new CodingReviewTestInput(test.Name, test.Passed, test.Message)).ToList(),
             stored?.CompileError,
             stored?.RuntimeError,
-            attempt.Code);
+            attempt.Code,
+            jobContext);
         CodingReviewModel model;
         string modelId;
         try
@@ -252,6 +302,56 @@ public sealed class CodingAttemptService(
             attempt.CreatedAt,
             previousView,
             ParseFeedback(attempt));
+    }
+
+    private static string BuildPrepBriefFocus(string? contentJson)
+    {
+        if (string.IsNullOrWhiteSpace(contentJson))
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            var content = JsonSerializer.Deserialize<StoredPrepBriefContent>(contentJson, JsonOptions);
+            if (content is null)
+            {
+                return string.Empty;
+            }
+
+            var lines = new List<string>();
+            if (!string.IsNullOrWhiteSpace(content.Summary))
+            {
+                lines.Add($"Summary: {content.Summary}");
+            }
+
+            var gapCount = 0;
+            foreach (var gap in content.Gaps ?? [])
+            {
+                if (gap is null) continue;
+                lines.Add($"Gap: {gap.Title ?? string.Empty} ({gap.Priority ?? string.Empty}): {gap.Action ?? string.Empty}");
+                if (++gapCount == 5) break;
+            }
+
+            var requirementCount = 0;
+            foreach (var requirement in content.Requirements ?? [])
+            {
+                if (requirement is null) continue;
+                lines.Add(
+                    $"Requirement: {requirement.Requirement ?? string.Empty} ({requirement.Status ?? string.Empty}): {requirement.Action ?? string.Empty}");
+                if (++requirementCount == 5) break;
+            }
+
+            return string.Join('\n', lines);
+        }
+        catch (JsonException)
+        {
+            return string.Empty;
+        }
+        catch (NotSupportedException)
+        {
+            return string.Empty;
+        }
     }
 
     private static CodingAttemptPreviousView PreviousView(CodingAttempt attempt) =>
@@ -330,4 +430,13 @@ public sealed class CodingAttemptService(
         string? CompileError,
         string? RuntimeError,
         bool TimedOut);
+
+    private sealed record StoredPrepBriefContent(
+        string? Summary,
+        IReadOnlyList<StoredPrepRequirement?>? Requirements,
+        IReadOnlyList<StoredPrepGap?>? Gaps);
+
+    private sealed record StoredPrepRequirement(string? Requirement, string? Status, string? Action);
+
+    private sealed record StoredPrepGap(string? Title, string? Priority, string? Action);
 }

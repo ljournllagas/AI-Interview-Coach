@@ -46,9 +46,10 @@ public static class CodingEndpoints
 
     private static async Task<IResult> Feedback(
         Guid id,
+        Guid? prepBriefId,
         CodingAttemptService service,
         CancellationToken cancellationToken) =>
         DocumentResults.ToHttp(
-            await service.AddFeedbackAsync(id, cancellationToken),
+            await service.AddFeedbackAsync(id, prepBriefId, cancellationToken),
             view => Results.Ok(view));
 }
