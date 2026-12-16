@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-4-enhancements (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-4-enhancements (from main)
 
 **Goal:** Turn tested coding attempts into coached improvement. Add per-language runner capability (C# needs only .NET SDK; Python only Python), a runner-capable container image, persisted AI feedback on a coding attempt grounded in its code and executed test results, richer coding evidence in Preparatory Briefs (`prep-brief-4`), and an inline feedback loop in Coding Lab so candidates know why tests failed and what to do next.
 
