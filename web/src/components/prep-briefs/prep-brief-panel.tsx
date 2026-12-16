@@ -40,7 +40,7 @@ const kindLabels: Record<string, string> = {
 };
 
 function labelFor(labels: Record<string, string>, value: string): string {
-  return labels[value] ?? value;
+  return labels[value] ?? "Unknown";
 }
 
 function defaultProfile(profiles: PrepBriefProfileOption[], defaultKey?: string | null): string {
@@ -305,7 +305,7 @@ export function PrepBriefPanel({
               </p>
             )}
 
-            {!loading && !brief && !disabledReason && (
+            {!loading && !brief && !disabledReason && !error && (
               <p className="text-sm text-text-secondary">
                 No prep brief yet. Generate one for this job description.
               </p>

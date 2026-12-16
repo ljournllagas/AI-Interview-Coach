@@ -136,6 +136,9 @@ describe("PrepBriefPanel", () => {
     expect(screen.getByText("Strong")).toBeTruthy();
     expect(screen.getByText("Nice-to-have")).toBeTruthy();
     expect(screen.getByText("Partial")).toBeTruthy();
+    expect(screen.getAllByText("Resume evidence:")).toHaveLength(2);
+    expect(screen.getAllByText("Interview evidence:")).toHaveLength(2);
+    expect(screen.getAllByText("Action:").length).toBeGreaterThanOrEqual(3);
     expect(screen.getByText("Six years of C#.")).toBeTruthy();
     expect(screen.getByText("Mentioned in one report.")).toBeTruthy();
     expect(screen.getByText("Keep the C# example ready.")).toBeTruthy();
@@ -148,8 +151,12 @@ describe("PrepBriefPanel", () => {
     expect(screen.getByText("Kind: Technical")).toBeTruthy();
     expect(screen.getByText("Focus: Reliability")).toBeTruthy();
     expect(screen.getByText("Kind: Behavioral")).toBeTruthy();
+    expect(screen.getByText("Focus: Collaboration")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Study actions" })).toBeTruthy();
     expect(screen.getByText("Practise retry and idempotency.")).toBeTruthy();
+    expect(screen.queryByText("nice_to_have")).toBeNull();
+    expect(screen.queryByText("technical")).toBeNull();
+    expect(screen.queryByText("behavioral")).toBeNull();
     expect(screen.getByRole("button", { name: "Regenerate prep brief" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Start an interview for this role" }).getAttribute("href")).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&jd=job-1&resume=resume-1",
@@ -190,6 +197,22 @@ describe("PrepBriefPanel", () => {
     expect(screen.getByRole("link", { name: "Start an interview for this role" }).getAttribute("href")).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&jd=job-1",
     );
+  });
+
+  it("load_failure_shows_alert_without_empty_state_and_clears_on_selection_change", async () => {
+    apiFetchMock.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(brief());
+    render(<PrepBriefPanel {...props()} />);
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Couldn't load the prep brief. Try again.",
+    );
+    expect(screen.queryByText("No prep brief yet. Generate one for this job description.")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Career Profile"), {
+      target: { value: "ai-engineer" },
+    });
+    expect(await screen.findByText("Strong backend fit.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("generate_failure_shows_alert_and_re_enables", async () => {
@@ -236,11 +259,18 @@ describe("PrepBriefPanel", () => {
     ).toBeTruthy();
 
     cleanup();
-    apiFetchMock.mockReset().mockRejectedValueOnce(notFoundError());
+    apiFetchMock.mockReset().mockResolvedValueOnce(brief());
     render(
       <PrepBriefPanel
         {...props({
           resumes: [
+            {
+              resumeId: "resume-1",
+              displayName: "Backend CV",
+              versionId: "resume-version-1",
+              versionNumber: 2,
+              analysisStatus: "completed",
+            },
             {
               resumeId: "resume-2",
               displayName: "Unanalysed CV",
@@ -249,14 +279,17 @@ describe("PrepBriefPanel", () => {
               analysisStatus: "pending",
             },
           ],
+          defaultCareerProfileKey: "dotnet-backend-engineer",
         })}
       />,
     );
-    await screen.findByText("No prep brief yet. Generate one for this job description.");
-    const resumeSelect = screen.getByLabelText("Resume");
-    fireEvent.change(resumeSelect, { target: { value: "resume-version-2" } });
+    await screen.findByText("Strong backend fit.");
+    fireEvent.change(screen.getByLabelText("Resume"), {
+      target: { value: "resume-version-2" },
+    });
 
     expect(screen.getByText("Analyse the selected resume first.")).toBeTruthy();
+    expect(screen.queryByText("Strong backend fit.")).toBeNull();
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
     expect((screen.getByRole("button", { name: "Generate prep brief" }) as HTMLButtonElement).disabled).toBe(
       true,
