@@ -1,6 +1,6 @@
 # Phase 4 — Hardening and Production Readiness
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-4-hardening (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-4-hardening (from main)
 
 **Goal:** Close the Phase 4 roadmap: verified weekly database backups to R2, replayable deletion tombstones with a restore runbook and six-month restore drill checklist, OWASP-focused security hardening and tests, Playwright end-to-end critical-flow and accessibility/responsive coverage, deployment health checks and a documented rollback procedure, and an independent UI/UX audit that reaches at least 9.5/10 before the phase is considered done.
 
