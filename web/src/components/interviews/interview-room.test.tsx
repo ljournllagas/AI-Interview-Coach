@@ -30,6 +30,7 @@ vi.mock("@/components/interviews/voice/voice-room", () => ({
 }));
 
 vi.mock("@monaco-editor/react", () => ({
+  loader: { config: () => undefined },
   default: function MockEditor({
     value = "",
     options,

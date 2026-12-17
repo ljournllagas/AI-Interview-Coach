@@ -343,9 +343,9 @@ export function CodingLab({
                             aria-live="polite"
                             className="flex flex-col gap-2 rounded-tile border border-border p-3"
                           >
-                            <h4 className="font-heading text-sm font-semibold text-text-primary">
+                            <h3 className="font-heading text-sm font-semibold text-text-primary">
                               Coach feedback
-                            </h4>
+                            </h3>
                             <p className="text-sm text-text-primary">{result.feedback.summary}</p>
                             {result.feedback.rootCause.trim() !== "" && (
                               <p className="text-sm text-text-secondary">
@@ -355,9 +355,9 @@ export function CodingLab({
                             )}
                             {result.feedback.suggestions.length > 0 && (
                               <div className="flex flex-col gap-1">
-                                <h4 className="font-heading text-sm font-semibold text-text-primary">
+                                <h3 className="font-heading text-sm font-semibold text-text-primary">
                                   Suggestions
-                                </h4>
+                                </h3>
                                 <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-text-secondary">
                                   {result.feedback.suggestions.map((item) => (
                                     <li key={item}>{item}</li>
@@ -367,9 +367,9 @@ export function CodingLab({
                             )}
                             {result.feedback.nextSteps.length > 0 && (
                               <div className="flex flex-col gap-1">
-                                <h4 className="font-heading text-sm font-semibold text-text-primary">
+                                <h3 className="font-heading text-sm font-semibold text-text-primary">
                                   Next steps
-                                </h4>
+                                </h3>
                                 <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-text-secondary">
                                   {result.feedback.nextSteps.map((item) => (
                                     <li key={item}>{item}</li>
@@ -383,9 +383,9 @@ export function CodingLab({
                     )}
                     {rowsFor(challenge.key).length > 0 && (
                       <section className="flex flex-col gap-2">
-                        <h4 className="font-heading text-sm font-semibold text-text-primary">
+                        <h3 className="font-heading text-sm font-semibold text-text-primary">
                           Attempt history
-                        </h4>
+                        </h3>
                         <ul
                           aria-label={`Attempt history for ${challenge.title}`}
                           className="flex flex-col gap-1.5"

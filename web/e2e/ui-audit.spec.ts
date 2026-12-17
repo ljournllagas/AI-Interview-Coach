@@ -2,6 +2,8 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
+import { resetAppState } from "./reset";
+
 // Visual evidence harness: signs in with the test auth handler and captures
 // every top-level screen at desktop and mobile widths in light and dark.
 // Screenshots land in artifacts/ui-audit/ so a reviewer can look at them.
@@ -24,6 +26,10 @@ const viewports = [
   ["desktop", { width: 1440, height: 900 }],
   ["mobile", { width: 390, height: 844 }],
 ] as const;
+
+test.beforeEach(async ({ request }) => {
+  await resetAppState(request);
+});
 
 async function signIn(page: Page) {
   await page.goto("/signin");

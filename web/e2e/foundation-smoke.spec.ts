@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+import { resetAppState } from "./reset";
+
+test.beforeEach(async ({ request }) => {
+  await resetAppState(request);
+});
+
 test("sign in, edit the Developer Profile, accept AI Consent, sign out", async ({ page }) => {
   // 1. Signed out, the Dashboard sends the browser to the sign-in page.
   await page.goto("/");
@@ -11,7 +17,7 @@ test("sign in, edit the Developer Profile, accept AI Consent, sign out", async (
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await expect(page.getByText("Complete your Developer Profile")).toBeVisible();
 
-  // 3. Settings › Developer Profile saves.
+  // 3. Settings > Developer Profile saves.
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   const profile = page.locator("#developer-profile");
   await profile.getByLabel("Display name").fill("Ada");
@@ -24,12 +30,14 @@ test("sign in, edit the Developer Profile, accept AI Consent, sign out", async (
   await expect(page.getByRole("heading", { name: "Welcome back, Ada" })).toBeVisible();
   await expect(page.getByText("Complete your Developer Profile")).toHaveCount(0);
 
-  // 5. Settings › Privacy accepts the current AI Consent notice.
+  // 5. Settings > Privacy accepts the current AI Consent notice.
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   const privacy = page.locator("#privacy");
-  await expect(privacy.getByText("AI Consent: Never given", { exact: true })).toBeVisible();
-  await privacy.getByRole("button", { name: "Accept" }).click();
-  await expect(privacy.getByText("AI Consent: Current", { exact: true })).toBeVisible();
+  await expect(
+    privacy.getByText("Review what is sent to Google Gemini before using AI features."),
+  ).toBeVisible();
+  await privacy.getByRole("button", { name: "Accept", exact: true }).click();
+  await expect(privacy.getByText("You accepted the current AI notice.")).toBeVisible();
 
   // 6. Sign out returns to the sign-in page.
   await page.getByRole("banner").getByRole("button", { name: "Sign out" }).click();

@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated Monaco assets copied from node_modules before dev/build.
+    "public/monaco/**",
   ]),
 ]);
 

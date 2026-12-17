@@ -76,6 +76,51 @@ jobs:
       - name: Tombstone replay tests
         run: node --test scripts/replay-tombstones.test.mjs
 
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Run e2e suite
+        run: |
+          bash scripts/e2e-up.sh
+          npm --prefix web run e2e
+
+      - name: Upload e2e failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: |
+            web/test-results/
+            artifacts/e2e/api.log
+          if-no-files-found: warn
+
+      - name: Stop local API
+        if: always()
+        run: |
+          [ -f artifacts/e2e/api.pid ] && kill "$(cat artifacts/e2e/api.pid)" 2>/dev/null || true
+
   secrets:
     runs-on: ubuntu-latest
     steps:

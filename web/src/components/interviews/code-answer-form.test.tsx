@@ -19,6 +19,7 @@ type MockEditorProps = {
 };
 
 vi.mock("@monaco-editor/react", () => ({
+  loader: { config: () => undefined },
   default: function MockEditor({
     value = "",
     language,

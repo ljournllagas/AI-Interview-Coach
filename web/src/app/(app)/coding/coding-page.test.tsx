@@ -22,6 +22,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
 vi.mock("@monaco-editor/react", () => ({
+  loader: { config: () => undefined },
   default: ({ path, value }: { path?: string; value?: string }) => (
     <div data-testid={`monaco-${path}`} data-value={value} />
   ),

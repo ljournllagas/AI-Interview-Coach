@@ -5,10 +5,26 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { themeChangeEvent } from "@/lib/theme-preference";
 
-const MonacoEditor = dynamic(() => import("@monaco-editor/react").then((mod) => mod.default), {
-  ssr: false,
-  loading: () => <EditorLoading />,
-});
+const monacoLoaderConfig = { paths: { vs: "/monaco/vs" } } as const;
+
+/** Monaco ships its AMD bundle under public/monaco so the CSP can stay self-only. */
+export function configureMonacoLoader(loader: {
+  config: (config: { paths: { vs: string } }) => void;
+}) {
+  loader.config({ paths: monacoLoaderConfig.paths });
+}
+
+const MonacoEditor = dynamic(
+  () =>
+    import("@monaco-editor/react").then((mod) => {
+      if (mod.loader) configureMonacoLoader(mod.loader);
+      return mod.default;
+    }),
+  {
+    ssr: false,
+    loading: () => <EditorLoading />,
+  },
+);
 
 function EditorLoading() {
   return (

@@ -14,6 +14,7 @@ import type {
 import { CodingLab, toAttemptView } from "./coding-lab";
 
 vi.mock("@monaco-editor/react", () => ({
+  loader: { config: () => undefined },
   default: ({
     value,
     onChange,
@@ -239,13 +240,15 @@ describe("CodingLab", () => {
     render(<CodingLab challenges={challenges} />);
     fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
 
-    expect(await screen.findByRole("heading", { name: "Coach feedback" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Coach feedback", level: 3 }),
+    ).toBeTruthy();
     expect(screen.getByText("Coach summary.")).toBeTruthy();
     expect(screen.getByText("Missing empty guard.")).toBeTruthy();
     expect(screen.getByText("Handle empty arrays.")).toBeTruthy();
     expect(screen.getByText("Add an edge-case check.")).toBeTruthy();
-    expect(screen.getByText("Suggestions")).toBeTruthy();
-    expect(screen.getByText("Next steps")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Suggestions", level: 3 })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Next steps", level: 3 })).toBeTruthy();
     const resultPanel = screen.getByText("All tests passed.").closest("[role='status']");
     expect(resultPanel?.textContent).not.toContain("Get feedback");
     expect(screen.getByRole("button", { name: "Get feedback for Distinct values in order" })).toBeTruthy();
@@ -443,7 +446,7 @@ describe("CodingLab", () => {
     for (const panel of screen.getAllByRole("status")) {
       expect(panel.textContent).not.toContain("latest code");
     }
-    expect(screen.getByRole("heading", { name: "Attempt history" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Attempt history", level: 3 })).toBeTruthy();
     const list = screen.getByRole("list", {
       name: "Attempt history for Distinct values in order",
     });
