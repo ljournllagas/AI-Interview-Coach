@@ -263,7 +263,6 @@ function auditDescriptor(tombstone) {
 }
 
 function tombstoneCte(tombstone, newId) {
-  const audit = auditDescriptor(tombstone);
   return `tombstone_insert AS (
     INSERT INTO deletion_tombstones (id, entity_type, entity_id, deleted_at, r2_ledger_key)
     VALUES (${sqlLiteral(newId())}, ${sqlLiteral(tombstone.entityType)}, ${sqlLiteral(tombstone.entityId)}, ${sqlLiteral(tombstone.deletedAt)}::timestamptz, ${sqlLiteral(tombstone.ledgerKey)})
@@ -638,8 +637,8 @@ function pruneOrphanResumes({
   return orphans.length;
 }
 
-function printTombstone(out, tombstone, prefix) {
-  out(`${prefix} type=${tombstone.entityType} id=${tombstone.entityId} deleted_at=${tombstone.deletedAt} ledger_key=${tombstone.ledgerKey}`);
+function formatTombstone(tombstone, prefix) {
+  return `${prefix} type=${tombstone.entityType} id=${tombstone.entityId} deleted_at=${tombstone.deletedAt} ledger_key=${tombstone.ledgerKey}`;
 }
 
 function countByType(tombstones) {
@@ -681,7 +680,10 @@ export async function runCli(argv, dependencies = {}) {
     }).sort(compareText);
 
     if (ledgerKeys.length === 0 && !args.pruneOrphanResumes) {
-      out('replay_result=tombstones=0 reset_all=false');
+      if (args.dryRun) {
+        out('dry_run=true');
+      }
+      out(`replay_result=tombstones=0 reset_all=false dry_run=${args.dryRun}`);
       return 0;
     }
 
@@ -710,31 +712,38 @@ export async function runCli(argv, dependencies = {}) {
     const counts = countByType(plan.all.concat(plan.individual));
     const selectedCount = plan.all.length + plan.individual.length;
 
+    // Success-shaped output is buffered until R2 deletes and the psql transaction succeed,
+    // so a failed run never prints a replay_result or completed-replay lines.
+    const successLines = [];
     if (args.dryRun) {
       out('dry_run=true');
+      out(
+        `replay_result=tombstones=${selectedCount} reset_all=${plan.resetAll} all=${counts.all}`
+        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} dry_run=true`,
+      );
       out(
         `plan reset_all=${plan.resetAll} selected=${selectedCount} all=${counts.all}`
         + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume}`,
       );
       for (const tombstone of plan.all) {
-        printTombstone(out, tombstone, 'tombstone');
+        out(formatTombstone(tombstone, 'tombstone'));
       }
       for (const tombstone of plan.individual) {
-        printTombstone(out, tombstone, 'tombstone');
+        out(formatTombstone(tombstone, 'tombstone'));
       }
     } else if (selectedCount > 0) {
-      out(
+      successLines.push(
         `replay_result=tombstones=${selectedCount} reset_all=${plan.resetAll} all=${counts.all}`
-        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume}`,
+        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} dry_run=false`,
       );
       for (const tombstone of plan.all) {
-        printTombstone(out, tombstone, 'replay');
+        successLines.push(formatTombstone(tombstone, 'replay'));
       }
       for (const tombstone of plan.individual) {
-        printTombstone(out, tombstone, 'replay');
+        successLines.push(formatTombstone(tombstone, 'replay'));
       }
     } else {
-      out('replay_result=tombstones=0 reset_all=false');
+      out('replay_result=tombstones=0 reset_all=false dry_run=false');
     }
 
     let plannedResumeKeys = new Set();
@@ -764,6 +773,9 @@ export async function runCli(argv, dependencies = {}) {
         ], { input: sql });
         if (result.status !== 0) {
           throw new Error('database replay failed');
+        }
+        for (const line of successLines) {
+          out(line);
         }
       }
     }

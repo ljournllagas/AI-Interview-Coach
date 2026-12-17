@@ -357,6 +357,23 @@ test('runCli treats an empty ledger prefix as a successful no-op', async () => {
   assert.equal(result.code, 0);
   assert.equal(result.calls.some((call) => rmKey(call) !== undefined), false);
   assert.equal(result.calls.some((call) => call.command === 'psql'), false);
+  assert.match(result.stdout.join('\n'), /replay_result=tombstones=0 reset_all=false dry_run=false/);
+});
+
+test('runCli empty ledger dry-run emits the dry_run marker', async () => {
+  const runner = createRunner((call) => {
+    if (isListCall(call, 'deletion-ledger/')) {
+      return listResponse([]);
+    }
+    return undefined;
+  });
+
+  const result = await invoke(['--backup-time', '2026-12-17T03:00:00Z', '--dry-run'], runner);
+  assert.equal(result.code, 0);
+  assert.ok(result.stdout.includes('dry_run=true'));
+  assert.match(result.stdout.join('\n'), /replay_result=tombstones=0 reset_all=false dry_run=true/);
+  assert.equal(result.calls.some((call) => rmKey(call) !== undefined), false);
+  assert.equal(result.calls.some((call) => call.command === 'psql'), false);
 });
 
 test('runCli ignores tombstones older than or equal to the backup time', async () => {
@@ -452,6 +469,7 @@ test('runCli dry-run performs only reads and reports the plan without secrets', 
   assert.equal(result.calls.some((call) => isPsqlWrite(call)), false);
   const output = result.stdout.join('\n');
   assert.match(output, /dry_run=true/);
+  assert.match(output, /replay_result=tombstones=2 reset_all=false all=0 interviews=1 job_descriptions=0 resumes=1 dry_run=true/);
   assert.match(output, /interview/);
   assert.match(output, new RegExp(interviewId));
   assert.match(output, new RegExp(resumeVersionKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
@@ -525,7 +543,89 @@ test('runCli leaves the database untouched when resume R2 deletion fails', async
   const result = await invoke(['--backup-time', '2026-12-17T03:00:00Z'], runner);
   assert.equal(result.code, 1);
   assert.equal(result.calls.some((call) => isPsqlWrite(call)), false);
+  assert.equal(result.stdout.some((line) => line.startsWith('replay_result=')), false);
+  assert.equal(result.stdout.some((line) => line.startsWith('replay ')), false);
   assertNoSecrets(result.stdout.concat(result.stderr));
+});
+
+function assertNoReplaySuccessLines(lines) {
+  assert.equal(lines.some((line) => line.startsWith('replay_result=')), false, 'unexpected replay_result before completion');
+  assert.equal(lines.some((line) => line.startsWith('replay ')), false, 'unexpected replay lines before completion');
+}
+
+test('runCli prints no replay success output when the database replay fails', async () => {
+  const resumeId = uuid(1);
+  const resumeKey = `resumes/${resumeId}/${uuid(2)}.pdf`;
+  const resume = tombstone('resume', resumeId, '2026-12-18T00:00:00Z');
+
+  const runner = createRunner((call) => {
+    if (isListCall(call, 'deletion-ledger/')) {
+      return listResponse([resume.ledgerKey]);
+    }
+    if (cpKey(call) === resume.ledgerKey) {
+      return { status: 0, stdout: JSON.stringify({ entityType: 'resume', entityId: resumeId, deletedAt: resume.deletedAt }), stderr: '' };
+    }
+    const select = psqlSelectSql(call);
+    if (select && select.includes('FROM resume_versions')) {
+      return { status: 0, stdout: `${resumeKey}\n`, stderr: '' };
+    }
+    if (rmKey(call) === resumeKey) {
+      return { status: 0, stdout: '', stderr: '' };
+    }
+    if (isPsqlWrite(call)) {
+      return { status: 1, stdout: '', stderr: 'transaction failed' };
+    }
+    return undefined;
+  });
+
+  const result = await invoke(['--backup-time', '2026-12-17T03:00:00Z'], runner);
+  assert.equal(result.code, 1);
+  assert.match(result.stderr.join('\n'), /replay_error=database replay failed/);
+  assertNoReplaySuccessLines(result.stdout);
+});
+
+test('runCli prints replay success output only after the database transaction succeeds', async () => {
+  const resumeId = uuid(1);
+  const resumeKey = `resumes/${resumeId}/${uuid(2)}.pdf`;
+  const resume = tombstone('resume', resumeId, '2026-12-18T00:00:00Z');
+  let psqlCompleted = false;
+
+  const runner = createRunner((call) => {
+    if (isListCall(call, 'deletion-ledger/')) {
+      return listResponse([resume.ledgerKey]);
+    }
+    if (cpKey(call) === resume.ledgerKey) {
+      return { status: 0, stdout: JSON.stringify({ entityType: 'resume', entityId: resumeId, deletedAt: resume.deletedAt }), stderr: '' };
+    }
+    const select = psqlSelectSql(call);
+    if (select && select.includes('FROM resume_versions')) {
+      return { status: 0, stdout: `${resumeKey}\n`, stderr: '' };
+    }
+    if (rmKey(call) === resumeKey) {
+      return { status: 0, stdout: '', stderr: '' };
+    }
+    if (isPsqlWrite(call)) {
+      psqlCompleted = true;
+      return { status: 0, stdout: '', stderr: '' };
+    }
+    return undefined;
+  });
+
+  const emitted = [];
+  const code = await runCli(['--backup-time', '2026-12-17T03:00:00Z'], {
+    env: baseEnv,
+    runCommand: runner.runCommand,
+    stdout: (line) => emitted.push({ line, psqlCompleted }),
+    stderr: () => {},
+  });
+  assert.equal(code, 0);
+  const replayLines = emitted.filter(({ line }) => line.startsWith('replay_result=') || line.startsWith('replay '));
+  assert.equal(replayLines.length, 2);
+  assert.ok(replayLines.every(({ psqlCompleted: done }) => done), 'replay success output emitted before psql completed');
+  const output = emitted.map(({ line }) => line).join('\n');
+  assert.match(output, /replay_result=tombstones=1 reset_all=false all=0 interviews=0 job_descriptions=0 resumes=1 dry_run=false/);
+  assert.match(output, /replay type=resume/);
+  assert.match(output, /r2_deleted key=/);
 });
 
 test('runCli rejects unexpected resume keys and protected prefixes before deleting', async () => {
