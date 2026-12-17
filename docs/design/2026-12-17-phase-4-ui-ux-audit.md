@@ -61,3 +61,46 @@ Shared settings: production CSP is emitted by the web proxy for page responses. 
   2. Confirm DevTools Network shows the `wss://generativelanguage.googleapis.com/...` WebSocket stays connected.
   3. Confirm the browser console shows no CSP violation and voice turns still complete.
 - Expected outcome: WebSocket connects and streams with no CSP error.
+
+## Independent UI/UX audit (R10)
+
+**Reviewer persona:** independent senior UI/UX designer, technical recruiter for .NET backend and AI engineering roles, and certification proctor / exam-integrity specialist (read-only; no file changes).  
+**Date:** 2026-12-17  
+**Model:** `opencode-go/deepseek-v4.1-flash` (same model as the session)  
+**Branch/reviewed state:** `phase-4-hardening`, round 1 at `002029f`; round 2 re-audit after fixes commit `43b47bd` (`fix(ui): address Phase 4 UX audit findings`).  
+**Primary evidence:** fresh running-app Playwright screenshots in `artifacts/ui-audit/` for all top-level light/dark desktop/mobile routes (including new `coding-*` captures), source under `web/src/`, `web/e2e/`, and the product/design/security docs. Review limitation: the reviewer inspected fresh screenshots and source/tests; the web server was not running during the review and cloud-only R2 PUT/Gemini Live paths were not live-verified.
+
+### Round 1 result - CHANGES REQUIRED, 9.28/10
+
+Weighted subscores: technical recruiting realism 9.20; proctoring/exam-integrity and trust cues 9.00; WCAG 2.2 AA accessibility 9.50; responsive behavior 9.40; clarity and copy 9.10; visual hierarchy and craft 9.60; consistency 9.10; feedback/error/empty/loading states 9.30; critical-flow usability 9.20.
+
+Blocking findings (prevented reaching 9.5):
+
+1. **B1 - Voice consent notice missing from `/privacy` and not re-readable in Settings.** The persistent privacy page rendered only the AI notice; Settings offered no way for accepted/outdated voice users to re-read the separate voice notice and Google Live transient-retention disclosure; sign-in/privacy copy said audio is never retained without qualification.
+2. **B2 - Delete-all-data dialog under-disclosed scope and over-stated permanence.** It listed only interviews, job descriptions, resumes and profile settings and did not explain 30-day backup expiry/tombstone reconciliation.
+3. **B3 - Resume extracted-text edits could be lost on in-app navigation.** Resume detail used only a manual `beforeunload` listener instead of the shared unsaved-changes guard.
+4. **B4 - Settings instruction was inaccurate.** It said only theme saved immediately and all other sections used Save, while consent and data actions are also immediate.
+5. **B5 - Coding Lab attempt history stayed stale until page reload.** A successful run updated only the result, not the history list, and the e2e test reloaded before asserting history.
+
+Should-fix findings: S1 Coding feedback did not disclose Gemini context/AI budget use; S2 JD/Career Profile mismatch warning was promised in docs but unimplemented; S3 report score/comparable cards lacked a practice-evidence/small-sample caveat; S4 Coding Lab mounted all eight editors with no navigation; S5 resume list showed "Needs AI consent" after consent was granted. Minors: "Mid" vs "Mid-level" label, zero-budget meter looking filled, Next dev indicator in screenshots/missing detail captures, delete-all busy focus loss.
+
+### Fixes applied (commit `43b47bd`)
+
+- **B1:** `/privacy` now renders separate **AI Consent** (`2026-12-10`) and **Voice sessions** (`2026-12-13`) notices with `#voice` anchor and exact Google Live transient-retention wording; Settings adds a persistent "Read voice notice" link for every consent state; sign-in/privacy/Settings copy now says the app stores only the transcript and does not retain audio while Google may temporarily keep Live session context during resumption. Tests cover all states.
+- **B2/B4:** Delete-all dialog enumerates every deleted category (interviews, transcripts/reports, job descriptions, resumes, Prep Briefs, Practice Drills, Coding Lab attempts, skill evidence/assessments/recommendations, profile and settings) and states backups age out within 30 days and tombstones prevent restored backups from resurrecting deleted records; Settings description now distinguishes immediate-save theme/consent/data actions from Developer Profile/AI Budget Save buttons.
+- **B3:** Resume detail uses `useUnsavedChanges(textDirty)` with a regression test for the shared leave dialog on in-app navigation.
+- **B5:** Coding Lab keeps history in state and prepends successful attempts immediately; Vitest and Playwright assert history appears after Run tests before reload while preserving reload restore/Load attempt guards.
+- **S1:** Coding Lab feedback disclosure states code, test results and active Prep Brief context are sent to Google Gemini under AI consent and use the monthly AI budget.
+- **S2:** Explicitly deferred in `docs/DECISION_LOG.md` D-079; stale promise removed from `docs/PRODUCT_SPEC.md` and `CAREER_PROFILE_JD_MISMATCH_WARNING` removed from `docs/API_SPEC.md`.
+- **S3:** Report score card carries "Scores are practice evidence, not a hiring prediction. Small comparable samples are directional only." and comparable card has the sample caveat.
+- **S4:** Accessible "Challenge navigation" jump links added for all Coding Lab challenges, with `/coding` added to the UI screenshot harness.
+- **S5:** Resume list derives status through `analysisStatusWithConsent` using live bootstrap consent state.
+- **Minors:** Developer Profile uses "Mid-level"; dashboard budget card labels `₱0 of ... spent this month`; delete-all busy confirm keeps focus via `aria-disabled`/pointer-events instead of `disabled`.
+
+### Round 2 re-audit result - PASS, 9.53/10
+
+Weighted subscores: technical recruiting realism 9.55; proctoring/exam-integrity and trust cues 9.65; WCAG 2.2 AA accessibility 9.50; responsive behavior 9.45; clarity and copy 9.55; visual hierarchy and craft 9.60; consistency 9.45; feedback/error/empty/loading states 9.50; critical-flow usability 9.50.
+
+The reviewer verified all five blockers resolved with source, test and screenshot evidence, verified S1/S3/S4/S5 and M1/M2/M4 fixed and accepted S2's explicit D-079 deferral. No blockers remained. Non-blocking residual notes for optional follow-up: Coding Lab jump anchors could add `scroll-mt-*` under the sticky header; loading a just-finished attempt after getting feedback should keep the feedback on the history row; lazy-mount/collapse non-active editors would reduce low-end mobile cost; audit screenshots could be captured against a production build/disable dev indicators and include detail/report/practice surfaces.
+
+**Final independent score: 9.53 / 10 (PASS, target >= 9.5/10).**
