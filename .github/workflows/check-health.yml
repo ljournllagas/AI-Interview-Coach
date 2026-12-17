@@ -1,0 +1,85 @@
+name: Check health
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Full commit SHA the running API must report in /health/ready version.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check health endpoints
+        env:
+          WORKER_HOST: ${{ vars.WORKER_HOST }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$WORKER_HOST" ]; then
+            echo "The WORKER_HOST repository variable is not set." >&2
+            exit 1
+          fi
+
+          EXPECTED_SHA="$(printf '%s' "$EXPECTED_SHA" | tr -d '[:space:]')"
+          if [ -n "$EXPECTED_SHA" ] && ! printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "expected_sha must be a full 40-character lowercase commit SHA." >&2
+            exit 1
+          fi
+
+          fetch() {
+            local path="$1" out="$2" code
+            if ! code="$(curl --fail --silent --show-error --connect-timeout 10 --max-time 30 \
+              --output "$out" --write-out '%{http_code}' "https://$WORKER_HOST$path")"; then
+              echo "Health check failed: $path is unreachable or did not return HTTP 200." >&2
+              return 1
+            fi
+            if [ "$code" != "200" ]; then
+              echo "Health check failed: $path returned HTTP $code." >&2
+              return 1
+            fi
+          }
+
+          live="$RUNNER_TEMP/health-live.json"
+          ready="$RUNNER_TEMP/health-ready.json"
+          fetch /health/live "$live"
+          fetch /health/ready "$ready"
+
+          if ! jq -e '.status == "live" and (.version | type == "string")' "$live" >/dev/null; then
+            echo "Health check failed: /health/live returned an unexpected body." >&2
+            exit 1
+          fi
+
+          if ! jq -e '.status == "ready" and .checks.database == "ok" and .checks.config == "ok" and (.version | type == "string")' "$ready" >/dev/null; then
+            status="$(jq -r 'if (.status | type) == "string" then .status else "unknown" end' "$ready" 2>/dev/null || echo unknown)"
+            database="$(jq -r 'if (.checks.database | type) == "string" then .checks.database else "unknown" end' "$ready" 2>/dev/null || echo unknown)"
+            config="$(jq -r 'if .checks.config == "ok" then "ok" else "not_ok" end' "$ready" 2>/dev/null || echo unknown)"
+            echo "Health check failed: /health/ready status=$status database=$database config=$config." >&2
+            exit 1
+          fi
+
+          version="$(jq -r '.version' "$ready")"
+          if [ -n "$EXPECTED_SHA" ] && [ "$version" != "$EXPECTED_SHA" ]; then
+            echo "Health check failed: version $version does not match expected $EXPECTED_SHA." >&2
+            exit 1
+          fi
+
+          summary="$RUNNER_TEMP/health-summary.txt"
+          {
+            echo "Health check passed"
+            echo "/health/live: HTTP 200, status live"
+            echo "/health/ready: HTTP 200, status ready, database ok, config ok"
+            echo "Version: $version"
+            if [ -n "$EXPECTED_SHA" ]; then
+              echo "Expected version: matched $EXPECTED_SHA"
+            fi
+          } > "$summary"
+          cat "$summary"
+          cat "$summary" >> "$GITHUB_STEP_SUMMARY"

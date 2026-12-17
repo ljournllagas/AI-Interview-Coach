@@ -79,6 +79,7 @@ GitHub Actions workflows:
 1. PR validation: restore/build/test .NET; lint/typecheck/test frontend; dependency scan; secret scan.
 2. Production deployment: manual `workflow_dispatch` of the Deploy workflow from `main` only; build images, apply migrations, publish Career Profiles, deploy, smoke test. Merges to `main` run CI only. There is no hosted development environment (D-046).
 3. Weekly backup: `.github/workflows/backup.yml` runs on Sunday 03:00 UTC and on manual `workflow_dispatch` (single concurrency slot, 30-minute timeout) from `main`. It validates the required secrets and fails naming only the missing names (`NEON_DIRECT_URL`, `R2__ACCOUNTID`, `R2__BUCKET`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`), installs PostgreSQL 17 client tools, and runs `scripts/backup-database.sh` with `R2__ACCOUNTID`/`R2__BUCKET` mapped to `R2_ACCOUNT_ID`/`R2_BUCKET` and the dedicated `BACKUP_R2_*` token mapped to `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` (`AWS_DEFAULT_REGION=auto`). The script writes a custom-format `pg_dump --no-owner --no-privileges`, validates it with `pg_restore --list` and a non-empty check, uploads it to `s3://$R2_BUCKET/backups/postgres/YYYY/MM/YYYYMMDDTHHMMSSZ.dump` at `https://<account>.r2.cloudflarestorage.com` with `--region auto`, and verifies the remote `ContentLength` matches the local byte size. Success writes the backup key and byte size to the step summary; failure writes only the failing stage (`config`, `pg_dump`, `validate`, `upload` or `verify`), creates or comments on an open GitHub issue titled `[backup] Weekly backup failed` containing only the run URL, ref and stage, and fails the job. The next successful run comments on and closes any open matching issue. Output never includes command output, credentials or the database URL.
+4. On-demand health check: `.github/workflows/check-health.yml` is manual `workflow_dispatch` with `permissions: contents: read` and the optional `expected_sha` input. It reads the `WORKER_HOST` repository variable and fails explicitly when it is unset, requests `https://$WORKER_HOST/health/live` and `/health/ready` with `curl --fail --silent --show-error --connect-timeout 10 --max-time 30`, and validates the bodies with `jq`: both endpoints must return HTTP 200, `/health/live` must report `status=live`, and `/health/ready` must report `status=ready`, `checks.database=ok` and `checks.config=ok`. When `expected_sha` is provided it must be a full 40-character commit SHA and must equal `/health/ready` `version`; any mismatch, non-200 response or unreachable endpoint fails the run. The console and step summary show only status and version, never headers or secrets.
 
 ### Deploy usage
 
@@ -158,6 +159,12 @@ Do not run production deployment while an interview is active. Before deployment
   `[backup] Weekly backup failed` (run URL, ref and failing stage only) and fails the workflow
   run; the next successful run closes the issue. The step summary carries only the backup key
   and byte size, or the failing stage.
+- On-demand health check: Actions › **Check health** › **Run workflow** (`.github/workflows/check-health.yml`) checks `/health/live` and `/health/ready` through the Worker. Leave `expected_sha` empty for a plain liveness/readiness check, or pass the full commit SHA a deployment should report (for example after a deploy or rollback, see §9) to confirm the running version. It fails on any mismatch or unreachable endpoint and prints only status and version.
+- Alert channels:
+  - Deploy failure: the failed Actions run and GitHub's workflow-failure notification to the owner; the Deploy workflow cannot roll forward past a failed migration or smoke test.
+  - Backup failure: the open `[backup] Weekly backup failed` GitHub issue plus the failed backup run (see above).
+  - AI budget warning: the in-app 80%/100% budget warning UI, with new AI work blocked at the cap.
+  - External monitoring: owner-configured uptime monitoring on `https://$WORKER_HOST/health/ready` (or a manual Check health run), Cloudflare notifications (Workers, R2), and Neon alerts (compute/storage). No paid on-call or monitoring service is part of the app.
 - No full distributed tracing platform required initially.
 
 ## 9. Recovery runbook
@@ -237,15 +244,24 @@ RTO: target to be measured at the first restore drill (no measured RTO exists ye
 
 ### Failed deploy
 
-1. Read the failed Deploy run and note the SHA it was deploying plus the step that failed
-   (migration, Worker deploy or smoke test).
-2. Do not touch the database by hand. Migrations that already applied stay applied; they are
-   expand-only, so the previous release still runs against them.
+1. Read the failed Deploy run and note the failing SHA and the step that failed (migration,
+   Worker deploy or smoke test).
+2. Do not touch the database by hand. Confirm the migrations are expand-only: migrations that
+   already applied stay applied, so the previous release still runs against them.
 3. Dispatch Deploy with `sha` set to the last good commit on `main`. It rebuilds, re-runs the
-   migration bundle (a no-op for applied migrations), redeploys and smoke-tests.
+   migration bundle (a no-op for applied migrations), redeploys and smoke-tests `/health/ready`
+   until it reports that SHA.
 4. If the last good commit is not an ancestor of `main` or the database itself is damaged, stop
    and follow **Database restore** instead.
-5. Record the failed SHA, the recovery SHA and the time window in the incident note.
+5. Run the **Check health** workflow (`.github/workflows/check-health.yml`) with `expected_sha`
+   set to the full recovery SHA. It must report live and ready HTTP 200, `status=ready`,
+   `checks.database=ok`, `checks.config=ok` and a matching version; fix or roll back further if
+   it fails.
+6. Verify the app flows through the Worker after the rollback: sign in, load the lists, open a
+   document or report, and create and delete a test job description or resume to confirm writes
+   reach R2 and the database.
+7. Record the failing SHA, the recovery SHA, the Check health result and the time window in the
+   incident note.
 
 ### Interrupted interview
 1. Load session state and last persisted checkpoint.

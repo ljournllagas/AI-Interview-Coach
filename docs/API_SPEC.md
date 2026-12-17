@@ -12,6 +12,7 @@
 - Active-session updates use conditional writes instead of `ETag`/`If-Match`: an answer is written only while the Interview is still active and the Turn is unanswered and newest; the next Turn is inserted after re-reading the active status inside the transaction. A lost condition is 409 `INTERVIEW_INVALID_STATE`. Document edits use the `used_at` copy-on-write rule (§5).
 - A retried `POST /interviews` after a lost response gets 409 `INTERVIEW_ALREADY_ACTIVE`; a retried `/complete` after success is an idempotent `200` with the latest `reportStatus`, and a retried `/abandon` gets 409 `INTERVIEW_INVALID_STATE` "This interview is already closed." The client treats a 409 as success and loads the open or closed Interview; the setup page redirects an open Interview to its room on load and the Dashboard resume card exposes it, which is the recovery path for a lost response.
 - Do not return internal prompt text, API keys, provider credentials, or hidden rubric instructions.
+- Every API response carries security headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, plus `Strict-Transport-Security: max-age=31536000; includeSubDomains` in Production only.
 
 ## 2. Authentication
 

@@ -171,9 +171,24 @@ Produces: `DataProtection__KeyEncryptionKey`, the origin secret.
       secrets and is not run by CI.
 - [x] In the repository's Actions **variables**, add `GCP_PROJECT_ID`, and `WORKER_HOST` - the
       Worker hostname from the CORS and OAuth steps above (`<worker>.workers.dev`, no
-      `https://` prefix). The Deploy workflow's `/health/ready` smoke test reads it.
+      `https://` prefix). The Deploy workflow's `/health/ready` smoke test and the Check health
+      workflow read it.
 
-Produces: every secret and variable the Deploy workflow reads. No secret is ever committed.
+- [ ] Owner alert checklist:
+      - [ ] GitHub Actions failure notifications for Deploy, Weekly backup and Check health
+            reach the owner's email.
+      - [ ] The US$1 Google Cloud budget alert (item 1) emails the owner.
+      - [ ] Watch the GitHub issue titled `[backup] Weekly backup failed`; the next successful
+            backup comments on and closes it.
+      - [ ] Confirm the in-app AI budget warning UI (80%/100%) is visible when the budget
+            threshold is crossed.
+      - [ ] Configure external uptime monitoring on `https://<worker>.workers.dev/health/ready`,
+            or run the Check health workflow manually with `expected_sha` when a deployment or
+            rollback needs verification (`docs/DEPLOYMENT_OPERATIONS.md` §6, §8, §9).
+      - [ ] Configure Cloudflare notifications (Workers errors/usage, R2) and Neon alerts
+            (compute/storage/usage) in each provider dashboard.
+
+Produces: every secret and variable the Deploy and Check health workflows read, plus the owner alert checklist. No secret is ever committed.
 
 ## 9. Cloudflare Worker secret and API settings
 
