@@ -194,7 +194,9 @@ The recurring six-month drill is in `docs/runbooks/restore-drill.md`.
 4. Replay deletions recorded after the backup. The replay script needs Node 24, `psql` and
    `aws` on `PATH`, plus this environment block (direct connection to the restored database,
    R2 bucket and a token with list/read on `deletion-ledger/` and list/read/delete on
-   `resumes/`; the dedicated backup token works):
+   `resumes/`; the dedicated backup token is bucket-wide Object Read & Write and works because
+   the script never targets `backups/postgres/` or `deletion-ledger/` for deletion and refuses
+   protected keys):
 
    ```bash
    export DATABASE_URL="<restored database direct connection URL>"

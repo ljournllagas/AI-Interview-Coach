@@ -27,7 +27,9 @@ branch, `backups/postgres/` or `deletion-ledger/`.
 - [ ] `pg_restore` (PostgreSQL 17 client), `psql`, `aws` and Node 24 are on `PATH`; an `aws`
       profile or environment variables can read/write the bucket and use the R2 endpoint.
 - [ ] The replay credential can list/read `deletion-ledger/` and list/read/delete `resumes/` (the
-      dedicated backup token is sufficient); it is never given `backups/postgres/` delete access.
+      dedicated backup token is bucket-wide Object Read & Write and works because the script only
+      targets those prefixes and refuses to delete `backups/postgres/` or `deletion-ledger/` keys).
+      For a credential restricted in R2 as well, use a separate token scoped to those prefixes.
 - [ ] A maintenance window or notice is agreed if the drill is run against a restored copy that
       will be promoted to production.
 
