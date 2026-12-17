@@ -18,7 +18,7 @@ Before the session, the backend creates a hidden plan containing:
 - Initial difficulty and target-level expectations.
 - Coverage targets and time allocation.
 - Required/optional topics based on selected JD and resume.
-- Question-type mix (conceptual, scenario, debugging, system design, coding). `codeWriting` C# exercises appear only on profiles that declare the C# static-review capability (`.NET Backend Engineer` v2) and only on text-channel plans; voice plans remove and renormalize it away, and AI Engineer keeps the four non-coding-mix types with Python snippets discussed as text.
+- Question-type mix (conceptual, scenario, debugging, system design, coding). `codeWriting` C# exercises appear only on profiles that declare the C# static-review capability (`.NET Backend Engineer` v2) and only on text-channel plans; voice plans remove and renormalize it away, and all other profiles keep the four non-coding-mix types, with Python or other snippets discussed as text.
 - Evaluation rubric and version.
 - Adaptation and intervention boundaries.
 
@@ -32,6 +32,12 @@ Do not expose hidden rubric instructions or expected answer keys. Ask one primar
 - Select domain topics from the active career profile; never default every interview to .NET.
 - For `dotnet-backend-engineer`, cover C#, ASP.NET Core, APIs, DI, async/concurrency, EF Core/data access, SQL, testing, security, cloud/Azure, observability, performance, distributed systems, and system design as relevant.
 - For `ai-engineer`, cover Python/software engineering concepts, ML/LLM fundamentals, embeddings, vector search, RAG, chunking/reranking, prompt design, tool calling/agents, orchestration, model selection/cost, evaluation, safety/guardrails, deployment/MLOps, observability, latency, and cloud AI services as relevant.
+- For `cloud-solutions-architect`, cover architecture trade-offs, Azure/cloud platform services, resilience and disaster recovery, networking, identity and governance, zero trust, data/integration/AI solution architecture, FinOps, observability, scalability, migration/modernization, governance, delivery, and stakeholder leadership as relevant.
+- For `platform-sre-engineer`, cover infrastructure as code, cloud networking, Kubernetes, internal developer platforms, GitOps and CI/CD, progressive delivery, SLIs/SLOs/error budgets, OpenTelemetry, on-call and incident response, automation/scripting, capacity and GPU operations, reliability patterns, platform security, cost efficiency, and developer enablement as relevant.
+- For `security-engineer`, cover threat modeling, risk and compliance, zero trust, cloud security posture, identity and privileged access, IaC/container security, AppSec testing, DevSecOps, secure coding, detection engineering, incident response, AI and agent security, automated security tooling, vulnerability/exposure management, cryptography, governance, third-party risk, and security culture as relevant.
+- For `data-engineer`, cover dimensional and lakehouse modeling, batch/streaming ingestion, CDC, orchestration, Spark, dbt, data contracts, data quality/observability, governance/cataloging, access control/masking, semantic layers, ML/AI data readiness, real-time analytics, pipeline reliability, warehouse cost, DataOps, data architecture, AI-assisted data engineering, and stakeholder delivery as relevant.
+- For `ml-platform-engineer`, cover classical ML and statistics, deep learning and transformers, training/fine-tuning/evaluation, MLOps and model registries, training pipelines and feature stores, model serving and inference optimization, AI platform architecture/gateways, Kubernetes/GPU operations, AI observability, evaluation-driven development, AI safety/security, governance, Python and data pipelines for ML, LLM platform services, inference cost/latency, reliability, and enablement as relevant.
+- For `engineering-manager`, cover people management and performance, hiring/onboarding, team health, technical direction and architecture judgment, engineering standards, AI-native engineering leadership, roadmap/delivery planning, agile flow, delivery risk, product partnership, stakeholder communication, budgets/vendors, operational ownership, metrics/OKRs, security/privacy/compliance accountability, cross-org influence, organization design/change, and manager growth as relevant.
 - Do not treat a technology as mandatory solely because it appears in a generic profile list; prioritize the selected JD and interview plan.
 - Prefer realistic engineering scenarios over trivia.
 - Ask follow-ups that distinguish memorized definitions from practical understanding.
@@ -63,7 +69,7 @@ Do not expose hidden rubric instructions or expected answer keys. Ask one primar
 
 ## 7. Profile-specific evaluation rubric
 
-Use the selected career profile’s versioned rubric dimensions and weights. Score each applicable dimension from 1 to 10 with specific answer evidence. Every published Career Profile version carries its own Rubric; there is no global fallback (D-034). Version 1 of both MVP Career Profiles uses these dimensions and weights:
+Use the selected career profile’s versioned rubric dimensions and weights. Score each applicable dimension from 1 to 10 with specific answer evidence. Every published Career Profile version carries its own Rubric; there is no global fallback (D-034). Version 1 of every published Career Profile uses these dimensions and weights:
 - Technical Accuracy — 35%.
 - Depth of Knowledge — 25%.
 - Communication & Clarity — 20%.

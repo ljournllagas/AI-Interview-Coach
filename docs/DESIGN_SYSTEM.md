@@ -81,7 +81,7 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Avoid dense charts in MVP.
 
 ### New Interview
-- Career profile selector, showing the two active MVP profiles: .NET Backend Engineer and AI Engineer.
+- Career profile selector, showing all active published Career Profiles with a profile-specific hint and competency coverage preview.
 - Target role/title and JD selector/editor.
 - Display a short profile-specific competency coverage preview after profile/JD selection.
 - Optional resume version selector.

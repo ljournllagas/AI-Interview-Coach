@@ -53,7 +53,7 @@ The earlier `/settings/ai-budget` routes are superseded: `GET/PUT /settings` edi
 | GET | `/career-profiles/{profileKey}/versions/{version}` | Read an immutable profile version for audit/history — **deferred, not implemented in Phase 1** |
 | GET | `/skills` | List active skill catalogue entries (`key`, `displayName`) for skill selects |
 
-Only published/active profiles are selectable for new interviews. Planned profiles may be returned as `planned` metadata but cannot be used to create sessions. Profile authoring/admin APIs are not required for the single-user MVP; initial profile data is shipped through reviewed seed data/migrations. `GET /career-profiles/{profileKey}/versions/{version}` is deferred (not implemented in Phase 1): Interview creation resolves and snapshots the published version server-side, and no client route reads profile versions.
+Only published/active profiles are selectable for new interviews. Non-active or planned profiles cannot be used to create sessions. Profile authoring/admin APIs are not required for the single-user MVP; initial profile data is shipped through reviewed seed data/migrations. `GET /career-profiles/{profileKey}/versions/{version}` is deferred (not implemented in Phase 1): Interview creation resolves and snapshots the published version server-side, and no client route reads profile versions.
 
 ## 5. Job descriptions
 

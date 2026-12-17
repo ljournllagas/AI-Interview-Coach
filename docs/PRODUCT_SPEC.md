@@ -21,7 +21,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 
 1. Conduct realistic technical interviews across supported career profiles in text and voice.
 2. Support separate career paths with independent competency frameworks, rubrics, progress histories, and learning recommendations.
-3. Deliver complete MVP interview profiles for .NET Backend Engineer and AI Engineer.
+3. Deliver complete interview profiles for all published Career Profiles (originally .NET Backend Engineer and AI Engineer, expanded in §7).
 2. Adapt questions and follow-ups to demonstrated knowledge while maintaining planned competency coverage.
 3. Use resume and job-description context to make practice relevant.
 4. Evaluate answers consistently using versioned rubrics and evidence.
@@ -44,7 +44,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Native Live API input/output transcription where supported.
 - Adaptive question generation and follow-ups with backend-defined objectives and boundaries.
 - Hidden per-answer evaluation; comprehensive feedback only after interview completion.
-- Career profile selection with complete .NET Backend Engineer and AI Engineer profiles.
+- Career profile selection with all eight published Career Profiles (see §7).
 - Profile-specific competencies, assessment criteria, rubric weights, question blueprints, and progress tracking.
 - C# coding exercises in Monaco Editor (interview static review) plus Coding Lab verified C# and Python challenge execution with hidden tests across role-grounded easy/medium tracks, reloadable attempt history, consent-gated job-grounded AI coaching from Prep Brief context, gap-driven Prep Brief coding plans with latest-attempt status and per-challenge launch.
 - AI Engineer interviews covering LLMs, RAG, embeddings/vector search, agents/tool calling, evaluation, safety, deployment, MLOps, and cloud AI services through conceptual, scenario, architecture, and code-discussion questions.
@@ -153,12 +153,17 @@ Expectations scale with target level. Store rubric version, prompt version, mode
 
 The interview engine is shared. Career specialization is data-driven and supplied through a versioned profile configuration; do not implement a separate interviewer or orchestration pipeline per role.
 
-### MVP profiles
-- **.NET Backend Engineer** — C#, ASP.NET Core, Web API, dependency injection, async/concurrency, EF Core, SQL/data modeling, testing, security, performance, distributed systems, cloud/Azure, observability, and backend/system design.
-- **AI Engineer** — Python/software engineering concepts, ML and neural-network fundamentals, LLM architecture, tokens/context, embeddings, vector search, RAG pipelines, chunking/reranking, prompt design, tool calling/agents/orchestration, model selection and cost, evaluation, hallucination mitigation, safety/guardrails, observability, latency/caching, deployment/MLOps, and cloud AI services (including Azure AI services and Gemini where relevant).
+### Published profiles
+- **.NET Backend Engineer** - C#, ASP.NET Core, Web API, dependency injection, async/concurrency, EF Core, SQL/data modeling, testing, security, performance, distributed systems, cloud/Azure, observability, and backend/system design.
+- **AI Engineer** - Python/software engineering concepts, ML and neural-network fundamentals, LLM architecture, tokens/context, embeddings, vector search, RAG pipelines, chunking/reranking, prompt design, tool calling/agents/orchestration, model selection and cost, evaluation, hallucination mitigation, safety/guardrails, observability, latency/caching, deployment/MLOps, and cloud AI services (including Azure AI services and Gemini where relevant).
+- **Cloud & Solutions Architect** (`cloud-solutions-architect`) - cloud architecture trade-offs, Azure platform services, resilience/disaster recovery, networking, identity and governance, zero trust, data/integration/AI solution architecture, FinOps, operability, scalability, modernization, architecture governance, delivery and stakeholder leadership.
+- **Platform & Site Reliability Engineer** (`platform-sre-engineer`) - infrastructure as code, cloud networking, platform services, Kubernetes, internal developer platform, release engineering, SLIs/SLOs/error budgets, observability, incident response/RCA, automation, capacity, reliability patterns, platform security, cost efficiency, AI infrastructure, developer enablement and compliance automation.
+- **Security Engineer** (`security-engineer`) - threat modeling, risk/compliance, zero trust, cloud posture, identity and access, IaC/container security, AppSec testing, DevSecOps, secure coding, detection, incident response, AI and agent security, security automation, vulnerability/exposure management, cryptography, governance, third-party risk and culture enablement.
+- **Data Engineer** (`data-engineer`) - dimensional modeling, lakehouse storage, batch/streaming ingestion, pipeline orchestration, distributed processing, transformation semantics, data quality, governance, data security, analytics serving, ML/AI data readiness, real-time analytics, pipeline reliability, warehouse cost, DataOps, data architecture, AI-assisted data engineering and stakeholder delivery.
+- **ML & AI Platform Engineer** (`ml-platform-engineer`) - ML and deep-learning foundations, training/evaluation, MLOps lifecycle, training pipelines, model serving and inference optimization, AI platform architecture, Kubernetes/GPU ops, AI observability, eval-driven development, AI safety/security, AI governance, Python engineering, ML data pipelines, LLM platform services, inference cost/latency, platform reliability and enablement.
+- **Engineering Manager** (`engineering-manager`) - people management, hiring/team building, team health, technical direction, engineering standards, AI-native engineering, delivery planning, agile operations, delivery risk, product partnership, stakeholder communication, budget/cost leadership, operational ownership, metrics/OKRs, security/compliance accountability, cross-org influence, org change and manager growth.
 
-### Future profiles
-Solutions/Cloud Architect and Machine Learning Engineer are planned profile definitions, not launch-ready MVP profiles. They must reuse the same profile, competency, rubric, interview-plan, and progress abstractions.
+All eight profiles reuse the same profile, competency, rubric, interview-plan, and progress abstractions. The 2027+ expansion research, evidence, .NET-backend roadmap alignment and linked-skill assessments are documented in `docs/CAREER_PROFILE_RESEARCH_2027.md`. There are no planned-only profiles remaining.
 
 ### Profile contract
 Each profile has a stable key, display metadata, version, lifecycle status, target-level expectations, competencies, skill mappings, default rubric dimensions/weights, question-type blueprint, and optional coding-language capabilities. Weights and coverage are configurable per profile and may be adjusted by a selected job description; no illustrative weighting is hardcoded globally. Each interview snapshots the selected profile version and resolved competency/rubric configuration so later edits cannot change historical reports.
@@ -233,9 +238,9 @@ Maintain separate proficiency views per profile (no readiness score in MVP). Sha
 - No in-session score is exposed in Interview Mode.
 - Post-session report includes rubric scores and evidence.
 - C# coding exercise is reviewed without executing code.
-- Both MVP career profiles produce profile-appropriate interview plans, questions, rubric-based reports, skill evidence, and separate progress views.
+- All published career profiles (including the two original MVP profiles) produce profile-appropriate interview plans, questions, rubric-based reports, skill evidence, and separate progress views.
 - A session stores the exact profile version and competency/rubric snapshot used.
-- A user can switch between .NET Backend Engineer and AI Engineer without losing or mixing progress between profiles.
+- A user can switch between published Career Profiles without losing or mixing progress between profiles.
 - AI Engineer interviews assess LLM, RAG, agents, evaluation/safety, deployment, and MLOps competencies; AI Engineer candidates also get Python coding practice in Coding Lab with verified hidden tests.
 - History is retained until manually deleted.
 - AI budget reservation, 80% warning, hard application cap, and Manila reset work.

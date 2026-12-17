@@ -10,9 +10,20 @@ public sealed class SeedContentTests
         var set = Load();
 
         Assert.Empty(set.Violations);
-        Assert.Equal(3, set.Files.Count);
+        Assert.Equal(9, set.Files.Count);
         Assert.Equal(
-            new[] { "ai-engineer", "dotnet-backend-engineer", "dotnet-backend-engineer" },
+            new[]
+            {
+                "ai-engineer",
+                "cloud-solutions-architect",
+                "data-engineer",
+                "dotnet-backend-engineer",
+                "dotnet-backend-engineer",
+                "engineering-manager",
+                "ml-platform-engineer",
+                "platform-sre-engineer",
+                "security-engineer",
+            },
             set.Files.Select(file => file.Content.ProfileKey));
     }
 
@@ -56,6 +67,46 @@ public sealed class SeedContentTests
 
         Assert.Equal([new CodingCapability("csharp", "static-review", true, false)], dotnet);
         Assert.Empty(ai);
+        foreach (var profileKey in new[]
+        {
+            "cloud-solutions-architect",
+            "data-engineer",
+            "engineering-manager",
+            "ml-platform-engineer",
+            "platform-sre-engineer",
+            "security-engineer",
+        })
+        {
+            Assert.Empty(Latest(set, profileKey).Content.CodingCapabilities);
+        }
+    }
+
+    [Fact]
+    public void Researched_2027_profiles_have_complete_18_competency_shape()
+    {
+        var set = Load();
+        string[] researched =
+        [
+            "cloud-solutions-architect",
+            "data-engineer",
+            "engineering-manager",
+            "ml-platform-engineer",
+            "platform-sre-engineer",
+            "security-engineer",
+        ];
+
+        foreach (var profileKey in researched)
+        {
+            var profile = Latest(set, profileKey).Content;
+
+            Assert.Equal("1", profile.Rubric.RubricVersion);
+            Assert.Equal(18, profile.Competencies.Count);
+            Assert.Equal(6, profile.Competencies.Select(competency => competency.Category).Distinct().Count());
+            Assert.All(
+                profile.Competencies.GroupBy(competency => competency.Category),
+                group => Assert.Equal(3, group.Count()));
+            Assert.Equal(1m, profile.Competencies.Sum(competency => competency.CoverageWeight));
+        }
     }
 
     [Fact]

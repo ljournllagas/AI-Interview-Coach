@@ -6,7 +6,9 @@
 
 Provide multiple engineering interview paths without creating separate interview engines. A career profile is a versioned configuration that supplies competency coverage, skill mappings, target-level expectations, question-type mix, rubric dimensions/weights, and optional coding-language capabilities.
 
-## 2. Published MVP profiles
+## 2. Published profiles
+
+The framework publishes eight selectable Career Profiles: the two original MVP profiles detailed here plus six 2027+ in-demand tracks summarized in §4 and researched in `docs/CAREER_PROFILE_RESEARCH_2027.md`.
 
 ### .NET Backend Engineer (`dotnet-backend-engineer`)
 
@@ -59,12 +61,18 @@ These are seed defaults for the first published profile versions, not immutable 
 
 The competency categories above are parent groupings. Each is decomposed into stable competency keys and skills in seed data. The evaluation rubric is a separate profile-specific set of scoring dimensions; coverage weights must not be confused with rubric dimension weights.
 
-## 4. Future profiles
+## 4. 2027+ published profiles
 
-- `solutions-cloud-architect`: architecture strategy, cloud foundations, networking, identity, resilience, security, governance, migration, cost, operations, and stakeholder trade-offs.
-- `machine-learning-engineer`: data pipelines, feature engineering, training, experimentation, model evaluation, deployment, monitoring, drift, reproducibility, and ML platform engineering.
+These six tracks were added from 2027+ labor-market and job-posting research (`docs/CAREER_PROFILE_RESEARCH_2027.md`), chosen for demand and for adjacency to a .NET Backend Engineer's career roadmap. Each is a complete, versioned profile with 18 competencies across 6 categories, explicit skill mappings, four-level expectations, scenario seeds, a question-type mix, and its own five-dimension rubric.
 
-These are planned profiles only. They must not be exposed as selectable until a complete competency map, rubric, question blueprint, and regression suite are delivered.
+- `cloud-solutions-architect` — Cloud & Solutions Architect: cloud architecture and platform foundations, networking/identity/security architecture, data/integration/AI solution architecture, cost/reliability/operational excellence, modernization/governance/leadership, delivery/assurance/AI-assisted engineering. Strongest direct progression from .NET backend and Azure experience.
+- `platform-sre-engineer` — Platform & Site Reliability Engineer: cloud infrastructure and networking, containers/platform engineering, reliability and observability, automation/capacity/reliability patterns, platform security/cost/AI infrastructure, developer enablement/ownership/governance.
+- `security-engineer` — Security Engineer: security foundations and risk, cloud and infrastructure security, application security and secure SDLC, detection/response/AI security, security engineering and data protection, security program and advisory.
+- `data-engineer` — Data Engineer: data modeling and storage, pipelines and orchestration, data quality/governance/security, analytics and AI enablement, platform reliability and cost, architecture/AI/stakeholder delivery.
+- `ml-platform-engineer` — ML & AI Platform Engineer: ML and deep-learning foundations, ML systems and MLOps, AI platform and infrastructure, evaluation/safety/governance, software and data engineering for ML, cost/reliability/enablement. Complements `ai-engineer` (LLM applications) by covering the training, serving, evaluation and platform lifecycle.
+- `engineering-manager` — Engineering Manager: people leadership and team development, technical leadership and AI-native engineering, delivery and execution, product/stakeholders/budget, operational excellence and accountability, organization/influence/self-growth.
+
+No profiles remain in a planned-only state. New profiles must continue to follow §5 and pass validator, seed-content, publisher and API tests.
 
 ## 5. Profile schema contract
 
@@ -106,11 +114,11 @@ MVP editor supports C# static review without compilation or execution. AI Engine
 
 ## 9. Acceptance tests
 
-- Both MVP profiles can be selected and generate distinct plans from the same JD/resume.
-- AI Engineer plan covers profile-relevant AI competencies rather than defaulting to .NET topics.
+- All published profiles (including the two original MVP profiles) can be selected and generate distinct plans from the same JD/resume.
+- Each profile plan covers profile-relevant competencies (for example AI Engineer covers AI topics) rather than defaulting every interview to .NET.
 - Profile-specific rubric weights are validated and applied to the final report.
 - Session retains the profile/rubric snapshot after a profile definition is updated.
 - Skill assessments and recommendations remain isolated by profile.
 - Shared skills contribute only through explicit mappings.
-- Planned future profiles cannot start an interview.
+- Profiles without an active current published version cannot start an interview.
 - Interview code exercises remain statically reviewed; Coding Lab separately exposes verified C#/Python coding practice and AI coaching feedback in the runner-capable image (D-072/D-073).

@@ -1,0 +1,756 @@
+{
+  "profileKey": "engineering-manager",
+  "displayName": "Engineering Manager",
+  "description": "Leading engineering teams and technical strategy: people development, hiring, team health, AI-native engineering, delivery planning, product and stakeholder partnership, budgets, operational ownership, metrics, compliance, cross-org influence and organizational change.",
+  "version": 1,
+  "changeNotes": "Initial published version with 2027+ market research-backed competencies and skills.",
+  "codingCapabilities": [],
+  "questionTypeMix": {
+    "junior": {
+      "concept": 0.2,
+      "scenarioDesign": 0.45,
+      "diagnoseDebug": 0.15,
+      "codeReading": 0.2
+    },
+    "mid": {
+      "concept": 0.15,
+      "scenarioDesign": 0.5,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.15
+    },
+    "senior": {
+      "concept": 0.1,
+      "scenarioDesign": 0.55,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.1
+    },
+    "architect": {
+      "concept": 0.05,
+      "scenarioDesign": 0.6,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.1
+    }
+  },
+  "competencies": [
+    {
+      "key": "engineering.people-management",
+      "category": "People leadership and team development",
+      "displayName": "People management and performance",
+      "description": "Managing performance, coaching conversations, feedback and individual career development with clear expectations and support.",
+      "coverageWeight": 0.07,
+      "levelExpectations": {
+        "junior": "As a first-time manager or tech lead, prepares for a basic coaching check-in and gives specific, timely feedback using observations.",
+        "mid": "Runs regular performance and career conversations for a team, sets clear expectations and addresses underperformance with documented support.",
+        "senior": "Coaches managers on performance and career decisions, calibrates ratings across teams and handles sensitive or escalated cases fairly.",
+        "architect": "Sets the organization's performance and talent philosophy, ensuring consistent, equitable practices and leadership pipeline development."
+      },
+      "skills": [
+        {
+          "key": "people-management",
+          "relevance": 1.0
+        },
+        {
+          "key": "coaching-conversations",
+          "relevance": 1.0
+        },
+        {
+          "key": "performance-feedback",
+          "relevance": 0.6
+        },
+        {
+          "key": "career-development-plans",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A strong engineer is disengaged after being passed over for promotion; plan the conversation and path.",
+        "A senior engineer misses commitments and blames others; address performance with clear evidence."
+      ]
+    },
+    {
+      "key": "engineering.hiring-team-building",
+      "category": "People leadership and team development",
+      "displayName": "Hiring and team building",
+      "description": "Building teams through role design, structured technical hiring, fair candidate assessment and effective onboarding.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "In a first-time manager or tech lead role, helps interview candidates using a structured rubric and welcomes a new hire with a clear onboarding plan.",
+        "mid": "Owns hiring for a team, designs calibrated interview loops, makes fair decisions and improves onboarding to shorten time-to-impact.",
+        "senior": "Leads hiring across multiple teams or roles, calibrates interviewers and builds onboarding and team-growth plans.",
+        "architect": "Sets the organization's talent strategy, hiring bar, workforce planning and employer brand in partnership with recruiting."
+      },
+      "skills": [
+        {
+          "key": "technical-hiring",
+          "relevance": 1.0
+        },
+        {
+          "key": "interview-design",
+          "relevance": 1.0
+        },
+        {
+          "key": "candidate-assessment",
+          "relevance": 0.6
+        },
+        {
+          "key": "onboarding-programs",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "The interview loop passes strong candidates inconsistently; redesign it.",
+        "A new hire takes six months to contribute; redesign onboarding and ownership."
+      ]
+    },
+    {
+      "key": "engineering.team-health-culture",
+      "category": "People leadership and team development",
+      "displayName": "Team health and culture",
+      "description": "Fostering psychological safety, measuring team health, preventing burnout and practicing inclusive leadership.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Starting as a first-time manager or tech lead, runs or contributes to a retro, models respectful feedback and notices signs of team strain.",
+        "mid": "Builds psychological safety in a team, uses team-health signals, addresses burnout risks and practices inclusive leadership.",
+        "senior": "Develops healthy culture across multiple teams, coaches managers on inclusion and intervenes in systemic team-health problems.",
+        "architect": "Sets the organization's culture and wellbeing strategy, aligning incentives, leadership behaviors and inclusion commitments."
+      },
+      "skills": [
+        {
+          "key": "psychological-safety",
+          "relevance": 1.0
+        },
+        {
+          "key": "team-health-metrics",
+          "relevance": 1.0
+        },
+        {
+          "key": "burnout-prevention",
+          "relevance": 0.6
+        },
+        {
+          "key": "inclusive-leadership",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Retrospectives are silent and incidents are hidden; build psychological safety.",
+        "On-call and deadline pressure cause attrition; identify and fix the drivers."
+      ]
+    },
+    {
+      "key": "engineering.technical-direction",
+      "category": "Technical leadership and AI-native engineering",
+      "displayName": "Technical strategy and architecture judgment",
+      "description": "Setting technical direction, reviewing system design, managing technical debt and deciding build, buy or reuse options.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "As an emerging first-time manager or tech lead, evaluates a design against clear criteria, documents an ADR and understands the team's technical debt.",
+        "mid": "Sets technical direction for a team, reviews system designs, prioritizes debt and leads build, buy or reuse decisions with evidence.",
+        "senior": "Sets technical strategy across multiple teams, resolves conflicting architectures and sponsors major technical investments or decommissions.",
+        "architect": "Sets the organization's technical strategy and architecture portfolio, aligning long-term platform, product and cost decisions."
+      },
+      "skills": [
+        {
+          "key": "technical-strategy",
+          "relevance": 1.0
+        },
+        {
+          "key": "system-design-review",
+          "relevance": 1.0
+        },
+        {
+          "key": "technical-debt-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "architecture-decision-records",
+          "relevance": 0.6
+        },
+        {
+          "key": "build-buy-make",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "The team wants a rewrite; decide what to rewrite, retire or keep with a business case.",
+        "Two teams build overlapping platforms; make a build-vs-buy-vs-reuse decision."
+      ]
+    },
+    {
+      "key": "engineering.engineering-standards",
+      "category": "Technical leadership and AI-native engineering",
+      "displayName": "Engineering standards and quality",
+      "description": "Establishing engineering standards, code review, test strategy, quality gates and operational readiness reviews.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "In the first-time manager or tech lead role, models code review expectations, writes a test plan or readiness checklist and follows standards.",
+        "mid": "Defines pragmatic standards for a team, improves code review, testing and operational readiness without slowing delivery.",
+        "senior": "Sets engineering standards across teams, balances quality gates with flow and coaches leaders on operational readiness.",
+        "architect": "Sets the organization's engineering standards and quality strategy, aligning risk tiers, delivery speed and customer trust."
+      },
+      "skills": [
+        {
+          "key": "engineering-standards",
+          "relevance": 1.0
+        },
+        {
+          "key": "code-review-practice",
+          "relevance": 1.0
+        },
+        {
+          "key": "test-strategy",
+          "relevance": 0.6
+        },
+        {
+          "key": "quality-gates",
+          "relevance": 0.6
+        },
+        {
+          "key": "operational-readiness-review",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Code review is a bottleneck and quality varies; set standards without slowing delivery.",
+        "A service launches without runbooks or dashboards; define a readiness review."
+      ]
+    },
+    {
+      "key": "engineering.ai-native-engineering",
+      "category": "Technical leadership and AI-native engineering",
+      "displayName": "Leading AI-assisted engineering",
+      "description": "Adopting AI coding agents and AI governance with clear policy, harness controls, productivity measurement and accountable review.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "As a new first-time manager or tech lead, uses AI coding tools responsibly and follows the team's review and security rules.",
+        "mid": "Introduces AI coding tools or agents to a team with policy, review expectations and simple productivity or quality measures.",
+        "senior": "Leads AI-native engineering across teams, defines agent harness governance, evaluates impact and manages security and quality risks.",
+        "architect": "Sets the organization's AI-native engineering strategy, including tooling investment, productivity measurement, policy and workforce design."
+      },
+      "skills": [
+        {
+          "key": "ai-coding-tools",
+          "relevance": 1.0
+        },
+        {
+          "key": "ai-governance",
+          "relevance": 1.0
+        },
+        {
+          "key": "ai-productivity-measurement",
+          "relevance": 0.6
+        },
+        {
+          "key": "agent-harness-governance",
+          "relevance": 0.6
+        },
+        {
+          "key": "ai-coding-policy",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Half the team uses coding agents, half distrusts them; set policy and measure outcomes.",
+        "An AI-generated PR causes an outage; design review, provenance and rollback expectations."
+      ]
+    },
+    {
+      "key": "engineering.delivery-planning",
+      "category": "Delivery and execution",
+      "displayName": "Roadmap and delivery planning",
+      "description": "Planning roadmaps, prioritizing work, managing dependencies and forecasting delivery with transparent trade-offs.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Taking on first-time manager or tech lead duties, estimates small pieces of work, surfaces dependencies and tracks a short-term plan honestly.",
+        "mid": "Owns a team roadmap and delivery forecast, negotiates scope, manages dependencies and communicates slip risk early.",
+        "senior": "Plans across multiple teams or quarters, sequences dependencies and leads trade-off conversations with product and executives.",
+        "architect": "Sets portfolio-level planning and investment strategy, aligning multi-year roadmaps, capacity and business priorities."
+      },
+      "skills": [
+        {
+          "key": "roadmap-planning",
+          "relevance": 1.0
+        },
+        {
+          "key": "dependency-management",
+          "relevance": 1.0
+        },
+        {
+          "key": "delivery-forecasting",
+          "relevance": 0.6
+        },
+        {
+          "key": "prioritization-frameworks",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A quarterly roadmap has 18 items for a team that can do 8; negotiate scope.",
+        "A platform dependency slips two sprints; re-plan transparently with stakeholders."
+      ]
+    },
+    {
+      "key": "engineering.agile-operations",
+      "category": "Delivery and execution",
+      "displayName": "Agile execution and flow",
+      "description": "Running agile delivery and lean flow metrics, facilitating retrospectives and coordinating releases around outcomes.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "As a first-time manager or tech lead, facilitates a basic planning or retro session and tracks team flow without over-ceremony.",
+        "mid": "Runs agile delivery for a team, uses flow metrics, facilitates retros and improves process based on wait states and rework.",
+        "senior": "Improves delivery systems across teams, coaches on lean flow and coordinates release planning around outcomes.",
+        "architect": "Sets the organization's delivery operating model, balancing agility, predictability and governance."
+      },
+      "skills": [
+        {
+          "key": "agile-delivery",
+          "relevance": 1.0
+        },
+        {
+          "key": "lean-flow-metrics",
+          "relevance": 1.0
+        },
+        {
+          "key": "release-coordination",
+          "relevance": 0.6
+        },
+        {
+          "key": "retrospective-facilitation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Standups and sprints feel like ceremony; simplify the process around flow.",
+        "Cycle time is high but velocity looks fine; find wait states and rework."
+      ]
+    },
+    {
+      "key": "engineering.delivery-risk",
+      "category": "Delivery and execution",
+      "displayName": "Delivery risk and quality management",
+      "description": "Managing delivery risks, quality assurance, incident readiness and vendor dependencies before and during launches.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Early as a first-time manager or tech lead, identifies a delivery risk, raises it early and tracks mitigation tasks.",
+        "mid": "Manages delivery risks, quality assurance and vendor dependencies for a team, including go/no-go and incident readiness.",
+        "senior": "Leads risk management across programs, prepares teams for incidents and major launches and makes end-to-end trade-off decisions.",
+        "architect": "Sets the organization's delivery-risk and resilience governance, aligning launch standards, vendor risk and business continuity."
+      },
+      "skills": [
+        {
+          "key": "delivery-risk-management",
+          "relevance": 1.0
+        },
+        {
+          "key": "quality-assurance-leadership",
+          "relevance": 1.0
+        },
+        {
+          "key": "incident-readiness",
+          "relevance": 0.6
+        },
+        {
+          "key": "vendor-management",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A vendor API migration threatens a launch; assess risk, mitigations and go/no-go.",
+        "A critical service has no tested incident process before peak season; prepare the team."
+      ]
+    },
+    {
+      "key": "engineering.product-partnership",
+      "category": "Product, stakeholders, and budget",
+      "displayName": "Product strategy partnership",
+      "description": "Partnering with product on strategy, requirements trade-offs, customer discovery and outcome-focused metrics.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "As a first-time manager or tech lead, asks clarifying questions about customer problems and connects small technical choices to outcomes.",
+        "mid": "Partners with product on discovery and trade-offs, pushes back with options and defines outcome metrics for a team.",
+        "senior": "Shapes product and technical strategy together across teams, resolving prioritization conflicts and driving outcome accountability.",
+        "architect": "Sets the product-engineering partnership model across the organization, aligning vision, roadmaps and success measures."
+      },
+      "skills": [
+        {
+          "key": "product-strategy",
+          "relevance": 1.0
+        },
+        {
+          "key": "requirements-tradeoffs",
+          "relevance": 1.0
+        },
+        {
+          "key": "customer-discovery",
+          "relevance": 0.6
+        },
+        {
+          "key": "outcome-metrics",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Product wants a feature that adds long-term maintenance for a small segment; push back with options.",
+        "The team optimizes output, not outcomes; define success metrics with product."
+      ]
+    },
+    {
+      "key": "engineering.stakeholder-communication",
+      "category": "Product, stakeholders, and budget",
+      "displayName": "Stakeholder communication and influence",
+      "description": "Communicating with executives, negotiating conflict and collaborating across functions to align decisions and expectations.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "As a first-time manager or tech lead, communicates status and risks clearly to immediate stakeholders and listens for concerns.",
+        "mid": "Aligns stakeholders on team priorities and trade-offs, handles conflict constructively and communicates decisions transparently.",
+        "senior": "Influences executives and cross-functional partners, facilitates difficult decisions and builds trust across competing groups.",
+        "architect": "Sets the organization's stakeholder engagement and communication standards, representing engineering at executive and external levels."
+      },
+      "skills": [
+        {
+          "key": "stakeholder-communication",
+          "relevance": 1.0
+        },
+        {
+          "key": "executive-communication",
+          "relevance": 1.0
+        },
+        {
+          "key": "conflict-negotiation",
+          "relevance": 0.6
+        },
+        {
+          "key": "cross-functional-collaboration",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Sales promises a delivery date the team cannot meet; align stakeholders and negotiate.",
+        "Two departments disagree on priorities; facilitate a decision without escalating."
+      ]
+    },
+    {
+      "key": "engineering.budget-cost-leadership",
+      "category": "Product, stakeholders, and budget",
+      "displayName": "Budget, vendor, and cost leadership",
+      "description": "Owning budgets, vendor evaluations, cloud cost governance and headcount planning tied to clear business outcomes.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "As a first-time manager or tech lead, understands the team's cloud or vendor costs and avoids unnecessary spend.",
+        "mid": "Owns a team budget or cloud cost area, sets targets, evaluates vendors and connects spend to usage and outcomes.",
+        "senior": "Leads budget planning and cost governance across teams, negotiates vendor terms and justifies headcount or investment.",
+        "architect": "Sets the organization's engineering budget and vendor strategy, aligning multi-year investment, headcount and cloud economics."
+      },
+      "skills": [
+        {
+          "key": "budget-ownership",
+          "relevance": 1.0
+        },
+        {
+          "key": "vendor-evaluation",
+          "relevance": 1.0
+        },
+        {
+          "key": "cloud-cost-governance",
+          "relevance": 0.6
+        },
+        {
+          "key": "headcount-planning",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Cloud spend grows faster than usage; set cost ownership and targets with finance.",
+        "Justify next year's headcount and vendor renewals with a clear plan."
+      ]
+    },
+    {
+      "key": "engineering.service-operations-ownership",
+      "category": "Operational excellence and accountability",
+      "displayName": "Operational ownership and reliability",
+      "description": "Establishing service ownership, SLOs, incident command and postmortem follow-through across teams.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "In a first-time manager or tech lead position, understands the team's services, follows incident process and helps close a postmortem action.",
+        "mid": "Ensures a team owns service reliability, defines SLOs, runs incident command and follows through on postmortem actions.",
+        "senior": "Leads operational ownership across multiple teams, resolves cross-service reliability gaps and coaches incident command.",
+        "architect": "Sets the organization's operational ownership and reliability governance, aligning SLOs, incident practice and accountability."
+      },
+      "skills": [
+        {
+          "key": "service-ownership",
+          "relevance": 1.0
+        },
+        {
+          "key": "slos-error-budgets",
+          "relevance": 1.0
+        },
+        {
+          "key": "incident-command",
+          "relevance": 0.6
+        },
+        {
+          "key": "postmortem-leadership",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A sev-1 reveals no one owns cross-service reliability; define ownership and SLOs.",
+        "A postmortem produces 20 action items and none close; make follow-through stick."
+      ]
+    },
+    {
+      "key": "engineering.metrics-okrs",
+      "category": "Operational excellence and accountability",
+      "displayName": "Metrics, OKRs, and reporting",
+      "description": "Setting OKRs, defining engineering and DORA metrics and making data-informed decisions without gaming measures.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "As a first-time manager or tech lead, tracks simple delivery or quality indicators and writes clear, measurable goals for a small scope.",
+        "mid": "Sets team OKRs and uses DORA and flow metrics responsibly to inform decisions without gaming.",
+        "senior": "Aligns metrics and OKRs across teams, balances delivery, quality and reliability measures and reports outcomes to leadership.",
+        "architect": "Sets the organization's engineering measurement and OKR framework, linking engineering metrics to business value and strategy."
+      },
+      "skills": [
+        {
+          "key": "okr-setting",
+          "relevance": 1.0
+        },
+        {
+          "key": "engineering-metrics",
+          "relevance": 1.0
+        },
+        {
+          "key": "dora-metrics",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-informed-decisions",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Leadership asks for one engineering productivity metric; choose a balanced set.",
+        "Set team OKRs that connect reliability and delivery without gaming."
+      ]
+    },
+    {
+      "key": "engineering.security-compliance-leadership",
+      "category": "Operational excellence and accountability",
+      "displayName": "Security, privacy, and compliance accountability",
+      "description": "Owning security risk, privacy, compliance frameworks and AI governance duties across the teams you lead.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "As a first-time manager or tech lead, completes required security and privacy training and follows team access and data-handling rules.",
+        "mid": "Owns security, privacy and compliance obligations for a team, prioritizes remediation and assesses AI use cases for governance needs.",
+        "senior": "Leads compliance and security accountability across multiple teams, owns audit readiness and approves or escalates AI and data risks.",
+        "architect": "Sets the organization's security, privacy, AI-governance and compliance accountability model, engaging auditors and regulators as needed."
+      },
+      "skills": [
+        {
+          "key": "security-risk-assessment",
+          "relevance": 1.0
+        },
+        {
+          "key": "privacy-data-protection",
+          "relevance": 1.0
+        },
+        {
+          "key": "compliance-frameworks",
+          "relevance": 0.6
+        },
+        {
+          "key": "ai-governance",
+          "relevance": 0.6
+        },
+        {
+          "key": "audit-readiness",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A security audit finds overdue access reviews; own remediation across teams.",
+        "Product wants to ship an AI feature using customer data; assess privacy and governance duties."
+      ]
+    },
+    {
+      "key": "engineering.cross-org-influence",
+      "category": "Organization, influence, and self-growth",
+      "displayName": "Cross-organizational collaboration and influence",
+      "description": "Influencing peers and leaders without authority, managing cross-team dependencies and negotiating shared priorities.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "As a first-time manager or tech lead, builds working relationships with partner teams and raises dependencies early.",
+        "mid": "Influences peer teams without authority, negotiates dependencies and resolves cross-team conflicts with shared goals.",
+        "senior": "Leads cross-organizational initiatives, aligns peer managers and senior leaders and unblocks systemic dependencies.",
+        "architect": "Sets the organization's collaboration and influence model, aligning multiple engineering groups and external partners on shared strategy."
+      },
+      "skills": [
+        {
+          "key": "cross-functional-collaboration",
+          "relevance": 1.0
+        },
+        {
+          "key": "dependency-management",
+          "relevance": 1.0
+        },
+        {
+          "key": "conflict-negotiation",
+          "relevance": 0.6
+        },
+        {
+          "key": "influence-without-authority",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "You need another team's API change to hit your goal but have no authority over them.",
+        "A reorg creates ambiguous ownership; negotiate boundaries with peer managers."
+      ]
+    },
+    {
+      "key": "engineering.org-change",
+      "category": "Organization, influence, and self-growth",
+      "displayName": "Organization design and change leadership",
+      "description": "Designing team topology, leading organizational change and communicating restructuring with clarity and care.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "As a first-time manager or tech lead, explains a change clearly to the team, listens to concerns and supports the transition.",
+        "mid": "Leads a team through process or org changes with clear communication, stakeholder input and attention to morale.",
+        "senior": "Designs team topologies and leads change across groups, sequencing restructuring and communicating decisions with care.",
+        "architect": "Sets organization design and change strategy across the engineering organization, aligning structure, talent and operating model."
+      },
+      "skills": [
+        {
+          "key": "org-design",
+          "relevance": 1.0
+        },
+        {
+          "key": "change-leadership",
+          "relevance": 1.0
+        },
+        {
+          "key": "team-topology",
+          "relevance": 0.6
+        },
+        {
+          "key": "restructuring-communication",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "The team has outgrown one manager; design a split and communicate it.",
+        "A new operating model moves from component teams to stream-aligned teams; plan the transition."
+      ]
+    },
+    {
+      "key": "engineering.manager-growth",
+      "category": "Organization, influence, and self-growth",
+      "displayName": "Manager growth and leadership development",
+      "description": "Continuing leadership growth through self-reflection, development practices, mentoring and executive communication.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "As a first-time manager or tech lead, actively seeks feedback, reflects on mistakes and finds a mentor or peer group for support.",
+        "mid": "Continues developing leadership skills through coaching, self-reflection and feedback, and mentors others while managing a team.",
+        "senior": "Coaches other managers, models continuous learning and develops leadership capability across the organization.",
+        "architect": "Sets the leadership-development strategy for engineering managers, including succession planning, coaching and executive growth."
+      },
+      "skills": [
+        {
+          "key": "self-reflection-practices",
+          "relevance": 1.0
+        },
+        {
+          "key": "leadership-development",
+          "relevance": 1.0
+        },
+        {
+          "key": "mentoring-coaching",
+          "relevance": 0.6
+        },
+        {
+          "key": "technical-leadership",
+          "relevance": 0.6
+        },
+        {
+          "key": "executive-communication",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A peer manager asks for feedback after a failed project; coach them with specifics.",
+        "You are promoted to manage managers; identify what to delegate and what to keep."
+      ]
+    }
+  ],
+  "rubric": {
+    "rubricVersion": "1",
+    "dimensions": [
+      {
+        "key": "technical_accuracy",
+        "displayName": "Technical Accuracy",
+        "weight": 0.35,
+        "evidenceRequirement": "A checkable claim about people management, hiring, delivery, technical strategy, operations, budgets or AI-native engineering that is right or wrong.",
+        "anchors": {
+          "1-2": "For the Target Level, core claims about people management, delivery, technical strategy or engineering practice are wrong, or the proposed action would harm the team or product.",
+          "3-4": "For the Target Level, several significant leadership misconceptions (for example about performance feedback, delivery forecasting, incident ownership or AI adoption) undermine the answer.",
+          "5-6": "For the Target Level, the answer is mostly correct with minor weaknesses that would not damage trust, delivery or engineering health.",
+          "7-8": "For the Target Level, the answer is correct, including second-order team, organizational and ethical effects a careful manager would raise, with at most trivial gaps.",
+          "9-10": "For the Target Level, the answer is correct and precise throughout, integrates technical, product and organizational realities, and corrects common management misconceptions."
+        }
+      },
+      {
+        "key": "depth_of_knowledge",
+        "displayName": "Depth of Knowledge",
+        "weight": 0.25,
+        "evidenceRequirement": "An explanation of why a leadership or organizational approach works, what second-order effects it creates, or a trade-off between credible options beyond naming frameworks.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer only names management labels or generic slogans, with no understanding of how teams, incentives or delivery actually behave.",
+          "3-4": "For the Target Level, the answer describes a practice but not why it works, what it costs, how people react or when it is the wrong tool.",
+          "5-6": "For the Target Level, the answer explains the main mechanism and names the obvious trade-off for the team or business.",
+          "7-8": "For the Target Level, the answer explains incentives, failure modes, organizational dynamics and trade-offs, and compares approaches with concrete reasoning.",
+          "9-10": "For the Target Level, the answer connects people, process, technology, product and organizational design, anticipates second-order effects and knows the limits of each approach."
+        }
+      },
+      {
+        "key": "communication_clarity",
+        "displayName": "Communication & Clarity",
+        "weight": 0.2,
+        "evidenceRequirement": "An answer long enough to show structure: an explanation, a design walk-through or a justified choice. A one-line factual reply is Not Assessed.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer is hard to follow: no structure, key terms misused, and the listener cannot tell what was claimed.",
+          "3-4": "For the Target Level, the main point can be found but is buried; the order jumps around and terms are vague or inconsistent.",
+          "5-6": "For the Target Level, the answer is understandable with some effort: a recognizable structure, mostly precise terms, occasional rambling or gaps in the reasoning chain.",
+          "7-8": "For the Target Level, the answer leads with the point, follows a clear order, uses precise terms and states assumptions; a listener could repeat the argument.",
+          "9-10": "For the Target Level, the answer is concise and well ordered, adapts depth to the question, signposts trade-offs and makes a complex idea easy to follow without losing accuracy."
+        }
+      },
+      {
+        "key": "confidence_delivery",
+        "displayName": "Confidence & Delivery",
+        "weight": 0.1,
+        "evidenceRequirement": "Observable behavior in the answer only: whether it commits to a position, states uncertainty honestly and recovers from a challenge. Never inferred from accent, gender, writing style or speaking style. Not Assessed when the answer gives nothing to observe.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer avoids committing to anything, or asserts guesses as facts with no sign of uncertainty, and collapses when challenged.",
+          "3-4": "For the Target Level, the answer hedges most claims or overstates weak ones; when challenged it abandons its position without reasoning.",
+          "5-6": "For the Target Level, the answer commits to a position on familiar ground and hedges elsewhere, sometimes without saying why.",
+          "7-8": "For the Target Level, the answer commits to a clear position, separates what it knows from what it is assuming, and holds or revises the position with reasons when challenged.",
+          "9-10": "For the Target Level, the answer is decisive where evidence supports it, explicit about uncertainty where it does not, and handles a challenge by testing the claim rather than defending it."
+        }
+      },
+      {
+        "key": "practical_application",
+        "displayName": "Practical Application",
+        "weight": 0.1,
+        "evidenceRequirement": "A realistic, humane management action plan for the concrete scenario with clear ownership, follow-through, communication and measurable outcomes.",
+        "anchors": {
+          "1-2": "For the Target Level, the proposal stays abstract, avoids accountability, or would erode trust and leave the situation unresolved.",
+          "3-4": "For the Target Level, the proposal is generic, ignores the humans involved or the business constraints, or is a checklist with no follow-through.",
+          "5-6": "For the Target Level, the proposal fits the scenario and would help, but misses communication, follow-up, measurement or stakeholder alignment.",
+          "7-8": "For the Target Level, the proposal fits the constraints, is sequenced realistically, includes difficult conversations and follow-up, and explains how success would be measured.",
+          "9-10": "For the Target Level, the proposal is what an experienced engineering leader would do: decisive, transparent, humane, evidence-based, with clear follow-through, risk handling and measurable impact."
+        }
+      }
+    ]
+  }
+}

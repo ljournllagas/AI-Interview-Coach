@@ -1,0 +1,800 @@
+{
+  "profileKey": "platform-sre-engineer",
+  "displayName": "Platform & Site Reliability Engineer",
+  "description": "Building cloud platforms and reliable production systems: infrastructure as code, networking, Kubernetes, internal developer platforms, CI/CD, observability, SLOs, incident response, automation, cost efficiency and AI infrastructure operations.",
+  "version": 1,
+  "changeNotes": "Initial published version with 2027+ market research-backed competencies and skills.",
+  "codingCapabilities": [],
+  "questionTypeMix": {
+    "junior": {
+      "concept": 0.35,
+      "scenarioDesign": 0.2,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.2
+    },
+    "mid": {
+      "concept": 0.25,
+      "scenarioDesign": 0.3,
+      "diagnoseDebug": 0.3,
+      "codeReading": 0.15
+    },
+    "senior": {
+      "concept": 0.15,
+      "scenarioDesign": 0.35,
+      "diagnoseDebug": 0.35,
+      "codeReading": 0.15
+    },
+    "architect": {
+      "concept": 0.1,
+      "scenarioDesign": 0.45,
+      "diagnoseDebug": 0.3,
+      "codeReading": 0.15
+    }
+  },
+  "competencies": [
+    {
+      "key": "platform.iac-terraform",
+      "category": "Cloud infrastructure and networking",
+      "displayName": "Infrastructure as code",
+      "description": "Provisioning cloud infrastructure repeatably with Terraform, GitOps, configuration management and policy-as-code guardrails.",
+      "coverageWeight": 0.07,
+      "levelExpectations": {
+        "junior": "Writes and applies Terraform for simple resources, stores state remotely and explains modules, variables and basic drift.",
+        "mid": "Designs reusable Terraform modules and environments with policy checks, state isolation and GitOps-driven changes.",
+        "senior": "Leads infrastructure-as-code architecture across accounts and teams, recovers from state corruption, enforces guardrails and manages drift at scale.",
+        "architect": "Sets infrastructure-as-code and GitOps strategy across the organization, including module standards, state, policy and multi-cloud portability."
+      },
+      "skills": [
+        {
+          "key": "infrastructure-as-code",
+          "relevance": 1.0
+        },
+        {
+          "key": "terraform",
+          "relevance": 1.0
+        },
+        {
+          "key": "gitops",
+          "relevance": 0.6
+        },
+        {
+          "key": "configuration-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "policy-as-code",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Terraform state is corrupted during a prod change; recover without recreating the database.",
+        "Dev/staging/prod drift from copied modules; redesign with reusable modules and policy checks."
+      ]
+    },
+    {
+      "key": "platform.cloud-networking",
+      "category": "Cloud infrastructure and networking",
+      "displayName": "Cloud networking and load balancing",
+      "description": "Designing cloud connectivity, segmentation, DNS, load balancing and Linux network troubleshooting for reliable services.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Configures basic VPCs, subnets, security groups, DNS records and load balancers under guidance and troubleshoots connectivity.",
+        "mid": "Designs cloud and hybrid networking for services, diagnoses DNS, routing, peering and firewall issues and configures reliable load balancing.",
+        "senior": "Architects multi-VPC and hybrid network topologies, leads complex network incidents and sets segmentation and traffic-management standards.",
+        "architect": "Sets cloud networking strategy and standards across the organization, balancing multi-cloud connectivity, security and operational cost."
+      },
+      "skills": [
+        {
+          "key": "cloud-networking",
+          "relevance": 1.0
+        },
+        {
+          "key": "network-security-segmentation",
+          "relevance": 1.0
+        },
+        {
+          "key": "dns-load-balancing",
+          "relevance": 0.6
+        },
+        {
+          "key": "linux-networking",
+          "relevance": 0.6
+        },
+        {
+          "key": "hybrid-cloud",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "AKS cannot reach an on-prem database; diagnose DNS, peering and firewall rules.",
+        "A bad load-balancer health check drains all pods during a deploy."
+      ]
+    },
+    {
+      "key": "platform.cloud-platform-services",
+      "category": "Cloud infrastructure and networking",
+      "displayName": "Cloud platform services and compute",
+      "description": "Selecting compute, storage, managed data services and workload identity for secure and cost-effective platform workloads.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Deploys workloads to compute, storage and managed database services and explains the differences between compute models.",
+        "mid": "Selects serverless, container or managed services for a workload, configures workload identity and optimizes reliability and cost.",
+        "senior": "Designs shared cloud service patterns, including account baselines, workload identity and managed-data provisioning across teams.",
+        "architect": "Sets the cloud platform service portfolio and standards, including vendor choices, multi-account models and cost-governance strategy."
+      },
+      "skills": [
+        {
+          "key": "cloud-compute-models",
+          "relevance": 1.0
+        },
+        {
+          "key": "serverless-compute",
+          "relevance": 1.0
+        },
+        {
+          "key": "cloud-storage-services",
+          "relevance": 0.6
+        },
+        {
+          "key": "managed-databases",
+          "relevance": 0.6
+        },
+        {
+          "key": "cloud-identity-iam",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Choose managed Kubernetes vs serverless containers for a bursty internal API.",
+        "A service's cloud identity is over-privileged; redesign workload identity and permissions."
+      ]
+    },
+    {
+      "key": "platform.kubernetes",
+      "category": "Containers and platform engineering",
+      "displayName": "Kubernetes and container orchestration",
+      "description": "Running and troubleshooting Kubernetes workloads with containers, packaging, networking, probes and security controls.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Deploys and troubleshoots simple workloads, explains pods, deployments, services and resource requests and limits.",
+        "mid": "Operates production workloads with readiness probes, disruption budgets, Helm or Kustomize, ingress and secure runtime settings.",
+        "senior": "Designs multi-tenant Kubernetes platform patterns, diagnoses scheduling and networking failures and sets cluster security and upgrade standards.",
+        "architect": "Sets Kubernetes and container platform strategy across the organization, including platform ownership, multi-cluster topology and security model."
+      },
+      "skills": [
+        {
+          "key": "kubernetes",
+          "relevance": 1.0
+        },
+        {
+          "key": "containerization",
+          "relevance": 1.0
+        },
+        {
+          "key": "helm-kustomize",
+          "relevance": 0.6
+        },
+        {
+          "key": "kubernetes-networking",
+          "relevance": 0.6
+        },
+        {
+          "key": "kubernetes-security",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Pods are evicted nightly under memory pressure; diagnose requests/limits and node pressure.",
+        "A rollout causes intermittent 502s; inspect readiness probes, ingress and disruption budgets."
+      ]
+    },
+    {
+      "key": "platform.internal-developer-platform",
+      "category": "Containers and platform engineering",
+      "displayName": "Internal developer platform and golden paths",
+      "description": "Treating the platform as a product with self-service golden paths, service catalogs and developer experience measurement.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Uses the internal platform's golden path to create a service and reports friction, documentation gaps or missing templates.",
+        "mid": "Builds self-service templates, service catalog entries and onboarding workflows, and measures adoption and lead time.",
+        "senior": "Treats the platform as a product, designs golden paths and self-service capabilities, and balances standardization with team autonomy.",
+        "architect": "Sets the internal developer platform strategy, governance and investment, aligning platform capabilities with engineering productivity goals."
+      },
+      "skills": [
+        {
+          "key": "platform-as-a-product",
+          "relevance": 1.0
+        },
+        {
+          "key": "golden-paths-templates",
+          "relevance": 1.0
+        },
+        {
+          "key": "self-service-provisioning",
+          "relevance": 0.6
+        },
+        {
+          "key": "developer-experience-metrics",
+          "relevance": 0.6
+        },
+        {
+          "key": "service-catalog",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Teams bypass the platform and file tickets for every environment; design a self-service golden path.",
+        "Measure whether the IDP improves lead time and onboarding without vanity metrics."
+      ]
+    },
+    {
+      "key": "platform.release-engineering",
+      "category": "Containers and platform engineering",
+      "displayName": "Deployment and release engineering",
+      "description": "Building CI/CD, GitOps, progressive delivery and artifact supply-chain controls for safe, auditable releases.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains CI/CD stages, tags releases correctly and follows rollback or change-management procedures.",
+        "mid": "Builds pipelines with tests, artifact signing, environment promotion and canary or blue-green deployments.",
+        "senior": "Designs progressive delivery and release orchestration across teams, including feature flags, automated rollback and supply-chain provenance.",
+        "architect": "Sets release engineering and software supply-chain strategy across the organization, balancing deployment frequency, compliance and change risk."
+      },
+      "skills": [
+        {
+          "key": "ci-cd",
+          "relevance": 1.0
+        },
+        {
+          "key": "gitops",
+          "relevance": 1.0
+        },
+        {
+          "key": "progressive-delivery",
+          "relevance": 0.6
+        },
+        {
+          "key": "release-engineering",
+          "relevance": 0.6
+        },
+        {
+          "key": "artifact-supply-chain",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A bad image deploys to all regions at once; design canary and rollback.",
+        "Audit asks who built and signed the production artifact; trace the supply chain."
+      ]
+    },
+    {
+      "key": "platform.slo-error-budgets",
+      "category": "Reliability engineering and observability",
+      "displayName": "SLIs, SLOs, and error budgets",
+      "description": "Defining SLIs, SLOs and error-budget policies that connect user experience, alerting and reliability decisions.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Explains SLIs, SLOs and error budgets and helps instrument a service with basic availability and latency indicators.",
+        "mid": "Defines SLIs, SLOs and alert thresholds for a service, tracks error-budget burn and applies the agreed policy when budget is exhausted.",
+        "senior": "Leads SLO adoption across services, tunes error-budget policies and uses reliability data to balance feature velocity and stability.",
+        "architect": "Sets the organization's service-level management framework and reliability targets, aligning engineering, product and business risk."
+      },
+      "skills": [
+        {
+          "key": "slos-error-budgets",
+          "relevance": 1.0
+        },
+        {
+          "key": "slis-slas",
+          "relevance": 1.0
+        },
+        {
+          "key": "observability-pipelines",
+          "relevance": 0.6
+        },
+        {
+          "key": "metrics-alerting",
+          "relevance": 0.6
+        },
+        {
+          "key": "incident-response",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Checkout violates its SLO for three days; decide what the error-budget policy triggers.",
+        "Too many alerts fire per incident; redesign SLI-based alerting and paging thresholds."
+      ]
+    },
+    {
+      "key": "platform.observability-telemetry",
+      "category": "Reliability engineering and observability",
+      "displayName": "Observability and telemetry engineering",
+      "description": "Instrumenting services with OpenTelemetry, traces, structured logs, metrics and cost-aware telemetry pipelines.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Adds structured logs, metrics and traces to a service and explains how to find a request across them.",
+        "mid": "Configures OpenTelemetry instrumentation and pipelines, sampling and dashboards while controlling telemetry cost.",
+        "senior": "Designs observability architecture across services, standardizes context propagation and sampling, and reduces telemetry cost without losing signal.",
+        "architect": "Sets the observability platform strategy, standards and vendor choices, balancing signal quality, retention and cost across the organization."
+      },
+      "skills": [
+        {
+          "key": "opentelemetry",
+          "relevance": 1.0
+        },
+        {
+          "key": "observability-pipelines",
+          "relevance": 1.0
+        },
+        {
+          "key": "distributed-tracing",
+          "relevance": 0.6
+        },
+        {
+          "key": "structured-logging",
+          "relevance": 0.6
+        },
+        {
+          "key": "metrics-alerting",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Trace sampling is inconsistent across services; design tail sampling and context propagation.",
+        "Telemetry costs double in a month; cut volume without losing incident signal."
+      ]
+    },
+    {
+      "key": "platform.incident-response-rca",
+      "category": "Reliability engineering and observability",
+      "displayName": "Incident response, on-call, and root cause analysis",
+      "description": "Running sustainable on-call, incident response, blameless postmortems, root-cause analysis and runbook practices.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Follows incident and on-call procedures, escalates clearly and writes factual timelines and runbook updates.",
+        "mid": "Acts as incident responder or commander for service incidents, performs root-cause analysis and writes blameless postmortem actions.",
+        "senior": "Leads major incidents across teams, improves on-call rotation and escalation design, and ensures systemic fixes follow postmortems.",
+        "architect": "Sets incident-management and on-call culture across the organization, including severity models, command training and follow-through metrics."
+      },
+      "skills": [
+        {
+          "key": "incident-response",
+          "relevance": 1.0
+        },
+        {
+          "key": "on-call-practices",
+          "relevance": 1.0
+        },
+        {
+          "key": "root-cause-analysis",
+          "relevance": 0.6
+        },
+        {
+          "key": "postmortem-blameless",
+          "relevance": 0.6
+        },
+        {
+          "key": "runbooks-playbooks",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A sev-1 postmortem lists 'human error'; rewrite it to find systemic causes and actions.",
+        "On-call burns out from noisy pages and missing runbooks; redesign rota and escalation."
+      ]
+    },
+    {
+      "key": "platform.automation-scripting",
+      "category": "Automation, capacity, and reliability patterns",
+      "displayName": "Automation and scripting for operations",
+      "description": "Automating operational work with Python, Go, Bash, PowerShell and idempotent tooling while controlling change risk.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Writes small Python, Bash or PowerShell scripts and uses CLI tools to automate repetitive operational tasks safely.",
+        "mid": "Builds idempotent automation or controllers for operational workflows, with error handling, logging and tests.",
+        "senior": "Designs automation platforms and safe self-healing workflows, reviewing change risk, idempotency and auditability.",
+        "architect": "Sets the automation and tooling strategy for platform and operations, choosing languages, frameworks and human-approval boundaries."
+      },
+      "skills": [
+        {
+          "key": "python-language",
+          "relevance": 1.0
+        },
+        {
+          "key": "bash-scripting",
+          "relevance": 1.0
+        },
+        {
+          "key": "go-language",
+          "relevance": 0.6
+        },
+        {
+          "key": "powershell",
+          "relevance": 0.6
+        },
+        {
+          "key": "automation-tooling",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An operator runs a manual failover checklist monthly; automate it safely with idempotent scripts.",
+        "Choose Python vs Go for a controller reconciling cloud resources."
+      ]
+    },
+    {
+      "key": "platform.capacity-performance",
+      "category": "Automation, capacity, and reliability patterns",
+      "displayName": "Capacity planning and performance engineering",
+      "description": "Forecasting demand, load testing, profiling and planning CPU, memory and GPU capacity with sustainable scaling.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Measures resource use and latency, runs basic load tests and explains CPU, memory and queue bottlenecks.",
+        "mid": "Profiles services, forecasts seasonal demand, sets autoscaling policies and validates capacity with load and stress tests.",
+        "senior": "Plans multi-service and GPU capacity, defines performance budgets and leads tuning or architecture changes for peak events.",
+        "architect": "Sets capacity, performance and GPU investment strategy across the platform, balancing demand forecasts, reservations and cost."
+      },
+      "skills": [
+        {
+          "key": "load-capacity-planning",
+          "relevance": 1.0
+        },
+        {
+          "key": "performance-profiling",
+          "relevance": 1.0
+        },
+        {
+          "key": "scalability",
+          "relevance": 0.6
+        },
+        {
+          "key": "performance-testing",
+          "relevance": 0.6
+        },
+        {
+          "key": "gpu-capacity-planning",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A seasonal peak is 4x normal; forecast capacity and set scale-out triggers.",
+        "GPU inference demand doubles; decide reservation vs on-demand and queueing policy."
+      ]
+    },
+    {
+      "key": "platform.reliability-patterns",
+      "category": "Automation, capacity, and reliability patterns",
+      "displayName": "Reliability and failure-mode engineering",
+      "description": "Applying resilience patterns, graceful degradation, caching and chaos experiments to contain failure and verify recovery.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Applies timeouts, retries and health checks correctly and explains how a dependency failure affects a service.",
+        "mid": "Designs circuit breakers, graceful degradation, caching and fallback paths, and verifies them with failure or chaos tests.",
+        "senior": "Leads resilience design across services, runs game days and reduces blast radius through isolation, redundancy and recovery automation.",
+        "architect": "Sets reliability architecture and failure-injection practice across the organization, including redundancy tiers and disaster-recovery investment."
+      },
+      "skills": [
+        {
+          "key": "resilience-patterns",
+          "relevance": 1.0
+        },
+        {
+          "key": "graceful-degradation",
+          "relevance": 1.0
+        },
+        {
+          "key": "chaos-engineering",
+          "relevance": 0.6
+        },
+        {
+          "key": "disaster-recovery",
+          "relevance": 0.6
+        },
+        {
+          "key": "caching",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A payment provider is slow; design timeouts, circuit breaking and degraded checkout.",
+        "A dependency outage takes down the product; run a game day and fix blast radius."
+      ]
+    },
+    {
+      "key": "platform.platform-security",
+      "category": "Platform security, cost, and AI infrastructure",
+      "displayName": "Platform security and multi-tenancy",
+      "description": "Securing platform workloads with Kubernetes controls, secrets management, supply-chain security and tenant isolation.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Applies secrets management, least privilege and basic Kubernetes security settings under guidance.",
+        "mid": "Hardens workloads and CI pipelines with short-lived identity, image scanning, network policies and tenant isolation.",
+        "senior": "Designs multi-tenant platform security, leads threat reviews and sets supply-chain and runtime security standards.",
+        "architect": "Sets platform security strategy across clusters and CI/CD, balancing tenant isolation, developer velocity and regulatory requirements."
+      },
+      "skills": [
+        {
+          "key": "kubernetes-security",
+          "relevance": 1.0
+        },
+        {
+          "key": "secrets-management",
+          "relevance": 1.0
+        },
+        {
+          "key": "supply-chain-security",
+          "relevance": 0.6
+        },
+        {
+          "key": "tenant-isolation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Two tenants share a cluster; prove isolation of network, secrets and compute.",
+        "A CI pipeline can push to prod with long-lived cloud keys; move to short-lived identity."
+      ]
+    },
+    {
+      "key": "platform.cost-efficiency",
+      "category": "Platform security, cost, and AI infrastructure",
+      "displayName": "Cloud cost and resource efficiency",
+      "description": "Controlling cloud spend through cost modeling, rightsizing, autoscaling, tagging, showback and quotas.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Reads cost dashboards, tags resources and identifies obvious idle or oversized resources.",
+        "mid": "Implements rightsizing, autoscaling, schedules and quotas, and explains the utilization and savings impact.",
+        "senior": "Leads cost-efficiency programs across platform teams, sets showback and unit-cost targets, and eliminates structural waste.",
+        "architect": "Sets cloud cost governance and efficiency strategy, aligning architecture standards, commitments and financial accountability."
+      },
+      "skills": [
+        {
+          "key": "cost-management",
+          "relevance": 1.0
+        },
+        {
+          "key": "cloud-cost-modeling",
+          "relevance": 1.0
+        },
+        {
+          "key": "rightsizing-autoscaling",
+          "relevance": 0.6
+        },
+        {
+          "key": "tagging-showback",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Non-prod clusters cost as much as prod; design schedules, rightsizing and quotas.",
+        "Showback reveals one service with 40% idle spend; propose a fix."
+      ]
+    },
+    {
+      "key": "platform.ai-infrastructure",
+      "category": "Platform security, cost, and AI infrastructure",
+      "displayName": "AI/GPU workload operations",
+      "description": "Operating AI inference and GPU workloads with observability, scheduling, model serving and latency-cost optimization.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Deploys an AI or inference workload to a platform service and monitors basic latency, errors and resource use.",
+        "mid": "Operates GPU or LLM serving workloads with batching, caching, autoscaling and observability, diagnosing queueing and saturation.",
+        "senior": "Designs AI infrastructure for shared teams, including GPU scheduling, serving capacity, SLOs and cost controls.",
+        "architect": "Sets AI infrastructure strategy across the organization, including GPU sourcing, serving platforms, reliability and unit-cost economics."
+      },
+      "skills": [
+        {
+          "key": "ai-workload-observability",
+          "relevance": 1.0
+        },
+        {
+          "key": "gpu-capacity-planning",
+          "relevance": 1.0
+        },
+        {
+          "key": "model-serving",
+          "relevance": 0.6
+        },
+        {
+          "key": "llm-latency-caching",
+          "relevance": 0.6
+        },
+        {
+          "key": "inference-optimization",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Self-hosted LLM latency spikes at peak; find queueing, batching and GPU saturation causes.",
+        "SRE is asked to monitor model drift and accuracy alongside infrastructure metrics."
+      ]
+    },
+    {
+      "key": "platform.developer-enablement",
+      "category": "Developer enablement, ownership, and governance",
+      "displayName": "Developer enablement and platform adoption",
+      "description": "Driving platform adoption through documentation, enablement, developer experience metrics, catalogs and feedback loops.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Writes clear documentation for a golden path and helps teammates onboard to the platform.",
+        "mid": "Runs adoption enablement, gathers developer feedback and improves templates and docs based on measured friction.",
+        "senior": "Drives platform adoption across teams, defines developer-experience metrics and partners with engineering leaders on change.",
+        "architect": "Sets developer enablement and platform adoption strategy, aligning documentation, training, metrics and product investment."
+      },
+      "skills": [
+        {
+          "key": "technical-documentation",
+          "relevance": 1.0
+        },
+        {
+          "key": "platform-adoption-enablement",
+          "relevance": 1.0
+        },
+        {
+          "key": "developer-experience-metrics",
+          "relevance": 0.6
+        },
+        {
+          "key": "service-catalog",
+          "relevance": 0.6
+        },
+        {
+          "key": "code-review-practice",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A platform team ships features nobody uses; design adoption, docs and feedback loops.",
+        "New engineers take three weeks to deploy; identify friction and fix the paved road."
+      ]
+    },
+    {
+      "key": "platform.service-ownership",
+      "category": "Developer enablement, ownership, and governance",
+      "displayName": "Service ownership and reliability culture",
+      "description": "Embedding clear service ownership, toil reduction, blameless postmortems, runbooks and cross-team reliability communication.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Follows runbooks, participates in postmortems and updates service documentation for owned components.",
+        "mid": "Takes ownership of a service's reliability, reduces toil and ensures postmortem actions and runbooks stay current.",
+        "senior": "Defines ownership models and reliability standards across teams, resolves ambiguous ownership and coaches on-call quality.",
+        "architect": "Sets service-ownership and reliability culture across the organization, including ownership catalogs, incentives and accountability."
+      },
+      "skills": [
+        {
+          "key": "service-ownership",
+          "relevance": 1.0
+        },
+        {
+          "key": "toil-reduction",
+          "relevance": 1.0
+        },
+        {
+          "key": "postmortem-blameless",
+          "relevance": 0.6
+        },
+        {
+          "key": "runbooks-playbooks",
+          "relevance": 0.6
+        },
+        {
+          "key": "stakeholder-communication",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A service has no clear owner and incidents bounce between teams; define ownership and SLOs.",
+        "Measure toil in on-call and automate the top three repetitive tasks."
+      ]
+    },
+    {
+      "key": "platform.compliance-automation",
+      "category": "Developer enablement, ownership, and governance",
+      "displayName": "Compliance, audit, and governance automation",
+      "description": "Automating policy enforcement, audit logging, compliance evidence and infrastructure guardrails without slowing delivery.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Applies approved audit logging and policy settings and collects evidence for a routine compliance check.",
+        "mid": "Automates policy checks, audit logging and evidence collection with infrastructure as code and CI guardrails.",
+        "senior": "Designs compliance-as-code controls across environments, maps controls to automated evidence and manages exceptions safely.",
+        "architect": "Sets compliance automation and governance strategy across platforms, aligning auditors, security and engineering on continuous assurance."
+      },
+      "skills": [
+        {
+          "key": "policy-as-code",
+          "relevance": 1.0
+        },
+        {
+          "key": "audit-logging",
+          "relevance": 1.0
+        },
+        {
+          "key": "compliance-automation",
+          "relevance": 0.6
+        },
+        {
+          "key": "secrets-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "infrastructure-as-code",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Auditors need proof of who changed production infrastructure; automate evidence capture.",
+        "A regulated workload needs policy-as-code that blocks public buckets before deploy."
+      ]
+    }
+  ],
+  "rubric": {
+    "rubricVersion": "1",
+    "dimensions": [
+      {
+        "key": "technical_accuracy",
+        "displayName": "Technical Accuracy",
+        "weight": 0.35,
+        "evidenceRequirement": "A checkable claim about infrastructure as code, networking, Kubernetes, CI/CD, SLOs, observability or incident mechanics that is right or wrong.",
+        "anchors": {
+          "1-2": "For the Target Level, core claims about infrastructure, Kubernetes, networking, observability or reliability mechanics are wrong, or the proposed change would not work.",
+          "3-4": "For the Target Level, several significant operations misconceptions (for example about IaC state, Kubernetes scheduling, alerting or error budgets) undermine the answer.",
+          "5-6": "For the Target Level, the answer is mostly correct with minor errors or imprecisions that would not cause an outage or unsafe automation.",
+          "7-8": "For the Target Level, the answer is correct, including failure modes, blast radius and operational edge cases a careful engineer would raise, with at most trivial slips.",
+          "9-10": "For the Target Level, the answer is correct and precise throughout, including subtle networking, scheduling, telemetry and failure behavior, and corrects common misconceptions."
+        }
+      },
+      {
+        "key": "depth_of_knowledge",
+        "displayName": "Depth of Knowledge",
+        "weight": 0.25,
+        "evidenceRequirement": "An explanation of why an infrastructure, platform or reliability mechanism behaves as it does, or a trade-off between operational approaches beyond naming tools.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer only names tools or repeats runbook steps, with no understanding of how they work or fail.",
+          "3-4": "For the Target Level, the answer describes what a tool or pattern does but not why, how it fails under load, or what it costs.",
+          "5-6": "For the Target Level, the answer explains how the main mechanism works and names the obvious reliability or toil trade-off.",
+          "7-8": "For the Target Level, the answer explains failure modes, saturation and coupling, and compares automation and reliability alternatives with evidence.",
+          "9-10": "For the Target Level, the answer connects infrastructure, application, network and human factors, anticipates second-order operational effects and knows the limits of each approach."
+        }
+      },
+      {
+        "key": "communication_clarity",
+        "displayName": "Communication & Clarity",
+        "weight": 0.2,
+        "evidenceRequirement": "An answer long enough to show structure: an explanation, a design walk-through or a justified choice. A one-line factual reply is Not Assessed.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer is hard to follow: no structure, key terms misused, and the listener cannot tell what was claimed.",
+          "3-4": "For the Target Level, the main point can be found but is buried; the order jumps around and terms are vague or inconsistent.",
+          "5-6": "For the Target Level, the answer is understandable with some effort: a recognizable structure, mostly precise terms, occasional rambling or gaps in the reasoning chain.",
+          "7-8": "For the Target Level, the answer leads with the point, follows a clear order, uses precise terms and states assumptions; a listener could repeat the argument.",
+          "9-10": "For the Target Level, the answer is concise and well ordered, adapts depth to the question, signposts trade-offs and makes a complex idea easy to follow without losing accuracy."
+        }
+      },
+      {
+        "key": "confidence_delivery",
+        "displayName": "Confidence & Delivery",
+        "weight": 0.1,
+        "evidenceRequirement": "Observable behavior in the answer only: whether it commits to a position, states uncertainty honestly and recovers from a challenge. Never inferred from accent, gender, writing style or speaking style. Not Assessed when the answer gives nothing to observe.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer avoids committing to anything, or asserts guesses as facts with no sign of uncertainty, and collapses when challenged.",
+          "3-4": "For the Target Level, the answer hedges most claims or overstates weak ones; when challenged it abandons its position without reasoning.",
+          "5-6": "For the Target Level, the answer commits to a position on familiar ground and hedges elsewhere, sometimes without saying why.",
+          "7-8": "For the Target Level, the answer commits to a clear position, separates what it knows from what it is assuming, and holds or revises the position with reasons when challenged.",
+          "9-10": "For the Target Level, the answer is decisive where evidence supports it, explicit about uncertainty where it does not, and handles a challenge by testing the claim rather than defending it."
+        }
+      },
+      {
+        "key": "practical_application",
+        "displayName": "Practical Application",
+        "weight": 0.1,
+        "evidenceRequirement": "A concrete operational or platform proposal with safe automation, rollback, observability and a credible plan to reduce toil or risk.",
+        "anchors": {
+          "1-2": "For the Target Level, the proposal stays abstract or unsafe, with no consideration of blast radius, rollback or how the system is operated.",
+          "3-4": "For the Target Level, the proposal is generic, ignores the stated reliability constraints, or automates a risky change without safeguards.",
+          "5-6": "For the Target Level, the proposal fits the scenario and would work, but misses rollback, monitoring, capacity or adoption concerns.",
+          "7-8": "For the Target Level, the proposal fits the constraints, is sequenced safely with rollback and observability, and measures reliability or developer outcomes.",
+          "9-10": "For the Target Level, the proposal is what an experienced platform or SRE engineer would ship: simple, idempotent, observable, with clear risk handling, low toil and evidence from real operation."
+        }
+      }
+    ]
+  }
+}

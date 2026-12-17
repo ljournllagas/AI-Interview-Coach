@@ -76,8 +76,8 @@ if ($ready) {
     Write-Error "Could not query published Career Profiles"
     exit 1
   }
-  if ("$profileCount".Trim() -ne "2") {
-    Write-Error "Expected 2 active published Career Profiles, found: $profileCount"
+  if ("$profileCount".Trim() -ne "8") {
+    Write-Error "Expected 8 active published Career Profiles, found: $profileCount"
     exit 1
   }
   Write-Host "API ready on http://localhost:5080; run: npm --prefix web run e2e"

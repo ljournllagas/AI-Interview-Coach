@@ -103,7 +103,7 @@ Career specialization is configuration/data, not a separate code path or intervi
 - Progress queries are profile-scoped. A shared skill may map to multiple profile competencies, but evidence is attributed only through explicit mappings.
 - Future profiles are added through profile data, seed/configuration, and tests; avoid role-name `switch` statements spread across the application. Use typed handlers only where a capability genuinely differs (e.g., language-specific code review).
 
-The first two published profiles are `dotnet-backend-engineer` and `ai-engineer`. `solutions-cloud-architect` and `machine-learning-engineer` may exist as planned catalog metadata but are not selectable until their competency and rubric content passes acceptance tests.
+Eight profiles are published with validated content and acceptance tests: `dotnet-backend-engineer` and `ai-engineer`, plus the 2027+ tracks `cloud-solutions-architect`, `platform-sre-engineer`, `security-engineer`, `data-engineer`, `ml-platform-engineer`, and `engineering-manager`. All are data-only additions using the same interview engine; see `docs/CAREER_PROFILE_RESEARCH_2027.md`.
 
 ## 5. Backend structure
 

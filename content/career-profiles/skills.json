@@ -1,7 +1,77 @@
 [
   {
+    "key": "agent-harness-governance",
+    "displayName": "AI coding agent harness governance",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ai-agent-identity",
+    "displayName": "AI agent identity and machine access",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ai-coding-policy",
+    "displayName": "AI coding usage policy",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ai-coding-tools",
+    "displayName": "AI coding tools and agents",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ai-governance",
+    "displayName": "AI governance and responsible AI",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ai-platform-architecture",
+    "displayName": "AI platform architecture",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ai-productivity-measurement",
+    "displayName": "AI productivity measurement",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ai-red-teaming",
+    "displayName": "AI red teaming",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ai-security",
+    "displayName": "AI security and adversarial risk",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ai-solution-design",
+    "displayName": "AI solution design",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ai-workload-observability",
+    "displayName": "AI workload observability",
+    "category": "AI and ML"
+  },
+  {
     "key": "context-windows",
     "displayName": "Context windows",
+    "category": "AI and ML"
+  },
+  {
+    "key": "data-versioning",
+    "displayName": "Dataset and data versioning",
+    "category": "AI and ML"
+  },
+  {
+    "key": "deep-learning",
+    "displayName": "Deep learning",
+    "category": "AI and ML"
+  },
+  {
+    "key": "distributed-training",
+    "displayName": "Distributed training",
     "category": "AI and ML"
   },
   {
@@ -10,8 +80,53 @@
     "category": "AI and ML"
   },
   {
+    "key": "evaluation-pipelines",
+    "displayName": "Evaluation pipelines in CI/CD",
+    "category": "AI and ML"
+  },
+  {
+    "key": "experiment-design",
+    "displayName": "Experimental design and A/B testing",
+    "category": "AI and ML"
+  },
+  {
+    "key": "experiment-tracking",
+    "displayName": "Experiment tracking",
+    "category": "AI and ML"
+  },
+  {
     "key": "fine-tuning-vs-prompting",
     "displayName": "Fine-tuning versus prompting",
+    "category": "AI and ML"
+  },
+  {
+    "key": "gpu-capacity-planning",
+    "displayName": "GPU capacity planning",
+    "category": "AI and ML"
+  },
+  {
+    "key": "gpu-cost-optimization",
+    "displayName": "GPU cost optimization",
+    "category": "AI and ML"
+  },
+  {
+    "key": "gpu-scheduling",
+    "displayName": "GPU scheduling and orchestration",
+    "category": "AI and ML"
+  },
+  {
+    "key": "inference-optimization",
+    "displayName": "Inference optimization and batching",
+    "category": "AI and ML"
+  },
+  {
+    "key": "llm-data-leakage",
+    "displayName": "LLM data leakage prevention",
+    "category": "AI and ML"
+  },
+  {
+    "key": "llm-fine-tuning",
+    "displayName": "LLM fine-tuning and post-training",
     "category": "AI and ML"
   },
   {
@@ -20,13 +135,53 @@
     "category": "AI and ML"
   },
   {
+    "key": "llm-serving-engines",
+    "displayName": "LLM serving engines (vLLM, SGLang, Triton)",
+    "category": "AI and ML"
+  },
+  {
     "key": "ml-metrics",
     "displayName": "Classification and regression metrics",
     "category": "AI and ML"
   },
   {
+    "key": "mlops",
+    "displayName": "MLOps practices",
+    "category": "AI and ML"
+  },
+  {
+    "key": "model-cards-documentation",
+    "displayName": "Model cards and model documentation",
+    "category": "AI and ML"
+  },
+  {
+    "key": "model-evaluation",
+    "displayName": "Model evaluation and benchmarks",
+    "category": "AI and ML"
+  },
+  {
+    "key": "model-gateway",
+    "displayName": "Model gateway and routing",
+    "category": "AI and ML"
+  },
+  {
+    "key": "model-registry",
+    "displayName": "Model registry and lineage",
+    "category": "AI and ML"
+  },
+  {
     "key": "model-selection",
     "displayName": "Model selection",
+    "category": "AI and ML"
+  },
+  {
+    "key": "model-serving",
+    "displayName": "Model serving and scaling",
+    "category": "AI and ML"
+  },
+  {
+    "key": "model-training",
+    "displayName": "Model training and tuning",
     "category": "AI and ML"
   },
   {
@@ -40,8 +195,38 @@
     "category": "AI and ML"
   },
   {
+    "key": "pytorch",
+    "displayName": "PyTorch",
+    "category": "AI and ML"
+  },
+  {
+    "key": "quantization-distillation",
+    "displayName": "Quantization and distillation",
+    "category": "AI and ML"
+  },
+  {
+    "key": "rag-architecture",
+    "displayName": "RAG and agent architecture",
+    "category": "AI and ML"
+  },
+  {
+    "key": "red-teaming-evals",
+    "displayName": "Adversarial and red-team evaluations",
+    "category": "AI and ML"
+  },
+  {
+    "key": "regulatory-ai-compliance",
+    "displayName": "AI regulation and compliance",
+    "category": "AI and ML"
+  },
+  {
     "key": "sampling-decoding",
     "displayName": "Sampling and decoding parameters",
+    "category": "AI and ML"
+  },
+  {
+    "key": "statistics-probability",
+    "displayName": "Statistics and probability",
     "category": "AI and ML"
   },
   {
@@ -60,13 +245,88 @@
     "category": "AI and ML"
   },
   {
+    "key": "artifact-supply-chain",
+    "displayName": "Artifact signing and supply chain",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "automation-tooling",
+    "displayName": "Automation tooling",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "azure-paas-services",
+    "displayName": "Azure PaaS services",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "bash-scripting",
+    "displayName": "Bash scripting",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "chaos-engineering",
+    "displayName": "Chaos engineering",
+    "category": "Cloud and operations"
+  },
+  {
     "key": "ci-cd",
     "displayName": "CI/CD pipelines",
     "category": "Cloud and operations"
   },
   {
+    "key": "cloud-architecture-patterns",
+    "displayName": "Cloud architecture patterns",
+    "category": "Cloud and operations"
+  },
+  {
     "key": "cloud-compute-models",
     "displayName": "Cloud compute models",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "cloud-cost-governance",
+    "displayName": "Cloud cost governance",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "cloud-cost-modeling",
+    "displayName": "Cloud cost modeling",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "cloud-high-availability",
+    "displayName": "Cloud high availability",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "cloud-identity-iam",
+    "displayName": "Cloud identity and IAM",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "cloud-networking",
+    "displayName": "Cloud networking",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "cloud-solution-design",
+    "displayName": "Cloud solution design",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "cloud-storage-services",
+    "displayName": "Cloud storage services",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "confidential-computing",
+    "displayName": "Confidential computing and trusted execution",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "configuration-management",
+    "displayName": "Configuration management",
     "category": "Cloud and operations"
   },
   {
@@ -80,8 +340,63 @@
     "category": "Cloud and operations"
   },
   {
+    "key": "developer-experience-metrics",
+    "displayName": "Developer experience metrics",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "disaster-recovery",
+    "displayName": "Disaster recovery",
+    "category": "Cloud and operations"
+  },
+  {
     "key": "distributed-tracing",
     "displayName": "Distributed tracing",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "dns-load-balancing",
+    "displayName": "DNS and load balancing",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "dual-run-cutover",
+    "displayName": "Dual-run and cutover planning",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "gitops",
+    "displayName": "GitOps",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "go-language",
+    "displayName": "Go language",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "golden-paths-templates",
+    "displayName": "Golden paths and templates",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "graceful-degradation",
+    "displayName": "Graceful degradation",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "helm-kustomize",
+    "displayName": "Helm and Kustomize",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "hybrid-cloud",
+    "displayName": "Hybrid and multi-cloud",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "incident-command",
+    "displayName": "Incident command",
     "category": "Cloud and operations"
   },
   {
@@ -90,8 +405,38 @@
     "category": "Cloud and operations"
   },
   {
+    "key": "infrastructure-as-code",
+    "displayName": "Infrastructure as code",
+    "category": "Cloud and operations"
+  },
+  {
     "key": "infrastructure-configuration",
     "displayName": "Environment and infrastructure configuration",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "kubernetes",
+    "displayName": "Kubernetes",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "kubernetes-networking",
+    "displayName": "Kubernetes networking",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "landing-zones-governance",
+    "displayName": "Landing zones and cloud governance",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "legacy-modernization",
+    "displayName": "Legacy application modernization",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "linux-networking",
+    "displayName": "Linux networking",
     "category": "Cloud and operations"
   },
   {
@@ -100,8 +445,38 @@
     "category": "Cloud and operations"
   },
   {
+    "key": "managed-databases",
+    "displayName": "Managed databases",
+    "category": "Cloud and operations"
+  },
+  {
     "key": "metrics-alerting",
     "displayName": "Metrics and alerting",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "migration-strategies",
+    "displayName": "Migration strategies (6 Rs)",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "observability-pipelines",
+    "displayName": "Observability pipelines",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "on-call-practices",
+    "displayName": "On-call practices",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "opentelemetry",
+    "displayName": "OpenTelemetry",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "operational-readiness-review",
+    "displayName": "Operational readiness review",
     "category": "Cloud and operations"
   },
   {
@@ -110,8 +485,53 @@
     "category": "Cloud and operations"
   },
   {
+    "key": "performance-testing",
+    "displayName": "Performance and load testing",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "platform-as-a-product",
+    "displayName": "Platform as a product",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "postmortem-blameless",
+    "displayName": "Blameless postmortems",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "powershell",
+    "displayName": "PowerShell",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "progressive-delivery",
+    "displayName": "Progressive delivery and canaries",
+    "category": "Cloud and operations"
+  },
+  {
     "key": "rate-limiting-quotas",
     "displayName": "Rate limits and quotas",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "release-engineering",
+    "displayName": "Release engineering",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "rightsizing-autoscaling",
+    "displayName": "Rightsizing and autoscaling",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "root-cause-analysis",
+    "displayName": "Root cause analysis",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "runbooks-playbooks",
+    "displayName": "Runbooks and playbooks",
     "category": "Cloud and operations"
   },
   {
@@ -120,13 +540,113 @@
     "category": "Cloud and operations"
   },
   {
+    "key": "self-service-provisioning",
+    "displayName": "Self-service provisioning",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "serverless-compute",
+    "displayName": "Serverless compute",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "service-catalog",
+    "displayName": "Service catalog",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "service-ownership",
+    "displayName": "Service ownership",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "slis-slas",
+    "displayName": "SLIs and SLAs",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "slos-error-budgets",
+    "displayName": "SLOs and error budgets",
+    "category": "Cloud and operations"
+  },
+  {
     "key": "structured-logging",
     "displayName": "Structured logging",
     "category": "Cloud and operations"
   },
   {
+    "key": "tagging-showback",
+    "displayName": "Tagging and cost showback",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "terraform",
+    "displayName": "Terraform",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "toil-reduction",
+    "displayName": "Toil reduction",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "apache-kafka",
+    "displayName": "Apache Kafka",
+    "category": "Data"
+  },
+  {
+    "key": "apache-spark",
+    "displayName": "Apache Spark",
+    "category": "Data"
+  },
+  {
+    "key": "backfill-reprocessing",
+    "displayName": "Backfills and reprocessing",
+    "category": "Data"
+  },
+  {
+    "key": "bi-consumption",
+    "displayName": "BI consumption and dashboards",
+    "category": "Data"
+  },
+  {
+    "key": "change-data-capture",
+    "displayName": "Change data capture",
+    "category": "Data"
+  },
+  {
+    "key": "columnar-storage",
+    "displayName": "Columnar storage and file formats",
+    "category": "Data"
+  },
+  {
     "key": "constraints-integrity",
     "displayName": "Constraints and referential integrity",
+    "category": "Data"
+  },
+  {
+    "key": "data-agents",
+    "displayName": "Data engineering agents",
+    "category": "Data"
+  },
+  {
+    "key": "data-architecture-patterns",
+    "displayName": "Data architecture patterns",
+    "category": "Data"
+  },
+  {
+    "key": "data-catalog",
+    "displayName": "Data catalog",
+    "category": "Data"
+  },
+  {
+    "key": "data-classification",
+    "displayName": "Data classification",
+    "category": "Data"
+  },
+  {
+    "key": "data-contracts",
+    "displayName": "Data contracts",
     "category": "Data"
   },
   {
@@ -135,8 +655,108 @@
     "category": "Data"
   },
   {
+    "key": "data-governance",
+    "displayName": "Data governance",
+    "category": "Data"
+  },
+  {
+    "key": "data-integration-patterns",
+    "displayName": "Data integration patterns",
+    "category": "Data"
+  },
+  {
+    "key": "data-lakehouse",
+    "displayName": "Lakehouse architecture",
+    "category": "Data"
+  },
+  {
+    "key": "data-lineage",
+    "displayName": "Data lineage",
+    "category": "Data"
+  },
+  {
+    "key": "data-marts",
+    "displayName": "Data marts",
+    "category": "Data"
+  },
+  {
+    "key": "data-masking",
+    "displayName": "Data masking",
+    "category": "Data"
+  },
+  {
+    "key": "data-observability",
+    "displayName": "Data observability",
+    "category": "Data"
+  },
+  {
+    "key": "data-partitioning",
+    "displayName": "Data partitioning and clustering",
+    "category": "Data"
+  },
+  {
+    "key": "data-pipeline-observability",
+    "displayName": "Data pipeline observability",
+    "category": "Data"
+  },
+  {
+    "key": "data-pipeline-testing",
+    "displayName": "Data pipeline testing",
+    "category": "Data"
+  },
+  {
+    "key": "data-quality",
+    "displayName": "Data quality",
+    "category": "Data"
+  },
+  {
+    "key": "data-security",
+    "displayName": "Data security",
+    "category": "Data"
+  },
+  {
+    "key": "data-testing",
+    "displayName": "Data testing",
+    "category": "Data"
+  },
+  {
     "key": "data-validation-cleaning",
     "displayName": "Data validation and cleaning",
+    "category": "Data"
+  },
+  {
+    "key": "data-warehouse-modeling",
+    "displayName": "Data warehouse modeling",
+    "category": "Data"
+  },
+  {
+    "key": "data-warehouse-tuning",
+    "displayName": "Warehouse query and tuning",
+    "category": "Data"
+  },
+  {
+    "key": "data-warehousing",
+    "displayName": "Data warehousing",
+    "category": "Data"
+  },
+  {
+    "key": "databricks",
+    "displayName": "Databricks",
+    "category": "Data"
+  },
+  {
+    "key": "dataops",
+    "displayName": "DataOps",
+    "category": "Data"
+  },
+  {
+    "key": "dbt-transformations",
+    "displayName": "dbt transformations",
+    "category": "Data"
+  },
+  {
+    "key": "dimensional-modeling",
+    "displayName": "Dimensional modeling",
     "category": "Data"
   },
   {
@@ -155,6 +775,71 @@
     "category": "Data"
   },
   {
+    "key": "embedding-pipelines",
+    "displayName": "Embedding pipelines",
+    "category": "Data"
+  },
+  {
+    "key": "etl-elt",
+    "displayName": "ETL and ELT",
+    "category": "Data"
+  },
+  {
+    "key": "feature-engineering",
+    "displayName": "Feature engineering",
+    "category": "Data"
+  },
+  {
+    "key": "feature-store",
+    "displayName": "Feature store",
+    "category": "Data"
+  },
+  {
+    "key": "ingestion-connectors",
+    "displayName": "Ingestion connectors",
+    "category": "Data"
+  },
+  {
+    "key": "llm-data-pipelines",
+    "displayName": "LLM-assisted data pipelines",
+    "category": "Data"
+  },
+  {
+    "key": "master-data-management",
+    "displayName": "Master data management",
+    "category": "Data"
+  },
+  {
+    "key": "materialized-views",
+    "displayName": "Materialized views",
+    "category": "Data"
+  },
+  {
+    "key": "metadata-management",
+    "displayName": "Metadata management",
+    "category": "Data"
+  },
+  {
+    "key": "olap-modeling",
+    "displayName": "OLAP and analytical modeling",
+    "category": "Data"
+  },
+  {
+    "key": "pipeline-orchestration",
+    "displayName": "Pipeline orchestration",
+    "category": "Data"
+  },
+  {
+    "key": "pipeline-orchestration-tools",
+    "displayName": "Airflow, Dagster and Prefect",
+    "category": "Data"
+  },
+  {
+    "key": "pyspark",
+    "displayName": "PySpark",
+    "category": "Data"
+  },
+  {
     "key": "query-plans",
     "displayName": "Query plans and tuning",
     "category": "Data"
@@ -165,8 +850,28 @@
     "category": "Data"
   },
   {
+    "key": "row-column-access-control",
+    "displayName": "Row and column access control",
+    "category": "Data"
+  },
+  {
+    "key": "schema-evolution",
+    "displayName": "Schema evolution",
+    "category": "Data"
+  },
+  {
     "key": "schema-migrations",
     "displayName": "Schema migrations",
+    "category": "Data"
+  },
+  {
+    "key": "semantic-layer",
+    "displayName": "Semantic layer",
+    "category": "Data"
+  },
+  {
+    "key": "slowly-changing-dimensions",
+    "displayName": "Slowly changing dimensions",
     "category": "Data"
   },
   {
@@ -177,6 +882,16 @@
   {
     "key": "sql-querying",
     "displayName": "SQL querying",
+    "category": "Data"
+  },
+  {
+    "key": "storage-lifecycle",
+    "displayName": "Storage lifecycle management",
+    "category": "Data"
+  },
+  {
+    "key": "stream-processing",
+    "displayName": "Stream processing",
     "category": "Data"
   },
   {
@@ -202,6 +917,11 @@
   {
     "key": "distributed-transactions-sagas",
     "displayName": "Sagas and compensation",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "event-driven-architecture",
+    "displayName": "Event-driven architecture",
     "category": "Distributed systems"
   },
   {
@@ -238,6 +958,396 @@
     "key": "workflow-state-machines",
     "displayName": "Workflows and state machines",
     "category": "Distributed systems"
+  },
+  {
+    "key": "async-await",
+    "displayName": "async/await and Task",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "cancellation",
+    "displayName": "Cancellation and timeouts",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "csharp-type-system",
+    "displayName": "C# type system and generics",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "dotnet-garbage-collection",
+    "displayName": ".NET garbage collection",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "idisposable-resource-management",
+    "displayName": "IDisposable and resource lifetime",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "linq",
+    "displayName": "LINQ",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "memory-allocation-spans",
+    "displayName": "Allocation, Span<T> and pooling",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "nullable-reference-types",
+    "displayName": "Nullable reference types",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "parallelism-channels",
+    "displayName": "Parallelism and channels",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "python-async",
+    "displayName": "Python asyncio",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "python-language",
+    "displayName": "Python language fundamentals",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "python-packaging-environments",
+    "displayName": "Python packaging and environments",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "records-and-immutability",
+    "displayName": "Records and immutability",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "thread-safety-synchronization",
+    "displayName": "Thread safety and synchronization",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "type-hints-pydantic",
+    "displayName": "Type hints and Pydantic models",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "agile-delivery",
+    "displayName": "Agile delivery",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "architecture-decision-records",
+    "displayName": "Architecture decision records",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "architecture-review-governance",
+    "displayName": "Architecture review and governance",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "audit-readiness",
+    "displayName": "Audit readiness",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "budget-ownership",
+    "displayName": "Budget ownership",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "build-buy-make",
+    "displayName": "Build, buy, or reuse decisions",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "burnout-prevention",
+    "displayName": "Burnout prevention",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "candidate-assessment",
+    "displayName": "Candidate assessment",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "career-development-plans",
+    "displayName": "Career development plans",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "change-leadership",
+    "displayName": "Change leadership",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "coaching-conversations",
+    "displayName": "Coaching conversations",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "conflict-negotiation",
+    "displayName": "Conflict negotiation",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "cross-functional-collaboration",
+    "displayName": "Cross-functional collaboration",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "customer-discovery",
+    "displayName": "Customer discovery",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "data-informed-decisions",
+    "displayName": "Data-informed decisions",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "data-storytelling",
+    "displayName": "Data storytelling",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "delivery-forecasting",
+    "displayName": "Delivery forecasting",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "delivery-risk-management",
+    "displayName": "Delivery risk management",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "dependency-management",
+    "displayName": "Dependency management",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "dora-metrics",
+    "displayName": "DORA metrics",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "engineering-metrics",
+    "displayName": "Engineering metrics",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "engineering-standards",
+    "displayName": "Engineering standards",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "executive-communication",
+    "displayName": "Executive communication",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "headcount-planning",
+    "displayName": "Headcount planning",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "incident-readiness",
+    "displayName": "Incident readiness",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "inclusive-leadership",
+    "displayName": "Inclusive leadership",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "influence-without-authority",
+    "displayName": "Influence without authority",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "interview-design",
+    "displayName": "Interview design",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "leadership-development",
+    "displayName": "Leadership development",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "lean-flow-metrics",
+    "displayName": "Lean flow metrics",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "mentoring-coaching",
+    "displayName": "Mentoring and coaching",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "okr-setting",
+    "displayName": "OKR setting",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "onboarding-programs",
+    "displayName": "Onboarding programs",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "org-design",
+    "displayName": "Organization design",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "outcome-metrics",
+    "displayName": "Outcome metrics",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "people-management",
+    "displayName": "People management",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "performance-feedback",
+    "displayName": "Performance feedback",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "platform-adoption-enablement",
+    "displayName": "Platform adoption enablement",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "postmortem-leadership",
+    "displayName": "Postmortem leadership",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "prioritization-frameworks",
+    "displayName": "Prioritization frameworks",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "product-strategy",
+    "displayName": "Product strategy",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "psychological-safety",
+    "displayName": "Psychological safety",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "quality-assurance-leadership",
+    "displayName": "Quality assurance leadership",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "release-coordination",
+    "displayName": "Release coordination",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "requirements-elicitation",
+    "displayName": "Requirements elicitation",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "requirements-tradeoffs",
+    "displayName": "Requirements trade-offs",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "restructuring-communication",
+    "displayName": "Restructuring communication",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "retrospective-facilitation",
+    "displayName": "Retrospective facilitation",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "roadmap-planning",
+    "displayName": "Roadmap planning",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "self-reflection-practices",
+    "displayName": "Self-reflection practices",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "stakeholder-communication",
+    "displayName": "Stakeholder communication",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "system-design-review",
+    "displayName": "System design review",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "team-health-metrics",
+    "displayName": "Team health metrics",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "team-topology",
+    "displayName": "Team topologies",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "technical-debt-management",
+    "displayName": "Technical debt management",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "technical-documentation",
+    "displayName": "Technical documentation",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "technical-hiring",
+    "displayName": "Technical hiring",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "technical-leadership",
+    "displayName": "Technical leadership",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "technical-roadmapping",
+    "displayName": "Technical roadmapping",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "technical-strategy",
+    "displayName": "Technical strategy",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "vendor-evaluation",
+    "displayName": "Vendor evaluation",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "vendor-management",
+    "displayName": "Vendor management",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "well-architected-framework",
+    "displayName": "Well-Architected reviews",
+    "category": "Leadership and delivery"
   },
   {
     "key": "agent-loops-planning",
@@ -330,83 +1440,118 @@
     "category": "LLM applications"
   },
   {
-    "key": "async-await",
-    "displayName": "async/await and Task",
-    "category": "Languages and runtime"
+    "key": "alert-tuning",
+    "displayName": "Alert tuning",
+    "category": "Quality and security"
   },
   {
-    "key": "cancellation",
-    "displayName": "Cancellation and timeouts",
-    "category": "Languages and runtime"
+    "key": "application-security",
+    "displayName": "Application security",
+    "category": "Quality and security"
   },
   {
-    "key": "csharp-type-system",
-    "displayName": "C# type system and generics",
-    "category": "Languages and runtime"
+    "key": "attack-surface-analysis",
+    "displayName": "Attack surface analysis",
+    "category": "Quality and security"
   },
   {
-    "key": "dotnet-garbage-collection",
-    "displayName": ".NET garbage collection",
-    "category": "Languages and runtime"
+    "key": "audit-evidence",
+    "displayName": "Audit evidence and control testing",
+    "category": "Quality and security"
   },
   {
-    "key": "idisposable-resource-management",
-    "displayName": "IDisposable and resource lifetime",
-    "category": "Languages and runtime"
+    "key": "audit-logging",
+    "displayName": "Audit logging",
+    "category": "Quality and security"
   },
   {
-    "key": "linq",
-    "displayName": "LINQ",
-    "category": "Languages and runtime"
+    "key": "ci-cd-security",
+    "displayName": "CI/CD security",
+    "category": "Quality and security"
   },
   {
-    "key": "memory-allocation-spans",
-    "displayName": "Allocation, Span<T> and pooling",
-    "category": "Languages and runtime"
+    "key": "cloud-native-security-tools",
+    "displayName": "Cloud-native security tooling",
+    "category": "Quality and security"
   },
   {
-    "key": "nullable-reference-types",
-    "displayName": "Nullable reference types",
-    "category": "Languages and runtime"
+    "key": "cloud-security-fundamentals",
+    "displayName": "Cloud security fundamentals",
+    "category": "Quality and security"
   },
   {
-    "key": "parallelism-channels",
-    "displayName": "Parallelism and channels",
-    "category": "Languages and runtime"
-  },
-  {
-    "key": "python-async",
-    "displayName": "Python asyncio",
-    "category": "Languages and runtime"
-  },
-  {
-    "key": "python-language",
-    "displayName": "Python language fundamentals",
-    "category": "Languages and runtime"
-  },
-  {
-    "key": "python-packaging-environments",
-    "displayName": "Python packaging and environments",
-    "category": "Languages and runtime"
-  },
-  {
-    "key": "records-and-immutability",
-    "displayName": "Records and immutability",
-    "category": "Languages and runtime"
-  },
-  {
-    "key": "thread-safety-synchronization",
-    "displayName": "Thread safety and synchronization",
-    "category": "Languages and runtime"
-  },
-  {
-    "key": "type-hints-pydantic",
-    "displayName": "Type hints and Pydantic models",
-    "category": "Languages and runtime"
+    "key": "cloud-security-posture",
+    "displayName": "Cloud security posture management",
+    "category": "Quality and security"
   },
   {
     "key": "code-review-practice",
     "displayName": "Code review",
+    "category": "Quality and security"
+  },
+  {
+    "key": "compliance-automation",
+    "displayName": "Compliance automation",
+    "category": "Quality and security"
+  },
+  {
+    "key": "compliance-frameworks",
+    "displayName": "Security compliance frameworks",
+    "category": "Quality and security"
+  },
+  {
+    "key": "container-image-scanning",
+    "displayName": "Container image scanning",
+    "category": "Quality and security"
+  },
+  {
+    "key": "containment-eradication",
+    "displayName": "Containment and eradication",
+    "category": "Quality and security"
+  },
+  {
+    "key": "cve-cvss-triage",
+    "displayName": "CVE and CVSS triage",
+    "category": "Quality and security"
+  },
+  {
+    "key": "data-privacy-regulation",
+    "displayName": "Data privacy regulation (GDPR etc.)",
+    "category": "Quality and security"
+  },
+  {
+    "key": "defense-in-depth",
+    "displayName": "Defense in depth",
+    "category": "Quality and security"
+  },
+  {
+    "key": "dependency-supply-chain-security",
+    "displayName": "Dependency and supply chain security",
+    "category": "Quality and security"
+  },
+  {
+    "key": "detection-engineering",
+    "displayName": "Detection engineering",
+    "category": "Quality and security"
+  },
+  {
+    "key": "encryption-key-management",
+    "displayName": "Encryption and key management",
+    "category": "Quality and security"
+  },
+  {
+    "key": "exposure-management",
+    "displayName": "Exposure management",
+    "category": "Quality and security"
+  },
+  {
+    "key": "federation-rbac-abac",
+    "displayName": "Federation, RBAC and ABAC",
+    "category": "Quality and security"
+  },
+  {
+    "key": "forensic-investigation",
+    "displayName": "Forensic investigation",
     "category": "Quality and security"
   },
   {
@@ -420,8 +1565,48 @@
     "category": "Quality and security"
   },
   {
+    "key": "kubernetes-security",
+    "displayName": "Kubernetes security",
+    "category": "Quality and security"
+  },
+  {
+    "key": "misconfiguration-remediation",
+    "displayName": "Cloud misconfiguration remediation",
+    "category": "Quality and security"
+  },
+  {
+    "key": "multi-cloud-security",
+    "displayName": "Multi-cloud security",
+    "category": "Quality and security"
+  },
+  {
+    "key": "network-security-segmentation",
+    "displayName": "Network security segmentation",
+    "category": "Quality and security"
+  },
+  {
+    "key": "non-functional-testing",
+    "displayName": "Non-functional testing",
+    "category": "Quality and security"
+  },
+  {
     "key": "owasp-top-10",
     "displayName": "OWASP Top 10",
+    "category": "Quality and security"
+  },
+  {
+    "key": "patch-management",
+    "displayName": "Patch management",
+    "category": "Quality and security"
+  },
+  {
+    "key": "penetration-testing",
+    "displayName": "Penetration testing",
+    "category": "Quality and security"
+  },
+  {
+    "key": "policy-as-code",
+    "displayName": "Policy as code",
     "category": "Quality and security"
   },
   {
@@ -430,8 +1615,28 @@
     "category": "Quality and security"
   },
   {
+    "key": "privileged-access-management",
+    "displayName": "Privileged access management",
+    "category": "Quality and security"
+  },
+  {
+    "key": "quality-gates",
+    "displayName": "Quality gates",
+    "category": "Quality and security"
+  },
+  {
     "key": "refactoring-maintainability",
     "displayName": "Refactoring and maintainability",
+    "category": "Quality and security"
+  },
+  {
+    "key": "risk-based-prioritization",
+    "displayName": "Risk-based prioritization",
+    "category": "Quality and security"
+  },
+  {
+    "key": "sast-dast",
+    "displayName": "SAST and DAST",
     "category": "Quality and security"
   },
   {
@@ -440,8 +1645,83 @@
     "category": "Quality and security"
   },
   {
+    "key": "secure-code-review",
+    "displayName": "Secure code review",
+    "category": "Quality and security"
+  },
+  {
+    "key": "secure-coding-training",
+    "displayName": "Secure coding training",
+    "category": "Quality and security"
+  },
+  {
+    "key": "security-architecture-review",
+    "displayName": "Security architecture review",
+    "category": "Quality and security"
+  },
+  {
+    "key": "security-automation",
+    "displayName": "Security automation",
+    "category": "Quality and security"
+  },
+  {
+    "key": "security-champions-program",
+    "displayName": "Security champions program",
+    "category": "Quality and security"
+  },
+  {
+    "key": "security-documentation",
+    "displayName": "Security documentation",
+    "category": "Quality and security"
+  },
+  {
+    "key": "security-incident-response",
+    "displayName": "Security incident response",
+    "category": "Quality and security"
+  },
+  {
+    "key": "security-logging",
+    "displayName": "Security logging",
+    "category": "Quality and security"
+  },
+  {
+    "key": "security-metrics",
+    "displayName": "Security metrics",
+    "category": "Quality and security"
+  },
+  {
+    "key": "security-risk-assessment",
+    "displayName": "Security risk assessment",
+    "category": "Quality and security"
+  },
+  {
+    "key": "siem",
+    "displayName": "SIEM operations",
+    "category": "Quality and security"
+  },
+  {
+    "key": "soc2-iso27001",
+    "displayName": "SOC 2 and ISO 27001",
+    "category": "Quality and security"
+  },
+  {
     "key": "solid-design-principles",
     "displayName": "Design principles and coupling",
+    "category": "Quality and security"
+  },
+  {
+    "key": "supply-chain-security",
+    "displayName": "Software supply chain security",
+    "category": "Quality and security"
+  },
+  {
+    "key": "tabletop-exercises",
+    "displayName": "Tabletop exercises",
+    "category": "Quality and security"
+  },
+  {
+    "key": "tenant-isolation",
+    "displayName": "Multi-tenant isolation",
     "category": "Quality and security"
   },
   {
@@ -450,8 +1730,48 @@
     "category": "Quality and security"
   },
   {
+    "key": "test-strategy",
+    "displayName": "Test strategy",
+    "category": "Quality and security"
+  },
+  {
+    "key": "third-party-risk",
+    "displayName": "Third-party risk",
+    "category": "Quality and security"
+  },
+  {
+    "key": "threat-intelligence",
+    "displayName": "Threat intelligence",
+    "category": "Quality and security"
+  },
+  {
+    "key": "threat-modeling",
+    "displayName": "Threat modeling",
+    "category": "Quality and security"
+  },
+  {
+    "key": "tls-pki",
+    "displayName": "TLS and PKI",
+    "category": "Quality and security"
+  },
+  {
     "key": "unit-testing",
     "displayName": "Unit testing",
+    "category": "Quality and security"
+  },
+  {
+    "key": "vulnerability-management",
+    "displayName": "Vulnerability management",
+    "category": "Quality and security"
+  },
+  {
+    "key": "vulnerability-remediation",
+    "displayName": "Vulnerability remediation",
+    "category": "Quality and security"
+  },
+  {
+    "key": "zero-trust-architecture",
+    "displayName": "Zero trust architecture",
     "category": "Quality and security"
   },
   {
@@ -493,6 +1813,11 @@
     "key": "vector-search",
     "displayName": "Vector search and ANN indexes",
     "category": "Retrieval"
+  },
+  {
+    "key": "api-architecture",
+    "displayName": "API architecture",
+    "category": "Web and APIs"
   },
   {
     "key": "api-versioning",

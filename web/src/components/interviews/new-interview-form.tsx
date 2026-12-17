@@ -64,12 +64,24 @@ const profileHints: Record<string, string> = {
   "dotnet-backend": "C#, ASP.NET Core, EF Core, testing and system design.",
   "dotnet-backend-engineer": "C#, ASP.NET Core, EF Core, testing and system design.",
   "ai-engineer": "LLM integration, RAG, evaluation and prompt design.",
+  "cloud-solutions-architect": "Cloud architecture, networking, resilience, migration and cost.",
+  "platform-sre-engineer": "IaC, Kubernetes, CI/CD, observability, SLOs and reliability.",
+  "security-engineer": "Threat modeling, cloud security, DevSecOps, detection and AI security.",
+  "data-engineer": "Data modeling, pipelines, quality, governance and analytics serving.",
+  "ml-platform-engineer": "ML training, evaluation, model serving, MLOps and AI platforms.",
+  "engineering-manager": "People leadership, delivery, technical strategy and AI-native teams.",
 };
 
 const profileCoverage: Record<string, string[]> = {
   "dotnet-backend": ["C# and .NET", "ASP.NET Core", "EF Core", "Testing", "System design"],
   "dotnet-backend-engineer": ["C# and .NET", "ASP.NET Core", "EF Core", "Testing", "System design"],
   "ai-engineer": ["LLM integration", "RAG", "Evaluation", "Prompt design", "System design"],
+  "cloud-solutions-architect": ["Cloud architecture", "Networking", "Resilience", "Migration", "FinOps"],
+  "platform-sre-engineer": ["IaC", "Kubernetes", "CI/CD", "Observability", "SLOs"],
+  "security-engineer": ["Threat modeling", "Cloud security", "DevSecOps", "Detection", "AI security"],
+  "data-engineer": ["Data modeling", "Pipelines", "Data quality", "Governance", "Streaming"],
+  "ml-platform-engineer": ["ML fundamentals", "MLOps", "Model serving", "Evaluation", "AI governance"],
+  "engineering-manager": ["People leadership", "Hiring", "Delivery", "Technical strategy", "AI adoption"],
 };
 
 export type InterviewSetupDraft = {

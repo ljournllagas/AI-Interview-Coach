@@ -20,7 +20,7 @@ public sealed class CareerProfileTests(ApiFactory factory)
     public async Task List_returns_active_profiles_by_display_name()
     {
         var loaded = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
-        Assert.Equal(3, loaded.Files.Count);
+        Assert.Equal(9, loaded.Files.Count);
         var files = LatestByProfile(loaded);
         using var host = factory.WithConfig();
         using var client = Client(host);
@@ -30,12 +30,17 @@ public sealed class CareerProfileTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJson(response);
-        Assert.Equal(2, body.GetArrayLength());
-        Assert.Equal("dotnet-backend-engineer", body[0].GetProperty("key").GetString());
-        Assert.Equal("ai-engineer", body[1].GetProperty("key").GetString());
-        Assert.Equal(2, body[0].GetProperty("currentVersion").GetInt32());
-        Assert.Equal(1, body[1].GetProperty("currentVersion").GetInt32());
-        foreach (var profile in body.EnumerateArray())
+        Assert.Equal(8, body.GetArrayLength());
+        var profiles = body.EnumerateArray().ToList();
+        var expectedOrder = files.Values
+            .OrderBy(file => file.DisplayName, StringComparer.Ordinal)
+            .Select(file => file.ProfileKey);
+        Assert.Equal(expectedOrder, profiles.Select(profile => profile.GetProperty("key").GetString()));
+        Assert.Equal("dotnet-backend-engineer", profiles[0].GetProperty("key").GetString());
+        Assert.Equal("ai-engineer", profiles[1].GetProperty("key").GetString());
+        Assert.Equal(2, profiles[0].GetProperty("currentVersion").GetInt32());
+        Assert.Equal(1, profiles[1].GetProperty("currentVersion").GetInt32());
+        foreach (var profile in profiles)
         {
             var expected = files[profile.GetProperty("key").GetString()!];
             Assert.Equal(
@@ -166,7 +171,7 @@ public sealed class CareerProfileTests(ApiFactory factory)
         using var client = Client(host);
         await SignInAsync(client);
 
-        foreach (var key in new[] { "dotnet-backend-engineer", "ai-engineer" })
+        foreach (var key in LatestByProfile(CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent)).Keys.Order(StringComparer.Ordinal))
         {
             var response = await client.GetAsync($"/api/v1/career-profiles/{key}/competencies", Ct);
 

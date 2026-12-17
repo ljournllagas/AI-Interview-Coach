@@ -65,11 +65,16 @@
 - [x] Accessibility and responsive audit.
 - [x] Deployment health checks and rollback procedure.
 
+## Phase 5 - Expanded 2027+ career profiles (Done)
+
+- [x] Publish complete 2027+ profiles using the existing framework: Cloud & Solutions Architect, Platform & Site Reliability Engineer, Security Engineer, Data Engineer, ML & AI Platform Engineer, and Engineering Manager.
+- [x] Extend the shared skill catalog with researched, role-grounded skills and validate every profile through unit, publisher and API tests.
+- [x] Document demand evidence, .NET-backend career adjacency and per-profile competency/skill coverage in `docs/CAREER_PROFILE_RESEARCH_2027.md`.
+
 ## Later (not MVP)
 
 - Additional role-specific coding tracks, advanced challenges and review beyond the current eight-challenge library.
-- Publish complete Solutions/Cloud Architect and Machine Learning Engineer profiles using the existing framework.
-
+- Additional profile-specific coding challenge tracks for the 2027+ career profiles.
 - Hardened multi-tenant sandboxed coding runner (Coding Lab verified execution, runner-capable image, role-grounded tracks, reloadable attempt history, gap-driven Prep Brief coding plans and job-grounded coding coach feedback delivered).
 - Optional audio recording only if privacy requirements are reconsidered.
 - Multi-user/friend access only if explicitly approved in a future product revision.
