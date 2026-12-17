@@ -54,7 +54,8 @@ No `/hubs/*` route in MVP because SignalR is not required.
 
 ```text
 <private-bucket>/
-  documents/resumes/<random-object-id>/<version>
+  incoming/<upload-id>                                     (temporary presigned upload target)
+  resumes/<resume-id>/<version-id>.<pdf|docx>
   backups/postgres/YYYY/MM/<timestamp>.dump
   deletion-ledger/YYYY/MM/interviews/<id>.json
   deletion-ledger/YYYY/MM/job-descriptions/<id>.json
@@ -64,12 +65,13 @@ No `/hubs/*` route in MVP because SignalR is not required.
 
 - Browser upload: API issues short-lived presigned PUT URL; browser uploads direct to R2; API verifies metadata/hash.
 - No public read access.
-- Lifecycle rule: `backups/postgres/` expires after 30 days.
+- Lifecycle rule: `backups/postgres/` expires after 30 days; `incoming/` expires after 1 day.
 - Weekly backups write `backups/postgres/YYYY/MM/YYYYMMDDTHHMMSSZ.dump` (UTC timestamp) and
   verify the uploaded object size.
-- Do not expire `documents/` automatically; retain until manual deletion.
+- Final resume versions live at `resumes/<resume-id>/<version-id>.<pdf|docx>`; do not expire
+  `resumes/` automatically; retain until manual deletion.
 - Deletion tombstones use the typed dated layout `deletion-ledger/YYYY/MM/<type>/<id>.json`; `<type>` is `interviews`, `job-descriptions`, `resumes` or `all`, and the `YYYY/MM` segment is the UTC date of the object's `deletedAt`. Each object is `{ entityType, entityId, deletedAt }` (ids only).
-- Keep deletion ledger at least as long as backups that could resurrect deleted records.
+- Do not expire `deletion-ledger/`; keep the deletion ledger at least as long as backups that could resurrect deleted records.
 
 ## 6. CI/CD
 
@@ -161,14 +163,77 @@ Do not run production deployment while an interview is active. Before deployment
 ## 9. Recovery runbook
 
 ### Database restore
-1. Freeze app writes and disable production access.
-2. Select latest valid `.dump` object from `backups/postgres/`.
-3. Restore to a new/clean Neon branch/database using `pg_restore`.
-4. Apply R2 deletion-ledger tombstones after the backup timestamp: list `deletion-ledger/`, read each object's `deletedAt`, and for every tombstone newer than the dump delete the matching rows and R2 objects before reopening access.
-5. Verify row counts, latest interview timestamp, and object references.
-6. Run health checks and critical read/write smoke tests.
-7. Point API to restored DB, then reopen application.
-8. Record recovery time and data-loss window.
+
+Order: freeze writes → pick a valid dump → restore to a new Neon branch/database →
+run the tombstone replay → verify → point the API at the restored database → reopen.
+The recurring six-month drill is in `docs/runbooks/restore-drill.md`.
+
+1. Freeze app writes and disable production access (stop/scale the API to zero or block the
+   Worker proxy). No new rows, uploads or tombstones should be created while restoring.
+2. Pick the latest backup object under `backups/postgres/` and confirm its timestamp. A dump
+   at `backups/postgres/2026/12/20261217T030000Z.dump` uses
+   `--backup-time 2026-12-17T03:00:00Z`: the compact object stamp `YYYYMMDDTHHMMSSZ` is
+   converted to an extended ISO-8601 UTC timestamp (`YYYY-MM-DDTHH:MM:SSZ`).
+3. Restore the dump into a new/clean Neon branch or database. Create the branch from the same
+   project, get its direct connection string, download the dump, and restore with
+   `pg_restore`:
+
+   ```bash
+   aws s3 cp "s3://$R2_BUCKET/backups/postgres/2026/12/20261217T030000Z.dump" ./20261217T030000Z.dump \
+     --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" --region auto
+   pg_restore --no-owner --no-privileges --dbname "$RESTORE_DATABASE_URL" ./20261217T030000Z.dump
+   ```
+
+4. Replay deletions recorded after the backup. The replay script needs Node 24, `psql` and
+   `aws` on `PATH`, plus this environment block (direct connection to the restored database,
+   R2 bucket and a token with list/read on `deletion-ledger/` and list/read/delete on
+   `resumes/`; the dedicated backup token works):
+
+   ```bash
+   export DATABASE_URL="<restored database direct connection URL>"
+   export R2_ACCOUNT_ID="<cloudflare account id>"
+   export R2_BUCKET="interviewcoach-prod"
+   export AWS_ACCESS_KEY_ID="<backup R2 access key id>"
+   export AWS_SECRET_ACCESS_KEY="<backup R2 secret access key>"
+   export AWS_DEFAULT_REGION=auto
+   ```
+
+   Run the dry run first and review the printed plan (selected tombstone types, ids and
+   R2 keys; no writes):
+
+   ```bash
+   node scripts/replay-tombstones.mjs --backup-time 2026-12-17T03:00:00Z --dry-run
+   ```
+
+   Then execute the replay, and reconcile resume objects uploaded after the dump:
+
+   ```bash
+   node scripts/replay-tombstones.mjs --backup-time 2026-12-17T03:00:00Z
+   node scripts/replay-tombstones.mjs --backup-time 2026-12-17T03:00:00Z --prune-orphan-resumes
+   ```
+
+   Replaying is idempotent, so a rerun after a failure is safe. An `all` tombstone newer than
+   the backup resets user data to the same shape as `DELETE /data` and keeps the reference
+   tables, `skill_catalog`, `audit_events`, `data_protection_keys` and deletion tombstones.
+   `--prune-orphan-resumes` deletes `resumes/` objects not referenced by the restored
+   `resume_versions` rows.
+
+5. Verify row counts, the latest interview timestamp, deletion tombstone expectations and R2
+   object references (see `docs/runbooks/restore-drill.md` for the query list).
+6. Run health checks (`/health/live`, `/health/ready`) and critical read/write smoke tests
+   (sign-in, read lists, create/delete a document) against the restored database.
+7. Point the API at the restored database (update its `ConnectionStrings__Postgres` secret and
+   redeploy, or switch the connection string to the new Neon branch), then reopen application
+   access.
+8. Record the recovery start/end time, the dump timestamp used and the data-loss window.
+
+Post-backup data-loss window: writes and uploads after the dump timestamp are lost unless
+recorded in the deletion ledger — the replay restores deletions, not new or edited rows.
+Resume files uploaded after the dump but absent from the restored database are removed by
+`--prune-orphan-resumes`; objects for versions that exist in the restored database stay.
+
+RPO: up to 7 days between scheduled backups, plus the time since the last successful run.
+RTO: target to be measured at the first restore drill (no measured RTO exists yet).
 
 ### Failed deploy
 

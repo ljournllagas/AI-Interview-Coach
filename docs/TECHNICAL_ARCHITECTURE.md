@@ -80,7 +80,7 @@ The browser never receives the permanent Gemini API key. The backend creates a s
 - Private object storage for original PDF/DOCX files and weekly PostgreSQL backups.
 - Browser-to-R2 direct uploads using short-lived presigned URLs.
 - Same bucket with separate prefixes and separate least-privilege credentials:
-  - `documents/`
+  - `resumes/`
   - `backups/postgres/`
   - `deletion-ledger/`
 - Do not serve private documents from a public bucket or public `r2.dev` URL.

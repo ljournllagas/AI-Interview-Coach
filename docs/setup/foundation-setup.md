@@ -165,6 +165,10 @@ Produces: `DataProtection__KeyEncryptionKey`, the origin secret.
       R2 endpoint), `R2__BUCKET` (`interviewcoach-prod`), and the dedicated backup token's
       `BACKUP_R2_ACCESS_KEY_ID` and `BACKUP_R2_SECRET_ACCESS_KEY` from item 2. The backup
       workflow fails before dumping if any of these is missing, naming only the missing names.
+      The restore replay (`scripts/replay-tombstones.mjs`, run locally during a restore per
+      `docs/DEPLOYMENT_OPERATIONS.md` §9) uses the restored database's direct URL as
+      `DATABASE_URL` plus the same bucket and backup token; it needs no additional Actions
+      secrets and is not run by CI.
 - [x] In the repository's Actions **variables**, add `GCP_PROJECT_ID`, and `WORKER_HOST` - the
       Worker hostname from the CORS and OAuth steps above (`<worker>.workers.dev`, no
       `https://` prefix). The Deploy workflow's `/health/ready` smoke test reads it.
