@@ -5,9 +5,11 @@ using InterviewCoach.Api.CareerProfiles;
 using InterviewCoach.Api.Endpoints;
 using InterviewCoach.Api.Health;
 using InterviewCoach.Api.Security;
+using InterviewCoach.Api.Testing;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Audit;
 using InterviewCoach.Application.Coding;
+using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Settings;
 using InterviewCoach.Infrastructure;
 using InterviewCoach.Infrastructure.Ai;
@@ -37,6 +39,19 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddInfrastructure(builder.Configuration);
+var testStorageEnabled = builder.Environment.IsEnvironment("Testing")
+    && builder.Configuration.GetValue("TestStorage:Enabled", false);
+if (testStorageEnabled)
+{
+    builder.Services.AddSingleton<InMemoryTestDocumentStorage>();
+    builder.Services.AddSingleton<IDocumentStorage>(provider =>
+        provider.GetRequiredService<InMemoryTestDocumentStorage>());
+}
+
+var testResetEnabled = builder.Environment.IsEnvironment("Testing")
+    && builder.Configuration.GetValue("TestAuth:Enabled", false)
+    && builder.Configuration.GetValue("TestReset:Enabled", false)
+    && builder.Configuration.GetValue("TestStorage:Enabled", false);
 builder.Services.AddScoped<IAuditLog, AuditLog>();
 builder.Services.AddScoped<DeveloperProfileService>();
 builder.Services.AddScoped<CareerProfileQueries>();
@@ -107,6 +122,10 @@ VoiceDiagnosticsEndpoints.Map(app);
 SettingsEndpoints.Map(app);
 BootstrapEndpoints.Map(app);
 DeletionEndpoints.Map(app);
+if (testResetEnabled)
+{
+    TestResetEndpoints.Map(app);
+}
 
 app.Run();
 return 0;

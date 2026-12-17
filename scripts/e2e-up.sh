@@ -25,9 +25,18 @@ dotnet ef database update \
   --startup-project src/InterviewCoach.Api \
   --connection "$connection"
 
+ConnectionStrings__Postgres="$connection" \
+  dotnet run --project src/InterviewCoach.Api -c Release -- publish-career-profiles --content "$root/content/career-profiles"
+
 ASPNETCORE_ENVIRONMENT=Testing \
 TestAuth__Enabled=true \
+TestStorage__Enabled=true \
+TestReset__Enabled=true \
 ConnectionStrings__Postgres="$connection" \
+R2__AccountId=test-account \
+R2__AccessKeyId=test-key \
+R2__SecretAccessKey=test-secret \
+R2__Bucket=test-bucket \
 App__PublicOrigin=http://localhost:3000 \
 AllowedGoogleEmail=owner@example.test \
 Google__ClientId=test-client \
@@ -48,6 +57,15 @@ echo $! >artifacts/e2e/api.pid
 
 for _ in $(seq 1 60); do
   if curl -fsS http://localhost:5080/health/ready >/dev/null 2>&1; then
+    if ! profile_count="$(docker compose -f docker-compose.test.yml exec -T postgres psql -U postgres -d interviewcoach -tAc "SELECT count(*) FROM career_profiles WHERE lifecycle_status = 'active' AND current_version_number IS NOT NULL")"; then
+      echo "Could not query published Career Profiles" >&2
+      exit 1
+    fi
+    profile_count="$(printf '%s' "$profile_count" | tr -d '[:space:]')"
+    if [[ "$profile_count" != "2" ]]; then
+      echo "Expected 2 active published Career Profiles, found: $profile_count" >&2
+      exit 1
+    fi
     echo "API ready on http://localhost:5080; run: npm --prefix web run e2e"
     exit 0
   fi

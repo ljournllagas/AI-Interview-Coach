@@ -25,10 +25,19 @@ dotnet ef database update `
   --connection $connection
 if ($LASTEXITCODE -ne 0) { throw "database update failed" }
 
+dotnet run --project src/InterviewCoach.Api -c Release -- publish-career-profiles --content (Join-Path $root "content/career-profiles")
+if ($LASTEXITCODE -ne 0) { throw "career profile publish failed" }
+
 New-Item -ItemType Directory -Force artifacts/e2e | Out-Null
 
 $env:ASPNETCORE_ENVIRONMENT = "Testing"
 $env:TestAuth__Enabled = "true"
+$env:TestStorage__Enabled = "true"
+$env:TestReset__Enabled = "true"
+$env:R2__AccountId = "test-account"
+$env:R2__AccessKeyId = "test-key"
+$env:R2__SecretAccessKey = "test-secret"
+$env:R2__Bucket = "test-bucket"
 $env:App__PublicOrigin = "http://localhost:3000"
 $env:AllowedGoogleEmail = "owner@example.test"
 $env:Google__ClientId = "test-client"
@@ -62,6 +71,15 @@ for ($attempt = 0; $attempt -lt 60 -and -not $ready; $attempt++) {
 }
 
 if ($ready) {
+  $profileCount = docker compose -f docker-compose.test.yml exec -T postgres psql -U postgres -d interviewcoach -tAc "SELECT count(*) FROM career_profiles WHERE lifecycle_status = 'active' AND current_version_number IS NOT NULL"
+  if ($LASTEXITCODE -ne 0) {
+    Write-Error "Could not query published Career Profiles"
+    exit 1
+  }
+  if ("$profileCount".Trim() -ne "2") {
+    Write-Error "Expected 2 active published Career Profiles, found: $profileCount"
+    exit 1
+  }
   Write-Host "API ready on http://localhost:5080; run: npm --prefix web run e2e"
   exit 0
 }
