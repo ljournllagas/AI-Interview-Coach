@@ -6,6 +6,7 @@ using InterviewCoach.Domain.Documents;
 using InterviewCoach.Infrastructure.Documents;
 using InterviewCoach.Infrastructure.Documents.Analysis;
 using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace InterviewCoach.IntegrationTests.Documents;
@@ -54,10 +55,43 @@ public sealed class ResumeUploadTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Upload_intent_unauthenticated_is_401()
+    {
+        using var host = factory.WithDocumentFakes(Ai(), new InMemoryDocumentStorage());
+        using var client = Client(host);
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/api/v1/resumes/upload-intents",
+            token: null,
+            IntentBody("cv.pdf", Pdf, TextPdf()));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Complete_upload_unauthenticated_is_401()
+    {
+        using var host = factory.WithDocumentFakes(Ai(), new InMemoryDocumentStorage());
+        using var client = Client(host);
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/api/v1/resumes/complete-upload",
+            token: null,
+            new { uploadId = new string('a', 44) });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Intent_rejects_wrong_type()
     {
         using var host = factory.WithDocumentFakes(Ai(), new InMemoryDocumentStorage());
         var (client, token) = await ApiClient.SignedInAsync(host);
+        var before = await ResumeRowCountsAsync();
 
         var response = await ApiClient.SendAsync(
             client,
@@ -70,6 +104,7 @@ public sealed class ResumeUploadTests(ApiFactory factory)
         var body = await ApiClient.ReadJson(response);
         Assert.Equal("UPLOAD_INVALID_TYPE", body.GetProperty("code").GetString());
         Assert.Equal("Upload a PDF or DOCX file.", body.GetProperty("detail").GetString());
+        Assert.Equal(before, await ResumeRowCountsAsync());
     }
 
     [Fact]
@@ -318,6 +353,7 @@ public sealed class ResumeUploadTests(ApiFactory factory)
         using var host = factory.WithDocumentFakes(Ai(), new InMemoryDocumentStorage());
         var (client, token) = await ApiClient.SignedInAsync(host);
         var intent = await CreateIntentAsync(client, token, "cv.pdf", Pdf, TextPdf());
+        var before = await ResumeRowCountsAsync();
 
         var response = await CompleteAsync(client, token, intent);
 
@@ -325,6 +361,7 @@ public sealed class ResumeUploadTests(ApiFactory factory)
         Assert.Equal(
             "UPLOAD_INVALID",
             (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
+        Assert.Equal(before, await ResumeRowCountsAsync());
     }
 
     [Fact]
@@ -359,6 +396,7 @@ public sealed class ResumeUploadTests(ApiFactory factory)
             client, token, "cv.pdf", Pdf, content, declaredHash: Sha("other"u8.ToArray()));
         var key = InMemoryDocumentStorage.KeyFromUrl(intent.GetProperty("uploadUrl").GetString()!);
         storage.Objects[key] = content;
+        var before = await ResumeRowCountsAsync();
 
         var response = await CompleteAsync(client, token, intent);
 
@@ -367,6 +405,7 @@ public sealed class ResumeUploadTests(ApiFactory factory)
             "UPLOAD_INVALID",
             (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
         Assert.False(storage.Objects.ContainsKey(key));
+        Assert.Equal(before, await ResumeRowCountsAsync());
     }
 
     [Fact]
@@ -401,6 +440,7 @@ public sealed class ResumeUploadTests(ApiFactory factory)
         var intent = await CreateIntentAsync(client, token, "cv.pdf", Pdf, content);
         var key = InMemoryDocumentStorage.KeyFromUrl(intent.GetProperty("uploadUrl").GetString()!);
         storage.Objects[key] = content;
+        var before = await ResumeRowCountsAsync();
 
         var response = await CompleteAsync(client, token, intent);
 
@@ -409,6 +449,7 @@ public sealed class ResumeUploadTests(ApiFactory factory)
             "UPLOAD_INVALID_TYPE",
             (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
         Assert.False(storage.Objects.ContainsKey(key));
+        Assert.Equal(before, await ResumeRowCountsAsync());
     }
 
     [Fact]
@@ -485,6 +526,19 @@ public sealed class ResumeUploadTests(ApiFactory factory)
         public Task DeleteAsync(string key, CancellationToken cancellationToken) =>
             inner.DeleteAsync(key, cancellationToken);
     }
+
+    private async Task<(long Resumes, long Versions)> ResumeRowCountsAsync()
+    {
+        await using var db = factory.CreateDbContext();
+        return (db.Resumes.Count(), db.ResumeVersions.Count());
+    }
+
+    private static HttpClient Client(WebApplicationFactory<Program> host) =>
+        host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        });
 
     private static FakeAiProvider Ai() => new() { Respond = _ => ResumeModel() };
     private static ResumeAnalysis ResumeModel() =>

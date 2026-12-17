@@ -1,5 +1,6 @@
 using System.Net;
 using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace InterviewCoach.IntegrationTests.Security;
@@ -23,11 +24,37 @@ public sealed class OriginLockTests(ApiFactory factory)
         }
     }
 
+    [Theory]
+    [InlineData(null, HttpStatusCode.Forbidden)]
+    [InlineData("wrong", HttpStatusCode.Forbidden)]
+    [InlineData("s3cret", HttpStatusCode.Unauthorized)]
+    public async Task Bootstrap_requires_the_origin_header_before_authentication(
+        string? header, HttpStatusCode expected)
+    {
+        using var host = factory.WithConfig(("Origin:SharedSecret", "s3cret"));
+        using var response = await SendAsync(host, "/api/v1/bootstrap", header);
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
     [Fact]
     public async Task Auth_endpoints_are_locked_too()
     {
         using var host = factory.WithConfig(("Origin:SharedSecret", "s3cret"));
         using var response = await SendAsync(host, "/auth/login", header: null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("s3cret")]
+    public async Task Production_with_empty_secret_fails_closed(string? header)
+    {
+        using var host = factory
+            .WithConfig(("Origin:SharedSecret", ""))
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        using var response = await SendAsync(host, "/health/live", header);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
