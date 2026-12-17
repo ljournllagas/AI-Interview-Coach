@@ -96,6 +96,10 @@ public sealed class CodingChallengeCatalogTests
         Assert.False(CodingRunnerOptions.IsValidTimeout(0));
         Assert.False(CodingRunnerOptions.IsValidTimeout(121));
         Assert.Equal(30, new CodingRunnerOptions().TimeoutSeconds);
+        Assert.Equal(30, new CodingRunnerOptions().PreflightTimeoutSeconds);
+        Assert.Equal(30, new CodingRunnerOptions { TimeoutSeconds = 1 }.PreflightTimeoutSeconds);
+        Assert.Equal(90, new CodingRunnerOptions { TimeoutSeconds = 90 }.PreflightTimeoutSeconds);
+        Assert.Equal(15, CodingRunnerOptions.ProbeTimeoutSeconds);
     }
 
     [Theory]

@@ -639,6 +639,31 @@ public sealed class CodingRunnerTests
     }
 
     [Fact]
+    public async Task Slow_harness_validation_is_not_capped_at_five_seconds()
+    {
+        const string harness = """
+            import json
+            import sys
+            import time
+            time.sleep(5.5)
+            payload = {"nonce": sys.argv[1], "expected": 1, "tests": [{"name": "one", "passed": True, "message": ""}]}
+            with open(sys.argv[2], "w", encoding="utf-8") as handle:
+                json.dump(payload, handle)
+            sys.exit(0)
+            """;
+        var entry = new CatalogEntry(
+            new CodingChallenge("slow-harness", "Slow Harness", "python", "ai-engineer", "AI Engineer", "d", "x = 1\n", "main", "easy"),
+            new CodingChallengeHarness("harness.py", "main", ["one"], harness, "x = 1\n"));
+        var runner = Runner(timeoutSeconds: 10, resolver: key => key == "slow-harness" ? entry : CodingChallengeCatalog.Find(key));
+
+        var result = await runner.RunAsync(
+            new CodeExecutionRequest("slow-harness", "x = 1\n"),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.Passed, result.Status);
+    }
+
+    [Fact]
     public async Task Csharp_timeout_during_build_or_run_returns_timeout()
     {
         const string code = "public static class Solution\n{\n    public static int[] DistinctInOrder(int[] values)\n    {\n        while (true) { }\n    }\n}\n";

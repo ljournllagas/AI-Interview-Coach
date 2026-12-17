@@ -28,7 +28,7 @@ No `/hubs/*` route in MVP because SignalR is not required.
   `fetch()`, passing redirects and `Set-Cookie` back unchanged.
 - The API runs on **Google Cloud Run** in `asia-southeast1` (next to Neon Singapore), built by
   Cloud Build from the repo's `Dockerfile` (runner-capable .NET 10 SDK + Python 3.11 image):
-  1 vCPU, 1 GiB now; at least 2 GiB is recommended for Coding Lab runner builds, min 0 / max 1 instances, so it scales to zero when idle. Validate memory under PDF
+  1 vCPU, 2 GiB for Coding Lab runner builds, min 0 / max 1 instances, so it scales to zero when idle. Validate memory under PDF
   parsing and interview load. Keep it awake during an active interview with lightweight
   authenticated heartbeat requests through the Worker; otherwise allow idle sleep.
 - **Origin lock.** The `*.run.app` URL is public, so the API rejects (`403`) every request
@@ -194,4 +194,4 @@ Do not run production deployment while an interview is active. Before deployment
 - Workers Free and R2's free allowance cover the frontend; no Cloudflare plan charge.
 - No idle worker or service beyond the API and frontend.
 
-- Coding Lab runner-capable image includes the .NET 10 SDK and Python 3.11+; the current 1 GiB Cloud Run memory setting is below the recommended >=2 GiB for runner builds, so increase memory when enabling heavy Coding Lab usage.
+- Coding Lab runner-capable image includes the .NET 10 SDK and Python 3.11+; Cloud Run runs with 2 GiB memory for runner builds, matching the recommended >=2 GiB headroom. Verify memory headroom before raising concurrency or adding heavier challenge builds.

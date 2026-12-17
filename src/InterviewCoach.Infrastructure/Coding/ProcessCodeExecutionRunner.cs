@@ -97,7 +97,7 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
         var probeDir = Path.Combine(Path.GetTempPath(), $"interviewcoach-probe-{Guid.NewGuid():N}");
         Directory.CreateDirectory(probeDir);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        timeout.CancelAfter(TimeSpan.FromSeconds(CodingRunnerOptions.ProbeTimeoutSeconds));
         try
         {
             var result = await RunProcessAsync(executable, args, probeDir, timeout.Token, cancellationToken);
@@ -143,7 +143,7 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
             return;
         }
 
-        var validationSeconds = Math.Min(5, _options.TimeoutSeconds);
+        var validationSeconds = _options.PreflightTimeoutSeconds;
         var result = await ExecuteAsync(entry, entry.Harness.ReferenceSolution, validationSeconds, cancellationToken);
         if (result.Status != CodeExecutionStatus.Passed)
         {

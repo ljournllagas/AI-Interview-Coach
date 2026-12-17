@@ -112,7 +112,7 @@ jobs:
             --min-instances 0 \
             --max-instances 1 \
             --cpu 1 \
-            --memory 1Gi \
+            --memory 2Gi \
             --port 8080 \
             --quiet
 
