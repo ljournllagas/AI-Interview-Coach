@@ -62,6 +62,20 @@ jobs:
       - name: Dependency vulnerability audit
         run: npm audit --audit-level=high
 
+  ops-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Backup script tests
+        run: bash scripts/backup-database.test.sh
+
+      - name: Tombstone replay tests
+        run: node --test scripts/replay-tombstones.test.mjs
+
   secrets:
     runs-on: ubuntu-latest
     steps:
