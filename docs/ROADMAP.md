@@ -54,16 +54,16 @@
 - [x] Learning recommendations from recurring skill gaps.
 - [x] Progress & Insights page with conservative trend comparisons.
 
-## Phase 4 — Hardening and production readiness
+## Phase 4 - Hardening and production readiness (Done)
 
-- AI usage ledger and monthly reservation/cap.
-- Weekly GitHub Actions `pg_dump` to R2 and 30-day lifecycle.
-- Deletion tombstone replay and restore runbook.
-- Six-month restore drill checklist.
-- OWASP-focused auth, origin-lock, upload, CSRF, and prompt-injection tests.
-- Playwright end-to-end coverage for critical flows.
-- Accessibility and responsive audit.
-- Deployment health checks and rollback procedure.
+- [x] AI usage ledger and monthly reservation/cap.
+- [x] Weekly GitHub Actions `pg_dump` to R2 and 30-day lifecycle.
+- [x] Deletion tombstone replay and restore runbook.
+- [x] Six-month restore drill checklist.
+- [x] OWASP-focused auth, origin-lock, upload, CSRF, and prompt-injection tests.
+- [x] Playwright end-to-end coverage for critical flows.
+- [x] Accessibility and responsive audit.
+- [x] Deployment health checks and rollback procedure.
 
 ## Later (not MVP)
 

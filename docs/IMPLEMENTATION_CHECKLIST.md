@@ -40,11 +40,11 @@
 - [ ] Manual deletion and tombstone ledger.
 
 ## Operations and release
-- [ ] Monthly AI budget cap, reservations, and usage reconciliation.
-- [ ] Weekly pg_dump to R2 and 30-day lifecycle.
-- [ ] Restore validation and tombstone replay.
-- [ ] Restore drill every six months.
-- [ ] Security tests: OIDC allowlist, CSRF, cookie flags, origin lock, upload validation, prompt injection.
-- [ ] Accessibility and responsive tests.
-- [ ] End-to-end critical path tests.
-- [ ] Production health and backup alerts.
+- [x] Monthly AI budget cap, reservations, and usage reconciliation.
+- [x] Weekly pg_dump to R2 and 30-day lifecycle (workflow/script/docs shipped; owner adds `NEON_DIRECT_URL` + dedicated `BACKUP_R2_*` secrets and confirms the `backups/postgres/` 30-day R2 lifecycle rule).
+- [x] Restore validation and tombstone replay.
+- [x] Restore drill every six months (checklist/runbook shipped in `docs/runbooks/restore-drill.md`; owner executes and records the first drill when due).
+- [x] Security tests: OIDC allowlist, CSRF, cookie flags, origin lock, upload validation, prompt injection.
+- [x] Accessibility and responsive tests.
+- [x] End-to-end critical path tests.
+- [x] Production health and backup alerts (backup failure GitHub issues, deploy health smoke, manual `check-health.yml`; owner configures external uptime/Cloudflare/Neon alerts per `docs/setup/foundation-setup.md`).
