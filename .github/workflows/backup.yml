@@ -1,0 +1,162 @@
+name: Weekly backup
+
+on:
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: weekly-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check required secrets
+        env:
+          NEON_DIRECT_URL: ${{ secrets.NEON_DIRECT_URL }}
+          R2__ACCOUNTID: ${{ secrets.R2__ACCOUNTID }}
+          R2__BUCKET: ${{ secrets.R2__BUCKET }}
+          BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+        run: |
+          names='["NEON_DIRECT_URL","R2__ACCOUNTID","R2__BUCKET","BACKUP_R2_ACCESS_KEY_ID","BACKUP_R2_SECRET_ACCESS_KEY"]'
+          missing="$(jq -rn --argjson names "$names" '[$names[] | select(($ENV[.] // "") == "")] | join(", ")')"
+          if [ -n "$missing" ]; then
+            echo "Missing Actions secrets: $missing" >&2
+            exit 1
+          fi
+
+      - name: Install PostgreSQL 17 client tools
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/17/bin/pg_dump --version
+          /usr/lib/postgresql/17/bin/pg_restore --version
+
+      - name: Run backup
+        id: backup
+        continue-on-error: true
+        env:
+          NEON_DIRECT_URL: ${{ secrets.NEON_DIRECT_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2__ACCOUNTID }}
+          R2_BUCKET: ${{ secrets.R2__BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -uo pipefail
+          umask 077
+          log="$RUNNER_TEMP/backup.log"
+          : > "$log"
+
+          set +e
+          bash scripts/backup-database.sh > "$log" 2>&1
+          rc=$?
+          set -e
+
+          result_line="$(grep -E '^backup_result=' "$log" | tail -n 1 || true)"
+          stage_line="$(grep -E '^backup_stage=' "$log" | tail -n 1 || true)"
+          key=""
+          bytes=""
+          stage=""
+          if [ -n "$result_line" ]; then
+            key="${result_line#backup_result=key=}"
+            key="${key%% *}"
+            bytes="${result_line##* bytes=}"
+          fi
+          if [ -n "$stage_line" ]; then
+            stage="${stage_line#backup_stage=}"
+          fi
+          if [ -z "$result_line" ] && [ -z "$stage_line" ]; then
+            stage="unknown"
+            rc=1
+          elif [ "$rc" -ne 0 ] && [ -z "$stage" ]; then
+            stage="unknown"
+          fi
+
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "bytes=$bytes" >> "$GITHUB_OUTPUT"
+          echo "stage=$stage" >> "$GITHUB_OUTPUT"
+
+          if [ "$rc" -eq 0 ]; then
+            echo "Backup succeeded: key=$key bytes=$bytes"
+            {
+              echo "## Weekly backup succeeded"
+              echo ""
+              echo "- Key: \`$key\`"
+              echo "- Bytes: $bytes"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Backup failed at stage: $stage"
+            {
+              echo "## Weekly backup failed"
+              echo ""
+              echo "- Failure stage: \`$stage\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$rc"
+
+      - name: Report failure
+        if: steps.backup.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE: ${{ steps.backup.outputs.stage }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/run/${{ github.run_id }}
+          REF: ${{ github.ref }}
+        run: |
+          title='[backup] Weekly backup failed'
+          body="Run: $RUN_URL
+          Ref: $REF
+          Failure stage: ${STAGE:-unknown}"
+          existing="$(gh issue list --repo "$REPO" --state open --limit 100 --json number,title \
+            --jq '.[] | select(.title == "[backup] Weekly backup failed") | .number' | head -n 1)"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$REPO" --body "$body"
+          else
+            gh issue create --repo "$REPO" --title "$title" --body "$body"
+          fi
+
+      - name: Report success
+        if: steps.backup.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/run/${{ github.run_id }}
+          REF: ${{ github.ref }}
+          KEY: ${{ steps.backup.outputs.key }}
+          BYTES: ${{ steps.backup.outputs.bytes }}
+        run: |
+          existing="$(gh issue list --repo "$REPO" --state open --limit 100 --json number,title \
+            --jq '.[] | select(.title == "[backup] Weekly backup failed") | .number' | head -n 1)"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$REPO" \
+              --body "Backup succeeded on run $RUN_URL (ref $REF): key=$KEY bytes=$BYTES."
+            gh issue close "$existing" --repo "$REPO"
+          fi
+
+      - name: Fail when backup did not succeed
+        if: steps.backup.outcome != 'success'
+        env:
+          OUTCOME: ${{ steps.backup.outcome }}
+        run: |
+          echo "Backup step outcome was $OUTCOME." >&2
+          exit 1

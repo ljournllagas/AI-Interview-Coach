@@ -77,6 +77,12 @@ the Google Cloud project ID (`GCP_PROJECT_ID`) and the deploy key (`GCP_SA_KEY`)
 - [ ] For each token, record its access key ID and secret access key.
 - [ ] On both buckets, add an object lifecycle rule that deletes objects with prefix
       `incoming/` 1 day after upload.
+- [ ] On `interviewcoach-prod`, add an object lifecycle rule that deletes objects with prefix
+      `backups/postgres/` 30 days after upload.
+- [ ] Create a dedicated backup R2 API token for `interviewcoach-prod` with Object Read & Write
+      scoped to that bucket only, and record its access key ID and secret access key. The
+      backup workflow uses this token instead of the app's `R2__AccessKeyId` /
+      `R2__SecretAccessKey`.
 
 Produces per bucket: `R2__AccountId`, `R2__AccessKeyId`, `R2__SecretAccessKey`,
 `R2__Bucket` (`interviewcoach-prod` in production, `interviewcoach-dev` in development).
@@ -154,6 +160,11 @@ Produces: `DataProtection__KeyEncryptionKey`, the origin secret.
       `R2__AccessKeyId`, `R2__SecretAccessKey`, `R2__Bucket`, `Origin__SharedSecret`. Deploy
       fails before deploying anything if one is missing. Their values are visible in the Cloud
       Run console to anyone with access to the project.
+- [ ] Add the backup workflow secrets: `NEON_DIRECT_URL` (the production branch's direct
+      `postgresql://` URI from item 4), `R2__ACCOUNTID` (the Cloudflare account ID used for the
+      R2 endpoint), `R2__BUCKET` (`interviewcoach-prod`), and the dedicated backup token's
+      `BACKUP_R2_ACCESS_KEY_ID` and `BACKUP_R2_SECRET_ACCESS_KEY` from item 2. The backup
+      workflow fails before dumping if any of these is missing, naming only the missing names.
 - [x] In the repository's Actions **variables**, add `GCP_PROJECT_ID`, and `WORKER_HOST` - the
       Worker hostname from the CORS and OAuth steps above (`<worker>.workers.dev`, no
       `https://` prefix). The Deploy workflow's `/health/ready` smoke test reads it.

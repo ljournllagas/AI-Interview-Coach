@@ -65,6 +65,8 @@ No `/hubs/*` route in MVP because SignalR is not required.
 - Browser upload: API issues short-lived presigned PUT URL; browser uploads direct to R2; API verifies metadata/hash.
 - No public read access.
 - Lifecycle rule: `backups/postgres/` expires after 30 days.
+- Weekly backups write `backups/postgres/YYYY/MM/YYYYMMDDTHHMMSSZ.dump` (UTC timestamp) and
+  verify the uploaded object size.
 - Do not expire `documents/` automatically; retain until manual deletion.
 - Deletion tombstones use the typed dated layout `deletion-ledger/YYYY/MM/<type>/<id>.json`; `<type>` is `interviews`, `job-descriptions`, `resumes` or `all`, and the `YYYY/MM` segment is the UTC date of the object's `deletedAt`. Each object is `{ entityType, entityId, deletedAt }` (ids only).
 - Keep deletion ledger at least as long as backups that could resurrect deleted records.
@@ -74,7 +76,7 @@ No `/hubs/*` route in MVP because SignalR is not required.
 GitHub Actions workflows:
 1. PR validation: restore/build/test .NET; lint/typecheck/test frontend; dependency scan; secret scan.
 2. Production deployment: manual `workflow_dispatch` of the Deploy workflow from `main` only; build images, apply migrations, publish Career Profiles, deploy, smoke test. Merges to `main` run CI only. There is no hosted development environment (D-046).
-3. Weekly backup: run `pg_dump` from direct Neon connection, validate archive, upload to R2 backup prefix, verify object, emit success/failure alert.
+3. Weekly backup: `.github/workflows/backup.yml` runs on Sunday 03:00 UTC and on manual `workflow_dispatch` (single concurrency slot, 30-minute timeout) from `main`. It validates the required secrets and fails naming only the missing names (`NEON_DIRECT_URL`, `R2__ACCOUNTID`, `R2__BUCKET`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`), installs PostgreSQL 17 client tools, and runs `scripts/backup-database.sh` with `R2__ACCOUNTID`/`R2__BUCKET` mapped to `R2_ACCOUNT_ID`/`R2_BUCKET` and the dedicated `BACKUP_R2_*` token mapped to `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` (`AWS_DEFAULT_REGION=auto`). The script writes a custom-format `pg_dump --no-owner --no-privileges`, validates it with `pg_restore --list` and a non-empty check, uploads it to `s3://$R2_BUCKET/backups/postgres/YYYY/MM/YYYYMMDDTHHMMSSZ.dump` at `https://<account>.r2.cloudflarestorage.com` with `--region auto`, and verifies the remote `ContentLength` matches the local byte size. Success writes the backup key and byte size to the step summary; failure writes only the failing stage (`config`, `pg_dump`, `validate`, `upload` or `verify`), creates or comments on an open GitHub issue titled `[backup] Weekly backup failed` containing only the run URL, ref and stage, and fails the job. The next successful run comments on and closes any open matching issue. Output never includes command output, credentials or the database URL.
 
 ### Deploy usage
 
@@ -150,6 +152,10 @@ Do not run production deployment while an interview is active. Before deployment
 - `/health/ready`: configuration and database ready.
 - Basic Cloudflare metrics and logs plus structured .NET logs.
 - Alert on outage, elevated API errors, repeated Cloud Run instance start failure, DB connection failure, backup failure, and AI budget 80%/100% threshold.
+- Backup alerts: a failing weekly backup creates or updates an open GitHub issue titled
+  `[backup] Weekly backup failed` (run URL, ref and failing stage only) and fails the workflow
+  run; the next successful run closes the issue. The step summary carries only the backup key
+  and byte size, or the failing stage.
 - No full distributed tracing platform required initially.
 
 ## 9. Recovery runbook
