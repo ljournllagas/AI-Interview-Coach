@@ -486,7 +486,8 @@ export default async function DashboardPage() {
                 max={Math.max(1, bootstrap.budget.capPhp)}
               />
               <p className="text-xs text-text-muted">
-                {pesos.format(bootstrap.budget.capPhp)} cap this month
+                {pesos.format(bootstrap.budget.spentPhp)} of{" "}
+                {pesos.format(bootstrap.budget.capPhp)} spent this month
               </p>
             </CardContent>
           </Card>

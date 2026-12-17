@@ -18,7 +18,8 @@ import { discardDrafts } from "@/lib/unsaved-drafts";
 
 import { isReauth, ReauthNotice } from "./delete-dialog";
 
-const body = "This deletes every interview, job description, resume and profile setting.";
+const body =
+  "This deletes every interview and its transcript and report, every job description, resume, Prep Brief, Practice Drill and Coding Lab attempt, all skill evidence, assessments and recommendations, and your Developer Profile and settings. Backups age out within 30 days, and deletion tombstones stop a restored backup from bringing deleted records back.";
 
 /** R8: Settings' destructive action; success reloads the app so the reset theme and consent apply. */
 export function DeleteAllData() {
@@ -29,7 +30,7 @@ export function DeleteAllData() {
   const [error, setError] = useState<string | null>(null);
 
   const remove = async () => {
-    if (confirm !== "DELETE") return;
+    if (confirm !== "DELETE" || busy) return;
 
     setBusy(true);
     setError(null);
@@ -110,7 +111,14 @@ export function DeleteAllData() {
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="button" variant="destructive" disabled={confirm !== "DELETE" || busy} onClick={() => void remove()}>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={confirm !== "DELETE"}
+              aria-disabled={busy}
+              className={busy ? "pointer-events-none opacity-50" : undefined}
+              onClick={() => void remove()}
+            >
               Delete everything
             </Button>
           </DialogFooter>

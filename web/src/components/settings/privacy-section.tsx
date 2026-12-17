@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { VoiceConsentModal } from "@/components/consent/voice-consent-modal";
@@ -85,7 +86,8 @@ function VoiceConsentRow({ voiceConsent }: { voiceConsent: AiConsent }) {
       </div>
       <p className="text-sm text-text-secondary">
         Voice interviews use your microphone and send audio to Google Gemini Live. Only the text
-        transcript is stored.
+        transcript is stored, and Google may temporarily keep Live session context while session
+        resumption is enabled.
       </p>
       {saved && (
         <p role="status" className="flex items-center gap-1.5 text-sm text-success">
@@ -98,7 +100,7 @@ function VoiceConsentRow({ voiceConsent }: { voiceConsent: AiConsent }) {
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {state !== "current" && (
           <Button variant="outline" disabled={busy} onClick={() => setModalOpen(true)}>
             Accept voice consent
@@ -109,6 +111,12 @@ function VoiceConsentRow({ voiceConsent }: { voiceConsent: AiConsent }) {
             Withdraw voice consent
           </Button>
         )}
+        <Link
+          href="/privacy#voice"
+          className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+        >
+          Read voice notice
+        </Link>
       </div>
       <VoiceConsentModal
         version={voiceConsent.currentVersion}

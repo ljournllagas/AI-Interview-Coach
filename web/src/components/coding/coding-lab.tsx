@@ -73,7 +73,10 @@ export function CodingLab({
         : null,
     );
   }, [contextBriefId, contextTitle]);
-  const rowsFor = (key: string) => initialHistory?.[key] ?? [];
+  const [history, setHistory] = useState<Record<string, CodingAttemptHistoryView[]>>(
+    () => initialHistory ?? {},
+  );
+  const rowsFor = (key: string) => history[key] ?? [];
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       challenges.map((challenge) => [
@@ -112,6 +115,13 @@ export function CodingLab({
         body: JSON.stringify({ challengeKey: challenge.key, code }),
       });
       setResults((current) => ({ ...current, [challenge.key]: attempt }));
+      setHistory((current) => ({
+        ...current,
+        [challenge.key]: [
+          { ...attempt, code },
+          ...(current[challenge.key] ?? []),
+        ],
+      }));
     } catch (caught) {
       setErrors((current) => ({
         ...current,
@@ -191,6 +201,21 @@ export function CodingLab({
           <span className="min-w-0 break-words">{activeJobContext.jobDescriptionTitle}</span>
         </p>
       )}
+      <nav
+        aria-label="Challenge navigation"
+        className="flex flex-wrap items-center gap-2 rounded-tile border border-border p-3"
+      >
+        <span className="text-xs font-medium text-text-muted">Jump to</span>
+        {challenges.map((challenge) => (
+          <a
+            key={challenge.key}
+            href={`#challenge-${challenge.key}`}
+            className="inline-flex min-h-11 items-center rounded-full border border-border px-3 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+          >
+            {challenge.title}
+          </a>
+        ))}
+      </nav>
       {groups.map((group) => (
         <section key={group.displayName} className="flex flex-col gap-3">
           <h2 className="font-heading text-xl font-semibold text-text-primary">
@@ -336,6 +361,10 @@ export function CodingLab({
                               "Get feedback"
                             )}
                           </Button>
+                          <p className="mt-1.5 text-xs text-text-muted">
+                            Sends this code, its test results and any active Prep Brief context to
+                            Google Gemini under your AI consent. It uses your monthly AI budget.
+                          </p>
                         </div>
                         {result.feedback && (
                           <div

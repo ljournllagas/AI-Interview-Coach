@@ -244,6 +244,16 @@ describe("DashboardPage", () => {
     expect(link.getAttribute("href")).toBe("/interviews/new?jd=jd-new");
   });
 
+  it("labels_an_empty_budget_meter_as_zero_spent", async () => {
+    apiReturns("Ada", {
+      budget: { ...bootstrap.budget, spentPhp: 0, remainingPhp: 1000, capPhp: 1000 },
+    });
+
+    render(await DashboardPage());
+
+    expect(screen.getByText("₱0 of ₱1,000 spent this month")).toBeTruthy();
+  });
+
   it("reads_the_latest_score_caption_as_a_sentence", async () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === "/api/v1/developer-profile") return { displayName: "Ada" };

@@ -21,7 +21,7 @@ export type CareerProfileOption = { key: string; displayName: string };
 
 const targetLevels = [
   { value: "junior", label: "Junior" },
-  { value: "mid", label: "Mid" },
+  { value: "mid", label: "Mid-level" },
   { value: "senior", label: "Senior" },
   { value: "architect", label: "Architect" },
   { value: "ai_assessed", label: "AI-assessed" },

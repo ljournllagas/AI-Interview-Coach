@@ -108,6 +108,21 @@ describe("PrivacySection", () => {
     expect(screen.getByRole("button", { name: "Withdraw voice consent" })).toBeTruthy();
   });
 
+  it("links_to_the_persistent_voice_notice_for_every_consent_state", () => {
+    for (const state of ["never", "current", "outdated", "withdrawn"] as const) {
+      render(
+        <PrivacySection
+          aiConsent={consent()}
+          voiceConsent={consent({ state, acceptedVersion: "2026-12-13" })}
+        />,
+      );
+
+      const link = screen.getAllByRole("link", { name: "Read voice notice" }).at(-1);
+      expect(link?.getAttribute("href")).toBe("/privacy#voice");
+      cleanup();
+    }
+  });
+
   it("explains_what_withdrawn_means_without_repeating_the_notice", () => {
     render(<PrivacySection aiConsent={consent({ state: "withdrawn" })} />);
 

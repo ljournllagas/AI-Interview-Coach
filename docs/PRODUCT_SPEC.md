@@ -163,7 +163,7 @@ Solutions/Cloud Architect and Machine Learning Engineer are planned profile defi
 ### Profile contract
 Each profile has a stable key, display metadata, version, lifecycle status, target-level expectations, competencies, skill mappings, default rubric dimensions/weights, question-type blueprint, and optional coding-language capabilities. Weights and coverage are configurable per profile and may be adjusted by a selected job description; no illustrative weighting is hardcoded globally. Each interview snapshots the selected profile version and resolved competency/rubric configuration so later edits cannot change historical reports.
 
-A job description can influence competency selection and emphasis, but cannot silently change the selected career profile. The user can explicitly change the profile before the interview starts. If the JD materially conflicts with the selected profile, show a setup warning and allow the user to proceed or select another profile.
+A job description can influence competency selection and emphasis, but cannot silently change the selected career profile. The user can explicitly change the profile before the interview starts. The setup-time Job Description/Career Profile mismatch warning is deferred (D-079); no mismatch warning or mismatch error code is implemented.
 
 ### Progress and learning
 Maintain separate proficiency views per profile (no readiness score in MVP). Shared skills can contribute evidence to more than one profile only through explicit competency mappings; do not automatically copy a score between unrelated competencies. Learning recommendations are tagged to the profile and competency that motivated them.

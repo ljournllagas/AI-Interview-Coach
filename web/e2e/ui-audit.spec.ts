@@ -17,6 +17,7 @@ const routes = [
   ["job-descriptions", "/job-descriptions"],
   ["job-description-new", "/job-descriptions/new"],
   ["resumes", "/resumes"],
+  ["coding", "/coding"],
   ["progress", "/progress"],
   ["settings", "/settings"],
   ["privacy", "/privacy"],

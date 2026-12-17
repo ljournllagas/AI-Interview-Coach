@@ -194,14 +194,75 @@ describe("CodingLab", () => {
       }),
     );
 
-    await waitFor(() => expect(screen.getByText("1 of 2 tests passed.")).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getAllByText("1 of 2 tests passed.").length).toBeGreaterThan(0),
+    );
     expect(screen.getByText("Passed · empty input")).toBeTruthy();
     expect(screen.getByText("Failed · removes duplicates")).toBeTruthy();
     expect(screen.getByText("Output did not match expected behavior.")).toBeTruthy();
     expect(screen.getByText("Previous attempt: Compilation failed.")).toBeTruthy();
-    const status = screen.getByText("1 of 2 tests passed.").closest("[role='status']");
+    const status = screen
+      .getAllByText("1 of 2 tests passed.")
+      .map((element) => element.closest("[role='status']"))
+      .find(Boolean);
     expect(status?.getAttribute("aria-live")).toBe("polite");
     expect(runCsharp.disabled).toBe(false);
+  });
+
+  it("shows the new attempt in history immediately without a reload and loads its code", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      attempt({ id: "fresh-1", status: "passed", passedTests: 4, totalTests: 4 }),
+    );
+    render(<CodingLab challenges={challenges} />);
+    expect(screen.queryByRole("heading", { name: "Attempt history" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Attempt history", level: 3 }),
+    ).toBeTruthy();
+    const list = screen.getByRole("list", {
+      name: "Attempt history for Distinct values in order",
+    });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    expect(within(items[0]).getByText("All tests passed.")).toBeTruthy();
+
+    const editor = (await screen.findByTestId(
+      "editor-coding/distinct-in-order.cs",
+    )) as HTMLTextAreaElement;
+    fireEvent.change(editor, { target: { value: "changed after run" } });
+    fireEvent.click(
+      within(items[0]).getByRole("button", {
+        name: "Load attempt 1 for Distinct values in order",
+      }),
+    );
+    expect(editor.value).toContain("DistinctInOrder");
+  });
+
+  it("renders an accessible jump nav for every challenge", () => {
+    render(<CodingLab challenges={challenges} />);
+
+    const nav = screen.getByRole("navigation", { name: "Challenge navigation" });
+    expect(
+      within(nav).getByRole("link", { name: "Distinct values in order" }).getAttribute("href"),
+    ).toBe("#challenge-distinct-in-order");
+    expect(
+      within(nav).getByRole("link", { name: "Top K tokens" }).getAttribute("href"),
+    ).toBe("#challenge-top-k-tokens");
+  });
+
+  it("discloses what Get feedback sends and that it uses the AI budget", async () => {
+    apiFetchMock.mockResolvedValueOnce(attempt());
+    render(<CodingLab challenges={challenges} />);
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+
+    await screen.findByRole("button", { name: "Get feedback for Distinct values in order" });
+    expect(
+      screen.getByText(
+        "Sends this code, its test results and any active Prep Brief context to Google Gemini under your AI consent. It uses your monthly AI budget.",
+      ),
+    ).toBeTruthy();
   });
 
   it("guards empty and over-limit drafts, shows coded error alerts and restores per-challenge guard", async () => {
@@ -249,7 +310,10 @@ describe("CodingLab", () => {
     expect(screen.getByText("Add an edge-case check.")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Suggestions", level: 3 })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Next steps", level: 3 })).toBeTruthy();
-    const resultPanel = screen.getByText("All tests passed.").closest("[role='status']");
+    const resultPanel = screen
+      .getAllByText("All tests passed.")
+      .map((element) => element.closest("[role='status']"))
+      .find(Boolean);
     expect(resultPanel?.textContent).not.toContain("Get feedback");
     expect(screen.getByRole("button", { name: "Get feedback for Distinct values in order" })).toBeTruthy();
   });
@@ -264,7 +328,9 @@ describe("CodingLab", () => {
       .mockReturnValueOnce(pendingFeedback);
     render(<CodingLab challenges={challenges} />);
     fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
-    await screen.findByText("All tests passed.");
+    await waitFor(() =>
+      expect(screen.getAllByText("All tests passed.").length).toBeGreaterThan(0),
+    );
 
     const runCsharp = screen.getByRole("button", { name: "Run tests for Distinct values in order" }) as HTMLButtonElement;
     const runPython = screen.getByRole("button", { name: "Run tests for Top K tokens" }) as HTMLButtonElement;
@@ -321,7 +387,9 @@ describe("CodingLab", () => {
     expect(banner?.className).toContain("min-w-0");
     expect(banner?.className).toContain("flex-wrap");
     fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
-    await screen.findByText("All tests passed.");
+    await waitFor(() =>
+      expect(screen.getAllByText("All tests passed.").length).toBeGreaterThan(0),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
 
     expect(await screen.findByText("Grounded coach.")).toBeTruthy();
@@ -349,7 +417,9 @@ describe("CodingLab", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
-    await screen.findByText("All tests passed.");
+    await waitFor(() =>
+      expect(screen.getAllByText("All tests passed.").length).toBeGreaterThan(0),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain(
@@ -382,7 +452,9 @@ describe("CodingLab", () => {
       .mockResolvedValueOnce(feedback({ summary: "A again." }));
     const { rerender } = render(<CodingLab challenges={challenges} jobContext={contextA} />);
     fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
-    await screen.findByText("All tests passed.");
+    await waitFor(() =>
+      expect(screen.getAllByText("All tests passed.").length).toBeGreaterThan(0),
+    );
     expect(screen.getByText("Coaching for:").closest("p")?.textContent).toContain("Backend Engineer");
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
     expect(await screen.findByText("A coach.")).toBeTruthy();
@@ -513,7 +585,7 @@ describe("CodingLab", () => {
     expect(screen.getByText("Older coach.")).toBeTruthy();
   });
 
-  it("disables Load attempt while run or feedback is in flight and keeps history unchanged", async () => {
+  it("disables Load attempt while run or feedback is in flight and prepends the finished attempt", async () => {
     let resolveAttempt: (value: CodingAttemptView) => void = () => undefined;
     const pendingRun = new Promise<CodingAttemptView>((resolve) => {
       resolveAttempt = resolve;
@@ -562,9 +634,10 @@ describe("CodingLab", () => {
       name: "Attempt history for Distinct values in order",
     });
     const items = within(list).getAllByRole("listitem");
-    expect(items).toHaveLength(2);
-    expect(within(items[0]).getByText("All tests passed.")).toBeTruthy();
-    expect(within(items[1]).getByText("2 of 4 tests passed.")).toBeTruthy();
+    expect(items).toHaveLength(3);
+    expect(within(items[0]).getByText("0 of 4 tests passed.")).toBeTruthy();
+    expect(within(items[1]).getByText("All tests passed.")).toBeTruthy();
+    expect(within(items[2]).getByText("2 of 4 tests passed.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
     expect(loadFirst.disabled).toBe(true);
@@ -572,7 +645,7 @@ describe("CodingLab", () => {
     resolveFeedback(feedback({ summary: "New feedback." }));
     expect(await screen.findByText("New feedback.")).toBeTruthy();
     expect(loadFirst.disabled).toBe(false);
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("highlights the focused challenge and falls back to starter code without history", async () => {

@@ -68,7 +68,7 @@ export default async function SettingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Settings"
-        description="Appearance, defaults, privacy and account access. Theme saves immediately; the other sections use Save."
+        description="Appearance, defaults, privacy and account access. Theme, consent and data actions save immediately. Developer Profile and AI Budget use Save."
       />
 
       <div className="grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">

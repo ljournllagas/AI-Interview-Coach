@@ -1,0 +1,27 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import PrivacyPage from "./page";
+
+afterEach(cleanup);
+
+describe("PrivacyPage", () => {
+  it("renders_ai_and_voice_notices_with_separate_versions_and_audio_qualification", () => {
+    const { container } = render(<PrivacyPage />);
+
+    expect(screen.getByRole("heading", { name: "AI Consent" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Voice sessions" })).toBeTruthy();
+    expect(screen.getByText("Notice version 2026-12-10")).toBeTruthy();
+    expect(screen.getByText("Notice version 2026-12-13")).toBeTruthy();
+    expect(container.querySelector("#voice")).toBeTruthy();
+
+    expect(
+      screen.getByText(
+        "While session resumption is enabled, Google may temporarily keep Live session context, including audio prompts and model outputs, on its systems. This is separate from the app's 7-day text resume window.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/does not retain audio recordings/)).toBeTruthy();
+    expect(screen.queryByText(/Audio recordings are never retained/)).toBeNull();
+  });
+});

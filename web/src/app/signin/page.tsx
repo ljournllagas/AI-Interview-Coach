@@ -33,7 +33,7 @@ const highlights = [
   {
     icon: Lock,
     title: "Private by default",
-    body: "Transcripts are stored as text. Audio is never retained.",
+    body: "The app stores only the text transcript and does not keep audio; Google may temporarily retain Live session context for resumption.",
   },
 ];
 

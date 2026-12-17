@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { AnalysisPanel } from "@/components/documents/analysis-panel";
@@ -20,6 +20,7 @@ import type {
   ResumeAnalysis,
   ResumeDetail as Detail,
 } from "@/lib/documents/types";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 const jsonHeaders = { "Content-Type": "application/json" };
 
@@ -108,14 +109,7 @@ export function ResumeDetail({
   const extractionCompleted = resume.latestVersion.extractionStatus === "completed";
   const textDirty = text !== (resume.latestVersion.extractedText ?? "");
 
-  useEffect(() => {
-    if (!textDirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [textDirty]);
+  useUnsavedChanges(textDirty);
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">

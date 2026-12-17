@@ -127,6 +127,11 @@ describe("SettingsPage", () => {
 
     render(await SettingsPage());
 
+    expect(
+      screen.getByText(
+        "Appearance, defaults, privacy and account access. Theme, consent and data actions save immediately. Developer Profile and AI Budget use Save.",
+      ),
+    ).toBeTruthy();
     expect((screen.getByLabelText("Monthly AI budget") as HTMLInputElement).value).toBe("1000");
     expect((screen.getByLabelText("Default interview duration") as HTMLSelectElement).value).toBe(
       "30",
@@ -273,8 +278,11 @@ describe("SettingsPage", () => {
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText(
-        "This deletes every interview, job description, resume and profile setting.",
+        /deletes every interview and its transcript and report, every job description, resume, Prep Brief, Practice Drill and Coding Lab attempt/,
       ),
+    ).toBeTruthy();
+    expect(
+      within(dialog).getByText(/Backups age out within 30 days/),
     ).toBeTruthy();
 
     fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {

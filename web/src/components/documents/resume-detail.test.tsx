@@ -2,14 +2,19 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { UnsavedChangesGuard } from "@/components/app-shell/unsaved-changes-guard";
 import { apiFetch } from "@/lib/api/client";
 import type { ResumeAnalysis, ResumeDetail as Detail } from "@/lib/documents/types";
+import { hasUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 import { ResumeDetail } from "./resume-detail";
 
 const push = vi.fn();
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, refresh: vi.fn() }),
+  usePathname: () => "/resumes/resume-1",
+}));
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn(), getBootstrap: vi.fn(async () => ({ budget: { remainingPhp: 500 } })) }));
 
 const apiFetchMock = vi.mocked(apiFetch);
@@ -115,6 +120,22 @@ describe("ResumeDetail", () => {
     await waitFor(() =>
       expect((screen.getByLabelText("Resume text") as HTMLTextAreaElement).value).toBe("New text"),
     );
+  });
+
+  it("dirty_extracted_text_triggers_leave_confirmation_on_in_app_navigation", async () => {
+    render(
+      <>
+        <UnsavedChangesGuard />
+        <ResumeDetail initial={completed} catalogue={[]} aiConsentState="current" />
+      </>,
+    );
+    expect(hasUnsavedChanges()).toBe(false);
+
+    fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: "Unsaved edit" } });
+    expect(hasUnsavedChanges()).toBe(true);
+
+    fireEvent.click(screen.getByRole("link", { name: "← Resume" }));
+    expect(await screen.findByText("Leave without saving?")).toBeTruthy();
   });
 
   it("offers_upload_new_version", () => {

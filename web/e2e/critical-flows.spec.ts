@@ -92,12 +92,14 @@ test("coding lab: run the first challenge, reload history and load the attempt",
   const result = firstCard.getByRole("status").filter({ hasText: /tests passed|failed/i });
   await expect(result).toBeVisible();
   await expect(firstCard.getByRole("alert")).toHaveCount(0);
+  await expect(firstCard.getByRole("heading", { name: "Attempt history" })).toBeVisible();
 
   await page.reload();
   const reloadedCard = page.locator('[id^="challenge-"]').first();
   await expect(reloadedCard.getByRole("heading", { name: "Cosine similarity" })).toBeVisible();
   await expect(reloadedCard.getByRole("heading", { name: "Attempt history" })).toBeVisible();
   const loadAttempt = reloadedCard.getByRole("button", { name: /Load attempt/ }).first();
+
   await expect(loadAttempt).toBeVisible();
   await loadAttempt.click();
 

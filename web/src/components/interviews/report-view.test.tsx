@@ -184,6 +184,16 @@ afterEach(() => {
 });
 
 describe("ReportView", () => {
+  it("labels_scores_as_practice_evidence_with_a_small_sample_caveat", () => {
+    renderReport(report());
+
+    expect(
+      screen.getByText(
+        "Scores are practice evidence, not a hiring prediction. Small comparable samples are directional only.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("links_the_headline_score_to_its_evidence", () => {
     renderReport(report());
 
@@ -549,6 +559,7 @@ describe("ReportView", () => {
     ).toBeTruthy();
     expect(screen.getByText(/Dec 11, 2026/).closest("li")?.textContent).toContain("6.8");
     expect(screen.getByText(/Dec 8, 2026/).closest("li")?.textContent).toContain("7.3");
+    expect(screen.getByText("Small comparable samples are directional only.")).toBeTruthy();
   });
 
   it("uses_the_singular_caveat_for_one_comparable", () => {

@@ -322,6 +322,10 @@ export function ReportView({
                     >
                       {scoreBand(reportDocument.overall).label}
                     </StatusPill>
+                    <p className="text-xs text-text-muted">
+                      Scores are practice evidence, not a hiring prediction. Small comparable
+                      samples are directional only.
+                    </p>
                     {previous && (
                       <p className="text-sm text-text-secondary">
                         {(() => {
@@ -861,6 +865,9 @@ export function ReportView({
               Compared with {comparables.length}{" "}
               {comparables.length === 1 ? "interview" : "interviews"} using the same Career Profile,
               Target Level and rubric version.
+            </p>
+            <p className="mt-2 text-xs text-text-muted">
+              Small comparable samples are directional only.
             </p>
             <ul className="mt-3 flex flex-col gap-2 text-sm text-text-secondary">
               {comparables.map((comparable) => (

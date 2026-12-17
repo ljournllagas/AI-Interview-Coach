@@ -310,6 +310,5 @@ Use standard HTTP status and Problem Details. Domain error codes include:
 - `LEARNING_RECOMMENDATION_NOT_FOUND`
 - `CAREER_PROFILE_NOT_PUBLISHED`
 - `CAREER_PROFILE_VERSION_UNAVAILABLE`
-- `CAREER_PROFILE_JD_MISMATCH_WARNING`
 
 Do not include sensitive transcript/document content in error messages or logs.

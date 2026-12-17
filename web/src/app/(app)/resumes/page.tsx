@@ -3,12 +3,13 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { StatusBadge } from "@/components/documents/status-badge";
+import { StatusBadge, analysisStatusWithConsent } from "@/components/documents/status-badge";
 import { UploadResume } from "@/components/documents/upload-resume";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type { ResumeSummary } from "@/lib/documents/types";
@@ -22,9 +23,13 @@ export default async function ResumesPage({
   const requested = (await searchParams)?.status;
   const status = requested === "archived" ? "archived" : "active";
   let resumes: ResumeSummary[];
+  let bootstrap: Bootstrap | null;
 
   try {
-    resumes = await serverApiJson<ResumeSummary[]>(`/api/v1/resumes?status=${status}`);
+    [resumes, bootstrap] = await Promise.all([
+      serverApiJson<ResumeSummary[]>(`/api/v1/resumes?status=${status}`),
+      serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
+    ]);
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
     if (error instanceof UnauthorizedError) {
@@ -34,6 +39,8 @@ export default async function ResumesPage({
 
     throw error;
   }
+
+  const consentCurrent = bootstrap?.aiConsentState === "current";
 
   return (
     <div className="flex flex-col gap-6">
@@ -89,7 +96,9 @@ export default async function ResumesPage({
                   <span className="truncate font-medium text-text-primary">{resume.displayName}</span>
                   <span className="text-xs text-text-secondary">Version {resume.latestVersionNumber}</span>
                 </span>
-                <StatusBadge status={resume.analysisStatus} />
+                <StatusBadge
+                  status={analysisStatusWithConsent(resume.analysisStatus, consentCurrent)}
+                />
                 <time dateTime={resume.updatedAt} className="text-xs text-text-muted">
                   {new Date(resume.updatedAt).toLocaleDateString("en-PH", {
                     dateStyle: "medium",

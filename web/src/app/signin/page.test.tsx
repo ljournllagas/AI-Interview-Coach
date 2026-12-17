@@ -11,6 +11,10 @@ describe("SignInPage", () => {
     render(await SignInPage({ searchParams: Promise.resolve({ returnUrl: "/settings?x=1" }) }));
 
     expect(screen.getAllByText("AI Interview Coach").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/stores only the text transcript and does not keep audio/),
+    ).toBeTruthy();
+    expect(screen.getByText(/Google may temporarily retain Live session context/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Sign in with Google" }).getAttribute("href")).toBe(
       "/auth/login?returnUrl=%2Fsettings%3Fx%3D1",
     );

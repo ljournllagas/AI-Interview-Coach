@@ -1,10 +1,12 @@
 import Link from "next/link";
 
 import { BrandLockup } from "@/components/app-shell/brand-mark";
-import { getNotice } from "@/lib/consent/notices";
+import { getNotice, getVoiceNotice } from "@/lib/consent/notices";
 
 const consentVersion = "2026-12-10";
+const voiceConsentVersion = "2026-12-13";
 const notice = getNotice(consentVersion);
+const voiceNotice = getVoiceNotice(voiceConsentVersion);
 
 export const metadata = {
   title: "Privacy & data use - AI Interview Coach",
@@ -33,25 +35,45 @@ export default function PrivacyPage() {
           Privacy &amp; data use
         </h1>
         <p className="text-sm text-text-muted">
-          {notice?.heading ?? "AI Consent"} · notice version {consentVersion}
+          AI features and voice sessions have separate notices and consent versions.
         </p>
       </div>
 
       <div className="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5 text-base leading-relaxed text-text-secondary shadow-[var(--shadow-low)] sm:p-7">
-        <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
-          {notice?.heading ?? "AI Consent"}
-        </h2>
+        <div className="flex flex-col gap-1">
+          <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
+            {notice?.heading ?? "AI Consent"}
+          </h2>
+          <p className="text-sm text-text-muted">Notice version {consentVersion}</p>
+        </div>
         {(notice?.paragraphs ?? []).map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
         <p>
-          Transcripts are stored as text. Audio recordings are never retained. You can delete every
-          interview, job description, resume and setting from{" "}
+          Transcripts are stored as text. The app stores only the text transcript and does not
+          retain audio recordings; while session resumption is enabled, Google may temporarily keep
+          Live session context, including audio prompts and model outputs, on its systems. You can
+          delete every interview, job description, resume and setting from{" "}
           <Link href="/settings" className="tap-link font-medium text-primary hover:underline">
             Settings
           </Link>
           .
         </p>
+      </div>
+
+      <div
+        id="voice"
+        className="flex scroll-mt-8 flex-col gap-4 rounded-panel border border-border bg-surface p-5 text-base leading-relaxed text-text-secondary shadow-[var(--shadow-low)] sm:p-7"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
+            {voiceNotice?.heading ?? "Voice sessions"}
+          </h2>
+          <p className="text-sm text-text-muted">Notice version {voiceConsentVersion}</p>
+        </div>
+        {(voiceNotice?.paragraphs ?? []).map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
       </div>
 
       <p className="text-sm text-text-muted">

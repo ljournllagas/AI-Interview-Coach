@@ -33,6 +33,10 @@ const resumes = [
   },
 ];
 
+const bootstrap = {
+  aiConsentState: "never",
+};
+
 beforeEach(() => {
   serverApiJsonMock.mockReset();
 });
@@ -41,7 +45,9 @@ afterEach(cleanup);
 
 describe("ResumesPage", () => {
   it("lists_active_with_archived_toggle_and_upload_action", async () => {
-    serverApiJsonMock.mockResolvedValue(resumes);
+    serverApiJsonMock.mockImplementation(async (path: string) =>
+      path === "/api/v1/bootstrap" ? (bootstrap as never) : (resumes as never),
+    );
 
     render(await ResumesPage({ searchParams: Promise.resolve({}) }));
 
@@ -59,11 +65,36 @@ describe("ResumesPage", () => {
   });
 
   it("archived_toggle_requests_status_archived", async () => {
-    serverApiJsonMock.mockResolvedValue([]);
+    serverApiJsonMock.mockImplementation(async (path: string) =>
+      path === "/api/v1/bootstrap" ? (bootstrap as never) : ([] as never),
+    );
 
     render(await ResumesPage({ searchParams: Promise.resolve({ status: "archived" }) }));
 
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/resumes?status=archived");
     expect(screen.getByRole("link", { name: "Show active" }).getAttribute("href")).toBe("/resumes");
+  });
+
+  it("shows pending_instead_of_needs_consent_once_consent_is_current", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/bootstrap") return { aiConsentState: "current" } as never;
+      return [{ ...resumes[0], analysisStatus: "consent_required" }] as never;
+    });
+
+    render(await ResumesPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText("Pending")).toBeTruthy();
+    expect(screen.queryByText("Needs AI consent")).toBeNull();
+  });
+
+  it("keeps_needs_consent_when_consent_is_not_current", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/bootstrap") return { aiConsentState: "outdated" } as never;
+      return [{ ...resumes[0], analysisStatus: "consent_required" }] as never;
+    });
+
+    render(await ResumesPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText("Needs AI consent")).toBeTruthy();
   });
 });

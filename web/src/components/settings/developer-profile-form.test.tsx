@@ -39,6 +39,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("DeveloperProfileForm", () => {
+  it("labels_the_mid_target_level_consistently", () => {
+    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+
+    expect(screen.getByRole("option", { name: "Mid-level" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Mid" })).toBeNull();
+  });
+
   it("brings_back_edits_left_unsaved_in_this_tab", async () => {
     writeDraft(`settings-profile:${account}`, {
       displayName: "Ada Lovelace",
