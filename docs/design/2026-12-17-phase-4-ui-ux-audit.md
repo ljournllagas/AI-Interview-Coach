@@ -2,7 +2,7 @@
 
 ## Self-audit — automated accessibility and responsive checks (R8)
 
-**Date:** 2026-12-17  
+**Date:** 2026-12-17
 **Environment:** local Windows machine; `scripts/e2e-up.ps1` (PostgreSQL container, migrations, published Career Profiles, Testing API on `http://localhost:5080`) and Next.js development server on `http://localhost:3000`; Playwright Chromium.
 
 ### Scope
@@ -64,10 +64,10 @@ Shared settings: production CSP is emitted by the web proxy for page responses. 
 
 ## Independent UI/UX audit (R10)
 
-**Reviewer persona:** independent senior UI/UX designer, technical recruiter for .NET backend and AI engineering roles, and certification proctor / exam-integrity specialist (read-only; no file changes).  
-**Date:** 2026-12-17  
-**Model:** `opencode-go/deepseek-v4.1-flash` (same model as the session)  
-**Branch/reviewed state:** `phase-4-hardening`, round 1 at `002029f`; round 2 re-audit after fixes commit `43b47bd` (`fix(ui): address Phase 4 UX audit findings`).  
+**Reviewer persona:** independent senior UI/UX designer, technical recruiter for .NET backend and AI engineering roles, and certification proctor / exam-integrity specialist (read-only; no file changes).
+**Date:** 2026-12-17
+**Model:** `opencode-go/deepseek-v4.1-flash` (same model as the session)
+**Branch/reviewed state:** `phase-4-hardening`, round 1 at `002029f`; round 2 re-audit after fixes commit `43b47bd` (`fix(ui): address Phase 4 UX audit findings`).
 **Primary evidence:** fresh running-app Playwright screenshots in `artifacts/ui-audit/` for all top-level light/dark desktop/mobile routes (including new `coding-*` captures), source under `web/src/`, `web/e2e/`, and the product/design/security docs. Review limitation: the reviewer inspected fresh screenshots and source/tests; the web server was not running during the review and cloud-only R2 PUT/Gemini Live paths were not live-verified.
 
 ### Round 1 result - CHANGES REQUIRED, 9.28/10
