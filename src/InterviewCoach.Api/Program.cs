@@ -84,7 +84,9 @@ builder.Services.AddAppAntiforgery();
 
 var app = builder.Build();
 
-// First, so nothing runs for a request that did not come through the Worker.
+// Before the origin lock, so even rejected requests carry the security headers.
+app.UseSecurityHeaders();
+// Next, so nothing runs for a request that did not come through the Worker.
 app.UseOriginLock();
 app.UseAuthentication();
 app.UseAuthorization();

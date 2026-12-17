@@ -5,9 +5,13 @@ namespace InterviewCoach.Infrastructure.Documents.Analysis;
 
 public static class DocumentPrompts
 {
-    public const string JobDescriptionPromptVersion = "jd-analysis-1";
+    public const string JobDescriptionPromptVersion = "jd-analysis-2";
 
-    public const string ResumePromptVersion = "resume-analysis-1";
+    public const string ResumePromptVersion = "resume-analysis-2";
+
+    private const string BeginDocument = "----- BEGIN DOCUMENT -----";
+
+    private const string EndDocument = "----- END DOCUMENT -----";
 
     private const string JobDescriptionSystemInstruction =
         "You extract a structured analysis of a job description. "
@@ -47,10 +51,15 @@ public static class DocumentPrompts
         }
 
         builder.AppendLine();
-        builder.AppendLine("----- BEGIN DOCUMENT -----");
-        builder.AppendLine(text);
-        builder.AppendLine("----- END DOCUMENT -----");
+        builder.AppendLine(BeginDocument);
+        builder.AppendLine(Safe(text));
+        builder.AppendLine(EndDocument);
 
         return builder.ToString();
     }
+
+    // A document must not be able to close its own fence from inside the text.
+    private static string Safe(string value) =>
+        value.Replace(BeginDocument, "[data marker removed]", StringComparison.Ordinal)
+            .Replace(EndDocument, "[data marker removed]", StringComparison.Ordinal);
 }
