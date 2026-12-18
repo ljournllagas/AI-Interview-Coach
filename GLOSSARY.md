@@ -121,7 +121,7 @@ One immutable, published configuration of a Career Profile; a change is always a
 _Avoid_: Profile revision, draft
 
 **Learning Map**:
-The read-only study view of one Career Profile version: its competencies grouped by category with coverage weights and level expectations, linked skills with the user's Proficiency, rubric dimensions and coding capability.
+The read-only study view of one Career Profile version: its competencies grouped by category with coverage weights and level expectations, linked skills with the user's Proficiency and evidence details, a suggested learning order, rubric dimensions, coding capability and profile-filtered Coding Lab practice links.
 _Avoid_: Study plan, curriculum, roadmap
 
 **Competency**:
