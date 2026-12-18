@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type {
   CareerProfileCompetencies,
   CareerProfileDetail,
+  CareerProfileRubricStudy,
   CareerProfileSummary,
   CompetencyView,
   LearningLevel,
@@ -187,6 +188,7 @@ function renderExplorer(overrides: Partial<Parameters<typeof CareerProfileExplor
       skillsProgress={skillsProgress}
       selectedLevel="mid"
       codingChallenges={[]}
+      rubricStudy={null}
       {...overrides}
     />,
   );
@@ -316,6 +318,123 @@ describe("CareerProfileExplorer", () => {
     renderExplorer({ competencies: { ...competencies, rubricDimensions: [] } });
 
     expect(screen.getByText("No rubric dimensions are published for this profile.")).toBeTruthy();
+  });
+
+  it("renders_rubric_scoring_guide_when_available", () => {
+    const rubricStudy: CareerProfileRubricStudy = {
+      key: "dotnet-backend-engineer",
+      version: 2,
+      rubricVersion: "1",
+      dimensions: [
+        {
+          key: "technical_accuracy",
+          displayName: "Technical Accuracy",
+          weight: 0.35,
+          evidenceRequirement: "A checkable technical claim.",
+          anchors: [
+            { band: "1-2", description: "Wrong claims." },
+            { band: "7-8", description: "Correct with edge cases." },
+          ],
+        },
+      ],
+    };
+    renderExplorer({ rubricStudy });
+
+    expect(screen.getByText("Scoring guide for Technical Accuracy")).toBeTruthy();
+    expect(screen.getByText("Evidence: A checkable technical claim.")).toBeTruthy();
+    const items = screen
+      .getByText("Scoring guide for Technical Accuracy")
+      .closest("details")
+      ?.querySelectorAll("li");
+    expect([...(items ?? [])].map((item) => item.textContent)).toEqual([
+      "1-2: Wrong claims.",
+      "7-8: Correct with edge cases.",
+    ]);
+    expect(screen.queryByText("Scoring guide for Depth of Knowledge")).toBeNull();
+  });
+
+  it("omits_blank_scoring_guide_parts_and_fully_empty_guides", () => {
+    const rubricStudy: CareerProfileRubricStudy = {
+      key: "dotnet-backend-engineer",
+      version: 2,
+      rubricVersion: "1",
+      dimensions: [
+        {
+          key: "technical_accuracy",
+          displayName: "Technical Accuracy",
+          weight: 0.35,
+          evidenceRequirement: "Evidence line.",
+          anchors: [],
+        },
+        {
+          key: "depth_of_knowledge",
+          displayName: "Depth of Knowledge",
+          weight: 0.25,
+          evidenceRequirement: "   ",
+          anchors: [
+            { band: "5-6", description: "Explains main mechanism." },
+            { band: "9-10", description: "Connects layers." },
+          ],
+        },
+      ],
+    };
+    renderExplorer({ rubricStudy });
+
+    const technical = screen
+      .getByText("Scoring guide for Technical Accuracy")
+      .closest("details") as HTMLElement;
+    expect(within(technical).getByText("Evidence: Evidence line.")).toBeTruthy();
+    expect(within(technical).queryByRole("list")).toBeNull();
+
+    const depth = screen
+      .getByText("Scoring guide for Depth of Knowledge")
+      .closest("details") as HTMLElement;
+    expect(within(depth).queryByText(/Evidence:/)).toBeNull();
+    expect(within(depth).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "5-6: Explains main mechanism.",
+      "9-10: Connects layers.",
+    ]);
+
+    cleanup();
+    renderExplorer({
+      rubricStudy: {
+        ...rubricStudy,
+        dimensions: [
+          {
+            key: "technical_accuracy",
+            displayName: "Technical Accuracy",
+            weight: 0.35,
+            evidenceRequirement: " ",
+            anchors: [],
+          },
+        ],
+      },
+    });
+    expect(screen.queryByText("Scoring guide for Technical Accuracy")).toBeNull();
+  });
+
+  it("omits_scoring_guides_when_rubric_study_is_missing_or_unmatched", () => {
+    renderExplorer();
+    expect(screen.queryByText(/Scoring guide for/)).toBeNull();
+
+    cleanup();
+    renderExplorer({
+      rubricStudy: {
+        key: "dotnet-backend-engineer",
+        version: 2,
+        rubricVersion: "1",
+        dimensions: [
+          {
+            key: "other_dimension",
+            displayName: "Other",
+            weight: 0.5,
+            evidenceRequirement: "Other evidence.",
+            anchors: [],
+          },
+        ],
+      },
+    });
+    expect(screen.queryByText(/Scoring guide for/)).toBeNull();
   });
 
   it("renders_coding_capabilities_with_execution_note", () => {

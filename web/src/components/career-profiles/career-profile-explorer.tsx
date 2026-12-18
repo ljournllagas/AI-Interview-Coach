@@ -7,6 +7,7 @@ import {
   learningLevels,
   type CareerProfileCompetencies,
   type CareerProfileDetail,
+  type CareerProfileRubricStudy,
   type CareerProfileSummary,
   type CompetencySkillView,
   type CompetencyView,
@@ -208,6 +209,7 @@ export function CareerProfileExplorer({
   skillsProgress,
   selectedLevel,
   codingChallenges,
+  rubricStudy,
 }: {
   profiles: CareerProfileSummary[];
   defaultProfileKey: string | null;
@@ -217,6 +219,7 @@ export function CareerProfileExplorer({
   skillsProgress: SkillsProgressView | null;
   selectedLevel: LearningLevel;
   codingChallenges: CodingChallenge[];
+  rubricStudy: CareerProfileRubricStudy | null;
 }) {
   const progressBySkillKey = skillsProgress
     ? new Map(skillsProgress.skills.map((skill) => [skill.skillKey, skill]))
@@ -450,17 +453,45 @@ export function CareerProfileExplorer({
                 </p>
               ) : (
                 <ul className="flex flex-col gap-2">
-                  {competencies.rubricDimensions.map((dimension) => (
-                    <li
-                      key={dimension.key}
-                      className="flex items-center justify-between gap-3 border-t border-border pt-2 text-sm first:border-t-0 first:pt-0"
-                    >
-                      <span className="text-text-secondary">{dimension.displayName}</span>
-                      <span className="metric font-semibold text-text-primary tabular-nums">
-                        {formatWeight(dimension.weight)}
-                      </span>
-                    </li>
-                  ))}
+                  {competencies.rubricDimensions.map((dimension) => {
+                    const guide = rubricStudy?.dimensions.find(
+                      (item) => item.key === dimension.key,
+                    );
+                    const evidence = guide?.evidenceRequirement.trim() ?? "";
+                    const anchors = guide?.anchors ?? [];
+                    const showGuide = guide !== undefined && (evidence !== "" || anchors.length > 0);
+
+                    return (
+                      <li
+                        key={dimension.key}
+                        className="flex flex-col gap-2 border-t border-border pt-2 text-sm first:border-t-0 first:pt-0"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-text-secondary">{dimension.displayName}</span>
+                          <span className="metric font-semibold text-text-primary tabular-nums">
+                            {formatWeight(dimension.weight)}
+                          </span>
+                        </div>
+                        {showGuide && (
+                          <details className="text-xs text-text-secondary">
+                            <summary className="min-h-11 cursor-pointer py-1 text-sm font-medium text-primary">
+                              Scoring guide for {dimension.displayName}
+                            </summary>
+                            {evidence !== "" && <p className="mb-1.5">Evidence: {evidence}</p>}
+                            {anchors.length > 0 && (
+                              <ul className="flex flex-col gap-1">
+                                {anchors.map((anchor) => (
+                                  <li key={anchor.band}>
+                                    {anchor.band}: {anchor.description}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </details>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </CardContent>

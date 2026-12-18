@@ -67,3 +67,23 @@ export type CareerProfileCompetencies = {
   competencies: CompetencyView[];
   rubricDimensions: RubricDimensionView[];
 };
+
+export type RubricAnchorView = {
+  band: string;
+  description: string;
+};
+
+export type RubricStudyDimensionView = {
+  key: string;
+  displayName: string;
+  weight: number;
+  evidenceRequirement: string;
+  anchors: RubricAnchorView[];
+};
+
+export type CareerProfileRubricStudy = {
+  key: string;
+  version: number;
+  rubricVersion: string;
+  dimensions: RubricStudyDimensionView[];
+};

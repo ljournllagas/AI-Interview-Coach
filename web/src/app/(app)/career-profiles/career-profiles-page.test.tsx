@@ -143,12 +143,36 @@ const codingChallenges: CodingChallenge[] = [
   },
 ];
 
+function rubricStudyFor(profile: CareerProfileSummary) {
+  return {
+    key: profile.key,
+    version: profile.currentVersion,
+    rubricVersion: "1",
+    dimensions: [
+      {
+        key: competenciesFor(profile).rubricDimensions[0].key,
+        displayName: "Technical Accuracy",
+        weight: 0.35,
+        evidenceRequirement: `Evidence requirement for ${profile.displayName}.`,
+        anchors: [
+          { band: "1-2", description: "Core claims are wrong." },
+          { band: "3-4", description: "Significant misconceptions." },
+          { band: "5-6", description: "Mostly correct." },
+          { band: "7-8", description: "Correct with edge cases." },
+          { band: "9-10", description: "Precise throughout." },
+        ],
+      },
+    ],
+  };
+}
+
 type ApiOptions = {
   profiles?: CareerProfileSummary[];
   developerProfile?: DeveloperProfile;
   failDeveloperProfile?: boolean;
   failProgress?: boolean;
   failCodingChallenges?: boolean;
+  failRubricStudy?: boolean;
   detailError?: Error;
 };
 
@@ -165,6 +189,12 @@ function setupApi(options: ApiOptions = {}) {
     if (path === "/api/v1/coding-challenges") {
       if (options.failCodingChallenges) throw new Error("coding challenges unavailable");
       return codingChallenges as never;
+    }
+    const rubricMatch = path.match(/^\/api\/v1\/career-profiles\/([^/]+)\/rubric$/);
+    if (rubricMatch) {
+      if (options.failRubricStudy) throw new Error("rubric study unavailable");
+      const profile = list.find((entry) => entry.key === rubricMatch[1]) ?? list[0];
+      return rubricStudyFor(profile) as never;
     }
     if (path.startsWith("/api/v1/progress/skills?")) {
       if (options.failProgress) throw new Error("skills unavailable");
@@ -352,6 +382,28 @@ describe("CareerProfilesPage", () => {
     expect(
       screen.getByRole("heading", { level: 4, name: ".NET Backend Engineer competency" }),
     ).toBeTruthy();
+  });
+
+  it("renders_selected_profile_scoring_guide", async () => {
+    setupApi();
+
+    await renderPage({ profile: "ai-engineer" });
+
+    expect(screen.getByText("Scoring guide for Technical Accuracy")).toBeTruthy();
+    expect(screen.getByText("Evidence: Evidence requirement for AI Engineer.")).toBeTruthy();
+    expect(screen.getByText("1-2: Core claims are wrong.")).toBeTruthy();
+    expect(screen.getByText("9-10: Precise throughout.")).toBeTruthy();
+    expect(requestedPaths()).toContain("/api/v1/career-profiles/ai-engineer/rubric");
+  });
+
+  it("tolerates_rubric_study_failure", async () => {
+    setupApi({ failRubricStudy: true });
+
+    await renderPage();
+
+    expect(screen.getByText("Technical Accuracy")).toBeTruthy();
+    expect(screen.getByText("35%")).toBeTruthy();
+    expect(screen.queryByText(/Scoring guide for/)).toBeNull();
   });
 
   it("propagates_detail_or_competencies_errors", async () => {
