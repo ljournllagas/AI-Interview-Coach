@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Finish the learning-guidance loop: let the Prep Brief framework block carry every competency instead of truncating at 6000 characters, give interview Practice Drill evaluations the same profile competency/level guidance as interview turns, and expose each profile's rubric evidence requirements and scoring anchors in the explorer through a dedicated study endpoint.
 
@@ -52,3 +52,4 @@ Add `CareerProfileQueries.GetRubricAsync(string key, CancellationToken)` resolvi
 
 - Unit/integration tests listed in R1/R2/R3; component/page tests listed in R4.
 - Gates: full `dotnet test -v:q`, `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`; verify `rg` for `6000` framework cap references updated in current docs/source and no hidden fields added to `/competencies`.
+
