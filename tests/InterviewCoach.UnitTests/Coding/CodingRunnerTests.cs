@@ -64,6 +64,20 @@ public sealed class CodingRunnerTests
     [InlineData("normalize-features")]
     [InlineData("error-budget-minutes")]
     [InlineData("redact-query-secrets")]
+    [InlineData("eval-pass-at-k")]
+    [InlineData("tool-loop-budget")]
+    [InlineData("keyset-page-filter")]
+    [InlineData("outbox-dispatch-plan")]
+    [InlineData("select-standby-region")]
+    [InlineData("untagged-resources")]
+    [InlineData("schema-drift-fields")]
+    [InlineData("upsert-latest-rows")]
+    [InlineData("probability-log-loss")]
+    [InlineData("prune-stale-versions")]
+    [InlineData("rollout-canary-decision")]
+    [InlineData("slo-window-burn")]
+    [InlineData("required-scope-gaps")]
+    [InlineData("rotate-due-keys")]
     public async Task Added_reference_solutions_pass_all_tests(string key)
     {
         var entry = CodingChallengeCatalog.Get(key);

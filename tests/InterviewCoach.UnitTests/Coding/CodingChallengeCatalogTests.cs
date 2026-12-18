@@ -7,36 +7,42 @@ namespace InterviewCoach.UnitTests.Coding;
 public sealed class CodingChallengeCatalogTests
 {
     [Fact]
-    public void Catalog_exposes_seventeen_role_grounded_challenges_with_public_views_and_harnesses()
+    public void Catalog_exposes_thirty_one_role_grounded_challenges_with_public_views_and_harnesses()
     {
         CodingChallengeCatalog.ValidateCatalog();
         var challenges = CodingChallengeCatalog.Challenges;
 
-        Assert.Equal(17, challenges.Count);
+        Assert.Equal(31, challenges.Count);
         Assert.Equal(
             [
-                "cosine-similarity", "merge-intervals", "reciprocal-rank-fusion", "text-chunk-overlap", "token-f1", "top-k-tokens",
-                "allocate-cost", "partition-late-events",
-                "chunk-by-size", "distinct-in-order", "group-totals", "paginate-window", "rate-limit-window", "retry-delays",
-                "normalize-features", "error-budget-minutes", "redact-query-secrets",
+                "cosine-similarity", "eval-pass-at-k", "merge-intervals", "reciprocal-rank-fusion", "text-chunk-overlap", "token-f1", "tool-loop-budget", "top-k-tokens",
+                "allocate-cost", "select-standby-region", "untagged-resources",
+                "partition-late-events", "schema-drift-fields", "upsert-latest-rows",
+                "chunk-by-size", "distinct-in-order", "group-totals", "keyset-page-filter", "outbox-dispatch-plan", "paginate-window", "rate-limit-window", "retry-delays",
+                "normalize-features", "probability-log-loss", "prune-stale-versions",
+                "error-budget-minutes", "rollout-canary-decision", "slo-window-burn",
+                "redact-query-secrets", "required-scope-gaps", "rotate-due-keys",
             ],
             CodingChallengeCatalog.PublicViews.Select(view => view.Key).ToArray());
         Assert.Equal(
             [
-                "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer",
-                "Cloud & Solutions Architect", "Data Engineer",
-                ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer",
-                "ML & AI Platform Engineer", "Platform & Site Reliability Engineer", "Security Engineer",
+                "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer",
+                "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect",
+                "Data Engineer", "Data Engineer", "Data Engineer",
+                ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer",
+                "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer",
+                "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer",
+                "Security Engineer", "Security Engineer", "Security Engineer",
             ],
             CodingChallengeCatalog.PublicViews.Select(view => view.CareerProfileDisplayName).ToArray());
         Assert.Equal(
-            ["python", "python", "python", "python", "python", "python", "python", "python", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "python", "python", "python"],
+            ["python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "python", "python", "python", "python", "python", "python", "python", "python", "python"],
             CodingChallengeCatalog.PublicViews.Select(view => view.Language).ToArray());
         Assert.Equal(
-            ["medium", "easy", "hard", "medium", "medium", "easy", "medium", "medium", "easy", "easy", "medium", "medium", "medium", "medium", "easy", "easy", "medium"],
+            ["medium", "hard", "easy", "hard", "medium", "medium", "medium", "easy", "medium", "medium", "medium", "medium", "medium", "medium", "easy", "easy", "medium", "medium", "hard", "medium", "medium", "medium", "easy", "medium", "medium", "easy", "medium", "medium", "medium", "easy", "medium"],
             CodingChallengeCatalog.PublicViews.Select(view => view.Difficulty).ToArray());
-        Assert.Equal(6, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "ai-engineer"));
-        Assert.Equal(6, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "dotnet-backend-engineer"));
+        Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "ai-engineer"));
+        Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "dotnet-backend-engineer"));
         foreach (var profileKey in new[]
         {
             "cloud-solutions-architect",
@@ -46,7 +52,7 @@ public sealed class CodingChallengeCatalogTests
             "security-engineer",
         })
         {
-            Assert.Equal(1, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == profileKey));
+            Assert.Equal(3, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == profileKey));
         }
 
         foreach (var view in CodingChallengeCatalog.PublicViews)
@@ -147,6 +153,21 @@ public sealed class CodingChallengeCatalogTests
         Assert.Contains("def redact_query_secrets(url)", redact.Challenge.StarterCode);
         Assert.Equal("medium", redact.Challenge.Difficulty);
         Assert.Equal(["no query unchanged", "redacts sensitive values", "preserves non-sensitive parameters and fragment", "handles empty and flag values"], redact.Harness.TestNames);
+
+        var outbox = CodingChallengeCatalog.Get("outbox-dispatch-plan");
+        Assert.Contains("OutboxBatch(int[] ids, int[] attempts, int[] visibleAtMs,", outbox.Challenge.StarterCode);
+        Assert.Equal("hard", outbox.Challenge.Difficulty);
+        Assert.Equal(["empty input returns empty", "filters invisible and exhausted", "orders by visibility then id and limits batch", "rejects invalid arguments"], outbox.Harness.TestNames);
+
+        var passAtK = CodingChallengeCatalog.Get("eval-pass-at-k");
+        Assert.Contains("def pass_at_k(problems, k)", passAtK.Challenge.StarterCode);
+        Assert.Equal("hard", passAtK.Challenge.Difficulty);
+        Assert.Equal(["invalid inputs raise", "single problem exact estimate", "averages across problems", "handles fewer samples than k"], passAtK.Harness.TestNames);
+
+        var canary = CodingChallengeCatalog.Get("rollout-canary-decision");
+        Assert.Contains("def canary_decision(baseline_total, baseline_failures, canary_total, canary_failures, max_delta)", canary.Challenge.StarterCode);
+        Assert.Equal("medium", canary.Challenge.Difficulty);
+        Assert.Equal(["rejects invalid inputs", "promotes when canary matches baseline", "rejects regression", "allows within tolerance"], canary.Harness.TestNames);
     }
 
     [Fact]

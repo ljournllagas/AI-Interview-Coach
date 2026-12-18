@@ -100,6 +100,20 @@ public sealed class PrepBriefCodingPlanTests
         ["security-engineer", "mask url", "redact-query-secrets", "Practice redacting secrets from URLs."],
         ["security-engineer", "api key", "redact-query-secrets", "Practice redacting secrets from URLs."],
         ["security-engineer", "log redaction", "redact-query-secrets", "Practice redacting secrets from URLs."],
+        ["ai-engineer", "pass@k", "eval-pass-at-k", "Practice pass@k evaluation estimates."],
+        ["ai-engineer", "mcp tool", "tool-loop-budget", "Practice bounded tool-call loops."],
+        ["dotnet-backend-engineer", "keyset", "keyset-page-filter", "Practice keyset pagination with composite cursors."],
+        ["dotnet-backend-engineer", "outbox", "outbox-dispatch-plan", "Practice dispatching due outbox messages."],
+        ["cloud-solutions-architect", "standby region", "select-standby-region", "Practice selecting a healthy standby region."],
+        ["cloud-solutions-architect", "untagged", "untagged-resources", "Practice finding resources missing required tags."],
+        ["data-engineer", "schema drift", "schema-drift-fields", "Practice detecting schema drift fields."],
+        ["data-engineer", "upsert", "upsert-latest-rows", "Practice upserting the latest row per key."],
+        ["ml-platform-engineer", "log loss", "probability-log-loss", "Practice binary log-loss scoring."],
+        ["ml-platform-engineer", "prune", "prune-stale-versions", "Practice pruning stale model versions."],
+        ["platform-sre-engineer", "canary", "rollout-canary-decision", "Practice canary rollout decisions."],
+        ["platform-sre-engineer", "burn rate", "slo-window-burn", "Practice SLO burn-rate calculations."],
+        ["security-engineer", "scope gap", "required-scope-gaps", "Practice checking missing OAuth scopes."],
+        ["security-engineer", "key rotation", "rotate-due-keys", "Practice scheduling key rotation."],
     ];
 
     [Theory]

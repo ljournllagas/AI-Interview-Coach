@@ -26,28 +26,27 @@ public static class CodingChallengeCatalog
 
     public static void ValidateCatalog()
     {
-        if (Entries.Count != 17 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 17)
+        if (Entries.Count != 31 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 31)
         {
-            throw new InvalidOperationException("Coding challenge catalog must contain seventeen unique challenges.");
+            throw new InvalidOperationException("Coding challenge catalog must contain thirty-one unique challenges.");
         }
 
         var trackCounts = Entries
             .GroupBy(entry => entry.Challenge.CareerProfileKey, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-        var singleTracks = new Dictionary<string, string>(StringComparer.Ordinal)
+        var parityTracks = new[]
         {
-            ["cloud-solutions-architect"] = "allocate-cost",
-            ["data-engineer"] = "partition-late-events",
-            ["ml-platform-engineer"] = "normalize-features",
-            ["platform-sre-engineer"] = "error-budget-minutes",
-            ["security-engineer"] = "redact-query-secrets",
+            "cloud-solutions-architect",
+            "data-engineer",
+            "ml-platform-engineer",
+            "platform-sre-engineer",
+            "security-engineer",
         };
         if (trackCounts.Count != 7
-            || trackCounts.GetValueOrDefault("ai-engineer") != 6
-            || trackCounts.GetValueOrDefault("dotnet-backend-engineer") != 6
-            || singleTracks.Any(track => trackCounts.GetValueOrDefault(track.Key) != 1)
-            || !singleTracks.All(track => Entries.Any(entry =>
-                entry.Challenge.CareerProfileKey == track.Key && entry.Challenge.Key == track.Value)))
+            || trackCounts.GetValueOrDefault("ai-engineer") != 8
+            || trackCounts.GetValueOrDefault("dotnet-backend-engineer") != 8
+            || trackCounts.ContainsKey("engineering-manager")
+            || parityTracks.Any(track => trackCounts.GetValueOrDefault(track) != 3))
         {
             throw new InvalidOperationException("Coding challenge catalog tracks are incomplete.");
         }
@@ -343,6 +342,230 @@ public static class CodingChallengeCatalog
                 ["no query unchanged", "redacts sensitive values", "preserves non-sensitive parameters and fragment", "handles empty and flag values"],
                 PythonRedactSecretsHarness,
                 "def redact_query_secrets(url):\n    sensitive = {\"password\", \"token\", \"secret\", \"key\", \"api_key\"}\n    fragment = \"\"\n    base = url\n    if \"#\" in base:\n        base, fragment_part = base.split(\"#\", 1)\n        fragment = \"#\" + fragment_part\n    if \"?\" not in base:\n        return url\n    head, query = base.split(\"?\", 1)\n    redacted = []\n    for part in query.split(\"&\"):\n        name, _, _ = part.partition(\"=\")\n        if name.lower() in sensitive:\n            redacted.append(f\"{name}=[REDACTED]\")\n        else:\n            redacted.append(part)\n    return head + \"?\" + \"&\".join(redacted) + fragment\n")),
+        new(
+            new CodingChallenge(
+                "eval-pass-at-k",
+                "Pass@k evaluation estimate",
+                "python",
+                "ai-engineer",
+                "AI Engineer",
+                "Implement pass_at_k(problems, k): problems is a non-empty list of non-empty boolean sample lists. Raise ValueError for k < 1, empty/None problems, empty/None problem samples, or non-boolean samples. For each problem with n samples and c passing, score is 1 - comb(n-c, k)/comb(n, k) when n >= k, else 1.0 if c > 0 else 0.0; return the mean score as a float.",
+                "def pass_at_k(problems, k):\n    # TODO: validate inputs and compute the mean pass@k estimate.\n    return 0.0\n",
+                "pass_at_k", "hard"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "pass_at_k",
+                ["invalid inputs raise", "single problem exact estimate", "averages across problems", "handles fewer samples than k"],
+                PythonPassAtKHarness,
+                "import math\n\ndef pass_at_k(problems, k):\n    if k < 1 or problems is None or len(problems) == 0:\n        raise ValueError('k and problems must be valid')\n    scores = []\n    for problem in problems:\n        if not isinstance(problem, (list, tuple)) or len(problem) == 0:\n            raise ValueError('problem samples must be non-empty')\n        if any(not isinstance(sample, bool) for sample in problem):\n            raise ValueError('samples must be booleans')\n        n = len(problem)\n        c = sum(1 for sample in problem if sample)\n        if n >= k:\n            scores.append(1.0 - math.comb(n - c, k) / math.comb(n, k))\n        else:\n            scores.append(1.0 if c > 0 else 0.0)\n    return sum(scores) / len(scores)\n")),
+        new(
+            new CodingChallenge(
+                "tool-loop-budget",
+                "Agent tool loop budget",
+                "python",
+                "ai-engineer",
+                "AI Engineer",
+                "Implement plan_tool_loop(requests, allowed_tools, max_calls): raise ValueError for None requests or allowed_tools, max_calls < 1, or non-string/blank requests. Iterate requests with zero-based index, returning ('blocked', request, index) for a request not in allowed_tools, else ('limit', request, index) when executed calls already equal max_calls, else increment calls. Return ('complete', '', len(requests)) when all requests execute.",
+                "def plan_tool_loop(requests, allowed_tools, max_calls):\n    # TODO: validate inputs and simulate the bounded tool loop.\n    return (\"complete\", \"\", 0)\n",
+                "plan_tool_loop", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "plan_tool_loop",
+                ["rejects invalid inputs", "completes allowed requests", "blocks disallowed tool", "enforces call budget"],
+                PythonToolLoopHarness,
+                "def plan_tool_loop(requests, allowed_tools, max_calls):\n    if requests is None or allowed_tools is None or max_calls < 1:\n        raise ValueError('invalid tool loop arguments')\n    for request in requests:\n        if not isinstance(request, str) or not request.strip():\n            raise ValueError('requests must be non-empty strings')\n    executed = 0\n    for index, request in enumerate(requests):\n        if request not in allowed_tools:\n            return ('blocked', request, index)\n        if executed >= max_calls:\n            return ('limit', request, index)\n        executed += 1\n    return ('complete', '', len(requests))\n")),
+        new(
+            new CodingChallenge(
+                "keyset-page-filter",
+                "Keyset page filter",
+                "csharp",
+                "dotnet-backend-engineer",
+                ".NET Backend Engineer",
+                "Implement Solution.KeysetPage(int[] ids, int[] createdAtMs, int afterCreatedAtMs, int afterId, int pageSize): return ids strictly after the (afterCreatedAtMs, afterId) cursor when rows are ordered by createdAtMs then id ascending, limited to pageSize. Reject null arrays with ArgumentNullException, different lengths with ArgumentException, and pageSize < 1 with ArgumentOutOfRangeException.",
+                "using System;\n\npublic static class Solution\n{\n    public static int[] KeysetPage(int[] ids, int[] createdAtMs, int afterCreatedAtMs, int afterId, int pageSize)\n    {\n        // TODO: validate arguments and return the next keyset page.\n        return Array.Empty<int>();\n    }\n}\n",
+                "Solution.KeysetPage", "medium"),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.KeysetPage",
+                ["empty input", "orders by timestamp then id", "starts strictly after cursor", "rejects invalid arguments"],
+                CSharpKeysetPageHarness,
+                "using System;\nusing System.Collections.Generic;\nusing System.Linq;\npublic static class Solution\n{\n    public static int[] KeysetPage(int[] ids, int[] createdAtMs, int afterCreatedAtMs, int afterId, int pageSize)\n    {\n        if (ids is null) throw new ArgumentNullException(nameof(ids));\n        if (createdAtMs is null) throw new ArgumentNullException(nameof(createdAtMs));\n        if (ids.Length != createdAtMs.Length) throw new ArgumentException(\"ids and createdAtMs must have the same length.\");\n        if (pageSize < 1) throw new ArgumentOutOfRangeException(nameof(pageSize));\n        return Enumerable.Range(0, ids.Length)\n            .Where(index => createdAtMs[index] > afterCreatedAtMs || (createdAtMs[index] == afterCreatedAtMs && ids[index] > afterId))\n            .OrderBy(index => createdAtMs[index])\n            .ThenBy(index => ids[index])\n            .Take(pageSize)\n            .Select(index => ids[index])\n            .ToArray();\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "outbox-dispatch-plan",
+                "Outbox dispatch plan",
+                "csharp",
+                "dotnet-backend-engineer",
+                ".NET Backend Engineer",
+                "Implement Solution.OutboxBatch(int[] ids, int[] attempts, int[] visibleAtMs, int nowMs, int maxBatch, int maxAttempts): return up to maxBatch eligible ids where attempts < maxAttempts and visibleAtMs <= nowMs, ordered by visibleAtMs then id ascending. Reject null arrays with ArgumentNullException, different lengths with ArgumentException, and nowMs < 0, maxBatch < 1 or maxAttempts < 1 with ArgumentOutOfRangeException.",
+                "using System;\n\npublic static class Solution\n{\n    public static int[] OutboxBatch(int[] ids, int[] attempts, int[] visibleAtMs, int nowMs, int maxBatch, int maxAttempts)\n    {\n        // TODO: validate arguments and return due outbox ids.\n        return Array.Empty<int>();\n    }\n}\n",
+                "Solution.OutboxBatch", "hard"),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.OutboxBatch",
+                ["empty input returns empty", "filters invisible and exhausted", "orders by visibility then id and limits batch", "rejects invalid arguments"],
+                CSharpOutboxHarness,
+                "using System;\nusing System.Collections.Generic;\nusing System.Linq;\npublic static class Solution\n{\n    public static int[] OutboxBatch(int[] ids, int[] attempts, int[] visibleAtMs, int nowMs, int maxBatch, int maxAttempts)\n    {\n        if (ids is null) throw new ArgumentNullException(nameof(ids));\n        if (attempts is null) throw new ArgumentNullException(nameof(attempts));\n        if (visibleAtMs is null) throw new ArgumentNullException(nameof(visibleAtMs));\n        if (ids.Length != attempts.Length || ids.Length != visibleAtMs.Length) throw new ArgumentException(\"arrays must have the same length.\");\n        if (nowMs < 0 || maxBatch < 1 || maxAttempts < 1) throw new ArgumentOutOfRangeException(nameof(maxBatch));\n        return Enumerable.Range(0, ids.Length)\n            .Where(index => attempts[index] < maxAttempts && visibleAtMs[index] <= nowMs)\n            .OrderBy(index => visibleAtMs[index])\n            .ThenBy(index => ids[index])\n            .Take(maxBatch)\n            .Select(index => ids[index])\n            .ToArray();\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "select-standby-region",
+                "Select standby region",
+                "python",
+                "cloud-solutions-architect",
+                "Cloud & Solutions Architect",
+                "Implement select_standby_region(regions, max_lag_seconds): regions is a list of (name, healthy, lag_seconds) entries. Raise ValueError for None inputs, negative max lag, or malformed entries. Return the name of the first healthy region with lag_seconds <= max_lag_seconds in input order, or raise LookupError when none qualifies.",
+                "def select_standby_region(regions, max_lag_seconds):\n    # TODO: validate entries and select the first healthy standby within lag.\n    return \"\"\n",
+                "select_standby_region", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "select_standby_region",
+                ["rejects invalid inputs", "picks first healthy within lag", "skips unhealthy and lagging", "raises when none qualify"],
+                PythonSelectStandbyHarness,
+                "def select_standby_region(regions, max_lag_seconds):\n    if regions is None or max_lag_seconds is None or max_lag_seconds < 0:\n        raise ValueError('invalid regions or lag')\n    for entry in regions:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 3:\n            raise ValueError('region must be (name, healthy, lag_seconds)')\n        name, healthy, lag = entry\n        if not isinstance(name, str) or not name or not isinstance(healthy, bool) or not isinstance(lag, int) or isinstance(lag, bool) or lag < 0:\n            raise ValueError('invalid region entry')\n    for name, healthy, lag in regions:\n        if healthy and lag <= max_lag_seconds:\n            return name\n    raise LookupError('no healthy region within lag')\n")),
+        new(
+            new CodingChallenge(
+                "untagged-resources",
+                "Untagged resources",
+                "python",
+                "cloud-solutions-architect",
+                "Cloud & Solutions Architect",
+                "Implement untagged_resources(resources, required_tags): resources is a list of (resource_id, tags) entries. Raise ValueError for None inputs, blank ids or non-string tags. Return sorted resource ids missing at least one required tag; empty required_tags returns an empty list.",
+                "def untagged_resources(resources, required_tags):\n    # TODO: validate inputs and return sorted ids missing required tags.\n    return []\n",
+                "untagged_resources", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "untagged_resources",
+                ["rejects invalid inputs", "empty requirements returns empty", "finds resources missing any required tag", "result sorted by resource id"],
+                PythonUntaggedResourcesHarness,
+                "def untagged_resources(resources, required_tags):\n    if resources is None or required_tags is None:\n        raise ValueError('inputs are required')\n    if isinstance(required_tags, (str, bytes)):\n        raise ValueError('required_tags must be a collection')\n    if any(not isinstance(tag, str) for tag in required_tags):\n        raise ValueError('tags must be strings')\n    result = []\n    for entry in resources:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError('resource must be (id, tags)')\n        resource_id, tags = entry\n        if not isinstance(resource_id, str) or not resource_id:\n            raise ValueError('resource id must be non-empty')\n        if isinstance(tags, (str, bytes)) or not hasattr(tags, '__iter__') or any(not isinstance(tag, str) for tag in tags):\n            raise ValueError('resource tags must be strings')\n        tag_set = set(tags)\n        if any(required not in tag_set for required in required_tags):\n            result.append(resource_id)\n    return sorted(result)\n")),
+        new(
+            new CodingChallenge(
+                "schema-drift-fields",
+                "Schema drift fields",
+                "python",
+                "data-engineer",
+                "Data Engineer",
+                "Implement schema_drift_fields(expected, actual): raise ValueError for None inputs or fields that are blank/non-string after strip. Normalize fields with strip().lower(), compare as sets, and return sorted unique (missing, unexpected) field lists.",
+                "def schema_drift_fields(expected, actual):\n    # TODO: normalize schemas and return (missing, unexpected).\n    return ([], [])\n",
+                "schema_drift_fields", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "schema_drift_fields",
+                ["rejects invalid inputs", "identical schemas have no drift", "reports missing and unexpected fields", "deduplicates fields"],
+                PythonSchemaDriftHarness,
+                "def normalize_fields(fields):\n    if fields is None:\n        raise ValueError('fields are required')\n    normalized = []\n    for field in fields:\n        if not isinstance(field, str) or not field.strip():\n            raise ValueError('fields must be non-empty strings')\n        normalized.append(field.strip().lower())\n    return set(normalized)\n\ndef schema_drift_fields(expected, actual):\n    expected_set = normalize_fields(expected)\n    actual_set = normalize_fields(actual)\n    return (sorted(expected_set - actual_set), sorted(actual_set - expected_set))\n")),
+        new(
+            new CodingChallenge(
+                "upsert-latest-rows",
+                "Upsert latest rows",
+                "python",
+                "data-engineer",
+                "Data Engineer",
+                "Implement upsert_latest_rows(rows): rows is a list of (key, updated_at, value) entries. Raise ValueError for None rows or malformed entries. For each key keep the highest updated_at (ties keep the later input row) and return (key, value) pairs sorted by key ascending.",
+                "def upsert_latest_rows(rows):\n    # TODO: validate rows and keep the latest value per key.\n    return []\n",
+                "upsert_latest_rows", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "upsert_latest_rows",
+                ["rejects invalid inputs", "empty input returns empty", "keeps latest update per key", "tie keeps later row"],
+                PythonUpsertRowsHarness,
+                "def upsert_latest_rows(rows):\n    if rows is None:\n        raise ValueError('rows are required')\n    latest = {}\n    for row in rows:\n        if not isinstance(row, (list, tuple)) or len(row) != 3:\n            raise ValueError('row must be (key, updated_at, value)')\n        key, updated_at, value = row\n        if not isinstance(key, str) or not key or not isinstance(updated_at, int) or isinstance(updated_at, bool) or not isinstance(value, str):\n            raise ValueError('invalid row')\n        if key not in latest or updated_at >= latest[key][0]:\n            latest[key] = (updated_at, value)\n    return [(key, latest[key][1]) for key in sorted(latest)]\n")),
+        new(
+            new CodingChallenge(
+                "probability-log-loss",
+                "Binary log loss",
+                "python",
+                "ml-platform-engineer",
+                "ML & AI Platform Engineer",
+                "Implement log_loss(probabilities, labels, epsilon=1e-12): raise ValueError for None inputs, length mismatch, probabilities outside [0, 1], labels not 0/1, or epsilon not in (0, 1). Empty inputs return 0.0. Clamp p to [epsilon, 1-epsilon] and return mean natural-log loss -(y*ln(p) + (1-y)*ln(1-p)).",
+                "def log_loss(probabilities, labels, epsilon=1e-12):\n    # TODO: validate, clamp and compute mean binary log loss.\n    return 0.0\n",
+                "log_loss", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "log_loss",
+                ["rejects invalid inputs", "empty inputs return zero", "perfect predictions have tiny loss", "confident wrong prediction costs more"],
+                PythonLogLossHarness,
+                "import math\n\ndef log_loss(probabilities, labels, epsilon=1e-12):\n    if probabilities is None or labels is None:\n        raise ValueError('inputs are required')\n    if len(probabilities) != len(labels):\n        raise ValueError('length mismatch')\n    if not (0 < epsilon < 1):\n        raise ValueError('epsilon must be between 0 and 1')\n    for p, y in zip(probabilities, labels):\n        if not isinstance(p, (int, float)) or isinstance(p, bool) or p < 0 or p > 1:\n            raise ValueError('probability out of range')\n        if y not in (0, 1) or isinstance(y, bool):\n            raise ValueError('label must be 0 or 1')\n    if not probabilities:\n        return 0.0\n    total = 0.0\n    for p, y in zip(probabilities, labels):\n        clamped = min(max(float(p), epsilon), 1.0 - epsilon)\n        total += -(y * math.log(clamped) + (1 - y) * math.log(1.0 - clamped))\n    return total / len(probabilities)\n")),
+        new(
+            new CodingChallenge(
+                "prune-stale-versions",
+                "Prune stale model versions",
+                "python",
+                "ml-platform-engineer",
+                "ML & AI Platform Engineer",
+                "Implement prune_stale_versions(versions, keep_latest): versions is a list of (name, created_at, is_production) entries. Raise ValueError for None versions, keep_latest < 0, or malformed entries. Keep every production version plus the keep_latest newest non-production versions by created_at descending (ties by name ascending), and return sorted kept names ascending.",
+                "def prune_stale_versions(versions, keep_latest):\n    # TODO: validate entries and keep production plus newest versions.\n    return []\n",
+                "prune_stale_versions", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "prune_stale_versions",
+                ["rejects invalid inputs", "keeps production versions regardless of age", "keeps newest non-production versions", "empty input returns empty"],
+                PythonPruneVersionsHarness,
+                "def prune_stale_versions(versions, keep_latest):\n    if versions is None or keep_latest < 0:\n        raise ValueError('invalid versions or keep_latest')\n    production = []\n    non_production = []\n    for entry in versions:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 3:\n            raise ValueError('version must be (name, created_at, is_production)')\n        name, created_at, is_production = entry\n        if not isinstance(name, str) or not name or not isinstance(created_at, int) or isinstance(created_at, bool) or not isinstance(is_production, bool):\n            raise ValueError('invalid version')\n        if is_production:\n            production.append(name)\n        else:\n            non_production.append((name, created_at))\n    newest = sorted(non_production, key=lambda item: (-item[1], item[0]))[:keep_latest]\n    return sorted(production + [name for name, _ in newest])\n")),
+        new(
+            new CodingChallenge(
+                "rollout-canary-decision",
+                "Canary rollout decision",
+                "python",
+                "platform-sre-engineer",
+                "Platform & Site Reliability Engineer",
+                "Implement canary_decision(baseline_total, baseline_failures, canary_total, canary_failures, max_delta): raise ValueError unless totals are positive, failures are in [0, total], and max_delta >= 0. Return True when canary_failures/canary_total - baseline_failures/baseline_total <= max_delta.",
+                "def canary_decision(baseline_total, baseline_failures, canary_total, canary_failures, max_delta):\n    # TODO: validate inputs and compare failure rates.\n    return False\n",
+                "canary_decision", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "canary_decision",
+                ["rejects invalid inputs", "promotes when canary matches baseline", "rejects regression", "allows within tolerance"],
+                PythonCanaryDecisionHarness,
+                "def canary_decision(baseline_total, baseline_failures, canary_total, canary_failures, max_delta):\n    if baseline_total <= 0 or canary_total <= 0 or max_delta < 0:\n        raise ValueError('invalid totals or tolerance')\n    if baseline_failures < 0 or baseline_failures > baseline_total or canary_failures < 0 or canary_failures > canary_total:\n        raise ValueError('invalid failures')\n    baseline_rate = baseline_failures / baseline_total\n    canary_rate = canary_failures / canary_total\n    return canary_rate - baseline_rate <= max_delta\n")),
+        new(
+            new CodingChallenge(
+                "slo-window-burn",
+                "SLO window burn rate",
+                "python",
+                "platform-sre-engineer",
+                "Platform & Site Reliability Engineer",
+                "Implement burn_rate(error_minutes, window_minutes, slo_percent): raise ValueError unless error_minutes >= 0, window_minutes > 0 and 0 < slo_percent < 100. Return (error_minutes/window_minutes) / ((100-slo_percent)/100) as a float.",
+                "def burn_rate(error_minutes, window_minutes, slo_percent):\n    # TODO: validate inputs and compute the burn rate.\n    return 0.0\n",
+                "burn_rate", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "burn_rate",
+                ["rejects invalid inputs", "no errors zero burn", "exact allowed errors burn rate 1.0", "high burn rate"],
+                PythonBurnRateHarness,
+                "def burn_rate(error_minutes, window_minutes, slo_percent):\n    if error_minutes < 0 or window_minutes <= 0 or not (0 < slo_percent < 100):\n        raise ValueError('invalid burn rate inputs')\n    allowed_ratio = (100.0 - slo_percent) / 100.0\n    return (error_minutes / window_minutes) / allowed_ratio\n")),
+        new(
+            new CodingChallenge(
+                "required-scope-gaps",
+                "Required OAuth scope gaps",
+                "python",
+                "security-engineer",
+                "Security Engineer",
+                "Implement missing_scopes(required, granted): raise ValueError for None inputs or scopes blank/non-string after strip. Strip both sides, compare case-sensitively, and return sorted unique required scopes absent from granted.",
+                "def missing_scopes(required, granted):\n    # TODO: validate and compare scopes.\n    return []\n",
+                "missing_scopes", "easy"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "missing_scopes",
+                ["rejects invalid inputs", "no gaps when all scopes granted", "reports sorted missing scopes and deduplicates", "empty required returns empty"],
+                PythonMissingScopesHarness,
+                "def normalize_scopes(scopes):\n    if scopes is None:\n        raise ValueError('scopes are required')\n    if isinstance(scopes, (str, bytes)):\n        raise ValueError('scopes must be a collection')\n    normalized = []\n    for scope in scopes:\n        if not isinstance(scope, str) or not scope.strip():\n            raise ValueError('scope must be a non-empty string')\n        normalized.append(scope.strip())\n    return normalized\n\ndef missing_scopes(required, granted):\n    required_scopes = normalize_scopes(required)\n    granted_scopes = set(normalize_scopes(granted))\n    return sorted(set(scope for scope in required_scopes if scope not in granted_scopes))\n")),
+        new(
+            new CodingChallenge(
+                "rotate-due-keys",
+                "Rotate due keys",
+                "python",
+                "security-engineer",
+                "Security Engineer",
+                "Implement due_for_rotation(keys, now_day, max_age_days): keys is a list of (name, created_day) entries. Raise ValueError for None keys, now_day < 0, max_age_days < 1, or malformed entries. Return sorted key names where now_day - created_day >= max_age_days.",
+                "def due_for_rotation(keys, now_day, max_age_days):\n    # TODO: validate entries and find keys due for rotation.\n    return []\n",
+                "due_for_rotation", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "due_for_rotation",
+                ["rejects invalid inputs", "empty keys returns empty", "selects keys at or past max age", "sorts and excludes fresh keys"],
+                PythonRotateKeysHarness,
+                "def due_for_rotation(keys, now_day, max_age_days):\n    if keys is None or now_day < 0 or max_age_days < 1:\n        raise ValueError('invalid rotation arguments')\n    due = []\n    for entry in keys:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError('key must be (name, created_day)')\n        name, created_day = entry\n        if not isinstance(name, str) or not name or not isinstance(created_day, int) or isinstance(created_day, bool) or created_day < 0:\n            raise ValueError('invalid key entry')\n        if now_day - created_day >= max_age_days:\n            due.append(name)\n    return sorted(due)\n")),
     ];
 
     private const string CSharpHarnessPrelude = """
@@ -620,6 +843,248 @@ public static class CodingChallengeCatalog
         run("partial overlap", lambda: approx(token_f1("a b c", "a b"), 0.8))
         run("disjoint or empty returns zero", lambda: approx(token_f1("a b", "c d"), 0.0) and approx(token_f1("", "a"), 0.0))
         run("repeated tokens use multiset overlap", lambda: approx(token_f1("a a b", "a b b"), 2.0 / 3.0))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string CSharpKeysetPageHarness = CSharpHarnessPrelude + """
+
+                Run("empty input", () => Solution.KeysetPage(Array.Empty<int>(), Array.Empty<int>(), 0, 0, 10).Length == 0);
+                Run("orders by timestamp then id", () => Solution.KeysetPage(new[] { 3, 1, 2 }, new[] { 200, 100, 100 }, 0, 0, 5).SequenceEqual(new[] { 1, 2, 3 }));
+                Run("starts strictly after cursor", () => Solution.KeysetPage(new[] { 3, 1, 2 }, new[] { 200, 100, 100 }, 100, 1, 5).SequenceEqual(new[] { 2, 3 }) && Solution.KeysetPage(new[] { 3, 1, 2 }, new[] { 200, 100, 100 }, 100, 2, 5).SequenceEqual(new[] { 3 }));
+                Run("rejects invalid arguments", () => { var ok = true; try { Solution.KeysetPage(null!, Array.Empty<int>(), 0, 0, 5); ok = false; } catch (ArgumentNullException) { } try { Solution.KeysetPage(new[] { 1 }, Array.Empty<int>(), 0, 0, 5); ok = false; } catch (ArgumentException) { } try { Solution.KeysetPage(Array.Empty<int>(), Array.Empty<int>(), 0, 0, 0); ok = false; } catch (ArgumentOutOfRangeException) { } return ok; });
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpOutboxHarness = CSharpHarnessPrelude + """
+
+                Run("empty input returns empty", () => Solution.OutboxBatch(Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>(), 0, 5, 3).Length == 0);
+                Run("filters invisible and exhausted", () => Solution.OutboxBatch(new[] { 1, 2, 3, 4 }, new[] { 0, 5, 1, 2 }, new[] { 100, 100, 200, 300 }, 250, 10, 5).SequenceEqual(new[] { 1, 3 }));
+                Run("orders by visibility then id and limits batch", () => Solution.OutboxBatch(new[] { 4, 3, 2, 1 }, new[] { 0, 0, 0, 0 }, new[] { 100, 100, 50, 200 }, 200, 2, 5).SequenceEqual(new[] { 2, 3 }));
+                Run("rejects invalid arguments", () => { var ok = true; try { Solution.OutboxBatch(null!, Array.Empty<int>(), Array.Empty<int>(), 0, 1, 1); ok = false; } catch (ArgumentNullException) { } try { Solution.OutboxBatch(new[] { 1 }, new[] { 0 }, Array.Empty<int>(), 0, 1, 1); ok = false; } catch (ArgumentException) { } try { Solution.OutboxBatch(Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>(), -1, 1, 1); ok = false; } catch (ArgumentOutOfRangeException) { } try { Solution.OutboxBatch(Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>(), 0, 0, 1); ok = false; } catch (ArgumentOutOfRangeException) { } try { Solution.OutboxBatch(Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>(), 0, 1, 0); ok = false; } catch (ArgumentOutOfRangeException) { } return ok; });
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string PythonPassAtKHarness = PythonHarnessFooter + """
+        from solution import pass_at_k
+
+        def approx(left, right):
+            return abs(left - right) <= 1e-9
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("invalid inputs raise", lambda: raises(lambda: pass_at_k([[True]], 0)) and raises(lambda: pass_at_k([], 1)) and raises(lambda: pass_at_k([[]], 1)) and raises(lambda: pass_at_k([None], 1)) and raises(lambda: pass_at_k([[1]], 1)))
+        run("single problem exact estimate", lambda: approx(pass_at_k([[True, False, False, False]], 1), 0.25) and approx(pass_at_k([[True, False, False, False]], 2), 0.5))
+        run("averages across problems", lambda: approx(pass_at_k([[True, False], [False, False]], 1), 0.25) and approx(pass_at_k([[True, True], [False, True]], 1), 0.75))
+        run("handles fewer samples than k", lambda: approx(pass_at_k([[True, False], [False, False]], 3), 0.5))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonToolLoopHarness = PythonHarnessFooter + """
+        from solution import plan_tool_loop
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: plan_tool_loop(None, {"a"}, 1)) and raises(lambda: plan_tool_loop(["a"], None, 1)) and raises(lambda: plan_tool_loop(["a"], {"a"}, 0)) and raises(lambda: plan_tool_loop([" "], {"a"}, 1)))
+        run("completes allowed requests", lambda: plan_tool_loop([], {"a"}, 2) == ("complete", "", 0) and plan_tool_loop(["a", "b"], {"a", "b"}, 2) == ("complete", "", 2))
+        run("blocks disallowed tool", lambda: plan_tool_loop(["a", "delete"], {"a"}, 5) == ("blocked", "delete", 1))
+        run("enforces call budget", lambda: plan_tool_loop(["a", "b"], {"a", "b"}, 1) == ("limit", "b", 1))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonSelectStandbyHarness = PythonHarnessFooter + """
+        from solution import select_standby_region
+
+        def raises(error_type, action):
+            try:
+                action()
+                return False
+            except error_type:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(ValueError, lambda: select_standby_region(None, 10)) and raises(ValueError, lambda: select_standby_region([], -1)) and raises(ValueError, lambda: select_standby_region([("", True, 0)], 10)))
+        run("picks first healthy within lag", lambda: select_standby_region([("east", False, 0), ("west", True, 5), ("north", True, 1)], 10) == "west")
+        run("skips unhealthy and lagging", lambda: select_standby_region([("a", True, 30), ("b", False, 0), ("c", True, 10)], 20) == "c")
+        run("raises when none qualify", lambda: raises(LookupError, lambda: select_standby_region([("a", True, 30), ("b", False, 0)], 20)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonUntaggedResourcesHarness = PythonHarnessFooter + """
+        from solution import untagged_resources
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: untagged_resources(None, [])) and raises(lambda: untagged_resources([], None)) and raises(lambda: untagged_resources([("", [])], ["env"])))
+        run("empty requirements returns empty", lambda: untagged_resources([("r1", [])], []) == [])
+        run("finds resources missing any required tag", lambda: untagged_resources([("r1", ["env", "owner"]), ("r2", ["env"]), ("r3", [])], ["env", "owner"]) == ["r2", "r3"])
+        run("result sorted by resource id", lambda: untagged_resources([("z", []), ("a", []), ("m", ["env"])], ["env"]) == ["a", "z"])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonSchemaDriftHarness = PythonHarnessFooter + """
+        from solution import schema_drift_fields
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: schema_drift_fields(None, [])) and raises(lambda: schema_drift_fields([], None)) and raises(lambda: schema_drift_fields([" "], [])))
+        run("identical schemas have no drift", lambda: schema_drift_fields(["ID", "name "], ["id", "NAME"]) == ([], []))
+        run("reports missing and unexpected fields", lambda: schema_drift_fields(["id", "email"], ["id", "phone", "email2"]) == (["email"], ["email2", "phone"]))
+        run("deduplicates fields", lambda: schema_drift_fields(["id", "id"], ["id", "id"]) == ([], []))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonUpsertRowsHarness = PythonHarnessFooter + """
+        from solution import upsert_latest_rows
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: upsert_latest_rows(None)) and raises(lambda: upsert_latest_rows([("a", 1)])))
+        run("empty input returns empty", lambda: upsert_latest_rows([]) == [])
+        run("keeps latest update per key", lambda: upsert_latest_rows([("a", 1, "old"), ("b", 2, "b1"), ("a", 3, "new")]) == [("a", "new"), ("b", "b1")])
+        run("tie keeps later row", lambda: upsert_latest_rows([("a", 5, "first"), ("a", 5, "second")]) == [("a", "second")])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonLogLossHarness = PythonHarnessFooter + """
+        import math
+        from solution import log_loss
+
+        def approx(left, right):
+            return abs(left - right) <= 1e-9
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: log_loss(None, [])) and raises(lambda: log_loss([0.5], [1, 0])) and raises(lambda: log_loss([1.2], [1])) and raises(lambda: log_loss([0.5], [2])) and raises(lambda: log_loss([0.5], [1], 0)))
+        run("empty inputs return zero", lambda: approx(log_loss([], []), 0.0))
+        run("perfect predictions have tiny loss", lambda: log_loss([1.0, 0.0], [1, 0]) <= 1e-9)
+        run("confident wrong prediction costs more", lambda: approx(log_loss([0.9, 0.2], [1, 0]), -(math.log(0.9) + math.log(0.8)) / 2))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonPruneVersionsHarness = PythonHarnessFooter + """
+        from solution import prune_stale_versions
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: prune_stale_versions(None, 1)) and raises(lambda: prune_stale_versions([], -1)) and raises(lambda: prune_stale_versions([("v1", 1)], 1)))
+        run("keeps production versions regardless of age", lambda: prune_stale_versions([("v1", 1, True), ("v2", 2, False), ("v3", 3, False)], 0) == ["v1"])
+        run("keeps newest non-production versions", lambda: prune_stale_versions([("v1", 100, False), ("v2", 300, False), ("v3", 200, False), ("v4", 50, False)], 2) == ["v2", "v3"])
+        run("empty input returns empty", lambda: prune_stale_versions([], 2) == [])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonCanaryDecisionHarness = PythonHarnessFooter + """
+        from solution import canary_decision
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: canary_decision(0, 0, 10, 0, 0)) and raises(lambda: canary_decision(10, 11, 10, 0, 0)) and raises(lambda: canary_decision(10, 0, 10, 0, -1)))
+        run("promotes when canary matches baseline", lambda: canary_decision(1000, 10, 200, 2, 0.0) is True)
+        run("rejects regression", lambda: canary_decision(1000, 10, 200, 10, 0.02) is False)
+        run("allows within tolerance", lambda: canary_decision(100, 5, 100, 6, 0.01) is True)
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonBurnRateHarness = PythonHarnessFooter + """
+        from solution import burn_rate
+
+        def approx(left, right):
+            return abs(left - right) <= 1e-9
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: burn_rate(-1, 60, 99)) and raises(lambda: burn_rate(1, 0, 99)) and raises(lambda: burn_rate(1, 60, 0)) and raises(lambda: burn_rate(1, 60, 100)))
+        run("no errors zero burn", lambda: approx(burn_rate(0, 60, 99), 0.0))
+        run("exact allowed errors burn rate 1.0", lambda: approx(burn_rate(1, 100, 99), 1.0))
+        run("high burn rate", lambda: approx(burn_rate(6, 60, 99), 10.0) and approx(burn_rate(3, 60, 99.9), 50.0))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonMissingScopesHarness = PythonHarnessFooter + """
+        from solution import missing_scopes
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: missing_scopes(None, [])) and raises(lambda: missing_scopes([], None)) and raises(lambda: missing_scopes([" "], [])))
+        run("no gaps when all scopes granted", lambda: missing_scopes(["read", "write"], ["write", "read", "admin"]) == [])
+        run("reports sorted missing scopes and deduplicates", lambda: missing_scopes(["read", "write", "read", "admin"], ["read"]) == ["admin", "write"])
+        run("empty required returns empty", lambda: missing_scopes([], []) == [])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonRotateKeysHarness = PythonHarnessFooter + """
+        from solution import due_for_rotation
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: due_for_rotation(None, 10, 5)) and raises(lambda: due_for_rotation([], -1, 5)) and raises(lambda: due_for_rotation([], 10, 0)) and raises(lambda: due_for_rotation([("k", -1)], 10, 5)))
+        run("empty keys returns empty", lambda: due_for_rotation([], 30, 20) == [])
+        run("selects keys at or past max age", lambda: due_for_rotation([("k1", 0), ("k2", 10), ("k3", 20)], 30, 20) == ["k1", "k2"])
+        run("sorts and excludes fresh keys", lambda: due_for_rotation([("z", 0), ("a", 5), ("m", 25), ("b", 19)], 30, 20) == ["a", "z"])
         """ + "\n" + PythonHarnessEnd;
 
     private static readonly IReadOnlyList<CatalogEntry> Entries = Build();

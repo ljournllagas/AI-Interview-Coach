@@ -93,6 +93,76 @@ public static class PrepBriefCodingPlan
             "security-engineer",
             ["redact", "query secret", "sensitive parameter", "mask url", "api key", "log redaction"],
             "Practice redacting secrets from URLs."),
+        new(
+            "keyset-page-filter",
+            "dotnet-backend-engineer",
+            ["keyset", "cursor pagination", "composite cursor"],
+            "Practice keyset pagination with composite cursors."),
+        new(
+            "outbox-dispatch-plan",
+            "dotnet-backend-engineer",
+            ["outbox", "dead letter", "due messages"],
+            "Practice dispatching due outbox messages."),
+        new(
+            "eval-pass-at-k",
+            "ai-engineer",
+            ["pass@k", "pass at k", "sampling evaluation"],
+            "Practice pass@k evaluation estimates."),
+        new(
+            "tool-loop-budget",
+            "ai-engineer",
+            ["tool loop", "tool budget", "agent tool", "mcp tool"],
+            "Practice bounded tool-call loops."),
+        new(
+            "select-standby-region",
+            "cloud-solutions-architect",
+            ["failover region", "standby region", "multi-region failover"],
+            "Practice selecting a healthy standby region."),
+        new(
+            "untagged-resources",
+            "cloud-solutions-architect",
+            ["untagged", "tag policy", "required tags"],
+            "Practice finding resources missing required tags."),
+        new(
+            "schema-drift-fields",
+            "data-engineer",
+            ["schema drift", "schema mismatch", "schema evolution"],
+            "Practice detecting schema drift fields."),
+        new(
+            "upsert-latest-rows",
+            "data-engineer",
+            ["upsert", "latest row", "deduplicate rows"],
+            "Practice upserting the latest row per key."),
+        new(
+            "probability-log-loss",
+            "ml-platform-engineer",
+            ["log loss", "log-loss", "cross entropy"],
+            "Practice binary log-loss scoring."),
+        new(
+            "prune-stale-versions",
+            "ml-platform-engineer",
+            ["prune", "stale version", "model registry", "registry cleanup"],
+            "Practice pruning stale model versions."),
+        new(
+            "rollout-canary-decision",
+            "platform-sre-engineer",
+            ["canary", "rollout decision", "progressive rollout"],
+            "Practice canary rollout decisions."),
+        new(
+            "slo-window-burn",
+            "platform-sre-engineer",
+            ["burn rate", "burn-rate", "burn alert"],
+            "Practice SLO burn-rate calculations."),
+        new(
+            "required-scope-gaps",
+            "security-engineer",
+            ["scope gap", "oauth scope", "missing scope"],
+            "Practice checking missing OAuth scopes."),
+        new(
+            "rotate-due-keys",
+            "security-engineer",
+            ["key rotation", "rotate key", "key age"],
+            "Practice scheduling key rotation."),
     ];
 
     public static IReadOnlyList<PrepBriefCodingRecommendationView> Build(
