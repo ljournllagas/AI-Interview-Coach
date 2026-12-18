@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Close the remaining parity gaps by publishing v6 content for the six researched profiles (Python static-review code writing for the five technical profiles and a delivery-forecasting depth competency for Engineering Manager) and adding one hard Coding Lab challenge to each of the five technical parity profiles.
 
@@ -57,3 +57,4 @@ No data migrations, auth/authorization logic, financial calculation, cryptograph
 ## 4. Out of scope
 
 - New database tables/migrations, voice ai_assessed progression, plan editing/mastery recency hardening, new profile skills/categories, changing v1-v5 files, new prompt versions.
+
