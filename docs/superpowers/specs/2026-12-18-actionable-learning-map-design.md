@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Turn the Career Profile Learning Map from a static reference into a study aid: show bounded skill evidence details, a deterministic suggested learning order driven by coverage weight and current Proficiency, and profile-filtered verified Coding Lab challenges; also remove the misleading `.NET roles`-only coding note from interview setup.
 
