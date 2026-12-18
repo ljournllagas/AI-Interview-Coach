@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Help a signed-in user choose a Career Profile and study it effectively by surfacing the published profile's framework in-app: description, competencies with coverage weights and level expectations, linked skills with the user's current proficiency, rubric dimensions, and coding capability. Also replace the hardcoded Career Profile hints and coverage chips in interview setup with API-provided descriptions and a link to the explorer.
 
