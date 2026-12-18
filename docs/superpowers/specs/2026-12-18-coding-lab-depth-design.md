@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Expand the Coding Lab from 17 to 31 role-grounded challenges so every technical profile has at least three hands-on tasks, `.NET Backend Engineer` and `AI Engineer` gain hard and role-specific depth, and all new challenges are reachable from Prep Brief coding recommendations.
 
@@ -69,3 +69,4 @@ Update `PrepBriefCodingPlanTests.KeywordCases` to include at least one case per 
 - Python static-review interview capability for parity profiles or new content files.
 - Persisted learning plan, spaced review, voice `ai_assessed` progression, new prompts or database schema/migrations/consent changes.
 - Frontend redesign (existing Coding Lab card/grouping UI already renders all API challenges).
+
