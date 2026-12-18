@@ -36,7 +36,7 @@
 **Files:** `src/InterviewCoach.Infrastructure/Interviews/PrepBriefCompetencyMatcher.cs`, `tests/InterviewCoach.UnitTests/Interviews/PrepBriefCompetencyMatcherTests.cs`, `tests/InterviewCoach.IntegrationTests/PrepBriefs/PrepBriefPracticeTests.cs`, `docs/API_SPEC.md`, `docs/PRODUCT_SPEC.md`, `docs/AI_INTEGRATION.md`, `docs/AI_INTERVIEWER_GUIDELINES.md`.
 
 - [ ] Update matcher/tests and Prep Brief drill assertions per R1; docs zero-overlap wording.
-- [ ] Run matcher unit + `PrepBriefPracticeTests|PracticeDrillTests` + report-view test.
+- [ ] Run from root `dotnet test tests/InterviewCoach.UnitTests --filter "FullyQualifiedName~PrepBriefCompetencyMatcherTests"` and `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~PrepBriefPracticeTests|FullyQualifiedName~PracticeDrillTests"`; from `web/` run `npx vitest run src/components/interviews/report-view.test.tsx`.
 - [ ] Commit: `git add src tests docs && git commit -m "fix(practice-drills): leave guidance empty on zero overlap"`.
 
 ### Task 2: Six-profile v5 depth
