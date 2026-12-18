@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Close the learning-continuity gap by saving Learning Map priorities as a persisted per-profile plan, computing competency mastery from interview, Prep Brief drill and Coding Lab evidence, surfacing spaced-review due state and a ranked next best action on Progress, and letting learners complete plan items.
 
@@ -73,3 +73,4 @@ No auth/authorization logic, financial calculation, cryptography, PII processing
 
 - Voice `ai_assessed` progression, AI-generated study schedules, notifications/reminders, new AI prompts, changing existing learning recommendations, modifying interview/evaluation logic.
 - New Coding Lab challenges, Career Profile content versions or rubric changes.
+
