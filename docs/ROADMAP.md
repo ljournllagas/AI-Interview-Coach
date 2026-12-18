@@ -73,7 +73,7 @@
 
 ## Later (not MVP)
 
-- Additional advanced challenges and review beyond the current 31-challenge role-grounded library (16 priority-profile challenges plus 15 role-linked technical-profile challenges).
+- Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
 - Hardened multi-tenant sandboxed coding runner (Coding Lab verified execution, runner-capable image, role-grounded tracks, reloadable attempt history, gap-driven Prep Brief coding plans and job-grounded coding coach feedback delivered).
 - Optional audio recording only if privacy requirements are reconsidered.
 - Multi-user/friend access only if explicitly approved in a future product revision.
