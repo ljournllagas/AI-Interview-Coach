@@ -6,12 +6,21 @@ import type {
   CareerProfileCompetencies,
   CareerProfileDetail,
   CareerProfileSummary,
+  CompetencyView,
   LearningLevel,
 } from "@/lib/career-profiles/types";
+import type { CodingChallenge } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
-import type { SkillsProgressView } from "@/lib/progress/types";
+import type { SkillProgressView, SkillsProgressView } from "@/lib/progress/types";
 
-import { CareerProfileExplorer, formatWeight } from "./career-profile-explorer";
+import {
+  CareerProfileExplorer,
+  difficultyLabel,
+  formatWeight,
+  languageLabel,
+  learningPriorities,
+  proficiencyRank,
+} from "./career-profile-explorer";
 
 afterEach(cleanup);
 
@@ -134,6 +143,39 @@ const skillsProgress: SkillsProgressView = {
   ],
 };
 
+const codingChallenges: CodingChallenge[] = [
+  {
+    key: "distinct-in-order",
+    title: "Distinct in order",
+    language: "csharp",
+    careerProfileKey: "dotnet-backend-engineer",
+    careerProfileDisplayName: ".NET Backend Engineer",
+    description: "Remove duplicates.",
+    starterCode: "",
+    difficulty: "easy",
+  },
+  {
+    key: "paginate-window",
+    title: "Paginate window",
+    language: "csharp",
+    careerProfileKey: "dotnet-backend-engineer",
+    careerProfileDisplayName: ".NET Backend Engineer",
+    description: "Paginate a window.",
+    starterCode: "",
+    difficulty: "medium",
+  },
+  {
+    key: "top-k-tokens",
+    title: "Top K tokens",
+    language: "python",
+    careerProfileKey: "ai-engineer",
+    careerProfileDisplayName: "AI Engineer",
+    description: "Count tokens.",
+    starterCode: "",
+    difficulty: "easy",
+  },
+];
+
 function renderExplorer(overrides: Partial<Parameters<typeof CareerProfileExplorer>[0]> = {}) {
   return render(
     <CareerProfileExplorer
@@ -144,9 +186,57 @@ function renderExplorer(overrides: Partial<Parameters<typeof CareerProfileExplor
       competencies={competencies}
       skillsProgress={skillsProgress}
       selectedLevel="mid"
+      codingChallenges={codingChallenges}
       {...overrides}
     />,
   );
+}
+
+function skillEntry(
+  skillKey: string,
+  proficiency: string | null,
+  overrides: Partial<SkillProgressView> = {},
+): SkillProgressView {
+  return {
+    id: `id-${skillKey}`,
+    skillKey,
+    displayName: `${skillKey} display`,
+    category: "Alpha",
+    competencies: [],
+    proficiency,
+    source: "ai",
+    confidence: "medium",
+    evidenceCount: 1,
+    qualifyingCount: 1,
+    lastAssessedAt: "2026-12-12T00:30:00Z",
+    manualExplanation: null,
+    history: [],
+    ...overrides,
+  };
+}
+
+function progressWith(entries: SkillProgressView[]): SkillsProgressView {
+  return { ...skillsProgress, skills: entries };
+}
+
+function competency(
+  key: string,
+  weight: number,
+  skillKeys: string[],
+): CompetencyView {
+  return {
+    key,
+    category: "Alpha",
+    displayName: key,
+    description: `${key} description`,
+    coverageWeight: weight,
+    levelExpectations: { mid: `${key} mid expectation` },
+    skills: skillKeys.map((skillKey) => ({
+      key: skillKey,
+      displayName: `${skillKey} display`,
+      category: "Alpha",
+    })),
+  };
 }
 
 describe("formatWeight", () => {
@@ -322,5 +412,213 @@ describe("CareerProfileExplorer", () => {
     cleanup();
     renderExplorer({ competencies: { ...competencies, competencies: [] } });
     expect(screen.getByText("No competencies are published for this profile.")).toBeTruthy();
+  });
+
+  it("ranks_learning_priorities_with_rounding_ties_and_null_progress", () => {
+    expect(proficiencyRank("beginner")).toBe(1);
+    expect(proficiencyRank("basic")).toBe(2);
+    expect(proficiencyRank("intermediate")).toBe(3);
+    expect(proficiencyRank("advanced")).toBe(4);
+    expect(proficiencyRank("expert")).toBe(5);
+    expect(proficiencyRank(null)).toBe(0);
+    expect(proficiencyRank(undefined)).toBe(0);
+    expect(proficiencyRank("certain")).toBe(0);
+    expect(languageLabel("csharp")).toBe("C#");
+    expect(languageLabel("python")).toBe("Python");
+    expect(languageLabel("kotlin")).toBe("kotlin");
+    expect(difficultyLabel("easy")).toBe("Easy");
+    expect(difficultyLabel("medium")).toBe("Medium");
+    expect(difficultyLabel("hard")).toBe("hard");
+
+    const views = [
+      competency("a", 0.08, ["s-beginner", "s-unassessed"]),
+      competency("b", 0.06, ["s-expert"]),
+      competency("c", 0.05, ["s-intermediate"]),
+      competency("d", 0.05, ["s-expert", "s-expert"]),
+      competency("e", 0.05, []),
+      competency("f", 0.04, ["s-beginner", "s-advanced"]),
+      competency("g", 0.04, ["s-basic", "s-intermediate"]),
+    ];
+    const progress = progressWith([
+      skillEntry("s-beginner", "beginner"),
+      skillEntry("s-expert", "expert"),
+      skillEntry("s-intermediate", "intermediate"),
+      skillEntry("s-advanced", "advanced"),
+      skillEntry("s-basic", "basic"),
+    ]);
+
+    const ranked = learningPriorities(views, progress);
+    expect(ranked.map((item) => item.competencyKey)).toEqual(["a", "c", "f", "g"]);
+    expect(ranked[0]).toMatchObject({
+      coverageWeight: 0.08,
+      assessedCount: 1,
+      skillCount: 2,
+      priority: 0.072,
+    });
+    expect(ranked[2].priority).toBe(ranked[3].priority);
+
+    const noProgress = learningPriorities(views, null);
+    expect(noProgress.map((item) => item.competencyKey)).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+      "f",
+      "g",
+    ]);
+    expect(noProgress[0]).toMatchObject({ priority: 0.08, assessedCount: 0, skillCount: 2 });
+
+    const roundingTie = [
+      competency("h", 0.04, ["s-beginner", "s-intermediate"]),
+      competency("i", 0.04, ["s-basic", "s-basic"]),
+    ];
+    const tied = learningPriorities(roundingTie, progress);
+    expect(tied.map((item) => item.competencyKey)).toEqual(["h", "i"]);
+    expect(tied[0].priority).toBe(tied[1].priority);
+  });
+
+  it("renders_suggested_learning_order_card_with_top_three", () => {
+    const views = [
+      competency("Priority one", 0.08, ["s-beginner", "s-unassessed"]),
+      competency("Priority two", 0.05, ["s-intermediate"]),
+      competency("Priority three", 0.04, ["s-beginner", "s-advanced"]),
+      competency("Priority four", 0.04, ["s-basic", "s-intermediate"]),
+      competency("No skills", 0.09, []),
+    ];
+    renderExplorer({
+      competencies: { ...competencies, competencies: views },
+      skillsProgress: progressWith([
+        skillEntry("s-beginner", "beginner"),
+        skillEntry("s-intermediate", "intermediate"),
+        skillEntry("s-advanced", "advanced"),
+        skillEntry("s-basic", "basic"),
+      ]),
+    });
+
+    const suggested = screen
+      .getByRole("heading", { name: "Suggested learning order" })
+      .closest("[data-slot='card']") as HTMLElement;
+    expect(within(suggested).getByText("Priority one")).toBeTruthy();
+    expect(within(suggested).getByText("Priority two")).toBeTruthy();
+    expect(within(suggested).getByText("Priority three")).toBeTruthy();
+    expect(within(suggested).queryByText("Priority four")).toBeNull();
+    expect(within(suggested).queryByText("No skills")).toBeNull();
+    expect(
+      within(suggested).getByText(/Alpha · 8% coverage · 1 of 2 linked skills assessed/),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "Alpha",
+    ]);
+    expect(screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent)).toEqual([
+      "Priority one",
+      "Priority two",
+      "Priority three",
+      "Priority four",
+      "No skills",
+    ]);
+  });
+
+  it("renders_no_priorities_message_when_all_skills_are_expert_or_missing", () => {
+    renderExplorer({
+      competencies: {
+        ...competencies,
+        competencies: [competency("Mastered skill", 0.08, ["s-expert"])],
+      },
+      skillsProgress: progressWith([skillEntry("s-expert", "expert")]),
+    });
+
+    expect(
+      screen.getByText("No learning priorities identified from the current skill profile."),
+    ).toBeTruthy();
+  });
+
+  it("renders_skill_evidence_details", () => {
+    renderExplorer({
+      skillsProgress: progressWith([
+        skillEntry("skill-matched", "advanced", {
+          evidenceCount: 4,
+          confidence: "medium",
+          lastAssessedAt: "2026-12-12T00:30:00Z",
+        }),
+      ]),
+    });
+
+    const alphaOne = screen
+      .getByRole("heading", { level: 4, name: "Alpha one" })
+      .closest("[data-slot='card']") as HTMLElement;
+    expect(within(alphaOne).getByText("Advanced")).toBeTruthy();
+    expect(within(alphaOne).getByText("Evidence: 4")).toBeTruthy();
+    expect(within(alphaOne).getByText("Confidence: Medium")).toBeTruthy();
+    expect(
+      within(alphaOne).getByText(`Last assessed ${formatManilaDate("2026-12-12T00:30:00Z")}`),
+    ).toBeTruthy();
+    expect(within(alphaOne).getByText("Not yet assessed")).toBeTruthy();
+
+    cleanup();
+    renderExplorer({
+      skillsProgress: progressWith([
+        skillEntry("skill-matched", "certain", {
+          confidence: "certain",
+          lastAssessedAt: null,
+          evidenceCount: 0,
+        }),
+      ]),
+    });
+    const unknown = screen
+      .getByRole("heading", { level: 4, name: "Alpha one" })
+      .closest("[data-slot='card']") as HTMLElement;
+    expect(within(unknown).getAllByText("Not yet assessed")).toHaveLength(2);
+    expect(within(unknown).getByText("Evidence: 0")).toBeTruthy();
+    expect(within(unknown).queryByText(/Confidence:/)).toBeNull();
+    expect(within(unknown).queryByText(/Last assessed/)).toBeNull();
+  });
+
+  it("filters_and_renders_coding_lab_practice", () => {
+    renderExplorer();
+
+    const aside = screen.getByRole("complementary", { name: "Scoring and practice" });
+    expect(within(aside).getByRole("heading", { name: "Hands-on practice" })).toBeTruthy();
+    const distinct = within(aside).getByRole("link", { name: "Practice: Distinct in order" });
+    expect(distinct.getAttribute("href")).toBe(
+      "/coding?challenge=distinct-in-order#challenge-distinct-in-order",
+    );
+    const paginate = within(aside).getByRole("link", { name: "Practice: Paginate window" });
+    expect(paginate.getAttribute("href")).toBe(
+      "/coding?challenge=paginate-window#challenge-paginate-window",
+    );
+    expect(within(aside).getByText("C# · Easy")).toBeTruthy();
+    expect(within(aside).getByText("C# · Medium")).toBeTruthy();
+    expect(
+      within(aside)
+        .getAllByText(/^C# ·/)
+        .length,
+    ).toBe(2);
+    expect(within(aside).queryByText("Top K tokens")).toBeNull();
+    const links = within(aside)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(links).toEqual([
+      "/coding?challenge=distinct-in-order#challenge-distinct-in-order",
+      "/coding?challenge=paginate-window#challenge-paginate-window",
+    ]);
+  });
+
+  it("renders_ai_practice_challenges_and_empty_practice_message", () => {
+    renderExplorer({ selectedProfile: profiles[1] });
+
+    const aside = screen.getByRole("complementary", { name: "Scoring and practice" });
+    const topK = within(aside).getByRole("link", { name: "Practice: Top K tokens" });
+    expect(topK.getAttribute("href")).toBe(
+      "/coding?challenge=top-k-tokens#challenge-top-k-tokens",
+    );
+    expect(within(aside).getByText("Python · Easy")).toBeTruthy();
+    expect(within(aside).queryByText("Distinct in order")).toBeNull();
+
+    cleanup();
+    renderExplorer({ codingChallenges: [codingChallenges[2]] });
+    const emptyAside = screen.getByRole("complementary", { name: "Scoring and practice" });
+    expect(
+      within(emptyAside).getByText("No Coding Lab challenges are published for this profile yet."),
+    ).toBeTruthy();
   });
 });
