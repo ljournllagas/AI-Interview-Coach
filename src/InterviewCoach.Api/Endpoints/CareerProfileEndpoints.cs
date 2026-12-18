@@ -27,6 +27,14 @@ public static class CareerProfileEndpoints
             await queries.GetCompetenciesAsync(key, cancellationToken) is { } competencies
                 ? Results.Ok(competencies)
                 : NotFound());
+
+        group.MapGet("/{key}/rubric", async (
+                string key,
+                CareerProfileQueries queries,
+                CancellationToken cancellationToken) =>
+            await queries.GetRubricAsync(key, cancellationToken) is { } rubric
+                ? Results.Ok(rubric)
+                : NotFound());
     }
 
     private static IResult NotFound() =>

@@ -8,6 +8,8 @@ namespace InterviewCoach.Infrastructure.CareerProfiles;
 
 public sealed class CareerProfileQueries(AppDbContext db)
 {
+    private static readonly string[] RubricAnchorBands = ["1-2", "3-4", "5-6", "7-8", "9-10"];
+
     public async Task<IReadOnlyList<CareerProfileSummary>> ListAsync(CancellationToken cancellationToken)
     {
         var profiles = await db.CareerProfiles
@@ -89,6 +91,93 @@ public sealed class CareerProfileQueries(AppDbContext db)
                         .ToList()))
                 .ToList(),
             RubricDimensions(version.RubricDefinition));
+    }
+
+    public async Task<CareerProfileRubricStudy?> GetRubricAsync(
+        string key,
+        CancellationToken cancellationToken)
+    {
+        var version = await CurrentVersionAsync(key, cancellationToken);
+        if (version is null)
+        {
+            return null;
+        }
+
+        var dimensions = new List<RubricStudyDimensionView>();
+        try
+        {
+            using var document = JsonDocument.Parse(version.RubricDefinition);
+            if (document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("dimensions", out var dimensionsElement)
+                && dimensionsElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var element in dimensionsElement.EnumerateArray())
+                {
+                    if (element.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
+                    var dimensionKey = element.TryGetProperty("key", out var keyElement)
+                        && keyElement.ValueKind == JsonValueKind.String
+                        ? keyElement.GetString()?.Trim()
+                        : null;
+                    if (string.IsNullOrEmpty(dimensionKey))
+                    {
+                        continue;
+                    }
+
+                    var displayName = element.TryGetProperty("displayName", out var displayNameElement)
+                        && displayNameElement.ValueKind == JsonValueKind.String
+                        && !string.IsNullOrWhiteSpace(displayNameElement.GetString())
+                        ? displayNameElement.GetString()!.Trim()
+                        : dimensionKey;
+                    var weight = element.TryGetProperty("weight", out var weightElement)
+                        && weightElement.ValueKind == JsonValueKind.Number
+                        && weightElement.TryGetDecimal(out var parsedWeight)
+                        ? parsedWeight
+                        : 0m;
+                    var evidenceRequirement = element.TryGetProperty("evidenceRequirement", out var evidenceElement)
+                        && evidenceElement.ValueKind == JsonValueKind.String
+                        ? evidenceElement.GetString()?.Trim() ?? string.Empty
+                        : string.Empty;
+                    var anchors = new List<RubricAnchorView>();
+                    if (element.TryGetProperty("anchors", out var anchorsElement)
+                        && anchorsElement.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var band in RubricAnchorBands)
+                        {
+                            if (anchorsElement.TryGetProperty(band, out var anchorElement)
+                                && anchorElement.ValueKind == JsonValueKind.String)
+                            {
+                                var description = anchorElement.GetString()?.Trim();
+                                if (!string.IsNullOrEmpty(description))
+                                {
+                                    anchors.Add(new RubricAnchorView(band, description));
+                                }
+                            }
+                        }
+                    }
+
+                    dimensions.Add(new RubricStudyDimensionView(
+                        dimensionKey,
+                        displayName,
+                        weight,
+                        evidenceRequirement,
+                        anchors));
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            dimensions = [];
+        }
+
+        return new CareerProfileRubricStudy(
+            version.CareerProfile.ProfileKey,
+            version.VersionNumber,
+            version.RubricVersion,
+            dimensions);
     }
 
     public Task<bool> IsActiveAsync(string key, CancellationToken cancellationToken) =>

@@ -185,13 +185,72 @@ public sealed class CareerProfileTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Rubric_returns_study_guidance_for_every_published_profile()
+    {
+        var files = LatestByProfile(CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent));
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+
+        foreach (var (profileKey, file) in files.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        {
+            var response = await client.GetAsync($"/api/v1/career-profiles/{profileKey}/rubric", Ct);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await ReadJson(response);
+            Assert.Equal(
+                ["dimensions", "key", "rubricVersion", "version"],
+                body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(file.ProfileKey, body.GetProperty("key").GetString());
+            Assert.Equal(file.Version, body.GetProperty("version").GetInt32());
+            Assert.Equal(file.Rubric.RubricVersion, body.GetProperty("rubricVersion").GetString());
+
+            var dimensions = body.GetProperty("dimensions").EnumerateArray().ToList();
+            Assert.Equal(file.Rubric.Dimensions.Count, dimensions.Count);
+            for (var index = 0; index < file.Rubric.Dimensions.Count; index++)
+            {
+                var expected = file.Rubric.Dimensions[index];
+                var actual = dimensions[index];
+                Assert.Equal(
+                    ["anchors", "displayName", "evidenceRequirement", "key", "weight"],
+                    actual.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+                Assert.Equal(expected.Key, actual.GetProperty("key").GetString());
+                Assert.Equal(expected.DisplayName, actual.GetProperty("displayName").GetString());
+                Assert.Equal(expected.Weight, actual.GetProperty("weight").GetDecimal());
+                Assert.Equal(expected.EvidenceRequirement, actual.GetProperty("evidenceRequirement").GetString());
+
+                var expectedBands = new[] { "1-2", "3-4", "5-6", "7-8", "9-10" }
+                    .Where(band => expected.Anchors.ContainsKey(band))
+                    .ToList();
+                var anchors = actual.GetProperty("anchors").EnumerateArray().ToList();
+                Assert.Equal(expectedBands.Count, anchors.Count);
+                for (var bandIndex = 0; bandIndex < expectedBands.Count; bandIndex++)
+                {
+                    Assert.Equal(
+                        ["band", "description"],
+                        anchors[bandIndex].EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+                    Assert.Equal(expectedBands[bandIndex], anchors[bandIndex].GetProperty("band").GetString());
+                    Assert.Equal(
+                        expected.Anchors[expectedBands[bandIndex]],
+                        anchors[bandIndex].GetProperty("description").GetString());
+                }
+            }
+        }
+    }
+
+    [Fact]
     public async Task Unknown_key_is_404()
     {
         using var host = factory.WithConfig();
         using var client = Client(host);
         await SignInAsync(client);
 
-        foreach (var path in new[] { "/api/v1/career-profiles/no-such-profile", "/api/v1/career-profiles/no-such-profile/competencies" })
+        foreach (var path in new[]
+        {
+            "/api/v1/career-profiles/no-such-profile",
+            "/api/v1/career-profiles/no-such-profile/competencies",
+            "/api/v1/career-profiles/no-such-profile/rubric",
+        })
         {
             var response = await client.GetAsync(path, Ct);
 
@@ -214,6 +273,11 @@ public sealed class CareerProfileTests(ApiFactory factory)
             var detail = await client.GetAsync("/api/v1/career-profiles/ai-engineer", Ct);
             Assert.Equal(HttpStatusCode.NotFound, detail.StatusCode);
 
+            var rubric = await client.GetAsync("/api/v1/career-profiles/ai-engineer/rubric", Ct);
+            Assert.Equal(HttpStatusCode.NotFound, rubric.StatusCode);
+            var rubricBody = await ReadJson(rubric);
+            Assert.Equal("CAREER_PROFILE_NOT_FOUND", rubricBody.GetProperty("code").GetString());
+
             var list = await ReadJson(await client.GetAsync("/api/v1/career-profiles", Ct));
             Assert.DoesNotContain(
                 list.EnumerateArray(),
@@ -231,7 +295,13 @@ public sealed class CareerProfileTests(ApiFactory factory)
         using var host = factory.WithConfig();
         using var client = Client(host);
 
-        foreach (var path in new[] { "/api/v1/career-profiles", "/api/v1/career-profiles/ai-engineer", "/api/v1/career-profiles/ai-engineer/competencies" })
+        foreach (var path in new[]
+        {
+            "/api/v1/career-profiles",
+            "/api/v1/career-profiles/ai-engineer",
+            "/api/v1/career-profiles/ai-engineer/competencies",
+            "/api/v1/career-profiles/ai-engineer/rubric",
+        })
         {
             var response = await client.GetAsync(path, Ct);
 

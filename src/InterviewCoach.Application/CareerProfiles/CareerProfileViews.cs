@@ -32,3 +32,18 @@ public sealed record CareerProfileCompetencies(
     string RubricVersion,
     IReadOnlyList<CompetencyView> Competencies,
     IReadOnlyList<RubricDimensionView> RubricDimensions);
+
+public sealed record RubricAnchorView(string Band, string Description);
+
+public sealed record RubricStudyDimensionView(
+    string Key,
+    string DisplayName,
+    decimal Weight,
+    string EvidenceRequirement,
+    IReadOnlyList<RubricAnchorView> Anchors);
+
+public sealed record CareerProfileRubricStudy(
+    string Key,
+    int Version,
+    string RubricVersion,
+    IReadOnlyList<RubricStudyDimensionView> Dimensions);
