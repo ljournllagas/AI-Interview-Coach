@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Make the authored Career Profile framework drive assessment and learning output: evaluation prompts receive competency descriptions and the judged-level expectation, report prompts receive competency descriptions and plan objectives, Prep Brief prompts receive the profile competency framework, and the client-side study prompt receives the Career Profile name, target-level expectations and rubric weights.
 
