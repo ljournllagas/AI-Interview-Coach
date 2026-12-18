@@ -7,32 +7,48 @@ namespace InterviewCoach.UnitTests.Coding;
 public sealed class CodingChallengeCatalogTests
 {
     [Fact]
-    public void Catalog_exposes_twelve_role_grounded_challenges_with_public_views_and_harnesses()
+    public void Catalog_exposes_seventeen_role_grounded_challenges_with_public_views_and_harnesses()
     {
         CodingChallengeCatalog.ValidateCatalog();
         var challenges = CodingChallengeCatalog.Challenges;
 
-        Assert.Equal(12, challenges.Count);
+        Assert.Equal(17, challenges.Count);
         Assert.Equal(
             [
                 "cosine-similarity", "merge-intervals", "reciprocal-rank-fusion", "text-chunk-overlap", "token-f1", "top-k-tokens",
+                "allocate-cost", "partition-late-events",
                 "chunk-by-size", "distinct-in-order", "group-totals", "paginate-window", "rate-limit-window", "retry-delays",
+                "normalize-features", "error-budget-minutes", "redact-query-secrets",
             ],
             CodingChallengeCatalog.PublicViews.Select(view => view.Key).ToArray());
         Assert.Equal(
             [
                 "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer",
+                "Cloud & Solutions Architect", "Data Engineer",
                 ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer",
+                "ML & AI Platform Engineer", "Platform & Site Reliability Engineer", "Security Engineer",
             ],
             CodingChallengeCatalog.PublicViews.Select(view => view.CareerProfileDisplayName).ToArray());
         Assert.Equal(
-            ["python", "python", "python", "python", "python", "python", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp"],
+            ["python", "python", "python", "python", "python", "python", "python", "python", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "python", "python", "python"],
             CodingChallengeCatalog.PublicViews.Select(view => view.Language).ToArray());
         Assert.Equal(
-            ["medium", "easy", "hard", "medium", "medium", "easy", "easy", "easy", "medium", "medium", "medium", "medium"],
+            ["medium", "easy", "hard", "medium", "medium", "easy", "medium", "medium", "easy", "easy", "medium", "medium", "medium", "medium", "easy", "easy", "medium"],
             CodingChallengeCatalog.PublicViews.Select(view => view.Difficulty).ToArray());
         Assert.Equal(6, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "ai-engineer"));
         Assert.Equal(6, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "dotnet-backend-engineer"));
+        foreach (var profileKey in new[]
+        {
+            "cloud-solutions-architect",
+            "data-engineer",
+            "ml-platform-engineer",
+            "platform-sre-engineer",
+            "security-engineer",
+        })
+        {
+            Assert.Equal(1, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == profileKey));
+        }
+
         foreach (var view in CodingChallengeCatalog.PublicViews)
         {
             Assert.False(string.IsNullOrWhiteSpace(view.Title));
@@ -106,6 +122,31 @@ public sealed class CodingChallengeCatalogTests
         Assert.Contains("def reciprocal_rank_fusion(rankings, k=60)", rrf.Challenge.StarterCode);
         Assert.Equal("hard", rrf.Challenge.Difficulty);
         Assert.Equal(["empty input", "fuses overlapping rankings", "deduplicates within a ranking", "invalid k raises"], rrf.Harness.TestNames);
+
+        var allocate = CodingChallengeCatalog.Get("allocate-cost");
+        Assert.Contains("def allocate_cost(total_cents, weights)", allocate.Challenge.StarterCode);
+        Assert.Equal("medium", allocate.Challenge.Difficulty);
+        Assert.Equal(["allocates exact shares", "distributes remainder by largest fraction", "ties go to lower index", "invalid inputs raise"], allocate.Harness.TestNames);
+
+        var partition = CodingChallengeCatalog.Get("partition-late-events");
+        Assert.Contains("def partition_late_events(events, watermark_ms, allowed_lateness_ms)", partition.Challenge.StarterCode);
+        Assert.Equal("medium", partition.Challenge.Difficulty);
+        Assert.Equal(["empty input", "splits on-time and late events", "boundary timestamp is on time", "negative lateness raises"], partition.Harness.TestNames);
+
+        var normalize = CodingChallengeCatalog.Get("normalize-features");
+        Assert.Contains("def normalize_features(values)", normalize.Challenge.StarterCode);
+        Assert.Equal("easy", normalize.Challenge.Difficulty);
+        Assert.Equal(["empty input", "scales between zero and one", "constant vector returns zeros", "none input raises"], normalize.Harness.TestNames);
+
+        var budget = CodingChallengeCatalog.Get("error-budget-minutes");
+        Assert.Contains("def error_budget_minutes(slo_percent, window_minutes)", budget.Challenge.StarterCode);
+        Assert.Equal("easy", budget.Challenge.Difficulty);
+        Assert.Equal(["full budget at 100 percent", "computes downtime allowance", "accepts fractional percents", "invalid inputs raise"], budget.Harness.TestNames);
+
+        var redact = CodingChallengeCatalog.Get("redact-query-secrets");
+        Assert.Contains("def redact_query_secrets(url)", redact.Challenge.StarterCode);
+        Assert.Equal("medium", redact.Challenge.Difficulty);
+        Assert.Equal(["no query unchanged", "redacts sensitive values", "preserves non-sensitive parameters and fragment", "handles empty and flag values"], redact.Harness.TestNames);
     }
 
     [Fact]

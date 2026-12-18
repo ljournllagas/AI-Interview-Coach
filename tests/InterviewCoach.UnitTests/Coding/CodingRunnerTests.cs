@@ -59,6 +59,11 @@ public sealed class CodingRunnerTests
     [InlineData("rate-limit-window")]
     [InlineData("text-chunk-overlap")]
     [InlineData("reciprocal-rank-fusion")]
+    [InlineData("allocate-cost")]
+    [InlineData("partition-late-events")]
+    [InlineData("normalize-features")]
+    [InlineData("error-budget-minutes")]
+    [InlineData("redact-query-secrets")]
     public async Task Added_reference_solutions_pass_all_tests(string key)
     {
         var entry = CodingChallengeCatalog.Get(key);

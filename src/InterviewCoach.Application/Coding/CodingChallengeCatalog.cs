@@ -26,17 +26,30 @@ public static class CodingChallengeCatalog
 
     public static void ValidateCatalog()
     {
-        if (Entries.Count != 12 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 12)
+        if (Entries.Count != 17 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 17)
         {
-            throw new InvalidOperationException("Coding challenge catalog must contain twelve unique challenges.");
+            throw new InvalidOperationException("Coding challenge catalog must contain seventeen unique challenges.");
         }
 
-        foreach (var group in Entries.GroupBy(entry => entry.Challenge.CareerProfileKey, StringComparer.Ordinal))
+        var trackCounts = Entries
+            .GroupBy(entry => entry.Challenge.CareerProfileKey, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        var singleTracks = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            if (group.Count() != 6)
-            {
-                throw new InvalidOperationException("Each coding profile track must contain six challenges.");
-            }
+            ["cloud-solutions-architect"] = "allocate-cost",
+            ["data-engineer"] = "partition-late-events",
+            ["ml-platform-engineer"] = "normalize-features",
+            ["platform-sre-engineer"] = "error-budget-minutes",
+            ["security-engineer"] = "redact-query-secrets",
+        };
+        if (trackCounts.Count != 7
+            || trackCounts.GetValueOrDefault("ai-engineer") != 6
+            || trackCounts.GetValueOrDefault("dotnet-backend-engineer") != 6
+            || singleTracks.Any(track => trackCounts.GetValueOrDefault(track.Key) != 1)
+            || !singleTracks.All(track => Entries.Any(entry =>
+                entry.Challenge.CareerProfileKey == track.Key && entry.Challenge.Key == track.Value)))
+        {
+            throw new InvalidOperationException("Coding challenge catalog tracks are incomplete.");
         }
 
         foreach (var entry in Entries)
@@ -250,6 +263,86 @@ public static class CodingChallengeCatalog
                 ["empty input", "fuses overlapping rankings", "deduplicates within a ranking", "invalid k raises"],
                 PythonReciprocalRankHarness,
                 "def reciprocal_rank_fusion(rankings, k=60):\n    if k <= 0:\n        raise ValueError(\"k must be positive\")\n    scores = {}\n    for ranking in rankings or []:\n        seen = set()\n        rank = 0\n        for doc_id in ranking:\n            if doc_id in seen:\n                continue\n            seen.add(doc_id)\n            rank += 1\n            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)\n    return sorted(scores, key=lambda doc_id: (-scores[doc_id], str(doc_id)))\n")),
+        new(
+            new CodingChallenge(
+                "allocate-cost",
+                "Allocate shared costs",
+                "python",
+                "cloud-solutions-architect",
+                "Cloud & Solutions Architect",
+                "Implement allocate_cost(total_cents, weights): raise ValueError when total_cents < 0, any weight is negative, or weights is empty/all zero; allocate integer cents by floor then largest fractional remainder, breaking ties by lower index so the result sums to total_cents.",
+                "def allocate_cost(total_cents, weights):\n    \"\"\"Allocate total cents across weights without losing a cent.\"\"\"\n    # TODO: validate inputs and allocate cents by largest remainder.\n    return []\n",
+                "allocate_cost", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "allocate_cost",
+                ["allocates exact shares", "distributes remainder by largest fraction", "ties go to lower index", "invalid inputs raise"],
+                PythonAllocateCostHarness,
+                "def allocate_cost(total_cents, weights):\n    if total_cents < 0 or not weights or any(weight < 0 for weight in weights):\n        raise ValueError(\"invalid total or weights\")\n    weight_sum = sum(weights)\n    if weight_sum <= 0:\n        raise ValueError(\"weights must sum to a positive value\")\n    quotas = [total_cents * weight / weight_sum for weight in weights]\n    allocations = [int(quota) for quota in quotas]\n    leftover = total_cents - sum(allocations)\n    order = sorted(range(len(weights)), key=lambda index: (-(quotas[index] - allocations[index]), index))\n    for index in order[:leftover]:\n        allocations[index] += 1\n    return allocations\n")),
+        new(
+            new CodingChallenge(
+                "partition-late-events",
+                "Partition late events",
+                "python",
+                "data-engineer",
+                "Data Engineer",
+                "Implement partition_late_events(events, watermark_ms, allowed_lateness_ms): raise ValueError when allowed_lateness_ms < 0; return two lists (on_time_ids, late_ids) preserving order, where events are (id, timestamp_ms) tuples and timestamp_ms >= watermark_ms - allowed_lateness_ms is on time. None or empty events return ([], []).",
+                "def partition_late_events(events, watermark_ms, allowed_lateness_ms):\n    \"\"\"Split events into on-time and late id lists.\"\"\"\n    # TODO: validate lateness and partition events by timestamp.\n    return ([], [])\n",
+                "partition_late_events", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "partition_late_events",
+                ["empty input", "splits on-time and late events", "boundary timestamp is on time", "negative lateness raises"],
+                PythonPartitionLateHarness,
+                "def partition_late_events(events, watermark_ms, allowed_lateness_ms):\n    if allowed_lateness_ms < 0:\n        raise ValueError(\"allowed_lateness_ms must be non-negative\")\n    if events is None:\n        return ([], [])\n    cutoff = watermark_ms - allowed_lateness_ms\n    on_time = []\n    late = []\n    for event_id, timestamp_ms in events:\n        if timestamp_ms >= cutoff:\n            on_time.append(event_id)\n        else:\n            late.append(event_id)\n    return (on_time, late)\n")),
+        new(
+            new CodingChallenge(
+                "normalize-features",
+                "Min-max normalize features",
+                "python",
+                "ml-platform-engineer",
+                "ML & AI Platform Engineer",
+                "Implement normalize_features(values): raise ValueError when values is None; return [] for an empty list; return zeros for a constant list; otherwise return each value min-max scaled to [0.0, 1.0] as (value - min) / (max - min).",
+                "def normalize_features(values):\n    \"\"\"Min-max scale a numeric feature list.\"\"\"\n    # TODO: validate input and scale values.\n    return []\n",
+                "normalize_features", "easy"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "normalize_features",
+                ["empty input", "scales between zero and one", "constant vector returns zeros", "none input raises"],
+                PythonNormalizeFeaturesHarness,
+                "def normalize_features(values):\n    if values is None:\n        raise ValueError(\"values must not be None\")\n    if not values:\n        return []\n    lo = min(values)\n    hi = max(values)\n    if hi == lo:\n        return [0.0 for _ in values]\n    return [float(value - lo) / float(hi - lo) for value in values]\n")),
+        new(
+            new CodingChallenge(
+                "error-budget-minutes",
+                "Error budget minutes",
+                "python",
+                "platform-sre-engineer",
+                "Platform & Site Reliability Engineer",
+                "Implement error_budget_minutes(slo_percent, window_minutes): raise ValueError unless 0 < slo_percent <= 100 and window_minutes > 0; return window_minutes * (100 - slo_percent) / 100 as a float.",
+                "def error_budget_minutes(slo_percent, window_minutes):\n    \"\"\"Convert an SLO target into allowed downtime minutes.\"\"\"\n    # TODO: validate inputs and return the error budget minutes.\n    return 0.0\n",
+                "error_budget_minutes", "easy"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "error_budget_minutes",
+                ["full budget at 100 percent", "computes downtime allowance", "accepts fractional percents", "invalid inputs raise"],
+                PythonErrorBudgetHarness,
+                "def error_budget_minutes(slo_percent, window_minutes):\n    if not (0 < slo_percent <= 100) or window_minutes <= 0:\n        raise ValueError(\"invalid slo or window\")\n    return float(window_minutes * (100 - slo_percent) / 100)\n")),
+        new(
+            new CodingChallenge(
+                "redact-query-secrets",
+                "Redact query secrets",
+                "python",
+                "security-engineer",
+                "Security Engineer",
+                "Implement redact_query_secrets(url): preserve any #fragment and non-sensitive query parameters, and replace values of query parameters named password, token, secret, key or api_key (case-insensitive) with [REDACTED], including empty values and flags with no =.",
+                "def redact_query_secrets(url):\n    \"\"\"Redact sensitive query parameter values from a URL.\"\"\"\n    # TODO: preserve the fragment and redact sensitive query values.\n    return url\n",
+                "redact_query_secrets", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "redact_query_secrets",
+                ["no query unchanged", "redacts sensitive values", "preserves non-sensitive parameters and fragment", "handles empty and flag values"],
+                PythonRedactSecretsHarness,
+                "def redact_query_secrets(url):\n    sensitive = {\"password\", \"token\", \"secret\", \"key\", \"api_key\"}\n    fragment = \"\"\n    base = url\n    if \"#\" in base:\n        base, fragment_part = base.split(\"#\", 1)\n        fragment = \"#\" + fragment_part\n    if \"?\" not in base:\n        return url\n    head, query = base.split(\"?\", 1)\n    redacted = []\n    for part in query.split(\"&\"):\n        name, _, _ = part.partition(\"=\")\n        if name.lower() in sensitive:\n            redacted.append(f\"{name}=[REDACTED]\")\n        else:\n            redacted.append(part)\n    return head + \"?\" + \"&\".join(redacted) + fragment\n")),
     ];
 
     private const string CSharpHarnessPrelude = """
@@ -394,6 +487,90 @@ public static class CodingChallengeCatalog
         run("fuses overlapping rankings", lambda: reciprocal_rank_fusion([["a", "b", "c"], ["b", "c", "d"]], 60) == ["b", "c", "a", "d"])
         run("deduplicates within a ranking", lambda: reciprocal_rank_fusion([["a", "a", "b"], ["b"]], 60) == ["b", "a"])
         run("invalid k raises", lambda: raises(lambda: reciprocal_rank_fusion([["a"]], 0)) and raises(lambda: reciprocal_rank_fusion([["a"]], -1)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonAllocateCostHarness = PythonHarnessFooter + """
+        from solution import allocate_cost
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("allocates exact shares", lambda: allocate_cost(100, [1, 1, 1]) == [34, 33, 33] and allocate_cost(0, [1, 2]) == [0, 0])
+        run("distributes remainder by largest fraction", lambda: allocate_cost(10, [1, 2, 3]) == [2, 3, 5])
+        run("ties go to lower index", lambda: allocate_cost(5, [1, 1]) == [3, 2])
+        run("invalid inputs raise", lambda: raises(lambda: allocate_cost(-1, [1])) and raises(lambda: allocate_cost(10, [-1, 2])) and raises(lambda: allocate_cost(10, [])) and raises(lambda: allocate_cost(10, [0, 0])))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonPartitionLateHarness = PythonHarnessFooter + """
+        from solution import partition_late_events
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("empty input", lambda: partition_late_events([], 1000, 200) == ([], []) and partition_late_events(None, 1000, 200) == ([], []))
+        run("splits on-time and late events", lambda: partition_late_events([("a", 1000), ("b", 900), ("c", 700)], 1000, 200) == (["a", "b"], ["c"]))
+        run("boundary timestamp is on time", lambda: partition_late_events([("x", 800), ("y", 799)], 1000, 200) == (["x"], ["y"]))
+        run("negative lateness raises", lambda: raises(lambda: partition_late_events([("a", 1)], 1000, -1)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonNormalizeFeaturesHarness = PythonHarnessFooter + """
+        from solution import normalize_features
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("empty input", lambda: normalize_features([]) == [])
+        run("scales between zero and one", lambda: normalize_features([1, 2, 3]) == [0.0, 0.5, 1.0] and normalize_features([-2, 0, 2]) == [0.0, 0.5, 1.0])
+        run("constant vector returns zeros", lambda: normalize_features([5, 5, 5]) == [0.0, 0.0, 0.0])
+        run("none input raises", lambda: raises(lambda: normalize_features(None)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonErrorBudgetHarness = PythonHarnessFooter + """
+        from solution import error_budget_minutes
+
+        def approx(left, right):
+            return abs(left - right) <= 1e-9
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("full budget at 100 percent", lambda: approx(error_budget_minutes(100, 30), 0.0))
+        run("computes downtime allowance", lambda: approx(error_budget_minutes(99, 60), 0.6))
+        run("accepts fractional percents", lambda: approx(error_budget_minutes(99.9, 43200), 43.2))
+        run("invalid inputs raise", lambda: raises(lambda: error_budget_minutes(0, 30)) and raises(lambda: error_budget_minutes(101, 30)) and raises(lambda: error_budget_minutes(99, 0)) and raises(lambda: error_budget_minutes(99, -1)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonRedactSecretsHarness = PythonHarnessFooter + """
+        from solution import redact_query_secrets
+
+        run("no query unchanged", lambda: redact_query_secrets("https://x.test/a") == "https://x.test/a" and redact_query_secrets("https://x.test/a#top") == "https://x.test/a#top")
+        run("redacts sensitive values", lambda: redact_query_secrets("https://x.test/a?token=abc&page=2#top") == "https://x.test/a?token=[REDACTED]&page=2#top" and redact_query_secrets("https://x.test/a?Password=1&API_KEY=2") == "https://x.test/a?Password=[REDACTED]&API_KEY=[REDACTED]")
+        run("preserves non-sensitive parameters and fragment", lambda: redact_query_secrets("https://x.test/a?page=2&sort=asc#section") == "https://x.test/a?page=2&sort=asc#section")
+        run("handles empty and flag values", lambda: redact_query_secrets("https://x.test/a?Secret&key=&page=2") == "https://x.test/a?Secret=[REDACTED]&key=[REDACTED]&page=2")
         """ + "\n" + PythonHarnessEnd;
 
     private static readonly string CSharpPaginateHarness = CSharpHarnessPrelude + """

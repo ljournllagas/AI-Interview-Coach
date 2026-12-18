@@ -68,6 +68,31 @@ public static class PrepBriefCodingPlan
             "ai-engineer",
             ["chunk", "overlap", "split text", "chunking", "text splitting"],
             "Practice overlapping text chunking."),
+        new(
+            "allocate-cost",
+            "cloud-solutions-architect",
+            ["allocate", "cost allocation", "budget split", "split budget", "largest remainder", "shared cost"],
+            "Practice allocating shared costs by weight."),
+        new(
+            "partition-late-events",
+            "data-engineer",
+            ["watermark", "late event", "lateness", "event time", "streaming window"],
+            "Practice partitioning late streaming events."),
+        new(
+            "normalize-features",
+            "ml-platform-engineer",
+            ["normalize", "min-max", "min max", "feature scaling", "scale features"],
+            "Practice min-max feature scaling."),
+        new(
+            "error-budget-minutes",
+            "platform-sre-engineer",
+            ["error budget", "slo", "downtime", "availability budget", "minutes of downtime"],
+            "Practice converting SLO targets into error budgets."),
+        new(
+            "redact-query-secrets",
+            "security-engineer",
+            ["redact", "query secret", "sensitive parameter", "mask url", "api key", "log redaction"],
+            "Practice redacting secrets from URLs."),
     ];
 
     public static IReadOnlyList<PrepBriefCodingRecommendationView> Build(
