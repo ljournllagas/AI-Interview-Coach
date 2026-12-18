@@ -396,6 +396,17 @@ describe("CareerProfilesPage", () => {
     expect(requestedPaths()).toContain("/api/v1/career-profiles/ai-engineer/rubric");
   });
 
+  it("renders_selected_profile_practice_links", async () => {
+    setupApi();
+
+    await renderPage({ profile: "ai-engineer" });
+
+    const links = screen.getAllByRole("link", { name: /Practice .* with a learning interview/ });
+    expect(links.length).toBeGreaterThan(0);
+    expect(links[0].getAttribute("href")).toContain("profile=ai-engineer");
+    expect(links[0].getAttribute("href")).toContain("mode=learning");
+  });
+
   it("tolerates_rubric_study_failure", async () => {
     setupApi({ failRubricStudy: true });
 

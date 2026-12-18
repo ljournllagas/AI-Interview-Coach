@@ -363,6 +363,13 @@ export function CareerProfileExplorer({
                           {priority.assessedCount} of {priority.skillCount} linked skills assessed
                         </span>
                       </span>
+                      <Link
+                        href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning`}
+                        aria-label={`Practice ${priority.displayName} with a learning interview`}
+                        className="tap-link ml-auto inline-flex min-h-11 shrink-0 items-center self-center text-sm font-medium text-primary hover:underline"
+                      >
+                        Practice
+                      </Link>
                     </li>
                   ))}
                 </ol>
@@ -406,6 +413,13 @@ export function CareerProfileExplorer({
                           <p className="text-sm leading-relaxed text-text-secondary">
                             {competency.description}
                           </p>
+                          <Link
+                            href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning`}
+                            aria-label={`Practice ${competency.displayName} with a learning interview`}
+                            className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
+                          >
+                            Practice
+                          </Link>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-3">
                           <div className="flex flex-col gap-1">

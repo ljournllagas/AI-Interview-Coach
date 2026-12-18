@@ -533,6 +533,27 @@ describe("CareerProfileExplorer", () => {
     expect(screen.getByText("No competencies are published for this profile.")).toBeTruthy();
   });
 
+  it("renders_practice_links_for_priorities_and_competencies", () => {
+    renderExplorer({ selectedLevel: "senior" });
+
+    const priorityLink = screen.getByRole("link", {
+      name: "Practice Beta one with a learning interview",
+    });
+    expect(priorityLink.getAttribute("href")).toBe(
+      "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning",
+    );
+
+    const competencyLinks = screen.getAllByRole("link", {
+      name: "Practice Alpha one with a learning interview",
+    });
+    expect(competencyLinks.length).toBeGreaterThanOrEqual(2);
+    for (const link of competencyLinks) {
+      expect(link.getAttribute("href")).toBe(
+        "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning",
+      );
+    }
+  });
+
   it("ranks_learning_priorities_with_rounding_ties_and_null_progress", () => {
     expect(proficiencyRank("beginner")).toBe(1);
     expect(proficiencyRank("basic")).toBe(2);
