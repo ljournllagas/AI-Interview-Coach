@@ -430,9 +430,9 @@ public sealed class InterviewPlannerTests
     }
 
     [Fact]
-    public void The_turn_template_is_prompt_version_five()
+    public void The_turn_template_is_prompt_version_six()
     {
-        Assert.Equal("interview-turn-5", InterviewPlanner.PromptVersion);
+        Assert.Equal("interview-turn-6", InterviewPlanner.PromptVersion);
     }
 
     [Fact]

@@ -89,6 +89,13 @@ public static class InterviewPrompts
             builder.AppendLine(CodingExerciseTemplates.CodeWritingGuidanceFor(input.StaticReviewLanguage));
         }
 
+        if (plan.QuestionTypeMix.ContainsKey("behavioral"))
+        {
+            builder.AppendLine(
+                "Question type behavioral: ask for a specific, believable past example, have the candidate describe the situation, task, action and result, "
+                + "and probe their own decisions and measurable outcome.");
+        }
+
         if (input.StaticReviewLanguage is null
             && (plan.QuestionTypeMix.ContainsKey("codeReading") || plan.QuestionTypeMix.ContainsKey("diagnoseDebug")))
         {

@@ -272,6 +272,29 @@ public sealed class InterviewPromptsTests
     }
 
     [Fact]
+    public void Behavioral_mix_adds_behavioral_question_guidance()
+    {
+        var content = InterviewPrompts.UserContent(Input(mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
+        {
+            ["concept"] = 0.5m,
+            ["behavioral"] = 0.5m,
+        }));
+
+        Assert.Contains("Question type behavioral", content);
+        Assert.Contains("specific, believable past example", content);
+        Assert.Contains("situation, task, action and result", content);
+        Assert.Contains("measurable outcome", content);
+    }
+
+    [Fact]
+    public void Non_behavioral_mix_has_no_behavioral_question_guidance()
+    {
+        var content = InterviewPrompts.UserContent(Input());
+
+        Assert.DoesNotContain("Question type behavioral", content);
+    }
+
+    [Fact]
     public void Null_language_with_code_writing_falls_back_to_csharp_guidance_and_snippet_guidance()
     {
         var content = InterviewPrompts.UserContent(Input(

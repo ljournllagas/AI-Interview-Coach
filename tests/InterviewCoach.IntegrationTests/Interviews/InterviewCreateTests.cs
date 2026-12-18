@@ -52,7 +52,7 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
         Assert.Equal(3, row.ProfileVersionNumber);
         Assert.NotNull(row.ReservationLedgerEntryId);
         using var plan = JsonDocument.Parse(row.Plan);
-        Assert.Equal("interview-turn-5", plan.RootElement.GetProperty("promptVersion").GetString());
+        Assert.Equal("interview-turn-6", plan.RootElement.GetProperty("promptVersion").GetString());
         var mix = plan.RootElement.GetProperty("questionTypeMix");
         Assert.True(mix.TryGetProperty("codeWriting", out var codeWriting));
         Assert.Equal(0.2m, codeWriting.GetDecimal());

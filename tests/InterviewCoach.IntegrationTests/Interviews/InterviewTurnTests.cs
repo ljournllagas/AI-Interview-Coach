@@ -790,6 +790,36 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Contains(CodingExerciseTemplates.CodeWritingGuidance, prompt);
         Assert.DoesNotContain("Python", prompt);
         Assert.DoesNotContain(CodingExerciseTemplates.PythonSnippetGuidance, prompt);
+        Assert.DoesNotContain("Question type behavioral", prompt);
+    }
+
+    [Fact]
+    public async Task Engineering_manager_prompt_includes_behavioral_question_guidance()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Opening question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var created = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/api/v1/interviews",
+            token,
+            new
+            {
+                careerProfileKey = "engineering-manager",
+                targetLevel = "senior",
+                mode = "interview",
+                channel = "text",
+            });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = IdOf(await ApiClient.ReadJson(created));
+
+        await PostAsync(client, token, id, "start");
+
+        var prompt = TurnPrompt(ai, 1);
+        Assert.Contains("Question type behavioral", prompt);
+        Assert.Contains("specific, believable past example", prompt);
+        Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, prompt);
     }
 
     [Fact]
