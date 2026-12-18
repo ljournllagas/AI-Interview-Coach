@@ -320,6 +320,22 @@ public sealed class PracticeDrillService(
         var levelExpectation = ProfileCompetencyGuidance.ExpectationFor(
             ProfileCompetencyGuidance.ParseLevelExpectations(competencyGuidance?.LevelExpectations),
             drill.JudgedLevel);
+        if (competencyGuidance is null
+            && (drill.SourcePrepBriefId is not null || drill.CompetencyKey == "prep-brief"))
+        {
+            var frameworkRows = await db.ProfileCompetencies
+                .AsNoTracking()
+                .Where(row => row.CareerProfileVersionId == drill.CareerProfileVersionId)
+                .OrderBy(row => row.SortOrder)
+                .Select(row => new { row.Competency.DisplayName, row.Competency.Description })
+                .ToListAsync(ct);
+            var summary = string.Join("; ", frameworkRows
+                .Where(row => !string.IsNullOrWhiteSpace(row.DisplayName) && !string.IsNullOrWhiteSpace(row.Description))
+                .Select(row => $"{row.DisplayName.Trim()}: {row.Description.Trim()}"));
+            summary = summary.Trim();
+            competencyDescription = summary.Length <= 1000 ? summary : summary[..999] + ".";
+            levelExpectation = string.Empty;
+        }
 
         try
         {
