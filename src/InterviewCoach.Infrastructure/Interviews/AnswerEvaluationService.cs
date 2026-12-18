@@ -88,9 +88,11 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
             return Failed<TurnEvaluationResponse>(EvaluationErrors.AiOutputInvalid);
         }
 
-        var judgedLevel = interview.TargetLevel == InterviewTargetLevels.AiAssessed
-            ? InterviewTargetLevels.Mid
-            : interview.StartingLevel;
+        var judgedLevel = interview.TargetLevel != InterviewTargetLevels.AiAssessed
+            ? interview.StartingLevel
+            : interview.Channel == InterviewChannels.Text
+                ? await AiAssessedLevelAsync(db, interview.Id, turn.Sequence, ct)
+                : InterviewTargetLevels.Mid;
 
         var mappedSkillRows = await (
             from profileCompetency in db.ProfileCompetencies.AsNoTracking()
@@ -364,6 +366,29 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
     }
 
     private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);
+
+    private static async Task<string> AiAssessedLevelAsync(
+        AppDbContext db,
+        Guid interviewId,
+        int currentSequence,
+        CancellationToken ct)
+    {
+        var prior = await (
+            from evaluation in db.AnswerEvaluations.AsNoTracking()
+            join turn in db.InterviewTurns.AsNoTracking() on evaluation.TurnId equals turn.Id
+            where evaluation.InterviewId == interviewId && turn.Sequence < currentSequence
+            orderby turn.Sequence descending
+            select new { evaluation.JudgedLevel, evaluation.Scores }).FirstOrDefaultAsync(ct);
+        if (prior is null)
+        {
+            return InterviewTargetLevels.Mid;
+        }
+
+        var average = EvaluationLevelProgression.AverageAssessedScore(prior.Scores);
+        return average is null
+            ? prior.JudgedLevel
+            : EvaluationLevelProgression.Next(prior.JudgedLevel, average);
+    }
 
     private static DocumentOutcome<T> Failed<T>((int Status, string Code, string Detail) error) =>
         new DocumentOutcome<T>.Failed(error.Status, error.Code, error.Detail);

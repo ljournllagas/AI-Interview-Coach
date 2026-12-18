@@ -583,6 +583,63 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         return await service.LatestDirectiveAsync(interviewId, maxSequence, Ct);
     }
 
+    [Fact]
+    public async Task Ai_assessed_text_evaluation_steps_from_prior_score_and_voice_stays_mid()
+    {
+        async Task<string> EvaluateNextAsync(string channel, string priorLevel, int priorScore)
+        {
+            var ai = Eval();
+            Guid interviewId;
+            Guid nextTurnId;
+            await using (var db = Factory.CreateDbContext())
+            {
+                var interview = await SeedInterviewAsync(db, InterviewStatuses.Ended);
+                interviewId = interview.Id;
+                await db.Database.ExecuteSqlAsync(
+                    $"UPDATE interviews SET target_level = 'ai_assessed', channel = {channel} WHERE id = {interviewId}",
+                    Ct);
+                var priorTurnId = await SeedTurnAsync(db, interviewId, 1, "First question?", "First answer.");
+                var now = DateTimeOffset.UtcNow;
+                db.AnswerEvaluations.Add(new AnswerEvaluation
+                {
+                    Id = Guid.NewGuid(),
+                    InterviewId = interviewId,
+                    TurnId = priorTurnId,
+                    JudgedLevel = priorLevel,
+                    RubricVersion = interview.RubricVersion,
+                    Scores = JsonSerializer.Serialize(
+                        new
+                        {
+                            dimensions = new[]
+                            {
+                                new { key = "technical_accuracy", displayName = "Technical Accuracy", score = priorScore, assessed = true, evidence = "prior" },
+                            },
+                            strengths = Array.Empty<string>(),
+                            weaknesses = Array.Empty<string>(),
+                            improvedAnswer = string.Empty,
+                        },
+                        new JsonSerializerOptions(JsonSerializerDefaults.Web)),
+                    Directive = null,
+                    ModelId = "test-economy",
+                    PromptVersion = "answer-eval-5",
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                });
+                await db.SaveChangesAsync(Ct);
+                nextTurnId = await SeedTurnAsync(db, interviewId, 2, "Second question?", "Second answer.");
+            }
+
+            var outcome = await EvaluateAsync(ai, interviewId, nextTurnId);
+            Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(outcome);
+            await using var check = Factory.CreateDbContext();
+            return (await check.AnswerEvaluations.AsNoTracking().SingleAsync(row => row.TurnId == nextTurnId, Ct)).JudgedLevel;
+        }
+
+        Assert.Equal("senior", await EvaluateNextAsync("text", "mid", 9));
+        Assert.Equal("junior", await EvaluateNextAsync("text", "mid", 3));
+        Assert.Equal("mid", await EvaluateNextAsync("voice", "mid", 9));
+    }
+
     private async Task<(Guid InterviewId, Guid TurnId)> SeedAsync(
         string status = InterviewStatuses.Active,
         string? answer = "An answer about async.",
