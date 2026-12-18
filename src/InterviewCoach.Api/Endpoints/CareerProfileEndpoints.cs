@@ -22,9 +22,10 @@ public static class CareerProfileEndpoints
 
         group.MapGet("/{key}/competencies", async (
                 string key,
+                int? version,
                 CareerProfileQueries queries,
                 CancellationToken cancellationToken) =>
-            await queries.GetCompetenciesAsync(key, cancellationToken) is { } competencies
+            await queries.GetCompetenciesAsync(key, version, cancellationToken) is { } competencies
                 ? Results.Ok(competencies)
                 : NotFound());
 

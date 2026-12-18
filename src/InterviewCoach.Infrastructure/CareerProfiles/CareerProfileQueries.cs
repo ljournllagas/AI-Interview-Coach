@@ -52,9 +52,20 @@ public sealed class CareerProfileQueries(AppDbContext db)
 
     public async Task<CareerProfileCompetencies?> GetCompetenciesAsync(
         string key,
+        int? versionNumber,
         CancellationToken cancellationToken)
     {
-        var version = await CurrentVersionAsync(key, cancellationToken);
+        var version = versionNumber is null
+            ? await CurrentVersionAsync(key, cancellationToken)
+            : await db.CareerProfileVersions
+                .AsNoTracking()
+                .Include(row => row.CareerProfile)
+                .FirstOrDefaultAsync(
+                    row => row.CareerProfile.ProfileKey == key
+                        && row.CareerProfile.LifecycleStatus == "active"
+                        && row.VersionNumber == versionNumber.Value
+                        && row.Status == "published",
+                    cancellationToken);
         if (version is null)
         {
             return null;

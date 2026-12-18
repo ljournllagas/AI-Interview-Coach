@@ -165,6 +165,59 @@ public sealed class CareerProfileTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Competencies_version_query_returns_published_snapshot_and_404_for_unknown()
+    {
+        var loaded = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
+        var current = LatestByProfile(loaded)["dotnet-backend-engineer"];
+        var v1 = loaded.Files.Single(file =>
+            file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 1).Content;
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+
+        var historical = await client.GetAsync("/api/v1/career-profiles/dotnet-backend-engineer/competencies?version=1", Ct);
+        Assert.Equal(HttpStatusCode.OK, historical.StatusCode);
+        var historicalBody = await ReadJson(historical);
+        Assert.Equal(1, historicalBody.GetProperty("version").GetInt32());
+        Assert.Equal("1", historicalBody.GetProperty("rubricVersion").GetString());
+        Assert.Equal(v1.Competencies.Count, historicalBody.GetProperty("competencies").GetArrayLength());
+
+        var latest = await client.GetAsync("/api/v1/career-profiles/dotnet-backend-engineer/competencies", Ct);
+        Assert.Equal(HttpStatusCode.OK, latest.StatusCode);
+        var latestBody = await ReadJson(latest);
+        Assert.Equal(current.Version, latestBody.GetProperty("version").GetInt32());
+        Assert.Equal(current.Competencies.Count, latestBody.GetProperty("competencies").GetArrayLength());
+
+        var unknownVersion = await client.GetAsync("/api/v1/career-profiles/dotnet-backend-engineer/competencies?version=999", Ct);
+        Assert.Equal(HttpStatusCode.NotFound, unknownVersion.StatusCode);
+        Assert.Equal("CAREER_PROFILE_NOT_FOUND", (await ReadJson(unknownVersion)).GetProperty("code").GetString());
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var version = await db.CareerProfileVersions
+                .Include(row => row.CareerProfile)
+                .SingleAsync(row => row.CareerProfile.ProfileKey == "dotnet-backend-engineer" && row.VersionNumber == 2, Ct);
+            version.Status = "retired";
+            await db.SaveChangesAsync(Ct);
+        }
+        try
+        {
+            var retired = await client.GetAsync("/api/v1/career-profiles/dotnet-backend-engineer/competencies?version=2", Ct);
+            Assert.Equal(HttpStatusCode.NotFound, retired.StatusCode);
+            Assert.Equal("CAREER_PROFILE_NOT_FOUND", (await ReadJson(retired)).GetProperty("code").GetString());
+        }
+        finally
+        {
+            await using var db = factory.CreateDbContext();
+            var version = await db.CareerProfileVersions
+                .Include(row => row.CareerProfile)
+                .SingleAsync(row => row.CareerProfile.ProfileKey == "dotnet-backend-engineer" && row.VersionNumber == 2, Ct);
+            version.Status = "published";
+            await db.SaveChangesAsync(Ct);
+        }
+    }
+
+    [Fact]
     public async Task Competencies_never_leak_hidden_fields()
     {
         using var host = factory.WithConfig();
@@ -277,6 +330,10 @@ public sealed class CareerProfileTests(ApiFactory factory)
             Assert.Equal(HttpStatusCode.NotFound, rubric.StatusCode);
             var rubricBody = await ReadJson(rubric);
             Assert.Equal("CAREER_PROFILE_NOT_FOUND", rubricBody.GetProperty("code").GetString());
+
+            var competencies = await client.GetAsync("/api/v1/career-profiles/ai-engineer/competencies?version=1", Ct);
+            Assert.Equal(HttpStatusCode.NotFound, competencies.StatusCode);
+            Assert.Equal("CAREER_PROFILE_NOT_FOUND", (await ReadJson(competencies)).GetProperty("code").GetString());
 
             var list = await ReadJson(await client.GetAsync("/api/v1/career-profiles", Ct));
             Assert.DoesNotContain(

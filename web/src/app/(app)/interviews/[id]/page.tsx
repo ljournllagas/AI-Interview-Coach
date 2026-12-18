@@ -98,7 +98,7 @@ export default async function InterviewPage({
       const [loadedTranscript, loadedCompetencies, profileDetail] = await Promise.all([
         serverApiJson<TranscriptView>(`/api/v1/interviews/${id}/transcript`),
         serverApiJson<CareerProfileCompetencies>(
-          `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}/competencies`,
+          `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}/competencies?version=${interview.profileVersionNumber}`,
         ).catch(() => null),
         serverApiJson<CareerProfileDetail>(
           `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}`,

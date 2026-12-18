@@ -121,6 +121,7 @@ function mockInterview(
         if (options.failProfileDetail) throw new Error("profile detail unavailable");
         return (options.profileDetail ?? { codingCapabilities: [] }) as never;
       case "/api/v1/career-profiles/dotnet-backend-engineer/competencies":
+      case "/api/v1/career-profiles/dotnet-backend-engineer/competencies?version=1":
         if (options.failCompetencies) throw new Error("competencies unavailable");
         return competenciesFixture as never;
       case "/api/v1/interviews/interview-1/transcript":
@@ -252,7 +253,7 @@ describe("InterviewPage", () => {
       },
     ]);
     expect(serverApiJsonMock.mock.calls.map(([path]) => path)).toContain(
-      "/api/v1/career-profiles/dotnet-backend-engineer/competencies",
+      "/api/v1/career-profiles/dotnet-backend-engineer/competencies?version=1",
     );
   });
 
