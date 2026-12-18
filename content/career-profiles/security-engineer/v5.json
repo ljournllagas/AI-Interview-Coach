@@ -1,0 +1,948 @@
+{
+  "profileKey": "security-engineer",
+  "displayName": "Security Engineer",
+  "description": "Protecting cloud, application and AI systems: threat modeling and risk, zero trust, cloud posture and IAM, DevSecOps, secure coding, vulnerability management, detection and incident response, AI security, cryptography, compliance and security advisory.",
+  "version": 5,
+  "changeNotes": "Added another depth competency for current practice.",
+  "codingCapabilities": [],
+  "questionTypeMix": {
+    "junior": {
+      "concept": 0.4,
+      "scenarioDesign": 0.15,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.2
+    },
+    "mid": {
+      "concept": 0.3,
+      "scenarioDesign": 0.25,
+      "diagnoseDebug": 0.3,
+      "codeReading": 0.15
+    },
+    "senior": {
+      "concept": 0.2,
+      "scenarioDesign": 0.3,
+      "diagnoseDebug": 0.35,
+      "codeReading": 0.15
+    },
+    "architect": {
+      "concept": 0.1,
+      "scenarioDesign": 0.4,
+      "diagnoseDebug": 0.35,
+      "codeReading": 0.15
+    }
+  },
+  "competencies": [
+    {
+      "key": "security.threat-modeling",
+      "category": "Security foundations and risk",
+      "displayName": "Threat modeling and secure design",
+      "description": "Threat-modeling systems and reviewing designs to identify trust boundaries, abuse cases and proportionate security controls.",
+      "coverageWeight": 0.03,
+      "levelExpectations": {
+        "junior": "Identifies basic trust boundaries, assets and common threats in a feature and applies secure defaults from checklists.",
+        "mid": "Runs a threat model for a feature or API, prioritizes abuse cases by risk and proposes proportionate mitigations and tests.",
+        "senior": "Leads threat modeling across systems and architectures, challenges designs on subtle trust and abuse cases, and embeds it in the SDLC.",
+        "architect": "Sets the organization's threat-modeling and secure-design standard, aligning risk appetite across product and architecture governance."
+      },
+      "skills": [
+        {
+          "key": "threat-modeling",
+          "relevance": 1
+        },
+        {
+          "key": "owasp-top-10",
+          "relevance": 1
+        },
+        {
+          "key": "attack-surface-analysis",
+          "relevance": 0.6
+        },
+        {
+          "key": "zero-trust-architecture",
+          "relevance": 0.6
+        },
+        {
+          "key": "security-architecture-review",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Threat-model a new file-upload feature in an ASP.NET API before launch.",
+        "A design review reveals a public admin panel and shared secrets; identify trust boundaries and abuse cases."
+      ]
+    },
+    {
+      "key": "security.risk-compliance",
+      "category": "Security foundations and risk",
+      "displayName": "Risk, compliance, and frameworks",
+      "description": "Assessing security risk and mapping controls to compliance frameworks, privacy regulation and auditable evidence.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Explains common security frameworks, identifies required controls from a checklist and collects basic evidence.",
+        "mid": "Maps a product or cloud environment to relevant controls, runs gap assessments and prepares audit-ready evidence.",
+        "senior": "Leads risk and compliance assessments across multiple systems, negotiates control design and manages exceptions and regulator questions.",
+        "architect": "Sets the organization's security risk, compliance and privacy strategy, including control framework, audit posture and board reporting."
+      },
+      "skills": [
+        {
+          "key": "security-risk-assessment",
+          "relevance": 1
+        },
+        {
+          "key": "compliance-frameworks",
+          "relevance": 1
+        },
+        {
+          "key": "soc2-iso27001",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-privacy-regulation",
+          "relevance": 0.6
+        },
+        {
+          "key": "audit-evidence",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer asks for SOC 2 evidence for a new SaaS; map controls and gaps.",
+        "A GDPR data-subject request hits logs and backups; assess obligations and evidence."
+      ]
+    },
+    {
+      "key": "security.zero-trust",
+      "category": "Security foundations and risk",
+      "displayName": "Zero trust and defense in depth",
+      "description": "Applying zero-trust identity, segmentation, encryption and defense-in-depth controls across cloud and service boundaries.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Explains zero-trust principles and applies segmentation, encryption and identity controls from a defined baseline.",
+        "mid": "Designs service identity, mTLS, segmentation and least-privilege controls for a system and verifies they block lateral movement.",
+        "senior": "Architects zero-trust and defense-in-depth across cloud and on-premises environments, including key management and workload identity.",
+        "architect": "Sets the zero-trust security architecture strategy across the enterprise, aligning identity, network, data and cryptography programs."
+      },
+      "skills": [
+        {
+          "key": "zero-trust-architecture",
+          "relevance": 1
+        },
+        {
+          "key": "network-security-segmentation",
+          "relevance": 1
+        },
+        {
+          "key": "encryption-key-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "cloud-identity-iam",
+          "relevance": 0.6
+        },
+        {
+          "key": "defense-in-depth",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A flat network lets a compromised VM reach the database; design segmentation and identity controls.",
+        "Service-to-service calls trust network location only; propose workload identity and mTLS."
+      ]
+    },
+    {
+      "key": "security.cloud-posture",
+      "category": "Cloud and infrastructure security",
+      "displayName": "Cloud security posture and CSPM",
+      "description": "Finding and remediating cloud misconfigurations with CSPM, secure baselines, multi-cloud controls and native security tooling.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Triages CSPM findings, explains common misconfigurations and remediates simple issues such as public buckets or excessive roles.",
+        "mid": "Owns cloud security posture for an environment using baselines, CSPM, IaC scanning and prioritized remediation.",
+        "senior": "Designs multi-cloud guardrails and remediation workflows, measures posture trends and drives systemic fixes with platform teams.",
+        "architect": "Sets cloud security governance and tooling strategy across cloud providers, balancing preventive controls, detection and developer autonomy."
+      },
+      "skills": [
+        {
+          "key": "cloud-security-fundamentals",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-security-posture",
+          "relevance": 1
+        },
+        {
+          "key": "misconfiguration-remediation",
+          "relevance": 0.6
+        },
+        {
+          "key": "multi-cloud-security",
+          "relevance": 0.6
+        },
+        {
+          "key": "cloud-native-security-tools",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "CSPM reports a public storage bucket and an unused admin role; prioritize and remediate.",
+        "One control baseline must cover AWS and Azure; design guardrails and exceptions."
+      ]
+    },
+    {
+      "key": "security.identity-access",
+      "category": "Cloud and infrastructure security",
+      "displayName": "Identity and access security",
+      "description": "Designing federation, authentication, authorization, RBAC/ABAC and privileged access management for cloud and applications.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Configures authentication and basic role permissions correctly and explains authentication versus authorization.",
+        "mid": "Designs OIDC or SAML federation, RBAC or ABAC, least privilege and just-in-time privileged access for an application or cloud area.",
+        "senior": "Architects identity and privileged-access controls across tenants and workloads, leads access reviews and investigates identity attacks.",
+        "architect": "Sets identity and access strategy across the organization, including workforce, customer, workload and agent identities."
+      },
+      "skills": [
+        {
+          "key": "cloud-identity-iam",
+          "relevance": 1
+        },
+        {
+          "key": "authentication-oidc",
+          "relevance": 1
+        },
+        {
+          "key": "authorization-policies",
+          "relevance": 0.6
+        },
+        {
+          "key": "federation-rbac-abac",
+          "relevance": 0.6
+        },
+        {
+          "key": "privileged-access-management",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Engineers use long-lived admin keys; move to federation, just-in-time access and break-glass.",
+        "A multi-tenant app leaks data across tenants through a missing authorization check."
+      ]
+    },
+    {
+      "key": "security.iac-container-security",
+      "category": "Cloud and infrastructure security",
+      "displayName": "IaC and container security",
+      "description": "Embedding security into infrastructure as code, Kubernetes, container images, policy checks and the software supply chain.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Scans container images and IaC templates with approved tools and fixes simple findings under guidance.",
+        "mid": "Embeds image scanning, admission policies, secrets hygiene and IaC policy checks into build and deployment pipelines.",
+        "senior": "Designs container and supply-chain security standards across clusters, including signing, admission control and patch SLAs.",
+        "architect": "Sets Kubernetes and IaC security strategy across platforms, aligning image provenance, runtime controls and policy-as-code."
+      },
+      "skills": [
+        {
+          "key": "kubernetes-security",
+          "relevance": 1
+        },
+        {
+          "key": "infrastructure-as-code",
+          "relevance": 1
+        },
+        {
+          "key": "policy-as-code",
+          "relevance": 0.6
+        },
+        {
+          "key": "container-image-scanning",
+          "relevance": 0.6
+        },
+        {
+          "key": "supply-chain-security",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A base image with a critical CVE is deployed; design scanning, admission and patch SLA.",
+        "A Terraform PR opens 0.0.0.0/0 to SSH; add preventive policy checks."
+      ]
+    },
+    {
+      "key": "security.appsec-testing",
+      "category": "Application security and secure SDLC",
+      "displayName": "Application security testing",
+      "description": "Running SAST, DAST, penetration tests and secure code review, and managing application vulnerability findings to closure.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Interprets SAST or DAST findings, separates likely false positives from real issues and fixes simple vulnerabilities.",
+        "mid": "Runs application security testing for a release, triages findings by exploitability and guides developers through fixes.",
+        "senior": "Designs AppSec testing strategy and pentest programs, leads root-cause analysis for recurring flaws and sets secure code standards.",
+        "architect": "Sets the application-security assurance strategy across products, including testing coverage, risk acceptance and tooling investment."
+      },
+      "skills": [
+        {
+          "key": "application-security",
+          "relevance": 1
+        },
+        {
+          "key": "sast-dast",
+          "relevance": 1
+        },
+        {
+          "key": "vulnerability-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "penetration-testing",
+          "relevance": 0.6
+        },
+        {
+          "key": "secure-code-review",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A release has 300 SAST findings; design triage, false-positive handling and gates.",
+        "A pen test finds SSRF in a webhook handler; review root cause and fix pattern."
+      ]
+    },
+    {
+      "key": "security.devsecops-pipeline",
+      "category": "Application security and secure SDLC",
+      "displayName": "DevSecOps and pipeline security",
+      "description": "Securing CI/CD pipelines, secrets, dependencies and artifacts so security checks are automated without blocking safe delivery.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Handles secrets safely in CI, understands pipeline permissions and fixes basic dependency findings.",
+        "mid": "Hardens CI/CD with least-privilege tokens, SAST and DAST, dependency scanning, artifact signing and secret scanning.",
+        "senior": "Designs DevSecOps architecture across build systems and artifact registries, including supply-chain threat models and policy gates.",
+        "architect": "Sets software supply-chain and CI/CD security strategy across the organization, aligning engineering platforms, vendors and regulators."
+      },
+      "skills": [
+        {
+          "key": "ci-cd",
+          "relevance": 1
+        },
+        {
+          "key": "ci-cd-security",
+          "relevance": 1
+        },
+        {
+          "key": "secrets-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "sast-dast",
+          "relevance": 0.6
+        },
+        {
+          "key": "dependency-supply-chain-security",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A pipeline leaks a cloud token in build logs; redesign secret handling and permissions.",
+        "A malicious npm package enters a build; design dependency and artifact controls."
+      ]
+    },
+    {
+      "key": "security.secure-coding",
+      "category": "Application security and secure SDLC",
+      "displayName": "Secure coding and vulnerability remediation",
+      "description": "Finding and fixing authentication, authorization, injection and session flaws in application code and validating the fix.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Recognizes OWASP flaws such as injection and broken access control and fixes them with secure coding patterns.",
+        "mid": "Reviews application code for authentication, authorization, injection, session and deserialization flaws and writes regression tests for fixes.",
+        "senior": "Leads secure coding standards and reviews high-risk changes, investigates vulnerability patterns and validates systemic remediations.",
+        "architect": "Sets secure development standards and assurance strategy, integrating security architecture, testing and developer education."
+      },
+      "skills": [
+        {
+          "key": "owasp-top-10",
+          "relevance": 1
+        },
+        {
+          "key": "injection-prevention",
+          "relevance": 1
+        },
+        {
+          "key": "vulnerability-remediation",
+          "relevance": 0.6
+        },
+        {
+          "key": "authentication-oidc",
+          "relevance": 0.6
+        },
+        {
+          "key": "session-token-security",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An invoice endpoint returns another customer's data when the id is changed; identify and fix the authorization flaw.",
+        "A JWT bearer endpoint accepts an unsigned token because validation is misconfigured."
+      ]
+    },
+    {
+      "key": "security.detection-monitoring",
+      "category": "Detection, response, and AI security",
+      "displayName": "Security monitoring and detection engineering",
+      "description": "Building security logging, SIEM detections, threat intelligence enrichment and tuned alerts that surface real incidents.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Reads security logs, understands alert severity and documents basic detection rules or false-positive patterns.",
+        "mid": "Builds SIEM detections, enriches alerts with threat intelligence and tunes rules to reduce noise while catching real events.",
+        "senior": "Designs detection coverage across cloud and application telemetry, runs detection engineering reviews and leads incident detection improvements.",
+        "architect": "Sets security monitoring and detection strategy across the enterprise, including telemetry architecture, threat coverage and SOC metrics."
+      },
+      "skills": [
+        {
+          "key": "siem",
+          "relevance": 1
+        },
+        {
+          "key": "detection-engineering",
+          "relevance": 1
+        },
+        {
+          "key": "security-logging",
+          "relevance": 0.6
+        },
+        {
+          "key": "threat-intelligence",
+          "relevance": 0.6
+        },
+        {
+          "key": "alert-tuning",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "The SOC is flooded with alerts and misses a privilege-escalation event; tune detections.",
+        "Cloud audit logs are not centralized; design detections for impossible travel and key creation."
+      ]
+    },
+    {
+      "key": "security.incident-response",
+      "category": "Detection, response, and AI security",
+      "displayName": "Security incident response",
+      "description": "Preparing for and leading security incidents through containment, eradication, forensics, recovery and tabletop exercises.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Follows incident playbooks, preserves evidence and communicates status clearly during an incident.",
+        "mid": "Handles containment, eradication and recovery for common incidents such as leaked keys or compromised accounts, and writes follow-ups.",
+        "senior": "Leads security incident response for major events, conducts forensics, coordinates legal and communications, and runs tabletop exercises.",
+        "architect": "Sets the organization's security incident response strategy, including crisis governance, playbooks, tabletop program and regulator engagement."
+      },
+      "skills": [
+        {
+          "key": "incident-response",
+          "relevance": 1
+        },
+        {
+          "key": "security-incident-response",
+          "relevance": 1
+        },
+        {
+          "key": "forensic-investigation",
+          "relevance": 0.6
+        },
+        {
+          "key": "containment-eradication",
+          "relevance": 0.6
+        },
+        {
+          "key": "tabletop-exercises",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A production API key is found on GitHub; walk through containment, rotation and notification.",
+        "Run a ransomware tabletop for a multi-region SaaS; find playbook gaps."
+      ]
+    },
+    {
+      "key": "security.ai-security",
+      "category": "Detection, response, and AI security",
+      "displayName": "AI and agent security",
+      "description": "Securing LLM, RAG and agent systems against prompt injection, data leakage, excessive agency and adversarial inputs.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains prompt injection, data leakage and excessive-agent-risk basics and applies documented guardrails to an AI feature.",
+        "mid": "Assesses an LLM or RAG feature for injection, retrieval authorization and data leakage, and implements layered defenses and red-team tests.",
+        "senior": "Leads AI security architecture for agents and RAG systems, designs agent identity and sandboxing, and runs adversarial testing programs.",
+        "architect": "Sets AI security strategy across the organization, including agent identity, AI red-teaming, policy and incident readiness for AI systems."
+      },
+      "skills": [
+        {
+          "key": "prompt-injection-defense",
+          "relevance": 1
+        },
+        {
+          "key": "ai-security",
+          "relevance": 1
+        },
+        {
+          "key": "ai-agent-identity",
+          "relevance": 0.6
+        },
+        {
+          "key": "llm-data-leakage",
+          "relevance": 0.6
+        },
+        {
+          "key": "ai-red-teaming",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An internal RAG assistant leaks another department's documents; find retrieval and authorization flaws.",
+        "A coding agent with prod credentials is tricked by a malicious README; design isolation and least privilege."
+      ]
+    },
+    {
+      "key": "security.security-automation",
+      "category": "Security engineering and data protection",
+      "displayName": "Security automation and tooling",
+      "description": "Automating security operations and cloud controls with code, infrastructure as code and auditable, idempotent workflows.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Uses scripts and APIs to automate a repetitive security task with review and audit logging.",
+        "mid": "Builds idempotent automation for key rotation, remediation or evidence collection with approval paths and error handling.",
+        "senior": "Designs security automation and orchestration platforms that integrate cloud, CI/CD and ticketing systems safely.",
+        "architect": "Sets security automation strategy and investment across the organization, balancing auto-remediation, human approval and auditability."
+      },
+      "skills": [
+        {
+          "key": "python-language",
+          "relevance": 1
+        },
+        {
+          "key": "security-automation",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-native-security-tools",
+          "relevance": 0.6
+        },
+        {
+          "key": "bash-scripting",
+          "relevance": 0.6
+        },
+        {
+          "key": "infrastructure-as-code",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A nightly script disables stale keys; make it idempotent and auditable.",
+        "Build auto-remediation for public buckets with a human approval path."
+      ]
+    },
+    {
+      "key": "security.vulnerability-exposure",
+      "category": "Security engineering and data protection",
+      "displayName": "Vulnerability and exposure management",
+      "description": "Prioritizing vulnerabilities by real exposure and risk, managing patches and triaging CVEs beyond raw severity scores.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Triages vulnerability scanner findings, explains CVSS and applies patches or documentation updates within SLA.",
+        "mid": "Prioritizes vulnerabilities by exposure, exploitability and business impact, coordinates patching and verifies remediation.",
+        "senior": "Leads exposure management across cloud and applications, defines risk-based SLAs and responds to critical zero-days.",
+        "architect": "Sets vulnerability and exposure management strategy across the organization, integrating asset inventory, risk appetite and remediation governance."
+      },
+      "skills": [
+        {
+          "key": "vulnerability-management",
+          "relevance": 1
+        },
+        {
+          "key": "exposure-management",
+          "relevance": 1
+        },
+        {
+          "key": "risk-based-prioritization",
+          "relevance": 0.6
+        },
+        {
+          "key": "patch-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "cve-cvss-triage",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A CVSS 9.8 in an unreachable dev service competes with a CVSS 7.5 in internet-facing prod; prioritize.",
+        "A zero-day drops in a widely used library; decide exposure, mitigation and comms."
+      ]
+    },
+    {
+      "key": "security.cryptography-data",
+      "category": "Security engineering and data protection",
+      "displayName": "Cryptography and data protection",
+      "description": "Protecting data with appropriate cryptography, key management, secrets handling, TLS/PKI and classification.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains encryption at rest and in transit, uses approved libraries and protects secrets from source code.",
+        "mid": "Designs key management, TLS/PKI, secrets handling and data classification for a system and plans rotation.",
+        "senior": "Architects cryptography and key-management solutions across services, leads certificate lifecycle and data-protection reviews.",
+        "architect": "Sets the organization's cryptography and data-protection strategy, including key custody, post-quantum readiness and regulatory obligations."
+      },
+      "skills": [
+        {
+          "key": "encryption-key-management",
+          "relevance": 1
+        },
+        {
+          "key": "secrets-management",
+          "relevance": 1
+        },
+        {
+          "key": "tls-pki",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-classification",
+          "relevance": 0.6
+        },
+        {
+          "key": "privacy-data-protection",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A team stores card data encrypted with a hardcoded key; redesign keys and rotation.",
+        "Certificates expire across 30 services; design ownership and renewal."
+      ]
+    },
+    {
+      "key": "security.architecture-governance",
+      "category": "Security program and advisory",
+      "displayName": "Security architecture governance",
+      "description": "Governing security architecture reviews, metrics, documentation and compliance automation without blocking delivery.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Documents security decisions and follows architecture review and documentation templates.",
+        "mid": "Runs security architecture reviews for a product, records exceptions and tracks remediation to completion.",
+        "senior": "Leads security architecture governance across teams, defines review criteria and reports actionable security metrics to leadership.",
+        "architect": "Sets security architecture governance and metrics strategy across the enterprise, aligning risk reporting with board and regulator needs."
+      },
+      "skills": [
+        {
+          "key": "security-architecture-review",
+          "relevance": 1
+        },
+        {
+          "key": "security-metrics",
+          "relevance": 1
+        },
+        {
+          "key": "compliance-automation",
+          "relevance": 0.6
+        },
+        {
+          "key": "security-documentation",
+          "relevance": 0.6
+        },
+        {
+          "key": "architecture-decision-records",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Define a security architecture review process that does not block delivery.",
+        "Report security posture to the board with leading and lagging metrics."
+      ]
+    },
+    {
+      "key": "security.third-party-risk",
+      "category": "Security program and advisory",
+      "displayName": "Third-party and supply-chain risk",
+      "description": "Assessing vendor, third-party and open-source supply-chain risk with proportionate due diligence, contracts and monitoring.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Collects vendor security questionnaires and checks required documentation for a routine procurement.",
+        "mid": "Assesses third-party and open-source risk, including data handling, contracts and supply-chain exposure, and recommends mitigations.",
+        "senior": "Leads third-party risk assessments for critical vendors and dependencies, negotiates security terms and manages exit risk.",
+        "architect": "Sets the third-party and supply-chain risk strategy across the organization, including tiering, contracts and continuous monitoring."
+      },
+      "skills": [
+        {
+          "key": "third-party-risk",
+          "relevance": 1
+        },
+        {
+          "key": "security-risk-assessment",
+          "relevance": 1
+        },
+        {
+          "key": "compliance-frameworks",
+          "relevance": 0.6
+        },
+        {
+          "key": "vendor-evaluation",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-privacy-regulation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A SaaS vendor will process PII; assess risk, contract terms and exit plan.",
+        "An open-source library with one maintainer becomes critical; assess supply-chain risk."
+      ]
+    },
+    {
+      "key": "security.culture-enablement",
+      "category": "Security program and advisory",
+      "displayName": "Security education and stakeholder partnership",
+      "description": "Building security champions, secure-coding training and clear communication that helps teams own security outcomes.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Communicates basic security guidance clearly and completes secure-coding training and team security rituals.",
+        "mid": "Delivers practical secure-coding training, runs a security champions group and helps teams adopt paved-road controls.",
+        "senior": "Designs security education and champions programs, measures behavior change and partners with engineering leaders on culture.",
+        "architect": "Sets security culture and enablement strategy across the organization, aligning training, incentives and leadership accountability."
+      },
+      "skills": [
+        {
+          "key": "security-champions-program",
+          "relevance": 1
+        },
+        {
+          "key": "secure-coding-training",
+          "relevance": 1
+        },
+        {
+          "key": "stakeholder-communication",
+          "relevance": 0.6
+        },
+        {
+          "key": "technical-documentation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Developers see security as a blocker; design a champions program and paved-road controls.",
+        "Deliver .NET secure-coding training that changes behavior, not just completion rates."
+      ]
+    },
+    {
+      "key": "security.ai-agent-supply-chain",
+      "category": "Detection, response, and AI security",
+      "displayName": "AI agent and model supply-chain security",
+      "description": "Securing AI agents, tools and model artifacts across their supply chain: provenance, permissions, third-party risk, red teaming and monitoring.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains why third-party tools, model artifacts and agent identities must be verified before an agent can use them.",
+        "mid": "Assesses an MCP tool server or model artifact for provenance, excessive permissions and known risks, and applies least privilege.",
+        "senior": "Designs supply-chain controls for agent tools and models: review gates, signed artifacts, scoped identities, red teaming and monitoring.",
+        "architect": "Sets AI supply-chain security policy across products, including vendor risk, provenance, incident response and ongoing assurance."
+      },
+      "skills": [
+        {
+          "key": "ai-agent-identity",
+          "relevance": 1
+        },
+        {
+          "key": "ai-red-teaming",
+          "relevance": 1
+        },
+        {
+          "key": "third-party-risk",
+          "relevance": 0.6
+        },
+        {
+          "key": "supply-chain-security",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A third-party MCP tool server used by a support agent is compromised and begins returning malicious instructions; contain the impact and redesign trust.",
+        "An agent identity can read every customer database even though its tools only need order status; redesign permissions and monitoring.",
+        "A team wants to deploy an open model artifact from a public registry; define provenance, scanning and approval gates."
+      ]
+    },
+    {
+      "key": "security.ai-model-integrity",
+      "category": "Security engineering and data protection",
+      "displayName": "AI model integrity and artifact verification",
+      "description": "Verifying model and artifact integrity: provenance, signing, scanning, access controls and monitoring across the AI supply chain.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains why model artifacts and AI dependencies need provenance and integrity checks before deployment.",
+        "mid": "Verifies model and package provenance, applies scanning/signing checks and restricts access to approved artifacts.",
+        "senior": "Designs artifact signing, provenance, access control and monitoring across the model and agent tool supply chain.",
+        "architect": "Sets AI model and artifact integrity standards across the organization, including third-party and incident response requirements."
+      },
+      "skills": [
+        {
+          "key": "ai-red-teaming",
+          "relevance": 1
+        },
+        {
+          "key": "supply-chain-security",
+          "relevance": 1
+        },
+        {
+          "key": "third-party-risk",
+          "relevance": 0.6
+        },
+        {
+          "key": "security-automation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A team deploys an unverified model file from an external share; design the verification and approval gate that should block it.",
+        "An attacker tampers with a container or model layer between build and deployment; define signing and admission controls.",
+        "A vendor supplies a fine-tuned model with undocumented dependencies; define due diligence and ongoing integrity monitoring."
+      ]
+    },
+    {
+      "key": "security.post-quantum-migration",
+      "category": "Security foundations and risk",
+      "displayName": "Post-quantum cryptography migration",
+      "description": "Planning migration to quantum-resistant cryptography: inventory, crypto-agility, key management, hybrid modes and staged rollout.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains why long-lived encrypted data needs planning for quantum-resistant cryptography.",
+        "mid": "Inventories cryptography usage and applies crypto-agility or hybrid modes in a staged migration.",
+        "senior": "Designs a post-quantum migration plan covering inventory, key management, hybrid rollout, testing and rollback.",
+        "architect": "Sets organization-wide cryptography migration strategy and governance for long-lived data and third parties."
+      },
+      "skills": [
+        {
+          "key": "encryption-key-management",
+          "relevance": 1
+        },
+        {
+          "key": "tls-pki",
+          "relevance": 1
+        },
+        {
+          "key": "security-automation",
+          "relevance": 0.6
+        },
+        {
+          "key": "architecture-review-governance",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A ten-year retention archive uses encryption that may become breakable; design the migration and inventory plan.",
+        "A team wants to enable hybrid post-quantum TLS; plan rollout, compatibility and monitoring.",
+        "Key rotation fails after a crypto library upgrade; design test and rollback practices for crypto-agile services."
+      ]
+    },
+    {
+      "key": "security.board-risk-investment",
+      "category": "Security program and advisory",
+      "displayName": "Board risk reporting and security investment",
+      "description": "Translating security risk into board-level metrics, investment cases, tolerances and measurable program outcomes.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains why security metrics for executives differ from operational vulnerability counts.",
+        "mid": "Builds a risk summary and investment case for a security initiative with measurable outcomes.",
+        "senior": "Presents security risk appetite, trade-offs and funding options to executive stakeholders with credible metrics.",
+        "architect": "Sets board reporting and security investment governance across the organization."
+      },
+      "skills": [
+        {
+          "key": "security-metrics",
+          "relevance": 1
+        },
+        {
+          "key": "executive-communication",
+          "relevance": 1
+        },
+        {
+          "key": "risk-based-prioritization",
+          "relevance": 0.6
+        },
+        {
+          "key": "vendor-evaluation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "The board asks whether security spending is working; design a concise outcome-focused report.",
+        "Two security investments compete for budget; present risk reduction and cost trade-offs.",
+        "A breach exposes reporting gaps; redesign board metrics and escalation for the next quarter."
+      ]
+    }
+  ],
+  "rubric": {
+    "rubricVersion": "2",
+    "dimensions": [
+      {
+        "key": "technical_accuracy",
+        "displayName": "Technical Accuracy",
+        "weight": 0.35,
+        "evidenceRequirement": "A checkable security claim about threats, controls, identity, cloud posture, application security, cryptography or incident mechanics that is right or wrong.",
+        "anchors": {
+          "1-2": "For the Target Level, core claims about threats, controls, identity, cryptography or incident behavior are wrong, or the proposed control would not stop the attack.",
+          "3-4": "For the Target Level, several significant security misconceptions (for example about authentication, authorization, encryption, cloud IAM or detection) undermine the answer.",
+          "5-6": "For the Target Level, the answer is mostly correct with minor errors or imprecisions that would not create an exploitable gap.",
+          "7-8": "For the Target Level, the answer is correct, including attacker trade-craft, control bypasses and edge cases a careful security engineer would raise, with at most trivial slips.",
+          "9-10": "For the Target Level, the answer is correct and precise throughout, including subtle trust-boundary, identity, detection and cryptographic behavior, and corrects common misconceptions."
+        }
+      },
+      {
+        "key": "depth_of_knowledge",
+        "displayName": "Depth of Knowledge",
+        "weight": 0.25,
+        "evidenceRequirement": "An explanation of why an attack works or why a security control fails, or a trade-off between defensive options beyond naming products or frameworks.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer only names tools, frameworks or compliance labels, with no understanding of the threat or how the control works.",
+          "3-4": "For the Target Level, the answer describes what a control does but not why it works, how it is bypassed, or what operational burden it adds.",
+          "5-6": "For the Target Level, the answer explains the main attack or control mechanism and names the obvious trade-off.",
+          "7-8": "For the Target Level, the answer explains bypasses, detection gaps, failure modes and attacker incentives, and compares controls with evidence.",
+          "9-10": "For the Target Level, the answer connects threat, identity, architecture, detection and response, anticipates second-order attacker moves and knows the limits of each control."
+        }
+      },
+      {
+        "key": "communication_clarity",
+        "displayName": "Communication & Clarity",
+        "weight": 0.15,
+        "evidenceRequirement": "An answer long enough to show structure: an explanation, a design walk-through or a justified choice. A one-line factual reply is Not Assessed.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer is hard to follow: no structure, key terms misused, and the listener cannot tell what was claimed.",
+          "3-4": "For the Target Level, the main point can be found but is buried; the order jumps around and terms are vague or inconsistent.",
+          "5-6": "For the Target Level, the answer is understandable with some effort: a recognizable structure, mostly precise terms, occasional rambling or gaps in the reasoning chain.",
+          "7-8": "For the Target Level, the answer leads with the point, follows a clear order, uses precise terms and states assumptions; a listener could repeat the argument.",
+          "9-10": "For the Target Level, the answer is concise and well ordered, adapts depth to the question, signposts trade-offs and makes a complex idea easy to follow without losing accuracy."
+        }
+      },
+      {
+        "key": "confidence_delivery",
+        "displayName": "Confidence & Delivery",
+        "weight": 0.05,
+        "evidenceRequirement": "Observable behavior in the answer only: whether it commits to a position, states uncertainty honestly and recovers from a challenge. Never inferred from accent, gender, writing style or speaking style. Not Assessed when the answer gives nothing to observe.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer avoids committing to anything, or asserts guesses as facts with no sign of uncertainty, and collapses when challenged.",
+          "3-4": "For the Target Level, the answer hedges most claims or overstates weak ones; when challenged it abandons its position without reasoning.",
+          "5-6": "For the Target Level, the answer commits to a position on familiar ground and hedges elsewhere, sometimes without saying why.",
+          "7-8": "For the Target Level, the answer commits to a clear position, separates what it knows from what it is assuming, and holds or revises the position with reasons when challenged.",
+          "9-10": "For the Target Level, the answer is decisive where evidence supports it, explicit about uncertainty where it does not, and handles a challenge by testing the claim rather than defending it."
+        }
+      },
+      {
+        "key": "practical_application",
+        "displayName": "Practical Application",
+        "weight": 0.2,
+        "evidenceRequirement": "A risk-based security proposal for the concrete scenario with prioritized remediation, evidence, rollback and attention to developer impact.",
+        "anchors": {
+          "1-2": "For the Target Level, the proposal stays abstract or would not materially reduce the stated risk.",
+          "3-4": "For the Target Level, the proposal is generic, ignores the threat or constraints, or relies on controls an attacker can trivially bypass.",
+          "5-6": "For the Target Level, the proposal fits the scenario and would reduce risk, but misses prioritization, verification, operational cost or communication.",
+          "7-8": "For the Target Level, the proposal fits the constraints, prioritizes by realistic risk, includes detection and verification, and respects delivery needs.",
+          "9-10": "For the Target Level, the proposal is what an experienced security engineer would drive: measurable risk reduction, pragmatic controls, clear ownership, evidence and a sustainable balance with the business."
+        }
+      }
+    ]
+  }
+}
