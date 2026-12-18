@@ -97,9 +97,9 @@ public sealed record PrepBriefCodingEvidence(
 
 public static class PrepBriefPrompts
 {
-    public const string PromptVersion = "prep-brief-5";
+    public const string PromptVersion = "prep-brief-6";
 
-    public const int MaxFrameworkCharacters = 6000;
+    public const int MaxFrameworkCharacters = 20000;
 
     public const int MaxFrameworkDescriptionCharacters = 500;
 

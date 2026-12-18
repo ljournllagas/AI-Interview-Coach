@@ -3,7 +3,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using InterviewCoach.Application.Progress;
+using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.PrepBriefs;
+using InterviewCoach.UnitTests.CareerProfiles;
 
 namespace InterviewCoach.UnitTests.PrepBriefs;
 
@@ -130,7 +132,7 @@ public sealed class PrepBriefPromptsTests
     {
         var content = PrepBriefPrompts.UserContent(Input());
 
-        Assert.Equal("prep-brief-5", PrepBriefPrompts.PromptVersion);
+        Assert.Equal("prep-brief-6", PrepBriefPrompts.PromptVersion);
         var blocks = Regex.Matches(
             content,
             "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
@@ -463,9 +465,9 @@ public sealed class PrepBriefPromptsTests
     }
 
     [Fact]
-    public void Framework_block_is_capped_at_6000_characters()
+    public void Framework_block_is_capped_at_20000_characters()
     {
-        var many = Enumerable.Range(1, 40)
+        var many = Enumerable.Range(1, 60)
             .Select(index => new PrepBriefFrameworkCompetency(
                 $"comp-{index}",
                 $"Competency {index}",
@@ -482,6 +484,69 @@ public sealed class PrepBriefPromptsTests
         Assert.Equal(6, blocks.Count);
         Assert.Equal(PrepBriefPrompts.MaxFrameworkCharacters, blocks[5].Groups[1].Value.Length);
         Assert.EndsWith(".", blocks[5].Groups[1].Value);
+    }
+
+    [Fact]
+    public void Framework_block_renders_all_eighteen_competencies()
+    {
+        var many = Enumerable.Range(1, 18)
+            .Select(index => new PrepBriefFrameworkCompetency(
+                $"comp.{index}",
+                $"Competency {index}",
+                "Category",
+                0.05m,
+                $"Description {index}.",
+                new Dictionary<string, string?> { ["junior"] = "J", ["mid"] = "M", ["senior"] = "S", ["architect"] = "A" }))
+            .ToList();
+        var content = PrepBriefPrompts.UserContent(Input() with { FrameworkCompetencies = many });
+        var blocks = Regex.Matches(
+            content,
+            "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+        var body = blocks[5].Groups[1].Value;
+
+        for (var index = 1; index <= 18; index++)
+        {
+            Assert.Contains($"comp.{index}", body);
+        }
+    }
+
+    [Fact]
+    public void Every_published_profile_framework_fits_under_20000_characters()
+    {
+        var loaded = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
+        Assert.Empty(loaded.Violations);
+        var latest = loaded.Files
+            .GroupBy(file => file.Content.ProfileKey, StringComparer.Ordinal)
+            .Select(group => group.OrderByDescending(file => file.Content.Version).First().Content)
+            .ToList();
+        Assert.Equal(8, latest.Count);
+
+        foreach (var profile in latest)
+        {
+            var framework = profile.Competencies
+                .Select(competency => new PrepBriefFrameworkCompetency(
+                    competency.Key,
+                    competency.DisplayName,
+                    competency.Category,
+                    competency.CoverageWeight,
+                    competency.Description,
+                    competency.LevelExpectations.ToDictionary(
+                        pair => pair.Key,
+                        pair => (string?)pair.Value,
+                        StringComparer.Ordinal)))
+                .ToList();
+            var content = PrepBriefPrompts.UserContent(Input() with { FrameworkCompetencies = framework });
+            var blocks = Regex.Matches(
+                content,
+                "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+            var body = blocks[5].Groups[1].Value;
+
+            Assert.True(body.Length < 20000, $"{profile.ProfileKey} framework length {body.Length}");
+            foreach (var competency in profile.Competencies)
+            {
+                Assert.Contains(competency.Key, body);
+            }
+        }
     }
 
     [Fact]
