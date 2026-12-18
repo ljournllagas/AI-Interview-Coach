@@ -39,7 +39,7 @@
 
 - [ ] Add entity/config/DbSet/contracts + `LEARNING_PLAN_ITEM_NOT_FOUND`; generate `AddLearningPlanItems` migration and inspect it matches spec columns/FK/check/indexes.
 - [ ] Implement pure `LearningPlanRules` (31 mappings, `ComputeMastery`, `RankSuggestions`); write unit tests per R4 (including mapping keys exist in loaded current profile content, rounding boundaries, intervals/due boundary, tie order/exclusions/all-expert/zero-skill).
-- [ ] Update `InitialMigrationTests` sorted table list (`learning_plan_items` between `learning_recommendations` and `practice_drills` alphabetically — verify order) and add migration schema assertions in `ProgressMigrationTests` (columns/indexes/check/FK Restrict).
+- [ ] Update `InitialMigrationTests` sorted table list (`learning_plan_items` before `learning_recommendation_sources`/`learning_recommendations` and `practice_drills` under ordinal sort — verify exact ordination) and add migration schema assertions in `ProgressMigrationTests` (columns/indexes/check/FK Restrict).
 - [ ] Run `dotnet test tests/InterviewCoach.UnitTests --filter "FullyQualifiedName~LearningPlanRulesTests"` and `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~InitialMigrationTests|FullyQualifiedName~ProgressMigrationTests"`.
 - [ ] Commit: `git add src tests/InterviewCoach.UnitTests/Progress/LearningPlanRulesTests.cs tests/InterviewCoach.IntegrationTests/Persistence && git commit -m "feat(learning-plan): persist plan items and mastery rules"`.
 
