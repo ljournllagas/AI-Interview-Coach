@@ -1,0 +1,115 @@
+import { Layers } from "lucide-react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+
+import { CareerProfileExplorer } from "@/components/career-profiles/career-profile-explorer";
+import { ConnectingShell } from "@/components/connecting-shell";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { serverApiJson } from "@/lib/api/server-fetch";
+import {
+  isLearningLevel,
+  type CareerProfileCompetencies,
+  type CareerProfileDetail,
+  type CareerProfileSummary,
+  type LearningLevel,
+} from "@/lib/career-profiles/types";
+import type { SkillsProgressView } from "@/lib/progress/types";
+
+type DeveloperProfile = {
+  defaultCareerProfileKey: string | null;
+  defaultTargetLevel: string | null;
+};
+
+const headerDescription =
+  "Choose a Career Profile and see what it covers, how it is scored and what to learn next.";
+
+export default async function CareerProfilesPage(props?: {
+  searchParams?: Promise<{ profile?: string | string[]; level?: string | string[] }>;
+}) {
+  const path = (await headers()).get("x-pathname") ?? "/career-profiles";
+  const params = await props?.searchParams;
+  const requestedProfile = typeof params?.profile === "string" ? params.profile : null;
+  const requestedLevel = typeof params?.level === "string" ? params.level : null;
+
+  let profiles: CareerProfileSummary[] = [];
+  let developerProfile: DeveloperProfile = {
+    defaultCareerProfileKey: null,
+    defaultTargetLevel: null,
+  };
+
+  try {
+    profiles = await serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles");
+    developerProfile = await serverApiJson<DeveloperProfile>("/api/v1/developer-profile").catch(
+      () => ({ defaultCareerProfileKey: null, defaultTargetLevel: null }),
+    );
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
+    }
+    if (error instanceof NotReadyError) return <ConnectingShell />;
+
+    throw error;
+  }
+
+  if (profiles.length === 0) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title="Career Profiles" description={headerDescription} />
+        <EmptyState
+          icon={Layers}
+          title="No active career profiles"
+          description="No active Career Profiles are available right now. A learning map appears once a Career Profile is published."
+        />
+      </div>
+    );
+  }
+
+  const selected =
+    profiles.find((profile) => profile.key === requestedProfile) ??
+    profiles.find((profile) => profile.key === developerProfile.defaultCareerProfileKey) ??
+    profiles[0];
+  const level: LearningLevel = isLearningLevel(requestedLevel)
+    ? requestedLevel
+    : isLearningLevel(developerProfile.defaultTargetLevel)
+      ? developerProfile.defaultTargetLevel
+      : "mid";
+
+  let detail: CareerProfileDetail;
+  let competencies: CareerProfileCompetencies;
+  let skillsProgress: SkillsProgressView | null;
+
+  try {
+    const key = encodeURIComponent(selected.key);
+    [detail, competencies, skillsProgress] = await Promise.all([
+      serverApiJson<CareerProfileDetail>(`/api/v1/career-profiles/${key}`),
+      serverApiJson<CareerProfileCompetencies>(`/api/v1/career-profiles/${key}/competencies`),
+      serverApiJson<SkillsProgressView>(
+        `/api/v1/progress/skills?careerProfileKey=${key}`,
+      ).catch(() => null),
+    ]);
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
+    }
+    if (error instanceof NotReadyError) return <ConnectingShell />;
+
+    throw error;
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Career Profiles" description={headerDescription} />
+      <CareerProfileExplorer
+        profiles={profiles}
+        defaultProfileKey={developerProfile.defaultCareerProfileKey}
+        selectedProfile={selected}
+        detail={detail}
+        competencies={competencies}
+        skillsProgress={skillsProgress}
+        selectedLevel={level}
+      />
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import { resetAppState } from "./reset";
 const widths = [320, 390, 768, 1024, 1280, 1440] as const;
 const appRoutes = [
   "/",
+  "/career-profiles",
   "/interviews",
   "/interviews/new",
   "/job-descriptions",

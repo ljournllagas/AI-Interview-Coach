@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { beginNavPending } from "@/lib/nav-pending";
 
 import { Header, ThemeToggle } from "./header";
+import { isCurrent, navItems, pageShortTitle, pageTitle } from "./nav";
 import { Sidebar } from "./sidebar";
 
 vi.mock("next/navigation", () => ({
@@ -37,6 +38,7 @@ describe("AppShell", () => {
 
     expect(links.map((link) => link.textContent)).toEqual([
       "Dashboard",
+      "Career Profiles",
       "New Interview",
       "Interview History",
       "Job Descriptions",
@@ -47,6 +49,7 @@ describe("AppShell", () => {
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
+      "/career-profiles",
       "/interviews/new",
       "/interviews",
       "/job-descriptions",
@@ -55,6 +58,19 @@ describe("AppShell", () => {
       "/progress",
       "/settings",
     ]);
+  });
+
+  it("career_profiles_nav_item_matches_route_and_nested_paths", () => {
+    const item = navItems.find((entry) => entry.href === "/career-profiles");
+
+    expect(item).toBeTruthy();
+    expect(isCurrent(item!, "/career-profiles")).toBe(true);
+    expect(isCurrent(item!, "/career-profiles/ai-engineer")).toBe(true);
+    expect(isCurrent(item!, "/")).toBe(false);
+    expect(isCurrent(item!, "/interviews/new")).toBe(false);
+    expect(pageTitle("/career-profiles")).toBe("Career Profiles");
+    expect(pageTitle("/career-profiles/ai-engineer")).toBe("Career Profiles");
+    expect(pageShortTitle("/career-profiles")).toBe("Profiles");
   });
 
   it("interviews_item_links_to_the_history", () => {

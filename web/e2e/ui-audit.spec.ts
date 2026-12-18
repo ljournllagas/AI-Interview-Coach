@@ -12,6 +12,7 @@ const outDir = path.resolve(process.cwd(), "../artifacts/ui-audit");
 
 const routes = [
   ["dashboard", "/"],
+  ["career-profiles", "/career-profiles"],
   ["interviews", "/interviews"],
   ["interview-new", "/interviews/new"],
   ["job-descriptions", "/job-descriptions"],

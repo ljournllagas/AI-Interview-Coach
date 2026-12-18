@@ -1,0 +1,300 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { serverApiJson } from "@/lib/api/server-fetch";
+import type {
+  CareerProfileCompetencies,
+  CareerProfileDetail,
+  CareerProfileSummary,
+} from "@/lib/career-profiles/types";
+import type { SkillsProgressView } from "@/lib/progress/types";
+
+import CareerProfilesPage from "./page";
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-pathname": "/career-profiles" }),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`redirect:${url}`);
+  },
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
+
+vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+
+const serverApiJsonMock = vi.mocked(serverApiJson);
+
+const dotnet: CareerProfileSummary = {
+  key: "dotnet-backend-engineer",
+  displayName: ".NET Backend Engineer",
+  description: "Backend engineering on .NET.",
+  currentVersion: 2,
+};
+
+const ai: CareerProfileSummary = {
+  key: "ai-engineer",
+  displayName: "AI Engineer",
+  description: "Building production systems on language models.",
+  currentVersion: 1,
+};
+
+const profiles = [dotnet, ai];
+
+const developerProfile = {
+  defaultCareerProfileKey: "dotnet-backend-engineer",
+  defaultTargetLevel: "senior",
+};
+
+function detailFor(profile: CareerProfileSummary): CareerProfileDetail {
+  return {
+    key: profile.key,
+    displayName: profile.displayName,
+    description: `Detail for ${profile.displayName}`,
+    currentVersion: profile.currentVersion,
+    publishedAt: "2026-12-17T12:00:00Z",
+    codingCapabilities: [],
+    rubricVersion: "1",
+  };
+}
+
+function competenciesFor(profile: CareerProfileSummary): CareerProfileCompetencies {
+  return {
+    key: profile.key,
+    version: profile.currentVersion,
+    rubricVersion: "1",
+    rubricDimensions: [
+      { key: "technical_accuracy", displayName: "Technical Accuracy", weight: 0.35 },
+    ],
+    competencies: [
+      {
+        key: `${profile.key}.one`,
+        category: "Alpha",
+        displayName: `${profile.displayName} competency`,
+        description: `${profile.displayName} description`,
+        coverageWeight: 0.2,
+        levelExpectations: {
+          junior: `${profile.displayName} junior expectation`,
+          mid: `${profile.displayName} mid expectation`,
+          senior: `${profile.displayName} senior expectation`,
+          architect: `${profile.displayName} architect expectation`,
+        },
+        skills: [{ key: "async-await", displayName: "Async/await", category: "Alpha" }],
+      },
+    ],
+  };
+}
+
+function skillsFor(profile: CareerProfileSummary): SkillsProgressView {
+  return {
+    careerProfileKey: profile.key,
+    displayName: profile.displayName,
+    profileVersionNumber: profile.currentVersion,
+    rubricVersion: "1",
+    skills: [
+      {
+        id: "skill-1",
+        skillKey: "async-await",
+        displayName: "Async/await",
+        category: "Alpha",
+        competencies: [],
+        proficiency: "advanced",
+        source: "ai",
+        confidence: "high",
+        evidenceCount: 3,
+        qualifyingCount: 3,
+        lastAssessedAt: "2026-12-12T00:30:00Z",
+        manualExplanation: null,
+        history: [],
+      },
+    ],
+  };
+}
+
+type ApiOptions = {
+  profiles?: CareerProfileSummary[];
+  developerProfile?: typeof developerProfile;
+  failDeveloperProfile?: boolean;
+  failProgress?: boolean;
+  detailError?: Error;
+};
+
+function setupApi(options: ApiOptions = {}) {
+  const list = options.profiles ?? profiles;
+  const developer = options.developerProfile ?? developerProfile;
+
+  serverApiJsonMock.mockImplementation(async (path: string) => {
+    if (path === "/api/v1/career-profiles") return list as never;
+    if (path === "/api/v1/developer-profile") {
+      if (options.failDeveloperProfile) throw new Error("developer profile unavailable");
+      return developer as never;
+    }
+    if (path.startsWith("/api/v1/progress/skills?")) {
+      if (options.failProgress) throw new Error("skills unavailable");
+      const key = new URL(path, "http://test").searchParams.get("careerProfileKey") ?? "";
+      const profile = list.find((entry) => entry.key === key) ?? list[0];
+      return skillsFor(profile) as never;
+    }
+    const detailMatch = path.match(/^\/api\/v1\/career-profiles\/([^/]+)$/);
+    if (detailMatch) {
+      if (options.detailError) throw options.detailError;
+      const profile = list.find((entry) => entry.key === detailMatch[1]) ?? list[0];
+      return detailFor(profile) as never;
+    }
+    const competenciesMatch = path.match(/^\/api\/v1\/career-profiles\/([^/]+)\/competencies$/);
+    if (competenciesMatch) {
+      const profile = list.find((entry) => entry.key === competenciesMatch[1]) ?? list[0];
+      return competenciesFor(profile) as never;
+    }
+    throw new Error(`unexpected path: ${path}`);
+  });
+}
+
+function requestedPaths() {
+  return serverApiJsonMock.mock.calls.map(([path]) => path);
+}
+
+async function renderPage(params?: { profile?: string; level?: string }) {
+  return render(
+    await CareerProfilesPage(
+      params ? { searchParams: Promise.resolve(params) } : undefined,
+    ),
+  );
+}
+
+beforeEach(() => {
+  serverApiJsonMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("CareerProfilesPage", () => {
+  it("redirects_unauthenticated_to_signin", async () => {
+    serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
+
+    await expect(CareerProfilesPage()).rejects.toThrow(
+      "redirect:/signin?returnUrl=%2Fcareer-profiles",
+    );
+  });
+
+  it("renders_connecting_shell_when_api_not_ready", async () => {
+    serverApiJsonMock.mockRejectedValue(new NotReadyError());
+
+    render(await CareerProfilesPage());
+
+    expect(screen.getByText("Connecting")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Career Profiles" })).toBeNull();
+  });
+
+  it("renders_empty_state_without_loading_details", async () => {
+    setupApi({ profiles: [] });
+
+    render(await CareerProfilesPage());
+
+    expect(screen.getByText("No active career profiles")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "No active Career Profiles are available right now. A learning map appears once a Career Profile is published.",
+      ),
+    ).toBeTruthy();
+    expect(requestedPaths()).not.toContain("/api/v1/career-profiles/dotnet-backend-engineer");
+    expect(requestedPaths().some((path) => path.includes("/competencies"))).toBe(false);
+  });
+
+  it("selects_profile_from_query_default_or_first", async () => {
+    setupApi();
+    const { unmount } = await renderPage({ profile: "ai-engineer" });
+    const picker = screen.getByRole("region", { name: "Career Profile picker" });
+    expect(
+      within(picker).getByRole("link", { name: /AI Engineer/ }).getAttribute("aria-current"),
+    ).toBe("page");
+    expect(requestedPaths()).toContain("/api/v1/career-profiles/ai-engineer");
+    unmount();
+
+    cleanup();
+    serverApiJsonMock.mockClear();
+    setupApi();
+    const second = await renderPage({ profile: "unknown-profile" });
+    expect(
+      within(screen.getByRole("region", { name: "Career Profile picker" }))
+        .getByRole("link", { name: /\.NET Backend Engineer/ })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(requestedPaths()).toContain("/api/v1/career-profiles/dotnet-backend-engineer");
+    second.unmount();
+
+    cleanup();
+    serverApiJsonMock.mockClear();
+    setupApi({ developerProfile: { defaultCareerProfileKey: null, defaultTargetLevel: null } });
+    await renderPage();
+    expect(
+      within(screen.getByRole("region", { name: "Career Profile picker" }))
+        .getByRole("link", { name: /\.NET Backend Engineer/ })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+  });
+
+  it("selects_level_from_query_default_or_mid", async () => {
+    setupApi();
+    const { unmount } = await renderPage({ level: "architect" });
+    expect(screen.getByText(".NET Backend Engineer architect expectation")).toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "Learning level" }))
+        .getByRole("link", { name: "Architect" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    unmount();
+
+    cleanup();
+    serverApiJsonMock.mockClear();
+    setupApi();
+    const second = await renderPage({ level: "ai_assessed" });
+    expect(screen.getByText(".NET Backend Engineer senior expectation")).toBeTruthy();
+    second.unmount();
+
+    cleanup();
+    serverApiJsonMock.mockClear();
+    setupApi({ developerProfile: { defaultCareerProfileKey: null, defaultTargetLevel: "ai_assessed" } });
+    await renderPage({ level: "nonsense" });
+    expect(screen.getByText(".NET Backend Engineer mid expectation")).toBeTruthy();
+  });
+
+  it("tolerates_developer_profile_failure", async () => {
+    setupApi({ failDeveloperProfile: true });
+
+    await renderPage();
+
+    expect(
+      within(screen.getByRole("region", { name: "Career Profile picker" }))
+        .getByRole("link", { name: /\.NET Backend Engineer/ })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(screen.getByText(".NET Backend Engineer mid expectation")).toBeTruthy();
+  });
+
+  it("tolerates_progress_skills_failure", async () => {
+    setupApi({ failProgress: true });
+
+    await renderPage();
+
+    expect(screen.getByText("Async/await")).toBeTruthy();
+    expect(screen.queryByText("Advanced")).toBeNull();
+    expect(screen.queryByText("Not yet assessed")).toBeNull();
+  });
+
+  it("propagates_detail_or_competencies_errors", async () => {
+    setupApi({ detailError: new Error("detail boom") });
+
+    await expect(CareerProfilesPage()).rejects.toThrow("detail boom");
+
+    serverApiJsonMock.mockReset();
+    setupApi({ detailError: new NotReadyError() });
+
+    render(await CareerProfilesPage());
+
+    expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+});

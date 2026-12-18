@@ -4,6 +4,7 @@ import {
   Code2,
   FileUser,
   History,
+  Layers,
   LayoutDashboard,
   MessagesSquare,
   Settings,
@@ -20,6 +21,12 @@ export type NavItem = {
 
 export const navItems: readonly NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  {
+    href: "/career-profiles",
+    label: "Career Profiles",
+    icon: Layers,
+    match: (pathname) => pathname.startsWith("/career-profiles"),
+  },
   {
     href: "/interviews/new",
     label: "New Interview",
@@ -82,6 +89,7 @@ export function navFor(openInterviewId?: string | null): readonly NavItem[] {
 
 export const pageTitles: { match: (pathname: string) => boolean; title: string }[] = [
   { match: (pathname) => pathname === "/", title: "Dashboard" },
+  { match: (pathname) => pathname.startsWith("/career-profiles"), title: "Career Profiles" },
   { match: (pathname) => pathname === "/interviews/new", title: "New Interview" },
   {
     match: (pathname) => pathname.startsWith("/interviews/") && pathname !== "/interviews/new",
@@ -105,6 +113,7 @@ export function pageTitle(pathname: string): string {
  * qualifier there instead of being cut mid-word.
  */
 export function pageShortTitle(pathname: string): string {
+  if (pathname.startsWith("/career-profiles")) return "Profiles";
   if (pathname === "/interviews/new") return "New";
   if (pathname === "/job-descriptions/new") return "New job";
   if (pathname.startsWith("/interviews/")) return "Interview";
