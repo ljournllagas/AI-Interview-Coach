@@ -17,7 +17,7 @@ public sealed record TurnPromptInput(
     IReadOnlyList<string> DocumentAnalyses,
     bool Opening,
     PlanDifficulty Difficulty,
-    bool HasCSharpStaticReview,
+    string? StaticReviewLanguage,
     EvaluationDirective? PreviousDirective = null);
 
 // Builds the one prompt per turn; every candidate-supplied value is wrapped as untrusted data (R7, R12).
@@ -86,10 +86,10 @@ public static class InterviewPrompts
 
         if (plan.QuestionTypeMix.ContainsKey("codeWriting"))
         {
-            builder.AppendLine(CodingExerciseTemplates.CodeWritingGuidance);
+            builder.AppendLine(CodingExerciseTemplates.CodeWritingGuidanceFor(input.StaticReviewLanguage));
         }
 
-        if (!input.HasCSharpStaticReview
+        if (input.StaticReviewLanguage is null
             && (plan.QuestionTypeMix.ContainsKey("codeReading") || plan.QuestionTypeMix.ContainsKey("diagnoseDebug")))
         {
             builder.AppendLine(CodingExerciseTemplates.PythonSnippetGuidance);

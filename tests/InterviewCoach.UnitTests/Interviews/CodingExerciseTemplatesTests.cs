@@ -28,6 +28,21 @@ public sealed class CodingExerciseTemplatesTests
     }
 
     [Fact]
+    public void Code_writing_guidance_selects_python_or_defaults_to_csharp()
+    {
+        var python = CodingExerciseTemplates.CodeWritingGuidanceFor("python");
+
+        Assert.Equal(CodingExerciseTemplates.PythonCodeWritingGuidance, python);
+        Assert.Contains("Python coding exercise", python);
+        Assert.Contains("write Python in the editor", python);
+        Assert.DoesNotContain("write C# in the editor", python);
+        Assert.Equal(CodingExerciseTemplates.PythonCodeWritingGuidance, CodingExerciseTemplates.CodeWritingGuidanceFor(" PYTHON "));
+        Assert.Equal(CodingExerciseTemplates.CodeWritingGuidance, CodingExerciseTemplates.CodeWritingGuidanceFor("csharp"));
+        Assert.Equal(CodingExerciseTemplates.CodeWritingGuidance, CodingExerciseTemplates.CodeWritingGuidanceFor(null));
+        Assert.Equal(CodingExerciseTemplates.CodeWritingGuidance, CodingExerciseTemplates.CodeWritingGuidanceFor("ruby"));
+    }
+
+    [Fact]
     public void Spoken_answers_do_not_trigger_static_review_but_code_snippets_do()
     {
         Assert.False(CodingExerciseTemplates.RequiresStaticReview(

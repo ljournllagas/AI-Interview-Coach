@@ -829,11 +829,128 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
     }
 
     [Fact]
-    public async Task Ai_engineer_prompt_includes_python_snippet_guidance()
+    public async Task Historical_ai_v1_prompt_includes_python_snippet_guidance()
     {
         var ai = new FakeAiProvider { Respond = _ => Question("Opening question?") };
         using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
         var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAiInterviewAsync(client, token);
+        await using (var db = Factory.CreateDbContext())
+        {
+            var version = await db.CareerProfileVersions
+                .Include(row => row.CareerProfile)
+                .SingleAsync(
+                    row => row.CareerProfile.ProfileKey == "ai-engineer" && row.VersionNumber == 1,
+                    Ct);
+            var interview = await db.Interviews.SingleAsync(row => row.Id == id, Ct);
+            var plan = JsonNode.Parse(interview.Plan)!.AsObject();
+            plan["questionTypeMix"]!.AsObject().Remove("codeWriting");
+
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE interviews
+                SET career_profile_version_id = {version.Id}, profile_version_number = 1,
+                    rubric_version = {version.RubricVersion}, plan = {plan.ToJsonString()}::jsonb
+                WHERE id = {id}
+                """,
+                Ct);
+        }
+
+        await PostAsync(client, token, id, "start");
+
+        var prompt = TurnPrompt(ai, 1);
+        Assert.Contains(CodingExerciseTemplates.PythonSnippetGuidance, prompt);
+        Assert.Contains("Python", prompt);
+        Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, prompt);
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonCodeWritingGuidance, prompt);
+    }
+
+    [Fact]
+    public async Task Ai_v2_prompt_includes_python_code_writing_guidance()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Opening question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAiInterviewAsync(client, token);
+
+        await PostAsync(client, token, id, "start");
+
+        var prompt = TurnPrompt(ai, 1);
+        Assert.Contains(CodingExerciseTemplates.PythonCodeWritingGuidance, prompt);
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonSnippetGuidance, prompt);
+        Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, prompt);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("\"\"")]
+    [InlineData("[]")]
+    [InlineData("[{\"language\":\"ruby\",\"editorMode\":\"static-review\",\"staticReview\":true,\"execution\":false}]")]
+    [InlineData("[{\"language\":\"python\",\"editorMode\":\"static-review\",\"staticReview\":false,\"execution\":false}]")]
+    [InlineData("[{\"language\":\"python\",\"editorMode\":\"static-review\",\"staticReview\":true,\"execution\":true}]")]
+    [InlineData("[{\"language\":\"python\",\"editorMode\":\"full-editor\",\"staticReview\":true,\"execution\":false}]")]
+    public async Task Invalid_or_disabled_capabilities_fall_back_to_csharp_and_snippet_guidance(string capabilities)
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Opening question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAiInterviewAsync(client, token);
+        var original = await ReadCurrentCapabilitiesAsync("ai-engineer");
+
+        try
+        {
+            await SetCurrentCapabilitiesAsync("ai-engineer", capabilities);
+            await PostAsync(client, token, id, "start");
+
+            var prompt = TurnPrompt(ai, 1);
+            Assert.Contains(CodingExerciseTemplates.CodeWritingGuidance, prompt);
+            Assert.Contains(CodingExerciseTemplates.PythonSnippetGuidance, prompt);
+            Assert.DoesNotContain(CodingExerciseTemplates.PythonCodeWritingGuidance, prompt);
+        }
+        finally
+        {
+            await SetCurrentCapabilitiesAsync("ai-engineer", original);
+        }
+    }
+
+    [Fact]
+    public async Task Snippet_only_plan_without_capability_has_no_code_writing_guidance()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Opening question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAiInterviewAsync(client, token);
+        var original = await ReadCurrentCapabilitiesAsync("ai-engineer");
+
+        try
+        {
+            await SetCurrentCapabilitiesAsync("ai-engineer", "[]");
+            await using (var db = Factory.CreateDbContext())
+            {
+                var interview = await db.Interviews.SingleAsync(row => row.Id == id, Ct);
+                var plan = JsonNode.Parse(interview.Plan)!.AsObject();
+                plan["questionTypeMix"]!.AsObject().Remove("codeWriting");
+                await db.Database.ExecuteSqlAsync(
+                    $"UPDATE interviews SET plan = {plan.ToJsonString()}::jsonb WHERE id = {id}",
+                    Ct);
+            }
+
+            await PostAsync(client, token, id, "start");
+
+            var prompt = TurnPrompt(ai, 1);
+            Assert.Contains(CodingExerciseTemplates.PythonSnippetGuidance, prompt);
+            Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, prompt);
+            Assert.DoesNotContain(CodingExerciseTemplates.PythonCodeWritingGuidance, prompt);
+        }
+        finally
+        {
+            await SetCurrentCapabilitiesAsync("ai-engineer", original);
+        }
+    }
+
+    private async Task<Guid> CreateAiInterviewAsync(HttpClient client, string token)
+    {
         var created = await ApiClient.SendAsync(
             client,
             HttpMethod.Post,
@@ -847,14 +964,31 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
                 channel = "text",
             });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var id = IdOf(await ApiClient.ReadJson(created));
+        return IdOf(await ApiClient.ReadJson(created));
+    }
 
-        await PostAsync(client, token, id, "start");
+    private async Task<string> ReadCurrentCapabilitiesAsync(string profileKey)
+    {
+        await using var db = Factory.CreateDbContext();
+        return await db.CareerProfileVersions
+            .AsNoTracking()
+            .Where(version => version.CareerProfile.ProfileKey == profileKey
+                && version.VersionNumber == version.CareerProfile.CurrentVersionNumber)
+            .Select(version => version.CodingCapabilities)
+            .SingleAsync(Ct);
+    }
 
-        var prompt = TurnPrompt(ai, 1);
-        Assert.Contains(CodingExerciseTemplates.PythonSnippetGuidance, prompt);
-        Assert.Contains("Python", prompt);
-        Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, prompt);
+    private async Task SetCurrentCapabilitiesAsync(string profileKey, string capabilities)
+    {
+        await using var db = Factory.CreateDbContext();
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE career_profile_versions
+            SET coding_capabilities = {capabilities}::jsonb
+            WHERE career_profile_id = (SELECT id FROM career_profiles WHERE profile_key = {profileKey})
+              AND version_number = (SELECT current_version_number FROM career_profiles WHERE profile_key = {profileKey})
+            """,
+            Ct);
     }
 
     [Fact]

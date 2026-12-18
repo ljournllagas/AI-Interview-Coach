@@ -410,7 +410,7 @@ public sealed class InterviewTurnService(
             analyses.Add(resumeAnalysis);
         }
 
-        var hasCSharpStaticReview = await HasCSharpStaticReviewAsync(interview, ct);
+        var staticReviewLanguage = await GetStaticReviewLanguageAsync(interview, ct);
         return InterviewPrompts.UserContent(new TurnPromptInput(
             plan,
             requestedCompetency,
@@ -422,11 +422,11 @@ public sealed class InterviewTurnService(
             analyses,
             opening,
             difficulty,
-            hasCSharpStaticReview,
+            staticReviewLanguage,
             previousDirective));
     }
 
-    private async Task<bool> HasCSharpStaticReviewAsync(Interview interview, CancellationToken ct)
+    private async Task<string?> GetStaticReviewLanguageAsync(Interview interview, CancellationToken ct)
     {
         var capabilities = await db.CareerProfileVersions
             .AsNoTracking()
@@ -435,7 +435,7 @@ public sealed class InterviewTurnService(
             .FirstOrDefaultAsync(ct);
         if (string.IsNullOrWhiteSpace(capabilities))
         {
-            return false;
+            return null;
         }
 
         try
@@ -443,17 +443,22 @@ public sealed class InterviewTurnService(
             var parsed = JsonSerializer.Deserialize<List<CodingCapability>>(
                 capabilities,
                 new JsonSerializerOptions(JsonSerializerDefaults.Web));
-            return parsed?.Any(capability =>
-                capability.Language == "csharp"
+            var capability = parsed?.FirstOrDefault(capability =>
+                IsSupportedStaticReviewLanguage(capability.Language)
                 && capability.EditorMode == "static-review"
                 && capability.StaticReview
-                && !capability.Execution) ?? false;
+                && !capability.Execution);
+            return capability?.Language.Trim().ToLowerInvariant();
         }
         catch (JsonException)
         {
-            return false;
+            return null;
         }
     }
+
+    private static bool IsSupportedStaticReviewLanguage(string? language) =>
+        string.Equals(language?.Trim(), "csharp", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(language?.Trim(), "python", StringComparison.OrdinalIgnoreCase);
 
     // Only the request whose conditional update flips 'active' to 'ended' generates the report and reconciles (R3/R5/R9).
     private async Task EndAsync(Interview interview, DateTimeOffset now, CancellationToken ct)

@@ -187,10 +187,46 @@ public sealed class InterviewPromptsTests
     }
 
     [Fact]
+    public void Python_code_writing_mix_adds_python_coding_guidance()
+    {
+        var content = InterviewPrompts.UserContent(Input(
+            staticReviewLanguage: "python",
+            mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
+            {
+                ["concept"] = 0.8m,
+                ["codeWriting"] = 0.2m,
+            }));
+
+        Assert.Contains(CodingExerciseTemplates.PythonCodeWritingGuidance, content);
+        Assert.Contains("Python coding exercise", content);
+        Assert.Contains("write Python in the editor", content);
+        Assert.Contains("reviewed statically", content);
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonSnippetGuidance, content);
+        Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, content);
+    }
+
+    [Fact]
+    public void Python_capability_code_reading_mix_gets_no_python_snippet_guidance()
+    {
+        var content = InterviewPrompts.UserContent(Input(
+            staticReviewLanguage: "python",
+            mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
+            {
+                ["concept"] = 0.5m,
+                ["codeReading"] = 0.5m,
+            }));
+
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonSnippetGuidance, content);
+        Assert.DoesNotContain("no code editor or execution", content);
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonCodeWritingGuidance, content);
+        Assert.DoesNotContain(CodingExerciseTemplates.CodeWritingGuidance, content);
+    }
+
+    [Fact]
     public void Csharp_static_review_profiles_never_get_python_guidance()
     {
         var content = InterviewPrompts.UserContent(Input(
-            hasCSharpStaticReview: true,
+            staticReviewLanguage: "csharp",
             mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
             {
                 ["concept"] = 0.5m,
@@ -206,7 +242,7 @@ public sealed class InterviewPromptsTests
     public void Non_csharp_profiles_get_python_snippet_guidance_for_code_reading_or_debugging()
     {
         var content = InterviewPrompts.UserContent(Input(
-            hasCSharpStaticReview: false,
+            staticReviewLanguage: null,
             mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
             {
                 ["concept"] = 0.5m,
@@ -225,7 +261,7 @@ public sealed class InterviewPromptsTests
     public void Non_csharp_profiles_without_code_reading_or_debugging_get_no_python_guidance()
     {
         var content = InterviewPrompts.UserContent(Input(
-            hasCSharpStaticReview: false,
+            staticReviewLanguage: null,
             mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
             {
                 ["concept"] = 1m,
@@ -233,6 +269,23 @@ public sealed class InterviewPromptsTests
 
         Assert.DoesNotContain(CodingExerciseTemplates.PythonSnippetGuidance, content);
         Assert.DoesNotContain("Python", content);
+    }
+
+    [Fact]
+    public void Null_language_with_code_writing_falls_back_to_csharp_guidance_and_snippet_guidance()
+    {
+        var content = InterviewPrompts.UserContent(Input(
+            staticReviewLanguage: null,
+            mix: new Dictionary<string, decimal>(StringComparer.Ordinal)
+            {
+                ["concept"] = 0.5m,
+                ["codeWriting"] = 0.25m,
+                ["codeReading"] = 0.25m,
+            }));
+
+        Assert.Contains(CodingExerciseTemplates.CodeWritingGuidance, content);
+        Assert.Contains(CodingExerciseTemplates.PythonSnippetGuidance, content);
+        Assert.DoesNotContain(CodingExerciseTemplates.PythonCodeWritingGuidance, content);
     }
 
     private static int Count(string value, string token) =>
@@ -244,7 +297,7 @@ public sealed class InterviewPromptsTests
         PlanDifficulty? difficulty = null,
         EvaluationDirective? directive = null,
         string? newAnswer = null,
-        bool hasCSharpStaticReview = true,
+        string? staticReviewLanguage = "csharp",
         IReadOnlyDictionary<string, decimal>? mix = null)
     {
         var plan = Plan(mix);
@@ -259,7 +312,7 @@ public sealed class InterviewPromptsTests
             analyses ?? ["analysis"],
             Opening: false,
             difficulty ?? plan.Difficulty,
-            hasCSharpStaticReview,
+            staticReviewLanguage,
             directive);
     }
 

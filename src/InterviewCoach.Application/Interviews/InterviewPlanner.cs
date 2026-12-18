@@ -5,7 +5,7 @@ namespace InterviewCoach.Application.Interviews;
 
 public sealed class InterviewPlanner
 {
-    public const string PromptVersion = "interview-turn-4";
+    public const string PromptVersion = "interview-turn-5";
 
     private const string CodeWriting = "codeWriting";
 
