@@ -408,8 +408,9 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         Assert.Contains("This is a behavioral interview question.", call.UserContent);
         Assert.Contains("Situation, Task, Action, Result (STAR)", call.UserContent);
         Assert.Contains("No mapped skills are defined for this competency", call.UserContent);
-        Assert.Contains("Competency description: C# type system and language features:", call.UserContent);
-        Assert.DoesNotContain("Expected at ", call.UserContent);
+        Assert.Contains("Competency description: Value and reference types", call.UserContent);
+        Assert.Contains("Expected at mid:", call.UserContent);
+        Assert.DoesNotContain("C# type system and language features:", call.UserContent);
         await using var check = factory.CreateDbContext();
         var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
         Assert.Equal("answer-eval-5", row.PromptVersion);
@@ -421,6 +422,46 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         var readBody = await ApiClient.ReadJson(read);
         Assert.Equal(JsonValueKind.Null, readBody.GetProperty("original").ValueKind);
         Assert.Equal("behavioral", readBody.GetProperty("questionType").GetString());
+    }
+
+    [Fact]
+    public async Task Prep_brief_drill_maps_matching_question_to_profile_competency()
+    {
+        const string content = """{"summary":"fit","requirements":[],"gaps":[],"likelyQuestions":[{"question":"How do you handle async retries and cancellation?","kind":"technical","focus":"Async"}],"studyActions":["Practise."]}""";
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => new EvaluationModel(
+            [new EvaluationDimensionModel("technical_accuracy", null, 8m, true, "Clear.")],
+            ["Strength"],
+            ["Gap"],
+            "Improved.",
+            null,
+            []);
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededBrief seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedBriefAsync(db, content: content);
+        }
+        var created = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/prep-briefs/{seeded.BriefId}/practice-drills",
+            token,
+            new { questionIndex = 0 });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var drillId = (await ApiClient.ReadJson(created)).GetProperty("id").GetGuid();
+        var answered = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "Use bounded async concurrency and cancellation tokens." });
+        Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+        var call = Assert.Single(ai.Calls);
+        Assert.Contains("Competency description: async/await, Task, thread pool behaviour, cancellation", call.UserContent);
+        Assert.Contains("Expected at mid:", call.UserContent);
+        Assert.DoesNotContain("C# type system and language features:", call.UserContent);
     }
 
     [Fact]
@@ -504,7 +545,8 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
 
     private static async Task<SeededBrief> SeedBriefAsync(
         AppDbContext db,
-        bool withResume = false)
+        bool withResume = false,
+        string content = DefaultContent)
     {
         var now = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
         var profile = await db.CareerProfiles
@@ -584,7 +626,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             InputHash = new string('b', 64),
             PromptVersion = "prep-brief-4",
             ModelId = "test-reasoning",
-            Content = DefaultContent,
+            Content = content,
             CreatedAt = now,
             UpdatedAt = now,
         });
@@ -597,7 +639,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             version.Id,
             ProfileKey,
             version.DisplayName,
-            DefaultContent);
+            content);
     }
 
     private static async Task<Guid> AddBriefAsync(

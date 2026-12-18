@@ -323,18 +323,30 @@ public sealed class PracticeDrillService(
         if (competencyGuidance is null
             && (drill.SourcePrepBriefId is not null || drill.CompetencyKey == "prep-brief"))
         {
-            var frameworkRows = await db.ProfileCompetencies
+            var options = await db.ProfileCompetencies
                 .AsNoTracking()
                 .Where(row => row.CareerProfileVersionId == drill.CareerProfileVersionId)
                 .OrderBy(row => row.SortOrder)
-                .Select(row => new { row.Competency.DisplayName, row.Competency.Description })
+                .Select(row => new PrepBriefCompetencyOption(
+                    row.Competency.CompetencyKey,
+                    row.Competency.DisplayName,
+                    row.Competency.Description,
+                    row.LevelExpectations,
+                    row.SortOrder))
                 .ToListAsync(ct);
-            var summary = string.Join("; ", frameworkRows
-                .Where(row => !string.IsNullOrWhiteSpace(row.DisplayName) && !string.IsNullOrWhiteSpace(row.Description))
-                .Select(row => $"{row.DisplayName.Trim()}: {row.Description.Trim()}"));
-            summary = summary.Trim();
-            competencyDescription = summary.Length <= 1000 ? summary : summary[..999] + ".";
-            levelExpectation = string.Empty;
+            var matched = PrepBriefCompetencyMatcher.Match(drill.Question, options);
+            if (matched is not null)
+            {
+                competencyDescription = matched.Description.Trim();
+                levelExpectation = ProfileCompetencyGuidance.ExpectationFor(
+                    ProfileCompetencyGuidance.ParseLevelExpectations(matched.LevelExpectations),
+                    drill.JudgedLevel);
+            }
+            else
+            {
+                competencyDescription = string.Empty;
+                levelExpectation = string.Empty;
+            }
         }
 
         try
