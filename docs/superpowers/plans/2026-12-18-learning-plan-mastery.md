@@ -51,7 +51,7 @@
 
 - [ ] Implement `LearningPlanService` (inject `AppDbContext`, `TimeProvider`, `ProgressService`; load current profile, evidence, mastery, ranks/suggestions; GET/sync/complete semantics per spec) and register in Program.cs; add endpoints to `ProgressEndpoints` with antiforgery filter on POSTs.
 - [ ] Add `learning_plan_items` Delete calls to `DeletionService` and `TestResetEndpoints`; update cleanup SQL in `InterviewTestBase`, `DeletionTestBase`, `TestResetEndpointTests`; seed+assert plan row deletion in `AllDataDeletionTests` and `TestResetEndpointTests`.
-- [ ] Write `LearningPlanTests` per spec (auth/validation/404/CSRF, sync idempotency + after completion next wave + never reopen completed, complete/404, item ordering, stale hidden, evidence aggregation interview + practice drill + matched Prep Brief drill + coding attempt, ignored unmatched/invalid/all-null drills). Use seeded data helpers consistent with `ProgressEndpointTests`/`PrepBriefPracticeTests`.
+- [ ] Write `LearningPlanTests` per spec (auth/validation/404/CSRF, sync idempotency + after completion next wave + never reopen completed, complete/404, item ordering, stale hidden, evidence aggregation interview + practice drill + matched Prep Brief drill + coding attempt, ignored unmatched/invalid/all-null drills). `LearningPlanTests` derives from `InterviewTestBase` (like `ProgressEndpointTests`) so the shared cleanup runs, or carries its own `DELETE FROM learning_plan_items`; use seeded data helpers consistent with `ProgressEndpointTests`/`PrepBriefPracticeTests`.
 - [ ] Run `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~LearningPlanTests|FullyQualifiedName~AllDataDeletionTests|FullyQualifiedName~TestResetEndpointTests|FullyQualifiedName~InitialMigrationTests|FullyQualifiedName~ProgressMigrationTests"`.
 - [ ] Commit: `git add src tests && git commit -m "feat(progress): add learning plan API and mastery evidence"`.
 
@@ -71,8 +71,8 @@
 
 **Covers:** R4 docs/gates
 
-**Files:** `docs/API_SPEC.md`, `docs/PRODUCT_SPEC.md`, `docs/DATABASE_SCHEMA.md`, `GLOSSARY.md`, `docs/DECISION_LOG.md`.
+**Files:** `docs/API_SPEC.md`, `docs/PRODUCT_SPEC.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `GLOSSARY.md`, `docs/DECISION_LOG.md`.
 
-- [ ] Update docs per spec R4 (API learning-plan endpoints/contracts/validation/404/mastery/ordering/sync + DELETE `/data` paragraph + error-code list; PRODUCT_SPEC Progress/Learning Map plan/mastery/spaced review/next action; DATABASE_SCHEMA `learning_plan_items`; GLOSSARY Learning Plan/mastery; D-091 immediately after D-090 ending `See docs/superpowers/specs/2026-12-18-learning-plan-mastery-design.md.`); grep stale progress/learning docs.
+- [ ] Update docs per spec R4 (API learning-plan endpoints/contracts/validation/404/mastery/ordering/sync + DELETE `/data` paragraph + error-code list; PRODUCT_SPEC Progress/Learning Map plan/mastery/spaced review/next action; DATABASE_SCHEMA `learning_plan_items` + schema version 1.9 -> 2.0; `docs/database/schema.sql` matching `learning_plan_items` DDL/check/FK/indexes; GLOSSARY Learning Plan/mastery; D-091 immediately after D-090 ending `See docs/superpowers/specs/2026-12-18-learning-plan-mastery-design.md.`); grep stale progress/learning docs.
 - [ ] Run full gates: root `dotnet test -v:q`; from `web/` `npm test -- --reporter=dot`, `npx tsc --noEmit`, `npm run lint`, `npm run build`.
 - [ ] Commit: `git add docs GLOSSARY.md && git commit -m "docs(progress): document learning plan and mastery loop"`.
