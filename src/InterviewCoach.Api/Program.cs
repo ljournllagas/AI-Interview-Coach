@@ -86,6 +86,7 @@ builder.Services.AddScoped<DeletionTombstoneWriter>();
 builder.Services.AddScoped<DeletionService>();
 builder.Services.AddScoped<ProgressService>();
 builder.Services.AddScoped<LearningRecommendationService>();
+builder.Services.AddScoped<LearningPlanService>();
 
 builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
     client => client.Timeout = TimeSpan.FromSeconds(60));

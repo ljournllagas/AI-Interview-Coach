@@ -18,6 +18,13 @@ public static class ProgressEndpoints
         recommendations.MapGet("", ListRecommendations);
         recommendations.MapPost("/{id:guid}/complete", CompleteRecommendation)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
+
+        var plan = app.MapGroup("/api/v1/learning-plan").RequireAuthorization();
+        plan.MapGet("", GetLearningPlan);
+        plan.MapPost("/sync", SyncLearningPlan)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
+        plan.MapPost("/items/{id:guid}/complete", CompleteLearningPlanItem)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
     }
 
     private static async Task<IResult> Overview(
@@ -57,6 +64,31 @@ public static class ProgressEndpoints
         Guid id,
         string? careerProfileKey,
         LearningRecommendationService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.CompleteAsync(id, careerProfileKey, cancellationToken),
+            view => Results.Ok(view));
+
+    private static async Task<IResult> GetLearningPlan(
+        string? careerProfileKey,
+        LearningPlanService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.GetAsync(careerProfileKey, cancellationToken),
+            view => Results.Ok(view));
+
+    private static async Task<IResult> SyncLearningPlan(
+        string? careerProfileKey,
+        LearningPlanService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.SyncAsync(careerProfileKey, cancellationToken),
+            view => Results.Ok(view));
+
+    private static async Task<IResult> CompleteLearningPlanItem(
+        Guid id,
+        string? careerProfileKey,
+        LearningPlanService service,
         CancellationToken cancellationToken) =>
         DocumentResults.ToHttp(
             await service.CompleteAsync(id, careerProfileKey, cancellationToken),

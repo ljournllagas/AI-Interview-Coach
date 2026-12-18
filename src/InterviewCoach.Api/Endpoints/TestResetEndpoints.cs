@@ -24,6 +24,7 @@ public static class TestResetEndpoints
         await db.PrepBriefs.ExecuteDeleteAsync(cancellationToken);
         await db.SkillAssessments.ExecuteDeleteAsync(cancellationToken);
         await db.CodingAttempts.ExecuteDeleteAsync(cancellationToken);
+        await db.LearningPlanItems.ExecuteDeleteAsync(cancellationToken);
         await db.LearningRecommendationSources.ExecuteDeleteAsync(cancellationToken);
         await db.LearningRecommendations.ExecuteDeleteAsync(cancellationToken);
         await db.Interviews.ExecuteDeleteAsync(cancellationToken);

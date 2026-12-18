@@ -33,6 +33,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             DELETE FROM coding_attempts;
             DELETE FROM learning_recommendation_sources;
             DELETE FROM learning_recommendations;
+            DELETE FROM learning_plan_items;
             DELETE FROM interviews;
             DELETE FROM job_descriptions;
             DELETE FROM resumes;
@@ -234,6 +235,15 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 InterviewId = interview.Id,
                 CreatedAt = seededAt,
             });
+            db.LearningPlanItems.Add(new LearningPlanItem
+            {
+                Id = Guid.NewGuid(),
+                CareerProfileId = profileRow.Id,
+                CompetencyKey = "dotnet.async-concurrency",
+                Status = "active",
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            });
             db.DocumentAnalysisCache.Add(new DocumentAnalysisCacheEntry
             {
                 Id = Guid.NewGuid(),
@@ -323,6 +333,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.CodingAttempts.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendationSources.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendations.AnyAsync(Ct));
+            Assert.False(await db.LearningPlanItems.AnyAsync(Ct));
             Assert.False(await db.Interviews.AnyAsync(Ct));
             Assert.False(await db.InterviewTurns.AnyAsync(Ct));
             Assert.False(await db.JobDescriptions.AnyAsync(Ct));

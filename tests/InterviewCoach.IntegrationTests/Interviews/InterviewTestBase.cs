@@ -46,6 +46,7 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
             DELETE FROM learning_recommendation_sources;
             DELETE FROM skill_assessments;
             DELETE FROM learning_recommendations;
+            DELETE FROM learning_plan_items;
             DELETE FROM ai_usage_ledger;
             UPDATE app_settings SET theme_preference = 'system',
                 monthly_budget_php = 1000, default_duration_minutes = 30,

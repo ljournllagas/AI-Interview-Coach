@@ -105,6 +105,15 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
                 InterviewId = interview.Id,
                 CreatedAt = progressNow,
             });
+            db.LearningPlanItems.Add(new LearningPlanItem
+            {
+                Id = Guid.NewGuid(),
+                CareerProfileId = profileRow.Id,
+                CompetencyKey = "c",
+                Status = "active",
+                CreatedAt = progressNow,
+                UpdatedAt = progressNow,
+            });
             await SeedJobDescriptionAsync(db, Hash('a'));
             resumeId = await SeedResumeAsync(db, Hash('b'));
             await SeedCacheAsync(db, "resume", Hash('b'));
@@ -158,6 +167,7 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.False(await check.InterviewTurns.AnyAsync(Ct));
         Assert.False(await check.SkillAssessments.AnyAsync(Ct));
         Assert.False(await check.LearningRecommendations.AnyAsync(Ct));
+        Assert.False(await check.LearningPlanItems.AnyAsync(Ct));
         Assert.False(await check.LearningRecommendationSources.AnyAsync(Ct));
         Assert.False(await check.CodingAttempts.AnyAsync(Ct));
         Assert.False(await check.JobDescriptions.AnyAsync(Ct));
