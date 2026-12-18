@@ -29,7 +29,7 @@ Keep rubricVersion `"2"` + identical v3 dimensions/weights; keep v3 mixes. Updat
 ## 2. Decisions
 
 - Preferred competency is guaranteed in plan selection while existing weights/mix/order rules stay; unknown key is ignored. (default)
-- Prep Brief drill matching is deterministic token-overlap on displayName+description with SortOrder tie-break; no schema change; fallback joined summary only when version has no competencies. (default)
+- Prep Brief drill matching is deterministic token-overlap on `DisplayName + Description` with SortOrder tie-break and lowest-SortOrder zero-match; no schema change; when the version has no competencies (matcher returns null) description and expectation stay empty; no joined-summary fallback remains. (default)
 - Publish v4 instead of editing v3 for depth; rubric/mix unchanged. (default)
 
 ## 3. Out of scope
