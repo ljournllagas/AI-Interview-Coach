@@ -12,6 +12,7 @@ import {
   Type,
   Wallet,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -23,6 +24,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SignalOrb } from "@/components/ui/signal-orb";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { isLearningLevel } from "@/lib/career-profiles/types";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
 import type { InterviewEnvelope, InterviewHistoryItem } from "@/lib/interviews/types";
 import { openInterviewStatuses } from "@/lib/interviews/types";
@@ -60,30 +62,6 @@ const channels = [
 
 const levelLabels = Object.fromEntries(targetLevels.map((level) => [level.value, level.label]));
 
-const profileHints: Record<string, string> = {
-  "dotnet-backend": "C#, ASP.NET Core, EF Core, testing and system design.",
-  "dotnet-backend-engineer": "C#, ASP.NET Core, EF Core, testing and system design.",
-  "ai-engineer": "LLM integration, RAG, evaluation and prompt design.",
-  "cloud-solutions-architect": "Cloud architecture, networking, resilience, migration and cost.",
-  "platform-sre-engineer": "IaC, Kubernetes, CI/CD, observability, SLOs and reliability.",
-  "security-engineer": "Threat modeling, cloud security, DevSecOps, detection and AI security.",
-  "data-engineer": "Data modeling, pipelines, quality, governance and analytics serving.",
-  "ml-platform-engineer": "ML training, evaluation, model serving, MLOps and AI platforms.",
-  "engineering-manager": "People leadership, delivery, technical strategy and AI-native teams.",
-};
-
-const profileCoverage: Record<string, string[]> = {
-  "dotnet-backend": ["C# and .NET", "ASP.NET Core", "EF Core", "Testing", "System design"],
-  "dotnet-backend-engineer": ["C# and .NET", "ASP.NET Core", "EF Core", "Testing", "System design"],
-  "ai-engineer": ["LLM integration", "RAG", "Evaluation", "Prompt design", "System design"],
-  "cloud-solutions-architect": ["Cloud architecture", "Networking", "Resilience", "Migration", "FinOps"],
-  "platform-sre-engineer": ["IaC", "Kubernetes", "CI/CD", "Observability", "SLOs"],
-  "security-engineer": ["Threat modeling", "Cloud security", "DevSecOps", "Detection", "AI security"],
-  "data-engineer": ["Data modeling", "Pipelines", "Data quality", "Governance", "Streaming"],
-  "ml-platform-engineer": ["ML fundamentals", "MLOps", "Model serving", "Evaluation", "AI governance"],
-  "engineering-manager": ["People leadership", "Hiring", "Delivery", "Technical strategy", "AI adoption"],
-};
-
 export type InterviewSetupDraft = {
   careerProfileKey: string;
   targetLevel: string;
@@ -111,7 +89,7 @@ export function NewInterviewForm({
   resumes,
   initial,
 }: {
-  profiles: { key: string; displayName: string }[];
+  profiles: { key: string; displayName: string; description: string }[];
   developerProfile: {
     defaultCareerProfileKey: string | null;
     defaultTargetLevel: string | null;
@@ -420,8 +398,7 @@ export function NewInterviewForm({
                     <span className="flex min-w-0 flex-col gap-1">
                       <span className="font-medium text-text-primary">{profile.displayName}</span>
                       <span className="text-xs leading-relaxed text-text-secondary">
-                        {profileHints[profile.key] ??
-                          "Competencies and scoring are shaped for this track."}
+                        {profile.description}
                       </span>
                     </span>
                   </label>
@@ -785,19 +762,15 @@ export function NewInterviewForm({
 
           {careerProfileKey !== "" && (
             <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
-              <p className="text-xs font-semibold tracking-[0.12em] text-stage-muted uppercase">
-                Typical coverage
-              </p>
-              <ul className="flex flex-wrap gap-1.5">
-                {(profileCoverage[careerProfileKey] ?? []).map((item) => (
-                  <li
-                    key={item}
-                    className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-xs text-stage-faint"
-                  >
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <Link
+                href={`/career-profiles?profile=${encodeURIComponent(careerProfileKey)}${
+                  isLearningLevel(targetLevel) ? `&level=${encodeURIComponent(targetLevel)}` : ""
+                }`}
+                className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-stage-mint underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-mint-strong"
+              >
+                Explore this Career Profile
+                <ArrowRight aria-hidden className="size-4" />
+              </Link>
             </div>
           )}
 

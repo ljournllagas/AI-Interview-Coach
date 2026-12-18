@@ -44,7 +44,12 @@ const ai: CareerProfileSummary = {
 
 const profiles = [dotnet, ai];
 
-const developerProfile = {
+type DeveloperProfile = {
+  defaultCareerProfileKey: string | null;
+  defaultTargetLevel: string | null;
+};
+
+const developerProfile: DeveloperProfile = {
   defaultCareerProfileKey: "dotnet-backend-engineer",
   defaultTargetLevel: "senior",
 };
@@ -116,7 +121,7 @@ function skillsFor(profile: CareerProfileSummary): SkillsProgressView {
 
 type ApiOptions = {
   profiles?: CareerProfileSummary[];
-  developerProfile?: typeof developerProfile;
+  developerProfile?: DeveloperProfile;
   failDeveloperProfile?: boolean;
   failProgress?: boolean;
   detailError?: Error;

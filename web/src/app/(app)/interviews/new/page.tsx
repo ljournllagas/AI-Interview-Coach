@@ -9,7 +9,7 @@ import { serverApiJson } from "@/lib/api/server-fetch";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
 import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
 
-type CareerProfileOption = { key: string; displayName: string };
+type CareerProfileOption = { key: string; displayName: string; description: string };
 type DeveloperProfile = {
   defaultCareerProfileKey: string | null;
   defaultTargetLevel: string | null;

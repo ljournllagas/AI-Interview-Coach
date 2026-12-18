@@ -23,8 +23,16 @@ const apiFetchMock = vi.mocked(apiFetch);
 const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
 
 const profiles = [
-  { key: "dotnet-backend-engineer", displayName: "Dotnet Backend Engineer" },
-  { key: "ai-engineer", displayName: "AI Engineer" },
+  {
+    key: "dotnet-backend-engineer",
+    displayName: "Dotnet Backend Engineer",
+    description: "Backend engineering on .NET.",
+  },
+  {
+    key: "ai-engineer",
+    displayName: "AI Engineer",
+    description: "Building production systems on language models.",
+  },
 ];
 
 const developerProfile = {
@@ -426,5 +434,46 @@ describe("NewInterviewForm", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/open-1"));
+  });
+
+  it("renders_api_profile_descriptions_in_profile_cards", () => {
+    renderForm();
+
+    expect(screen.getByText("Backend engineering on .NET.")).toBeTruthy();
+    expect(screen.getByText("Building production systems on language models.")).toBeTruthy();
+    expect(screen.queryByText(/LLM integration, RAG/)).toBeNull();
+  });
+
+  it("links_selected_profile_to_explorer_with_valid_level_only", () => {
+    render(
+      <NewInterviewForm
+        profiles={profiles}
+        developerProfile={developerProfile}
+        defaultDurationMinutes={60}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+      />,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Explore this Career Profile" }).getAttribute("href"),
+    ).toBe("/career-profiles?profile=dotnet-backend-engineer&level=senior");
+    expect(screen.queryByText("Typical coverage")).toBeNull();
+
+    cleanup();
+    render(
+      <NewInterviewForm
+        profiles={profiles}
+        developerProfile={developerProfile}
+        defaultDurationMinutes={60}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+        initial={{ careerProfileKey: "ai-engineer", targetLevel: "ai_assessed" }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Explore this Career Profile" }).getAttribute("href"),
+    ).toBe("/career-profiles?profile=ai-engineer");
   });
 });

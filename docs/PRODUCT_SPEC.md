@@ -165,6 +165,9 @@ The interview engine is shared. Career specialization is data-driven and supplie
 
 All eight profiles reuse the same profile, competency, rubric, interview-plan, and progress abstractions. The 2027+ expansion research, evidence, .NET-backend roadmap alignment and linked-skill assessments are documented in `docs/CAREER_PROFILE_RESEARCH_2027.md`. There are no planned-only profiles remaining.
 
+### Career Profile explorer and Learning Map
+Signed-in users can browse published Career Profiles at `/career-profiles` and study a Learning Map for the selected profile: the profile description, a target-level selector, competencies grouped by category with coverage weights and the target-level expectation, linked skills with current Proficiency, rubric dimensions with weights, coding capability, the current default marker, and actions to start an interview, view progress or change the default profile. The map uses existing Career Profile and progress APIs, shows no hidden blueprint fields, treats the skills overlay as best-effort and falls back from `ai_assessed` or invalid learning levels to the developer default level, then `mid`. Interview setup renders each profile's API description and links to the explorer instead of hardcoded hints or coverage chips.
+
 ### Profile contract
 Each profile has a stable key, display metadata, version, lifecycle status, target-level expectations, competencies, skill mappings, default rubric dimensions/weights, question-type blueprint, and optional coding-language capabilities. Weights and coverage are configurable per profile and may be adjusted by a selected job description; no illustrative weighting is hardcoded globally. Each interview snapshots the selected profile version and resolved competency/rubric configuration so later edits cannot change historical reports.
 
