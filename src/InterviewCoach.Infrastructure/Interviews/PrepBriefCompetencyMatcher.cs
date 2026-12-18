@@ -28,7 +28,7 @@ public static partial class PrepBriefCompetencyMatcher
         }
 
         var questionTokens = Tokens(question);
-        return options
+        var best = options
             .OrderBy(option => option.SortOrder)
             .Select(option => new
             {
@@ -37,8 +37,8 @@ public static partial class PrepBriefCompetencyMatcher
             })
             .OrderByDescending(item => item.Score)
             .ThenBy(item => item.Option.SortOrder)
-            .First()
-            .Option;
+            .First();
+        return best.Score == 0 ? null : best.Option;
     }
 
     private static HashSet<string> Tokens(string text) =>

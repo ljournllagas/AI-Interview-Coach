@@ -408,9 +408,8 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         Assert.Contains("This is a behavioral interview question.", call.UserContent);
         Assert.Contains("Situation, Task, Action, Result (STAR)", call.UserContent);
         Assert.Contains("No mapped skills are defined for this competency", call.UserContent);
-        Assert.Contains("Competency description: Value and reference types", call.UserContent);
-        Assert.Contains("Expected at mid:", call.UserContent);
-        Assert.DoesNotContain("C# type system and language features:", call.UserContent);
+        Assert.DoesNotContain("Competency description:", call.UserContent);
+        Assert.DoesNotContain("Expected at ", call.UserContent);
         await using var check = factory.CreateDbContext();
         var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
         Assert.Equal("answer-eval-5", row.PromptVersion);

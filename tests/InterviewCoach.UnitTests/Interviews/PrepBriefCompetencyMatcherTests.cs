@@ -29,7 +29,7 @@ public sealed class PrepBriefCompetencyMatcherTests
     [Fact]
     public void Match_ties_by_sort_order_and_ignores_stopwords_and_short_tokens()
     {
-        Assert.Equal("first", PrepBriefCompetencyMatcher.Match("with the from and a b c", Options)?.Key);
+        Assert.Null(PrepBriefCompetencyMatcher.Match("with the from and a b c", Options));
         var tie = new[]
         {
             new PrepBriefCompetencyOption("a", "Alpha", "Widget", "{}", 5),
