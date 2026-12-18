@@ -63,7 +63,7 @@ The competency categories above are parent groupings. Each is decomposed into st
 
 ## 4. 2027+ published profiles
 
-These six tracks were added from 2027+ labor-market and job-posting research (`docs/CAREER_PROFILE_RESEARCH_2027.md`), chosen for demand and for adjacency to a .NET Backend Engineer's career roadmap. Each is a complete, versioned profile with 18 competencies across 6 categories, explicit skill mappings, four-level expectations, scenario seeds, a question-type mix, and its own five-dimension rubric.
+These six tracks were added from 2027+ labor-market and job-posting research (`docs/CAREER_PROFILE_RESEARCH_2027.md`), chosen for demand and for adjacency to a .NET Backend Engineer's career roadmap. Each is a complete, versioned profile with 18 competencies in v1 and 19 in current v2 across 6 categories (one category has four in v2), explicit skill mappings, four-level expectations, scenario seeds, a question-type mix (Engineering Manager v2 adds behavioral), and its own five-dimension rubric (Engineering Manager v2 uses role-native dimension names).
 
 - `cloud-solutions-architect` — Cloud & Solutions Architect: cloud architecture and platform foundations, networking/identity/security architecture, data/integration/AI solution architecture, cost/reliability/operational excellence, modernization/governance/leadership, delivery/assurance/AI-assisted engineering. Strongest direct progression from .NET backend and Azure experience.
 - `platform-sre-engineer` — Platform & Site Reliability Engineer: cloud infrastructure and networking, containers/platform engineering, reliability and observability, automation/capacity/reliability patterns, platform security/cost/AI infrastructure, developer enablement/ownership/governance.

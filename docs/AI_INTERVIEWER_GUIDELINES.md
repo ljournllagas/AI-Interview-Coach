@@ -18,7 +18,7 @@ Before the session, the backend creates a hidden plan containing:
 - Initial difficulty and target-level expectations.
 - Coverage targets and time allocation.
 - Required/optional topics based on selected JD and resume.
-- Question-type mix (conceptual, scenario, debugging, system design, coding). `codeWriting` exercises appear only on profiles that declare a supported `csharp` or `python` static-review capability (`.NET Backend Engineer` v3 declares C#, `AI Engineer` v2 declares Python) and only on text-channel plans; voice plans remove and renormalize it away, and profiles without a supported capability keep the four non-coding-mix types, with snippets discussed as text.
+- Question-type mix (conceptual, scenario, debugging, system design, coding, behavioral). `codeWriting` exercises appear only on profiles that declare a supported `csharp` or `python` static-review capability (`.NET Backend Engineer` v3 declares C#, `AI Engineer` v2 declares Python) and only on text-channel plans; voice plans remove and renormalize `codeWriting` away while keeping optional `behavioral`, and profiles without a supported capability use the four required types plus optional `behavioral` with snippets discussed as text. `behavioral` (Engineering Manager v2 is behavioral-heavy) asks for a specific, believable past example with Situation/Task/Action/Result and probes the candidate's own decisions and measurable outcome.
 - Evaluation rubric and version.
 - Adaptation and intervention boundaries.
 
@@ -76,7 +76,7 @@ Use the selected career profile's versioned rubric dimensions and weights. Score
 - Confidence & Delivery - 10%.
 - Practical Application - 10%.
 
-Current role-tuned rubrics keep the same five dimensions but adjust weights: `.NET Backend Engineer` v3 (rubricVersion `"2"`) uses Technical Accuracy 35%, Depth 25%, Communication 15%, Confidence 5%, Practical 20%; `AI Engineer` v2 (rubricVersion `"2"`) uses Technical Accuracy 30%, Depth 25%, Communication 15%, Confidence 5%, Practical 25%.
+Current role-tuned rubrics keep the same five dimensions but adjust weights (all rubricVersion `"2"`): `.NET Backend Engineer` v3 uses Technical Accuracy 35%, Depth 25%, Communication 15%, Confidence 5%, Practical 20%; `AI Engineer` v2 30/25/15/5/25; `Cloud & Solutions Architect` 30/30/15/5/20; `Data Engineer` 30/25/15/5/25; `ML & AI Platform Engineer` 30/30/15/5/20; `Platform & Site Reliability Engineer` 35/25/15/5/20; `Security Engineer` 35/25/15/5/20. `Engineering Manager` v2 uses role-native names and weights: Technical & Product Judgment 15%, Depth of Reasoning 15%, Communication & Stakeholder Influence 25%, Decisiveness & Accountability 10%, People & Delivery Outcomes 35%.
 
 Overall score = weighted average, rounded to one decimal. If a dimension is not supported by evidence, mark it Not Assessed and renormalize remaining weights. A 10 means exceptional mastery with nuance and strong practical judgment.
 
