@@ -646,6 +646,9 @@ describe("CareerProfileExplorer", () => {
     expect(
       within(suggested).getByText(/Alpha · 8% coverage · 1 of 2 linked skills assessed/),
     ).toBeTruthy();
+    expect(
+      within(suggested).getByRole("button", { name: "Save suggested priorities" }),
+    ).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
       "Alpha",
     ]);
@@ -670,6 +673,7 @@ describe("CareerProfileExplorer", () => {
     expect(
       screen.getByText("No learning priorities identified from the current skill profile."),
     ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save suggested priorities" })).toBeNull();
   });
 
   it("renders_skill_evidence_details", () => {

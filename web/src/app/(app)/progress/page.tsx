@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
+import { LearningPlanPanel } from "@/components/progress/learning-plan-panel";
 import { LearningRecommendations } from "@/components/progress/learning-recommendations";
 import { SkillCatalogue } from "@/components/progress/skill-catalogue";
 import { LinkButton } from "@/components/ui/button";
@@ -15,10 +16,12 @@ import { SignalOrb } from "@/components/ui/signal-orb";
 import { StatusPill } from "@/components/ui/status-pill";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { isLearningLevel, type LearningLevel } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
 import type {
   CareerProfileSummary,
+  LearningPlanView,
   LearningRecommendationView,
   ProgressOverviewView,
   SkillsProgressView,
@@ -59,18 +62,20 @@ export default async function ProgressPage(
   let overview: ProgressOverviewView | null = null;
   let skills: SkillsProgressView | null = null;
   let recommendations: LearningRecommendationView[] = [];
+  let plan: LearningPlanView | null = null;
 
   try {
     profiles = await serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles");
     if (profiles.length > 0) {
       selected = profiles.find((profile) => profile.key === requestedKey) ?? profiles[0];
       const query = `careerProfileKey=${encodeURIComponent(selected.key)}`;
-      [overview, skills, recommendations] = await Promise.all([
+      [overview, skills, recommendations, plan] = await Promise.all([
         serverApiJson<ProgressOverviewView>(`/api/v1/progress/overview?${query}`),
         serverApiJson<SkillsProgressView>(`/api/v1/progress/skills?${query}`),
         serverApiJson<LearningRecommendationView[]>(
           `/api/v1/learning-recommendations?${query}`,
         ),
+        serverApiJson<LearningPlanView>(`/api/v1/learning-plan?${query}`).catch(() => null),
       ]);
     }
   } catch (error) {
@@ -121,6 +126,7 @@ export default async function ProgressPage(
   const practiceQuery = new URLSearchParams({ profile: selected.key });
   const latestLevel =
     overview.latest?.targetLevel ?? overview.recentReports[0]?.targetLevel ?? null;
+  const planLevel: LearningLevel = isLearningLevel(latestLevel) ? latestLevel : "mid";
   if (latestLevel) practiceQuery.set("level", latestLevel);
   const practiceHref = `/interviews/new?${practiceQuery.toString()}`;
   const latestHref = overview.latest
@@ -166,6 +172,27 @@ export default async function ProgressPage(
             );
           })}
         </nav>
+
+        {plan && (
+          <section aria-label="Learning plan">
+            <Card>
+              <CardHeader>
+                <CardTitle>Learning plan</CardTitle>
+                <p className="text-xs text-text-muted">
+                  Saved priorities, mastery evidence and spaced review for {selected.displayName}.
+                </p>
+              </CardHeader>
+              <CardContent>
+                <LearningPlanPanel
+                  key={selected.key}
+                  careerProfileKey={selected.key}
+                  level={planLevel}
+                  plan={plan}
+                />
+              </CardContent>
+            </Card>
+          </section>
+        )}
 
         <section className="flex flex-col gap-5">
           <div className="flex flex-wrap items-end justify-between gap-2">

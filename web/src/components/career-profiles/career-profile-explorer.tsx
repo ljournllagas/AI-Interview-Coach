@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { SaveLearningPlanButton } from "@/components/career-profiles/save-learning-plan-button";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -373,6 +374,11 @@ export function CareerProfileExplorer({
                     </li>
                   ))}
                 </ol>
+              )}
+              {priorities.length > 0 && (
+                <div className="mt-3">
+                  <SaveLearningPlanButton careerProfileKey={detail.key} />
+                </div>
               )}
             </CardContent>
           </Card>

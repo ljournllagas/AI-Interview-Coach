@@ -8,6 +8,7 @@ import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
 import type {
   CareerProfileSummary,
+  LearningPlanView,
   LearningRecommendationView,
   ProgressOverviewView,
   SkillsProgressView,
@@ -155,7 +156,39 @@ type ProfileData = {
   overview: ProgressOverviewView;
   skills: SkillsProgressView;
   recommendations: LearningRecommendationView[];
+  plan?: LearningPlanView | null;
 };
+
+function learningPlan(overrides: Partial<LearningPlanView> = {}): LearningPlanView {
+  return {
+    careerProfileKey: ai.key,
+    displayName: ai.displayName,
+    profileVersionNumber: 2,
+    completedCount: 0,
+    items: [
+      {
+        id: "plan-item-1",
+        competencyKey: "ai.retrieval-search",
+        competencyDisplayName: "Retrieval",
+        category: "RAG and retrieval",
+        coverageWeight: 0.07,
+        mastery: "developing",
+        masteryScore: 75,
+        evidenceCount: 1,
+        interviewEvidenceCount: 1,
+        drillEvidenceCount: 0,
+        codingEvidenceCount: 0,
+        lastPracticedAt: "2026-12-12T00:30:00Z",
+        nextReviewAt: "2026-12-15T00:30:00Z",
+        reviewDue: false,
+        createdAt: "2026-12-10T00:30:00Z",
+        updatedAt: "2026-12-12T00:30:00Z",
+      },
+    ],
+    suggested: [],
+    ...overrides,
+  };
+}
 
 function setupApi(profiles: CareerProfileSummary[], byProfile: Record<string, ProfileData>) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
@@ -167,6 +200,9 @@ function setupApi(profiles: CareerProfileSummary[], byProfile: Record<string, Pr
     if (url.pathname === "/api/v1/progress/skills" && data) return data.skills as never;
     if (url.pathname === "/api/v1/learning-recommendations" && data) {
       return data.recommendations as never;
+    }
+    if (url.pathname === "/api/v1/learning-plan" && data) {
+      return (data.plan ?? null) as never;
     }
     throw new Error(`unexpected path: ${path}`);
   });
@@ -257,6 +293,43 @@ describe("ProgressPage", () => {
         ([path]) => path.includes("/api/v1/progress/overview?careerProfileKey=dotnet-backend-engineer"),
       ),
     ).toBe(true);
+  });
+
+  it("shows_the_learning_plan_section_and_normalizes_ai_assessed_practice_level", async () => {
+    setupApi([dotnet, ai], {
+      [ai.key]: {
+        overview: overview({
+          careerProfileKey: ai.key,
+          displayName: ai.displayName,
+          completedReportCount: 1,
+          recentReports: [
+            {
+              interviewId: "ai1",
+              endedAt: "2026-12-12T00:30:00Z",
+              targetLevel: "ai_assessed",
+              rubricVersion: "1",
+              mode: "interview",
+              overall: 5,
+              comparable: false,
+            },
+          ],
+        }),
+        skills: skillsOverview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+        recommendations: [],
+        plan: learningPlan(),
+      },
+    });
+
+    render(await ProgressPage({ searchParams: Promise.resolve({ profile: ai.key }) }));
+
+    expect(screen.getByRole("heading", { name: "Learning plan" })).toBeTruthy();
+    expect(screen.getByText("Next best action")).toBeTruthy();
+    const practice = screen.getByRole("link", {
+      name: "Practice Retrieval with a learning interview",
+    });
+    expect(practice.getAttribute("href")).toBe(
+      "/interviews/new?profile=ai-engineer&level=mid&mode=learning&competency=ai.retrieval-search",
+    );
   });
 
   it("shows_a_no_profiles_message_and_skips_progress_requests", async () => {

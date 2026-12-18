@@ -124,3 +124,41 @@ export type LearningRecommendationView = {
   updatedAt: string;
   completedAt: string | null;
 };
+
+export type LearningPlanItemView = {
+  id: string;
+  competencyKey: string;
+  competencyDisplayName: string;
+  category: string;
+  coverageWeight: number;
+  mastery: "not_started" | "developing" | "proficient" | string;
+  masteryScore: number | null;
+  evidenceCount: number;
+  interviewEvidenceCount: number;
+  drillEvidenceCount: number;
+  codingEvidenceCount: number;
+  lastPracticedAt: string | null;
+  nextReviewAt: string | null;
+  reviewDue: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type LearningPlanSuggestionView = {
+  competencyKey: string;
+  competencyDisplayName: string;
+  category: string;
+  coverageWeight: number;
+  priority: number;
+  assessedSkillCount: number;
+  skillCount: number;
+};
+
+export type LearningPlanView = {
+  careerProfileKey: string;
+  displayName: string;
+  profileVersionNumber: number;
+  completedCount: number;
+  items: LearningPlanItemView[];
+  suggested: LearningPlanSuggestionView[];
+};
