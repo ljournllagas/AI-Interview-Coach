@@ -304,6 +304,22 @@ public sealed class PracticeDrillService(
         var mappedSkills = mappedSkillRows
             .Select(row => new MappedSkill(row.SkillKey, row.DisplayName))
             .ToList();
+        var competencyRows = await db.ProfileCompetencies
+            .AsNoTracking()
+            .Where(profileCompetency =>
+                profileCompetency.CareerProfileVersionId == drill.CareerProfileVersionId
+                && profileCompetency.Competency.CompetencyKey == drill.CompetencyKey)
+            .Select(profileCompetency => new
+            {
+                profileCompetency.Competency.Description,
+                profileCompetency.LevelExpectations,
+            })
+            .ToListAsync(ct);
+        var competencyGuidance = competencyRows.FirstOrDefault();
+        var competencyDescription = competencyGuidance?.Description?.Trim() ?? string.Empty;
+        var levelExpectation = ProfileCompetencyGuidance.ExpectationFor(
+            ProfileCompetencyGuidance.ParseLevelExpectations(competencyGuidance?.LevelExpectations),
+            drill.JudgedLevel);
 
         try
         {
@@ -322,7 +338,9 @@ public sealed class PracticeDrillService(
                         drill.TargetLevel,
                         drill.JudgedLevel,
                         rubric,
-                        mappedSkills)),
+                        mappedSkills,
+                        competencyDescription,
+                        levelExpectation)),
                     EvaluationPrompts.SchemaJson,
                     InterviewId: null),
                 ct);

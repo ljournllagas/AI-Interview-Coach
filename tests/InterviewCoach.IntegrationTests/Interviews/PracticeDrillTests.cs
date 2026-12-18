@@ -6,6 +6,7 @@ using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Deletion;
+using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -408,6 +409,86 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         var call = Assert.Single(ai.Calls);
         Assert.StartsWith($"practice-drill:{drillId}:eval:{answerId:D}:gen:", call.OperationId);
         Assert.Null(call.InterviewId);
+        var competency = await checkDb.ProfileCompetencies.AsNoTracking()
+            .Include(item => item.Competency)
+            .SingleAsync(item => item.CareerProfileVersionId == row.CareerProfileVersionId
+                && item.Competency.CompetencyKey == row.CompetencyKey, Ct);
+        var expectation = ProfileCompetencyGuidance.ExpectationFor(
+            ProfileCompetencyGuidance.ParseLevelExpectations(competency.LevelExpectations),
+            row.JudgedLevel);
+        Assert.Contains($"Competency description: {competency.Competency.Description.Trim()}", call.UserContent);
+        Assert.Contains($"Expected at {row.JudgedLevel}: {expectation}", call.UserContent);
+    }
+
+    [Fact]
+    public async Task Evaluation_ignores_malformed_profile_expectations_for_drill()
+    {
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db);
+        }
+
+        var drillId = await CreateDrillAsync(client, token, seeded);
+        Guid versionId;
+        string competencyKey;
+        string originalExpectations;
+        await using (var db = Factory.CreateDbContext())
+        {
+            var drill = await db.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
+            versionId = drill.CareerProfileVersionId;
+            competencyKey = drill.CompetencyKey;
+            originalExpectations = await db.ProfileCompetencies.AsNoTracking()
+                .Where(item => item.CareerProfileVersionId == versionId
+                    && item.Competency.CompetencyKey == competencyKey)
+                .Select(item => item.LevelExpectations)
+                .SingleAsync(Ct);
+        }
+
+        try
+        {
+            await using (var db = Factory.CreateDbContext())
+            {
+                await db.ProfileCompetencies
+                    .Where(item => item.CareerProfileVersionId == versionId
+                        && item.Competency.CompetencyKey == competencyKey)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(
+                        item => item.LevelExpectations,
+                        "[]"), Ct);
+            }
+
+            var answerId = Guid.NewGuid();
+            var response = await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                $"/api/v1/practice-drills/{drillId}/answers",
+                token,
+                new { answerId = answerId.ToString(), text = "New answer." });
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await ApiClient.ReadJson(response);
+            Assert.Equal("evaluated", body.GetProperty("status").GetString());
+            var call = Assert.Single(ai.Calls);
+            Assert.Contains("Competency description:", call.UserContent);
+            Assert.DoesNotContain("Expected at ", call.UserContent);
+            await using var check = Factory.CreateDbContext();
+            var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
+            Assert.Equal("answer-eval-5", row.PromptVersion);
+        }
+        finally
+        {
+            await using var db = Factory.CreateDbContext();
+            await db.ProfileCompetencies
+                .Where(item => item.CareerProfileVersionId == versionId
+                    && item.Competency.CompetencyKey == competencyKey)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    item => item.LevelExpectations,
+                    originalExpectations), Ct);
+        }
     }
 
     [Fact]
