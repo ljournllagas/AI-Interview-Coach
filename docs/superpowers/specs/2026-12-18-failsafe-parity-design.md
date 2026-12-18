@@ -4,7 +4,7 @@
 
 **Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
 
-**Goal:** Make Prep Brief drill mapping fail safe on zero overlap, bring six parity profiles to 22 competencies (48 scenarios), and surface per-turn judged levels in the end-of-interview report.
+**Goal:** Make Prep Brief drill mapping fail safe on zero overlap and bring six parity profiles to 22 competencies (48 scenarios); report judged-level visibility already exists and is verified rather than changed.
 
 ## 1. Requirements
 
@@ -17,17 +17,17 @@
 - ML `ml.ai-regulatory-compliance-audit`, category `Evaluation, safety, and governance`, display `AI regulatory compliance and audit readiness`, description `Preparing AI systems for regulation and audit: risk classification, documentation, lineage, evidence retention and control testing.`, skills `regulatory-ai-compliance` 1.0, `ai-governance` 1.0, `audit-readiness` 0.6, `data-lineage` 0.6.
 - SRE `platform.chaos-resilience-program`, category `Automation, capacity, and reliability patterns`, display `Chaos engineering and resilience validation`, description `Building a chaos engineering program: hypotheses, blast-radius controls, game days, observability and learning from controlled failure.`, skills `chaos-engineering` 1.0, `resilience-patterns` 1.0, `disaster-recovery` 0.6, `incident-response` 0.6.
 - security `security.board-risk-investment`, category `Security program and advisory`, display `Board risk reporting and security investment`, description `Translating security risk into board-level metrics, investment cases, tolerances and measurable program outcomes.`, skills `security-metrics` 1.0, `executive-communication` 1.0, `risk-based-prioritization` 0.6, `vendor-evaluation` 0.6.
-Keep rubricVersion `"2"` and identical dimensions/weights and v4 mixes. Update tests: 35 files sorted keys, explicit v1..v5 shapes (v5 22 comps/categories 2-4/sum1/preservation/new key/mix same), loader 35, publisher 35 versions/ProfileCompetencies 695 = 563 + 6×22/current six 5, PublishCommand v5 stdout, CareerProfile loaded 35, PrepBriefPrompts framework fit under 20000.
+Keep rubricVersion `"2"` and identical dimensions/weights and v4 mixes. Update tests: 35 files sorted keys, explicit v1..v5 shapes (v5 22 comps/categories 2-4/sum1/preservation/new key/mix same), loader 35, publisher 35 versions/ProfileCompetencies 695 = 563 + 6×22/current six 5, PublishCommand v5 stdout, CareerProfile loaded 35, PrepBriefPrompts framework fit under 20000. Keep authored new descriptions/expectations concise (similar length to existing competency text); if the framework-fit test fails, shorten the authored expectation/description text rather than raising the 20000 cap.
 
-**R3 - Report judged-level visibility.** In the report view's per-evaluation section render `Judged at {levelLabel}` (or raw judged level when unknown) next to each evaluation's question/competency, using existing `judgedLevel` field; add component test asserting a known judged level is visible. No API change.
+**R3 - Report judged-level visibility (verification only, no code change).** The report view already renders `Judged at {levelLabel(evaluation.judgedLevel)}` in each per-question header (`report-view.tsx` lines ~724-727) and has existing test `formats_the_judged_level_and_dimension_scores_in_the_question_header`; do not add a second label or duplicate work. Verification: keep that existing test passing in the full gates.
 
-**R4 - Docs and gates.** Update `API_SPEC.md` (zero-overlap Prep Brief drill guidance empty; v5 counts), `PRODUCT_SPEC.md` (v5 sixth new topics/22 comps, report judged-level visibility), `AI_INTEGRATION.md`/`AI_INTERVIEWER_GUIDELINES.md` (zero-overlap empty guidance), `CAREER_PROFILE_FRAMEWORK.md`/`CAREER_PROFILE_RESEARCH_2027.md` v5 21→22 wording, `DECISION_LOG.md` D-089 after D-088 (no DB schema/migration/consent change). Full gates.
+**R4 - Docs and gates.** Update `API_SPEC.md` (zero-overlap Prep Brief drill guidance empty; v5 counts; EM behavioral mix v2/v3/v4/v5 wording), `PRODUCT_SPEC.md` (zero-overlap empty guidance wording line ~180; v5 sixth new topics/22 comps; EM behavioral mix v3/v4/v5 wording), `AI_INTEGRATION.md`/`AI_INTERVIEWER_GUIDELINES.md` (zero-overlap empty guidance; EM mix v2/v3/v4/v5 wording in guidelines line ~21), `CAREER_PROFILE_FRAMEWORK.md`/`CAREER_PROFILE_RESEARCH_2027.md` v5 21→22 wording, `DECISION_LOG.md` D-089 after D-088 (no DB schema/migration/consent change). Full gates including existing report-view judged-level test.
 
 ## 2. Decisions
 
 - Zero-overlap Prep Brief matching returns no guidance rather than arbitrary first competency. (default)
 - Publish v5 adding one competency per parity profile; rubric/mix unchanged. (default)
-- Report shows stored judged level; no new API/schema. (default)
+- Report judged-level display is already implemented; no duplicate UI or API/schema change. (default)
 
 ## 3. Out of scope
 
