@@ -176,6 +176,8 @@ A job description can influence competency selection and emphasis, but cannot si
 ### Progress and learning
 Maintain separate proficiency views per profile (no readiness score in MVP). Shared skills can contribute evidence to more than one profile only through explicit competency mappings; do not automatically copy a score between unrelated competencies. Learning recommendations are tagged to the profile and competency that motivated them.
 
+Assessment and study outputs are grounded in the authored Career Profile framework: evaluation prompts receive the competency description and judged-level expectation from the interview's profile version; report prompts receive plan objectives and profile-version competency descriptions; Prep Brief prompts receive a bounded Career Profile framework block; and the client-side study prompt includes the Career Profile name, target-level expectations and rubric weights when available.
+
 ## 8. Coding interview requirements
 
 - Monaco Editor in the text interview workspace; coding exercises are text-channel only and voice plans exclude them.
