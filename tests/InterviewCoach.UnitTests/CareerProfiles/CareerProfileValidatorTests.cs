@@ -99,6 +99,42 @@ public sealed class CareerProfileValidatorTests
         Assert.Contains(violations, violation => violation.Path == "$.questionTypeMix.mid.codeWriting");
     }
 
+    [Fact]
+    public void Behavioral_share_is_accepted_when_shares_sum_to_one()
+    {
+        var violations = ValidateV2(root =>
+        {
+            root["questionTypeMix"]!["mid"]!["concept"] = 0.10m;
+            root["questionTypeMix"]!["mid"]!["behavioral"] = 0.10m;
+        });
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void Behavioral_share_must_be_less_than_one()
+    {
+        var violations = ValidateV2(root =>
+        {
+            root["questionTypeMix"]!["mid"]!["concept"] = 0m;
+            root["questionTypeMix"]!["mid"]!["scenarioDesign"] = 0m;
+            root["questionTypeMix"]!["mid"]!["diagnoseDebug"] = 0m;
+            root["questionTypeMix"]!["mid"]!["codeReading"] = 0m;
+            root["questionTypeMix"]!["mid"]!["codeWriting"] = 0m;
+            root["questionTypeMix"]!["mid"]!["behavioral"] = 1m;
+        });
+
+        Assert.Contains(violations, violation => violation.Path == "$.questionTypeMix.mid.behavioral");
+    }
+
+    [Fact]
+    public void Behavioral_share_is_included_in_level_sum()
+    {
+        var violations = ValidateV2(root => root["questionTypeMix"]!["mid"]!["behavioral"] = 0.10m);
+
+        Assert.Contains(violations, violation => violation.Path == "$.questionTypeMix.mid");
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(1.2)]

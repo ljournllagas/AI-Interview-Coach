@@ -20,6 +20,8 @@ public static class CareerProfileValidator
 
     private const string CodeWritingQuestionType = "codeWriting";
 
+    private const string BehavioralQuestionType = "behavioral";
+
     private static readonly string[] Levels = ["junior", "mid", "senior", "architect"];
 
     private static readonly string[] QuestionTypes = ["concept", "scenarioDesign", "diagnoseDebug", "codeReading"];
@@ -387,6 +389,21 @@ public static class CareerProfileValidator
                 }
 
                 total += codeWritingShare;
+            }
+
+            if (shares.TryGetValue(BehavioralQuestionType, out var behavioralShare))
+            {
+                if (behavioralShare < 0m || behavioralShare >= 1m)
+                {
+                    Add(violations, file, $"{path}.{BehavioralQuestionType}", "Share must be at least 0 and less than 1.");
+                }
+
+                if (behavioralShare.Scale > 5)
+                {
+                    Add(violations, file, $"{path}.{BehavioralQuestionType}", "Share must have at most 5 decimal places.");
+                }
+
+                total += behavioralShare;
             }
 
             if (Math.Abs(total - 1m) > SumTolerance)

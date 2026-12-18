@@ -141,7 +141,8 @@
         "scenarioDesign": { "type": "number" },
         "diagnoseDebug": { "type": "number" },
         "codeReading": { "type": "number" },
-        "codeWriting": { "type": "number" }
+        "codeWriting": { "type": "number" },
+        "behavioral": { "type": "number" }
       }
     }
   }
