@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Complete the adaptive learning loop across all profiles (real `ai_assessed` progression, Prep Brief drill grounding, per-competency practice actions, snapshot study guidance) and close the remaining content/behavioral depth gaps with v3 files for the six parity profiles.
 
@@ -35,3 +35,4 @@
 ## 4. Verification approach
 
 Unit/integration/component/page tests for R1-R5; full gates and stale-doc grep for R6.
+
