@@ -1802,6 +1802,60 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.ToTable("prep_briefs", (string)null);
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Progress.LearningPlanItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("CareerProfileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("career_profile_id");
+
+                    b.Property<string>("CompetencyKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("competency_key");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("active")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_learning_plan_items");
+
+                    b.HasIndex("CareerProfileId", "CompetencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_learning_plan_items_profile_competency");
+
+                    b.HasIndex("CareerProfileId", "Status")
+                        .HasDatabaseName("ix_learning_plan_items_profile_status");
+
+                    b.ToTable("learning_plan_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_learning_plan_items_status", "status IN ('active','completed')");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Progress.LearningRecommendation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2326,6 +2380,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ResumeVersionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_prep_briefs_resume_versions_resume_version_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Progress.LearningPlanItem", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.CareerProfiles.CareerProfile", null)
+                        .WithMany()
+                        .HasForeignKey("CareerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_learning_plan_items_career_profiles_career_profile_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Progress.LearningRecommendation", b =>

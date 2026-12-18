@@ -1,0 +1,210 @@
+namespace InterviewCoach.Application.Progress;
+
+public sealed record LearningEvidence(string Source, int? Score, DateTimeOffset OccurredAt);
+
+public sealed record LearningMasteryResult(
+    string Mastery,
+    int? MasteryScore,
+    int EvidenceCount,
+    int InterviewEvidenceCount,
+    int DrillEvidenceCount,
+    int CodingEvidenceCount,
+    DateTimeOffset? LastPracticedAt,
+    DateTimeOffset? NextReviewAt,
+    bool ReviewDue);
+
+public sealed record LearningPlanCompetencySource(
+    string CompetencyKey,
+    string DisplayName,
+    string Category,
+    decimal CoverageWeight,
+    int SortOrder,
+    IReadOnlyList<string> SkillKeys);
+
+public sealed record LearningPlanRankedCompetency(
+    string CompetencyKey,
+    string DisplayName,
+    string Category,
+    decimal CoverageWeight,
+    decimal Priority,
+    int AssessedSkillCount,
+    int SkillCount,
+    int SortOrder);
+
+public static class LearningPlanRules
+{
+    public const string SourceInterview = "interview";
+
+    public const string SourcePracticeDrill = "practice_drill";
+
+    public const string SourceCodingLab = "coding_lab";
+
+    public const string NotStarted = "not_started";
+
+    public const string Developing = "developing";
+
+    public const string Proficient = "proficient";
+
+    private static readonly IReadOnlyDictionary<(string ProfileKey, string ChallengeKey), string> ChallengeCompetencies =
+        new Dictionary<(string, string), string>
+        {
+            [("dotnet-backend-engineer", "chunk-by-size")] = "dotnet.csharp-type-system",
+            [("dotnet-backend-engineer", "distinct-in-order")] = "dotnet.code-quality-review",
+            [("dotnet-backend-engineer", "group-totals")] = "dotnet.sql-query-performance",
+            [("dotnet-backend-engineer", "keyset-page-filter")] = "dotnet.efcore-data-access",
+            [("dotnet-backend-engineer", "outbox-dispatch-plan")] = "dotnet.messaging-async-workflows",
+            [("dotnet-backend-engineer", "paginate-window")] = "dotnet.api-design-validation",
+            [("dotnet-backend-engineer", "rate-limit-window")] = "dotnet.service-architecture",
+            [("dotnet-backend-engineer", "retry-delays")] = "dotnet.performance-reliability",
+            [("ai-engineer", "cosine-similarity")] = "ai.retrieval-search",
+            [("ai-engineer", "eval-pass-at-k")] = "ai.offline-online-evaluation",
+            [("ai-engineer", "merge-intervals")] = "ai.python-engineering",
+            [("ai-engineer", "reciprocal-rank-fusion")] = "ai.retrieval-search",
+            [("ai-engineer", "text-chunk-overlap")] = "ai.rag-ingestion-chunking",
+            [("ai-engineer", "token-f1")] = "ai.offline-online-evaluation",
+            [("ai-engineer", "tool-loop-budget")] = "ai.mcp-agent-protocols",
+            [("ai-engineer", "top-k-tokens")] = "ai.python-engineering",
+            [("cloud-solutions-architect", "allocate-cost")] = "cloud.cost-finops",
+            [("cloud-solutions-architect", "select-standby-region")] = "cloud.resilience-dr",
+            [("cloud-solutions-architect", "untagged-resources")] = "cloud.identity-governance",
+            [("data-engineer", "partition-late-events")] = "data.streaming-late-data-reconciliation",
+            [("data-engineer", "schema-drift-fields")] = "data.data-contracts-mesh",
+            [("data-engineer", "upsert-latest-rows")] = "data.data-quality",
+            [("ml-platform-engineer", "normalize-features")] = "ml.ml-fundamentals",
+            [("ml-platform-engineer", "probability-log-loss")] = "ml.train-evaluate",
+            [("ml-platform-engineer", "prune-stale-versions")] = "ml.mlops-lifecycle",
+            [("platform-sre-engineer", "error-budget-minutes")] = "platform.slo-error-budgets",
+            [("platform-sre-engineer", "rollout-canary-decision")] = "platform.release-engineering",
+            [("platform-sre-engineer", "slo-window-burn")] = "platform.slo-error-budgets",
+            [("security-engineer", "redact-query-secrets")] = "security.secure-coding",
+            [("security-engineer", "required-scope-gaps")] = "security.identity-access",
+            [("security-engineer", "rotate-due-keys")] = "security.cryptography-data",
+        };
+
+    public static string? CompetencyForChallenge(string profileKey, string challengeKey) =>
+        ChallengeCompetencies.TryGetValue((profileKey, challengeKey), out var competencyKey)
+            ? competencyKey
+            : null;
+
+    public static IReadOnlyList<LearningPlanRankedCompetency> RankSuggestions(
+        IReadOnlyList<LearningPlanCompetencySource> competencies,
+        IReadOnlyDictionary<string, int> proficiencyRanks,
+        IReadOnlySet<string> excludedKeys,
+        int limit = 3)
+    {
+        ArgumentNullException.ThrowIfNull(competencies);
+        ArgumentNullException.ThrowIfNull(proficiencyRanks);
+        ArgumentNullException.ThrowIfNull(excludedKeys);
+        if (limit <= 0)
+        {
+            return [];
+        }
+
+        var ranked = new List<LearningPlanRankedCompetency>();
+        foreach (var competency in competencies)
+        {
+            if (excludedKeys.Contains(competency.CompetencyKey)
+                || competency.SkillKeys is null
+                || competency.SkillKeys.Count == 0)
+            {
+                continue;
+            }
+
+            var totalGap = 0m;
+            var assessed = 0;
+            foreach (var skillKey in competency.SkillKeys)
+            {
+                var rank = proficiencyRanks.TryGetValue(skillKey, out var value)
+                    ? Math.Clamp(value, 0, 5)
+                    : 0;
+                if (rank > 0)
+                {
+                    assessed++;
+                }
+
+                totalGap += (5m - rank) / 5m;
+            }
+
+            var averageGap = totalGap / competency.SkillKeys.Count;
+            var priority = Round6(competency.CoverageWeight * averageGap);
+            if (priority <= 0)
+            {
+                continue;
+            }
+
+            ranked.Add(new LearningPlanRankedCompetency(
+                competency.CompetencyKey,
+                competency.DisplayName,
+                competency.Category,
+                competency.CoverageWeight,
+                priority,
+                assessed,
+                competency.SkillKeys.Count,
+                competency.SortOrder));
+        }
+
+        return ranked
+            .OrderByDescending(item => item.Priority)
+            .ThenByDescending(item => item.CoverageWeight)
+            .ThenBy(item => item.SortOrder)
+            .ThenBy(item => item.CompetencyKey, StringComparer.Ordinal)
+            .Take(limit)
+            .ToList();
+    }
+
+    public static LearningMasteryResult ComputeMastery(
+        IReadOnlyList<LearningEvidence> evidence,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(evidence);
+        if (evidence.Count == 0)
+        {
+            return new LearningMasteryResult(NotStarted, null, 0, 0, 0, 0, null, null, false);
+        }
+
+        var scored = evidence
+            .Where(item => item.Score is not null)
+            .Select(item => (decimal)item.Score!.Value)
+            .ToList();
+        int? score = scored.Count == 0
+            ? null
+            : RoundScore(scored.Average());
+        var last = evidence.Max(item => item.OccurredAt);
+        var interval = evidence.Count < 2
+            ? TimeSpan.FromDays(1)
+            : score is null or < 70
+                ? TimeSpan.FromDays(2)
+                : TimeSpan.FromDays(7);
+        var next = last + interval;
+        var proficient = evidence.Count >= 2 && score >= 70;
+        return new LearningMasteryResult(
+            proficient ? Proficient : Developing,
+            score,
+            evidence.Count,
+            evidence.Count(item => item.Source == SourceInterview),
+            evidence.Count(item => item.Source == SourcePracticeDrill),
+            evidence.Count(item => item.Source == SourceCodingLab),
+            last,
+            next,
+            now >= next);
+    }
+
+    public static int CodingScore(int passedTests, int totalTests, string status)
+    {
+        if (totalTests > 0)
+        {
+            return Math.Clamp(
+                RoundScore(100m * Math.Clamp(passedTests, 0, totalTests) / totalTests),
+                0,
+                100);
+        }
+
+        return status == "passed" ? 100 : 0;
+    }
+
+    public static decimal Round6(decimal value) =>
+        Math.Round(value, 6, MidpointRounding.AwayFromZero);
+
+    public static int RoundScore(decimal value) =>
+        Math.Clamp((int)Math.Round(value, 0, MidpointRounding.AwayFromZero), 0, 100);
+}

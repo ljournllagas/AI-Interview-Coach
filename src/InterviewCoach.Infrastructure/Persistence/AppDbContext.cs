@@ -69,6 +69,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<SkillAssessment> SkillAssessments => Set<SkillAssessment>();
 
+    public DbSet<LearningPlanItem> LearningPlanItems => Set<LearningPlanItem>();
+
     public DbSet<LearningRecommendation> LearningRecommendations => Set<LearningRecommendation>();
 
     public DbSet<LearningRecommendationSource> LearningRecommendationSources => Set<LearningRecommendationSource>();

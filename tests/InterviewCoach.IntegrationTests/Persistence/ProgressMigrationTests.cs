@@ -109,6 +109,65 @@ public sealed class ProgressMigrationTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Learning_plan_table_has_columns_indexes_check_and_restrict_fk()
+    {
+        await using var db = factory.CreateDbContext();
+
+        var columns = await db.Database.SqlQuery<string>($"""
+            SELECT column_name FROM information_schema.columns
+            WHERE table_name = 'learning_plan_items' AND column_name IN
+              ('id','career_profile_id','competency_key','status','created_at','updated_at','completed_at')
+            """).ToListAsync(Ct);
+        Assert.Equal(7, columns.Count);
+
+        var metadata = await db.Database.SqlQuery<string>($"""
+            SELECT column_name || ':' || is_nullable || ':' || coalesce(character_maximum_length::text, '') || ':' || data_type
+            FROM information_schema.columns
+            WHERE table_name = 'learning_plan_items'
+              AND column_name IN ('competency_key','status','completed_at')
+            """).ToListAsync(Ct);
+        Assert.Contains("competency_key:NO:120:character varying", metadata);
+        Assert.Contains("status:NO:20:character varying", metadata);
+        Assert.Contains("completed_at:YES::timestamp with time zone", metadata);
+
+        var defaults = await db.Database.SqlQuery<string>($"""
+            SELECT column_name || ':' || column_default FROM information_schema.columns
+            WHERE table_name = 'learning_plan_items' AND column_name IN ('id','status')
+            """).ToListAsync(Ct);
+        Assert.Contains(defaults, value => value.StartsWith("id:gen_random_uuid()", StringComparison.Ordinal));
+        Assert.Contains(defaults, value => value.StartsWith("status:'active'", StringComparison.Ordinal));
+
+        var checks = await db.Database.SqlQuery<string>($"""
+            SELECT conname || ':' || pg_get_constraintdef(oid)
+            FROM pg_constraint
+            WHERE conname = 'ck_learning_plan_items_status'
+            """).ToListAsync(Ct);
+        var check = Assert.Single(checks);
+        Assert.Contains("'active'", check);
+        Assert.Contains("'completed'", check);
+
+        var indexes = await db.Database.SqlQuery<string>($"""
+            SELECT indexname || ':' || indexdef FROM pg_indexes
+            WHERE tablename = 'learning_plan_items'
+            """).ToListAsync(Ct);
+        var indexesByKey = indexes.ToDictionary(value => value.Split(':')[0], value => value);
+        Assert.Contains("UNIQUE", indexesByKey["ux_learning_plan_items_profile_competency"], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("(career_profile_id, competency_key)", indexesByKey["ux_learning_plan_items_profile_competency"]);
+        Assert.Contains("(career_profile_id, status)", indexesByKey["ix_learning_plan_items_profile_status"]);
+
+        var fks = await db.Database.SqlQuery<string>($"""
+            SELECT tc.table_name || '->' || ccu.table_name || ':' || rc.delete_rule
+            FROM information_schema.referential_constraints rc
+            JOIN information_schema.table_constraints tc
+              ON tc.constraint_name = rc.constraint_name AND tc.constraint_schema = rc.constraint_schema
+            JOIN information_schema.constraint_column_usage ccu
+              ON ccu.constraint_name = tc.constraint_name AND ccu.constraint_schema = tc.constraint_schema
+            WHERE tc.table_name = 'learning_plan_items'
+            """).ToListAsync(Ct);
+        Assert.Contains("learning_plan_items->career_profiles:RESTRICT", fks);
+    }
+
+    [Fact]
     public async Task Progress_foreign_keys_have_the_expected_delete_rules()
     {
         await using var db = factory.CreateDbContext();

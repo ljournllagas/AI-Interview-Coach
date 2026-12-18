@@ -101,6 +101,41 @@ public sealed record LearningRecommendationView(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? CompletedAt);
 
+public sealed record LearningPlanView(
+    string CareerProfileKey,
+    string DisplayName,
+    int ProfileVersionNumber,
+    int CompletedCount,
+    IReadOnlyList<LearningPlanItemView> Items,
+    IReadOnlyList<LearningPlanSuggestionView> Suggested);
+
+public sealed record LearningPlanItemView(
+    Guid Id,
+    string CompetencyKey,
+    string CompetencyDisplayName,
+    string Category,
+    decimal CoverageWeight,
+    string Mastery,
+    int? MasteryScore,
+    int EvidenceCount,
+    int InterviewEvidenceCount,
+    int DrillEvidenceCount,
+    int CodingEvidenceCount,
+    DateTimeOffset? LastPracticedAt,
+    DateTimeOffset? NextReviewAt,
+    bool ReviewDue,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt);
+
+public sealed record LearningPlanSuggestionView(
+    string CompetencyKey,
+    string CompetencyDisplayName,
+    string Category,
+    decimal CoverageWeight,
+    decimal Priority,
+    int AssessedSkillCount,
+    int SkillCount);
+
 public static class ProgressErrors
 {
     public const string CareerProfileRequired = "Choose a career profile.";
@@ -117,4 +152,7 @@ public static class ProgressErrors
 
     public static readonly (int Status, string Code, string Detail) LearningRecommendationNotFound =
         (404, "LEARNING_RECOMMENDATION_NOT_FOUND", "Learning recommendation not found.");
+
+    public static readonly (int Status, string Code, string Detail) LearningPlanItemNotFound =
+        (404, "LEARNING_PLAN_ITEM_NOT_FOUND", "Learning plan item not found.");
 }
