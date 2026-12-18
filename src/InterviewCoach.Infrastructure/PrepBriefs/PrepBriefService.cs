@@ -256,6 +256,29 @@ public sealed class PrepBriefService(
                 row.TotalTests,
                 CodingAttemptDetail.Build(row.Feedback, row.Result)))
             .ToList();
+        var frameworkRows = await db.ProfileCompetencies
+            .AsNoTracking()
+            .Where(row => row.CareerProfileVersionId == profile.VersionId)
+            .OrderBy(row => row.SortOrder)
+            .Select(row => new
+            {
+                row.Competency.CompetencyKey,
+                row.Competency.DisplayName,
+                row.Competency.Category,
+                row.CoverageWeight,
+                row.Competency.Description,
+                row.LevelExpectations,
+            })
+            .ToListAsync(ct);
+        var framework = frameworkRows
+            .Select(row => new PrepBriefFrameworkCompetency(
+                row.CompetencyKey,
+                row.DisplayName,
+                row.Category,
+                row.CoverageWeight,
+                row.Description,
+                ProfileCompetencyGuidance.ParseLevelExpectations(row.LevelExpectations)))
+            .ToList();
         var promptInput = new PrepBriefPromptInput(
             job.Title?.Trim() ?? string.Empty,
             job.Company?.Trim() ?? string.Empty,
@@ -270,7 +293,8 @@ public sealed class PrepBriefService(
             overview,
             skills,
             practiceDrills,
-            codingAttempts);
+            codingAttempts,
+            framework);
         var userContent = PrepBriefPrompts.UserContent(promptInput);
         var inputHash = Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(userContent))).ToLowerInvariant();

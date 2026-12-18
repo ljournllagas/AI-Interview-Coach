@@ -12,6 +12,7 @@ using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Infrastructure.Deletion;
+using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +63,136 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    [Fact]
+    public async Task Generate_prompt_includes_profile_framework_block()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var call = Assert.Single(ai.Calls);
+        var content = call.UserContent.ReplaceLineEndings("\n");
+        Assert.Contains("Career Profile framework:\n----- BEGIN UNTRUSTED DATA -----\n", content);
+        var frameworkStart = content.IndexOf("Career Profile framework:", StringComparison.Ordinal);
+        var endMarker = content.IndexOf("----- END UNTRUSTED DATA -----", frameworkStart, StringComparison.Ordinal);
+        var framework = content[frameworkStart..endMarker];
+        Assert.Contains("dotnet.", framework);
+        Assert.Contains("weight ", framework);
+        Assert.Contains("  junior: ", framework);
+        Assert.Contains(" | mid: ", framework);
+        Assert.Contains(" | senior: ", framework);
+        Assert.Contains(" | architect: ", framework);
+        string description;
+        string expectation;
+        await using (var db = factory.CreateDbContext())
+        {
+            var profile = await db.CareerProfiles.AsNoTracking()
+                .SingleAsync(row => row.ProfileKey == ProfileKey, Ct);
+            var version = await db.CareerProfileVersions.AsNoTracking()
+                .SingleAsync(row => row.CareerProfileId == profile.Id
+                    && row.VersionNumber == profile.CurrentVersionNumber, Ct);
+            var competency = await db.ProfileCompetencies.AsNoTracking()
+                .Include(row => row.Competency)
+                .Where(row => row.CareerProfileVersionId == version.Id)
+                .OrderBy(row => row.SortOrder)
+                .FirstAsync(Ct);
+            description = competency.Competency.Description.Trim();
+            expectation = ProfileCompetencyGuidance.ExpectationFor(
+                ProfileCompetencyGuidance.ParseLevelExpectations(competency.LevelExpectations),
+                "junior");
+            Assert.Contains(competency.Competency.CompetencyKey, framework);
+            Assert.Contains(description, framework);
+            Assert.Contains($"junior: {expectation}", framework);
+        }
+    }
+
+    [Fact]
+    public async Task Generate_tolerates_malformed_framework_level_expectations()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        Guid versionId;
+        string competencyKey;
+        string originalExpectations;
+        await using (var db = factory.CreateDbContext())
+        {
+            var profile = await db.CareerProfiles.AsNoTracking()
+                .Include(row => row.Versions)
+                .SingleAsync(row => row.ProfileKey == ProfileKey, Ct);
+            versionId = profile.Versions.Single(row => row.VersionNumber == profile.CurrentVersionNumber).Id;
+            var competency = await db.ProfileCompetencies.AsNoTracking()
+                .Include(row => row.Competency)
+                .Where(row => row.CareerProfileVersionId == versionId)
+                .OrderBy(row => row.SortOrder)
+                .FirstAsync(Ct);
+            competencyKey = competency.Competency.CompetencyKey;
+            originalExpectations = competency.LevelExpectations;
+        }
+
+        try
+        {
+            await using (var db = factory.CreateDbContext())
+            {
+                await db.ProfileCompetencies
+                    .Where(row => row.CareerProfileVersionId == versionId
+                        && row.Competency.CompetencyKey == competencyKey)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(
+                        row => row.LevelExpectations,
+                        "[]"), Ct);
+            }
+
+            var response = await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+                token,
+                new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var call = Assert.Single(ai.Calls);
+            var content = call.UserContent.ReplaceLineEndings("\n");
+            var lineStart = content.IndexOf($"- {competencyKey} ", StringComparison.Ordinal);
+            Assert.True(lineStart >= 0);
+            var expectationLine = content[lineStart..].Split('\n')[1];
+            Assert.Equal("  junior:  | mid:  | senior:  | architect: ", expectationLine);
+            var body = await ApiClient.ReadJson(response);
+            var id = body.GetProperty("id").GetGuid();
+            await using var check = factory.CreateDbContext();
+            var row = await check.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == id, Ct);
+            Assert.Equal("prep-brief-5", row.PromptVersion);
+        }
+        finally
+        {
+            await using var db = factory.CreateDbContext();
+            await db.ProfileCompetencies
+                .Where(row => row.CareerProfileVersionId == versionId
+                    && row.Competency.CompetencyKey == competencyKey)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    row => row.LevelExpectations,
+                    originalExpectations), Ct);
+        }
+    }
 
     [Fact]
     public async Task Generate_persists_normalized_brief_and_returns_view()
@@ -123,7 +254,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
             var row = await db.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == id, Ct);
             Assert.Matches("^[0-9a-f]{64}$", row.InputHash);
             Assert.Equal(expectedHash, row.InputHash);
-            Assert.Equal("prep-brief-4", row.PromptVersion);
+            Assert.Equal("prep-brief-5", row.PromptVersion);
             Assert.Equal("test-reasoning", row.ModelId);
             using var stored = JsonDocument.Parse(row.Content);
             Assert.Equal("Strong backend fit.", stored.RootElement.GetProperty("summary").GetString());
@@ -313,7 +444,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         await using (var db = factory.CreateDbContext())
         {
             var row = await db.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == briefId, Ct);
-            Assert.Equal("prep-brief-4", row.PromptVersion);
+            Assert.Equal("prep-brief-5", row.PromptVersion);
             Assert.Equal(expectedHash, row.InputHash);
             beforeGets = (
                 await db.PrepBriefs.CountAsync(Ct),
@@ -570,7 +701,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         using (var check = factory.CreateDbContext())
         {
             var row = await check.PrepBriefs.AsNoTracking().SingleAsync(item => item.Id == newId, Ct);
-            Assert.Equal("prep-brief-4", row.PromptVersion);
+            Assert.Equal("prep-brief-5", row.PromptVersion);
             Assert.Equal(0, await check.Interviews.CountAsync(Ct));
         }
 
@@ -1279,3 +1410,4 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         Guid? ResumeId,
         Guid? ResumeVersionId);
 }
+

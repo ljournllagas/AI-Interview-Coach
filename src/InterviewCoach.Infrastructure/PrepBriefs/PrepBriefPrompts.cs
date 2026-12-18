@@ -19,7 +19,16 @@ public sealed record PrepBriefPromptInput(
     ProgressOverviewView Overview,
     SkillsProgressView Skills,
     IReadOnlyList<PrepBriefDrillEvidence> PracticeDrills,
-    IReadOnlyList<PrepBriefCodingEvidence> CodingAttempts);
+    IReadOnlyList<PrepBriefCodingEvidence> CodingAttempts,
+    IReadOnlyList<PrepBriefFrameworkCompetency>? FrameworkCompetencies = null);
+
+public sealed record PrepBriefFrameworkCompetency(
+    string Key,
+    string DisplayName,
+    string Category,
+    decimal CoverageWeight,
+    string Description,
+    IReadOnlyDictionary<string, string?> LevelExpectations);
 
 public sealed record PrepBriefDrillEvidence(
     string Question,
@@ -88,7 +97,19 @@ public sealed record PrepBriefCodingEvidence(
 
 public static class PrepBriefPrompts
 {
-    public const string PromptVersion = "prep-brief-4";
+    public const string PromptVersion = "prep-brief-5";
+
+    public const int MaxFrameworkCharacters = 6000;
+
+    public const int MaxFrameworkDescriptionCharacters = 500;
+
+    public const int MaxFrameworkExpectationCharacters = 300;
+
+    public const int MaxFrameworkDisplayNameCharacters = 160;
+
+    public const int MaxFrameworkCategoryCharacters = 120;
+
+    public const int MaxFrameworkKeyCharacters = 120;
 
     public const int MaxPracticeDrills = 5;
 
@@ -196,6 +217,12 @@ public static class PrepBriefPrompts
         builder.AppendLine(EndData);
         builder.AppendLine();
 
+        builder.AppendLine("Career Profile framework:");
+        builder.AppendLine(BeginData);
+        builder.AppendLine(FrameworkSummary(input));
+        builder.AppendLine(EndData);
+        builder.AppendLine();
+
         builder.AppendLine("Return only JSON with summary, requirements, gaps, likelyQuestions and studyActions.");
         builder.AppendLine("Each requirements item has requirement, importance, status, resumeEvidence, interviewEvidence and action; each gaps item has title, priority, why and action; each likelyQuestions item has question, kind and focus; studyActions are strings.");
         builder.AppendLine("Use importance values required, nice_to_have or responsibility; status values strong, partial or gap; priority values high, medium or low; kind values technical or behavioral.");
@@ -204,6 +231,39 @@ public static class PrepBriefPrompts
         builder.AppendLine(PlainLanguageRules.FeedbackRules);
 
         return builder.ToString().ReplaceLineEndings("\n");
+    }
+
+    private static string FrameworkSummary(PrepBriefPromptInput input)
+    {
+        var framework = input.FrameworkCompetencies ?? [];
+        if (framework.Count == 0)
+        {
+            return "No competency framework available.";
+        }
+
+        var builder = new StringBuilder();
+        foreach (var competency in framework)
+        {
+            builder.AppendLine(
+                $"- {Safe(Truncate((competency.Key ?? string.Empty).Trim(), MaxFrameworkKeyCharacters))} "
+                + $"({Safe(Truncate((competency.DisplayName ?? string.Empty).Trim(), MaxFrameworkDisplayNameCharacters))}) "
+                + $"[{Safe(Truncate((competency.Category ?? string.Empty).Trim(), MaxFrameworkCategoryCharacters))}] "
+                + $"weight {competency.CoverageWeight.ToString("0.###", CultureInfo.InvariantCulture)}: "
+                + $"{Safe(Truncate((competency.Description ?? string.Empty).Trim(), MaxFrameworkDescriptionCharacters))}");
+            var expectations = new[] { "junior", "mid", "senior", "architect" }
+                .Select(level => competency.LevelExpectations is not null
+                    && competency.LevelExpectations.TryGetValue(level, out var value)
+                    ? value ?? string.Empty
+                    : string.Empty)
+                .Select(value => Safe(Truncate(value.Trim(), MaxFrameworkExpectationCharacters)))
+                .ToList();
+            builder.AppendLine(
+                $"  junior: {expectations[0]} | mid: {expectations[1]} | senior: {expectations[2]} | architect: {expectations[3]}");
+        }
+
+        return Safe(Truncate(
+            builder.ToString().ReplaceLineEndings("\n"),
+            MaxFrameworkCharacters));
     }
 
     private static string ProgressSummary(PrepBriefPromptInput input)

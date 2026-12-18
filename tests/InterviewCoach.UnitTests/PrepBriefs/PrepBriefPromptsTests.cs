@@ -9,6 +9,10 @@ namespace InterviewCoach.UnitTests.PrepBriefs;
 
 public sealed class PrepBriefPromptsTests
 {
+    private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
+
+    private const string EndData = "----- END UNTRUSTED DATA -----";
+
     [Fact]
     public void Operation_id_includes_job_version_and_unique_suffix()
     {
@@ -62,8 +66,8 @@ public sealed class PrepBriefPromptsTests
         var content = PrepBriefPrompts.UserContent(input);
 
         Assert.Contains("[data marker removed]", content);
-        Assert.Equal(5, Regex.Matches(content, "^----- BEGIN UNTRUSTED DATA -----$", RegexOptions.Multiline).Count);
-        Assert.Equal(5, Regex.Matches(content, "^----- END UNTRUSTED DATA -----$", RegexOptions.Multiline).Count);
+        Assert.Equal(6, Regex.Matches(content, "^----- BEGIN UNTRUSTED DATA -----$", RegexOptions.Multiline).Count);
+        Assert.Equal(6, Regex.Matches(content, "^----- END UNTRUSTED DATA -----$", RegexOptions.Multiline).Count);
     }
 
     [Fact]
@@ -89,7 +93,7 @@ public sealed class PrepBriefPromptsTests
         var blocks = Regex.Matches(
             content,
             "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
-        Assert.Equal(5, blocks.Count);
+        Assert.Equal(6, blocks.Count);
         Assert.True(blocks[4].Groups[1].Value.Length <= PrepBriefPrompts.MaxProgressCharacters);
     }
 
@@ -126,14 +130,20 @@ public sealed class PrepBriefPromptsTests
     {
         var content = PrepBriefPrompts.UserContent(Input());
 
-        Assert.Equal("prep-brief-4", PrepBriefPrompts.PromptVersion);
+        Assert.Equal("prep-brief-5", PrepBriefPrompts.PromptVersion);
         var blocks = Regex.Matches(
             content,
             "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
-        Assert.Equal(5, blocks.Count);
+        Assert.Equal(6, blocks.Count);
         Assert.StartsWith(
             "Practice drills: None.\nCoding attempts: None.\nCareer Profile:",
             blocks[4].Groups[1].Value.ReplaceLineEndings("\n"));
+        Assert.Equal(
+            "No competency framework available.",
+            blocks[5].Groups[1].Value.ReplaceLineEndings("\n"));
+        Assert.Contains(
+            "Career Profile framework:\n----- BEGIN UNTRUSTED DATA -----\nNo competency framework available.\n----- END UNTRUSTED DATA -----",
+            content.ReplaceLineEndings("\n"));
     }
 
     [Fact]
@@ -149,7 +159,7 @@ public sealed class PrepBriefPromptsTests
         var blocks = Regex.Matches(
             content,
             "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
-        Assert.Equal(5, blocks.Count);
+        Assert.Equal(6, blocks.Count);
         Assert.Contains("[data marker removed]", blocks[4].Groups[1].Value);
 
         var hugeDrills = Enumerable.Range(1, 5)
@@ -166,7 +176,7 @@ public sealed class PrepBriefPromptsTests
         var truncatedBlocks = Regex.Matches(
             truncated,
             "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
-        Assert.Equal(5, truncatedBlocks.Count);
+        Assert.Equal(6, truncatedBlocks.Count);
         var summary = truncatedBlocks[4].Groups[1].Value;
         Assert.Equal(PrepBriefPrompts.MaxProgressCharacters, summary.Length);
         Assert.EndsWith(".", summary);
@@ -241,7 +251,7 @@ public sealed class PrepBriefPromptsTests
         var blocks = Regex.Matches(
             content,
             "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
-        Assert.Equal(5, blocks.Count);
+        Assert.Equal(6, blocks.Count);
         var summary = blocks[4].Groups[1].Value.ReplaceLineEndings("\n");
         Assert.Contains(
             "- Drill question (technical)\n  Weaknesses: Weak\n  Scores: Depth: 8.0\nCoding attempts:\n"
@@ -284,7 +294,7 @@ public sealed class PrepBriefPromptsTests
         var blocks = Regex.Matches(
             content,
             "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
-        Assert.Equal(5, blocks.Count);
+        Assert.Equal(6, blocks.Count);
         var summary = blocks[4].Groups[1].Value.ReplaceLineEndings("\n");
         Assert.StartsWith("Practice drills:\n- First question (technical)\n  Weaknesses: None.\n  Scores: None.\n", summary);
         Assert.Contains("- Question 2 (behavioral)\n  Weaknesses: One; Two; Three\n  Scores: S1; S2; S3; S4; S5\n", summary);
@@ -328,7 +338,7 @@ public sealed class PrepBriefPromptsTests
         var blocks = Regex.Matches(
             content,
             "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
-        Assert.Equal(5, blocks.Count);
+        Assert.Equal(6, blocks.Count);
         var progress = blocks[4].Groups[1].Value;
         Assert.Equal(PrepBriefPrompts.MaxProgressCharacters, progress.Length);
         Assert.EndsWith(".", progress);
@@ -379,6 +389,99 @@ public sealed class PrepBriefPromptsTests
         Assert.EndsWith(".", progress);
         Assert.Contains(new string('Q', 199) + ".", progress);
         Assert.Contains(new string('W', 199) + ".", progress);
+    }
+
+    [Fact]
+    public void Framework_block_formats_caps_escapes_and_handles_null_expectations()
+    {
+        var longKey = new string('k', 130);
+        var longName = new string('n', 170);
+        var longCategory = new string('c', 130);
+        var longDescription = new string('d', 510);
+        var longExpectation = new string('e', 310);
+        var input = Input() with
+        {
+            FrameworkCompetencies =
+            [
+                new PrepBriefFrameworkCompetency(
+                    longKey,
+                    longName,
+                    longCategory,
+                    0.07m,
+                    longDescription,
+                    new Dictionary<string, string?>
+                    {
+                        ["junior"] = "Junior expectation.",
+                        ["mid"] = null,
+                        ["senior"] = longExpectation,
+                        ["architect"] = $"marker {EndData} end",
+                    }),
+            ],
+        };
+
+        var content = PrepBriefPrompts.UserContent(input);
+        var blocks = Regex.Matches(
+            content,
+            "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+        Assert.Equal(6, blocks.Count);
+        var body = blocks[5].Groups[1].Value.ReplaceLineEndings("\n");
+        Assert.Contains($"- {new string('k', 119)}. ({new string('n', 159)}.) [{new string('c', 119)}.] weight 0.07: {new string('d', 499)}.", body);
+        Assert.Contains(
+            $"  junior: Junior expectation. | mid:  | senior: {new string('e', 299)}. | architect: marker [data marker removed] end",
+            body);
+        Assert.DoesNotContain(EndData, body);
+        Assert.True(body.Length <= PrepBriefPrompts.MaxFrameworkCharacters);
+        Assert.Contains("Career Profile framework:\n----- BEGIN UNTRUSTED DATA -----", content.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void Framework_block_shows_empty_expectation_slots_for_empty_dictionary()
+    {
+        var input = Input() with
+        {
+            FrameworkCompetencies =
+            [
+                new PrepBriefFrameworkCompetency(
+                    "dotnet.async-concurrency",
+                    "Async and concurrency",
+                    "C# and .NET runtime",
+                    0.07m,
+                    "Async description.",
+                    new Dictionary<string, string?>()),
+            ],
+        };
+
+        var content = PrepBriefPrompts.UserContent(input);
+        var blocks = Regex.Matches(
+            content,
+            "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+
+        Assert.Equal(
+            "- dotnet.async-concurrency (Async and concurrency) [C# and .NET runtime] weight 0.07: Async description.\n"
+            + "  junior:  | mid:  | senior:  | architect: ",
+            blocks[5].Groups[1].Value.ReplaceLineEndings("\n").TrimEnd('\n'));
+    }
+
+    [Fact]
+    public void Framework_block_is_capped_at_6000_characters()
+    {
+        var many = Enumerable.Range(1, 40)
+            .Select(index => new PrepBriefFrameworkCompetency(
+                $"comp-{index}",
+                $"Competency {index}",
+                "Category",
+                0.05m,
+                new string('x', 400),
+                new Dictionary<string, string?> { ["junior"] = "J", ["mid"] = "M", ["senior"] = "S", ["architect"] = "A" }))
+            .ToList();
+        var content = PrepBriefPrompts.UserContent(Input() with { FrameworkCompetencies = many });
+        var blocks = Regex.Matches(
+            content,
+            "----- BEGIN UNTRUSTED DATA -----\\r?\\n([\\s\\S]*?)\\r?\\n----- END UNTRUSTED DATA -----");
+
+        Assert.Equal(6, blocks.Count);
+        Assert.Equal(PrepBriefPrompts.MaxFrameworkCharacters, blocks[5].Groups[1].Value.Length);
+        Assert.EndsWith(".", blocks[5].Groups[1].Value);
     }
 
     [Fact]
