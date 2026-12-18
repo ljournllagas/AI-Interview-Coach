@@ -9,7 +9,9 @@ import { StatusPill } from "@/components/ui/status-pill";
 import type { Bootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import type { CareerProfileCompetencies } from "@/lib/career-profiles/types";
 import type { ChosenDocument } from "@/lib/documents/types";
+import type { StudyCompetencyGuidance } from "@/lib/interviews/study-prompt";
 import type { InterviewDetail, InterviewStatus, TranscriptView } from "@/lib/interviews/types";
 import { formatManilaDate } from "@/lib/dates";
 
@@ -49,6 +51,7 @@ export default async function InterviewPage({
   let interview: InterviewDetail;
   let bootstrap: Bootstrap;
   let transcript: TranscriptView | undefined;
+  let competencyGuidance: StudyCompetencyGuidance[] | undefined;
   let profileName: string;
 
   try {
@@ -65,7 +68,20 @@ export default async function InterviewPage({
       profiles.find((profile) => profile.key === interview.careerProfileKey)?.displayName ??
       interview.careerProfileKey;
 
-    if (interview.status !== "ready") {
+    if (interview.status === "ended") {
+      const [loadedTranscript, loadedCompetencies] = await Promise.all([
+        serverApiJson<TranscriptView>(`/api/v1/interviews/${id}/transcript`),
+        serverApiJson<CareerProfileCompetencies>(
+          `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}/competencies`,
+        ).catch(() => null),
+      ]);
+      transcript = loadedTranscript;
+      competencyGuidance = loadedCompetencies?.competencies.map((item) => ({
+        competencyKey: item.key,
+        description: item.description,
+        levelExpectations: item.levelExpectations,
+      }));
+    } else if (interview.status !== "ready") {
       transcript = await serverApiJson<TranscriptView>(`/api/v1/interviews/${id}/transcript`);
     }
   } catch (error) {
@@ -158,7 +174,11 @@ export default async function InterviewPage({
       </div>
 
       {transcript ? (
-        <InterviewRoom transcript={transcript} profileName={profileName} />
+        <InterviewRoom
+          transcript={transcript}
+          profileName={profileName}
+          competencyGuidance={competencyGuidance}
+        />
       ) : (
         <InterviewReview
           interview={interview}

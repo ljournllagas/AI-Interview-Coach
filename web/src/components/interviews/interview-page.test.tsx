@@ -22,8 +22,40 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+vi.mock("@/components/interviews/interview-room", () => ({
+  InterviewRoom: (props: { profileName?: string; competencyGuidance?: unknown }) => (
+    <div
+      data-testid="room"
+      data-profile={props.profileName ?? ""}
+      data-guidance={JSON.stringify(props.competencyGuidance ?? null)}
+    />
+  ),
+}));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
+
+const competenciesFixture = {
+  key: "dotnet-backend-engineer",
+  version: 2,
+  rubricVersion: "1",
+  rubricDimensions: [],
+  competencies: [
+    {
+      key: "dotnet.async-concurrency",
+      category: "C# and .NET runtime",
+      displayName: "Async and concurrency",
+      description: "Async description.",
+      coverageWeight: 0.07,
+      levelExpectations: {
+        junior: "Junior async expectation.",
+        mid: "Mid async expectation.",
+        senior: "Senior async expectation.",
+        architect: "Architect async expectation.",
+      },
+      skills: [],
+    },
+  ],
+};
 
 const readyInterview: InterviewDetail = {
   id: "interview-1",
@@ -58,7 +90,13 @@ const readyInterview: InterviewDetail = {
   resumeExpiresAt: null,
 };
 
-function mockInterview(interview: InterviewDetail) {
+function mockInterview(
+  interview: InterviewDetail,
+  options: {
+    failCompetencies?: boolean;
+    profiles?: { key: string; displayName: string }[];
+  } = {},
+) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     switch (path) {
       case "/api/v1/interviews/interview-1":
@@ -70,7 +108,10 @@ function mockInterview(interview: InterviewDetail) {
           voiceConsentVersion: "2026-12-13",
         } as never;
       case "/api/v1/career-profiles":
-        return [] as never;
+        return (options.profiles ?? []) as never;
+      case "/api/v1/career-profiles/dotnet-backend-engineer/competencies":
+        if (options.failCompetencies) throw new Error("competencies unavailable");
+        return competenciesFixture as never;
       case "/api/v1/interviews/interview-1/transcript":
         return { interview, turns: [] } as never;
       default:
@@ -160,5 +201,87 @@ describe("InterviewPage", () => {
     render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
 
     expect(screen.getByText(/· started /)).toBeTruthy();
+    expect(
+      serverApiJsonMock.mock.calls.some(([path]) => path.includes("/competencies")),
+    ).toBe(false);
+  });
+
+  it("ended_interview_requests_competencies_and_passes_guidance", async () => {
+    mockInterview(
+      {
+        ...readyInterview,
+        status: "ended",
+        startedAt: "2026-12-14T00:00:00Z",
+        endedAt: "2026-12-14T00:30:00Z",
+      },
+      {
+        profiles: [{ key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" }],
+      },
+    );
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    const room = screen.getByTestId("room");
+    expect(room.getAttribute("data-profile")).toBe(".NET Backend Engineer");
+    expect(JSON.parse(room.getAttribute("data-guidance") ?? "null")).toEqual([
+      {
+        competencyKey: "dotnet.async-concurrency",
+        description: "Async description.",
+        levelExpectations: {
+          junior: "Junior async expectation.",
+          mid: "Mid async expectation.",
+          senior: "Senior async expectation.",
+          architect: "Architect async expectation.",
+        },
+      },
+    ]);
+    expect(serverApiJsonMock.mock.calls.map(([path]) => path)).toContain(
+      "/api/v1/career-profiles/dotnet-backend-engineer/competencies",
+    );
+  });
+
+  it("ended_interview_tolerates_competencies_failure", async () => {
+    mockInterview(
+      {
+        ...readyInterview,
+        status: "ended",
+        startedAt: "2026-12-14T00:00:00Z",
+        endedAt: "2026-12-14T00:30:00Z",
+      },
+      {
+        failCompetencies: true,
+        profiles: [{ key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" }],
+      },
+    );
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    const room = screen.getByTestId("room");
+    expect(JSON.parse(room.getAttribute("data-guidance") ?? "null")).toBeNull();
+  });
+
+  it("ready_interview_does_not_request_competencies", async () => {
+    mockInterview(readyInterview);
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(serverApiJsonMock.mock.calls.map(([path]) => path)).not.toContain(
+      "/api/v1/career-profiles/dotnet-backend-engineer/competencies",
+    );
   });
 });

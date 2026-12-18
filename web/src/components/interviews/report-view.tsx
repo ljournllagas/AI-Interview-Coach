@@ -26,7 +26,11 @@ import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
-import { buildStudyPrompt, targetScoreForLevel } from "@/lib/interviews/study-prompt";
+import {
+  buildStudyPrompt,
+  targetScoreForLevel,
+  type StudyCompetencyGuidance,
+} from "@/lib/interviews/study-prompt";
 import type { InterviewDetail, InterviewReportView, TurnView } from "@/lib/interviews/types";
 import type { PracticeDrillView } from "@/lib/practice/types";
 
@@ -64,6 +68,8 @@ export function ReportView({
   onRetry,
   onReload,
   onUpdated,
+  profileName,
+  competencyGuidance,
 }: {
   interview: InterviewDetail;
   turns?: TurnView[];
@@ -74,6 +80,8 @@ export function ReportView({
   onRetry: () => void;
   onReload: () => void;
   onUpdated: () => void;
+  profileName?: string;
+  competencyGuidance?: StudyCompetencyGuidance[];
 }) {
   const router = useRouter();
   // A pending row polls itself; the room remounts this view when it hands over a newer row.
@@ -159,7 +167,14 @@ export function ReportView({
     interview.coverage.find((item) => item.competencyKey === key)?.displayName ?? key;
   const studyPrompt =
     report?.status === "completed" && reportDocument !== null
-      ? buildStudyPrompt({ interview, report: reportDocument, evaluations: report.evaluations, turns })
+      ? buildStudyPrompt({
+          interview,
+          report: reportDocument,
+          evaluations: report.evaluations,
+          turns,
+          profileName,
+          competencyGuidance,
+        })
       : null;
 
   const startPracticeDrill = async (turnId: string) => {

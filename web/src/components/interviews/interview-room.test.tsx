@@ -764,6 +764,45 @@ describe("InterviewRoom", () => {
     expect(apiFetchMock).toHaveBeenCalledWith(`${interviewPath}/report`);
   });
 
+  it("forwards_profile_name_and_competency_guidance_to_the_study_prompt", async () => {
+    mockApi({
+      [`GET ${interviewPath}/report`]: () => reportView(),
+    });
+
+    const { container } = render(
+      <InterviewRoom
+        transcript={transcriptOf(
+          "ended",
+          [turn({ answer: "I chose Postgres.", answerId: "answer-1" })],
+          {
+            coverage: [
+              {
+                competencyKey: "system-design",
+                displayName: "System design",
+                weight: 0.25,
+                minutes: 10,
+              },
+            ],
+          },
+        )}
+        profileName="AI Engineer"
+        competencyGuidance={[
+          {
+            competencyKey: "system-design",
+            description: "Design description.",
+            levelExpectations: { senior: "Senior design expectation." },
+          },
+        ]}
+      />,
+    );
+
+    await screen.findByText("Overall score: 7.4");
+    const preview = container.querySelector<HTMLPreElement>("#report-study pre");
+    expect(preview?.textContent).toContain("- Career Profile: AI Engineer");
+    expect(preview?.textContent).toContain("Expected at Senior: Senior design expectation.");
+    expect(preview?.textContent).toContain("- System design: 25%");
+  });
+
   it("shows_no_report_copy_when_the_report_row_is_missing", async () => {
     mockApi({
       [`GET ${interviewPath}/report`]: noReport,

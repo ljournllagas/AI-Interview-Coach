@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
+import type { StudyCompetencyGuidance } from "@/lib/interviews/study-prompt";
 import type {
   ComparableInterview,
   InterviewDetail,
@@ -149,6 +150,8 @@ function renderReport(
     turns?: TurnView[];
     onRetry?: () => void;
     onReload?: () => void;
+    profileName?: string;
+    competencyGuidance?: StudyCompetencyGuidance[];
   } = {},
 ) {
   return render(
@@ -162,6 +165,8 @@ function renderReport(
       onRetry={options.onRetry ?? vi.fn()}
       onReload={options.onReload ?? vi.fn()}
       onUpdated={vi.fn()}
+      profileName={options.profileName}
+      competencyGuidance={options.competencyGuidance}
     />,
   );
 }
@@ -615,6 +620,43 @@ describe("ReportView", () => {
     expect(preview?.textContent).toContain("ASD-STE100 Simplified Technical English");
     expect(screen.getByRole("button", { name: "Copy prompt" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Download .md" })).toBeTruthy();
+  });
+
+  it("includes_profile_expectations_and_rubric_in_the_study_prompt_preview", () => {
+    const { container } = renderReport(
+      report({
+        report: document({
+          dimensions: [dimension({ displayName: "System design", weight: 0.25 })],
+        }),
+      }),
+      {
+        interview: {
+          coverage: [
+            {
+              competencyKey: "system-design",
+              displayName: "System design",
+              weight: 0.25,
+              minutes: 10,
+            },
+          ],
+        },
+        profileName: "AI Engineer",
+        competencyGuidance: [
+          {
+            competencyKey: "system-design",
+            description: "System design description.",
+            levelExpectations: { senior: "Senior design expectation." },
+          },
+        ],
+      },
+    );
+
+    const preview = container.querySelector<HTMLPreElement>("#report-study pre");
+    expect(preview?.textContent).toContain("- Career Profile: AI Engineer");
+    expect(preview?.textContent).toContain("## Target-level expectations");
+    expect(preview?.textContent).toContain("Senior design expectation.");
+    expect(preview?.textContent).toContain("## Rubric weights");
+    expect(preview?.textContent).toContain("- System design: 25%");
   });
 
   it("copies_the_study_prompt_and_announces_success", async () => {

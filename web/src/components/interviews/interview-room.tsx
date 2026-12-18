@@ -23,6 +23,7 @@ import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { planShares } from "@/lib/interviews/plan-shares";
+import type { StudyCompetencyGuidance } from "@/lib/interviews/study-prompt";
 import type {
   CompleteInterviewResponse,
   InterviewEnvelope,
@@ -90,9 +91,11 @@ function formatElapsed(seconds: number): string {
 export function InterviewRoom({
   transcript,
   profileName,
+  competencyGuidance,
 }: {
   transcript: TranscriptView;
   profileName?: string;
+  competencyGuidance?: StudyCompetencyGuidance[];
 }) {
   const router = useRouter();
   const [state, setState] = useState(transcript);
@@ -489,6 +492,8 @@ export function InterviewRoom({
             onRetry={() => void retryReport()}
             onReload={() => void loadReport()}
             onUpdated={() => setReportError(null)}
+            profileName={profileName}
+            competencyGuidance={competencyGuidance}
           />
         )}
 
