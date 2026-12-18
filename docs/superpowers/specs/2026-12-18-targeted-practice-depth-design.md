@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Make the Learning Map `Practice {competency}` links truly target the chosen competency, map Prep Brief Practice Drills to the best-matching profile competency with judged-level guidance, and publish v4 depth for the six parity profiles.
 
@@ -40,3 +40,4 @@ Keep rubricVersion `"2"` + identical v3 dimensions/weights; keep v3 mixes. Updat
 ## 4. Verification approach
 
 Planner/create/matcher/practice-drill/content/publisher/component/page tests listed above; full gates and stale-doc grep.
+
