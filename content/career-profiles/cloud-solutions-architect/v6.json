@@ -1,0 +1,919 @@
+{
+  "profileKey": "cloud-solutions-architect",
+  "displayName": "Cloud & Solutions Architect",
+  "description": "Designing and governing secure, resilient and cost-effective cloud solutions: architecture trade-offs, Azure platform services, networking, identity, data and AI integration, modernization, delivery and stakeholder leadership.",
+  "version": 6,
+  "changeNotes": "Added Python static-review code writing and a hard Coding Lab challenge.",
+  "codingCapabilities": [
+    {
+      "language": "python",
+      "editorMode": "static-review",
+      "staticReview": true,
+      "execution": false
+    }
+  ],
+  "questionTypeMix": {
+    "junior": {
+      "concept": 0.3,
+      "scenarioDesign": 0.2,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.2,
+      "codeWriting": 0.1
+    },
+    "mid": {
+      "concept": 0.2,
+      "scenarioDesign": 0.3,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.15,
+      "codeWriting": 0.1
+    },
+    "senior": {
+      "concept": 0.1,
+      "scenarioDesign": 0.4,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.15,
+      "codeWriting": 0.1
+    },
+    "architect": {
+      "concept": 0.05,
+      "scenarioDesign": 0.5,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.1,
+      "codeWriting": 0.1
+    }
+  },
+  "competencies": [
+    {
+      "key": "cloud.reference-architecture",
+      "category": "Cloud architecture and platform foundations",
+      "displayName": "Solution architecture and design trade-offs",
+      "description": "Designing cloud solutions and choosing patterns that balance functional needs with availability, security, cost and operational complexity.",
+      "coverageWeight": 0.03,
+      "levelExpectations": {
+        "junior": "Explains common cloud architecture patterns and implements a component within an approved design, naming the main resilience and cost trade-offs.",
+        "mid": "Designs a solution for a workload, chooses between monolith, modular and service patterns, and documents trade-offs across availability, security, cost and operations.",
+        "senior": "Leads solution design across teams, resolves conflicting quality attributes and justifies incremental extraction or consolidation with evidence and migration risk.",
+        "architect": "Sets reference architectures and design standards for a portfolio, aligning multi-year modernization and investment with business strategy and risk appetite."
+      },
+      "skills": [
+        {
+          "key": "cloud-solution-design",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-compute-models",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-architecture-patterns",
+          "relevance": 0.6
+        },
+        {
+          "key": "microservices-tradeoffs",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Multi-tenant B2B SaaS on Azure must meet EU/US data residency; design tenancy and deployment.",
+        "A modular .NET monolith has checkout scaling hotspots; decide which slices to extract and which to keep together."
+      ]
+    },
+    {
+      "key": "cloud.azure-platform-services",
+      "category": "Cloud architecture and platform foundations",
+      "displayName": "Azure platform services and integration",
+      "description": "Selecting and integrating Azure PaaS, serverless, messaging and managed database services for backend workloads.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Deploys and configures basic Azure compute, messaging and managed data services from a reference design and explains when each is used.",
+        "mid": "Selects Azure PaaS, serverless, messaging and database services for a workload, comparing cost, limits, durability and operational burden.",
+        "senior": "Designs integrated Azure platform solutions across regions and teams, setting service standards for messaging, data and serverless workloads.",
+        "architect": "Sets the organization's Azure platform strategy and service portfolio, including standardization, vendor commitments and exit options."
+      },
+      "skills": [
+        {
+          "key": "azure-paas-services",
+          "relevance": 1
+        },
+        {
+          "key": "message-queues-pubsub",
+          "relevance": 1
+        },
+        {
+          "key": "managed-databases",
+          "relevance": 0.6
+        },
+        {
+          "key": "serverless-compute",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Choose App Service vs AKS vs Azure Functions for a spiky .NET API under a budget cap.",
+        "Order events must fan out to billing and email; compare Service Bus, Event Grid and Event Hubs."
+      ]
+    },
+    {
+      "key": "cloud.resilience-dr",
+      "category": "Cloud architecture and platform foundations",
+      "displayName": "Resilience, high availability, and disaster recovery",
+      "description": "Designing for availability zones, regional failures, recovery objectives and graceful degradation across dependencies.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Explains availability zones, backups and basic recovery concepts, and follows documented restore or failover procedures.",
+        "mid": "Defines RTO/RPO targets for a workload and designs backups, health checks, failover and degraded-mode behavior that meet them.",
+        "senior": "Designs multi-region resilience and disaster recovery exercises, quantifies data loss and downtime risk, and leads restoration when a region fails.",
+        "architect": "Sets resilience tiering, recovery investment and business-continuity governance across the portfolio, balancing cost against acceptable loss."
+      },
+      "skills": [
+        {
+          "key": "cloud-high-availability",
+          "relevance": 1
+        },
+        {
+          "key": "disaster-recovery",
+          "relevance": 1
+        },
+        {
+          "key": "resilience-patterns",
+          "relevance": 0.6
+        },
+        {
+          "key": "consistency-models",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Define RTO/RPO and failover for single-region Azure SQL + App Service.",
+        "A region-wide outage hits; walk through detection, failover, data loss and fail-back."
+      ]
+    },
+    {
+      "key": "cloud.network-architecture",
+      "category": "Networking, identity, and security architecture",
+      "displayName": "Cloud networking and connectivity",
+      "description": "Designing virtual networks, private endpoints, hybrid connectivity, DNS and secure traffic flows between cloud and on-premises systems.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Implements simple virtual networks, subnets, DNS records and firewall rules from an approved diagram and explains private versus public traffic paths.",
+        "mid": "Designs hub-spoke or virtual WAN connectivity, private endpoints, DNS resolution and segmentation for a workload with clear traffic flows.",
+        "senior": "Architects hybrid and multi-VNet networking across environments, resolves routing, DNS and security conflicts, and reviews complex topologies.",
+        "architect": "Sets cloud networking standards and hybrid connectivity strategy across the organization, including segmentation, IP planning and partner access."
+      },
+      "skills": [
+        {
+          "key": "cloud-networking",
+          "relevance": 1
+        },
+        {
+          "key": "network-security-segmentation",
+          "relevance": 1
+        },
+        {
+          "key": "hybrid-cloud",
+          "relevance": 0.6
+        },
+        {
+          "key": "dns-load-balancing",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Design hub-spoke VNet connectivity between on-prem AD, AKS and PaaS with private endpoints.",
+        "A partner API must be exposed without opening the whole backend subnet."
+      ]
+    },
+    {
+      "key": "cloud.identity-governance",
+      "category": "Networking, identity, and security architecture",
+      "displayName": "Identity, landing zones, and governance",
+      "description": "Establishing cloud identity, landing zones, policy guardrails and least-privilege access across subscriptions and environments.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Applies role assignments, managed identities and basic policy guardrails under supervision and explains least privilege.",
+        "mid": "Designs identity, subscription or account structure, policy-as-code guardrails and break-glass access for an environment.",
+        "senior": "Leads landing-zone and identity governance across multiple subscriptions, balancing autonomy, compliance and operational access.",
+        "architect": "Sets the cloud operating model, landing-zone strategy and identity governance for the organization, aligning platform teams, auditors and business units."
+      },
+      "skills": [
+        {
+          "key": "cloud-identity-iam",
+          "relevance": 1
+        },
+        {
+          "key": "authorization-policies",
+          "relevance": 1
+        },
+        {
+          "key": "secrets-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "landing-zones-governance",
+          "relevance": 0.6
+        },
+        {
+          "key": "policy-as-code",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "20 subscriptions need a landing zone with guardrails; propose management groups, policy and break-glass access.",
+        "App teams request Contributor at subscription scope; design least privilege."
+      ]
+    },
+    {
+      "key": "cloud.zero-trust-security",
+      "category": "Networking, identity, and security architecture",
+      "displayName": "Zero trust and data protection",
+      "description": "Applying zero-trust principles, encryption, key management and security posture controls to cloud solutions and sensitive data.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains zero-trust principles, encryption at rest and in transit, and applies secure defaults to secrets and data stores.",
+        "mid": "Designs service identity, segmentation, encryption, key management and posture controls for a workload and verifies they work.",
+        "senior": "Leads zero-trust architecture across services and environments, threat-models data flows and sets encryption and posture standards.",
+        "architect": "Sets the organization's zero-trust, cryptography and cloud security posture strategy, including confidential computing and regulatory obligations."
+      },
+      "skills": [
+        {
+          "key": "zero-trust-architecture",
+          "relevance": 1
+        },
+        {
+          "key": "encryption-key-management",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-security-posture",
+          "relevance": 0.6
+        },
+        {
+          "key": "privacy-data-protection",
+          "relevance": 0.6
+        },
+        {
+          "key": "confidential-computing",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A review finds service-to-service traffic implicitly trusted inside the VNet; redesign trust boundaries.",
+        "Regulated PII must be encrypted and auditable at rest, in transit and in use."
+      ]
+    },
+    {
+      "key": "cloud.data-architecture",
+      "category": "Data, integration, and AI solution architecture",
+      "displayName": "Data architecture for solutions",
+      "description": "Choosing data stores, integration patterns and consistency models so operational, analytical and AI workloads share data safely.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Models simple relational structures and explains how operational data reaches reporting or analytics without direct coupling.",
+        "mid": "Chooses data stores, ownership boundaries and integration patterns for a workload, explaining consistency, latency and duplication trade-offs.",
+        "senior": "Designs data architectures spanning operational, analytical and AI workloads, defines ownership and lifecycle, and leads migration from shared databases.",
+        "architect": "Sets the enterprise data architecture strategy, including lakehouse, warehouse, operational data and AI-ready data governance."
+      },
+      "skills": [
+        {
+          "key": "data-architecture-patterns",
+          "relevance": 1
+        },
+        {
+          "key": "relational-modeling",
+          "relevance": 1
+        },
+        {
+          "key": "data-warehousing",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-integration-patterns",
+          "relevance": 0.6
+        },
+        {
+          "key": "consistency-models",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Operational .NET data must feed analytics and AI without slowing checkout.",
+        "Decide between shared database, event-carried state and API composition for new reporting."
+      ]
+    },
+    {
+      "key": "cloud.integration-api-architecture",
+      "category": "Data, integration, and AI solution architecture",
+      "displayName": "Integration and API architecture",
+      "description": "Designing API contracts, versioning, event-driven integration and service boundaries that can evolve without breaking consumers.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Designs basic REST endpoints and consumes events or queues correctly, understanding sync versus async delivery.",
+        "mid": "Designs versioned APIs, event contracts and service boundaries for a domain, including idempotency and failure handling.",
+        "senior": "Architects integration across domains and partners, governs API versioning and event evolution, and untangles cascading synchronous chains.",
+        "architect": "Sets API and event-driven integration strategy across the organization, including gateways, contracts, versioning and partner onboarding."
+      },
+      "skills": [
+        {
+          "key": "api-architecture",
+          "relevance": 1
+        },
+        {
+          "key": "rest-api-design",
+          "relevance": 1
+        },
+        {
+          "key": "api-versioning",
+          "relevance": 0.6
+        },
+        {
+          "key": "event-driven-architecture",
+          "relevance": 0.6
+        },
+        {
+          "key": "service-boundaries",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Design versioning and partner access for a public API that must evolve for a decade.",
+        "A synchronous order-to-payment chain cascades failures; redesign with async events and idempotency."
+      ]
+    },
+    {
+      "key": "cloud.ai-solution-architecture",
+      "category": "Data, integration, and AI solution architecture",
+      "displayName": "AI and agent solution architecture",
+      "description": "Integrating LLM, RAG and agent capabilities into solutions with safe retrieval, tool permissions, guardrails and cost controls.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Explains how an LLM or RAG feature fits into an application and identifies basic guardrail, privacy and cost concerns.",
+        "mid": "Designs an AI feature with ingestion, retrieval, prompt flows, structured outputs, evaluation and cost limits for a use case.",
+        "senior": "Designs production AI and agent architectures with tool permissions, human approval gates, audit trails and evaluation in the delivery lifecycle.",
+        "architect": "Sets the AI solution architecture strategy across products, including build-versus-buy, provider risk, data governance and agent identity."
+      },
+      "skills": [
+        {
+          "key": "ai-solution-design",
+          "relevance": 1
+        },
+        {
+          "key": "rag-architecture",
+          "relevance": 1
+        },
+        {
+          "key": "guardrails-content-safety",
+          "relevance": 0.6
+        },
+        {
+          "key": "prompt-injection-defense",
+          "relevance": 0.6
+        },
+        {
+          "key": "token-cost-budgeting",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Add an internal RAG assistant over policy documents; choose ingestion, retrieval, guardrails and evaluation.",
+        "An agent must call internal APIs; design tool permissions, approval gates and audit trails."
+      ]
+    },
+    {
+      "key": "cloud.cost-finops",
+      "category": "Cost, reliability, and operational excellence",
+      "displayName": "Cost optimization and FinOps",
+      "description": "Modeling cloud costs, rightsizing resources, tagging spend and building FinOps guardrails and unit-cost accountability.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Reads a cloud bill, explains common cost drivers and applies tagging and basic rightsizing recommendations.",
+        "mid": "Builds a cost model for a workload, identifies waste and proposes rightsizing, autoscaling and tagging guardrails with expected savings.",
+        "senior": "Leads FinOps across teams, defines budgets, showback and anomaly controls, and negotiates unit-cost targets with product and finance.",
+        "architect": "Sets cloud financial strategy and governance across the portfolio, including commitments, vendor terms and per-tenant unit economics."
+      },
+      "skills": [
+        {
+          "key": "cost-management",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-cost-modeling",
+          "relevance": 1
+        },
+        {
+          "key": "rightsizing-autoscaling",
+          "relevance": 0.6
+        },
+        {
+          "key": "tagging-showback",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Azure spend grows 30% with flat traffic; find leaks and propose guardrails.",
+        "Build a per-tenant unit-cost model for a multi-tenant SaaS."
+      ]
+    },
+    {
+      "key": "cloud.operability-slo",
+      "category": "Cost, reliability, and operational excellence",
+      "displayName": "Operability, observability, and SLOs",
+      "description": "Designing observable systems with clear SLIs, SLOs, error budgets, tracing and actionable alerting.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Explains logs, metrics and traces, and instruments a service with basic structured logs and health checks.",
+        "mid": "Defines SLIs and SLOs for a service, adds traces and metrics, and sets alerting that pages only on meaningful user impact.",
+        "senior": "Designs operability standards and error-budget policies across services, leads service reviews and improves diagnosis from production telemetry.",
+        "architect": "Sets observability and service-level governance across the portfolio, linking reliability targets to business commitments and cost."
+      },
+      "skills": [
+        {
+          "key": "distributed-tracing",
+          "relevance": 1
+        },
+        {
+          "key": "structured-logging",
+          "relevance": 1
+        },
+        {
+          "key": "metrics-alerting",
+          "relevance": 0.6
+        },
+        {
+          "key": "slos-error-budgets",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Define SLIs/SLOs for a payment API and decide what pages on-call.",
+        "A 99.95% promise needs an architecture and error-budget policy that make it credible."
+      ]
+    },
+    {
+      "key": "cloud.performance-scalability",
+      "category": "Cost, reliability, and operational excellence",
+      "displayName": "Performance, capacity, and scalability",
+      "description": "Planning capacity, scaling strategies, caching and rate limits to meet performance targets at sustainable cost.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Measures latency and throughput, explains scaling basics and applies simple caching or indexing with guidance.",
+        "mid": "Profiles a bottleneck, plans capacity for expected growth and chooses caching, rate limits and scale-out strategies with measured results.",
+        "senior": "Designs scalable architectures for large traffic or data growth, sets performance budgets and validates them with load and failure tests.",
+        "architect": "Sets scalability, capacity and performance strategy across the portfolio, balancing growth forecasts, resilience and cloud spend."
+      },
+      "skills": [
+        {
+          "key": "scalability",
+          "relevance": 1
+        },
+        {
+          "key": "load-capacity-planning",
+          "relevance": 1
+        },
+        {
+          "key": "performance-profiling",
+          "relevance": 0.6
+        },
+        {
+          "key": "caching",
+          "relevance": 0.6
+        },
+        {
+          "key": "rate-limiting-quotas",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A launch will 20x traffic in six weeks; size the system and name bottlenecks.",
+        "Cache invalidation and rate limits are proposed for a read-heavy catalog API; assess trade-offs."
+      ]
+    },
+    {
+      "key": "cloud.modernization-migration",
+      "category": "Modernization, governance, and leadership",
+      "displayName": "Application modernization and migration",
+      "description": "Choosing migration strategies, modernizing legacy applications and planning dual-run cutovers with controlled risk.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains rehost, replatform and refactor options and documents dependencies, risks and cutover steps for a workload.",
+        "mid": "Plans a migration wave using appropriate 6 Rs, identifies dependencies and designs rehearsal, dual-run and rollback for a workload.",
+        "senior": "Leads modernization programs across systems, sequences strangler migrations and coordinates cutovers, data movement and risk mitigation.",
+        "architect": "Sets the multi-year modernization roadmap and investment case, aligning legacy retirement, platform standards and business continuity."
+      },
+      "skills": [
+        {
+          "key": "migration-strategies",
+          "relevance": 1
+        },
+        {
+          "key": "legacy-modernization",
+          "relevance": 1
+        },
+        {
+          "key": "containerization",
+          "relevance": 0.6
+        },
+        {
+          "key": "dual-run-cutover",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A Windows Server .NET Framework monolith must move to Azure with minimal downtime.",
+        "Choose rehost, replatform or refactor for five workloads with different risk/value."
+      ]
+    },
+    {
+      "key": "cloud.architecture-governance",
+      "category": "Modernization, governance, and leadership",
+      "displayName": "Architecture governance and decisions",
+      "description": "Running architecture reviews, recording decisions, applying Well-Architected assessments and maintaining a technical roadmap.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Documents an architecture decision and follows review checklists, explaining why a chosen option fits known constraints.",
+        "mid": "Runs architecture reviews for a service, records decisions, assesses designs against Well-Architected pillars and tracks remediation.",
+        "senior": "Governs architecture across multiple teams, resolves design conflicts, sets review and exception processes and maintains the technical roadmap.",
+        "architect": "Sets architecture governance and technology standards at portfolio level, chairing design authority and aligning roadmaps with enterprise strategy."
+      },
+      "skills": [
+        {
+          "key": "architecture-decision-records",
+          "relevance": 1
+        },
+        {
+          "key": "architecture-review-governance",
+          "relevance": 1
+        },
+        {
+          "key": "well-architected-framework",
+          "relevance": 0.6
+        },
+        {
+          "key": "technical-roadmapping",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Two teams choose conflicting messaging stacks; run an architecture review and record a decision.",
+        "Assess a design against Well-Architected pillars and produce a remediation roadmap."
+      ]
+    },
+    {
+      "key": "cloud.stakeholder-leadership",
+      "category": "Modernization, governance, and leadership",
+      "displayName": "Technical leadership and stakeholder alignment",
+      "description": "Communicating architecture trade-offs to executives, facilitating decisions and coaching delivery teams.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains a design clearly to peers and accepts feedback, connecting technical choices to simple business outcomes.",
+        "mid": "Presents trade-offs and options to product and engineering stakeholders, facilitates decisions and coaches junior engineers.",
+        "senior": "Leads architecture discussions with executives, negotiates scope and risk, and mentors teams to own decisions within guardrails.",
+        "architect": "Sets technical leadership practice across the organization, aligning executive stakeholders, external partners and engineering leaders on strategy."
+      },
+      "skills": [
+        {
+          "key": "stakeholder-communication",
+          "relevance": 1
+        },
+        {
+          "key": "technical-leadership",
+          "relevance": 1
+        },
+        {
+          "key": "mentoring-coaching",
+          "relevance": 0.6
+        },
+        {
+          "key": "executive-communication",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Present a costlier resilient architecture to executives who want the cheapest option.",
+        "Coach a mid-level .NET team to own architecture decisions without you."
+      ]
+    },
+    {
+      "key": "cloud.delivery-engineering",
+      "category": "Delivery, assurance, and AI-assisted engineering",
+      "displayName": "CI/CD, IaC, and release engineering",
+      "description": "Designing infrastructure as code, GitOps, CI/CD pipelines and safe release engineering for cloud workloads.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Describes a CI/CD pipeline and deploys an application or infrastructure change through the approved pipeline.",
+        "mid": "Builds pipelines and infrastructure-as-code modules with environment separation, secret handling and safe rollback.",
+        "senior": "Designs delivery platforms with GitOps, progressive delivery, immutable artifacts and automated policy checks across teams.",
+        "architect": "Sets delivery and release engineering strategy across the organization, balancing speed, compliance, supply-chain integrity and risk."
+      },
+      "skills": [
+        {
+          "key": "ci-cd",
+          "relevance": 1
+        },
+        {
+          "key": "infrastructure-as-code",
+          "relevance": 1
+        },
+        {
+          "key": "containerization",
+          "relevance": 0.6
+        },
+        {
+          "key": "gitops",
+          "relevance": 0.6
+        },
+        {
+          "key": "release-engineering",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Twelve microservices deploy manually; design pipeline and environment strategy.",
+        "A bad config reaches production; add progressive delivery and rollback."
+      ]
+    },
+    {
+      "key": "cloud.quality-test-strategy",
+      "category": "Delivery, assurance, and AI-assisted engineering",
+      "displayName": "Quality and test strategy",
+      "description": "Defining test strategy, non-functional testing, integration coverage and quality gates for solution delivery.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Explains the test pyramid and writes or reviews basic integration and acceptance tests for a service.",
+        "mid": "Defines a test strategy and quality gates for a service, including integration, contract, performance, security and recovery tests.",
+        "senior": "Establishes quality strategy across a program, defines non-functional acceptance criteria and verifies them before and after migration.",
+        "architect": "Sets quality and assurance strategy across the portfolio, aligning quality gates with risk tiers and delivery economics."
+      },
+      "skills": [
+        {
+          "key": "test-strategy",
+          "relevance": 1
+        },
+        {
+          "key": "integration-testing",
+          "relevance": 1
+        },
+        {
+          "key": "non-functional-testing",
+          "relevance": 0.6
+        },
+        {
+          "key": "quality-gates",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Define the test pyramid and quality gates for a microservices migration.",
+        "Performance, security and DR tests are missing; design a non-functional test plan."
+      ]
+    },
+    {
+      "key": "cloud.ai-assisted-engineering",
+      "category": "Delivery, assurance, and AI-assisted engineering",
+      "displayName": "AI-assisted engineering and governance",
+      "description": "Adopting AI coding tools and AI solutions with governance, evaluation and human accountability.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Uses AI coding assistants responsibly on scoped tasks, reviews generated code and protects secrets and sensitive data.",
+        "mid": "Defines where AI tools may be used in delivery, adds review and provenance checks, and measures their effect on quality and throughput.",
+        "senior": "Governs AI-assisted engineering across teams, sets acceptable-use policy, evaluates tools and oversees agent access to repositories and environments.",
+        "architect": "Sets the organization's AI-native engineering strategy, including governance, risk controls, investment and workforce implications."
+      },
+      "skills": [
+        {
+          "key": "ai-coding-tools",
+          "relevance": 1
+        },
+        {
+          "key": "ai-governance",
+          "relevance": 1
+        },
+        {
+          "key": "ai-solution-design",
+          "relevance": 0.6
+        },
+        {
+          "key": "llm-evaluation-datasets",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Teams want AI coding agents on production repos; define guardrails, review and provenance.",
+        "Decide where AI can assist architecture and delivery and what remains human-approved."
+      ]
+    },
+    {
+      "key": "cloud.ai-agent-landing-zone",
+      "category": "Data, integration, and AI solution architecture",
+      "displayName": "AI agent landing zones and guardrails",
+      "description": "Designing Azure and cloud landing zones for AI agents: identity, network isolation, policy, data boundaries and guardrails that keep autonomous workloads inside approved limits.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains why AI agents need identity controls, network boundaries and policy before they can reach company data or tools.",
+        "mid": "Designs an Azure landing zone for an agent workload with managed identity, private networking, Key Vault references and policy guardrails.",
+        "senior": "Designs multi-subscription agent landing zones with least-privilege tool access, data-boundary controls, audit logging and egress restrictions.",
+        "architect": "Sets organization-wide standards for autonomous workload identity, policy, network isolation and governance across cloud platforms."
+      },
+      "skills": [
+        {
+          "key": "ai-agent-identity",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-identity-iam",
+          "relevance": 1
+        },
+        {
+          "key": "ai-governance",
+          "relevance": 0.6
+        },
+        {
+          "key": "llm-data-leakage",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An agent landing zone uses private networking and managed identity; decide how its tools reach internal APIs without exposing public endpoints.",
+        "A platform team must enforce which agents can call which tools across subscriptions; design policy and approval boundaries.",
+        "An AI workflow can send retrieved documents to an external model; design guardrails that keep sensitive data inside the approved boundary."
+      ]
+    },
+    {
+      "key": "cloud.multi-region-ai-resilience",
+      "category": "Cloud architecture and platform foundations",
+      "displayName": "Multi-region AI resilience and failover",
+      "description": "Designing resilient multi-region AI workloads: failover, data residency, identity, capacity and testing for regional outages.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains why AI workloads need multi-region failover, data residency and tested recovery plans.",
+        "mid": "Designs a single-region failure plan for an AI workload using managed failover, replicated data and clear regional capacity limits.",
+        "senior": "Designs active-active or warm-standby AI architecture with regional identity, traffic routing, model capacity and tested failover.",
+        "architect": "Sets multi-region resilience standards for AI platforms, balancing availability, residency, latency and cost across regions."
+      },
+      "skills": [
+        {
+          "key": "disaster-recovery",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-high-availability",
+          "relevance": 1
+        },
+        {
+          "key": "ai-agent-identity",
+          "relevance": 0.6
+        },
+        {
+          "key": "cloud-networking",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An Azure OpenAI region has an outage during business hours and the assistant must fail over without losing customer context.",
+        "European customer data must stay in region while another region serves as standby; design routing and data replication.",
+        "A regional model deployment hits capacity limits during a failover drill; define capacity headroom and fallback behavior."
+      ]
+    },
+    {
+      "key": "cloud.sustainability-cost-design",
+      "category": "Cost, reliability, and operational excellence",
+      "displayName": "Sustainable and carbon-aware cloud design",
+      "description": "Designing cloud workloads for cost and carbon efficiency: right-sizing, scheduling, region choice, caching and measurable sustainability trade-offs.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains how cloud region, sizing and scheduling affect cost and carbon footprint.",
+        "mid": "Measures workload cost and carbon and applies right-sizing, caching or scheduling improvements with clear trade-offs.",
+        "senior": "Designs carbon-aware scheduling and region selection across workloads while meeting latency, resilience and cost targets.",
+        "architect": "Sets sustainability and cost-efficiency standards across cloud platforms with transparent metrics and governance."
+      },
+      "skills": [
+        {
+          "key": "cloud-cost-governance",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-cost-modeling",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-compute-models",
+          "relevance": 0.6
+        },
+        {
+          "key": "architecture-review-governance",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Batch analytics can run in any region overnight; design scheduling that lowers carbon without missing delivery deadlines.",
+        "A product team wants lower latency but the nearest region has higher carbon and cost; frame the trade-off and decision.",
+        "Leadership asks for a cost and carbon dashboard per service; define useful metrics and ownership."
+      ]
+    },
+    {
+      "key": "cloud.confidential-computing-sovereignty",
+      "category": "Networking, identity, and security architecture",
+      "displayName": "Confidential computing and data sovereignty",
+      "description": "Protecting sensitive workloads and data in use: confidential computing, data residency, key ownership and sovereign cloud controls.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains data sovereignty, residency and why data in use may need confidential computing.",
+        "mid": "Selects confidential computing and customer-managed key options for sensitive workloads with clear residency constraints.",
+        "senior": "Designs sovereign cloud architectures with confidential computing, key ownership, residency boundaries and audit evidence.",
+        "architect": "Sets sovereignty and confidential computing policy across clouds, regulators and business units."
+      },
+      "skills": [
+        {
+          "key": "confidential-computing",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-identity-iam",
+          "relevance": 1
+        },
+        {
+          "key": "data-classification",
+          "relevance": 0.6
+        },
+        {
+          "key": "privacy-data-protection",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A regulator requires sensitive data to stay in country and be encrypted in use; design the cloud controls and key ownership.",
+        "Two regions offer different confidential computing capabilities; compare sovereignty, latency and cost.",
+        "An audit asks who controlled encryption keys during a workload breach; explain the evidence and gaps."
+      ]
+    }
+  ],
+  "rubric": {
+    "rubricVersion": "2",
+    "dimensions": [
+      {
+        "key": "technical_accuracy",
+        "displayName": "Technical Accuracy",
+        "weight": 0.3,
+        "evidenceRequirement": "A concrete architectural claim about cloud services, resilience, networking, identity, data flow, cost or an architecture trade-off that can be checked as right or wrong.",
+        "anchors": {
+          "1-2": "For the Target Level, core claims about cloud service behavior, resilience, networking, identity or cost are wrong, or the proposed architecture would not work.",
+          "3-4": "For the Target Level, several significant architectural misconceptions (for example about availability zones, networking, identity boundaries or cost drivers) undermine the design.",
+          "5-6": "For the Target Level, the design is mostly correct with minor errors or imprecisions that would not cause a production defect or material cost overrun.",
+          "7-8": "For the Target Level, the design is correct, including failure modes, limits and service constraints a careful architect would raise, with at most trivial slips.",
+          "9-10": "For the Target Level, the design is correct and precise throughout, anticipates subtle failure, security and cost behaviors, and corrects common cloud misconceptions."
+        }
+      },
+      {
+        "key": "depth_of_knowledge",
+        "displayName": "Depth of Knowledge",
+        "weight": 0.3,
+        "evidenceRequirement": "An explanation of why a cloud or solution design works, how it fails, or a trade-off between credible options beyond naming services.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer only names cloud services or repeats marketing definitions, with no understanding of how they behave.",
+          "3-4": "For the Target Level, the answer describes what a service or pattern does but not why, how it fails, what it costs, or when to avoid it.",
+          "5-6": "For the Target Level, the answer explains how the main mechanism or pattern works and names the obvious trade-off.",
+          "7-8": "For the Target Level, the answer explains failure modes, operational constraints and cost drivers and compares alternatives with evidence and criteria.",
+          "9-10": "For the Target Level, the answer connects service, network, identity, data and organizational constraints, anticipates second-order effects and knows the limits of each option."
+        }
+      },
+      {
+        "key": "communication_clarity",
+        "displayName": "Communication & Clarity",
+        "weight": 0.15,
+        "evidenceRequirement": "An answer long enough to show structure: an explanation, a design walk-through or a justified choice. A one-line factual reply is Not Assessed.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer is hard to follow: no structure, key terms misused, and the listener cannot tell what was claimed.",
+          "3-4": "For the Target Level, the main point can be found but is buried; the order jumps around and terms are vague or inconsistent.",
+          "5-6": "For the Target Level, the answer is understandable with some effort: a recognizable structure, mostly precise terms, occasional rambling or gaps in the reasoning chain.",
+          "7-8": "For the Target Level, the answer leads with the point, follows a clear order, uses precise terms and states assumptions; a listener could repeat the argument.",
+          "9-10": "For the Target Level, the answer is concise and well ordered, adapts depth to the question, signposts trade-offs and makes a complex idea easy to follow without losing accuracy."
+        }
+      },
+      {
+        "key": "confidence_delivery",
+        "displayName": "Confidence & Delivery",
+        "weight": 0.05,
+        "evidenceRequirement": "Observable behavior in the answer only: whether it commits to a position, states uncertainty honestly and recovers from a challenge. Never inferred from accent, gender, writing style or speaking style. Not Assessed when the answer gives nothing to observe.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer avoids committing to anything, or asserts guesses as facts with no sign of uncertainty, and collapses when challenged.",
+          "3-4": "For the Target Level, the answer hedges most claims or overstates weak ones; when challenged it abandons its position without reasoning.",
+          "5-6": "For the Target Level, the answer commits to a position on familiar ground and hedges elsewhere, sometimes without saying why.",
+          "7-8": "For the Target Level, the answer commits to a clear position, separates what it knows from what it is assuming, and holds or revises the position with reasons when challenged.",
+          "9-10": "For the Target Level, the answer is decisive where evidence supports it, explicit about uncertainty where it does not, and handles a challenge by testing the claim rather than defending it."
+        }
+      },
+      {
+        "key": "practical_application",
+        "displayName": "Practical Application",
+        "weight": 0.2,
+        "evidenceRequirement": "An architectural proposal applied to the concrete scenario, with a realistic incremental path, governance and evidence of how success would be verified.",
+        "anchors": {
+          "1-2": "For the Target Level, the proposal stays abstract, ignores the stated constraints, or could not be implemented by a real delivery team.",
+          "3-4": "For the Target Level, the proposal is generic, skips key non-functional constraints, or assumes a greenfield rewrite is free.",
+          "5-6": "For the Target Level, the proposal fits the scenario and would work, but misses migration sequencing, rollout, operations or cost governance.",
+          "7-8": "For the Target Level, the proposal fits the constraints, is sequenced incrementally, covers security, operations and cost, and explains how to verify success.",
+          "9-10": "For the Target Level, the proposal is what an experienced architect would sponsor: pragmatic, evidence-based, governed, with clear risk handling and an accepted business case."
+        }
+      }
+    ]
+  }
+}

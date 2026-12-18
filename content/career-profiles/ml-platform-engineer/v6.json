@@ -1,0 +1,963 @@
+{
+  "profileKey": "ml-platform-engineer",
+  "displayName": "ML & AI Platform Engineer",
+  "description": "Building and operating production machine-learning and AI platforms: ML and deep-learning foundations, training and evaluation, MLOps pipelines, model serving and inference optimization, AI gateways, GPU operations, observability, safety, governance, cost and enablement.",
+  "version": 6,
+  "changeNotes": "Added Python static-review code writing and a hard Coding Lab challenge.",
+  "codingCapabilities": [
+    {
+      "language": "python",
+      "editorMode": "static-review",
+      "staticReview": true,
+      "execution": false
+    }
+  ],
+  "questionTypeMix": {
+    "junior": {
+      "concept": 0.35,
+      "scenarioDesign": 0.15,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.2,
+      "codeWriting": 0.1
+    },
+    "mid": {
+      "concept": 0.25,
+      "scenarioDesign": 0.25,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.15,
+      "codeWriting": 0.1
+    },
+    "senior": {
+      "concept": 0.15,
+      "scenarioDesign": 0.3,
+      "diagnoseDebug": 0.3,
+      "codeReading": 0.15,
+      "codeWriting": 0.1
+    },
+    "architect": {
+      "concept": 0.1,
+      "scenarioDesign": 0.4,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.15,
+      "codeWriting": 0.1
+    }
+  },
+  "competencies": [
+    {
+      "key": "ml.ml-fundamentals",
+      "category": "ML and deep learning foundations",
+      "displayName": "Classical ML and statistics",
+      "description": "Framing ML problems and evaluating models with sound statistics, metrics, overfitting awareness and experimental design.",
+      "coverageWeight": 0.03,
+      "levelExpectations": {
+        "junior": "Explains supervised versus unsupervised learning, train versus test data and basic metrics like accuracy and precision.",
+        "mid": "Chooses appropriate metrics, thresholds and validation splits for a problem and detects common leakage or sampling issues.",
+        "senior": "Designs statistical experiments and evaluation strategies for ambiguous problems, challenging weak baselines and leakage.",
+        "architect": "Sets the organization's ML problem-framing and measurement standards, linking model metrics to business outcomes."
+      },
+      "skills": [
+        {
+          "key": "supervised-unsupervised-learning",
+          "relevance": 1
+        },
+        {
+          "key": "ml-metrics",
+          "relevance": 1
+        },
+        {
+          "key": "overfitting-generalization",
+          "relevance": 0.6
+        },
+        {
+          "key": "statistics-probability",
+          "relevance": 0.6
+        },
+        {
+          "key": "experiment-design",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A churn model has 95% accuracy but misses every churner; choose metrics and thresholds.",
+        "An offline AUC gain fails to move the business metric; question the experiment and leakage."
+      ]
+    },
+    {
+      "key": "ml.deep-learning",
+      "category": "ML and deep learning foundations",
+      "displayName": "Deep learning and transformer models",
+      "description": "Understanding neural networks, transformers, deep-learning frameworks and trade-offs between prompting, RAG and fine-tuning.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Explains neural network basics and transformer concepts such as tokens, attention and context windows.",
+        "mid": "Implements and trains deep-learning models or chooses prompting versus fine-tuning based on data, latency and cost evidence.",
+        "senior": "Diagnoses training and model behavior issues, designs transformer or fine-tuning strategies and guides model architecture choices.",
+        "architect": "Sets deep-learning and model-adaptation strategy across the AI portfolio, balancing foundation models, fine-tuning and build cost."
+      },
+      "skills": [
+        {
+          "key": "neural-network-basics",
+          "relevance": 1
+        },
+        {
+          "key": "transformer-architecture",
+          "relevance": 1
+        },
+        {
+          "key": "deep-learning",
+          "relevance": 0.6
+        },
+        {
+          "key": "pytorch",
+          "relevance": 0.6
+        },
+        {
+          "key": "fine-tuning-vs-prompting",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Explain why a transformer scales badly with context length and what KV caching changes.",
+        "Choose prompting, RAG or fine-tuning for a domain classification task."
+      ]
+    },
+    {
+      "key": "ml.train-evaluate",
+      "category": "ML and deep learning foundations",
+      "displayName": "Training, fine-tuning, and evaluation",
+      "description": "Training and fine-tuning models, building evaluation datasets, judge rubrics and benchmark-driven model evaluation.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Runs training or evaluation jobs from a defined recipe and records metrics and dataset versions.",
+        "mid": "Builds training and validation datasets, runs fine-tuning experiments and evaluates models with a judge rubric and human spot checks.",
+        "senior": "Designs evaluation suites and training strategies for production models, validates judge reliability and guards against regressions.",
+        "architect": "Sets the organization's model training and evaluation strategy, including quality bars, benchmark investment and human oversight."
+      },
+      "skills": [
+        {
+          "key": "model-training",
+          "relevance": 1
+        },
+        {
+          "key": "llm-fine-tuning",
+          "relevance": 1
+        },
+        {
+          "key": "llm-evaluation-datasets",
+          "relevance": 0.6
+        },
+        {
+          "key": "llm-as-judge",
+          "relevance": 0.6
+        },
+        {
+          "key": "model-evaluation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A fine-tuned model improves style but loses factual accuracy; design an eval suite.",
+        "Build a golden dataset and judge rubric for a support-reply model; check judge bias."
+      ]
+    },
+    {
+      "key": "ml.mlops-lifecycle",
+      "category": "ML systems and MLOps",
+      "displayName": "MLOps lifecycle and model registry",
+      "description": "Managing model lifecycle with MLOps practices, experiment tracking, model registries, versioning and CI/CD rollout.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Registers a model, logs experiments and follows versioning and promotion checklists.",
+        "mid": "Implements experiment tracking, model registry promotion and CI/CD checks for a model or service.",
+        "senior": "Designs end-to-end MLOps lifecycle across teams, including reproducibility, approvals, rollback and model deprecation.",
+        "architect": "Sets the MLOps platform and model-governance strategy across the portfolio, aligning tooling, audit and release standards."
+      },
+      "skills": [
+        {
+          "key": "mlops",
+          "relevance": 1
+        },
+        {
+          "key": "model-registry",
+          "relevance": 1
+        },
+        {
+          "key": "experiment-tracking",
+          "relevance": 0.6
+        },
+        {
+          "key": "model-versioning-rollout",
+          "relevance": 0.6
+        },
+        {
+          "key": "ci-cd",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Two data scientists' models overwrite each other in prod; design registry, approvals and rollback.",
+        "Reproduce last quarter's best model from messy notebooks; define experiment and data versioning."
+      ]
+    },
+    {
+      "key": "ml.training-pipelines",
+      "category": "ML systems and MLOps",
+      "displayName": "Training pipelines and feature platforms",
+      "description": "Building reproducible training pipelines with feature stores, orchestration, distributed training, data versioning and containers.",
+      "coverageWeight": 0.02,
+      "levelExpectations": {
+        "junior": "Prepares training data and runs existing pipeline steps for a model with guidance.",
+        "mid": "Builds versioned training pipelines with feature transforms, data validation and containerized training jobs.",
+        "senior": "Designs distributed training and feature platforms, diagnoses data-loading bottlenecks and ensures reproducibility at scale.",
+        "architect": "Sets the training-pipeline and feature-platform strategy across the organization, including compute, storage and lineage."
+      },
+      "skills": [
+        {
+          "key": "feature-store",
+          "relevance": 1
+        },
+        {
+          "key": "pipeline-orchestration",
+          "relevance": 1
+        },
+        {
+          "key": "distributed-training",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-versioning",
+          "relevance": 0.6
+        },
+        {
+          "key": "containerization",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An 8-GPU training job has idle time; diagnose data loading and checkpoint bottlenecks.",
+        "Training data changes silently; version datasets and feature definitions end to end."
+      ]
+    },
+    {
+      "key": "ml.serving-inference",
+      "category": "ML systems and MLOps",
+      "displayName": "Model serving and inference optimization",
+      "description": "Deploying models behind serving APIs and optimizing inference latency, throughput and cost with caching, serving engines and quantization.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Deploys a model or LLM endpoint from a template and checks basic latency, errors and health.",
+        "mid": "Operates serving endpoints with batching, caching, timeouts and autoscaling, and benchmarks quality and latency trade-offs.",
+        "senior": "Designs production inference architectures with serving engines, quantization, routing and capacity planning across models.",
+        "architect": "Sets the organization's model-serving and inference optimization strategy, balancing latency, throughput, cost and quality."
+      },
+      "skills": [
+        {
+          "key": "model-serving",
+          "relevance": 1
+        },
+        {
+          "key": "inference-optimization",
+          "relevance": 1
+        },
+        {
+          "key": "llm-serving-engines",
+          "relevance": 0.6
+        },
+        {
+          "key": "llm-latency-caching",
+          "relevance": 0.6
+        },
+        {
+          "key": "quantization-distillation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "p95 LLM latency is 6 seconds under load; reduce via batching, caching or a smaller model.",
+        "A model is 40% cheaper after quantization; verify quality and drift guardrails."
+      ]
+    },
+    {
+      "key": "ml.ai-platform-architecture",
+      "category": "AI platform and infrastructure",
+      "displayName": "AI platform architecture and gateways",
+      "description": "Designing AI platform capabilities including model gateways, retrieval services, evaluation pipelines, policies and paved-road access.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Uses shared model endpoints and evaluation tools and explains platform components like gateways and vector stores.",
+        "mid": "Configures model gateway routes, quotas and retrieval services for a product team and adds policy and logging.",
+        "senior": "Designs AI platform architecture across teams, including gateways, evaluation pipelines, policies, tenancy and audit.",
+        "architect": "Sets the enterprise AI platform architecture and build-versus-buy strategy, including model gateways, control planes and governance."
+      },
+      "skills": [
+        {
+          "key": "ai-platform-architecture",
+          "relevance": 1
+        },
+        {
+          "key": "model-gateway",
+          "relevance": 1
+        },
+        {
+          "key": "vector-search",
+          "relevance": 0.6
+        },
+        {
+          "key": "evaluation-pipelines",
+          "relevance": 0.6
+        },
+        {
+          "key": "policy-as-code",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Five teams call five model providers with no controls; design a model gateway and quotas.",
+        "Build a paved-road AI platform for regulated teams with evals, policies and audit."
+      ]
+    },
+    {
+      "key": "ml.kubernetes-gpu-ops",
+      "category": "AI platform and infrastructure",
+      "displayName": "Kubernetes, GPU, and accelerator operations",
+      "description": "Operating AI workloads on Kubernetes with GPUs, scheduling, quotas, containers and infrastructure as code.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Deploys GPU or CPU AI workloads on Kubernetes using approved manifests and checks basic scheduling status.",
+        "mid": "Operates AI workloads with resource requests, taints and tolerations, quotas and monitoring, diagnosing pending or throttled pods.",
+        "senior": "Designs shared GPU cluster scheduling and isolation, multi-tenant quotas and infrastructure as code for AI capacity.",
+        "architect": "Sets the GPU and accelerator operations strategy across clusters and clouds, optimizing utilization, isolation and reserved capacity."
+      },
+      "skills": [
+        {
+          "key": "kubernetes",
+          "relevance": 1
+        },
+        {
+          "key": "gpu-capacity-planning",
+          "relevance": 1
+        },
+        {
+          "key": "gpu-scheduling",
+          "relevance": 0.6
+        },
+        {
+          "key": "containerization",
+          "relevance": 0.6
+        },
+        {
+          "key": "infrastructure-as-code",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "GPU pods stay pending while nodes sit idle; diagnose scheduling, taints and quotas.",
+        "Multi-tenant GPU sharing causes noisy-neighbor latency; design isolation and quotas."
+      ]
+    },
+    {
+      "key": "ml.ai-observability",
+      "category": "AI platform and infrastructure",
+      "displayName": "AI observability and reliability",
+      "description": "Monitoring AI systems with LLM tracing, workload telemetry, distributed traces, SLOs and incident response.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Monitors basic latency, errors and token usage for an AI endpoint and understands what should not be logged.",
+        "mid": "Instruments traces, metrics and feedback capture for an LLM workflow and builds dashboards and alerts for quality and cost.",
+        "senior": "Designs AI observability across services, correlating model versions, prompts, traces and feedback to detect drift and incidents.",
+        "architect": "Sets AI observability and reliability strategy across the portfolio, including quality SLOs, privacy-safe logging and incident practice."
+      },
+      "skills": [
+        {
+          "key": "llm-observability",
+          "relevance": 1
+        },
+        {
+          "key": "ai-workload-observability",
+          "relevance": 1
+        },
+        {
+          "key": "distributed-tracing",
+          "relevance": 0.6
+        },
+        {
+          "key": "slos-error-budgets",
+          "relevance": 0.6
+        },
+        {
+          "key": "incident-response",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Model quality drops after a provider update; correlate traces, feedback and versions.",
+        "SRE demands SLOs for an AI feature; define latency, error and quality signals."
+      ]
+    },
+    {
+      "key": "ml.eval-driven-development",
+      "category": "Evaluation, safety, and governance",
+      "displayName": "Evaluation-driven development",
+      "description": "Gating model and prompt changes with offline and online evaluation, pipelines, regression suites and red-team evals.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Runs existing evaluation datasets and reports regressions clearly before a change ships.",
+        "mid": "Builds task-level eval datasets and rubric judges, adds eval gates to CI and investigates judge disagreements.",
+        "senior": "Leads eval-driven development across teams, designs online and offline evaluation, and runs red-team and regression suites.",
+        "architect": "Sets the organization's evaluation strategy, including quality bars, benchmark governance and release gates for AI systems."
+      },
+      "skills": [
+        {
+          "key": "llm-evaluation-datasets",
+          "relevance": 1
+        },
+        {
+          "key": "llm-as-judge",
+          "relevance": 1
+        },
+        {
+          "key": "evaluation-pipelines",
+          "relevance": 0.6
+        },
+        {
+          "key": "online-evaluation-feedback",
+          "relevance": 0.6
+        },
+        {
+          "key": "red-teaming-evals",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A prompt change raises offline scores but lowers user satisfaction; design online eval.",
+        "An agent passes happy-path evals but fails tool errors; add adversarial and regression evals."
+      ]
+    },
+    {
+      "key": "ml.ai-safety-security",
+      "category": "Evaluation, safety, and governance",
+      "displayName": "AI safety, security, and guardrails",
+      "description": "Protecting AI systems with prompt-injection defenses, guardrails, agent identity, privacy controls and tool least privilege.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Applies documented guardrails, redacts sensitive data and reports prompt-injection or leakage concerns.",
+        "mid": "Implements prompt-injection defenses, output validation, least-privilege tool access and PII controls for an AI feature.",
+        "senior": "Threat-models AI systems and agents, designs defense-in-depth and leads adversarial testing and safety incident readiness.",
+        "architect": "Sets AI safety and security strategy across products, including agent identity, data protection, red-teaming and policy."
+      },
+      "skills": [
+        {
+          "key": "prompt-injection-defense",
+          "relevance": 1
+        },
+        {
+          "key": "guardrails-content-safety",
+          "relevance": 1
+        },
+        {
+          "key": "ai-security",
+          "relevance": 0.6
+        },
+        {
+          "key": "ai-agent-identity",
+          "relevance": 0.6
+        },
+        {
+          "key": "privacy-data-protection",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A RAG assistant retrieves a document containing an injected instruction; design defense in depth.",
+        "An agent has write access to production; limit identity, tools and approvals."
+      ]
+    },
+    {
+      "key": "ml.ai-governance",
+      "category": "Evaluation, safety, and governance",
+      "displayName": "AI governance and compliance",
+      "description": "Governing AI with model documentation, audit logging, lineage, risk classification and regulatory compliance.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Completes model cards, data sheets and audit logs for a model with guidance.",
+        "mid": "Documents model lineage, risk classification and controls and supports compliance or audit evidence for an AI use case.",
+        "senior": "Leads AI governance assessments for high-risk use cases and embeds model documentation, lineage and approval gates.",
+        "architect": "Sets the enterprise AI governance framework, aligning regulation, risk tiering, model documentation and oversight bodies."
+      },
+      "skills": [
+        {
+          "key": "ai-governance",
+          "relevance": 1
+        },
+        {
+          "key": "model-cards-documentation",
+          "relevance": 1
+        },
+        {
+          "key": "audit-logging",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-lineage",
+          "relevance": 0.6
+        },
+        {
+          "key": "regulatory-ai-compliance",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A regulator asks how a credit model was trained and tested; produce evidence from lineage and model cards.",
+        "A new high-risk AI use case is proposed; classify risk and required controls."
+      ]
+    },
+    {
+      "key": "ml.python-engineering",
+      "category": "Software and data engineering for ML",
+      "displayName": "Python and ML software engineering",
+      "description": "Writing maintainable Python for ML with packaging, typing, testing and code review practices.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Writes clean Python functions, uses virtual environments and runs tests for simple ML code.",
+        "mid": "Packages ML code with type hints, Pydantic contracts, pytest tests and code review practices for production use.",
+        "senior": "Designs maintainable Python ML services and shared libraries, sets testing and review standards across a team.",
+        "architect": "Sets Python engineering standards for ML and AI teams, bridging notebook research and maintainable production systems."
+      },
+      "skills": [
+        {
+          "key": "python-language",
+          "relevance": 1
+        },
+        {
+          "key": "python-packaging-environments",
+          "relevance": 1
+        },
+        {
+          "key": "type-hints-pydantic",
+          "relevance": 0.6
+        },
+        {
+          "key": "unit-testing",
+          "relevance": 0.6
+        },
+        {
+          "key": "code-review-practice",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A notebook is promoted to a production service with no tests or packaging; make it deployable.",
+        "A pipeline crashes on malformed API payloads; validate at the boundary with typed models."
+      ]
+    },
+    {
+      "key": "ml.data-pipelines-ml",
+      "category": "Software and data engineering for ML",
+      "displayName": "Data pipelines for ML",
+      "description": "Building ETL/ELT, validation, data quality, feature engineering and lineage pipelines that keep training and serving data consistent.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Runs data preparation and validation steps and explains training versus serving feature consistency.",
+        "mid": "Builds ETL and validation pipelines with lineage and shared feature transformations for a model.",
+        "senior": "Designs ML data pipelines across sources, detects leakage and skew, and standardizes data quality and lineage.",
+        "architect": "Sets the ML data platform strategy, aligning feature engineering, data quality, lineage and training-serving consistency."
+      },
+      "skills": [
+        {
+          "key": "etl-elt",
+          "relevance": 1
+        },
+        {
+          "key": "data-quality",
+          "relevance": 1
+        },
+        {
+          "key": "data-validation-cleaning",
+          "relevance": 0.6
+        },
+        {
+          "key": "feature-engineering",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-lineage",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Training data has duplicate and leaked rows; fix validation and lineage.",
+        "Features are computed differently in training and serving; unify transformations."
+      ]
+    },
+    {
+      "key": "ml.llm-platform-services",
+      "category": "Software and data engineering for ML",
+      "displayName": "LLM platform services and integration",
+      "description": "Providing shared model-provider APIs, gateways, structured outputs, tool calling and quota controls to product teams.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Calls shared model provider APIs with proper keys, error handling and basic structured outputs.",
+        "mid": "Builds shared model gateway or provider integration with fallback, retries, quotas and structured validation for product teams.",
+        "senior": "Designs LLM platform services across teams, including provider routing, tool schemas, rate limits and cost governance.",
+        "architect": "Sets the enterprise LLM service platform strategy, including provider abstraction, vendor risk and shared API standards."
+      },
+      "skills": [
+        {
+          "key": "llm-provider-apis",
+          "relevance": 1
+        },
+        {
+          "key": "structured-outputs",
+          "relevance": 1
+        },
+        {
+          "key": "model-gateway",
+          "relevance": 0.6
+        },
+        {
+          "key": "tool-function-calling",
+          "relevance": 0.6
+        },
+        {
+          "key": "rate-limiting-quotas",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Product teams need one API for multiple model providers with fallback and budgets.",
+        "An agent tool returns malformed JSON 2% of the time; design validation and retries."
+      ]
+    },
+    {
+      "key": "ml.inference-cost-latency",
+      "category": "Cost, reliability, and enablement",
+      "displayName": "Inference cost and latency optimization",
+      "description": "Reducing inference spend and latency through caching, token budgeting, capacity planning, GPU cost controls and inference optimization.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Tracks token and GPU costs for a feature and explains basic factors that increase latency or spend.",
+        "mid": "Measures cost per request, applies caching, batching or smaller models and validates quality impact.",
+        "senior": "Optimizes inference economics across models and workloads, sets budgets and designs routing or capacity strategies.",
+        "architect": "Sets the AI inference cost and latency strategy across the portfolio, balancing quality, capacity commitments and unit economics."
+      },
+      "skills": [
+        {
+          "key": "gpu-cost-optimization",
+          "relevance": 1
+        },
+        {
+          "key": "llm-latency-caching",
+          "relevance": 1
+        },
+        {
+          "key": "token-cost-budgeting",
+          "relevance": 0.6
+        },
+        {
+          "key": "load-capacity-planning",
+          "relevance": 0.6
+        },
+        {
+          "key": "inference-optimization",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Inference spend exceeds revenue on a feature; model cost per request and cut it.",
+        "Peak traffic needs 4x GPUs but average utilization is 20%; design routing and autoscaling."
+      ]
+    },
+    {
+      "key": "ml.ml-platform-reliability",
+      "category": "Cost, reliability, and enablement",
+      "displayName": "ML platform reliability and capacity",
+      "description": "Designing resilient ML platforms with GPU capacity planning, graceful degradation, load planning, disaster recovery and error budgets.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Monitors AI endpoints, follows runbooks and escalates outages or quality drops.",
+        "mid": "Adds capacity alerts, graceful degradation and rollback procedures for a model or AI service.",
+        "senior": "Designs resilient AI platforms with multi-provider fallback, shadow and canary rollouts, disaster recovery and SLOs.",
+        "architect": "Sets AI platform reliability and capacity strategy across regions and providers, including disaster recovery and risk limits."
+      },
+      "skills": [
+        {
+          "key": "gpu-capacity-planning",
+          "relevance": 1
+        },
+        {
+          "key": "graceful-degradation",
+          "relevance": 1
+        },
+        {
+          "key": "load-capacity-planning",
+          "relevance": 0.6
+        },
+        {
+          "key": "disaster-recovery",
+          "relevance": 0.6
+        },
+        {
+          "key": "slos-error-budgets",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A GPU region outage takes down all AI features; design fallback to hosted models.",
+        "A model deployment causes a 30% error increase; design shadow and canary rollouts."
+      ]
+    },
+    {
+      "key": "ml.platform-enablement",
+      "category": "Cost, reliability, and enablement",
+      "displayName": "Platform adoption and team enablement",
+      "description": "Enabling ML teams through platform-as-a-product thinking, documentation, communication, coaching and AI coding tools.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Uses platform templates and documentation and reports onboarding friction or missing guides.",
+        "mid": "Writes practical guides, runs office hours and improves templates based on data scientist feedback.",
+        "senior": "Runs the internal AI platform as a product, defining adoption metrics, communication and coaching for ML teams.",
+        "architect": "Sets the AI platform enablement and adoption strategy, aligning platform investment with measurable research and delivery outcomes."
+      },
+      "skills": [
+        {
+          "key": "platform-as-a-product",
+          "relevance": 1
+        },
+        {
+          "key": "technical-documentation",
+          "relevance": 1
+        },
+        {
+          "key": "stakeholder-communication",
+          "relevance": 0.6
+        },
+        {
+          "key": "mentoring-coaching",
+          "relevance": 0.6
+        },
+        {
+          "key": "ai-coding-tools",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Data scientists bypass the platform because onboarding takes weeks; design templates and office hours.",
+        "Executives ask for AI ROI; present cost, adoption and reliability together."
+      ]
+    },
+    {
+      "key": "ml.agent-runtime-platform",
+      "category": "AI platform and infrastructure",
+      "displayName": "Agent runtime and tool-serving platform",
+      "description": "Providing a governed runtime for agents and tools: sandboxed execution, tool registries, identity, quotas, observability and safe rollout for product teams.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains what an agent runtime provides beyond a single model call, including tool access, state and permission boundaries.",
+        "mid": "Deploys a shared agent runtime with bounded tool execution, per-tenant quotas, structured logs and versioned tool registrations.",
+        "senior": "Designs a multi-tenant agent platform with sandboxed tools, identity, cost controls, tracing and safe upgrades of tool contracts.",
+        "architect": "Sets platform standards for agent runtimes and tool serving across products, including isolation, governance and vendor-neutral interfaces."
+      },
+      "skills": [
+        {
+          "key": "agent-loops-planning",
+          "relevance": 1
+        },
+        {
+          "key": "tool-function-calling",
+          "relevance": 1
+        },
+        {
+          "key": "ai-agent-identity",
+          "relevance": 0.6
+        },
+        {
+          "key": "llm-serving-engines",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A product team wants to run its agent against shared internal tools; design tenant isolation, permissions and quotas for the runtime.",
+        "An agent loops on a tool call and exhausts its monthly budget in one afternoon; add runtime safeguards and observability.",
+        "A tool schema changes and three product agents start sending invalid arguments; design contract versioning and rollout."
+      ]
+    },
+    {
+      "key": "ml.eval-driven-release-gates",
+      "category": "Evaluation, safety, and governance",
+      "displayName": "Eval-driven release gates for models and agents",
+      "description": "Gating model and agent releases on offline and online evaluation evidence, regression thresholds, rollout controls and rollback criteria.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains why model or agent changes should be checked against an evaluation set before release.",
+        "mid": "Adds offline regression checks and quality thresholds to CI for a model or prompt change.",
+        "senior": "Designs release gates combining offline evaluation, online monitors, canary traffic and rollback criteria.",
+        "architect": "Sets eval-driven release and governance standards across model and agent platforms."
+      },
+      "skills": [
+        {
+          "key": "evaluation-pipelines",
+          "relevance": 1
+        },
+        {
+          "key": "llm-evaluation-datasets",
+          "relevance": 1
+        },
+        {
+          "key": "model-evaluation",
+          "relevance": 0.6
+        },
+        {
+          "key": "ai-governance",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A prompt update improves the demo but regresses long-tail questions; design the gate that should have caught it.",
+        "A model upgrade passes offline accuracy but increases latency and tool-call errors; define release criteria and rollback.",
+        "Teams want to release agents weekly; design shared evaluation datasets and automated gate checks."
+      ]
+    },
+    {
+      "key": "ml.inference-finops",
+      "category": "Cost, reliability, and enablement",
+      "displayName": "Inference FinOps and capacity economics",
+      "description": "Forecasting and controlling inference cost: token/GPU economics, caching, batching, routing, quotas and unit-cost accountability.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains the main drivers of inference cost such as tokens, GPU time, caching and model size.",
+        "mid": "Tracks cost per request or tenant and applies batching, caching or routing to meet a budget.",
+        "senior": "Designs forecasting, quotas and routing that keep unit costs predictable while meeting latency and quality targets.",
+        "architect": "Sets inference FinOps strategy across platforms, including chargeback, commitments and build-versus-buy trade-offs."
+      },
+      "skills": [
+        {
+          "key": "gpu-cost-optimization",
+          "relevance": 1
+        },
+        {
+          "key": "token-cost-budgeting",
+          "relevance": 1
+        },
+        {
+          "key": "cost-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "rightsizing-autoscaling",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Cost per request triples after a new model rollout; find the drivers and propose routing, caching or batching changes.",
+        "GPU utilization is high but unit cost is worse than before; explain the capacity economics and redesign autoscaling.",
+        "Finance wants chargeback by team for shared inference; design a fair, observable cost allocation."
+      ]
+    },
+    {
+      "key": "ml.ai-regulatory-compliance-audit",
+      "category": "ML systems and MLOps",
+      "displayName": "AI regulatory compliance and audit readiness",
+      "description": "Preparing AI systems for regulation and audit: risk classification, documentation, lineage, evidence retention and control testing.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains why AI systems need risk classification, documentation and retained evidence.",
+        "mid": "Gathers model documentation, lineage and evaluation evidence for an internal audit or risk review.",
+        "senior": "Designs controls, evidence retention and testing that keep AI systems audit-ready across their lifecycle.",
+        "architect": "Sets regulatory compliance and audit strategy for AI platforms across jurisdictions and business units."
+      },
+      "skills": [
+        {
+          "key": "regulatory-ai-compliance",
+          "relevance": 1
+        },
+        {
+          "key": "ai-governance",
+          "relevance": 1
+        },
+        {
+          "key": "audit-readiness",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-lineage",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A regulator asks for evidence of model risk classification and testing; identify gaps and assemble the audit pack.",
+        "A model changes after approval; decide what re-review and documentation are required.",
+        "Multiple teams store evaluation evidence differently; design a shared audit-ready evidence standard."
+      ]
+    }
+  ],
+  "rubric": {
+    "rubricVersion": "2",
+    "dimensions": [
+      {
+        "key": "technical_accuracy",
+        "displayName": "Technical Accuracy",
+        "weight": 0.3,
+        "evidenceRequirement": "A checkable claim about ML fundamentals, training or evaluation, inference serving, MLOps, AI security or platform architecture that is right or wrong.",
+        "anchors": {
+          "1-2": "For the Target Level, core claims about ML behavior, training/evaluation, serving or AI security are wrong, or the proposed system would produce unreliable or unsafe outputs.",
+          "3-4": "For the Target Level, several significant ML-platform misconceptions (for example about evaluation, leakage, batching, quantization or model routing) undermine the answer.",
+          "5-6": "For the Target Level, the answer is mostly correct with minor errors or imprecisions that would not silently degrade model quality or reliability.",
+          "7-8": "For the Target Level, the answer is correct, including drift, evaluation bias, latency/cost edge cases and failure modes a careful ML platform engineer would raise, with at most trivial slips.",
+          "9-10": "For the Target Level, the answer is correct and precise throughout, including subtle training, serving, evaluation and governance behavior, and corrects common misconceptions."
+        }
+      },
+      {
+        "key": "depth_of_knowledge",
+        "displayName": "Depth of Knowledge",
+        "weight": 0.3,
+        "evidenceRequirement": "An explanation of why a model or AI platform behaves as it does, or a trade-off between approaches beyond naming frameworks or model providers.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer only names tools, models or MLOps buzzwords, with no understanding of how training, serving or evaluation works.",
+          "3-4": "For the Target Level, the answer describes what a tool does but not why it is chosen, how it fails, how it is evaluated or what it costs.",
+          "5-6": "For the Target Level, the answer explains how the main learning, serving or evaluation mechanism works and names the obvious trade-off.",
+          "7-8": "For the Target Level, the answer explains mechanisms, failure modes, data/quality interactions and cost drivers, and compares alternatives with evidence.",
+          "9-10": "For the Target Level, the answer connects model behavior, data, infrastructure, evaluation and governance, anticipates second-order effects and knows the limits of each approach."
+        }
+      },
+      {
+        "key": "communication_clarity",
+        "displayName": "Communication & Clarity",
+        "weight": 0.15,
+        "evidenceRequirement": "An answer long enough to show structure: an explanation, a design walk-through or a justified choice. A one-line factual reply is Not Assessed.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer is hard to follow: no structure, key terms misused, and the listener cannot tell what was claimed.",
+          "3-4": "For the Target Level, the main point can be found but is buried; the order jumps around and terms are vague or inconsistent.",
+          "5-6": "For the Target Level, the answer is understandable with some effort: a recognizable structure, mostly precise terms, occasional rambling or gaps in the reasoning chain.",
+          "7-8": "For the Target Level, the answer leads with the point, follows a clear order, uses precise terms and states assumptions; a listener could repeat the argument.",
+          "9-10": "For the Target Level, the answer is concise and well ordered, adapts depth to the question, signposts trade-offs and makes a complex idea easy to follow without losing accuracy."
+        }
+      },
+      {
+        "key": "confidence_delivery",
+        "displayName": "Confidence & Delivery",
+        "weight": 0.05,
+        "evidenceRequirement": "Observable behavior in the answer only: whether it commits to a position, states uncertainty honestly and recovers from a challenge. Never inferred from accent, gender, writing style or speaking style. Not Assessed when the answer gives nothing to observe.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer avoids committing to anything, or asserts guesses as facts with no sign of uncertainty, and collapses when challenged.",
+          "3-4": "For the Target Level, the answer hedges most claims or overstates weak ones; when challenged it abandons its position without reasoning.",
+          "5-6": "For the Target Level, the answer commits to a position on familiar ground and hedges elsewhere, sometimes without saying why.",
+          "7-8": "For the Target Level, the answer commits to a clear position, separates what it knows from what it is assuming, and holds or revises the position with reasons when challenged.",
+          "9-10": "For the Target Level, the answer is decisive where evidence supports it, explicit about uncertainty where it does not, and handles a challenge by testing the claim rather than defending it."
+        }
+      },
+      {
+        "key": "practical_application",
+        "displayName": "Practical Application",
+        "weight": 0.2,
+        "evidenceRequirement": "A concrete, reproducible AI-platform proposal with evaluation gates, safe rollout, observability, cost/latency awareness and human accountability.",
+        "anchors": {
+          "1-2": "For the Target Level, the proposal stays abstract, cannot be reproduced, or has no way to detect quality or safety failure.",
+          "3-4": "For the Target Level, the proposal is generic, ignores evaluation, data drift, cost or safety constraints, or relies on a demo-grade notebook.",
+          "5-6": "For the Target Level, the proposal fits the scenario and would work, but misses reproducibility, evaluation in CI, rollout or monitoring.",
+          "7-8": "For the Target Level, the proposal fits the constraints, is reproducible and evaluated, rolls out safely with monitoring, and covers cost, latency and governance.",
+          "9-10": "For the Target Level, the proposal is what an experienced ML platform engineer would ship: measured, reproducible, observable, secure, cost-aware, with clear evaluation and human-approved risk handling."
+        }
+      }
+    ]
+  }
+}
