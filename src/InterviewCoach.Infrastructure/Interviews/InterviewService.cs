@@ -130,7 +130,8 @@ public sealed class InterviewService(
             priorTurns,
             duration,
             gemini.ReasoningModelId,
-            input.Channel!);
+            input.Channel!,
+            input.TargetCompetencyKey);
 
         var now = clock.GetUtcNow();
         var interview = new Interview

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Bootstrap } from "@/lib/api/client";
@@ -240,6 +240,32 @@ describe("NewInterviewPage", () => {
     expect(
       (screen.getByRole("radio", { name: /Speak with the interviewer/ }) as HTMLInputElement).checked,
     ).toBe(true);
+  });
+
+  it("passes_the_competency_query_into_created_interview_body", async () => {
+    mockSetupApis([]);
+    apiFetchMock.mockResolvedValue({
+      interview: { id: "interview-1", status: "ready" },
+      latestTurn: null,
+      ended: false,
+    } as never);
+
+    render(
+      await NewInterviewPage({
+        searchParams: Promise.resolve({
+          profile: "dotnet-backend-engineer",
+          level: "mid",
+          competency: "dotnet.async-concurrency",
+        }),
+      }),
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
+    const call = apiFetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+      targetCompetencyKey: "dotnet.async-concurrency",
+    });
   });
 
   it("signed_out_redirects_to_signin_with_the_return_url", async () => {

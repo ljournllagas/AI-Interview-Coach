@@ -8,7 +8,8 @@ public sealed record CreateInterviewInput(
     string? TargetRoleTitle,
     string? Mode,
     string? Channel,
-    int? DurationLimitMinutes);
+    int? DurationLimitMinutes,
+    string? TargetCompetencyKey = null);
 
 public sealed record InterviewCoverage(
     string CompetencyKey,

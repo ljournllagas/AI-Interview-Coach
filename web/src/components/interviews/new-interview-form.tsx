@@ -97,7 +97,7 @@ export function NewInterviewForm({
   defaultDurationMinutes: number;
   jobDescriptions: JobDescriptionSummary[];
   resumes: ResumeSummary[];
-  initial?: Partial<InterviewSetupDraft>;
+  initial?: Partial<InterviewSetupDraft> & { competencyKey?: string };
 }) {
   const router = useRouter();
   const { run, consent } = useConsentGate();
@@ -257,6 +257,9 @@ export function NewInterviewForm({
             jobDescriptionVersionId,
             resumeVersionId,
             targetRoleTitle: targetRoleTitle.trim() || null,
+            ...(initial?.competencyKey?.trim()
+              ? { targetCompetencyKey: initial.competencyKey.trim().slice(0, 120) }
+              : {}),
           }),
         }),
       );

@@ -86,7 +86,8 @@ public sealed class InterviewProfileSnapshot(AppDbContext db)
         IReadOnlyList<PriorTurnEvidence> priorTurns,
         int durationLimitMinutes,
         string reasoningModelId,
-        string channel) =>
+        string channel,
+        string? targetCompetencyKey = null) =>
         planner.Build(new PlanInput(
             snapshot.Profile.ProfileKey,
             snapshot.Version.VersionNumber,
@@ -98,7 +99,8 @@ public sealed class InterviewProfileSnapshot(AppDbContext db)
             durationLimitMinutes,
             reasoningModelId,
             snapshot.QuestionBlueprint,
-            channel));
+            channel,
+            targetCompetencyKey));
 
     public string Serialize(InterviewPlan plan) => planner.Serialize(plan);
 

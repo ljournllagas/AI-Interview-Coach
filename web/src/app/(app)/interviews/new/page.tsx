@@ -26,6 +26,7 @@ export default async function NewInterviewPage({
     mode?: string;
     channel?: string;
     role?: string;
+    competency?: string;
     jd?: string;
     resume?: string;
     notice?: string;
@@ -92,6 +93,7 @@ export default async function NewInterviewPage({
           mode: params?.mode,
           channel: params?.channel,
           targetRoleTitle: params?.role,
+          competencyKey: params?.competency,
           jobDescriptionId: params?.jd,
           resumeId: params?.resume,
         }}

@@ -113,6 +113,28 @@ function renderForm() {
   );
 }
 
+it("submits_a_trimmed_capped_target_competency_key", async () => {
+  apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path === "/api/v1/interviews" && init?.method === "POST") return envelope as never;
+    throw new Error(`unexpected call: ${init?.method ?? "GET"} ${path}`);
+  });
+  const longKey = `  ${"a".repeat(140)}  `;
+  render(
+    <NewInterviewForm
+      profiles={profiles}
+      developerProfile={developerProfile}
+      defaultDurationMinutes={60}
+      jobDescriptions={jobDescriptions}
+      resumes={resumes}
+      initial={{ careerProfileKey: "dotnet-backend-engineer", competencyKey: longKey }}
+    />,
+  );
+  fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/interview-1"));
+  expect(lastPost().body).toMatchObject({ targetCompetencyKey: "a".repeat(120) });
+});
+
 it("labels_the_session_summary_landmark", () => {
   renderForm();
 

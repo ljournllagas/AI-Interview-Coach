@@ -364,7 +364,7 @@ export function CareerProfileExplorer({
                         </span>
                       </span>
                       <Link
-                        href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning`}
+                        href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning&competency=${encodeURIComponent(priority.competencyKey)}`}
                         aria-label={`Practice ${priority.displayName} with a learning interview`}
                         className="tap-link ml-auto inline-flex min-h-11 shrink-0 items-center self-center text-sm font-medium text-primary hover:underline"
                       >
@@ -414,7 +414,7 @@ export function CareerProfileExplorer({
                             {competency.description}
                           </p>
                           <Link
-                            href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning`}
+                            href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning&competency=${encodeURIComponent(competency.key)}`}
                             aria-label={`Practice ${competency.displayName} with a learning interview`}
                             className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
                           >

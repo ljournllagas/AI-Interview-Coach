@@ -540,7 +540,7 @@ describe("CareerProfileExplorer", () => {
       name: "Practice Beta one with a learning interview",
     });
     expect(priorityLink.getAttribute("href")).toBe(
-      "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning",
+      "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=beta.one",
     );
 
     const competencyLinks = screen.getAllByRole("link", {
@@ -549,7 +549,7 @@ describe("CareerProfileExplorer", () => {
     expect(competencyLinks.length).toBeGreaterThanOrEqual(2);
     for (const link of competencyLinks) {
       expect(link.getAttribute("href")).toBe(
-        "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning",
+        "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=alpha.one",
       );
     }
   });

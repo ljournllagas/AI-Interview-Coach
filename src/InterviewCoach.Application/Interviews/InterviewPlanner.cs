@@ -46,15 +46,26 @@ public sealed class InterviewPlanner
             : input.TargetLevel;
         var latestAnsweredAt = LatestAnsweredAt(input.PriorTurns);
 
-        var selected = input.Competencies
+        var limit = Math.Max(1, activeMinutes / MinutesPerSlot);
+        var ordered = input.Competencies
             .OrderBy(competency => latestAnsweredAt.TryGetValue(competency.Key, out var answeredAt)
                 ? answeredAt
                 : DateTimeOffset.MinValue)
             .ThenByDescending(competency => competency.CoverageWeight)
             .ThenBy(competency => competency.SortOrder)
-            .Take(Math.Max(1, activeMinutes / MinutesPerSlot))
-            .OrderBy(competency => competency.SortOrder)
             .ToList();
+        var selected = new List<PlanCompetencySource>();
+        var preferredKey = input.PreferredCompetencyKey?.Trim();
+        if (!string.IsNullOrEmpty(preferredKey)
+            && ordered.FirstOrDefault(competency => competency.Key == preferredKey) is { } preferred)
+        {
+            selected.Add(preferred);
+        }
+
+        selected.AddRange(ordered
+            .Where(competency => !selected.Contains(competency))
+            .Take(limit - selected.Count));
+        selected = selected.OrderBy(competency => competency.SortOrder).ToList();
 
         var rawWeights = selected
             .Select(competency => competency.CoverageWeight * BoostMultiplier(competency, input.JobSignals))

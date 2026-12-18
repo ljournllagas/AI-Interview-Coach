@@ -72,6 +72,27 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
     }
 
     [Fact]
+    public async Task Create_includes_a_preferred_competency_in_the_plan()
+    {
+        using var host = Factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/api/v1/interviews",
+            token,
+            Body(targetCompetencyKey: "dotnet.performance-reliability"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        var coverage = body.GetProperty("interview").GetProperty("coverage").EnumerateArray()
+            .Select(item => item.GetProperty("competencyKey").GetString())
+            .ToList();
+        Assert.Contains("dotnet.performance-reliability", coverage);
+    }
+
+    [Fact]
     public async Task Create_rejects_invalid_channel_with_the_channel_message()
     {
         using var host = Factory.WithConfig();
@@ -425,7 +446,8 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
         int? durationLimitMinutes = null,
         Guid? jobDescriptionVersionId = null,
         Guid? resumeVersionId = null,
-        string? targetRoleTitle = null) =>
+        string? targetRoleTitle = null,
+        string? targetCompetencyKey = null) =>
         new
         {
             careerProfileKey,
@@ -436,6 +458,7 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
             mode,
             channel,
             durationLimitMinutes,
+            targetCompetencyKey,
         };
 
     private static Task<HttpResponseMessage> SendAsync(HttpClient client, string token, object body) =>

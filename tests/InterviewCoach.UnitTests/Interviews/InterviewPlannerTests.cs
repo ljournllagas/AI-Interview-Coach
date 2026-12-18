@@ -472,6 +472,31 @@ public sealed class InterviewPlannerTests
         Assert.Equal(0.5m, plan.QuestionTypeMix["concept"]);
     }
 
+    [Fact]
+    public void Preferred_competency_is_included_when_it_would_be_skipped()
+    {
+        var plan = _planner.Build(Input(
+            [Competency("low", 0.01m, 0), Competency("high", 1m, 1)],
+            duration: 8,
+            preferredCompetencyKey: "low"));
+
+        Assert.Equal(["low"], plan.Competencies.Select(competency => competency.Key));
+        Assert.Equal(1m, plan.Competencies.Sum(competency => competency.Weight));
+    }
+
+    [Fact]
+    public void Unknown_or_blank_preferred_competency_is_ignored()
+    {
+        var competencies = new[] { Competency("a", 0.8m, 0), Competency("b", 0.2m, 1) };
+        var baseline = _planner.Build(Input(competencies, duration: 16));
+        var unknown = _planner.Build(Input(competencies, duration: 16, preferredCompetencyKey: "missing"));
+        var blank = _planner.Build(Input(competencies, duration: 16, preferredCompetencyKey: "  "));
+
+        Assert.Equal(baseline.Competencies.Select(c => c.Key), unknown.Competencies.Select(c => c.Key));
+        Assert.Equal(baseline.Competencies.Select(c => c.Key), blank.Competencies.Select(c => c.Key));
+        Assert.Equal(2, unknown.Competencies.Count);
+    }
+
     private static EvaluationDirective Difficulty() =>
         new(EvaluationDirectiveTypes.Difficulty, null, null);
 
@@ -482,7 +507,8 @@ public sealed class InterviewPlannerTests
         JobDescriptionSignals? jobSignals = null,
         IReadOnlyList<PriorTurnEvidence>? priorTurns = null,
         string channel = "text",
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, decimal>>? blueprint = null) =>
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, decimal>>? blueprint = null,
+        string? preferredCompetencyKey = null) =>
         new(
             "dotnet-backend-engineer",
             2,
@@ -494,7 +520,8 @@ public sealed class InterviewPlannerTests
             duration,
             Reasoner,
             blueprint ?? Blueprint,
-            channel);
+            channel,
+            preferredCompetencyKey);
 
     private static PlanCompetencySource Competency(
         string key,

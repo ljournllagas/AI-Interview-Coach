@@ -27,4 +27,5 @@ public sealed record PlanInput(
     int DurationLimitMinutes,
     string ReasoningModelId,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, decimal>> QuestionBlueprint,
-    string Channel);
+    string Channel,
+    string? PreferredCompetencyKey = null);
