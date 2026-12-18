@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Bring the six remaining Career Profiles to current parity with the refreshed `.NET Backend Engineer` and `AI Engineer` profiles: role-tuned rubrics, a refreshed competency per profile, behavioral interviewing for `Engineering Manager`, and a role-linked Coding Lab challenge for each technical profile.
 
@@ -57,3 +57,4 @@ Tests: update `SeedContentTests` for 17 files, latest v2 files/19 competencies/w
 ## 5. Verification approach
 
 - Content/validator/prompt/Coding Lab unit and integration tests listed in R1-R3; full backend/web gates in R4; stale-reference grep for current docs.
+
