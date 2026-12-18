@@ -18,7 +18,7 @@ Before the session, the backend creates a hidden plan containing:
 - Initial difficulty and target-level expectations.
 - Coverage targets and time allocation.
 - Required/optional topics based on selected JD and resume.
-- Question-type mix (conceptual, scenario, debugging, system design, coding). `codeWriting` C# exercises appear only on profiles that declare the C# static-review capability (`.NET Backend Engineer` v2) and only on text-channel plans; voice plans remove and renormalize it away, and all other profiles keep the four non-coding-mix types, with Python or other snippets discussed as text.
+- Question-type mix (conceptual, scenario, debugging, system design, coding). `codeWriting` exercises appear only on profiles that declare a supported `csharp` or `python` static-review capability (`.NET Backend Engineer` v3 declares C#, `AI Engineer` v2 declares Python) and only on text-channel plans; voice plans remove and renormalize it away, and profiles without a supported capability keep the four non-coding-mix types, with snippets discussed as text.
 - Evaluation rubric and version.
 - Adaptation and intervention boundaries.
 
@@ -31,7 +31,7 @@ Do not expose hidden rubric instructions or expected answer keys. Ask one primar
 - Stay within selected target level; do not silently change the level.
 - Select domain topics from the active career profile; never default every interview to .NET.
 - For `dotnet-backend-engineer`, cover C#, ASP.NET Core, APIs, DI, async/concurrency, EF Core/data access, SQL, testing, security, cloud/Azure, observability, performance, distributed systems, and system design as relevant.
-- For `ai-engineer`, cover Python/software engineering concepts, ML/LLM fundamentals, embeddings, vector search, RAG, chunking/reranking, prompt design, tool calling/agents, orchestration, model selection/cost, evaluation, safety/guardrails, deployment/MLOps, observability, latency, and cloud AI services as relevant.
+- For `ai-engineer`, cover Python/software engineering concepts, ML/LLM fundamentals, embeddings, vector search, RAG, chunking/reranking, prompt design, MCP and agent tool protocols, tool calling/agents, orchestration, agent/trajectory evaluation, multimodal systems, model selection/cost, evaluation, safety/guardrails, deployment/MLOps, observability, latency, and cloud AI platforms and gateways as relevant.
 - For `cloud-solutions-architect`, cover architecture trade-offs, Azure/cloud platform services, resilience and disaster recovery, networking, identity and governance, zero trust, data/integration/AI solution architecture, FinOps, observability, scalability, migration/modernization, governance, delivery, and stakeholder leadership as relevant.
 - For `platform-sre-engineer`, cover infrastructure as code, cloud networking, Kubernetes, internal developer platforms, GitOps and CI/CD, progressive delivery, SLIs/SLOs/error budgets, OpenTelemetry, on-call and incident response, automation/scripting, capacity and GPU operations, reliability patterns, platform security, cost efficiency, and developer enablement as relevant.
 - For `security-engineer`, cover threat modeling, risk and compliance, zero trust, cloud security posture, identity and privileged access, IaC/container security, AppSec testing, DevSecOps, secure coding, detection engineering, incident response, AI and agent security, automated security tooling, vulnerability/exposure management, cryptography, governance, third-party risk, and security culture as relevant.
@@ -57,24 +57,26 @@ Do not expose hidden rubric instructions or expected answer keys. Ask one primar
 
 ## 6. Coding exercises
 
-- MVP coding editor language: C# (Monaco in the text interview workspace). Coding exercises are text-channel only; voice plans never contain `codeWriting`. Python code snippets may be discussed as text in AI Engineer interviews, but there is no dedicated Python editor, execution, or automated testing in MVP. Do not imply otherwise.
+- Interview coding editor languages: C# for `.NET Backend Engineer` and Python for `AI Engineer` (Monaco in the text interview workspace, selected from the exact profile version's static-review capability). Coding exercises are text-channel only; voice plans never contain `codeWriting`. Interview code is statically reviewed only: there is no compilation, execution, or automated testing in interviews. Do not imply otherwise.
 - Exercise types: code completion, code reading, debugging, algorithmic reasoning, API/service design, and code review.
-- A `codeWriting` question is a short, realistic C# exercise (implement, complete or fix a method/class), states expected behaviour and constraints, gives a short starter signature when useful, and asks the candidate to write C# in the editor and explain edge cases and tests.
-- A non-C# profile without the C# static-review capability may include a short Python (or other non-C#) snippet in the ordinary question text and ask the candidate to read, review or discuss it in prose; there is no editor or execution for that snippet.
+- A `codeWriting` question is a short, realistic C# or Python exercise (implement, complete or fix a method/function/class) in the profile's configured static-review language, states expected behaviour and constraints, gives a short starter signature when useful, and asks the candidate to write the code in the editor and explain edge cases and tests.
+- A profile without a supported static-review capability may include a short Python (or other) snippet in the ordinary question text and ask the candidate to read, review or discuss it in prose; there is no editor or execution for that snippet.
 - Static code review applies whenever the question type is `codeWriting`, `codeReading` or `diagnoseDebug`, or whenever the question or answer contains a code block or snippet (including a `live_voice` turn with code); purely spoken conceptual answers are not forced into it.
-- Assess correctness plausibility, edge cases, readability, complexity, maintainability, security, and .NET conventions.
+- Assess correctness plausibility, edge cases, readability, complexity, maintainability, security, and language conventions.
 - Ask the user to explain test cases and trade-offs.
 - Never claim code compiles, runs, or passes tests because no execution is available in MVP, and never invent execution results.
 - Be explicit that the assessment is a static review only.
 
 ## 7. Profile-specific evaluation rubric
 
-Use the selected career profile’s versioned rubric dimensions and weights. Score each applicable dimension from 1 to 10 with specific answer evidence. Every published Career Profile version carries its own Rubric; there is no global fallback (D-034). Version 1 of every published Career Profile uses these dimensions and weights:
-- Technical Accuracy — 35%.
-- Depth of Knowledge — 25%.
-- Communication & Clarity — 20%.
-- Confidence & Delivery — 10%.
-- Practical Application — 10%.
+Use the selected career profile's versioned rubric dimensions and weights. Score each applicable dimension from 1 to 10 with specific answer evidence. Every published Career Profile version carries its own Rubric; there is no global fallback (D-034). The default (version 1) dimensions and weights are:
+- Technical Accuracy - 35%.
+- Depth of Knowledge - 25%.
+- Communication & Clarity - 20%.
+- Confidence & Delivery - 10%.
+- Practical Application - 10%.
+
+Current role-tuned rubrics keep the same five dimensions but adjust weights: `.NET Backend Engineer` v3 (rubricVersion `"2"`) uses Technical Accuracy 35%, Depth 25%, Communication 15%, Confidence 5%, Practical 20%; `AI Engineer` v2 (rubricVersion `"2"`) uses Technical Accuracy 30%, Depth 25%, Communication 15%, Confidence 5%, Practical 25%.
 
 Overall score = weighted average, rounded to one decimal. If a dimension is not supported by evidence, mark it Not Assessed and renormalize remaining weights. A 10 means exceptional mastery with nuance and strong practical judgment.
 

@@ -47,8 +47,8 @@
 ## Phase 3 - Coding and progress (Done)
 
 - [x] Monaco Editor integration.
-- [x] C# coding exercise templates and prompt types for .NET Backend interviews.
-- [x] AI Engineer Python code-snippet discussion/review as text; dedicated Python Monaco mode and profile-specific Python coding templates are a follow-on capability (no execution).
+- [x] C# and Python coding exercise templates and prompt types for text interviews (static review, no execution).
+- [x] AI Engineer Python static-review code writing in Monaco via profile capability (D-085; no execution).
 - [x] Gemini static code review (no execution).
 - [x] Profile-scoped skill catalogue, proficiency history, evidence, and confidence.
 - [x] Learning recommendations from recurring skill gaps.
@@ -73,7 +73,7 @@
 
 ## Later (not MVP)
 
-- Additional role-specific coding tracks, advanced challenges and review beyond the current eight-challenge library.
+- Additional role-specific coding tracks, advanced challenges and review beyond the current twelve-challenge priority-profile library.
 - Additional profile-specific coding challenge tracks for the 2027+ career profiles.
 - Hardened multi-tenant sandboxed coding runner (Coding Lab verified execution, runner-capable image, role-grounded tracks, reloadable attempt history, gap-driven Prep Brief coding plans and job-grounded coding coach feedback delivered).
 - Optional audio recording only if privacy requirements are reconsidered.

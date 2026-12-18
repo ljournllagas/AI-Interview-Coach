@@ -141,7 +141,7 @@ Guidelines:
 - TanStack Query for server state; React state for local component state; Zustand only for genuinely cross-component client state (e.g. active interview workspace state).
 - React Hook Form + Zod for forms.
 - OpenAPI-generated TypeScript client; avoid hand-maintained duplicate DTOs.
-- Monaco Editor for C# exercises.
+- Monaco Editor for C# and Python static-review exercises.
 - Vitest + React Testing Library; Playwright for critical end-to-end flows.
 
 ### Cloudflare adapter decision

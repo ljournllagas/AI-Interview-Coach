@@ -23,7 +23,7 @@ This package combines the approved product requirements, visual design system, A
 
 ## Approved product direction
 
-A private, single-user, multi-specialization AI Interview Coach. The product includes eight complete published Career Profiles (including .NET Backend Engineer and AI Engineer, plus 2027+ architecture, platform, security, data, ML/AI platform and engineering-management tracks), with a shared adaptive interview engine, profile-specific competency frameworks and rubrics, text and real-time voice interviews, resume/JD context, C# code review (without execution), evidence-based feedback, and independent progress histories. Coding Lab provides verified C# and Python test execution; the runtime image includes the .NET 10 SDK and Python 3.11+, and Coding Lab also offers consent-gated AI coaching feedback.
+A private, single-user, multi-specialization AI Interview Coach. The product includes eight complete published Career Profiles (including .NET Backend Engineer and AI Engineer, plus 2027+ architecture, platform, security, data, ML/AI platform and engineering-management tracks), with a shared adaptive interview engine, profile-specific competency frameworks and rubrics, text and real-time voice interviews, resume/JD context, C# and Python code review (without execution), evidence-based feedback, and independent progress histories. Coding Lab provides verified C# and Python test execution; the runtime image includes the .NET 10 SDK and Python 3.11+, and Coding Lab also offers consent-gated AI coaching feedback.
 
 ## Approved stack
 
@@ -47,7 +47,7 @@ A private, single-user, multi-specialization AI Interview Coach. The product inc
 - Weekly PostgreSQL backup to the same R2 bucket under a separate `backups/` prefix; no reliance on PITR.
 - Monthly AI budget: configurable ₱500–₱1,000; warn at 80%; reserve budget before starting an interview; block new AI work at the application cap.
 - Career specialization is data-driven. Eight Career Profiles are published: .NET Backend Engineer, AI Engineer, Cloud & Solutions Architect, Platform & Site Reliability Engineer, Security Engineer, Data Engineer, ML & AI Platform Engineer, and Engineering Manager. Research and assessments are in `CAREER_PROFILE_RESEARCH_2027.md`.
-- Coding exercises use Monaco and C# in MVP; Gemini reviews submitted code without execution. AI Engineer Python concepts and code snippets can be discussed, but a dedicated Python editor/exercise workflow is deferred.
+- Coding exercises use Monaco for C# (`.NET Backend Engineer`) and Python (`AI Engineer`) static review in text interviews; Gemini reviews submitted code without execution. Coding Lab separately executes verified C# and Python challenges. Profiles without a supported static-review capability discuss snippets as text.
 - Every interview snapshots its career profile, competency framework, and rubric version; progress is kept separate by profile.
 - No malware-scanning service in MVP by decision. Keep uploaded objects private and use strict file/parser limits.
 

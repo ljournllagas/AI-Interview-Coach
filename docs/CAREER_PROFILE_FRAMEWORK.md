@@ -110,7 +110,7 @@ No model-generated profile/competency ID is trusted without server validation.
 
 ## 8. Coding capability boundary
 
-MVP editor supports C# static review without compilation or execution. AI Engineer interviews still support architecture, RAG, LLM, agents, evaluation, safety, deployment, and MLOps discussions. Python code can be pasted and discussed as text, but a dedicated Python editor workflow is deferred. No code language is executed in MVP.
+Interview coding supports C# (`.NET Backend Engineer` v3) and Python (`AI Engineer` v2) static review in Monaco without compilation or execution, selected from the exact profile version's `csharp`/`python` static-review capability; profiles without a supported capability discuss snippets as text. AI Engineer interviews cover architecture, RAG, LLM, MCP/agent protocols, agent evaluation, multimodal, safety, deployment, cloud AI platforms and MLOps. Coding Lab separately runs verified C#/Python challenges with hidden tests. No interview code language is executed.
 
 ## 9. Acceptance tests
 

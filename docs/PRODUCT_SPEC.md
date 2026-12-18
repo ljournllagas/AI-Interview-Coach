@@ -6,7 +6,7 @@
 
 A personal, multi-specialization AI interview coach. Its primary outcome is measurable improvement in technical interview performance, technical reasoning, and clear communication across selected engineering career paths, beginning with .NET Backend Engineer and AI Engineer.
 
-The product simulates realistic interviews tailored to a selected job description and resume. It asks adaptive questions, probes gaps, reviews C# code, and produces evidence-based feedback after the session.
+The product simulates realistic interviews tailored to a selected job description and resume. It asks adaptive questions, probes gaps, reviews C# and Python code, and produces evidence-based feedback after the session.
 
 ## 2. User and product boundaries
 
@@ -46,8 +46,8 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Hidden per-answer evaluation; comprehensive feedback only after interview completion.
 - Career profile selection with all eight published Career Profiles (see §7).
 - Profile-specific competencies, assessment criteria, rubric weights, question blueprints, and progress tracking.
-- C# coding exercises in Monaco Editor (interview static review) plus Coding Lab verified C# and Python challenge execution with hidden tests across role-grounded easy/medium tracks, reloadable attempt history, consent-gated job-grounded AI coaching from Prep Brief context, gap-driven Prep Brief coding plans with latest-attempt status and per-challenge launch.
-- AI Engineer interviews covering LLMs, RAG, embeddings/vector search, agents/tool calling, evaluation, safety, deployment, MLOps, and cloud AI services through conceptual, scenario, architecture, and code-discussion questions.
+- C# (`.NET Backend Engineer`) and Python (`AI Engineer`) coding exercises in Monaco Editor (interview static review, no execution) plus Coding Lab verified C# and Python challenge execution with hidden tests across role-grounded easy/medium/hard tracks (12 priority-profile challenges), reloadable attempt history, consent-gated job-grounded AI coaching from Prep Brief context, gap-driven Prep Brief coding plans with latest-attempt status and per-challenge launch.
+- AI Engineer interviews covering LLMs, RAG, embeddings/vector search, MCP and tool protocols, agents/tool calling, agent evaluation, multimodal systems, evaluation, safety, deployment, MLOps, and cloud AI platforms through conceptual, scenario, architecture, code-programming, and code-discussion questions.
 - Historical interview sessions, transcripts, reports, and progress summaries.
 - Skill catalog combining predefined skills and AI-discovered skills.
 - AI-generated learning recommendations based on recurring gaps.
@@ -118,9 +118,9 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Backend validates structured AI output and owns persistence, scoring records, budget checks, and session state.
 
 ### Evaluation rubric
-Score each dimension from 1–10, supported by evidence:
+Score each dimension from 1-10, supported by evidence. The default five-dimension rubric weights are shown below; role-tuned rubrics keep the same dimensions and may adjust weights (current `.NET Backend Engineer` v3 uses 35/25/15/5/20 and `AI Engineer` v2 uses 30/25/15/5/25, both rubricVersion `"2"`):
 
-| Dimension | Weight |
+| Dimension | Default weight |
 |---|---:|
 | Technical Accuracy | 35% |
 | Depth of Knowledge | 25% |
@@ -155,7 +155,7 @@ The interview engine is shared. Career specialization is data-driven and supplie
 
 ### Published profiles
 - **.NET Backend Engineer** - C#, ASP.NET Core, Web API, dependency injection, async/concurrency, EF Core, SQL/data modeling, testing, security, performance, distributed systems, cloud/Azure, observability, and backend/system design.
-- **AI Engineer** - Python/software engineering concepts, ML and neural-network fundamentals, LLM architecture, tokens/context, embeddings, vector search, RAG pipelines, chunking/reranking, prompt design, tool calling/agents/orchestration, model selection and cost, evaluation, hallucination mitigation, safety/guardrails, observability, latency/caching, deployment/MLOps, and cloud AI services (including Azure AI services and Gemini where relevant).
+- **AI Engineer** - Python/software engineering concepts (including Python static-review code writing), ML and neural-network fundamentals, LLM architecture, tokens/context, embeddings, vector search, RAG pipelines, chunking/reranking, prompt design, MCP and agent tool protocols, tool calling/agents/orchestration, agent and trajectory evaluation, multimodal systems, model selection and cost, evaluation, hallucination mitigation, safety/guardrails, observability, latency/caching, deployment/MLOps, and cloud AI platforms and gateways (including Azure AI services and Gemini where relevant).
 - **Cloud & Solutions Architect** (`cloud-solutions-architect`) - cloud architecture trade-offs, Azure platform services, resilience/disaster recovery, networking, identity and governance, zero trust, data/integration/AI solution architecture, FinOps, operability, scalability, modernization, architecture governance, delivery and stakeholder leadership.
 - **Platform & Site Reliability Engineer** (`platform-sre-engineer`) - infrastructure as code, cloud networking, platform services, Kubernetes, internal developer platform, release engineering, SLIs/SLOs/error budgets, observability, incident response/RCA, automation, capacity, reliability patterns, platform security, cost efficiency, AI infrastructure, developer enablement and compliance automation.
 - **Security Engineer** (`security-engineer`) - threat modeling, risk/compliance, zero trust, cloud posture, identity and access, IaC/container security, AppSec testing, DevSecOps, secure coding, detection, incident response, AI and agent security, security automation, vulnerability/exposure management, cryptography, governance, third-party risk and culture enablement.
@@ -181,12 +181,12 @@ Assessment and study outputs are grounded in the authored Career Profile framewo
 ## 8. Coding interview requirements
 
 - Monaco Editor in the text interview workspace; coding exercises are text-channel only and voice plans exclude them.
-- C# only for MVP (`.NET Backend Engineer` v2); AI Engineer discusses Python snippets as text with no editor or execution.
+- Static-review code writing supports C# (`.NET Backend Engineer` v3) and Python (`AI Engineer` v2) in Monaco Editor; profiles without a supported static-review capability discuss snippets as text. Interview code is never compiled or executed.
 - Support conceptual, code-reading, debugging, and hands-on code-writing prompts.
-- Gemini evaluates likely correctness, readability, complexity, maintainability, and .NET conventions.
+- Gemini evaluates likely correctness, readability, complexity, maintainability, and language conventions.
 - Ask the user to explain edge cases and tests.
 - Clearly disclose that without compilation/execution the application cannot prove the code builds or passes tests.
-- Coding Lab provides verified C# and Python test execution across eight role-grounded easy/medium challenges with reloadable attempt history and restore, consent-gated AI coaching feedback grounded in the active Prep Brief's job/resume/focus context when launched from it, and Prep Brief launch into gap-driven targeted coding practice with latest-attempt status in a runner-capable image; hardened multi-tenant sandboxing remains a later phase.
+- Coding Lab provides verified C# and Python test execution across twelve role-grounded easy/medium/hard challenges (six per priority profile) with reloadable attempt history and restore, consent-gated AI coaching feedback grounded in the active Prep Brief's job/resume/focus context when launched from it, and Prep Brief launch into gap-driven targeted coding practice with latest-attempt status in a runner-capable image; hardened multi-tenant sandboxing remains a later phase.
 
 ## 9. Document processing
 
@@ -242,7 +242,7 @@ Assessment and study outputs are grounded in the authored Career Profile framewo
 - Interview plan controls competency coverage; Gemini adapts within its constraints.
 - No in-session score is exposed in Interview Mode.
 - Post-session report includes rubric scores and evidence.
-- C# coding exercise is reviewed without executing code.
+- C# and Python coding exercises are reviewed without executing code.
 - All published career profiles (including the two original MVP profiles) produce profile-appropriate interview plans, questions, rubric-based reports, skill evidence, and separate progress views.
 - A session stores the exact profile version and competency/rubric snapshot used.
 - A user can switch between published Career Profiles without losing or mixing progress between profiles.
