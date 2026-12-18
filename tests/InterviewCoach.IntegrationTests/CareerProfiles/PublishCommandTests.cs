@@ -35,6 +35,7 @@ public sealed class PublishCommandTests(ApiFactory api)
         })
         {
             Assert.Contains($"{profileKey} v2", stdout);
+            Assert.Contains($"{profileKey} v3", stdout);
         }
         Assert.Equal(string.Empty, stderr);
     }

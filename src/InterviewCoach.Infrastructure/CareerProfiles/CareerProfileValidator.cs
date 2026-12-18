@@ -24,7 +24,9 @@ public static class CareerProfileValidator
 
     private static readonly string[] Levels = ["junior", "mid", "senior", "architect"];
 
-    private static readonly string[] QuestionTypes = ["concept", "scenarioDesign", "diagnoseDebug", "codeReading"];
+    private static readonly string[] QuestionTypes = ["concept", "scenarioDesign"];
+
+    private static readonly string[] OptionalQuestionTypes = ["diagnoseDebug", "codeReading"];
 
     private static readonly string[] AnchorBands = ["1-2", "3-4", "5-6", "7-8", "9-10"];
 
@@ -369,6 +371,26 @@ public static class CareerProfileValidator
                 }
 
                 total += share;
+            }
+
+            foreach (var optionalType in OptionalQuestionTypes)
+            {
+                if (!shares.TryGetValue(optionalType, out var optionalShare))
+                {
+                    continue;
+                }
+
+                if (optionalShare < 0m || optionalShare >= 1m)
+                {
+                    Add(violations, file, $"{path}.{optionalType}", "Share must be at least 0 and less than 1.");
+                }
+
+                if (optionalShare.Scale > 5)
+                {
+                    Add(violations, file, $"{path}.{optionalType}", "Share must have at most 5 decimal places.");
+                }
+
+                total += optionalShare;
             }
 
             if (shares.TryGetValue(CodeWritingQuestionType, out var codeWritingShare))

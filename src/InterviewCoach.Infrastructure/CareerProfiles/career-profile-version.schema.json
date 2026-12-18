@@ -135,7 +135,7 @@
     "questionTypeShares": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["concept", "scenarioDesign", "diagnoseDebug", "codeReading"],
+      "required": ["concept", "scenarioDesign"],
       "properties": {
         "concept": { "type": "number" },
         "scenarioDesign": { "type": "number" },

@@ -100,6 +100,32 @@ public sealed class CareerProfileValidatorTests
     }
 
     [Fact]
+    public void Three_key_mix_without_optional_question_types_is_accepted()
+    {
+        var violations = ValidateV2(root =>
+        {
+            root["questionTypeMix"]!["mid"] = new JsonObject
+            {
+                ["concept"] = 0.30m,
+                ["scenarioDesign"] = 0.20m,
+                ["behavioral"] = 0.50m,
+            };
+        });
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void Optional_question_type_shares_are_validated_when_present()
+    {
+        var invalid = ValidateV2(root => root["questionTypeMix"]!["mid"]!["codeReading"] = 1m);
+        Assert.Contains(invalid, violation => violation.Path == "$.questionTypeMix.mid.codeReading");
+
+        var sum = ValidateV2(root => root["questionTypeMix"]!["mid"]!["diagnoseDebug"] = 0.10m);
+        Assert.Contains(sum, violation => violation.Path == "$.questionTypeMix.mid");
+    }
+
+    [Fact]
     public void Behavioral_share_is_accepted_when_shares_sum_to_one()
     {
         var violations = ValidateV2(root =>

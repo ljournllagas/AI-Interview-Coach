@@ -10,7 +10,7 @@ public sealed class SeedContentTests
         var set = Load();
 
         Assert.Empty(set.Violations);
-        Assert.Equal(17, set.Files.Count);
+        Assert.Equal(23, set.Files.Count);
         Assert.Equal(
             new[]
             {
@@ -18,6 +18,8 @@ public sealed class SeedContentTests
                 "ai-engineer",
                 "cloud-solutions-architect",
                 "cloud-solutions-architect",
+                "cloud-solutions-architect",
+                "data-engineer",
                 "data-engineer",
                 "data-engineer",
                 "dotnet-backend-engineer",
@@ -25,10 +27,14 @@ public sealed class SeedContentTests
                 "dotnet-backend-engineer",
                 "engineering-manager",
                 "engineering-manager",
+                "engineering-manager",
+                "ml-platform-engineer",
                 "ml-platform-engineer",
                 "ml-platform-engineer",
                 "platform-sre-engineer",
                 "platform-sre-engineer",
+                "platform-sre-engineer",
+                "security-engineer",
                 "security-engineer",
                 "security-engineer",
             },
@@ -58,7 +64,7 @@ public sealed class SeedContentTests
         {
             var isCurrent = (file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 3)
                 || (file.Content.ProfileKey == "ai-engineer" && file.Content.Version == 2)
-                || (currentKeys.Contains(file.Content.ProfileKey) && file.Content.Version == 2);
+                || (currentKeys.Contains(file.Content.ProfileKey) && file.Content.Version >= 2);
             Assert.Equal(expectedKeys, file.Content.Rubric.Dimensions.Select(dimension => dimension.Key));
 
             if (isCurrent)
@@ -213,7 +219,8 @@ public sealed class SeedContentTests
         foreach (var profileKey in researched)
         {
             var v1 = set.Files.Single(file => file.Content.ProfileKey == profileKey && file.Content.Version == 1).Content;
-            var v2 = Latest(set, profileKey).Content;
+            var v2 = set.Files.Single(file => file.Content.ProfileKey == profileKey && file.Content.Version == 2).Content;
+            var v3 = Latest(set, profileKey).Content;
 
             Assert.Equal("1", v1.Rubric.RubricVersion);
             Assert.Equal(18, v1.Competencies.Count);
@@ -230,6 +237,14 @@ public sealed class SeedContentTests
                 v2.Competencies.GroupBy(competency => competency.Category),
                 group => Assert.InRange(group.Count(), 2, 4));
             Assert.Equal(1m, v2.Competencies.Sum(competency => competency.CoverageWeight));
+
+            Assert.Equal(3, v3.Version);
+            Assert.Equal(20, v3.Competencies.Count);
+            Assert.Equal(6, v3.Competencies.Select(competency => competency.Category).Distinct().Count());
+            Assert.All(
+                v3.Competencies.GroupBy(competency => competency.Category),
+                group => Assert.InRange(group.Count(), 2, 4));
+            Assert.Equal(1m, v3.Competencies.Sum(competency => competency.CoverageWeight));
         }
     }
 
@@ -256,10 +271,20 @@ public sealed class SeedContentTests
             ["security-engineer"] = "security.ai-agent-supply-chain",
         };
 
+        var v3Keys = new Dictionary<string, string>
+        {
+            ["cloud-solutions-architect"] = "cloud.multi-region-ai-resilience",
+            ["data-engineer"] = "data.streaming-late-data-reconciliation",
+            ["engineering-manager"] = "engineering.ai-portfolio-investment",
+            ["ml-platform-engineer"] = "ml.eval-driven-release-gates",
+            ["platform-sre-engineer"] = "platform.model-gateway-reliability",
+            ["security-engineer"] = "security.ai-model-integrity",
+        };
         foreach (var profileKey in researched)
         {
             var v1 = set.Files.Single(file => file.Content.ProfileKey == profileKey && file.Content.Version == 1).Content;
-            var v2 = Latest(set, profileKey).Content;
+            var v2 = set.Files.Single(file => file.Content.ProfileKey == profileKey && file.Content.Version == 2).Content;
+            var v3 = Latest(set, profileKey).Content;
 
             Assert.Equal(v1.DisplayName, v2.DisplayName);
             Assert.Equal(v1.Description, v2.Description);
@@ -296,6 +321,44 @@ public sealed class SeedContentTests
                 foreach (var level in v1.QuestionTypeMix.Keys)
                 {
                     Assert.Equal(v1.QuestionTypeMix[level], v2.QuestionTypeMix[level]);
+                }
+            }
+
+            Assert.Equal(3, v3.Version);
+            Assert.False(string.IsNullOrWhiteSpace(v3.ChangeNotes));
+            Assert.Equal(20, v3.Competencies.Count);
+            for (var index = 0; index < v2.Competencies.Count; index++)
+            {
+                var before = v2.Competencies[index];
+                var after = v3.Competencies[index];
+                Assert.Equal(before.Key, after.Key);
+                Assert.Equal(before.Category, after.Category);
+                Assert.Equal(before.DisplayName, after.DisplayName);
+                Assert.Equal(before.Description, after.Description);
+                Assert.Equal(before.LevelExpectations, after.LevelExpectations);
+                Assert.Equal(before.Skills, after.Skills);
+                Assert.Equal(before.ScenarioSeeds, after.ScenarioSeeds);
+                var expectedWeight = index < 5 ? before.CoverageWeight - 0.01m : before.CoverageWeight;
+                Assert.Equal(expectedWeight, after.CoverageWeight);
+            }
+
+            var addedV3 = v3.Competencies.Single(competency => competency.Key == v3Keys[profileKey]);
+            Assert.Equal(0.05m, addedV3.CoverageWeight);
+            Assert.Equal(4, addedV3.LevelExpectations.Count);
+            Assert.All(addedV3.LevelExpectations.Values, value => Assert.False(string.IsNullOrWhiteSpace(value)));
+            Assert.Equal(3, addedV3.ScenarioSeeds.Count);
+            if (profileKey == "engineering-manager")
+            {
+                Assert.Equal(3, v3.QuestionTypeMix["mid"].Count);
+                Assert.Equal(0.55m, v3.QuestionTypeMix["mid"]["behavioral"]);
+                Assert.False(v3.QuestionTypeMix["mid"].ContainsKey("codeReading"));
+                Assert.False(v3.QuestionTypeMix["mid"].ContainsKey("diagnoseDebug"));
+            }
+            else
+            {
+                foreach (var level in v2.QuestionTypeMix.Keys)
+                {
+                    Assert.Equal(v2.QuestionTypeMix[level], v3.QuestionTypeMix[level]);
                 }
             }
         }

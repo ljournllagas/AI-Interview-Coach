@@ -27,7 +27,7 @@ public sealed class PublisherTests(ApiFactory api)
         var result = await new CareerProfilePublisher(db, Clock).PublishAsync(content, Ct);
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Errors));
-        Assert.Equal(17, result.Published.Count);
+        Assert.Equal(23, result.Published.Count);
 
         var profiles = await db.CareerProfiles.OrderBy(profile => profile.ProfileKey).ToListAsync(Ct);
         Assert.Equal(8, profiles.Count);
@@ -44,20 +44,20 @@ public sealed class PublisherTests(ApiFactory api)
             "security-engineer",
         })
         {
-            Assert.Equal(2, profiles.Single(profile => profile.ProfileKey == profileKey).CurrentVersionNumber);
+            Assert.Equal(3, profiles.Single(profile => profile.ProfileKey == profileKey).CurrentVersionNumber);
         }
 
         var versions = await db.CareerProfileVersions
             .Include(version => version.CareerProfile)
             .ToListAsync(Ct);
-        Assert.Equal(17, versions.Count);
+        Assert.Equal(23, versions.Count);
         Assert.All(versions, version =>
         {
             Assert.Equal("published", version.Status);
             Assert.Equal(At, version.PublishedAt);
         });
 
-        Assert.Equal(317, await db.ProfileCompetencies.CountAsync(Ct));
+        Assert.Equal(437, await db.ProfileCompetencies.CountAsync(Ct));
 
         var dotnetVersionId = versions.Single(version =>
             version.CareerProfile.ProfileKey == "dotnet-backend-engineer" && version.VersionNumber == 3).Id;

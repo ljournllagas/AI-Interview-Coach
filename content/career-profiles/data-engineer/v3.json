@@ -1,0 +1,864 @@
+{
+  "profileKey": "data-engineer",
+  "displayName": "Data Engineer",
+  "description": "Building reliable, governed data platforms and pipelines: dimensional and lakehouse modeling, batch and streaming ingestion, orchestration, Spark and dbt transformations, data quality and lineage, security, analytics serving, AI-ready data, reliability and cost.",
+  "version": 3,
+  "changeNotes": "Added a second refreshed competency and cleaned up the behavioral question mix.",
+  "codingCapabilities": [],
+  "questionTypeMix": {
+    "junior": {
+      "concept": 0.35,
+      "scenarioDesign": 0.25,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.2
+    },
+    "mid": {
+      "concept": 0.25,
+      "scenarioDesign": 0.35,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.15
+    },
+    "senior": {
+      "concept": 0.15,
+      "scenarioDesign": 0.4,
+      "diagnoseDebug": 0.3,
+      "codeReading": 0.15
+    },
+    "architect": {
+      "concept": 0.1,
+      "scenarioDesign": 0.5,
+      "diagnoseDebug": 0.3,
+      "codeReading": 0.1
+    }
+  },
+  "competencies": [
+    {
+      "key": "data.dimensional-modeling",
+      "category": "Data modeling and storage",
+      "displayName": "Dimensional and analytical modeling",
+      "description": "Modeling facts, dimensions, slowly changing history and point-in-time reporting so analytics answers stay correct.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Builds simple facts and dimensions from a specification, explains grain and implements basic joins and aggregates.",
+        "mid": "Designs a star schema for a business process, handles SCD Type 2 and late-arriving facts, and validates grain with tests.",
+        "senior": "Owns analytical modeling standards across domains, resolves conflicting grains and leads redesign of complex marts.",
+        "architect": "Sets the enterprise analytical modeling and semantic architecture strategy, balancing reuse, governance and domain ownership."
+      },
+      "skills": [
+        {
+          "key": "dimensional-modeling",
+          "relevance": 1
+        },
+        {
+          "key": "data-warehouse-modeling",
+          "relevance": 1
+        },
+        {
+          "key": "relational-modeling",
+          "relevance": 0.6
+        },
+        {
+          "key": "slowly-changing-dimensions",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Finance needs point-in-time customer history; design SCD Type 2 and late-arriving facts.",
+        "A mart mixes grain so revenue double-counts; redesign the model."
+      ]
+    },
+    {
+      "key": "data.lakehouse-storage",
+      "category": "Data modeling and storage",
+      "displayName": "Lakehouse and storage architecture",
+      "description": "Designing lakehouse, columnar, partitioned and schema-evolving storage layouts for scalable analytics.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Writes and reads partitioned columnar files and explains file formats, partitions and schema basics.",
+        "mid": "Designs partitioning, clustering, file sizing and schema evolution for a large dataset and measures query cost and performance.",
+        "senior": "Architects lakehouse storage across domains, sets table format and lifecycle standards and leads migrations of large datasets.",
+        "architect": "Sets the data lakehouse and storage architecture strategy, balancing openness, performance, governance and cost."
+      },
+      "skills": [
+        {
+          "key": "data-lakehouse",
+          "relevance": 1
+        },
+        {
+          "key": "columnar-storage",
+          "relevance": 1
+        },
+        {
+          "key": "data-partitioning",
+          "relevance": 0.6
+        },
+        {
+          "key": "schema-evolution",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-warehousing",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A 50 TB event table gets slow and costly; redesign partitioning, clustering and file layout.",
+        "Producers add a breaking field to events; plan schema evolution without breaking consumers."
+      ]
+    },
+    {
+      "key": "data.streaming-ingestion",
+      "category": "Data modeling and storage",
+      "displayName": "Batch and streaming ingestion",
+      "description": "Ingesting data with ETL/ELT, change data capture, Kafka, stream processing and reliable connectors.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Runs batch jobs or connectors from a specification and handles simple schema or retry errors.",
+        "mid": "Builds CDC or streaming ingestion with Kafka, idempotent upserts, watermarking and connector monitoring for a pipeline.",
+        "senior": "Designs streaming and batch ingestion architectures across sources, sets exactly-once or at-least-once guarantees and handles back-pressure.",
+        "architect": "Sets the ingestion and event-data strategy across the organization, including CDC standards, streaming platforms and source ownership."
+      },
+      "skills": [
+        {
+          "key": "etl-elt",
+          "relevance": 1
+        },
+        {
+          "key": "change-data-capture",
+          "relevance": 1
+        },
+        {
+          "key": "apache-kafka",
+          "relevance": 0.6
+        },
+        {
+          "key": "stream-processing",
+          "relevance": 0.6
+        },
+        {
+          "key": "ingestion-connectors",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Nightly batches miss the morning dashboard; move order data to CDC and streaming.",
+        "Duplicate and out-of-order events corrupt counts; design idempotent upserts and watermarks."
+      ]
+    },
+    {
+      "key": "data.pipeline-orchestration",
+      "category": "Pipelines and orchestration",
+      "displayName": "Pipeline orchestration and scheduling",
+      "description": "Orchestrating pipelines with Airflow, Dagster or Prefect, dependency-aware scheduling, idempotent runs, backfills and transformation workflows.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Creates and schedules DAG tasks in Airflow, Dagster or Prefect, reruns failed jobs and follows alert runbooks.",
+        "mid": "Designs dependency-aware orchestration with retries, idempotent tasks, SLAs and safe backfills for a data domain.",
+        "senior": "Sets orchestration standards across pipelines, designs reprocessing strategies and leads incident response for critical data workflows.",
+        "architect": "Sets the orchestration and scheduling platform strategy, including tooling choices, lineage integration and cross-domain SLAs."
+      },
+      "skills": [
+        {
+          "key": "pipeline-orchestration",
+          "relevance": 1
+        },
+        {
+          "key": "dbt-transformations",
+          "relevance": 1
+        },
+        {
+          "key": "pipeline-orchestration-tools",
+          "relevance": 0.6
+        },
+        {
+          "key": "idempotency",
+          "relevance": 0.6
+        },
+        {
+          "key": "backfill-reprocessing",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A failed midnight load must be backfilled for 60 days without double counting.",
+        "A DAG has no retries or alerting; redesign dependencies and SLAs."
+      ]
+    },
+    {
+      "key": "data.batch-distributed-processing",
+      "category": "Pipelines and orchestration",
+      "displayName": "Distributed data processing",
+      "description": "Processing large datasets with Spark, PySpark, Databricks and SQL while diagnosing skew, shuffle and resource problems.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Writes basic Spark or SQL transformations and explains partitions, shuffles and distributed execution.",
+        "mid": "Diagnoses PySpark skew, memory and shuffle issues, optimizes jobs and chooses when SQL or dbt is sufficient.",
+        "senior": "Designs distributed processing patterns for large-scale pipelines, sets performance standards and leads tuning across workloads.",
+        "architect": "Sets the distributed compute strategy across the data platform, balancing Spark, warehouse compute, cost and operational simplicity."
+      },
+      "skills": [
+        {
+          "key": "apache-spark",
+          "relevance": 1
+        },
+        {
+          "key": "pyspark",
+          "relevance": 1
+        },
+        {
+          "key": "databricks",
+          "relevance": 0.6
+        },
+        {
+          "key": "sql-querying",
+          "relevance": 0.6
+        },
+        {
+          "key": "python-language",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A PySpark join skews on one key and fails at 2 TB; diagnose and fix.",
+        "Decide when Spark is overkill and SQL/dbt is enough for a 5 GB dataset."
+      ]
+    },
+    {
+      "key": "data.transformation-semantics",
+      "category": "Pipelines and orchestration",
+      "displayName": "Transformation logic and data contracts",
+      "description": "Writing correct transformations with dbt and SQL, query tuning, column-level contracts and serializable data formats.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Writes correct SQL and dbt models from requirements and adds basic uniqueness and not-null tests.",
+        "mid": "Implements tested dbt transformations, diagnoses silent drops or join mistakes, and manages data contracts with producers.",
+        "senior": "Owns transformation and contract standards across domains, leads incident reviews for data defects and designs schema evolution.",
+        "architect": "Sets the transformation, data-contract and schema-governance strategy across the analytics platform."
+      },
+      "skills": [
+        {
+          "key": "dbt-transformations",
+          "relevance": 1
+        },
+        {
+          "key": "sql-querying",
+          "relevance": 1
+        },
+        {
+          "key": "query-plans",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-contracts",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-formats-serialization",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A dbt model passes tests but silently drops 4% of rows; trace the join and contract.",
+        "An upstream team renames a column; design contracts and a migration path."
+      ]
+    },
+    {
+      "key": "data.data-quality",
+      "category": "Data quality, governance, and security",
+      "displayName": "Data quality and observability",
+      "description": "Defining data quality dimensions, tests, freshness, volume checks, lineage and anomaly detection for trustworthy data.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Runs existing data quality checks, investigates failed tests and documents obvious anomalies.",
+        "mid": "Defines data quality dimensions, tests, freshness and volume alerting and sets SLAs with data owners for a domain.",
+        "senior": "Designs data observability and anomaly detection across critical data products, leads root-cause analysis and embeds quality gates.",
+        "architect": "Sets the organization's data quality and observability strategy, including ownership, SLAs and trust metrics for data products."
+      },
+      "skills": [
+        {
+          "key": "data-quality",
+          "relevance": 1
+        },
+        {
+          "key": "data-testing",
+          "relevance": 1
+        },
+        {
+          "key": "data-observability",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-lineage",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-validation-cleaning",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Executives notice a 3% revenue discrepancy; trace lineage and add freshness/volume checks.",
+        "Build data-quality SLAs for a finance mart with owners and alerts."
+      ]
+    },
+    {
+      "key": "data.governance-catalog",
+      "category": "Data quality, governance, and security",
+      "displayName": "Data governance and cataloging",
+      "description": "Governing data with catalogs, metadata, classification, privacy controls and enforceable retention policies.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Documents dataset ownership and classification in the catalog and follows retention and access policies.",
+        "mid": "Maintains catalog metadata, lineage and classification for a data domain and enforces privacy and retention policies.",
+        "senior": "Leads data governance across domains, designs catalog and metadata standards and resolves policy and ownership conflicts.",
+        "architect": "Sets the data governance strategy and operating model, aligning privacy, legal, security and business data owners."
+      },
+      "skills": [
+        {
+          "key": "data-governance",
+          "relevance": 1
+        },
+        {
+          "key": "data-catalog",
+          "relevance": 1
+        },
+        {
+          "key": "metadata-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-classification",
+          "relevance": 0.6
+        },
+        {
+          "key": "privacy-data-protection",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Nobody knows which dashboards use PII; build catalog, lineage and classification.",
+        "A retention policy must be enforced across warehouse and lake; design it."
+      ]
+    },
+    {
+      "key": "data.security-access",
+      "category": "Data quality, governance, and security",
+      "displayName": "Data security and access control",
+      "description": "Protecting data with least-privilege access, row/column controls, masking, encryption and secrets management.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Applies least-privilege grants and masking rules from a policy and understands row, column and encryption controls.",
+        "mid": "Implements row and column access control, masking and key or secret management for a data domain and verifies access paths.",
+        "senior": "Designs data security architecture across warehouse, lake and streaming systems, leads access reviews and protects sensitive data.",
+        "architect": "Sets the data security and privacy access strategy across the enterprise, aligning classification, encryption and regulatory controls."
+      },
+      "skills": [
+        {
+          "key": "data-security",
+          "relevance": 1
+        },
+        {
+          "key": "row-column-access-control",
+          "relevance": 1
+        },
+        {
+          "key": "data-masking",
+          "relevance": 0.6
+        },
+        {
+          "key": "encryption-key-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "secrets-management",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Regional analysts must see only their region's rows; design row-level security.",
+        "Developers need prod-like test data without seeing customer PII; design masking."
+      ]
+    },
+    {
+      "key": "data.analytics-serving",
+      "category": "Analytics and AI enablement",
+      "displayName": "Analytics and semantic layer",
+      "description": "Serving trusted analytics with semantic layers, marts, OLAP models and efficient BI consumption.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Builds simple dashboards or queries from a mart and explains metrics definitions from documentation.",
+        "mid": "Models a semantic layer or mart for a business domain, defines metrics once and optimizes BI queries and aggregates.",
+        "senior": "Owns analytics serving architecture across domains, resolves conflicting metric definitions and designs pre-aggregation and OLAP strategy.",
+        "architect": "Sets the analytics and semantic-layer strategy across the organization, balancing governed metrics, self-service and performance."
+      },
+      "skills": [
+        {
+          "key": "semantic-layer",
+          "relevance": 1
+        },
+        {
+          "key": "data-marts",
+          "relevance": 1
+        },
+        {
+          "key": "olap-modeling",
+          "relevance": 0.6
+        },
+        {
+          "key": "bi-consumption",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Ten dashboards compute revenue differently; create a governed semantic layer.",
+        "A BI query scans 2 TB per refresh; redesign marts and pre-aggregation."
+      ]
+    },
+    {
+      "key": "data.ml-data-readiness",
+      "category": "Analytics and AI enablement",
+      "displayName": "ML and AI data readiness",
+      "description": "Preparing features, feature stores, embedding pipelines and retrieval data so ML and AI systems get consistent, fresh inputs.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Prepares clean datasets and features from clear specifications and checks basic data quality and leakage risks.",
+        "mid": "Builds shared feature or embedding pipelines with versioning, freshness checks and consistency between training and serving.",
+        "senior": "Designs ML data platforms, feature stores and embedding pipelines, sets lineage, quality and refresh standards across models.",
+        "architect": "Sets the AI-ready data strategy across the enterprise, aligning feature platforms, governance and ML lifecycle requirements."
+      },
+      "skills": [
+        {
+          "key": "feature-engineering",
+          "relevance": 1
+        },
+        {
+          "key": "feature-store",
+          "relevance": 1
+        },
+        {
+          "key": "embedding-pipelines",
+          "relevance": 0.6
+        },
+        {
+          "key": "vector-search",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-versioning",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Training/serving skew appears because features are computed differently; design a feature store or shared pipeline.",
+        "Build a document embedding pipeline that stays in sync with source updates."
+      ]
+    },
+    {
+      "key": "data.realtime-analytics",
+      "category": "Analytics and AI enablement",
+      "displayName": "Real-time analytics and event data",
+      "description": "Designing near-real-time aggregations, event streams, materialized views and operational dashboards from event data.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Queries streaming or materialized data and explains event time, windowing and late arrivals at a basic level.",
+        "mid": "Builds streaming aggregations or materialized views for operational metrics with correct watermarks and freshness handling.",
+        "senior": "Designs real-time analytics architectures across event streams, serving stores and dashboards, including failure and replay behavior.",
+        "architect": "Sets the real-time analytics strategy across the organization, balancing streaming complexity, cost and operational needs."
+      },
+      "skills": [
+        {
+          "key": "stream-processing",
+          "relevance": 1
+        },
+        {
+          "key": "apache-kafka",
+          "relevance": 1
+        },
+        {
+          "key": "event-driven-architecture",
+          "relevance": 0.6
+        },
+        {
+          "key": "materialized-views",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Product wants near-real-time conversion metrics; design streaming aggregation and serving.",
+        "An operational dashboard queries the OLTP database directly; move to materialized views safely."
+      ]
+    },
+    {
+      "key": "data.pipeline-reliability",
+      "category": "Platform reliability and cost",
+      "displayName": "Pipeline reliability and operations",
+      "description": "Operating data pipelines with observability, backfill/reprocessing, incident response, SLIs and root-cause analysis.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Monitors pipeline runs, follows runbooks and alerts on failures with clear escalation.",
+        "mid": "Adds freshness and volume SLIs, retry/backfill procedures and on-call runbooks for a data domain.",
+        "senior": "Designs reliability and incident practices for critical data pipelines, defines error budgets and leads post-incident improvements.",
+        "architect": "Sets data reliability and operations strategy across the platform, including tiering, SLOs and on-call governance."
+      },
+      "skills": [
+        {
+          "key": "data-pipeline-observability",
+          "relevance": 1
+        },
+        {
+          "key": "backfill-reprocessing",
+          "relevance": 1
+        },
+        {
+          "key": "incident-response",
+          "relevance": 0.6
+        },
+        {
+          "key": "slos-error-budgets",
+          "relevance": 0.6
+        },
+        {
+          "key": "root-cause-analysis",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A pipeline silently stops for two days; design freshness SLIs and alerting.",
+        "On-call data engineers get paged for non-critical jobs; separate tiers and runbooks."
+      ]
+    },
+    {
+      "key": "data.warehouse-performance-cost",
+      "category": "Platform reliability and cost",
+      "displayName": "Warehouse performance and cost",
+      "description": "Tuning warehouse queries, compute and storage lifecycle to control spend and keep analytics responsive.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Reviews query cost and runtime reports and applies basic optimizations like filtering and clustering.",
+        "mid": "Tunes warehouse queries, warehouse sizing and storage lifecycle for a domain using query plans and cost data.",
+        "senior": "Leads warehouse performance and cost optimization across teams, sets compute and storage policies and forecasts spend.",
+        "architect": "Sets the warehousing cost and performance strategy, balancing workload SLAs, compute models and storage lifecycle."
+      },
+      "skills": [
+        {
+          "key": "query-plans",
+          "relevance": 1
+        },
+        {
+          "key": "data-warehouse-tuning",
+          "relevance": 1
+        },
+        {
+          "key": "cost-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "cloud-cost-modeling",
+          "relevance": 0.6
+        },
+        {
+          "key": "storage-lifecycle",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Snowflake spend triples after a new dashboard; find expensive queries and warehouse contention.",
+        "Raw data is kept forever in the hot tier; propose lifecycle and archival."
+      ]
+    },
+    {
+      "key": "data.dataops",
+      "category": "Platform reliability and cost",
+      "displayName": "DataOps, CI/CD, and infrastructure",
+      "description": "Applying version control, CI/CD, infrastructure as code, pipeline tests and DataOps practices to analytics code.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Uses version control and CI checks for SQL or dbt changes and runs pipeline tests locally.",
+        "mid": "Builds CI/CD, infrastructure as code and automated tests for data pipelines and manages environment promotion safely.",
+        "senior": "Designs DataOps practices across teams, including testing pyramids, deployment standards and rollback for data code.",
+        "architect": "Sets the DataOps and data-platform engineering strategy, aligning CI/CD, infrastructure and governance standards."
+      },
+      "skills": [
+        {
+          "key": "ci-cd",
+          "relevance": 1
+        },
+        {
+          "key": "infrastructure-as-code",
+          "relevance": 1
+        },
+        {
+          "key": "data-pipeline-testing",
+          "relevance": 0.6
+        },
+        {
+          "key": "containerization",
+          "relevance": 0.6
+        },
+        {
+          "key": "dataops",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Analysts edit production SQL by hand; introduce version control, review and CI tests.",
+        "A dbt change passes CI but breaks downstream; design contracts and staging checks."
+      ]
+    },
+    {
+      "key": "data.data-architecture",
+      "category": "Architecture, AI, and stakeholder delivery",
+      "displayName": "Data architecture and integration",
+      "description": "Designing data architecture, integration patterns, event-driven flows, master data management and APIs across systems.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Draws data flows for a system, understands source ownership and follows integration patterns from a reference design.",
+        "mid": "Designs integration and master-data approaches for a business domain, comparing batch, API and event-driven options.",
+        "senior": "Leads data architecture across domains, resolves master-data conflicts and designs customer-360 or event-driven data flows.",
+        "architect": "Sets the enterprise data architecture strategy, including integration patterns, data ownership and platform evolution."
+      },
+      "skills": [
+        {
+          "key": "data-architecture-patterns",
+          "relevance": 1
+        },
+        {
+          "key": "data-integration-patterns",
+          "relevance": 1
+        },
+        {
+          "key": "event-driven-architecture",
+          "relevance": 0.6
+        },
+        {
+          "key": "master-data-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "api-architecture",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Two systems assign different customer IDs; design master data and reconciliation.",
+        "Choose batch ELT vs event-driven integration for a multi-source customer 360."
+      ]
+    },
+    {
+      "key": "data.ai-assisted-data-engineering",
+      "category": "Architecture, AI, and stakeholder delivery",
+      "displayName": "AI-assisted data engineering",
+      "description": "Using LLM and agent assistance safely in data pipelines, with contracts, validation, approvals and monitoring.",
+      "coverageWeight": 0.055,
+      "levelExpectations": {
+        "junior": "Uses AI assistants on scoped pipeline tasks and reviews generated SQL or code against tests and contracts.",
+        "mid": "Applies LLM or agent assistance to data classification or pipeline repair with validation, approvals and monitoring.",
+        "senior": "Designs safe AI-assisted data workflows, including data contracts, guardrails, human approval and evaluation of quality.",
+        "architect": "Sets the strategy for AI-assisted data engineering across the platform, balancing productivity, governance and data risk."
+      },
+      "skills": [
+        {
+          "key": "ai-coding-tools",
+          "relevance": 1
+        },
+        {
+          "key": "llm-data-pipelines",
+          "relevance": 1
+        },
+        {
+          "key": "data-agents",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-contracts",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A team wants an agent to auto-fix failed pipelines; define safe boundaries and approvals.",
+        "Use LLMs to classify support tickets into a governed table; design validation and monitoring."
+      ]
+    },
+    {
+      "key": "data.stakeholder-delivery",
+      "category": "Architecture, AI, and stakeholder delivery",
+      "displayName": "Requirements and stakeholder communication",
+      "description": "Discovering requirements, communicating data trade-offs and documenting solutions for business and technical stakeholders.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Clarifies basic data requests, documents assumptions and reports status clearly to teammates.",
+        "mid": "Runs requirements discovery with a business domain, negotiates trade-offs and explains data concepts in non-technical terms.",
+        "senior": "Partners with senior stakeholders on data strategy and incidents, presents clear narratives and mentors data engineers.",
+        "architect": "Sets the data organization's stakeholder engagement and delivery model, aligning business strategy, data investment and communication."
+      },
+      "skills": [
+        {
+          "key": "stakeholder-communication",
+          "relevance": 1
+        },
+        {
+          "key": "requirements-elicitation",
+          "relevance": 1
+        },
+        {
+          "key": "data-storytelling",
+          "relevance": 0.6
+        },
+        {
+          "key": "technical-documentation",
+          "relevance": 0.6
+        },
+        {
+          "key": "mentoring-coaching",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A stakeholder asks for a 'simple dashboard' with unclear questions; run requirements discovery.",
+        "Present a data incident to non-technical executives with impact, cause and prevention."
+      ]
+    },
+    {
+      "key": "data.data-contracts-mesh",
+      "category": "Data quality, governance, and security",
+      "displayName": "Data contracts and federated ownership",
+      "description": "Defining enforceable data contracts and federated ownership boundaries so producers and consumers can evolve pipelines safely without central bottlenecks.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains what a data contract is and why producers and consumers should agree on schema and quality expectations.",
+        "mid": "Defines a versioned data contract with schema, freshness and quality checks, and handles a producer schema change safely.",
+        "senior": "Designs enforceable contracts and federated ownership across domain teams, including evolution, SLAs and incident escalation.",
+        "architect": "Sets a data mesh operating model with ownership boundaries, contract standards, discovery and governance across the organization."
+      },
+      "skills": [
+        {
+          "key": "data-quality",
+          "relevance": 1
+        },
+        {
+          "key": "data-architecture-patterns",
+          "relevance": 1
+        },
+        {
+          "key": "data-validation-cleaning",
+          "relevance": 0.6
+        },
+        {
+          "key": "stakeholder-communication",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A producer renames a column and a downstream dashboard breaks; design the contract and change process that should have prevented it.",
+        "Two domain teams disagree about who owns data quality for a shared customer dataset; define ownership and contract SLAs.",
+        "A new consumer needs a delay-tolerant feed from a streaming producer; write the contract expectations for freshness, schema and late data."
+      ]
+    },
+    {
+      "key": "data.streaming-late-data-reconciliation",
+      "category": "Pipelines and orchestration",
+      "displayName": "Late data and streaming reconciliation",
+      "description": "Handling late, duplicate and out-of-order events: watermarks, reconciliation windows, backfills and trustworthy downstream results.",
+      "coverageWeight": 0.05,
+      "levelExpectations": {
+        "junior": "Explains why late events arrive and why downstream consumers need a tolerance or reconciliation window.",
+        "mid": "Configures watermark/lateness handling and a reconciliation job to correct late or duplicate events.",
+        "senior": "Designs late-data reconciliation with watermarks, idempotent upserts, backfills and observable correctness checks.",
+        "architect": "Sets platform standards for streaming correctness, replay and late-data reconciliation across domains."
+      },
+      "skills": [
+        {
+          "key": "data-quality",
+          "relevance": 1
+        },
+        {
+          "key": "data-validation-cleaning",
+          "relevance": 1
+        },
+        {
+          "key": "data-pipeline-observability",
+          "relevance": 0.6
+        },
+        {
+          "key": "incident-response",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A mobile client replays orders hours late and daily totals already published do not match; design the reconciliation process.",
+        "A streaming job emits duplicates after an operator restarts it; define idempotency and watermark expectations.",
+        "Finance needs a correction report showing how late-arriving sensor events changed yesterday's aggregates."
+      ]
+    }
+  ],
+  "rubric": {
+    "rubricVersion": "2",
+    "dimensions": [
+      {
+        "key": "technical_accuracy",
+        "displayName": "Technical Accuracy",
+        "weight": 0.3,
+        "evidenceRequirement": "A checkable claim about data modeling grain, SQL or Spark semantics, orchestration, quality, lineage, storage formats or warehouse cost that is right or wrong.",
+        "anchors": {
+          "1-2": "For the Target Level, core claims about modeling, SQL/Spark semantics, pipelines or storage behavior are wrong, or the pipeline would produce incorrect data.",
+          "3-4": "For the Target Level, several significant data misconceptions (for example about joins, grain, idempotency, partitioning or freshness) undermine the answer.",
+          "5-6": "For the Target Level, the answer is mostly correct with minor errors or imprecisions that would not corrupt data or break an SLA.",
+          "7-8": "For the Target Level, the answer is correct, including late-arriving data, backfills, schema evolution and cost edge cases a careful engineer would raise, with at most trivial slips.",
+          "9-10": "For the Target Level, the answer is correct and precise throughout, including subtle distributed processing, consistency and lineage behavior, and corrects common misconceptions."
+        }
+      },
+      {
+        "key": "depth_of_knowledge",
+        "displayName": "Depth of Knowledge",
+        "weight": 0.25,
+        "evidenceRequirement": "An explanation of why a data pipeline or storage choice behaves as it does, or a trade-off between approaches beyond naming tools.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer only names tools or cloud services, with no understanding of how data flows, fails or is modeled.",
+          "3-4": "For the Target Level, the answer describes what a tool does but not why, how it scales, how it fails or what it costs.",
+          "5-6": "For the Target Level, the answer explains how the main mechanism works and names the obvious correctness or performance trade-off.",
+          "7-8": "For the Target Level, the answer explains failure modes, skew, back-pressure, lineage and cost drivers and compares alternatives with evidence.",
+          "9-10": "For the Target Level, the answer connects storage, compute, orchestration, data contracts and governance, anticipates second-order effects and knows the limits of each approach."
+        }
+      },
+      {
+        "key": "communication_clarity",
+        "displayName": "Communication & Clarity",
+        "weight": 0.15,
+        "evidenceRequirement": "An answer long enough to show structure: an explanation, a design walk-through or a justified choice. A one-line factual reply is Not Assessed.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer is hard to follow: no structure, key terms misused, and the listener cannot tell what was claimed.",
+          "3-4": "For the Target Level, the main point can be found but is buried; the order jumps around and terms are vague or inconsistent.",
+          "5-6": "For the Target Level, the answer is understandable with some effort: a recognizable structure, mostly precise terms, occasional rambling or gaps in the reasoning chain.",
+          "7-8": "For the Target Level, the answer leads with the point, follows a clear order, uses precise terms and states assumptions; a listener could repeat the argument.",
+          "9-10": "For the Target Level, the answer is concise and well ordered, adapts depth to the question, signposts trade-offs and makes a complex idea easy to follow without losing accuracy."
+        }
+      },
+      {
+        "key": "confidence_delivery",
+        "displayName": "Confidence & Delivery",
+        "weight": 0.05,
+        "evidenceRequirement": "Observable behavior in the answer only: whether it commits to a position, states uncertainty honestly and recovers from a challenge. Never inferred from accent, gender, writing style or speaking style. Not Assessed when the answer gives nothing to observe.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer avoids committing to anything, or asserts guesses as facts with no sign of uncertainty, and collapses when challenged.",
+          "3-4": "For the Target Level, the answer hedges most claims or overstates weak ones; when challenged it abandons its position without reasoning.",
+          "5-6": "For the Target Level, the answer commits to a position on familiar ground and hedges elsewhere, sometimes without saying why.",
+          "7-8": "For the Target Level, the answer commits to a clear position, separates what it knows from what it is assuming, and holds or revises the position with reasons when challenged.",
+          "9-10": "For the Target Level, the answer is decisive where evidence supports it, explicit about uncertainty where it does not, and handles a challenge by testing the claim rather than defending it."
+        }
+      },
+      {
+        "key": "practical_application",
+        "displayName": "Practical Application",
+        "weight": 0.25,
+        "evidenceRequirement": "A concrete pipeline or data-platform proposal with tests, monitoring, backfill/recovery, cost awareness and explicit producer/consumer contracts.",
+        "anchors": {
+          "1-2": "For the Target Level, the proposal stays abstract or would silently produce wrong or unrecoverable data.",
+          "3-4": "For the Target Level, the proposal is generic, ignores schema, quality, SLA or recovery constraints, or cannot be operated at realistic scale.",
+          "5-6": "For the Target Level, the proposal fits the scenario and would work, but misses testing, backfills, monitoring or cost controls.",
+          "7-8": "For the Target Level, the proposal fits the constraints, is idempotent and tested, covers backfills and SLAs, and explains how correctness and cost would be verified.",
+          "9-10": "For the Target Level, the proposal is what an experienced data engineer would ship: reliable, well-modeled, governed, cost-aware, with clear contracts, recovery and measured SLAs."
+        }
+      }
+    ]
+  }
+}
