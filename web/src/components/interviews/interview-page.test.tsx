@@ -23,11 +23,16 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
 vi.mock("@/components/interviews/interview-room", () => ({
-  InterviewRoom: (props: { profileName?: string; competencyGuidance?: unknown }) => (
+  InterviewRoom: (props: {
+    profileName?: string;
+    competencyGuidance?: unknown;
+    codeLanguage?: string;
+  }) => (
     <div
       data-testid="room"
       data-profile={props.profileName ?? ""}
       data-guidance={JSON.stringify(props.competencyGuidance ?? null)}
+      data-code-language={props.codeLanguage ?? ""}
     />
   ),
 }));
@@ -94,7 +99,9 @@ function mockInterview(
   interview: InterviewDetail,
   options: {
     failCompetencies?: boolean;
+    failProfileDetail?: boolean;
     profiles?: { key: string; displayName: string }[];
+    profileDetail?: { codingCapabilities?: unknown };
   } = {},
 ) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
@@ -109,6 +116,10 @@ function mockInterview(
         } as never;
       case "/api/v1/career-profiles":
         return (options.profiles ?? []) as never;
+      case "/api/v1/career-profiles/dotnet-backend-engineer":
+      case "/api/v1/career-profiles/ai-engineer":
+        if (options.failProfileDetail) throw new Error("profile detail unavailable");
+        return (options.profileDetail ?? { codingCapabilities: [] }) as never;
       case "/api/v1/career-profiles/dotnet-backend-engineer/competencies":
         if (options.failCompetencies) throw new Error("competencies unavailable");
         return competenciesFixture as never;
@@ -283,5 +294,84 @@ describe("InterviewPage", () => {
     expect(serverApiJsonMock.mock.calls.map(([path]) => path)).not.toContain(
       "/api/v1/career-profiles/dotnet-backend-engineer/competencies",
     );
+  });
+
+  it("passes_python_code_language_from_the_profile_detail_for_ai_interviews", async () => {
+    mockInterview(
+      {
+        ...readyInterview,
+        careerProfileKey: "ai-engineer",
+        status: "active",
+        startedAt: "2026-12-14T00:00:00Z",
+      },
+      {
+        profileDetail: {
+          codingCapabilities: [
+            { language: "python", editorMode: "static-review", staticReview: true, execution: false },
+          ],
+        },
+      },
+    );
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getByTestId("room").getAttribute("data-code-language")).toBe("python");
+    expect(serverApiJsonMock.mock.calls.map(([path]) => path)).toContain(
+      "/api/v1/career-profiles/ai-engineer",
+    );
+  });
+
+  it("tolerates_profile_detail_failure_for_code_language", async () => {
+    mockInterview(
+      {
+        ...readyInterview,
+        careerProfileKey: "ai-engineer",
+        status: "active",
+        startedAt: "2026-12-14T00:00:00Z",
+      },
+      { failProfileDetail: true },
+    );
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getByTestId("room").getAttribute("data-code-language")).toBe("");
+  });
+
+  it("defaults_code_language_when_profile_detail_has_no_supported_capability", async () => {
+    mockInterview(
+      {
+        ...readyInterview,
+        careerProfileKey: "ai-engineer",
+        status: "active",
+        startedAt: "2026-12-14T00:00:00Z",
+      },
+      {
+        profileDetail: {
+          codingCapabilities: [
+            { language: "python", editorMode: "static-review", staticReview: false, execution: false },
+            { language: "ruby", editorMode: "static-review", staticReview: true, execution: false },
+          ],
+        },
+      },
+    );
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getByTestId("room").getAttribute("data-code-language")).toBe("");
   });
 });

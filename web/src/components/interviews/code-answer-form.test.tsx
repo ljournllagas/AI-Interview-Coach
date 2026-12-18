@@ -111,6 +111,23 @@ describe("CodeAnswerForm", () => {
     expect(screen.getByTestId("monaco-editor").getAttribute("data-theme")).toBe("vs");
   });
 
+  it("renders_a_python_editor_when_language_is_python", async () => {
+    render(
+      <CodeAnswerForm
+        value=""
+        onChange={vi.fn()}
+        onSubmit={vi.fn()}
+        busy={false}
+        language="python"
+      />,
+    );
+
+    await screen.findByRole("textbox", { name: "Your code" });
+    expect(screen.getByTestId("monaco-editor").getAttribute("data-language")).toBe("python");
+    expect(screen.getByTestId("monaco-editor").getAttribute("data-default-language")).toBe("python");
+    expect(screen.getByTestId("monaco-editor").getAttribute("data-path")).toBe("answer.py");
+  });
+
   it("rejects_edits_over_the_character_cap_and_keeps_the_previous_value", async () => {
     render(<Harness />);
 

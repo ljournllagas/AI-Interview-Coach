@@ -35,14 +35,20 @@ vi.mock("@monaco-editor/react", () => ({
     value = "",
     options,
     onChange,
+    language,
+    path,
   }: {
     value?: string;
     options?: { ariaLabel?: string };
     onChange?: (value: string | undefined, event: unknown) => void;
+    language?: string;
+    path?: string;
   }) {
     return (
       <textarea
         aria-label={options?.ariaLabel}
+        data-language={language}
+        data-path={path}
         value={value}
         onChange={(event) => onChange?.(event.target.value, {})}
       />
@@ -191,8 +197,8 @@ function requestBodies(path: string) {
     .map(([, init]) => JSON.parse(String(init?.body)) as { answerId: string; text?: string });
 }
 
-function renderRoom(transcript: TranscriptView) {
-  return render(<InterviewRoom transcript={transcript} />);
+function renderRoom(transcript: TranscriptView, codeLanguage?: "csharp" | "python") {
+  return render(<InterviewRoom transcript={transcript} codeLanguage={codeLanguage} />);
 }
 
 beforeEach(() => {
@@ -1012,6 +1018,22 @@ describe("InterviewRoom", () => {
       answerId: expect.any(String),
       text: "public static int Add(int a, int b) => a + b;",
     });
+  });
+
+  it("uses_the_python_editor_when_the_room_code_language_is_python", async () => {
+    mockApi({});
+    renderRoom(
+      transcriptOf("active", [
+        turn({ questionType: "codeWriting", question: "Write a Python function." }),
+      ]),
+      "python",
+    );
+
+    const editor = (await screen.findByRole("textbox", {
+      name: "Your code",
+    })) as HTMLTextAreaElement;
+    expect(editor.getAttribute("data-language")).toBe("python");
+    expect(editor.getAttribute("data-path")).toBe("answer.py");
   });
 
   it("keeps_the_textarea_answer_form_for_non_code_turns", () => {

@@ -92,10 +92,12 @@ export function InterviewRoom({
   transcript,
   profileName,
   competencyGuidance,
+  codeLanguage = "csharp",
 }: {
   transcript: TranscriptView;
   profileName?: string;
   competencyGuidance?: StudyCompetencyGuidance[];
+  codeLanguage?: "csharp" | "python";
 }) {
   const router = useRouter();
   const [state, setState] = useState(transcript);
@@ -629,6 +631,7 @@ export function InterviewRoom({
                 }}
                 busy={busy === "answer"}
                 savedAt={draftSavedAt}
+                language={codeLanguage}
               />
             ) : (
               <AnswerForm

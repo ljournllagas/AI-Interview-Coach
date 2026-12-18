@@ -12,7 +12,7 @@ import { CodeEditor } from "./code-editor";
 const staticReviewNotice =
   "Static review only — your code is not compiled or run, and tests are not executed.";
 
-/** The coding answer form: a C# editor with the same draft/submit props as AnswerForm. */
+/** The coding answer form: a C# or Python editor with the same draft/submit props as AnswerForm. */
 export function CodeAnswerForm({
   value,
   onChange,
@@ -20,6 +20,7 @@ export function CodeAnswerForm({
   busy,
   locked = false,
   savedAt = null,
+  language = "csharp",
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -27,6 +28,7 @@ export function CodeAnswerForm({
   busy: boolean;
   locked?: boolean;
   savedAt?: string | null;
+  language?: "csharp" | "python";
 }) {
   const noticeId = useId();
   const [limitRejected, setLimitRejected] = useState(false);
@@ -69,6 +71,7 @@ export function CodeAnswerForm({
         describedBy={noticeId}
         readOnly={disabled}
         revision={editorRevision}
+        language={language}
       />
       {(limitRejected || overLimit) && (
         <p role="alert" className="text-xs text-danger">

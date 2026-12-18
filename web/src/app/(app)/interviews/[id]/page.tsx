@@ -9,7 +9,10 @@ import { StatusPill } from "@/components/ui/status-pill";
 import type { Bootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
-import type { CareerProfileCompetencies } from "@/lib/career-profiles/types";
+import type {
+  CareerProfileCompetencies,
+  CareerProfileDetail,
+} from "@/lib/career-profiles/types";
 import type { ChosenDocument } from "@/lib/documents/types";
 import type { StudyCompetencyGuidance } from "@/lib/interviews/study-prompt";
 import type { InterviewDetail, InterviewStatus, TranscriptView } from "@/lib/interviews/types";
@@ -35,6 +38,28 @@ const statusTones = {
   expired: "neutral",
 } as const;
 
+function staticReviewLanguage(
+  detail: CareerProfileDetail | null,
+): "csharp" | "python" | undefined {
+  if (!detail || !Array.isArray(detail.codingCapabilities)) return undefined;
+
+  for (const raw of detail.codingCapabilities) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const entry = raw as Record<string, unknown>;
+    const language = typeof entry.language === "string" ? entry.language.trim().toLowerCase() : "";
+    if (
+      (language === "csharp" || language === "python") &&
+      entry.editorMode === "static-review" &&
+      entry.staticReview === true &&
+      entry.execution === false
+    ) {
+      return language;
+    }
+  }
+
+  return undefined;
+}
+
 export default async function InterviewPage({
   params,
   searchParams,
@@ -52,6 +77,7 @@ export default async function InterviewPage({
   let bootstrap: Bootstrap;
   let transcript: TranscriptView | undefined;
   let competencyGuidance: StudyCompetencyGuidance[] | undefined;
+  let codeLanguage: "csharp" | "python" | undefined;
   let profileName: string;
 
   try {
@@ -69,20 +95,31 @@ export default async function InterviewPage({
       interview.careerProfileKey;
 
     if (interview.status === "ended") {
-      const [loadedTranscript, loadedCompetencies] = await Promise.all([
+      const [loadedTranscript, loadedCompetencies, profileDetail] = await Promise.all([
         serverApiJson<TranscriptView>(`/api/v1/interviews/${id}/transcript`),
         serverApiJson<CareerProfileCompetencies>(
           `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}/competencies`,
         ).catch(() => null),
+        serverApiJson<CareerProfileDetail>(
+          `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}`,
+        ).catch(() => null),
       ]);
       transcript = loadedTranscript;
+      codeLanguage = staticReviewLanguage(profileDetail);
       competencyGuidance = loadedCompetencies?.competencies.map((item) => ({
         competencyKey: item.key,
         description: item.description,
         levelExpectations: item.levelExpectations,
       }));
     } else if (interview.status !== "ready") {
-      transcript = await serverApiJson<TranscriptView>(`/api/v1/interviews/${id}/transcript`);
+      const [loadedTranscript, profileDetail] = await Promise.all([
+        serverApiJson<TranscriptView>(`/api/v1/interviews/${id}/transcript`),
+        serverApiJson<CareerProfileDetail>(
+          `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}`,
+        ).catch(() => null),
+      ]);
+      transcript = loadedTranscript;
+      codeLanguage = staticReviewLanguage(profileDetail);
     }
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
@@ -178,6 +215,7 @@ export default async function InterviewPage({
           transcript={transcript}
           profileName={profileName}
           competencyGuidance={competencyGuidance}
+          codeLanguage={codeLanguage}
         />
       ) : (
         <InterviewReview
