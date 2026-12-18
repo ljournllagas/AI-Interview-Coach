@@ -50,6 +50,7 @@ const recommendationLanguageLabels: Record<string, string> = {
 const recommendationDifficultyLabels: Record<string, string> = {
   easy: "Easy",
   medium: "Medium",
+  hard: "Hard",
 };
 
 function labelFor(labels: Record<string, string>, value: string): string {

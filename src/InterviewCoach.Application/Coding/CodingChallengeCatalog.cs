@@ -26,16 +26,16 @@ public static class CodingChallengeCatalog
 
     public static void ValidateCatalog()
     {
-        if (Entries.Count != 8 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 8)
+        if (Entries.Count != 12 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 12)
         {
-            throw new InvalidOperationException("Coding challenge catalog must contain eight unique challenges.");
+            throw new InvalidOperationException("Coding challenge catalog must contain twelve unique challenges.");
         }
 
         foreach (var group in Entries.GroupBy(entry => entry.Challenge.CareerProfileKey, StringComparer.Ordinal))
         {
-            if (group.Count() != 4)
+            if (group.Count() != 6)
             {
-                throw new InvalidOperationException("Each coding profile track must contain four challenges.");
+                throw new InvalidOperationException("Each coding profile track must contain six challenges.");
             }
         }
 
@@ -45,7 +45,7 @@ public static class CodingChallengeCatalog
                 || string.IsNullOrWhiteSpace(entry.Harness.Source)
                 || string.IsNullOrWhiteSpace(entry.Harness.ReferenceSolution)
                 || string.IsNullOrWhiteSpace(entry.Challenge.StarterCode)
-                || entry.Challenge.Difficulty is not ("easy" or "medium"))
+                || entry.Challenge.Difficulty is not ("easy" or "medium" or "hard"))
             {
                 throw new InvalidOperationException($"Coding challenge '{entry.Challenge.Key}' is incomplete.");
             }
@@ -186,6 +186,70 @@ public static class CodingChallengeCatalog
                 ["identical tokens", "partial overlap", "disjoint or empty returns zero", "repeated tokens use multiset overlap"],
                 PythonTokenF1Harness,
                 "from collections import Counter\n\ndef token_f1(prediction, reference):\n    pred = prediction.lower().split()\n    ref = reference.lower().split()\n    if not pred or not ref:\n        return 0.0\n    overlap = sum((Counter(pred) & Counter(ref)).values())\n    if overlap == 0:\n        return 0.0\n    precision = overlap / len(pred)\n    recall = overlap / len(ref)\n    return 2 * precision * recall / (precision + recall)\n")),
+        new(
+            new CodingChallenge(
+                "group-totals",
+                "Group totals",
+                "csharp",
+                "dotnet-backend-engineer",
+                ".NET Backend Engineer",
+                "Implement Solution.GroupTotals(int[] keys, int[] amounts, int minTotal): throw ArgumentNullException for null arrays and ArgumentException when lengths differ; group amounts by key, keep groups whose Total is at least minTotal, and return (Key, Count, Total) sorted by Key ascending. Empty inputs return an empty array.",
+                "using System;\n\npublic static class Solution\n{\n    public static (int Key, int Count, long Total)[] GroupTotals(int[] keys, int[] amounts, int minTotal)\n    {\n        // TODO: group rows by key and keep totals at least minTotal.\n        return Array.Empty<(int Key, int Count, long Total)>();\n    }\n}\n",
+                "Solution.GroupTotals", "medium"),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.GroupTotals",
+                ["empty input", "groups and counts rows", "filters below minimum", "rejects invalid arguments"],
+                CSharpGroupTotalsHarness,
+                "using System;\nusing System.Collections.Generic;\nusing System.Linq;\n\npublic static class Solution\n{\n    public static (int Key, int Count, long Total)[] GroupTotals(int[] keys, int[] amounts, int minTotal)\n    {\n        if (keys is null) throw new ArgumentNullException(nameof(keys));\n        if (amounts is null) throw new ArgumentNullException(nameof(amounts));\n        if (keys.Length != amounts.Length) throw new ArgumentException(\"keys and amounts must have the same length.\");\n        var groups = new Dictionary<int, (int Count, long Total)>();\n        for (var index = 0; index < keys.Length; index++)\n        {\n            groups.TryGetValue(keys[index], out var current);\n            groups[keys[index]] = (current.Count + 1, current.Total + amounts[index]);\n        }\n\n        return groups.Where(pair => pair.Value.Total >= minTotal)\n            .OrderBy(pair => pair.Key)\n            .Select(pair => (pair.Key, pair.Value.Count, pair.Value.Total))\n            .ToArray();\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "rate-limit-window",
+                "Sliding-window rate limit",
+                "csharp",
+                "dotnet-backend-engineer",
+                ".NET Backend Engineer",
+                "Implement Solution.AllowedRequests(int[] timestampsMs, int limit, int windowMs): validate null timestamps (ArgumentNullException), limit >= 1 and windowMs >= 1 (ArgumentOutOfRangeException) and non-decreasing timestamps (ArgumentException); a request is allowed when fewer than limit previously allowed requests fall in (t - windowMs, t]. Denied requests do not consume capacity.",
+                "using System;\n\npublic static class Solution\n{\n    public static bool[] AllowedRequests(int[] timestampsMs, int limit, int windowMs)\n    {\n        // TODO: apply a sliding-window limit to ordered timestamps.\n        return Array.Empty<bool>();\n    }\n}\n",
+                "Solution.AllowedRequests", "medium"),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.AllowedRequests",
+                ["empty input", "allows requests up to the limit", "frees capacity after the window", "rejects invalid arguments"],
+                CSharpRateLimitHarness,
+                "using System;\nusing System.Collections.Generic;\n\npublic static class Solution\n{\n    public static bool[] AllowedRequests(int[] timestampsMs, int limit, int windowMs)\n    {\n        if (timestampsMs is null) throw new ArgumentNullException(nameof(timestampsMs));\n        if (limit < 1) throw new ArgumentOutOfRangeException(nameof(limit));\n        if (windowMs < 1) throw new ArgumentOutOfRangeException(nameof(windowMs));\n        for (var index = 1; index < timestampsMs.Length; index++)\n            if (timestampsMs[index] < timestampsMs[index - 1]) throw new ArgumentException(\"timestamps must be non-decreasing.\");\n        var result = new bool[timestampsMs.Length];\n        var allowed = new Queue<int>();\n        for (var index = 0; index < timestampsMs.Length; index++)\n        {\n            var timestamp = timestampsMs[index];\n            while (allowed.Count > 0 && allowed.Peek() <= (long)timestamp - windowMs) allowed.Dequeue();\n            if (allowed.Count < limit)\n            {\n                allowed.Enqueue(timestamp);\n                result[index] = true;\n            }\n        }\n\n        return result;\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "text-chunk-overlap",
+                "Overlapping text chunks",
+                "python",
+                "ai-engineer",
+                "AI Engineer",
+                "Implement chunk_text(text, size, overlap): raise ValueError when size < 1, overlap < 0 or overlap >= size; return [] for None or whitespace-only text; otherwise slice character chunks of at most size with start = end - overlap, strip each chunk and skip empty chunks.",
+                "def chunk_text(text, size, overlap):\n    \"\"\"Return overlapping chunks of at most size characters.\"\"\"\n    # TODO: validate arguments and build overlapping chunks.\n    return []\n",
+                "chunk_text", "medium"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "chunk_text",
+                ["empty input", "chunks with overlap", "trims whitespace and skips blank chunks", "invalid sizes raise"],
+                PythonTextChunkHarness,
+                "def chunk_text(text, size, overlap):\n    if size < 1 or overlap < 0 or overlap >= size:\n        raise ValueError(\"size must be >= 1 and 0 <= overlap < size\")\n    if text is None or not text.strip():\n        return []\n    chunks = []\n    start = 0\n    length = len(text)\n    while start < length:\n        end = min(length, start + size)\n        chunk = text[start:end].strip()\n        if chunk:\n            chunks.append(chunk)\n        if end == length:\n            break\n        start = end - overlap\n    return chunks\n")),
+        new(
+            new CodingChallenge(
+                "reciprocal-rank-fusion",
+                "Reciprocal rank fusion",
+                "python",
+                "ai-engineer",
+                "AI Engineer",
+                "Implement reciprocal_rank_fusion(rankings, k=60): raise ValueError when k <= 0; deduplicate ids within each ranking keeping the first occurrence, score each id by sum of 1.0 / (k + rank) with one-based rank, and return ids ordered by score descending then id ascending.",
+                "def reciprocal_rank_fusion(rankings, k=60):\n    \"\"\"Fuse ranked document id lists with reciprocal rank scores.\"\"\"\n    # TODO: validate k, deduplicate rankings, score and order ids.\n    return []\n",
+                "reciprocal_rank_fusion", "hard"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "reciprocal_rank_fusion",
+                ["empty input", "fuses overlapping rankings", "deduplicates within a ranking", "invalid k raises"],
+                PythonReciprocalRankHarness,
+                "def reciprocal_rank_fusion(rankings, k=60):\n    if k <= 0:\n        raise ValueError(\"k must be positive\")\n    scores = {}\n    for ranking in rankings or []:\n        seen = set()\n        rank = 0\n        for doc_id in ranking:\n            if doc_id in seen:\n                continue\n            seen.add(doc_id)\n            rank += 1\n            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)\n    return sorted(scores, key=lambda doc_id: (-scores[doc_id], str(doc_id)))\n")),
     ];
 
     private const string CSharpHarnessPrelude = """
@@ -225,6 +289,20 @@ public static class CodingChallengeCatalog
                 Run("removes duplicates in first-seen order", () => Solution.DistinctInOrder(new[] { 3, 1, 3, 2, 1 }).SequenceEqual(new[] { 3, 1, 2 }));
                 Run("keeps distinct values unchanged", () => Solution.DistinctInOrder(new[] { 4, 5, 6 }).SequenceEqual(new[] { 4, 5, 6 }));
                 Run("null input is rejected", () => { try { Solution.DistinctInOrder(null!); return false; } catch (ArgumentNullException) { return true; } catch { return false; } });
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpGroupTotalsHarness = CSharpHarnessPrelude + """
+                Run("empty input", () => Solution.GroupTotals(Array.Empty<int>(), Array.Empty<int>(), 0).Length == 0);
+                Run("groups and counts rows", () => Solution.GroupTotals(new[] { 2, 1, 2, 3 }, new[] { 5, 10, 7, 2 }, 0).SequenceEqual(new[] { (1, 1, 10L), (2, 2, 12L), (3, 1, 2L) }));
+                Run("filters below minimum", () => Solution.GroupTotals(new[] { 2, 1, 2, 3 }, new[] { 5, 10, 7, 2 }, 10).SequenceEqual(new[] { (1, 1, 10L), (2, 2, 12L) }) && Solution.GroupTotals(new[] { 2, 1, 2, 3 }, new[] { 5, 10, 7, 2 }, 13).Length == 0);
+                Run("rejects invalid arguments", () => { var badKeys = false; try { Solution.GroupTotals(null!, Array.Empty<int>(), 0); } catch (ArgumentNullException) { badKeys = true; } catch { badKeys = false; } var badAmounts = false; try { Solution.GroupTotals(Array.Empty<int>(), null!, 0); } catch (ArgumentNullException) { badAmounts = true; } catch { badAmounts = false; } var badLengths = false; try { Solution.GroupTotals(new[] { 1 }, Array.Empty<int>(), 0); } catch (ArgumentException) { badLengths = true; } catch { badLengths = false; } return badKeys && badAmounts && badLengths; });
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpRateLimitHarness = CSharpHarnessPrelude + """
+                Run("empty input", () => Solution.AllowedRequests(Array.Empty<int>(), 2, 100).Length == 0);
+                Run("allows requests up to the limit", () => Solution.AllowedRequests(new[] { 0, 100, 200 }, 2, 1000).SequenceEqual(new[] { true, true, false }));
+                Run("frees capacity after the window", () => Solution.AllowedRequests(new[] { 0, 50, 90, 150, 151 }, 2, 100).SequenceEqual(new[] { true, true, false, true, true }));
+                Run("rejects invalid arguments", () => { var badNull = false; try { Solution.AllowedRequests(null!, 2, 100); } catch (ArgumentNullException) { badNull = true; } catch { badNull = false; } var badLimit = false; try { Solution.AllowedRequests(new[] { 0 }, 0, 100); } catch (ArgumentOutOfRangeException) { badLimit = true; } catch { badLimit = false; } var badWindow = false; try { Solution.AllowedRequests(new[] { 0 }, 1, 0); } catch (ArgumentOutOfRangeException) { badWindow = true; } catch { badWindow = false; } var badOrder = false; try { Solution.AllowedRequests(new[] { 2, 1 }, 1, 100); } catch (ArgumentException) { badOrder = true; } catch { badOrder = false; } return badNull && badLimit && badWindow && badOrder; });
         """ + "\n" + CSharpHarnessEpilogue;
 
     private static readonly string CSharpChunkHarness = CSharpHarnessPrelude + """
@@ -280,6 +358,42 @@ public static class CodingChallengeCatalog
         run("merges overlapping intervals", lambda: merge_intervals([(1, 4), (2, 5), (7, 9)]) == [(1, 5), (7, 9)])
         run("merges touching intervals", lambda: merge_intervals([(1, 2), (2, 3)]) == [(1, 3)])
         run("handles unsorted input", lambda: merge_intervals([(5, 7), (1, 3), (2, 2)]) == [(1, 3), (5, 7)])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonTextChunkHarness = PythonHarnessFooter + """
+        from solution import chunk_text
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("empty input", lambda: chunk_text("", 4, 2) == [] and chunk_text("   ", 4, 2) == [] and chunk_text(None, 4, 2) == [])
+        run("chunks with overlap", lambda: chunk_text("abcdefghij", 4, 2) == ["abcd", "cdef", "efgh", "ghij"])
+        run("trims whitespace and skips blank chunks", lambda: chunk_text("  abcdef  ", 3, 1) == ["a", "abc", "cde", "ef"] and chunk_text("abcdef", 4, 0) == ["abcd", "ef"])
+        run("invalid sizes raise", lambda: raises(lambda: chunk_text("abc", 0, 0)) and raises(lambda: chunk_text("abc", 4, -1)) and raises(lambda: chunk_text("abc", 4, 4)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonReciprocalRankHarness = PythonHarnessFooter + """
+        from solution import reciprocal_rank_fusion
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("empty input", lambda: reciprocal_rank_fusion([]) == [] and reciprocal_rank_fusion([[], []]) == [])
+        run("fuses overlapping rankings", lambda: reciprocal_rank_fusion([["a", "b", "c"], ["b", "c", "d"]], 60) == ["b", "c", "a", "d"])
+        run("deduplicates within a ranking", lambda: reciprocal_rank_fusion([["a", "a", "b"], ["b"]], 60) == ["b", "a"])
+        run("invalid k raises", lambda: raises(lambda: reciprocal_rank_fusion([["a"]], 0)) and raises(lambda: reciprocal_rank_fusion([["a"]], -1)))
         """ + "\n" + PythonHarnessEnd;
 
     private static readonly string CSharpPaginateHarness = CSharpHarnessPrelude + """

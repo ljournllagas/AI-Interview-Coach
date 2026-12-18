@@ -547,7 +547,7 @@ describe("CareerProfileExplorer", () => {
     expect(languageLabel("kotlin")).toBe("kotlin");
     expect(difficultyLabel("easy")).toBe("Easy");
     expect(difficultyLabel("medium")).toBe("Medium");
-    expect(difficultyLabel("hard")).toBe("hard");
+    expect(difficultyLabel("hard")).toBe("Hard");
 
     const views = [
       competency("a", 0.08, ["s-beginner", "s-unassessed"]),

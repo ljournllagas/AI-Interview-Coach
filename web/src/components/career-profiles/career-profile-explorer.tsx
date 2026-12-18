@@ -125,6 +125,7 @@ export function languageLabel(value: string): string {
 export function difficultyLabel(value: string): string {
   if (value === "easy") return "Easy";
   if (value === "medium") return "Medium";
+  if (value === "hard") return "Hard";
   return value;
 }
 

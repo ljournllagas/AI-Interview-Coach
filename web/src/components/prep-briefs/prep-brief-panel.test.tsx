@@ -336,7 +336,7 @@ describe("PrepBriefPanel", () => {
     apiFetchMock.mockResolvedValueOnce(
       brief({
         recommendedCodingChallenges: [
-          recommendation({ language: "ruby", difficulty: "hard" }),
+          recommendation({ language: "ruby", difficulty: "expert" }),
         ],
       }),
     );
@@ -347,6 +347,23 @@ describe("PrepBriefPanel", () => {
     expect(within(item).getAllByText("Unknown")).toHaveLength(2);
     expect(screen.getByText("Not attempted yet")).toBeTruthy();
     expect(screen.getByText("Next action")).toBeTruthy();
+  });
+
+  it("renders_hard_recommendation_difficulty", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      brief({
+        recommendedCodingChallenges: [
+          recommendation({ language: "python", difficulty: "hard" }),
+        ],
+      }),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    const heading = await screen.findByRole("heading", { name: "Targeted coding practice" });
+    const item = within(heading.closest("section")!).getByRole("listitem");
+    expect(within(item).getByText("Python")).toBeTruthy();
+    expect(within(item).getByText("Hard")).toBeTruthy();
+    expect(within(item).queryByText("Unknown")).toBeNull();
   });
 
   it("omits_coding_practice_link_when_no_challenge_is_recommended", async () => {

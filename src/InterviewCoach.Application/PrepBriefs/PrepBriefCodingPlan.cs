@@ -48,6 +48,26 @@ public static class PrepBriefCodingPlan
             "dotnet-backend-engineer",
             ["retry", "backoff", "back-off", "delay", "resilien", "transient"],
             "Practice retry and backoff schedules."),
+        new(
+            "group-totals",
+            "dotnet-backend-engineer",
+            ["group by", "group totals", "aggregate", "sum by", "having"],
+            "Practice grouping and aggregating rows."),
+        new(
+            "rate-limit-window",
+            "dotnet-backend-engineer",
+            ["rate limit", "rate-limit", "throttl", "sliding window", "quota window"],
+            "Practice sliding-window rate limiting."),
+        new(
+            "reciprocal-rank-fusion",
+            "ai-engineer",
+            ["reciprocal", "rank fusion", "rrf", "rerank", "re-rank", "fusion"],
+            "Practice reciprocal-rank fusion for hybrid retrieval."),
+        new(
+            "text-chunk-overlap",
+            "ai-engineer",
+            ["chunk", "overlap", "split text", "chunking", "text splitting"],
+            "Practice overlapping text chunking."),
     ];
 
     public static IReadOnlyList<PrepBriefCodingRecommendationView> Build(

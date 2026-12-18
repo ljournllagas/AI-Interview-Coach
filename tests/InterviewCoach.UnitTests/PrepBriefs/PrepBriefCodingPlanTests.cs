@@ -53,6 +53,26 @@ public sealed class PrepBriefCodingPlanTests
         ["dotnet-backend-engineer", "delay", "retry-delays", "Practice retry and backoff schedules."],
         ["dotnet-backend-engineer", "resilien", "retry-delays", "Practice retry and backoff schedules."],
         ["dotnet-backend-engineer", "transient", "retry-delays", "Practice retry and backoff schedules."],
+        ["ai-engineer", "reciprocal", "reciprocal-rank-fusion", "Practice reciprocal-rank fusion for hybrid retrieval."],
+        ["ai-engineer", "rank fusion", "reciprocal-rank-fusion", "Practice reciprocal-rank fusion for hybrid retrieval."],
+        ["ai-engineer", "rrf", "reciprocal-rank-fusion", "Practice reciprocal-rank fusion for hybrid retrieval."],
+        ["ai-engineer", "rerank", "reciprocal-rank-fusion", "Practice reciprocal-rank fusion for hybrid retrieval."],
+        ["ai-engineer", "re-rank", "reciprocal-rank-fusion", "Practice reciprocal-rank fusion for hybrid retrieval."],
+        ["ai-engineer", "fusion", "reciprocal-rank-fusion", "Practice reciprocal-rank fusion for hybrid retrieval."],
+        ["ai-engineer", "chunk", "text-chunk-overlap", "Practice overlapping text chunking."],
+        ["ai-engineer", "chunking", "text-chunk-overlap", "Practice overlapping text chunking."],
+        ["ai-engineer", "split text", "text-chunk-overlap", "Practice overlapping text chunking."],
+        ["ai-engineer", "text splitting", "text-chunk-overlap", "Practice overlapping text chunking."],
+        ["dotnet-backend-engineer", "group by", "group-totals", "Practice grouping and aggregating rows."],
+        ["dotnet-backend-engineer", "group totals", "group-totals", "Practice grouping and aggregating rows."],
+        ["dotnet-backend-engineer", "aggregate", "group-totals", "Practice grouping and aggregating rows."],
+        ["dotnet-backend-engineer", "sum by", "group-totals", "Practice grouping and aggregating rows."],
+        ["dotnet-backend-engineer", "having", "group-totals", "Practice grouping and aggregating rows."],
+        ["dotnet-backend-engineer", "rate limit", "rate-limit-window", "Practice sliding-window rate limiting."],
+        ["dotnet-backend-engineer", "rate-limit", "rate-limit-window", "Practice sliding-window rate limiting."],
+        ["dotnet-backend-engineer", "throttl", "rate-limit-window", "Practice sliding-window rate limiting."],
+        ["dotnet-backend-engineer", "sliding window", "rate-limit-window", "Practice sliding-window rate limiting."],
+        ["dotnet-backend-engineer", "quota window", "rate-limit-window", "Practice sliding-window rate limiting."],
     ];
 
     [Theory]
@@ -117,6 +137,22 @@ public sealed class PrepBriefCodingPlanTests
         var recommendation = Assert.Single(recommendations);
         Assert.Equal(expectedKey, recommendation.ChallengeKey);
         Assert.Equal("Need practice", recommendation.GapTitle);
+    }
+
+    [Fact]
+    public void Overlap_can_select_text_chunking_after_merge_intervals_was_selected()
+    {
+        var recommendations = PrepBriefCodingPlan.Build(
+            "ai-engineer",
+            Content(gaps:
+            [
+                Gap("Intervals", "merge interval"),
+                Gap("Chunking", "overlap"),
+            ]));
+
+        Assert.Equal(
+            ["merge-intervals", "text-chunk-overlap"],
+            recommendations.Select(item => item.ChallengeKey).ToArray());
     }
 
     [Theory]

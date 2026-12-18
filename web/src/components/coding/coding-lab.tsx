@@ -27,7 +27,9 @@ function languageLabel(language: string): string {
 }
 
 function difficultyLabel(difficulty: CodingChallenge["difficulty"]): string {
-  return difficulty === "medium" ? "Medium" : "Easy";
+  if (difficulty === "medium") return "Medium";
+  if (difficulty === "hard") return "Hard";
+  return "Easy";
 }
 
 export function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView {

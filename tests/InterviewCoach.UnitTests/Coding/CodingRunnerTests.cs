@@ -54,6 +54,25 @@ public sealed class CodingRunnerTests
         Assert.All(result.Tests, test => Assert.True(test.Passed));
     }
 
+    [Theory]
+    [InlineData("group-totals")]
+    [InlineData("rate-limit-window")]
+    [InlineData("text-chunk-overlap")]
+    [InlineData("reciprocal-rank-fusion")]
+    public async Task Added_reference_solutions_pass_all_tests(string key)
+    {
+        var entry = CodingChallengeCatalog.Get(key);
+
+        var result = await Runner().RunAsync(
+            new CodeExecutionRequest(entry.Challenge.Key, entry.Harness.ReferenceSolution),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.Passed, result.Status);
+        Assert.Equal(4, result.PassedTests);
+        Assert.Equal(4, result.TotalTests);
+        Assert.All(result.Tests, test => Assert.True(test.Passed));
+    }
+
     [Fact]
     public async Task Csharp_candidate_failure_reports_failed_tests()
     {

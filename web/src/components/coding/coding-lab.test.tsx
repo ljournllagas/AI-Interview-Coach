@@ -46,6 +46,17 @@ vi.mock("@/lib/api/client", () => ({
 
 const apiFetchMock = vi.mocked(apiFetch);
 
+const hardChallenge: CodingChallenge = {
+  key: "reciprocal-rank-fusion",
+  title: "Reciprocal rank fusion",
+  language: "python",
+  careerProfileKey: "ai-engineer",
+  careerProfileDisplayName: "AI Engineer",
+  description: "Implement reciprocal_rank_fusion.",
+  starterCode: "def reciprocal_rank_fusion(rankings, k=60):\n    return []",
+  difficulty: "hard",
+};
+
 const challenges: CodingChallenge[] = [
   {
     key: "distinct-in-order",
@@ -145,6 +156,13 @@ describe("CodingLab", () => {
     fireEvent.change(python, { target: { value: "def top_k_tokens(text, k):\n    return ['changed']" } });
     expect((python as HTMLTextAreaElement).value).toContain("changed");
     expect((csharp as HTMLTextAreaElement).value).not.toContain("changed");
+  });
+
+  it("renders hard difficulty labels", async () => {
+    render(<CodingLab challenges={[hardChallenge]} />);
+
+    expect(screen.getByText("Hard")).toBeTruthy();
+    expect(await screen.findByTestId("editor-coding/reciprocal-rank-fusion.py")).toBeTruthy();
   });
 
   it("runs tests with busy state, disables all run buttons, ignores duplicates and renders results", async () => {

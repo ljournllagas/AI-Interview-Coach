@@ -13,7 +13,7 @@ export type CodingChallenge = {
   careerProfileDisplayName: string;
   description: string;
   starterCode: string;
-  difficulty: "easy" | "medium";
+  difficulty: "easy" | "medium" | "hard";
 };
 
 export type CodeTestResult = {
