@@ -10,20 +10,26 @@ public sealed class SeedContentTests
         var set = Load();
 
         Assert.Empty(set.Violations);
-        Assert.Equal(11, set.Files.Count);
+        Assert.Equal(17, set.Files.Count);
         Assert.Equal(
             new[]
             {
                 "ai-engineer",
                 "ai-engineer",
                 "cloud-solutions-architect",
+                "cloud-solutions-architect",
+                "data-engineer",
                 "data-engineer",
                 "dotnet-backend-engineer",
                 "dotnet-backend-engineer",
                 "dotnet-backend-engineer",
                 "engineering-manager",
+                "engineering-manager",
+                "ml-platform-engineer",
                 "ml-platform-engineer",
                 "platform-sre-engineer",
+                "platform-sre-engineer",
+                "security-engineer",
                 "security-engineer",
             },
             set.Files.Select(file => file.Content.ProfileKey));
@@ -35,24 +41,30 @@ public sealed class SeedContentTests
         var set = Load();
         string[] expectedKeys = ["technical_accuracy", "depth_of_knowledge", "communication_clarity", "confidence_delivery", "practical_application"];
         decimal[] legacyWeights = [0.35m, 0.25m, 0.20m, 0.10m, 0.10m];
-        decimal[] dotnetV3Weights = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m];
-        decimal[] aiV2Weights = [0.30m, 0.25m, 0.15m, 0.05m, 0.25m];
+        var currentWeights = new Dictionary<string, decimal[]>
+        {
+            ["dotnet-backend-engineer"] = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m],
+            ["ai-engineer"] = [0.30m, 0.25m, 0.15m, 0.05m, 0.25m],
+            ["cloud-solutions-architect"] = [0.30m, 0.30m, 0.15m, 0.05m, 0.20m],
+            ["data-engineer"] = [0.30m, 0.25m, 0.15m, 0.05m, 0.25m],
+            ["engineering-manager"] = [0.15m, 0.15m, 0.25m, 0.10m, 0.35m],
+            ["ml-platform-engineer"] = [0.30m, 0.30m, 0.15m, 0.05m, 0.20m],
+            ["platform-sre-engineer"] = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m],
+            ["security-engineer"] = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m],
+        };
+        var currentKeys = currentWeights.Keys.Where(key => key != "dotnet-backend-engineer" && key != "ai-engineer").ToHashSet(StringComparer.Ordinal);
 
         foreach (var file in set.Files)
         {
-            var isDotnetV3 = file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 3;
-            var isAiV2 = file.Content.ProfileKey == "ai-engineer" && file.Content.Version == 2;
+            var isCurrent = (file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 3)
+                || (file.Content.ProfileKey == "ai-engineer" && file.Content.Version == 2)
+                || (currentKeys.Contains(file.Content.ProfileKey) && file.Content.Version == 2);
             Assert.Equal(expectedKeys, file.Content.Rubric.Dimensions.Select(dimension => dimension.Key));
 
-            if (isDotnetV3)
+            if (isCurrent)
             {
                 Assert.Equal("2", file.Content.Rubric.RubricVersion);
-                Assert.Equal(dotnetV3Weights, file.Content.Rubric.Dimensions.Select(dimension => dimension.Weight));
-            }
-            else if (isAiV2)
-            {
-                Assert.Equal("2", file.Content.Rubric.RubricVersion);
-                Assert.Equal(aiV2Weights, file.Content.Rubric.Dimensions.Select(dimension => dimension.Weight));
+                Assert.Equal(currentWeights[file.Content.ProfileKey], file.Content.Rubric.Dimensions.Select(dimension => dimension.Weight));
             }
             else
             {
@@ -60,6 +72,11 @@ public sealed class SeedContentTests
                 Assert.Equal(legacyWeights, file.Content.Rubric.Dimensions.Select(dimension => dimension.Weight));
             }
         }
+
+        var emRubric = Latest(set, "engineering-manager").Content.Rubric.Dimensions;
+        Assert.Equal(
+            ["Technical & Product Judgment", "Depth of Reasoning", "Communication & Stakeholder Influence", "Decisiveness & Accountability", "People & Delivery Outcomes"],
+            emRubric.Select(dimension => dimension.DisplayName));
 
         var dotnet = Dimensions("dotnet-backend-engineer");
         var ai = Dimensions("ai-engineer");
@@ -195,15 +212,92 @@ public sealed class SeedContentTests
 
         foreach (var profileKey in researched)
         {
-            var profile = Latest(set, profileKey).Content;
+            var v1 = set.Files.Single(file => file.Content.ProfileKey == profileKey && file.Content.Version == 1).Content;
+            var v2 = Latest(set, profileKey).Content;
 
-            Assert.Equal("1", profile.Rubric.RubricVersion);
-            Assert.Equal(18, profile.Competencies.Count);
-            Assert.Equal(6, profile.Competencies.Select(competency => competency.Category).Distinct().Count());
+            Assert.Equal("1", v1.Rubric.RubricVersion);
+            Assert.Equal(18, v1.Competencies.Count);
+            Assert.Equal(6, v1.Competencies.Select(competency => competency.Category).Distinct().Count());
             Assert.All(
-                profile.Competencies.GroupBy(competency => competency.Category),
+                v1.Competencies.GroupBy(competency => competency.Category),
                 group => Assert.Equal(3, group.Count()));
-            Assert.Equal(1m, profile.Competencies.Sum(competency => competency.CoverageWeight));
+            Assert.Equal(1m, v1.Competencies.Sum(competency => competency.CoverageWeight));
+
+            Assert.Equal(2, v2.Version);
+            Assert.Equal(19, v2.Competencies.Count);
+            Assert.Equal(6, v2.Competencies.Select(competency => competency.Category).Distinct().Count());
+            Assert.All(
+                v2.Competencies.GroupBy(competency => competency.Category),
+                group => Assert.InRange(group.Count(), 2, 4));
+            Assert.Equal(1m, v2.Competencies.Sum(competency => competency.CoverageWeight));
+        }
+    }
+
+    [Fact]
+    public void Parity_profiles_v2_add_competencies_and_preserve_v1_fields()
+    {
+        var set = Load();
+        string[] researched =
+        [
+            "cloud-solutions-architect",
+            "data-engineer",
+            "engineering-manager",
+            "ml-platform-engineer",
+            "platform-sre-engineer",
+            "security-engineer",
+        ];
+        var newKeys = new Dictionary<string, string>
+        {
+            ["cloud-solutions-architect"] = "cloud.ai-agent-landing-zone",
+            ["data-engineer"] = "data.data-contracts-mesh",
+            ["engineering-manager"] = "engineering.ai-augmented-org-design",
+            ["ml-platform-engineer"] = "ml.agent-runtime-platform",
+            ["platform-sre-engineer"] = "platform.ai-agent-operations",
+            ["security-engineer"] = "security.ai-agent-supply-chain",
+        };
+
+        foreach (var profileKey in researched)
+        {
+            var v1 = set.Files.Single(file => file.Content.ProfileKey == profileKey && file.Content.Version == 1).Content;
+            var v2 = Latest(set, profileKey).Content;
+
+            Assert.Equal(v1.DisplayName, v2.DisplayName);
+            Assert.Equal(v1.Description, v2.Description);
+            Assert.False(string.IsNullOrWhiteSpace(v2.ChangeNotes));
+            Assert.Empty(v2.CodingCapabilities);
+            var added = v2.Competencies.Single(competency => competency.Key == newKeys[profileKey]);
+            Assert.Equal(0.05m, added.CoverageWeight);
+            Assert.Equal(4, added.LevelExpectations.Count);
+            Assert.All(added.LevelExpectations.Values, value => Assert.False(string.IsNullOrWhiteSpace(value)));
+            Assert.Equal(3, added.ScenarioSeeds.Count);
+
+            for (var index = 0; index < v1.Competencies.Count; index++)
+            {
+                var before = v1.Competencies[index];
+                var after = v2.Competencies[index];
+                Assert.Equal(before.Key, after.Key);
+                Assert.Equal(before.Category, after.Category);
+                Assert.Equal(before.DisplayName, after.DisplayName);
+                Assert.Equal(before.Description, after.Description);
+                Assert.Equal(before.LevelExpectations, after.LevelExpectations);
+                Assert.Equal(before.Skills, after.Skills);
+                Assert.Equal(before.ScenarioSeeds, after.ScenarioSeeds);
+                var expectedWeight = index < 5 ? before.CoverageWeight - 0.01m : before.CoverageWeight;
+                Assert.Equal(expectedWeight, after.CoverageWeight);
+            }
+
+            if (profileKey == "engineering-manager")
+            {
+                Assert.Equal(5, v2.QuestionTypeMix["mid"].Count);
+                Assert.Equal(0.45m, v2.QuestionTypeMix["mid"]["behavioral"]);
+            }
+            else
+            {
+                foreach (var level in v1.QuestionTypeMix.Keys)
+                {
+                    Assert.Equal(v1.QuestionTypeMix[level], v2.QuestionTypeMix[level]);
+                }
+            }
         }
     }
 

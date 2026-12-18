@@ -24,6 +24,18 @@ public sealed class PublishCommandTests(ApiFactory api)
         Assert.Contains("dotnet-backend-engineer v1", stdout);
         Assert.Contains("dotnet-backend-engineer v2", stdout);
         Assert.Contains("dotnet-backend-engineer v3", stdout);
+        foreach (var profileKey in new[]
+        {
+            "cloud-solutions-architect",
+            "data-engineer",
+            "engineering-manager",
+            "ml-platform-engineer",
+            "platform-sre-engineer",
+            "security-engineer",
+        })
+        {
+            Assert.Contains($"{profileKey} v2", stdout);
+        }
         Assert.Equal(string.Empty, stderr);
     }
 

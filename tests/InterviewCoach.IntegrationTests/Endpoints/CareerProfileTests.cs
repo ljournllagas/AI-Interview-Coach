@@ -20,7 +20,7 @@ public sealed class CareerProfileTests(ApiFactory factory)
     public async Task List_returns_active_profiles_by_display_name()
     {
         var loaded = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
-        Assert.Equal(11, loaded.Files.Count);
+        Assert.Equal(17, loaded.Files.Count);
         var files = LatestByProfile(loaded);
         using var host = factory.WithConfig();
         using var client = Client(host);
