@@ -124,6 +124,14 @@ _Avoid_: Profile revision, draft
 The read-only study view of one Career Profile version: its competencies grouped by category with coverage weights and level expectations, linked skills with the user's Proficiency and evidence details, a suggested learning order, rubric dimensions, coding capability and profile-filtered Coding Lab practice links.
 _Avoid_: Study plan, curriculum, roadmap
 
+**Learning Plan**:
+The persisted per-Career-Profile set of active or completed competency priorities saved from the Learning Map or Progress, paired with computed mastery evidence, spaced-review dates and a ranked Next best action.
+_Avoid_: Learning Map, study schedule
+
+**Mastery**:
+A computed competency state (`not_started`, `developing` or `proficient`) from interview, Practice Drill and Coding Lab evidence plus review timing; not a hiring prediction or Proficiency.
+_Avoid_: Proficiency, readiness score
+
 **Competency**:
 A stable, profile-specific unit of interview coverage with a coverage weight, level expectations, skills and scenario seeds; grouped under one of the profile's weighted competency groups.
 _Avoid_: Topic, area

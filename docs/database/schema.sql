@@ -362,6 +362,24 @@ CREATE TABLE learning_recommendation_sources (
 CREATE INDEX ix_learning_recommendation_sources_interview_id
   ON learning_recommendation_sources(interview_id);
 
+-- Persisted per-profile learning plan membership; mastery and review dates are computed from evidence.
+CREATE TABLE learning_plan_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  career_profile_id uuid NOT NULL,
+  competency_key varchar(120) NOT NULL,
+  status varchar(20) NOT NULL DEFAULT 'active',
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  completed_at timestamptz NULL,
+  CONSTRAINT ck_learning_plan_items_status CHECK (status IN ('active','completed')),
+  CONSTRAINT fk_learning_plan_items_career_profiles_career_profile_id
+    FOREIGN KEY (career_profile_id) REFERENCES career_profiles(id) ON DELETE RESTRICT
+);
+CREATE UNIQUE INDEX ux_learning_plan_items_profile_competency
+  ON learning_plan_items(career_profile_id, competency_key);
+CREATE INDEX ix_learning_plan_items_profile_status
+  ON learning_plan_items(career_profile_id, status);
+
 CREATE TABLE ai_usage_ledger (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   operation_id varchar(160) NOT NULL UNIQUE,
