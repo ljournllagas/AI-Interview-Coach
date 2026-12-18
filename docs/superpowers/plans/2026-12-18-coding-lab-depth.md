@@ -39,28 +39,19 @@
 2. Prep Brief rules/keywords/reasons exact, no shadowing regressions, KeywordCases coverage.
 3. Docs accurate, D-090 placement, full gates green.
 
-### Task 1: Add 14 coding challenges and catalog/runner/integration tests
+### Task 1: Add 14 coding challenges, Prep Brief rules and tests
 
-**Covers:** R1, R3
+**Covers:** R1, R2, R3, R4 preparation
 
-**Files:** `src/InterviewCoach.Application/Coding/CodingChallengeCatalog.cs`, `tests/InterviewCoach.UnitTests/Coding/CodingChallengeCatalogTests.cs`, `tests/InterviewCoach.UnitTests/Coding/CodingRunnerTests.cs`, `tests/InterviewCoach.IntegrationTests/Coding/CodingAttemptTests.cs`.
+**Files:** `src/InterviewCoach.Application/Coding/CodingChallengeCatalog.cs`, `src/InterviewCoach.Application/PrepBriefs/PrepBriefCodingPlan.cs`, `tests/InterviewCoach.UnitTests/Coding/CodingChallengeCatalogTests.cs`, `tests/InterviewCoach.UnitTests/Coding/CodingRunnerTests.cs`, `tests/InterviewCoach.IntegrationTests/Coding/CodingAttemptTests.cs`, `tests/InterviewCoach.UnitTests/PrepBriefs/PrepBriefCodingPlanTests.cs`.
 
 - [ ] Add 14 catalog entries in alphabetical-per-profile public order (AI: `eval-pass-at-k` after `cosine-similarity`, before `merge-intervals`; `tool-loop-budget` after `token-f1`, before `top-k-tokens`; cloud: `select-standby-region`, `untagged-resources` after `allocate-cost`; data: `schema-drift-fields`, `upsert-latest-rows` after `partition-late-events`; .NET: `keyset-page-filter`, `outbox-dispatch-plan` after `group-totals`, before `paginate-window`; ML: `probability-log-loss`, `prune-stale-versions` after `normalize-features`; SRE: `rollout-canary-decision`, `slo-window-burn` after `error-budget-minutes`; security: `required-scope-gaps`, then `rotate-due-keys`, after `redact-query-secrets`). Harness sources reference the matching `Solution`/Python function signatures from the spec.
 - [ ] Update `ValidateCatalog` count/profile checks; update `CodingChallengeCatalogTests` expected 31 key/display/language/difficulty arrays and per-profile counts with new assertions; add 14 `[InlineData]` rows to `CodingRunnerTests.Added_reference_solutions_pass_all_tests`; update both `CodingAttemptTests` count assertions to 31.
-- [ ] Run `dotnet test tests/InterviewCoach.UnitTests --filter "FullyQualifiedName~CodingChallengeCatalogTests|FullyQualifiedName~CodingRunnerTests"` and `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~CodingAttemptTests"`.
-- [ ] Commit: `git add src/InterviewCoach.Application/Coding/CodingChallengeCatalog.cs tests/InterviewCoach.UnitTests/Coding tests/InterviewCoach.IntegrationTests/Coding && git commit -m "feat(coding): add 14 role-grounded lab challenges"`.
+- [ ] Add the 14 exact `TopicRule` entries from spec R2 to `PrepBriefCodingPlan.Rules` (keywords/reasons/profile/challenge key, including `outbox`, `dead letter`, `due messages` and `burn rate`, `burn-rate`, `burn alert`) and at least one `KeywordCases` row per new challenge in `PrepBriefCodingPlanTests`, so the existing every-catalog-challenge coverage test stays green in this same commit.
+- [ ] Run `dotnet test tests/InterviewCoach.UnitTests --filter "FullyQualifiedName~CodingChallengeCatalogTests|FullyQualifiedName~CodingRunnerTests|FullyQualifiedName~PrepBriefCodingPlanTests"` and `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~CodingAttemptTests|FullyQualifiedName~PrepBriefTests"`.
+- [ ] Commit: `git add src/InterviewCoach.Application/Coding/CodingChallengeCatalog.cs src/InterviewCoach.Application/PrepBriefs/PrepBriefCodingPlan.cs tests/InterviewCoach.UnitTests/Coding tests/InterviewCoach.IntegrationTests/Coding tests/InterviewCoach.UnitTests/PrepBriefs/PrepBriefCodingPlanTests.cs && git commit -m "feat(coding): add 14 role-grounded lab challenges"`.
 
-### Task 2: Prep Brief coding rules for new challenges
-
-**Covers:** R2
-
-**Files:** `src/InterviewCoach.Application/PrepBriefs/PrepBriefCodingPlan.cs`, `tests/InterviewCoach.UnitTests/PrepBriefs/PrepBriefCodingPlanTests.cs`.
-
-- [ ] Add the 14 exact `TopicRule` entries from spec R2 (keywords/reasons/profile/challenge key); add at least one `KeywordCases` row per new challenge and assert new rules through the existing keyword theory/coverage test.
-- [ ] Run `dotnet test tests/InterviewCoach.UnitTests --filter "FullyQualifiedName~PrepBriefCodingPlanTests"` and `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~PrepBriefTests"`.
-- [ ] Commit: `git add src/InterviewCoach.Application/PrepBriefs/PrepBriefCodingPlan.cs tests/InterviewCoach.UnitTests/PrepBriefs/PrepBriefCodingPlanTests.cs && git commit -m "feat(prep-briefs): map new coding challenges to gaps"`.
-
-### Task 3: Current docs and full gates
+### Task 2: Current docs and full gates
 
 **Covers:** R4
 
