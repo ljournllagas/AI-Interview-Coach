@@ -436,6 +436,17 @@ describe("NewInterviewForm", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/open-1"));
   });
 
+  it("renders_profile_neutral_coding_note", () => {
+    renderForm();
+
+    expect(
+      screen.getByText(
+        "Text interviews can include a code exercise with static review only where the Career Profile declares a coding capability. Voice interviews stay conversation-only.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Text interviews for \.NET roles/)).toBeNull();
+  });
+
   it("renders_api_profile_descriptions_in_profile_cards", () => {
     renderForm();
 

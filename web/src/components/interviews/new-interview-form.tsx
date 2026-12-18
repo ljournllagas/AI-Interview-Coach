@@ -607,8 +607,8 @@ export function NewInterviewForm({
             </fieldset>
 
             <p className="rounded-field border border-border bg-background/50 px-3.5 py-3 text-xs leading-relaxed text-text-muted">
-              Text interviews for .NET roles can include a C# coding exercise with static review.
-              Voice interviews stay conversation-only.
+              Text interviews can include a code exercise with static review only where the Career
+              Profile declares a coding capability. Voice interviews stay conversation-only.
             </p>
           </div>
         </section>

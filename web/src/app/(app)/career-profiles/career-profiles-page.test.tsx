@@ -9,6 +9,7 @@ import type {
   CareerProfileDetail,
   CareerProfileSummary,
 } from "@/lib/career-profiles/types";
+import type { CodingChallenge } from "@/lib/coding/types";
 import type { SkillsProgressView } from "@/lib/progress/types";
 
 import CareerProfilesPage from "./page";
@@ -119,11 +120,35 @@ function skillsFor(profile: CareerProfileSummary): SkillsProgressView {
   };
 }
 
+const codingChallenges: CodingChallenge[] = [
+  {
+    key: "distinct-in-order",
+    title: "Distinct in order",
+    language: "csharp",
+    careerProfileKey: "dotnet-backend-engineer",
+    careerProfileDisplayName: ".NET Backend Engineer",
+    description: "Remove duplicates.",
+    starterCode: "",
+    difficulty: "easy",
+  },
+  {
+    key: "top-k-tokens",
+    title: "Top K tokens",
+    language: "python",
+    careerProfileKey: "ai-engineer",
+    careerProfileDisplayName: "AI Engineer",
+    description: "Count tokens.",
+    starterCode: "",
+    difficulty: "easy",
+  },
+];
+
 type ApiOptions = {
   profiles?: CareerProfileSummary[];
   developerProfile?: DeveloperProfile;
   failDeveloperProfile?: boolean;
   failProgress?: boolean;
+  failCodingChallenges?: boolean;
   detailError?: Error;
 };
 
@@ -136,6 +161,10 @@ function setupApi(options: ApiOptions = {}) {
     if (path === "/api/v1/developer-profile") {
       if (options.failDeveloperProfile) throw new Error("developer profile unavailable");
       return developer as never;
+    }
+    if (path === "/api/v1/coding-challenges") {
+      if (options.failCodingChallenges) throw new Error("coding challenges unavailable");
+      return codingChallenges as never;
     }
     if (path.startsWith("/api/v1/progress/skills?")) {
       if (options.failProgress) throw new Error("skills unavailable");
@@ -288,6 +317,41 @@ describe("CareerProfilesPage", () => {
     expect(screen.getByText("Async/await")).toBeTruthy();
     expect(screen.queryByText("Advanced")).toBeNull();
     expect(screen.queryByText("Not yet assessed")).toBeNull();
+  });
+
+  it("renders_profile_filtered_coding_practice", async () => {
+    setupApi();
+    const { unmount } = await renderPage();
+    const aside = screen.getByRole("complementary", { name: "Scoring and practice" });
+    expect(
+      within(aside).getByRole("link", { name: "Practice: Distinct in order" }).getAttribute("href"),
+    ).toBe("/coding?challenge=distinct-in-order#challenge-distinct-in-order");
+    expect(within(aside).queryByText("Top K tokens")).toBeNull();
+    expect(requestedPaths()).toContain("/api/v1/coding-challenges");
+    unmount();
+
+    cleanup();
+    serverApiJsonMock.mockClear();
+    setupApi();
+    await renderPage({ profile: "ai-engineer" });
+    const aiAside = screen.getByRole("complementary", { name: "Scoring and practice" });
+    expect(
+      within(aiAside).getByRole("link", { name: "Practice: Top K tokens" }).getAttribute("href"),
+    ).toBe("/coding?challenge=top-k-tokens#challenge-top-k-tokens");
+    expect(within(aiAside).queryByText("Distinct in order")).toBeNull();
+  });
+
+  it("tolerates_coding_challenges_failure", async () => {
+    setupApi({ failCodingChallenges: true });
+
+    await renderPage();
+
+    expect(
+      screen.getByText("No Coding Lab challenges are published for this profile yet."),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 4, name: ".NET Backend Engineer competency" }),
+    ).toBeTruthy();
   });
 
   it("propagates_detail_or_competencies_errors", async () => {

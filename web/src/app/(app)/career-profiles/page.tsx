@@ -15,6 +15,7 @@ import {
   type CareerProfileSummary,
   type LearningLevel,
 } from "@/lib/career-profiles/types";
+import type { CodingChallenge } from "@/lib/coding/types";
 import type { SkillsProgressView } from "@/lib/progress/types";
 
 type DeveloperProfile = {
@@ -79,15 +80,17 @@ export default async function CareerProfilesPage(props?: {
   let detail: CareerProfileDetail;
   let competencies: CareerProfileCompetencies;
   let skillsProgress: SkillsProgressView | null;
+  let codingChallenges: CodingChallenge[];
 
   try {
     const key = encodeURIComponent(selected.key);
-    [detail, competencies, skillsProgress] = await Promise.all([
+    [detail, competencies, skillsProgress, codingChallenges] = await Promise.all([
       serverApiJson<CareerProfileDetail>(`/api/v1/career-profiles/${key}`),
       serverApiJson<CareerProfileCompetencies>(`/api/v1/career-profiles/${key}/competencies`),
       serverApiJson<SkillsProgressView>(
         `/api/v1/progress/skills?careerProfileKey=${key}`,
       ).catch(() => null),
+      serverApiJson<CodingChallenge[]>("/api/v1/coding-challenges").catch(() => []),
     ]);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
@@ -109,6 +112,7 @@ export default async function CareerProfilesPage(props?: {
         competencies={competencies}
         skillsProgress={skillsProgress}
         selectedLevel={level}
+        codingChallenges={codingChallenges}
       />
     </div>
   );
