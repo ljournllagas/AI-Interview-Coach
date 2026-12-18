@@ -19,12 +19,13 @@ public sealed record ReportPromptInput(
     RubricSnapshot Rubric,
     IReadOnlyList<ReportPromptTurn> Turns,
     IReadOnlyList<EvaluationView> Evaluations,
-    IReadOnlyDictionary<string, IReadOnlyList<string>> CompetencySkillKeys);
+    IReadOnlyDictionary<string, IReadOnlyList<string>> CompetencySkillKeys,
+    IReadOnlyDictionary<string, string>? CompetencyDescriptions = null);
 
 // Builds the one report prompt; every transcript and evaluation value is untrusted data (R5, R12).
 public static class ReportPrompts
 {
-    public const string PromptVersion = "report-3";
+    public const string PromptVersion = "report-4";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -80,6 +81,22 @@ public static class ReportPrompts
             builder.AppendLine(
                 $"- {competency.Key} ({competency.DisplayName}): weight {Format(competency.Weight)}, "
                 + $"targetTurns {competency.TargetTurns}");
+            var objective = Truncate(competency.Objective?.Trim() ?? string.Empty, 1000);
+            if (objective.Length > 0)
+            {
+                builder.AppendLine($"  objective: {Safe(objective)}");
+            }
+
+            if (input.CompetencyDescriptions is not null
+                && input.CompetencyDescriptions.TryGetValue(competency.Key, out var rawDescription))
+            {
+                var description = Truncate(rawDescription?.Trim() ?? string.Empty, 1000);
+                if (description.Length > 0)
+                {
+                    builder.AppendLine($"  description: {Safe(description)}");
+                }
+            }
+
             var skillKeys = input.CompetencySkillKeys.TryGetValue(competency.Key, out var mapped)
                 ? mapped
                 : [];
@@ -138,6 +155,9 @@ public static class ReportPrompts
 
     private static string Format(decimal value) =>
         value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Truncate(string value, int limit) =>
+        value.Length <= limit ? value : value[..(limit - 1)] + ".";
 
     // A value must not be able to close the untrusted-data fence from inside it.
     private static string Safe(string value) =>

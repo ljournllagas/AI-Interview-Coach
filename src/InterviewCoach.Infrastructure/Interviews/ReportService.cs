@@ -74,6 +74,7 @@ public sealed class ReportService(
         }
 
         var competencySkillKeys = await CompetencySkillKeysAsync(interview.CareerProfileVersionId, ct);
+        var competencyDescriptions = await CompetencyDescriptionsAsync(interview.CareerProfileVersionId, ct);
         var evaluations = await LoadEvaluationsAsync(interview.Id, ct);
         var plan = ParsePlan(interview.Plan);
         var evidence = turns
@@ -107,7 +108,8 @@ public sealed class ReportService(
                                 turn.QuestionType))
                             .ToList(),
                         evaluations,
-                        competencySkillKeys)),
+                        competencySkillKeys,
+                        competencyDescriptions)),
                     ReportPrompts.SchemaJson,
                     interview.Id),
                 ct);
@@ -145,6 +147,26 @@ public sealed class ReportService(
             ct,
             modelId,
             document.Recommendations);
+    }
+
+    private async Task<IReadOnlyDictionary<string, string>> CompetencyDescriptionsAsync(
+        Guid careerProfileVersionId,
+        CancellationToken ct)
+    {
+        var rows = await db.ProfileCompetencies
+            .AsNoTracking()
+            .Where(profileCompetency => profileCompetency.CareerProfileVersionId == careerProfileVersionId)
+            .Select(profileCompetency => new
+            {
+                profileCompetency.Competency.CompetencyKey,
+                profileCompetency.Competency.Description,
+            })
+            .ToListAsync(ct);
+
+        return rows.ToDictionary(
+            row => row.CompetencyKey,
+            row => row.Description,
+            StringComparer.Ordinal);
     }
 
     private async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> CompetencySkillKeysAsync(

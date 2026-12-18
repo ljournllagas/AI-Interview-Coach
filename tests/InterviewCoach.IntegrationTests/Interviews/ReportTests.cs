@@ -41,7 +41,7 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
         var row = Assert.Single(rows);
         Assert.Equal(1, row.Version);
         Assert.Equal(ReportStatuses.Completed, row.Status);
-        Assert.Equal("report-3", row.PromptVersion);
+        Assert.Equal("report-4", row.PromptVersion);
         Assert.Equal("test-economy", row.ModelId);
         Assert.NotNull(row.Report);
         Assert.Single(ai.Calls, call => call.OperationId.Contains(":report:1:gen:", StringComparison.Ordinal));
@@ -52,6 +52,88 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
             report.RootElement.GetProperty("dimensions").EnumerateArray(),
             dimension => dimension.GetProperty("key").GetString() == "technical_accuracy"
                 && dimension.GetProperty("assessed").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Report_prompt_includes_objective_and_competency_description()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+
+        string expectation;
+        string description;
+        await using (var db = Factory.CreateDbContext())
+        {
+            var interview = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == id, Ct);
+            var competency = await db.ProfileCompetencies.AsNoTracking()
+                .Include(row => row.Competency)
+                .SingleAsync(row => row.CareerProfileVersionId == interview.CareerProfileVersionId
+                    && row.Competency.CompetencyKey == "dotnet.async-concurrency", Ct);
+            expectation = ProfileCompetencyGuidance.ExpectationFor(
+                ProfileCompetencyGuidance.ParseLevelExpectations(competency.LevelExpectations),
+                interview.StartingLevel);
+            description = competency.Competency.Description.Trim();
+            Assert.False(string.IsNullOrWhiteSpace(expectation));
+            Assert.False(string.IsNullOrWhiteSpace(description));
+        }
+
+        var response = await PostAsync(client, token, id, "complete");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var call = Assert.Single(ai.Calls, item => item.OperationId.Contains(":report:", StringComparison.Ordinal));
+        Assert.Contains($"  objective: {expectation}", call.UserContent);
+        Assert.Contains($"  description: {description}", call.UserContent);
+    }
+
+    [Fact]
+    public async Task Report_prompt_omits_description_when_competency_description_blank()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SeedTurnAsync(id, 1, "A question?", answer: "An answer.");
+        string originalDescription;
+        await using (var db = Factory.CreateDbContext())
+        {
+            originalDescription = await db.CareerCompetencies.AsNoTracking()
+                .Where(row => row.CompetencyKey == "dotnet.async-concurrency")
+                .Select(row => row.Description)
+                .SingleAsync(Ct);
+        }
+
+        try
+        {
+            await using (var db = Factory.CreateDbContext())
+            {
+                await db.CareerCompetencies
+                    .Where(row => row.CompetencyKey == "dotnet.async-concurrency")
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Description, ""), Ct);
+            }
+
+            var response = await PostAsync(client, token, id, "complete");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await ApiClient.ReadJson(response);
+            Assert.Equal("completed", body.GetProperty("reportStatus").GetString());
+            var call = Assert.Single(ai.Calls, item => item.OperationId.Contains(":report:", StringComparison.Ordinal));
+            Assert.DoesNotContain(originalDescription, call.UserContent);
+            await using var check = Factory.CreateDbContext();
+            var row = Assert.Single(await ReportRowsAsync(id));
+            Assert.Equal("report-4", row.PromptVersion);
+        }
+        finally
+        {
+            await using var db = Factory.CreateDbContext();
+            await db.CareerCompetencies
+                .Where(row => row.CompetencyKey == "dotnet.async-concurrency")
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    row => row.Description,
+                    originalDescription), Ct);
+        }
     }
 
     [Fact]
