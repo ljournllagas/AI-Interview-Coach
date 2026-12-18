@@ -12,12 +12,14 @@ public sealed record EvaluationPromptInput(
     string TargetLevel,
     string JudgedLevel,
     RubricSnapshot Rubric,
-    IReadOnlyList<MappedSkill> MappedSkills);
+    IReadOnlyList<MappedSkill> MappedSkills,
+    string CompetencyDescription = "",
+    string LevelExpectation = "");
 
 // Builds the one evaluation prompt; the question and answer are untrusted data and never logged (R2, R12).
 public static class EvaluationPrompts
 {
-    public const string PromptVersion = "answer-eval-4";
+    public const string PromptVersion = "answer-eval-5";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -55,6 +57,18 @@ public static class EvaluationPrompts
         builder.AppendLine("Evaluate the single answer below against the rubric.");
         builder.AppendLine($"Judge at level: {input.JudgedLevel}; target level: {input.TargetLevel}.");
         builder.AppendLine($"Competency: {input.CompetencyKey}; question type: {input.QuestionType}.");
+        var description = Truncate(input.CompetencyDescription?.Trim() ?? string.Empty, 1000);
+        if (description.Length > 0)
+        {
+            builder.AppendLine($"Competency description: {Safe(description)}");
+        }
+
+        var expectation = Truncate(input.LevelExpectation?.Trim() ?? string.Empty, 1000);
+        if (expectation.Length > 0)
+        {
+            builder.AppendLine($"Expected at {input.JudgedLevel}: {Safe(expectation)}");
+        }
+
         builder.AppendLine("Rubric dimensions:");
         foreach (var dimension in input.Rubric.Dimensions)
         {
@@ -117,6 +131,9 @@ public static class EvaluationPrompts
 
     private static string Format(decimal value) =>
         value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Truncate(string value, int limit) =>
+        value.Length <= limit ? value : value[..(limit - 1)] + ".";
 
     // A value must not be able to close the untrusted-data fence from inside it.
     private static string Safe(string value) =>

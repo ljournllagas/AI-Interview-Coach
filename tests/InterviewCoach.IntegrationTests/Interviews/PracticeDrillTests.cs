@@ -401,7 +401,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         var row = await checkDb.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
         Assert.Contains("New evidence.", row.Evaluation);
         Assert.Equal("test-economy", row.ModelId);
-        Assert.Equal("answer-eval-4", row.PromptVersion);
+        Assert.Equal("answer-eval-5", row.PromptVersion);
         Assert.Equal(0, await checkDb.SkillAssessments.CountAsync(Ct));
         Assert.Equal(1, await checkDb.AnswerEvaluations.CountAsync(Ct));
         Assert.Equal(1, await checkDb.Interviews.CountAsync(Ct));

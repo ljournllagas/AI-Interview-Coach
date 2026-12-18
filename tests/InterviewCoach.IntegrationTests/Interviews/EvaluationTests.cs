@@ -31,7 +31,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.Equal(interviewId, row.InterviewId);
         Assert.Equal("mid", row.JudgedLevel);
         Assert.Equal(interview.RubricVersion, row.RubricVersion);
-        Assert.Equal("answer-eval-4", row.PromptVersion);
+        Assert.Equal("answer-eval-5", row.PromptVersion);
         Assert.Equal("test-economy", row.ModelId);
 
         using var directive = JsonDocument.Parse(row.Directive!);
@@ -49,6 +49,88 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
 
         Assert.True(await db.AiUsageLedger.AnyAsync(
             entry => entry.OperationId.StartsWith($"interview:{interviewId}:eval:{turnId}:gen:"), Ct));
+    }
+
+    [Fact]
+    public async Task Evaluate_includes_profile_guidance_in_prompt()
+    {
+        var ai = Eval();
+        var (interviewId, turnId) = await SeedAsync(profileKey: "dotnet-backend-engineer");
+        await using (var db = Factory.CreateDbContext())
+        {
+            var interview = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == interviewId, Ct);
+            var turn = await db.InterviewTurns.AsNoTracking().SingleAsync(row => row.Id == turnId, Ct);
+            var competency = await db.ProfileCompetencies.AsNoTracking()
+                .Include(row => row.Competency)
+                .SingleAsync(row => row.CareerProfileVersionId == interview.CareerProfileVersionId
+                    && row.Competency.CompetencyKey == turn.CompetencyKey, Ct);
+            var expectation = ProfileCompetencyGuidance.ExpectationFor(
+                ProfileCompetencyGuidance.ParseLevelExpectations(competency.LevelExpectations),
+                "mid");
+
+            var outcome = await EvaluateAsync(ai, interviewId, turnId);
+
+            Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(outcome);
+            var call = Assert.Single(ai.Calls, item => item.OperationId.Contains(":eval:", StringComparison.Ordinal));
+            Assert.Contains($"Competency description: {competency.Competency.Description.Trim()}", call.UserContent);
+            Assert.Contains($"Expected at mid: {expectation}", call.UserContent);
+        }
+    }
+
+    [Fact]
+    public async Task Evaluate_ignores_malformed_level_expectations()
+    {
+        var ai = Eval();
+        var (interviewId, turnId) = await SeedAsync(profileKey: "dotnet-backend-engineer");
+        Guid versionId;
+        string competencyKey;
+        string originalExpectations;
+        await using (var db = Factory.CreateDbContext())
+        {
+            var interview = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == interviewId, Ct);
+            var turn = await db.InterviewTurns.AsNoTracking().SingleAsync(row => row.Id == turnId, Ct);
+            versionId = interview.CareerProfileVersionId;
+            competencyKey = turn.CompetencyKey;
+            originalExpectations = await db.ProfileCompetencies.AsNoTracking()
+                .Where(row => row.CareerProfileVersionId == versionId
+                    && row.Competency.CompetencyKey == competencyKey)
+                .Select(row => row.LevelExpectations)
+                .SingleAsync(Ct);
+        }
+
+        try
+        {
+            await using (var db = Factory.CreateDbContext())
+            {
+                await db.ProfileCompetencies
+                    .Where(row => row.CareerProfileVersionId == versionId
+                        && row.Competency.CompetencyKey == competencyKey)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(
+                        row => row.LevelExpectations,
+                        "[]"), Ct);
+            }
+
+            var outcome = await EvaluateAsync(ai, interviewId, turnId);
+
+            var ok = Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(outcome);
+            Assert.Equal(TurnEvaluationResponse.Recorded, ok.Value.Status);
+            var call = Assert.Single(ai.Calls, item => item.OperationId.Contains(":eval:", StringComparison.Ordinal));
+            Assert.Contains("Competency description:", call.UserContent);
+            Assert.DoesNotContain("Expected at mid:", call.UserContent);
+            await using var checkDb = Factory.CreateDbContext();
+            var row = await checkDb.AnswerEvaluations.AsNoTracking().SingleAsync(item => item.TurnId == turnId, Ct);
+            Assert.Equal("answer-eval-5", row.PromptVersion);
+        }
+        finally
+        {
+            await using var db = Factory.CreateDbContext();
+            await db.ProfileCompetencies
+                .Where(row => row.CareerProfileVersionId == versionId
+                    && row.Competency.CompetencyKey == competencyKey)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    row => row.LevelExpectations,
+                    originalExpectations), Ct);
+        }
     }
 
     [Fact]

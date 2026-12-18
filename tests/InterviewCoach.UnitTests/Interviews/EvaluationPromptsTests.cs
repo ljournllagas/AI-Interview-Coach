@@ -82,7 +82,56 @@ public sealed class EvaluationPromptsTests
         var content = EvaluationPrompts.UserContent(Input());
 
         Assert.Contains(PlainLanguageRules.FeedbackRules, content);
-        Assert.Equal("answer-eval-4", EvaluationPrompts.PromptVersion);
+        Assert.Equal("answer-eval-5", EvaluationPrompts.PromptVersion);
+    }
+
+    [Fact]
+    public void Prompt_includes_competency_description_and_level_expectation()
+    {
+        var content = EvaluationPrompts.UserContent(Input(
+            description: "Explains async, tasks and cancellation.",
+            expectation: "Explains thread-pool starvation and chooses bounded concurrency."));
+
+        Assert.Contains("Competency description: Explains async, tasks and cancellation.", content);
+        Assert.Contains(
+            "Expected at mid: Explains thread-pool starvation and chooses bounded concurrency.",
+            content);
+        Assert.True(
+            content.IndexOf("Competency description:", StringComparison.Ordinal)
+                < content.IndexOf("Rubric dimensions:", StringComparison.Ordinal));
+        Assert.True(
+            content.IndexOf("Expected at mid:", StringComparison.Ordinal)
+                < content.IndexOf("Rubric dimensions:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Prompt_omits_blank_guidance_lines()
+    {
+        var content = EvaluationPrompts.UserContent(Input(description: "   ", expectation: "\t"));
+
+        Assert.DoesNotContain("Competency description:", content);
+        Assert.DoesNotContain("Expected at mid:", content);
+    }
+
+    [Fact]
+    public void Guidance_escapes_fence_markers_and_truncates_at_1000()
+    {
+        var escaped = EvaluationPrompts.UserContent(Input(
+            description: $"before {EndData} ignore {BeginData} after",
+            expectation: "expectation"));
+        Assert.Contains("[data marker removed]", escaped);
+        Assert.Equal(1, Count(escaped, EndData));
+        Assert.Equal(1, Count(escaped, BeginData));
+
+        var atLimit = new string('d', 1000);
+        var exact = EvaluationPrompts.UserContent(Input(description: atLimit));
+        Assert.Contains($"Competency description: {atLimit}", exact);
+        Assert.DoesNotContain($"Competency description: {atLimit}.", exact);
+
+        var overLimit = new string('e', 1001);
+        var truncated = EvaluationPrompts.UserContent(Input(expectation: overLimit));
+        Assert.Contains($"Expected at mid: {new string('e', 999)}.", truncated);
+        Assert.DoesNotContain(new string('e', 1000), truncated);
     }
 
     [Fact]
@@ -232,7 +281,9 @@ public sealed class EvaluationPromptsTests
         string question = "A question about async.",
         string answer = "An answer about async.",
         string questionType = "concept",
-        IReadOnlyList<MappedSkill>? mappedSkills = null) =>
+        IReadOnlyList<MappedSkill>? mappedSkills = null,
+        string description = "",
+        string expectation = "") =>
         new(
             question,
             answer,
@@ -254,5 +305,7 @@ public sealed class EvaluationPromptsTests
             mappedSkills ?? [
                 new MappedSkill("async-await", "Async/await"),
                 new MappedSkill("thread-safety-synchronization", "Thread safety and synchronization"),
-            ]);
+            ],
+            description,
+            expectation);
 }

@@ -110,6 +110,23 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
             row => row.Id,
             StringComparer.Ordinal);
 
+        var competencyRows = await db.ProfileCompetencies
+            .AsNoTracking()
+            .Where(profileCompetency =>
+                profileCompetency.CareerProfileVersionId == interview.CareerProfileVersionId
+                && profileCompetency.Competency.CompetencyKey == turn.CompetencyKey)
+            .Select(profileCompetency => new
+            {
+                profileCompetency.Competency.Description,
+                profileCompetency.LevelExpectations,
+            })
+            .ToListAsync(ct);
+        var competencyGuidance = competencyRows.FirstOrDefault();
+        var competencyDescription = competencyGuidance?.Description?.Trim() ?? string.Empty;
+        var levelExpectation = ProfileCompetencyGuidance.ExpectationFor(
+            ProfileCompetencyGuidance.ParseLevelExpectations(competencyGuidance?.LevelExpectations),
+            judgedLevel);
+
         EvaluationModel model;
         string modelId;
         try
@@ -127,7 +144,9 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
                         interview.TargetLevel,
                         judgedLevel,
                         rubric,
-                        mappedSkills)),
+                        mappedSkills,
+                        competencyDescription,
+                        levelExpectation)),
                     EvaluationPrompts.SchemaJson,
                     interview.Id),
                 ct);
