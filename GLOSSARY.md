@@ -120,6 +120,10 @@ _Avoid_: Profile, role, track
 One immutable, published configuration of a Career Profile; a change is always a new version, never an edit.
 _Avoid_: Profile revision, draft
 
+**Learning Map**:
+The read-only study view of one Career Profile version: its competencies grouped by category with coverage weights and level expectations, linked skills with the user's Proficiency, rubric dimensions and coding capability.
+_Avoid_: Study plan, curriculum, roadmap
+
 **Competency**:
 A stable, profile-specific unit of interview coverage with a coverage weight, level expectations, skills and scenario seeds; grouped under one of the profile's weighted competency groups.
 _Avoid_: Topic, area
