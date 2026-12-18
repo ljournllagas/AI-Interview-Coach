@@ -7,39 +7,39 @@ namespace InterviewCoach.UnitTests.Coding;
 public sealed class CodingChallengeCatalogTests
 {
     [Fact]
-    public void Catalog_exposes_thirty_one_role_grounded_challenges_with_public_views_and_harnesses()
+    public void Catalog_exposes_thirty_six_role_grounded_challenges_with_public_views_and_harnesses()
     {
         CodingChallengeCatalog.ValidateCatalog();
         var challenges = CodingChallengeCatalog.Challenges;
 
-        Assert.Equal(31, challenges.Count);
+        Assert.Equal(36, challenges.Count);
         Assert.Equal(
             [
                 "cosine-similarity", "eval-pass-at-k", "merge-intervals", "reciprocal-rank-fusion", "text-chunk-overlap", "token-f1", "tool-loop-budget", "top-k-tokens",
-                "allocate-cost", "select-standby-region", "untagged-resources",
-                "partition-late-events", "schema-drift-fields", "upsert-latest-rows",
+                "allocate-cost", "plan-failover-cutover", "select-standby-region", "untagged-resources",
+                "partition-late-events", "schema-drift-fields", "streaming-window-totals", "upsert-latest-rows",
                 "chunk-by-size", "distinct-in-order", "group-totals", "keyset-page-filter", "outbox-dispatch-plan", "paginate-window", "rate-limit-window", "retry-delays",
-                "normalize-features", "probability-log-loss", "prune-stale-versions",
-                "error-budget-minutes", "rollout-canary-decision", "slo-window-burn",
-                "redact-query-secrets", "required-scope-gaps", "rotate-due-keys",
+                "normalize-features", "probability-log-loss", "prune-stale-versions", "reliability-calibration-error",
+                "error-budget-minutes", "merged-downtime-minutes", "rollout-canary-decision", "slo-window-burn",
+                "redact-query-secrets", "required-scope-gaps", "rotate-due-keys", "verify-audit-chain",
             ],
             CodingChallengeCatalog.PublicViews.Select(view => view.Key).ToArray());
         Assert.Equal(
             [
                 "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer",
-                "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect",
-                "Data Engineer", "Data Engineer", "Data Engineer",
+                "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect",
+                "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer",
                 ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer",
-                "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer",
-                "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer",
-                "Security Engineer", "Security Engineer", "Security Engineer",
+                "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer",
+                "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer",
+                "Security Engineer", "Security Engineer", "Security Engineer", "Security Engineer",
             ],
             CodingChallengeCatalog.PublicViews.Select(view => view.CareerProfileDisplayName).ToArray());
         Assert.Equal(
-            ["python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "python", "python", "python", "python", "python", "python", "python", "python", "python"],
+            ["python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python", "python"],
             CodingChallengeCatalog.PublicViews.Select(view => view.Language).ToArray());
         Assert.Equal(
-            ["medium", "hard", "easy", "hard", "medium", "medium", "medium", "easy", "medium", "medium", "medium", "medium", "medium", "medium", "easy", "easy", "medium", "medium", "hard", "medium", "medium", "medium", "easy", "medium", "medium", "easy", "medium", "medium", "medium", "easy", "medium"],
+            ["medium", "hard", "easy", "hard", "medium", "medium", "medium", "easy", "medium", "hard", "medium", "medium", "medium", "medium", "hard", "medium", "easy", "easy", "medium", "medium", "hard", "medium", "medium", "medium", "easy", "medium", "medium", "hard", "easy", "hard", "medium", "medium", "medium", "easy", "medium", "hard"],
             CodingChallengeCatalog.PublicViews.Select(view => view.Difficulty).ToArray());
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "ai-engineer"));
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "dotnet-backend-engineer"));
@@ -52,7 +52,7 @@ public sealed class CodingChallengeCatalogTests
             "security-engineer",
         })
         {
-            Assert.Equal(3, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == profileKey));
+            Assert.Equal(4, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == profileKey));
         }
 
         foreach (var view in CodingChallengeCatalog.PublicViews)
@@ -168,6 +168,31 @@ public sealed class CodingChallengeCatalogTests
         Assert.Contains("def canary_decision(baseline_total, baseline_failures, canary_total, canary_failures, max_delta)", canary.Challenge.StarterCode);
         Assert.Equal("medium", canary.Challenge.Difficulty);
         Assert.Equal(["rejects invalid inputs", "promotes when canary matches baseline", "rejects regression", "allows within tolerance"], canary.Harness.TestNames);
+
+        var failover = CodingChallengeCatalog.Get("plan-failover-cutover");
+        Assert.Contains("def plan_failover_cutover(services, max_parallel)", failover.Challenge.StarterCode);
+        Assert.Equal("hard", failover.Challenge.Difficulty);
+        Assert.Equal(["rejects invalid inputs", "orders waves by dependencies and name", "caps each wave at max_parallel", "rejects unknown dependencies and cycles"], failover.Harness.TestNames);
+
+        var windows = CodingChallengeCatalog.Get("streaming-window-totals");
+        Assert.Contains("def aggregate_windows(events, window_ms)", windows.Challenge.StarterCode);
+        Assert.Equal("hard", windows.Challenge.Difficulty);
+        Assert.Equal(["rejects invalid inputs", "deduplicates events by id keeping latest", "aggregates totals into tumbling windows", "handles empty input and window boundaries"], windows.Harness.TestNames);
+
+        var calibration = CodingChallengeCatalog.Get("reliability-calibration-error");
+        Assert.Contains("def expected_calibration_error(confidences, outcomes, bins=10)", calibration.Challenge.StarterCode);
+        Assert.Equal("hard", calibration.Challenge.Difficulty);
+        Assert.Equal(["rejects invalid inputs", "perfect calibration returns zero", "weights errors by bin population", "handles one bin and confidence one"], calibration.Harness.TestNames);
+
+        var downtime = CodingChallengeCatalog.Get("merged-downtime-minutes");
+        Assert.Contains("def merged_downtime_minutes(intervals, window_start_ms, window_end_ms)", downtime.Challenge.StarterCode);
+        Assert.Equal("hard", downtime.Challenge.Difficulty);
+        Assert.Equal(["rejects invalid inputs", "clips intervals to the window", "merges overlapping and touching intervals", "sums disjoint downtime intervals"], downtime.Harness.TestNames);
+
+        var auditChain = CodingChallengeCatalog.Get("verify-audit-chain");
+        Assert.Contains("def verify_hash_chain(records)", auditChain.Challenge.StarterCode);
+        Assert.Equal("hard", auditChain.Challenge.Difficulty);
+        Assert.Equal(["rejects invalid inputs", "accepts valid chain", "detects tampered payload hash", "detects broken link or sequence"], auditChain.Harness.TestNames);
     }
 
     [Fact]

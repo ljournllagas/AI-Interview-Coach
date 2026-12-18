@@ -116,7 +116,7 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
         Assert.DoesNotContain("entryPoint", rawChallenges, StringComparison.OrdinalIgnoreCase);
         var challenges = await ApiClient.ReadJson(challengesResponse);
         Assert.Equal(JsonValueKind.Array, challenges.ValueKind);
-        Assert.Equal(31, challenges.GetArrayLength());
+        Assert.Equal(36, challenges.GetArrayLength());
         Assert.All(challenges.EnumerateArray(), challenge =>
             Assert.Contains(challenge.GetProperty("difficulty").GetString(), new[] { "easy", "medium", "hard" }));
 
@@ -492,7 +492,7 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
         var (client, _) = await ApiClient.SignedInAsync(host);
         var response = await client.GetAsync("/api/v1/coding-challenges", Ct);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(31, (await ApiClient.ReadJson(response)).GetArrayLength());
+        Assert.Equal(36, (await ApiClient.ReadJson(response)).GetArrayLength());
     }
 
     [Fact]

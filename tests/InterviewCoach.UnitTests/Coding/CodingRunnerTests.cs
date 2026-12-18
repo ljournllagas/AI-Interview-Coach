@@ -78,6 +78,11 @@ public sealed class CodingRunnerTests
     [InlineData("slo-window-burn")]
     [InlineData("required-scope-gaps")]
     [InlineData("rotate-due-keys")]
+    [InlineData("plan-failover-cutover")]
+    [InlineData("streaming-window-totals")]
+    [InlineData("reliability-calibration-error")]
+    [InlineData("merged-downtime-minutes")]
+    [InlineData("verify-audit-chain")]
     public async Task Added_reference_solutions_pass_all_tests(string key)
     {
         var entry = CodingChallengeCatalog.Get(key);

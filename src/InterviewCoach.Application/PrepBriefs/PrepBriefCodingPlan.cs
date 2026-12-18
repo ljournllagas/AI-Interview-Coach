@@ -163,6 +163,31 @@ public static class PrepBriefCodingPlan
             "security-engineer",
             ["key rotation", "rotate key", "key age"],
             "Practice scheduling key rotation."),
+        new(
+            "plan-failover-cutover",
+            "cloud-solutions-architect",
+            ["failover cutover", "cutover wave", "dependency wave"],
+            "Practice planning failover cutover waves."),
+        new(
+            "streaming-window-totals",
+            "data-engineer",
+            ["tumbling window", "window totals", "event dedupe"],
+            "Practice deduplicating and totaling event-time windows."),
+        new(
+            "reliability-calibration-error",
+            "ml-platform-engineer",
+            ["calibration error", "expected calibration", "calibration"],
+            "Practice computing expected calibration error."),
+        new(
+            "merged-downtime-minutes",
+            "platform-sre-engineer",
+            ["outage interval", "merge outage intervals", "clip outage intervals"],
+            "Practice clipping and merging outage intervals."),
+        new(
+            "verify-audit-chain",
+            "security-engineer",
+            ["audit chain", "hash chain", "tamper evident log"],
+            "Practice verifying tamper-evident audit hash chains."),
     ];
 
     public static IReadOnlyList<PrepBriefCodingRecommendationView> Build(

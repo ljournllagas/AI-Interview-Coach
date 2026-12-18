@@ -114,6 +114,11 @@ public sealed class PrepBriefCodingPlanTests
         ["platform-sre-engineer", "burn rate", "slo-window-burn", "Practice SLO burn-rate calculations."],
         ["security-engineer", "scope gap", "required-scope-gaps", "Practice checking missing OAuth scopes."],
         ["security-engineer", "key rotation", "rotate-due-keys", "Practice scheduling key rotation."],
+        ["cloud-solutions-architect", "failover cutover", "plan-failover-cutover", "Practice planning failover cutover waves."],
+        ["data-engineer", "tumbling window", "streaming-window-totals", "Practice deduplicating and totaling event-time windows."],
+        ["ml-platform-engineer", "calibration", "reliability-calibration-error", "Practice computing expected calibration error."],
+        ["platform-sre-engineer", "outage interval", "merged-downtime-minutes", "Practice clipping and merging outage intervals."],
+        ["security-engineer", "audit chain", "verify-audit-chain", "Practice verifying tamper-evident audit hash chains."],
     ];
 
     [Theory]

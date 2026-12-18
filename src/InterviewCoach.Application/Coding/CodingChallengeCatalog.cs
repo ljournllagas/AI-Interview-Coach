@@ -26,9 +26,9 @@ public static class CodingChallengeCatalog
 
     public static void ValidateCatalog()
     {
-        if (Entries.Count != 31 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 31)
+        if (Entries.Count != 36 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 36)
         {
-            throw new InvalidOperationException("Coding challenge catalog must contain thirty-one unique challenges.");
+            throw new InvalidOperationException("Coding challenge catalog must contain thirty-six unique challenges.");
         }
 
         var trackCounts = Entries
@@ -46,7 +46,7 @@ public static class CodingChallengeCatalog
             || trackCounts.GetValueOrDefault("ai-engineer") != 8
             || trackCounts.GetValueOrDefault("dotnet-backend-engineer") != 8
             || trackCounts.ContainsKey("engineering-manager")
-            || parityTracks.Any(track => trackCounts.GetValueOrDefault(track) != 3))
+            || parityTracks.Any(track => trackCounts.GetValueOrDefault(track) != 4))
         {
             throw new InvalidOperationException("Coding challenge catalog tracks are incomplete.");
         }
@@ -566,6 +566,86 @@ public static class CodingChallengeCatalog
                 ["rejects invalid inputs", "empty keys returns empty", "selects keys at or past max age", "sorts and excludes fresh keys"],
                 PythonRotateKeysHarness,
                 "def due_for_rotation(keys, now_day, max_age_days):\n    if keys is None or now_day < 0 or max_age_days < 1:\n        raise ValueError('invalid rotation arguments')\n    due = []\n    for entry in keys:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError('key must be (name, created_day)')\n        name, created_day = entry\n        if not isinstance(name, str) or not name or not isinstance(created_day, int) or isinstance(created_day, bool) or created_day < 0:\n            raise ValueError('invalid key entry')\n        if now_day - created_day >= max_age_days:\n            due.append(name)\n    return sorted(due)\n")),
+        new(
+            new CodingChallenge(
+                "plan-failover-cutover",
+                "Plan failover cutover",
+                "python",
+                "cloud-solutions-architect",
+                "Cloud & Solutions Architect",
+                "Implement plan_failover_cutover(services, max_parallel): services is a list of (name, dependencies) entries where dependencies is a list/tuple of strings. Raise ValueError for None inputs, max_parallel < 1, malformed entries, duplicate names, unknown dependencies, or self-dependencies. Repeatedly select ready services whose dependencies are all already planned, sort ready names alphabetically, take up to max_parallel as the next wave; if none are ready while services remain raise ValueError. Return the list of waves.",
+                "def plan_failover_cutover(services, max_parallel):\n    # TODO: validate the dependency graph and build ordered cutover waves.\n    return []\n",
+                "plan_failover_cutover", "hard"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "plan_failover_cutover",
+                ["rejects invalid inputs", "orders waves by dependencies and name", "caps each wave at max_parallel", "rejects unknown dependencies and cycles"],
+                PythonPlanFailoverHarness,
+                "def plan_failover_cutover(services, max_parallel):\n    if services is None or max_parallel is None or max_parallel < 1:\n        raise ValueError('invalid services or max parallel')\n    if not isinstance(services, (list, tuple)):\n        raise ValueError('services must be a list')\n    dependency_map = {}\n    for entry in services:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError('service must be (name, dependencies)')\n        name, dependencies = entry\n        if not isinstance(name, str) or not name:\n            raise ValueError('service name must be non-empty')\n        if name in dependency_map:\n            raise ValueError('duplicate service name')\n        if isinstance(dependencies, (str, bytes)) or not hasattr(dependencies, '__iter__'):\n            raise ValueError('dependencies must be a collection')\n        deps = list(dependencies)\n        if any(not isinstance(dep, str) or not dep for dep in deps):\n            raise ValueError('dependencies must be non-empty strings')\n        dependency_map[name] = deps\n    for name, deps in dependency_map.items():\n        if any(dep not in dependency_map or dep == name for dep in deps):\n            raise ValueError('unknown or self dependency')\n    planned = set()\n    waves = []\n    remaining = set(dependency_map)\n    while remaining:\n        ready = sorted(name for name in remaining if all(dep in planned for dep in dependency_map[name]))\n        if not ready:\n            raise ValueError('dependency cycle')\n        wave = ready[:max_parallel]\n        waves.append(wave)\n        planned.update(wave)\n        remaining.difference_update(wave)\n    return waves\n")),
+        new(
+            new CodingChallenge(
+                "streaming-window-totals",
+                "Streaming window totals",
+                "python",
+                "data-engineer",
+                "Data Engineer",
+                "Implement aggregate_windows(events, window_ms): raise ValueError for None inputs, window_ms < 1, or malformed (event_id, event_time_ms, amount) entries (non-empty string id, non-negative int timestamp, int amount; bool is not accepted). Deduplicate by event_id keeping the highest timestamp (ties keep the later input row). For each unique event compute window_start = timestamp - (timestamp % window_ms); return sorted (window_start, total) tuples with amounts summed per window. Empty events return [].",
+                "def aggregate_windows(events, window_ms):\n    # TODO: validate, deduplicate and sum tumbling event-time windows.\n    return []\n",
+                "aggregate_windows", "hard"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "aggregate_windows",
+                ["rejects invalid inputs", "deduplicates events by id keeping latest", "aggregates totals into tumbling windows", "handles empty input and window boundaries"],
+                PythonStreamingWindowsHarness,
+                "def aggregate_windows(events, window_ms):\n    if events is None or window_ms is None or window_ms < 1:\n        raise ValueError('invalid events or window')\n    if not isinstance(events, (list, tuple)):\n        raise ValueError('events must be a list')\n    latest = {}\n    for entry in events:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 3:\n            raise ValueError('event must be (id, timestamp, amount)')\n        event_id, timestamp, amount = entry\n        if not isinstance(event_id, str) or not event_id:\n            raise ValueError('event id must be non-empty')\n        if not isinstance(timestamp, int) or isinstance(timestamp, bool) or timestamp < 0:\n            raise ValueError('timestamp must be non-negative int')\n        if not isinstance(amount, int) or isinstance(amount, bool):\n            raise ValueError('amount must be int')\n        if event_id not in latest or timestamp >= latest[event_id][0]:\n            latest[event_id] = (timestamp, amount)\n    windows = {}\n    for timestamp, amount in latest.values():\n        start = timestamp - (timestamp % window_ms)\n        windows[start] = windows.get(start, 0) + amount\n    return sorted(windows.items())\n")),
+        new(
+            new CodingChallenge(
+                "reliability-calibration-error",
+                "Expected calibration error",
+                "python",
+                "ml-platform-engineer",
+                "ML & AI Platform Engineer",
+                "Implement expected_calibration_error(confidences, outcomes, bins=10): raise ValueError for None inputs, length mismatch, bins < 1, confidence outside [0, 1] or non-numeric/bool, or non-bool outcomes. Empty inputs return 0.0. Assign each sample to bin min(int(confidence * bins), bins - 1); for each non-empty bin add abs(avg_confidence - avg_outcome) * bin_count / n and return the total as float.",
+                "def expected_calibration_error(confidences, outcomes, bins=10):\n    # TODO: validate and compute weighted expected calibration error.\n    return 0.0\n",
+                "expected_calibration_error", "hard"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "expected_calibration_error",
+                ["rejects invalid inputs", "perfect calibration returns zero", "weights errors by bin population", "handles one bin and confidence one"],
+                PythonCalibrationErrorHarness,
+                "def expected_calibration_error(confidences, outcomes, bins=10):\n    if confidences is None or outcomes is None or bins < 1:\n        raise ValueError('invalid inputs')\n    if not isinstance(confidences, (list, tuple)) or not isinstance(outcomes, (list, tuple)):\n        raise ValueError('inputs must be sequences')\n    if len(confidences) != len(outcomes):\n        raise ValueError('length mismatch')\n    for confidence, outcome in zip(confidences, outcomes):\n        if not isinstance(confidence, (int, float)) or isinstance(confidence, bool) or confidence < 0 or confidence > 1:\n            raise ValueError('invalid confidence')\n        if not isinstance(outcome, bool):\n            raise ValueError('outcome must be bool')\n    n = len(confidences)\n    if n == 0:\n        return 0.0\n    counts = [0] * bins\n    conf_sums = [0.0] * bins\n    out_sums = [0] * bins\n    for confidence, outcome in zip(confidences, outcomes):\n        index = min(int(confidence * bins), bins - 1)\n        counts[index] += 1\n        conf_sums[index] += confidence\n        out_sums[index] += 1 if outcome else 0\n    error = 0.0\n    for index in range(bins):\n        if counts[index]:\n            avg_conf = conf_sums[index] / counts[index]\n            avg_out = out_sums[index] / counts[index]\n            error += abs(avg_conf - avg_out) * counts[index] / n\n    return error\n")),
+        new(
+            new CodingChallenge(
+                "merged-downtime-minutes",
+                "Merged downtime minutes",
+                "python",
+                "platform-sre-engineer",
+                "Platform & Site Reliability Engineer",
+                "Implement merged_downtime_minutes(intervals, window_start_ms, window_end_ms): raise ValueError for None intervals, window_end_ms <= window_start_ms, or malformed (start_ms, end_ms) entries with ints and end_ms > start_ms (bool rejected). Clip intervals to the window, ignore no-overlap intervals, merge overlapping or touching intervals, and return the merged clipped length divided by 60000.0 as float minutes. Empty intervals return 0.0.",
+                "def merged_downtime_minutes(intervals, window_start_ms, window_end_ms):\n    # TODO: validate, clip and merge downtime intervals.\n    return 0.0\n",
+                "merged_downtime_minutes", "hard"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "merged_downtime_minutes",
+                ["rejects invalid inputs", "clips intervals to the window", "merges overlapping and touching intervals", "sums disjoint downtime intervals"],
+                PythonMergedDowntimeHarness,
+                "def merged_downtime_minutes(intervals, window_start_ms, window_end_ms):\n    if intervals is None or window_end_ms <= window_start_ms:\n        raise ValueError('invalid window or intervals')\n    if not isinstance(intervals, (list, tuple)):\n        raise ValueError('intervals must be a list')\n    clipped = []\n    for entry in intervals:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError('interval must be (start, end)')\n        start, end = entry\n        if not isinstance(start, int) or isinstance(start, bool) or not isinstance(end, int) or isinstance(end, bool):\n            raise ValueError('interval bounds must be ints')\n        if end <= start:\n            raise ValueError('interval end must exceed start')\n        clipped_start = max(start, window_start_ms)\n        clipped_end = min(end, window_end_ms)\n        if clipped_start < clipped_end:\n            clipped.append((clipped_start, clipped_end))\n    if not clipped:\n        return 0.0\n    clipped.sort()\n    merged = [list(clipped[0])]\n    for start, end in clipped[1:]:\n        if start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    total = sum(end - start for start, end in merged)\n    return total / 60000.0\n")),
+        new(
+            new CodingChallenge(
+                "verify-audit-chain",
+                "Verify audit hash chain",
+                "python",
+                "security-engineer",
+                "Security Engineer",
+                "Implement verify_hash_chain(records): records is a list of (sequence, previous_hash, payload, entry_hash) entries. Raise ValueError for None records/malformed entries (sequence positive int, bool rejected, previous_hash/payload/entry_hash strings). Empty returns (True, None). For each record in order compare sequence with expected 1-based sequence and previous_hash with expected previous (starting empty); on mismatch return (False, expected_sequence). Compute sha256(f'{sequence}|{previous_hash}|{payload}'.encode('utf-8')).hexdigest(); if entry_hash differs return (False, expected_sequence); otherwise advance. Valid chain returns (True, None).",
+                "def verify_hash_chain(records):\n    # TODO: validate records and verify sequence, links and hashes.\n    return (True, None)\n",
+                "verify_hash_chain", "hard"),
+            new CodingChallengeHarness(
+                "harness.py",
+                "verify_hash_chain",
+                ["rejects invalid inputs", "accepts valid chain", "detects tampered payload hash", "detects broken link or sequence"],
+                PythonVerifyAuditChainHarness,
+                "import hashlib\n\ndef verify_hash_chain(records):\n    if records is None:\n        raise ValueError('records are required')\n    if not isinstance(records, (list, tuple)):\n        raise ValueError('records must be a list')\n    for entry in records:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 4:\n            raise ValueError('record must be (sequence, previous_hash, payload, entry_hash)')\n        sequence, previous_hash, payload, entry_hash = entry\n        if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence < 1:\n            raise ValueError('sequence must be positive int')\n        if not isinstance(previous_hash, str) or not isinstance(payload, str) or not isinstance(entry_hash, str):\n            raise ValueError('hash chain fields must be strings')\n    expected_sequence = 1\n    expected_previous = ''\n    for sequence, previous_hash, payload, entry_hash in records:\n        if sequence != expected_sequence or previous_hash != expected_previous:\n            return (False, expected_sequence)\n        expected_hash = hashlib.sha256(f'{sequence}|{previous_hash}|{payload}'.encode('utf-8')).hexdigest()\n        if entry_hash != expected_hash:\n            return (False, expected_sequence)\n        expected_previous = entry_hash\n        expected_sequence += 1\n    return (True, None)\n")),
     ];
 
     private const string CSharpHarnessPrelude = """
@@ -1085,6 +1165,112 @@ public static class CodingChallengeCatalog
         run("empty keys returns empty", lambda: due_for_rotation([], 30, 20) == [])
         run("selects keys at or past max age", lambda: due_for_rotation([("k1", 0), ("k2", 10), ("k3", 20)], 30, 20) == ["k1", "k2"])
         run("sorts and excludes fresh keys", lambda: due_for_rotation([("z", 0), ("a", 5), ("m", 25), ("b", 19)], 30, 20) == ["a", "z"])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonPlanFailoverHarness = PythonHarnessFooter + """
+        from solution import plan_failover_cutover
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: plan_failover_cutover(None, 2)) and raises(lambda: plan_failover_cutover([], 0)) and raises(lambda: plan_failover_cutover([("a", ["a"])], 2)))
+        run("orders waves by dependencies and name", lambda: plan_failover_cutover([("app", ["db"]), ("api", ["db"]), ("db", [])], 5) == [["db"], ["api", "app"]])
+        run("caps each wave at max_parallel", lambda: plan_failover_cutover([("c", []), ("a", []), ("b", []), ("d", ["a"])], 2) == [["a", "b"], ["c", "d"]])
+        run("rejects unknown dependencies and cycles", lambda: raises(lambda: plan_failover_cutover([("a", ["missing"])], 2)) and raises(lambda: plan_failover_cutover([("a", ["b"]), ("b", ["a"])], 2)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonStreamingWindowsHarness = PythonHarnessFooter + """
+        from solution import aggregate_windows
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: aggregate_windows(None, 1000)) and raises(lambda: aggregate_windows([], 0)) and raises(lambda: aggregate_windows([("a", -1, 2)], 1000)) and raises(lambda: aggregate_windows([("a", 1, 2, 3)], 1000)))
+        run("deduplicates events by id keeping latest", lambda: aggregate_windows([("a", 1, 5), ("b", 2, 1), ("a", 3, 7)], 10) == [(0, 8)] and aggregate_windows([("a", 1, 5), ("a", 1, 9)], 10) == [(0, 9)])
+        run("aggregates totals into tumbling windows", lambda: aggregate_windows([("a", 0, 5), ("b", 999, 2), ("c", 1000, 3), ("d", 2500, 4)], 1000) == [(0, 7), (1000, 3), (2000, 4)])
+        run("handles empty input and window boundaries", lambda: aggregate_windows([], 1000) == [] and aggregate_windows([("a", 999, 1), ("b", 1000, 4)], 1000) == [(0, 1), (1000, 4)])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonCalibrationErrorHarness = PythonHarnessFooter + """
+        from solution import expected_calibration_error
+
+        def approx(left, right):
+            return abs(left - right) <= 1e-9
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: expected_calibration_error(None, [])) and raises(lambda: expected_calibration_error([0.5], [True, False])) and raises(lambda: expected_calibration_error([0.5], [True], 0)) and raises(lambda: expected_calibration_error([1.2], [True])) and raises(lambda: expected_calibration_error([0.5], [1])) and raises(lambda: expected_calibration_error([True], [True])))
+        run("perfect calibration returns zero", lambda: approx(expected_calibration_error([0.0, 1.0], [False, True], 10), 0.0))
+        run("weights errors by bin population", lambda: approx(expected_calibration_error([0.2, 0.2, 0.8, 0.9], [False, True, True, True], 10), 0.225))
+        run("handles one bin and confidence one", lambda: approx(expected_calibration_error([0.2, 0.8], [False, True], 1), 0.0) and approx(expected_calibration_error([1.0, 1.0], [True, False], 10), 0.5))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonMergedDowntimeHarness = PythonHarnessFooter + """
+        from solution import merged_downtime_minutes
+
+        def approx(left, right):
+            return abs(left - right) <= 1e-9
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: merged_downtime_minutes(None, 0, 60000)) and raises(lambda: merged_downtime_minutes([], 10, 10)) and raises(lambda: merged_downtime_minutes([(10, 10)], 0, 60000)) and raises(lambda: merged_downtime_minutes([(0, "x")], 0, 60000)))
+        run("clips intervals to the window", lambda: approx(merged_downtime_minutes([(-60000, 120000), (540000, 660000), (700000, 800000)], 0, 600000), 3.0))
+        run("merges overlapping and touching intervals", lambda: approx(merged_downtime_minutes([(0, 120000), (60000, 180000), (180000, 240000)], 0, 600000), 4.0))
+        run("sums disjoint downtime intervals", lambda: approx(merged_downtime_minutes([(0, 60000), (120000, 180000)], 0, 600000), 2.0))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonVerifyAuditChainHarness = PythonHarnessFooter + """
+        import hashlib
+        from solution import verify_hash_chain
+
+        def build_chain(payloads):
+            chain = []
+            previous = ""
+            for index, payload in enumerate(payloads, start=1):
+                digest = hashlib.sha256(f"{index}|{previous}|{payload}".encode("utf-8")).hexdigest()
+                chain.append((index, previous, payload, digest))
+                previous = digest
+            return chain
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: verify_hash_chain(None)) and raises(lambda: verify_hash_chain([(0, "", "x", "h")])) and raises(lambda: verify_hash_chain([(1, "", 1, "h")])))
+        run("accepts valid chain", lambda: verify_hash_chain([]) == (True, None) and verify_hash_chain(build_chain(["a", "b"])) == (True, None))
+        run("detects tampered payload hash", lambda: verify_hash_chain(build_chain(["a", "b"])[:1] + [(2, build_chain(["a", "b"])[1][1], "tampered", build_chain(["a", "b"])[1][3])]) == (False, 2))
+        run("detects broken link or sequence", lambda: verify_hash_chain(build_chain(["a", "b"])[:1] + [(2, "bad", "b", build_chain(["a", "b"])[1][3])]) == (False, 2) and verify_hash_chain([(2, "", "a", "x")]) == (False, 1))
         """ + "\n" + PythonHarnessEnd;
 
     private static readonly IReadOnlyList<CatalogEntry> Entries = Build();
