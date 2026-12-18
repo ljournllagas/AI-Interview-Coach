@@ -185,6 +185,11 @@
     "category": "AI and ML"
   },
   {
+    "key": "multimodal-ai",
+    "displayName": "Multimodal AI",
+    "category": "AI and ML"
+  },
+  {
     "key": "neural-network-basics",
     "displayName": "Neural network basics",
     "category": "AI and ML"
@@ -272,6 +277,11 @@
   {
     "key": "ci-cd",
     "displayName": "CI/CD pipelines",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "cloud-ai-services",
+    "displayName": "Cloud AI platforms and gateways",
     "category": "Cloud and operations"
   },
   {
@@ -1350,6 +1360,11 @@
     "category": "Leadership and delivery"
   },
   {
+    "key": "agent-evaluation",
+    "displayName": "Agent and trajectory evaluation",
+    "category": "LLM applications"
+  },
+  {
     "key": "agent-loops-planning",
     "displayName": "Agent loops and planning",
     "category": "LLM applications"
@@ -1392,6 +1407,11 @@
   {
     "key": "llm-provider-apis",
     "displayName": "LLM provider APIs and SDKs",
+    "category": "LLM applications"
+  },
+  {
+    "key": "model-context-protocol",
+    "displayName": "Model Context Protocol (MCP)",
     "category": "LLM applications"
   },
   {

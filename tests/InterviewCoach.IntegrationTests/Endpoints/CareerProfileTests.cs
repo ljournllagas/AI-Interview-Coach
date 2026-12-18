@@ -20,7 +20,7 @@ public sealed class CareerProfileTests(ApiFactory factory)
     public async Task List_returns_active_profiles_by_display_name()
     {
         var loaded = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
-        Assert.Equal(9, loaded.Files.Count);
+        Assert.Equal(11, loaded.Files.Count);
         var files = LatestByProfile(loaded);
         using var host = factory.WithConfig();
         using var client = Client(host);
@@ -38,8 +38,8 @@ public sealed class CareerProfileTests(ApiFactory factory)
         Assert.Equal(expectedOrder, profiles.Select(profile => profile.GetProperty("key").GetString()));
         Assert.Equal("dotnet-backend-engineer", profiles[0].GetProperty("key").GetString());
         Assert.Equal("ai-engineer", profiles[1].GetProperty("key").GetString());
-        Assert.Equal(2, profiles[0].GetProperty("currentVersion").GetInt32());
-        Assert.Equal(1, profiles[1].GetProperty("currentVersion").GetInt32());
+        Assert.Equal(3, profiles[0].GetProperty("currentVersion").GetInt32());
+        Assert.Equal(2, profiles[1].GetProperty("currentVersion").GetInt32());
         foreach (var profile in profiles)
         {
             var expected = files[profile.GetProperty("key").GetString()!];
@@ -153,7 +153,7 @@ public sealed class CareerProfileTests(ApiFactory factory)
             ["technical_accuracy", "depth_of_knowledge", "communication_clarity", "confidence_delivery", "practical_application"],
             dimensions.EnumerateArray().Select(dimension => dimension.GetProperty("key").GetString()));
         Assert.Equal(
-            [0.35m, 0.25m, 0.20m, 0.10m, 0.10m],
+            [0.35m, 0.25m, 0.15m, 0.05m, 0.20m],
             dimensions.EnumerateArray().Select(dimension => dimension.GetProperty("weight").GetDecimal()));
         Assert.All(dimensions.EnumerateArray(), dimension =>
         {

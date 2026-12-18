@@ -108,7 +108,7 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
                 .Where(row => row.CareerProfileVersionId == version.Id)
                 .OrderBy(row => row.SortOrder)
                 .ToListAsync(Ct);
-            Assert.Equal(18, competencies.Count);
+            Assert.Equal(19, competencies.Count);
             foreach (var competency in competencies)
             {
                 Assert.Contains(competency.Competency.CompetencyKey, framework);

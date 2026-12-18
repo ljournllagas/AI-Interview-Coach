@@ -261,8 +261,8 @@ public sealed class ProgressEndpointTests(ApiFactory factory) : InterviewTestBas
 
         Assert.Equal(Dotnet, body.GetProperty("careerProfileKey").GetString());
         Assert.Equal(".NET Backend Engineer", body.GetProperty("displayName").GetString());
-        Assert.Equal(2, body.GetProperty("profileVersionNumber").GetInt32());
-        Assert.Equal("1", body.GetProperty("rubricVersion").GetString());
+        Assert.Equal(3, body.GetProperty("profileVersionNumber").GetInt32());
+        Assert.Equal("2", body.GetProperty("rubricVersion").GetString());
         Assert.Equal(0, body.GetProperty("completedReportCount").GetInt32());
         Assert.Equal(0, body.GetProperty("recentReports").GetArrayLength());
         Assert.Equal(0, body.GetProperty("comparable").GetArrayLength());
@@ -294,7 +294,7 @@ public sealed class ProgressEndpointTests(ApiFactory factory) : InterviewTestBas
         var recent = body.GetProperty("recentReports").EnumerateArray().Single();
         Assert.Equal(interviewId, recent.GetProperty("interviewId").GetGuid());
         Assert.Equal("mid", recent.GetProperty("targetLevel").GetString());
-        Assert.Equal("1", recent.GetProperty("rubricVersion").GetString());
+        Assert.Equal("2", recent.GetProperty("rubricVersion").GetString());
         Assert.Equal("interview", recent.GetProperty("mode").GetString());
         Assert.Equal(7m, recent.GetProperty("overall").GetDecimal());
         Assert.True(recent.GetProperty("comparable").GetBoolean());
@@ -391,7 +391,7 @@ public sealed class ProgressEndpointTests(ApiFactory factory) : InterviewTestBas
             endedAt: Base.AddDays(9).AddHours(12));
         await SeedReportAsync(seniorId, 1, ReportStatuses.Completed, 9m);
         var otherRubricId = await SeedInterviewAsync(
-            rubricVersion: "2",
+            rubricVersion: "3",
             endedAt: Base.AddDays(9));
         await SeedReportAsync(otherRubricId, 1, ReportStatuses.Completed, 9m);
 
@@ -511,8 +511,8 @@ public sealed class ProgressEndpointTests(ApiFactory factory) : InterviewTestBas
 
         Assert.Equal(Dotnet, body.GetProperty("careerProfileKey").GetString());
         Assert.Equal(".NET Backend Engineer", body.GetProperty("displayName").GetString());
-        Assert.Equal(2, body.GetProperty("profileVersionNumber").GetInt32());
-        Assert.Equal("1", body.GetProperty("rubricVersion").GetString());
+        Assert.Equal(3, body.GetProperty("profileVersionNumber").GetInt32());
+        Assert.Equal("2", body.GetProperty("rubricVersion").GetString());
         var skills = body.GetProperty("skills").EnumerateArray().ToList();
         Assert.Equal(expectedCount, skills.Count);
         var expectedOrder = skills

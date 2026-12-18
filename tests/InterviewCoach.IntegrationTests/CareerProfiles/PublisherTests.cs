@@ -27,28 +27,28 @@ public sealed class PublisherTests(ApiFactory api)
         var result = await new CareerProfilePublisher(db, Clock).PublishAsync(content, Ct);
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Errors));
-        Assert.Equal(9, result.Published.Count);
+        Assert.Equal(11, result.Published.Count);
 
         var profiles = await db.CareerProfiles.OrderBy(profile => profile.ProfileKey).ToListAsync(Ct);
         Assert.Equal(8, profiles.Count);
         Assert.All(profiles, profile => Assert.Equal("active", profile.LifecycleStatus));
-        Assert.Equal(1, profiles.Single(profile => profile.ProfileKey == "ai-engineer").CurrentVersionNumber);
-        Assert.Equal(2, profiles.Single(profile => profile.ProfileKey == "dotnet-backend-engineer").CurrentVersionNumber);
+        Assert.Equal(2, profiles.Single(profile => profile.ProfileKey == "ai-engineer").CurrentVersionNumber);
+        Assert.Equal(3, profiles.Single(profile => profile.ProfileKey == "dotnet-backend-engineer").CurrentVersionNumber);
 
         var versions = await db.CareerProfileVersions
             .Include(version => version.CareerProfile)
             .ToListAsync(Ct);
-        Assert.Equal(9, versions.Count);
+        Assert.Equal(11, versions.Count);
         Assert.All(versions, version =>
         {
             Assert.Equal("published", version.Status);
             Assert.Equal(At, version.PublishedAt);
         });
 
-        Assert.Equal(162, await db.ProfileCompetencies.CountAsync(Ct));
+        Assert.Equal(203, await db.ProfileCompetencies.CountAsync(Ct));
 
         var dotnetVersionId = versions.Single(version =>
-            version.CareerProfile.ProfileKey == "dotnet-backend-engineer" && version.VersionNumber == 2).Id;
+            version.CareerProfile.ProfileKey == "dotnet-backend-engineer" && version.VersionNumber == 3).Id;
         var firstSortOrder = await db.ProfileCompetencies
             .Where(profileCompetency => profileCompetency.CareerProfileVersionId == dotnetVersionId)
             .OrderBy(profileCompetency => profileCompetency.SortOrder)
@@ -56,8 +56,9 @@ public sealed class PublisherTests(ApiFactory api)
             .FirstAsync(Ct);
         Assert.Equal(0, firstSortOrder);
 
-        var aiVersion = versions.Single(version => version.CareerProfile.ProfileKey == "ai-engineer");
-        var expectedHash = ContentHash.Compute(File.ReadAllText(Path.Combine(content, "ai-engineer", "v1.json")));
+        var aiVersion = versions.Single(version =>
+            version.CareerProfile.ProfileKey == "ai-engineer" && version.VersionNumber == 2);
+        var expectedHash = ContentHash.Compute(File.ReadAllText(Path.Combine(content, "ai-engineer", "v2.json")));
         Assert.Equal(expectedHash, aiVersion.ContentHash);
 
         var referencedSkills = CareerProfileContentLoader.Load(content).Files
@@ -127,14 +128,14 @@ public sealed class PublisherTests(ApiFactory api)
         var skillKey = skills[0]!["key"]!.GetValue<string>();
         skills[0]!["displayName"] = "Changed skill text.";
         File.WriteAllText(skillsPath, skills.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-        AddVersion(content, "ai-engineer", 1, 2);
+        AddVersion(content, "ai-engineer", 2, 3);
 
         var result = await publisher.PublishAsync(content, Ct);
 
         Assert.False(result.Succeeded);
         Assert.Contains(result.Errors, error =>
             error.Contains($"skill '{skillKey}' already exists with different text. Use a new key instead of changing its meaning."));
-        Assert.False(await HasVersionAsync(db, "ai-engineer", 2));
+        Assert.False(await HasVersionAsync(db, "ai-engineer", 3));
     }
 
     [Fact]
@@ -149,7 +150,7 @@ public sealed class PublisherTests(ApiFactory api)
         Assert.True(first.Succeeded, string.Join(Environment.NewLine, first.Errors));
 
         var competencyKey = string.Empty;
-        AddVersion(content, "ai-engineer", 1, 2, node =>
+        AddVersion(content, "ai-engineer", 2, 3, node =>
         {
             var competency = node["competencies"]![0]!;
             competencyKey = competency["key"]!.GetValue<string>();
@@ -161,11 +162,11 @@ public sealed class PublisherTests(ApiFactory api)
         Assert.False(result.Succeeded);
         Assert.Contains(result.Errors, error =>
             error.Contains($"competency '{competencyKey}' already exists with different text. Use a new key instead of changing its meaning."));
-        Assert.False(await HasVersionAsync(db, "ai-engineer", 2));
+        Assert.False(await HasVersionAsync(db, "ai-engineer", 3));
     }
 
     [Fact]
-    public async Task V2_with_changed_rubric_and_same_rubric_version_fails()
+    public async Task V3_with_changed_rubric_and_same_rubric_version_fails()
     {
         var connectionString = await api.CreateIsolatedDatabaseAsync();
         var content = CopyContent();
@@ -175,7 +176,7 @@ public sealed class PublisherTests(ApiFactory api)
         var first = await publisher.PublishAsync(content, Ct);
         Assert.True(first.Succeeded, string.Join(Environment.NewLine, first.Errors));
 
-        AddVersion(content, "ai-engineer", 1, 2, node =>
+        AddVersion(content, "ai-engineer", 2, 3, node =>
             node["rubric"]!["dimensions"]![0]!["anchors"]!["1-2"] = "Changed anchor.");
 
         var result = await publisher.PublishAsync(content, Ct);
@@ -183,11 +184,11 @@ public sealed class PublisherTests(ApiFactory api)
         Assert.False(result.Succeeded);
         Assert.Contains(result.Errors, error =>
             error.Contains("rubric dimensions changed but rubricVersion is unchanged"));
-        Assert.False(await HasVersionAsync(db, "ai-engineer", 2));
+        Assert.False(await HasVersionAsync(db, "ai-engineer", 3));
     }
 
     [Fact]
-    public async Task V2_with_unchanged_rubric_and_new_rubric_version_fails()
+    public async Task V3_with_unchanged_rubric_and_new_rubric_version_fails()
     {
         var connectionString = await api.CreateIsolatedDatabaseAsync();
         var content = CopyContent();
@@ -197,18 +198,18 @@ public sealed class PublisherTests(ApiFactory api)
         var first = await publisher.PublishAsync(content, Ct);
         Assert.True(first.Succeeded, string.Join(Environment.NewLine, first.Errors));
 
-        AddVersion(content, "ai-engineer", 1, 2, node => node["rubric"]!["rubricVersion"] = "2");
+        AddVersion(content, "ai-engineer", 2, 3, node => node["rubric"]!["rubricVersion"] = "3");
 
         var result = await publisher.PublishAsync(content, Ct);
 
         Assert.False(result.Succeeded);
         Assert.Contains(result.Errors, error =>
             error.Contains("rubric dimensions are unchanged but rubricVersion changed"));
-        Assert.False(await HasVersionAsync(db, "ai-engineer", 2));
+        Assert.False(await HasVersionAsync(db, "ai-engineer", 3));
     }
 
     [Fact]
-    public async Task V2_with_changed_rubric_and_new_rubric_version_publishes()
+    public async Task V3_with_changed_rubric_and_new_rubric_version_publishes()
     {
         var connectionString = await api.CreateIsolatedDatabaseAsync();
         var content = CopyContent();
@@ -218,10 +219,10 @@ public sealed class PublisherTests(ApiFactory api)
         var first = await publisher.PublishAsync(content, Ct);
         Assert.True(first.Succeeded, string.Join(Environment.NewLine, first.Errors));
 
-        AddVersion(content, "ai-engineer", 1, 2, node =>
+        AddVersion(content, "ai-engineer", 2, 3, node =>
         {
-            node["displayName"] = "AI Engineer v2";
-            node["rubric"]!["rubricVersion"] = "2";
+            node["displayName"] = "AI Engineer v3";
+            node["rubric"]!["rubricVersion"] = "3";
             node["rubric"]!["dimensions"]![0]!["anchors"]!["1-2"] = "Changed anchor.";
         });
 
@@ -229,8 +230,8 @@ public sealed class PublisherTests(ApiFactory api)
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Errors));
         var profile = await db.CareerProfiles.SingleAsync(item => item.ProfileKey == "ai-engineer", Ct);
-        Assert.Equal(2, profile.CurrentVersionNumber);
-        Assert.Equal("AI Engineer v2", profile.DisplayName);
+        Assert.Equal(3, profile.CurrentVersionNumber);
+        Assert.Equal("AI Engineer v3", profile.DisplayName);
     }
 
     [Fact]
@@ -244,16 +245,17 @@ public sealed class PublisherTests(ApiFactory api)
         var first = await publisher.PublishAsync(content, Ct);
         Assert.True(first.Succeeded, string.Join(Environment.NewLine, first.Errors));
 
-        var v1Path = Path.Combine(content, "ai-engineer", "v1.json");
-        var v2Text = File.ReadAllText(v1Path)
-            .Replace("\"version\": 1", "\"version\": 2")
-            .Replace("\"weight\": 0.35", "\"weight\": 0.350");
-        File.WriteAllText(Path.Combine(content, "ai-engineer", "v2.json"), v2Text);
+        var v2Path = Path.Combine(content, "ai-engineer", "v2.json");
+        var v3Text = File.ReadAllText(v2Path)
+            .Replace("\"version\": 2", "\"version\": 3")
+            .Replace("\"weight\": 0.3,", "\"weight\": 0.300,");
+        Assert.Contains("\"weight\": 0.300,", v3Text);
+        File.WriteAllText(Path.Combine(content, "ai-engineer", "v3.json"), v3Text);
 
         var result = await publisher.PublishAsync(content, Ct);
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Errors));
-        Assert.True(await HasVersionAsync(db, "ai-engineer", 2));
+        Assert.True(await HasVersionAsync(db, "ai-engineer", 3));
     }
 
     [Fact]
@@ -276,19 +278,19 @@ public sealed class PublisherTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task V3_reusing_v1_rubric_version_with_different_dimensions_fails()
+    public async Task Later_version_reusing_rubric_version_with_different_dimensions_fails()
     {
         var connectionString = await api.CreateIsolatedDatabaseAsync();
         var content = CopyContent();
         await using var db = api.CreateDbContext(connectionString);
 
-        AddVersion(content, "ai-engineer", 1, 2, node =>
+        AddVersion(content, "ai-engineer", 2, 3, node =>
         {
-            node["rubric"]!["rubricVersion"] = "2";
-            node["rubric"]!["dimensions"]![0]!["anchors"]!["1-2"] = "Changed anchor for v2.";
+            node["rubric"]!["rubricVersion"] = "3";
+            node["rubric"]!["dimensions"]![0]!["anchors"]!["1-2"] = "Changed anchor for v3.";
         });
-        AddVersion(content, "ai-engineer", 1, 3, node =>
-            node["rubric"]!["dimensions"]![0]!["anchors"]!["1-2"] = "Changed anchor for v3.");
+        AddVersion(content, "ai-engineer", 2, 4, node =>
+            node["rubric"]!["dimensions"]![0]!["anchors"]!["1-2"] = "Changed anchor for v4.");
 
         var result = await new CareerProfilePublisher(db, Clock).PublishAsync(content, Ct);
 
@@ -307,18 +309,18 @@ public sealed class PublisherTests(ApiFactory api)
         var first = await publisher.PublishAsync(content, Ct);
         Assert.True(first.Succeeded, string.Join(Environment.NewLine, first.Errors));
 
-        AddVersion(content, "ai-engineer", 1, 2);
+        AddVersion(content, "ai-engineer", 2, 3);
         var second = await publisher.PublishAsync(content, Ct);
         Assert.True(second.Succeeded, string.Join(Environment.NewLine, second.Errors));
 
-        File.Delete(Path.Combine(content, "ai-engineer", "v2.json"));
+        File.Delete(Path.Combine(content, "ai-engineer", "v3.json"));
 
         var third = await publisher.PublishAsync(content, Ct);
 
         Assert.True(third.Succeeded, string.Join(Environment.NewLine, third.Errors));
-        Assert.True(await HasVersionAsync(db, "ai-engineer", 2));
+        Assert.True(await HasVersionAsync(db, "ai-engineer", 3));
         var profile = await db.CareerProfiles.SingleAsync(item => item.ProfileKey == "ai-engineer", Ct);
-        Assert.Equal(2, profile.CurrentVersionNumber);
+        Assert.Equal(3, profile.CurrentVersionNumber);
     }
 
     [Fact]

@@ -10,13 +10,15 @@ public sealed class SeedContentTests
         var set = Load();
 
         Assert.Empty(set.Violations);
-        Assert.Equal(9, set.Files.Count);
+        Assert.Equal(11, set.Files.Count);
         Assert.Equal(
             new[]
             {
                 "ai-engineer",
+                "ai-engineer",
                 "cloud-solutions-architect",
                 "data-engineer",
+                "dotnet-backend-engineer",
                 "dotnet-backend-engineer",
                 "dotnet-backend-engineer",
                 "engineering-manager",
@@ -32,13 +34,31 @@ public sealed class SeedContentTests
     {
         var set = Load();
         string[] expectedKeys = ["technical_accuracy", "depth_of_knowledge", "communication_clarity", "confidence_delivery", "practical_application"];
-        decimal[] expectedWeights = [0.35m, 0.25m, 0.20m, 0.10m, 0.10m];
+        decimal[] legacyWeights = [0.35m, 0.25m, 0.20m, 0.10m, 0.10m];
+        decimal[] dotnetV3Weights = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m];
+        decimal[] aiV2Weights = [0.30m, 0.25m, 0.15m, 0.05m, 0.25m];
 
         foreach (var file in set.Files)
         {
-            Assert.Equal("1", file.Content.Rubric.RubricVersion);
+            var isDotnetV3 = file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 3;
+            var isAiV2 = file.Content.ProfileKey == "ai-engineer" && file.Content.Version == 2;
             Assert.Equal(expectedKeys, file.Content.Rubric.Dimensions.Select(dimension => dimension.Key));
-            Assert.Equal(expectedWeights, file.Content.Rubric.Dimensions.Select(dimension => dimension.Weight));
+
+            if (isDotnetV3)
+            {
+                Assert.Equal("2", file.Content.Rubric.RubricVersion);
+                Assert.Equal(dotnetV3Weights, file.Content.Rubric.Dimensions.Select(dimension => dimension.Weight));
+            }
+            else if (isAiV2)
+            {
+                Assert.Equal("2", file.Content.Rubric.RubricVersion);
+                Assert.Equal(aiV2Weights, file.Content.Rubric.Dimensions.Select(dimension => dimension.Weight));
+            }
+            else
+            {
+                Assert.Equal("1", file.Content.Rubric.RubricVersion);
+                Assert.Equal(legacyWeights, file.Content.Rubric.Dimensions.Select(dimension => dimension.Weight));
+            }
         }
 
         var dotnet = Dimensions("dotnet-backend-engineer");
@@ -66,7 +86,7 @@ public sealed class SeedContentTests
         var ai = Latest(set, "ai-engineer").Content.CodingCapabilities;
 
         Assert.Equal([new CodingCapability("csharp", "static-review", true, false)], dotnet);
-        Assert.Empty(ai);
+        Assert.Equal([new CodingCapability("python", "static-review", true, false)], ai);
         foreach (var profileKey in new[]
         {
             "cloud-solutions-architect",
@@ -78,6 +98,84 @@ public sealed class SeedContentTests
         })
         {
             Assert.Empty(Latest(set, profileKey).Content.CodingCapabilities);
+        }
+    }
+
+    [Fact]
+    public void Priority_profiles_have_refreshed_content_and_weights()
+    {
+        var set = Load();
+        var dotnetV2 = set.Files.Single(file => file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 2).Content;
+        var dotnetV3 = Latest(set, "dotnet-backend-engineer").Content;
+        var aiV1 = set.Files.Single(file => file.Content.ProfileKey == "ai-engineer" && file.Content.Version == 1).Content;
+        var aiV2 = Latest(set, "ai-engineer").Content;
+
+        Assert.Equal(3, dotnetV3.Version);
+        Assert.Equal(19, dotnetV3.Competencies.Count);
+        Assert.Equal(2, aiV2.Version);
+        Assert.Equal(22, aiV2.Competencies.Count);
+
+        Assert.Equal(
+            new[]
+            {
+                ("dotnet.azure-services", "Azure services for .NET workloads", "Cloud, observability, performance, and reliability"),
+            },
+            dotnetV3.Competencies.Where(competency => competency.Key == "dotnet.azure-services")
+                .Select(competency => (competency.Key, competency.DisplayName, competency.Category)));
+        Assert.Equal(
+            ["ai.mcp-agent-protocols", "ai.agent-evaluation", "ai.multimodal-systems", "ai.cloud-ai-platforms"],
+            aiV2.Competencies.TakeLast(4).Select(competency => competency.Key));
+        Assert.Equal(
+            "Builds a deployment pipeline with environment-specific configuration and secrets, and chooses an Azure compute model (App Service, Container Apps, Functions or AKS) for a service.",
+            dotnetV3.Competencies.Single(competency => competency.Key == "dotnet.cloud-deployment").LevelExpectations["mid"]);
+
+        Assert.Equal(1m, dotnetV3.Competencies.Sum(competency => competency.CoverageWeight));
+        Assert.Equal(1m, aiV2.Competencies.Sum(competency => competency.CoverageWeight));
+        Assert.Equal(0.06m, dotnetV3.Competencies.Single(competency => competency.Key == "dotnet.azure-services").CoverageWeight);
+        Assert.All(
+            aiV2.Competencies.TakeLast(4),
+            competency => Assert.Equal(0.04m, competency.CoverageWeight));
+
+        foreach (var previous in dotnetV2.Competencies)
+        {
+            var current = dotnetV3.Competencies.Single(competency => competency.Key == previous.Key);
+            Assert.Equal(previous.Category, current.Category);
+            Assert.Equal(previous.DisplayName, current.DisplayName);
+            Assert.Equal(previous.Description, current.Description);
+        }
+
+        foreach (var previous in aiV1.Competencies)
+        {
+            var current = aiV2.Competencies.Single(competency => competency.Key == previous.Key);
+            Assert.Equal(previous.Category, current.Category);
+            Assert.Equal(previous.DisplayName, current.DisplayName);
+            Assert.Equal(previous.Description, current.Description);
+        }
+
+        Assert.Equal(3, aiV2.Competencies.Single(competency => competency.Key == "ai.python-engineering").ScenarioSeeds.Count);
+
+        var dotnetFile = set.Files.Single(file => file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 3);
+        var aiFile = set.Files.Single(file => file.Content.ProfileKey == "ai-engineer" && file.Content.Version == 2);
+        AssertShare(dotnetFile, "junior", "concept", 0.25m);
+        AssertShare(dotnetFile, "junior", "codeWriting", 0.25m);
+        AssertShare(dotnetFile, "mid", "codeWriting", 0.20m);
+        AssertShare(dotnetFile, "senior", "codeWriting", 0.15m);
+        AssertShare(dotnetFile, "senior", "codeReading", 0.20m);
+        AssertShare(dotnetFile, "architect", "concept", 0.10m);
+        AssertShare(dotnetFile, "architect", "codeReading", 0.15m);
+        AssertShare(dotnetFile, "architect", "codeWriting", 0.10m);
+        AssertShare(aiFile, "junior", "concept", 0.35m);
+        AssertShare(aiFile, "junior", "codeWriting", 0.20m);
+        AssertShare(aiFile, "mid", "codeWriting", 0.15m);
+        AssertShare(aiFile, "senior", "scenarioDesign", 0.40m);
+        AssertShare(aiFile, "architect", "scenarioDesign", 0.55m);
+        AssertShare(aiFile, "architect", "codeWriting", 0.10m);
+        foreach (var file in new[] { dotnetFile, aiFile })
+        {
+            foreach (var level in file.Content.QuestionTypeMix.Keys)
+            {
+                Assert.Equal(1m, file.Content.QuestionTypeMix[level].Values.Sum());
+            }
         }
     }
 

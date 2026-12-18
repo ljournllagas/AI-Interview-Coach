@@ -35,6 +35,26 @@ public sealed class CareerProfileValidatorTests
     }
 
     [Fact]
+    public void Real_v3_and_ai_v2_files_have_no_violations()
+    {
+        var dotnetViolations = CareerProfileValidator.ValidateVersion(
+            File.ReadAllText(Path.Combine(RepoPaths.CareerProfileContent, "dotnet-backend-engineer", "v3.json")),
+            "dotnet-backend-engineer/v3.json",
+            SkillKeys,
+            out var dotnet);
+        var aiViolations = CareerProfileValidator.ValidateVersion(
+            File.ReadAllText(Path.Combine(RepoPaths.CareerProfileContent, "ai-engineer", "v2.json")),
+            "ai-engineer/v2.json",
+            SkillKeys,
+            out var ai);
+
+        Assert.Empty(dotnetViolations);
+        Assert.Empty(aiViolations);
+        Assert.Equal(3, dotnet!.Version);
+        Assert.Equal(2, ai!.Version);
+    }
+
+    [Fact]
     public void Code_writing_is_accepted_when_shares_sum_to_one()
     {
         var violations = ValidateV2(root =>
@@ -47,10 +67,35 @@ public sealed class CareerProfileValidatorTests
     }
 
     [Fact]
-    public void Code_writing_requires_the_csharp_static_review_capability()
+    public void Code_writing_requires_a_supported_static_review_capability()
     {
         var violations = ValidateV2(root => root["codingCapabilities"] = new JsonArray());
 
+        Assert.Contains(violations, violation => violation.Path == "$.questionTypeMix.mid.codeWriting");
+    }
+
+    [Fact]
+    public void Python_static_review_capability_satisfies_code_writing()
+    {
+        var violations = ValidateV2(root =>
+            root["codingCapabilities"] = new JsonArray(
+                new JsonObject
+                {
+                    ["language"] = "python",
+                    ["editorMode"] = "static-review",
+                    ["staticReview"] = true,
+                    ["execution"] = false,
+                }));
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void Unsupported_coding_language_is_rejected()
+    {
+        var violations = ValidateV2(root => root["codingCapabilities"]![0]!["language"] = "ruby");
+
+        Assert.Contains(violations, violation => violation.Path == "$.codingCapabilities[0].language");
         Assert.Contains(violations, violation => violation.Path == "$.questionTypeMix.mid.codeWriting");
     }
 

@@ -190,9 +190,9 @@ public static class CareerProfileValidator
             var capability = parsed.CodingCapabilities[index];
             var path = $"$.codingCapabilities[{index}]";
 
-            if (capability.Language != "csharp")
+            if (capability.Language is not ("csharp" or "python"))
             {
-                Add(violations, file, $"{path}.language", "Only the csharp language is allowed.");
+                Add(violations, file, $"{path}.language", "Only the csharp and python languages are allowed.");
             }
 
             if (capability.EditorMode != "static-review")
@@ -371,9 +371,9 @@ public static class CareerProfileValidator
 
             if (shares.TryGetValue(CodeWritingQuestionType, out var codeWritingShare))
             {
-                if (!HasCSharpStaticReview(parsed.CodingCapabilities))
+                if (!HasStaticReviewCapability(parsed.CodingCapabilities))
                 {
-                    Add(violations, file, $"{path}.{CodeWritingQuestionType}", "Question type 'codeWriting' requires the csharp static-review capability.");
+                    Add(violations, file, $"{path}.{CodeWritingQuestionType}", "Question type 'codeWriting' requires a csharp or python static-review capability.");
                 }
 
                 if (codeWritingShare < 0m || codeWritingShare >= 1m)
@@ -396,9 +396,9 @@ public static class CareerProfileValidator
         }
     }
 
-    private static bool HasCSharpStaticReview(IReadOnlyList<CodingCapability> capabilities) =>
+    private static bool HasStaticReviewCapability(IReadOnlyList<CodingCapability> capabilities) =>
         capabilities.Any(capability =>
-            capability.Language == "csharp"
+            capability.Language is "csharp" or "python"
             && capability.EditorMode == "static-review"
             && capability.StaticReview
             && !capability.Execution);

@@ -32,7 +32,7 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
         Assert.Equal("ready", interview.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, interview.GetProperty("pausedReason").ValueKind);
         Assert.Equal(ProfileKey, interview.GetProperty("careerProfileKey").GetString());
-        Assert.Equal(2, interview.GetProperty("profileVersionNumber").GetInt32());
+        Assert.Equal(3, interview.GetProperty("profileVersionNumber").GetInt32());
         Assert.Equal("mid", interview.GetProperty("targetLevel").GetString());
         Assert.Equal("mid", interview.GetProperty("startingLevel").GetString());
         Assert.Equal(".NET Backend Engineer", interview.GetProperty("targetRoleTitle").GetString());
@@ -49,7 +49,7 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
         await using var db = Factory.CreateDbContext();
         var row = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == id, Ct);
         Assert.Equal("ready", row.Status);
-        Assert.Equal(2, row.ProfileVersionNumber);
+        Assert.Equal(3, row.ProfileVersionNumber);
         Assert.NotNull(row.ReservationLedgerEntryId);
         using var plan = JsonDocument.Parse(row.Plan);
         Assert.Equal("interview-turn-4", plan.RootElement.GetProperty("promptVersion").GetString());
