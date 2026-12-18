@@ -186,7 +186,7 @@ function renderExplorer(overrides: Partial<Parameters<typeof CareerProfileExplor
       competencies={competencies}
       skillsProgress={skillsProgress}
       selectedLevel="mid"
-      codingChallenges={codingChallenges}
+      codingChallenges={[]}
       {...overrides}
     />,
   );
@@ -574,7 +574,7 @@ describe("CareerProfileExplorer", () => {
   });
 
   it("filters_and_renders_coding_lab_practice", () => {
-    renderExplorer();
+    renderExplorer({ codingChallenges });
 
     const aside = screen.getByRole("complementary", { name: "Scoring and practice" });
     expect(within(aside).getByRole("heading", { name: "Hands-on practice" })).toBeTruthy();
@@ -604,7 +604,7 @@ describe("CareerProfileExplorer", () => {
   });
 
   it("renders_ai_practice_challenges_and_empty_practice_message", () => {
-    renderExplorer({ selectedProfile: profiles[1] });
+    renderExplorer({ selectedProfile: profiles[1], codingChallenges });
 
     const aside = screen.getByRole("complementary", { name: "Scoring and practice" });
     const topK = within(aside).getByRole("link", { name: "Practice: Top K tokens" });
