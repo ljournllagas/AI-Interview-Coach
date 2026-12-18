@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Raise the helpfulness and effectiveness of the two priority Career Profiles (`.NET Backend Engineer` and `AI Engineer`) by publishing refreshed content versions, enabling Python static-review code writing for AI Engineer interviews, and expanding the role-linked Coding Lab tracks.
 
@@ -79,3 +79,4 @@ Product and domain context: `docs/PRODUCT_SPEC.md` §7-§8, `docs/API_SPEC.md`, 
 ## 5. Verification approach
 
 - Content/validator/planner/prompt/service/UI/catalog/Prep Brief tests listed in R1-R3; run the full backend and web gates in R4 and verify no stale current-version/prompt/challenge-count assertions remain outside historical specs/plans/DECISION_LOG rows.
+
