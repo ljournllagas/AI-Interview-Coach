@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** phase-6-career-profile-learning (from main)
+**Tier:** Full · **Status:** approved · **Branch:** phase-6-career-profile-learning (from main)
 
 **Goal:** Make Prep Brief drill mapping fail safe on zero overlap and bring six parity profiles to 22 competencies (48 scenarios); report judged-level visibility already exists and is verified rather than changed.
 
@@ -37,3 +37,4 @@ Keep rubricVersion `"2"` and identical dimensions/weights and v4 mixes. Update t
 ## 4. Verification approach
 
 Matcher/practice-drill/content/publisher/report-view tests; full gates; stale-doc grep.
+
