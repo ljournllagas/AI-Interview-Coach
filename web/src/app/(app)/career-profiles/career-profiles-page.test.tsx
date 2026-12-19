@@ -46,12 +46,12 @@ const ai: CareerProfileSummary = {
 const profiles = [dotnet, ai];
 
 type DeveloperProfile = {
-  defaultCareerProfileKey: string | null;
+  primaryCareerProfileKey: string | null;
   defaultTargetLevel: string | null;
 };
 
 const developerProfile: DeveloperProfile = {
-  defaultCareerProfileKey: "dotnet-backend-engineer",
+  primaryCareerProfileKey: "dotnet-backend-engineer",
   defaultTargetLevel: "senior",
 };
 
@@ -184,7 +184,14 @@ function setupApi(options: ApiOptions = {}) {
     if (path === "/api/v1/career-profiles") return list as never;
     if (path === "/api/v1/developer-profile") {
       if (options.failDeveloperProfile) throw new Error("developer profile unavailable");
-      return developer as never;
+      return { defaultTargetLevel: developer.defaultTargetLevel } as never;
+    }
+    if (path === "/api/v1/bootstrap") {
+      if (options.failDeveloperProfile) throw new Error("bootstrap unavailable");
+      return {
+        primaryCareerProfileKey: developer.primaryCareerProfileKey,
+        selectedCareerProfileKeys: developer.primaryCareerProfileKey ? [developer.primaryCareerProfileKey] : [],
+      } as never;
     }
     if (path === "/api/v1/coding-challenges") {
       if (options.failCodingChallenges) throw new Error("coding challenges unavailable");
@@ -292,7 +299,7 @@ describe("CareerProfilesPage", () => {
 
     cleanup();
     serverApiJsonMock.mockClear();
-    setupApi({ developerProfile: { defaultCareerProfileKey: null, defaultTargetLevel: null } });
+    setupApi({ developerProfile: { primaryCareerProfileKey: null, defaultTargetLevel: null } });
     await renderPage();
     expect(
       within(screen.getByRole("region", { name: "Career Profile picker" }))
@@ -321,7 +328,7 @@ describe("CareerProfilesPage", () => {
 
     cleanup();
     serverApiJsonMock.mockClear();
-    setupApi({ developerProfile: { defaultCareerProfileKey: null, defaultTargetLevel: "ai_assessed" } });
+    setupApi({ developerProfile: { primaryCareerProfileKey: null, defaultTargetLevel: "ai_assessed" } });
     await renderPage({ level: "nonsense" });
     expect(screen.getByText(".NET Backend Engineer mid expectation")).toBeTruthy();
   });

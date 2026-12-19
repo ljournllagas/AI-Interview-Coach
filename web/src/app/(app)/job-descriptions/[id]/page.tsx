@@ -30,19 +30,14 @@ export default async function JobDescriptionPage({
   let bootstrap: Bootstrap;
   let profiles: PrepBriefProfileOption[] = [];
   let resumes: PrepBriefResumeOption[] = [];
-  let defaultCareerProfileKey: string | null = null;
-
   try {
-    const [loadedJob, loadedCatalogue, loadedBootstrap, profileRows, resumeSummaries, developerProfile] =
+    const [loadedJob, loadedCatalogue, loadedBootstrap, profileRows, resumeSummaries] =
       await Promise.all([
         serverApiJson<Detail>(`/api/v1/job-descriptions/${id}`),
         serverApiJson<CatalogueSkill[]>("/api/v1/skills").catch(() => []),
         serverApiJson<Bootstrap>("/api/v1/bootstrap"),
         serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
         serverApiJson<ResumeSummary[]>("/api/v1/resumes").catch(() => []),
-        serverApiJson<{ defaultCareerProfileKey?: string | null }>(
-          "/api/v1/developer-profile",
-        ).catch(() => null),
       ]);
     job = loadedJob;
     catalogue = loadedCatalogue;
@@ -51,7 +46,6 @@ export default async function JobDescriptionPage({
       key: profile.key,
       displayName: profile.displayName,
     }));
-    defaultCareerProfileKey = developerProfile?.defaultCareerProfileKey ?? null;
     const activeResumes = (Array.isArray(resumeSummaries) ? resumeSummaries : []).filter(
       (resume) => resume.status === "active",
     );
@@ -91,7 +85,7 @@ export default async function JobDescriptionPage({
       aiConsentState={bootstrap.aiConsentState}
       profiles={profiles}
       resumes={resumes}
-      defaultCareerProfileKey={defaultCareerProfileKey}
+      primaryCareerProfileKey={bootstrap.primaryCareerProfileKey ?? null}
     />
   );
 }

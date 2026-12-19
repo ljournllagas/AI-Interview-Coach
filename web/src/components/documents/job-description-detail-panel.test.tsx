@@ -83,7 +83,7 @@ describe("JobDescriptionDetail prep brief wiring", () => {
             analysisStatus: "completed",
           },
         ]}
-        defaultCareerProfileKey="dotnet-backend-engineer"
+        primaryCareerProfileKey="dotnet-backend-engineer"
       />,
     );
 
@@ -103,7 +103,7 @@ describe("JobDescriptionDetail prep brief wiring", () => {
         analysisStatus: "completed",
       },
     ]);
-    expect(initial.defaultCareerProfileKey).toBe("dotnet-backend-engineer");
+    expect(initial.primaryCareerProfileKey).toBe("dotnet-backend-engineer");
     const panel = screen.getByTestId("prep-brief-panel");
     const dangerZone = screen.getByText("Danger zone");
     expect(panel.compareDocumentPosition(dangerZone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

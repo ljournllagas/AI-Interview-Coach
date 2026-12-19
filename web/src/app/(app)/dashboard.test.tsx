@@ -38,6 +38,17 @@ const bootstrap: Bootstrap = {
     remainingPhp: 850,
     warning: false,
   },
+  onboarding: { complete: true, currentStep: null },
+  primaryCareerProfileKey: "dotnet-backend-engineer",
+  selectedCareerProfileKeys: ["dotnet-backend-engineer"],
+  aiAccess: {
+    keyState: "active",
+    keySource: "personal",
+    maskedKey: "••••••••1234",
+    tier: "paid",
+    limitedMode: false,
+    aiAvailable: true,
+  },
 };
 
 function interview(status: InterviewHistoryItem["status"]): InterviewHistoryItem {
@@ -286,7 +297,6 @@ describe("DashboardPage", () => {
       if (path === "/api/v1/developer-profile") {
         return {
           displayName: "Ada",
-          defaultCareerProfileKey: "dotnet-backend-engineer",
           defaultTargetLevel: "senior",
         };
       }

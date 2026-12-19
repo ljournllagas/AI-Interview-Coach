@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { Header } from "@/components/app-shell/header";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TabletRail } from "@/components/app-shell/tablet-rail";
@@ -24,14 +25,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
   let email: string;
   let openInterviewId: string | null = null;
+  let bootstrap: Bootstrap | null = null;
 
   try {
-    const [me, , interviews] = await Promise.all([
+    const [me, bootstrapValue, interviews] = await Promise.all([
       serverApiJson<{ email: string }>("/auth/me"),
       serverApiJson<Bootstrap>("/api/v1/bootstrap"),
       // A failed list still renders the shell; the nav falls back to the New Interview route.
       serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews").catch(() => []),
     ]);
+    bootstrap = bootstrapValue;
     email = me.email;
     openInterviewId =
       interviews.find((interview) => openInterviewStatuses.includes(interview.status))?.id ?? null;
@@ -44,7 +47,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     throw error;
   }
 
+  if (bootstrap?.onboarding && !bootstrap.onboarding.complete) {
+    const step = bootstrap.onboarding.currentStep ?? "profile";
+    redirect(`/onboarding?step=${encodeURIComponent(step)}&returnUrl=${encodeURIComponent(path)}`);
+  }
+
   return (
+    <AiAccessProvider initialAiAccess={bootstrap?.aiAccess}>
     <div className="flex min-h-screen">
       <a
         href="#main-content"
@@ -66,5 +75,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
       </div>
     </div>
+    </AiAccessProvider>
   );
 }

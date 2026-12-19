@@ -1,8 +1,13 @@
+"use client";
+
 import { BookOpen, Check, ChevronRight, GraduationCap } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { SaveLearningPlanButton } from "@/components/career-profiles/save-learning-plan-button";
-import { LinkButton } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
+import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import { userMessage } from "@/lib/api/errors";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
@@ -221,7 +226,8 @@ function skillRow(
 
 export function CareerProfileExplorer({
   profiles,
-  defaultProfileKey,
+  primaryProfileKey,
+  selectedProfileKeys,
   selectedProfile,
   detail,
   competencies,
@@ -231,7 +237,8 @@ export function CareerProfileExplorer({
   rubricStudy,
 }: {
   profiles: CareerProfileSummary[];
-  defaultProfileKey: string | null;
+  primaryProfileKey: string | null;
+  selectedProfileKeys: string[];
   selectedProfile: CareerProfileSummary;
   detail: CareerProfileDetail;
   competencies: CareerProfileCompetencies;
@@ -249,16 +256,48 @@ export function CareerProfileExplorer({
   const profileChallenges = codingChallenges.filter(
     (challenge) => challenge.careerProfileKey === selectedProfile.key,
   );
-  const isDefault = selectedProfile.key === defaultProfileKey;
+  const [selectedKeys, setSelectedKeys] = useState(selectedProfileKeys);
+  const [addingKey, setAddingKey] = useState<string | null>(null);
+  const [selectionMessage, setSelectionMessage] = useState<string | null>(null);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
+  const isPrimarySelected = selectedProfile.key === primaryProfileKey;
   const profileQuery = `profile=${encodeURIComponent(selectedProfile.key)}`;
   const levelQuery = `level=${encodeURIComponent(selectedLevel)}`;
   const orderedProfiles =
-    defaultProfileKey === null
+    primaryProfileKey === null
       ? profiles
       : [...profiles].sort(
           (left, right) =>
-            Number(right.key === defaultProfileKey) - Number(left.key === defaultProfileKey),
+            Number(right.key === primaryProfileKey) - Number(left.key === primaryProfileKey),
         );
+
+  const addToProfiles = async (profile: CareerProfileSummary) => {
+    if (addingKey !== null || selectedKeys.includes(profile.key)) return;
+    setAddingKey(profile.key);
+    setSelectionMessage(null);
+    setSelectionError(null);
+    try {
+      const primaryKey =
+        primaryProfileKey && selectedKeys.includes(primaryProfileKey)
+          ? primaryProfileKey
+          : profile.key;
+      await apiFetch("/api/v1/career-profile-selections", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profileKeys: [...selectedKeys, profile.key],
+          primaryProfileKey: primaryKey,
+        }),
+      });
+      setSelectedKeys((current) => [...current, profile.key]);
+      invalidateBootstrap();
+      setSelectionMessage(`${profile.displayName} added to your Career Profiles.`);
+    } catch (caught) {
+      setSelectionError(userMessage(caught, "Couldn't add this Career Profile. Try again."));
+    } finally {
+      setAddingKey(null);
+    }
+  };
   const selectedPresentation = profilePresentation(selectedProfile.key);
   const SelectedIcon = selectedPresentation.icon;
   const levelLabel =
@@ -284,48 +323,72 @@ export function CareerProfileExplorer({
             const selected = profile.key === selectedProfile.key;
             const presentation = profilePresentation(profile.key);
             const Icon = presentation.icon;
+            const inMyProfiles = selectedKeys.includes(profile.key);
 
             return (
-              <Link
-                key={profile.key}
-                href={`/career-profiles?profile=${encodeURIComponent(profile.key)}&level=${encodeURIComponent(selectedLevel)}`}
-                aria-current={selected ? "page" : undefined}
-                data-profile-accent={presentation.accent}
-                className={cn(
-                  "group flex min-w-0 flex-col gap-2 rounded-tile border p-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4",
-                  selected
-                    ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                    : "border-border bg-surface hover:border-border-strong hover:bg-background",
+              <div key={profile.key} className="flex min-w-0 flex-col gap-1.5">
+                <Link
+                  href={`/career-profiles?profile=${encodeURIComponent(profile.key)}&level=${encodeURIComponent(selectedLevel)}`}
+                  aria-current={selected ? "page" : undefined}
+                  data-profile-accent={presentation.accent}
+                  className={cn(
+                    "group flex min-w-0 flex-1 flex-col gap-2 rounded-tile border p-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4",
+                    selected
+                      ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                      : "border-border bg-surface hover:border-border-strong hover:bg-background",
+                  )}
+                >
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="profile-icon grid size-9 shrink-0 place-items-center rounded-field">
+                      <Icon aria-hidden className="size-4" />
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      {profile.key === primaryProfileKey && (
+                        <StatusPill tone="primary">Default</StatusPill>
+                      )}
+                      {selected && (
+                        <span className="grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
+                          <Check aria-hidden className="size-3" />
+                          <span className="sr-only">Selected</span>
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="text-sm leading-snug font-medium text-text-primary">
+                      {profile.displayName}
+                    </span>
+                    <span className="text-xs leading-snug text-text-secondary">
+                      {presentation.hook}
+                    </span>
+                  </span>
+                </Link>
+                {!inMyProfiles && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={addingKey !== null}
+                    onClick={() => void addToProfiles(profile)}
+                    className="w-full justify-center"
+                  >
+                    {addingKey === profile.key ? "Adding…" : "Add to my profiles"}
+                  </Button>
                 )}
-              >
-                <span className="flex items-start justify-between gap-2">
-                  <span className="profile-icon grid size-9 shrink-0 place-items-center rounded-field">
-                    <Icon aria-hidden className="size-4" />
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    {profile.key === defaultProfileKey && (
-                      <StatusPill tone="primary">Default</StatusPill>
-                    )}
-                    {selected && (
-                      <span className="grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
-                        <Check aria-hidden className="size-3" />
-                        <span className="sr-only">Selected</span>
-                      </span>
-                    )}
-                  </span>
-                </span>
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-sm leading-snug font-medium text-text-primary">
-                    {profile.displayName}
-                  </span>
-                  <span className="text-xs leading-snug text-text-secondary">
-                    {presentation.hook}
-                  </span>
-                </span>
-              </Link>
+              </div>
             );
           })}
         </div>
+        {selectionMessage && (
+          <p role="status" className="text-sm text-success">
+            {selectionMessage}
+          </p>
+        )}
+        {selectionError && (
+          <p role="alert" className="text-sm text-danger">
+            {selectionError}
+          </p>
+        )}
       </section>
 
       <Card data-profile-accent={selectedPresentation.accent} className="overflow-hidden">
@@ -340,7 +403,7 @@ export function CareerProfileExplorer({
                   <h2 className="font-heading text-2xl font-semibold tracking-[-0.03em] text-text-primary">
                     {detail.displayName}
                   </h2>
-                  {isDefault && <StatusPill tone="primary">Your default</StatusPill>}
+                  {isPrimarySelected && <StatusPill tone="primary">Your default</StatusPill>}
                 </div>
                 <p className="text-sm font-medium text-text-secondary">
                   {selectedPresentation.hook}
@@ -388,11 +451,11 @@ export function CareerProfileExplorer({
               View progress
             </LinkButton>
             <LinkButton
-              href="/settings#developer-profile"
+              href="/settings#career-profiles"
               variant="ghost"
               className="col-span-2 justify-center sm:col-span-1"
             >
-              Change default
+              Manage profiles
             </LinkButton>
           </div>
 

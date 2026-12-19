@@ -6,11 +6,18 @@ import { DeleteAllData } from "@/components/deletion/delete-all-data";
 import { AccountSection } from "@/components/settings/account-section";
 import { AppearanceForm, type Theme } from "@/components/settings/appearance-form";
 import { BudgetForm } from "@/components/settings/budget-form";
-import { DeveloperProfileForm, type CareerProfileOption, type DeveloperProfile } from "@/components/settings/developer-profile-form";
+import {
+  CareerProfilesSection,
+  type ProfileOption,
+  type SelectedProfileRow,
+} from "@/components/settings/career-profiles-section";
+import { DeveloperProfileForm, type DeveloperProfile } from "@/components/settings/developer-profile-form";
+import { GeminiKeySection } from "@/components/settings/gemini-key-section";
 import { PrivacySection, type AiConsent } from "@/components/settings/privacy-section";
 import { SettingsNav } from "@/components/settings/settings-nav";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import type { GeminiKeyMetadata, OnboardingView } from "@/lib/onboarding/types";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 
@@ -25,6 +32,8 @@ type SettingsView = {
 const sections = [
   { id: "appearance", label: "Appearance" },
   { id: "developer-profile", label: "Developer Profile" },
+  { id: "career-profiles", label: "Career Profiles" },
+  { id: "gemini-key", label: "Gemini API key" },
   { id: "ai-budget", label: "AI Budget" },
   { id: "privacy", label: "Privacy" },
   { id: "data", label: "Data" },
@@ -35,32 +44,40 @@ export default async function SettingsPage() {
   const path = (await headers()).get("x-pathname") ?? "/settings";
   let settings: SettingsView;
   let profile: DeveloperProfile;
-  let careerProfiles: CareerProfileOption[] | null;
+  let careerProfiles: ProfileOption[];
+  let selections: { profiles: SelectedProfileRow[] };
+  let keyMetadata: GeminiKeyMetadata;
+  let onboarding: OnboardingView;
   let email: string;
   let budget: { spentPhp: number; capPhp: number; remainingPhp: number } | null;
 
   try {
-    const [settingsView, developerProfile, me, profileOptions, bootstrap] = await Promise.all([
-      serverApiJson<SettingsView>("/api/v1/settings"),
-      serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
-      serverApiJson<{ email: string }>("/auth/me"),
-      serverApiJson<CareerProfileOption[]>("/api/v1/career-profiles").catch(() => null),
-      serverApiJson<{ budget: { spentPhp: number; capPhp: number; remainingPhp: number } }>(
-        "/api/v1/bootstrap",
-      ).catch(() => null),
-    ]);
+    const [settingsView, developerProfile, me, profileOptions, bootstrap, selectionView, key, onboardingView] =
+      await Promise.all([
+        serverApiJson<SettingsView>("/api/v1/settings"),
+        serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
+        serverApiJson<{ email: string }>("/auth/me"),
+        serverApiJson<ProfileOption[]>("/api/v1/career-profiles").catch(() => []),
+        serverApiJson<{ budget: { spentPhp: number; capPhp: number; remainingPhp: number } }>(
+          "/api/v1/bootstrap",
+        ).catch(() => null),
+        serverApiJson<{ profiles: SelectedProfileRow[] }>("/api/v1/career-profile-selections"),
+        serverApiJson<GeminiKeyMetadata>("/api/v1/settings/gemini-key"),
+        serverApiJson<OnboardingView>("/api/v1/onboarding"),
+      ]);
     settings = settingsView;
     profile = developerProfile;
     email = me.email;
-    careerProfiles = profileOptions;
+    careerProfiles = Array.isArray(profileOptions) ? profileOptions : [];
     budget = bootstrap?.budget ?? null;
+    selections = selectionView;
+    keyMetadata = key;
+    onboarding = onboardingView;
   } catch (error) {
-    // Pages and layouts render concurrently, so this page needs the same two guards.
     if (error instanceof UnauthorizedError) {
       redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
     }
     if (error instanceof NotReadyError) return <ConnectingShell />;
-
     throw error;
   }
 
@@ -68,7 +85,7 @@ export default async function SettingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Settings"
-        description="Manage your profile, appearance, AI budget, privacy and data."
+        description="Manage your profile, Career Profiles, Gemini API key, appearance, AI budget, privacy and account."
       />
 
       <div className="grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
@@ -91,10 +108,30 @@ export default async function SettingsPage() {
               <CardDescription>Used to prefill new interviews and set a default level.</CardDescription>
             </CardHeader>
             <CardContent>
-              <DeveloperProfileForm
-                initialProfile={profile}
-                careerProfiles={careerProfiles}
-                account={email}
+              <DeveloperProfileForm initialProfile={profile} account={email} />
+            </CardContent>
+          </Card>
+
+          <Card id="career-profiles" className="scroll-mt-36 lg:scroll-mt-24">
+            <CardHeader>
+              <CardTitle>Career Profiles</CardTitle>
+              <CardDescription>Add, remove and choose the primary profile for quick starts.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CareerProfilesSection initialProfiles={selections.profiles} allProfiles={careerProfiles} />
+            </CardContent>
+          </Card>
+
+          <Card id="gemini-key" className="scroll-mt-36 lg:scroll-mt-24">
+            <CardHeader>
+              <CardTitle>Gemini API key</CardTitle>
+              <CardDescription>AI features use your own verified, encrypted Gemini API key.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <GeminiKeySection
+                initialMetadata={keyMetadata}
+                isOwner={keyMetadata.appManagedKeyEnabled !== null}
+                limitedModeAcknowledged={onboarding.steps.geminiKey.limitedModeAcknowledged}
               />
             </CardContent>
           </Card>
@@ -137,7 +174,7 @@ export default async function SettingsPage() {
           <Card id="account" className="scroll-mt-36 lg:scroll-mt-24">
             <CardHeader>
               <CardTitle>Account</CardTitle>
-              <CardDescription>Session and access to this workspace.</CardDescription>
+              <CardDescription>Export or delete your account and session.</CardDescription>
             </CardHeader>
             <CardContent>
               <AccountSection email={email} />

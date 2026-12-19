@@ -5,9 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useAiAccess } from "@/components/ai/ai-access-provider";
+import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { AnswerForm } from "@/components/interviews/answer-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import type {
@@ -87,6 +90,8 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
+  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
 
   const isNotFound = (caught: unknown) => caught instanceof ApiError && caught.status === 404;
 
@@ -130,7 +135,7 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
   };
 
   const retry = async () => {
-    if (busy !== null) return;
+    if (busy !== null || aiBlocked) return;
     setError(null);
     setBusy("evaluate");
     try {
@@ -140,7 +145,8 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
       );
       setDrill(updated);
     } catch (caught) {
-      setError(userMessage(caught, "Couldn't evaluate your answer. Retry evaluation. Try again."));
+      if (isKeyStateError(caught)) void refreshAiAccess();
+      setError(aiErrorMessage(caught, "Couldn't evaluate your answer. Retry evaluation. Try again."));
       if (isNotFound(caught)) setGone(true);
     } finally {
       setBusy(null);
@@ -168,7 +174,8 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
             );
       router.replace(`/practice/${next.id}`);
     } catch (caught) {
-      setError(userMessage(caught, "Couldn't start another practice drill. Try again."));
+      if (isKeyStateError(caught)) void refreshAiAccess();
+      setError(aiErrorMessage(caught, "Couldn't start another practice drill. Try again."));
       if (isNotFound(caught)) setGone(true);
     } finally {
       setBusy(null);
@@ -210,6 +217,9 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
           <span>{`Judged at: ${levelLabel(drill.judgedLevel)}`}</span>
         </p>
       </div>
+
+      {aiBlocked && <AiUnavailableNotice feature="practice" />}
+      {!aiBlocked && <AiTierNotice />}
 
       {error && (
         <div
@@ -261,7 +271,7 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
                 <div>
                   <Button
                     type="button"
-                    disabled={busy !== null}
+                    disabled={busy !== null || aiBlocked}
                     aria-busy={busy === "evaluate"}
                     onClick={() => void retry()}
                   >

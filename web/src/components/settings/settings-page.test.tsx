@@ -49,6 +49,33 @@ const settingsView = {
   },
 };
 
+const keyMetadata = {
+  state: "missing" as const,
+  source: "none" as const,
+  maskedKey: null,
+  tier: null,
+  verifiedAt: null,
+  tierObservedAt: null,
+  invalidatedAt: null,
+  revokedAt: null,
+  appManagedKeyEnabled: null,
+};
+
+const onboardingView = {
+  completedAt: "2026-12-19T00:00:00Z",
+  currentStep: null,
+  steps: {
+    profile: { complete: true },
+    careerProfiles: {
+      complete: true,
+      selectedProfileKeys: ["ai-engineer"],
+      primaryProfileKey: "ai-engineer",
+    },
+    geminiKey: { complete: true, state: "missing", source: "none", limitedModeAcknowledged: true },
+    consent: { complete: true, state: "current", currentVersion: "2026-12-19-user-keys" },
+  },
+};
+
 function mockSettings() {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     switch (path) {
@@ -59,13 +86,34 @@ function mockSettings() {
           displayName: "Ada",
           currentRole: "Engineer",
           yearsExperience: 4.5,
-          defaultCareerProfileKey: "ai-engineer",
           defaultTargetLevel: "senior",
         } as never;
       case "/auth/me":
         return { email: "ada@example.com" } as never;
       case "/api/v1/career-profiles":
-        return [] as never;
+        return [
+          { key: "ai-engineer", displayName: "AI Engineer", description: "AI profile." },
+        ] as never;
+      case "/api/v1/bootstrap":
+        return {
+          budget: { capPhp: 1000, spentPhp: 0, reservedPhp: 0, remainingPhp: 1000, warning: false },
+        } as never;
+      case "/api/v1/career-profile-selections":
+        return {
+          profiles: [
+            {
+              profileKey: "ai-engineer",
+              displayName: "AI Engineer",
+              description: "AI profile.",
+              isPrimary: true,
+              selectedAt: "2026-12-19T00:00:00Z",
+            },
+          ],
+        } as never;
+      case "/api/v1/settings/gemini-key":
+        return keyMetadata as never;
+      case "/api/v1/onboarding":
+        return onboardingView as never;
       default:
         throw new Error(`unexpected path: ${path}`);
     }
@@ -95,6 +143,7 @@ describe("SettingsPage", () => {
   });
 
   it("settings_page_renders_form_when_career_profiles_fail", async () => {
+    mockSettings();
     serverApiJsonMock.mockImplementation(async (path: string) => {
       switch (path) {
         case "/api/v1/settings":
@@ -104,13 +153,30 @@ describe("SettingsPage", () => {
             displayName: "Ada",
             currentRole: "Engineer",
             yearsExperience: 4.5,
-            defaultCareerProfileKey: "ai-engineer",
             defaultTargetLevel: "senior",
           } as never;
         case "/auth/me":
           return { email: "ada@example.com" } as never;
         case "/api/v1/career-profiles":
           throw new ApiError(500, "x");
+        case "/api/v1/bootstrap":
+          return { budget: { capPhp: 1000, spentPhp: 0, reservedPhp: 0, remainingPhp: 1000, warning: false } } as never;
+        case "/api/v1/career-profile-selections":
+          return {
+            profiles: [
+              {
+                profileKey: "ai-engineer",
+                displayName: "AI Engineer",
+                description: "AI profile.",
+                isPrimary: true,
+                selectedAt: "2026-12-19T00:00:00Z",
+              },
+            ],
+          } as never;
+        case "/api/v1/settings/gemini-key":
+          return keyMetadata as never;
+        case "/api/v1/onboarding":
+          return onboardingView as never;
         default:
           throw new Error(`unexpected path: ${path}`);
       }
@@ -118,7 +184,7 @@ describe("SettingsPage", () => {
 
     render(await SettingsPage());
 
-    expect(screen.getByText("Career Profiles couldn't be loaded.")).toBeTruthy();
+    expect(screen.getByText("AI Engineer")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
   });
 
@@ -128,7 +194,7 @@ describe("SettingsPage", () => {
     render(await SettingsPage());
 
     expect(
-      screen.getByText("Manage your profile, appearance, AI budget, privacy and data."),
+      screen.getByText("Manage your profile, Career Profiles, Gemini API key, appearance, AI budget, privacy and account."),
     ).toBeTruthy();
     expect((screen.getByLabelText("Monthly AI budget") as HTMLInputElement).value).toBe("1000");
     expect((screen.getByLabelText("Default interview duration") as HTMLSelectElement).value).toBe(

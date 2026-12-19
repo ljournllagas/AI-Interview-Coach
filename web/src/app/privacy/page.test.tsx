@@ -12,8 +12,10 @@ describe("PrivacyPage", () => {
 
     expect(screen.getByRole("heading", { name: "AI Consent" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Voice sessions" })).toBeTruthy();
-    expect(screen.getByText("Notice version 2026-12-19")).toBeTruthy();
-    expect(screen.getByText("Notice version 2026-12-13")).toBeTruthy();
+    expect(screen.getAllByText("Notice version 2026-12-19-user-keys")).toHaveLength(2);
+    expect(screen.getByText(/own API key/)).toBeTruthy();
+    expect(screen.getAllByText(/Free-tier Gemini content may be used by Google/).length).toBe(2);
+    expect(screen.getByText(/encrypted at rest/)).toBeTruthy();
     expect(screen.getByText(/Guided Study workspace topics/)).toBeTruthy();
     expect(screen.getByText(/resource titles, notes and links/)).toBeTruthy();
     expect(container.querySelector("#voice")).toBeTruthy();

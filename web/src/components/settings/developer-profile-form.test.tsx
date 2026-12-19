@@ -16,14 +16,10 @@ const profile = {
   displayName: "Ada",
   currentRole: "Engineer",
   yearsExperience: 4.5,
-  defaultCareerProfileKey: null,
   defaultTargetLevel: "senior",
 };
 
-const profiles = [
-  { key: "ai-engineer", displayName: "AI Engineer" },
-  { key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" },
-];
+
 
 const account = "ada@example.com";
 
@@ -40,7 +36,7 @@ afterEach(cleanup);
 
 describe("DeveloperProfileForm", () => {
   it("labels_the_mid_target_level_consistently", () => {
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
 
     expect(screen.getByRole("option", { name: "Mid-level" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Mid" })).toBeNull();
@@ -55,7 +51,7 @@ describe("DeveloperProfileForm", () => {
       defaultTargetLevel: "senior",
     });
 
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
 
     await waitFor(() =>
       expect((screen.getByLabelText("Display name") as HTMLInputElement).value).toBe(
@@ -76,7 +72,7 @@ describe("DeveloperProfileForm", () => {
       defaultTargetLevel: "senior",
     });
 
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
 
     expect(screen.getByText("Restored your unsaved changes")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
@@ -93,7 +89,7 @@ describe("DeveloperProfileForm", () => {
       defaultTargetLevel: "senior",
     });
 
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
 
     expect((screen.getByLabelText("Display name") as HTMLInputElement).value).toBe("Ada");
     expect(screen.queryByText("Restored your unsaved changes")).toBeNull();
@@ -102,7 +98,7 @@ describe("DeveloperProfileForm", () => {
   it("drops_the_draft_once_the_edits_are_saved", async () => {
     apiFetchMock.mockResolvedValue(undefined as never);
 
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
     fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
     await waitFor(() => expect(sessionStorage.length).toBeGreaterThan(0));
 
@@ -118,7 +114,7 @@ describe("DeveloperProfileForm", () => {
       }),
     );
 
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
     fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ada L" } });
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
@@ -132,7 +128,7 @@ describe("DeveloperProfileForm", () => {
   });
 
   it("validates_years_out_of_range_inline_without_calling_the_api", async () => {
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
     const years = screen.getByLabelText("Years of experience") as HTMLInputElement;
     fireEvent.change(years, { target: { value: "99" } });
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
@@ -148,7 +144,7 @@ describe("DeveloperProfileForm", () => {
   });
 
   it("validates_years_precision_inline_and_clears_the_error_on_edit", async () => {
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
     const years = screen.getByLabelText("Years of experience") as HTMLInputElement;
     fireEvent.change(years, { target: { value: "4.55" } });
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
@@ -172,7 +168,7 @@ describe("DeveloperProfileForm", () => {
   it("server_error_keeps_input", async () => {
     apiFetchMock.mockRejectedValue(new ApiError(500, "Something failed."));
 
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
     fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
@@ -187,7 +183,7 @@ describe("DeveloperProfileForm", () => {
   it("not_ready_on_save_keeps_input_no_reload", async () => {
     apiFetchMock.mockRejectedValue(new NotReadyError());
 
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
     fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
@@ -200,103 +196,22 @@ describe("DeveloperProfileForm", () => {
     expect(location.href).toBe("");
   });
 
-  it("lists_profiles_and_none", async () => {
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+  it("saves profile fields without a default Career Profile control", async () => {
+    apiFetchMock.mockResolvedValue(undefined as never);
 
-    const select = screen.getByLabelText("Default Career Profile") as HTMLSelectElement;
-
-    expect(Array.from(select.options).map((option) => option.text)).toEqual([
-      "None",
-      "AI Engineer",
-      ".NET Backend Engineer",
-    ]);
-    expect(select.disabled).toBe(false);
-    expect(screen.queryByText("Career Profiles arrive in a later update.")).toBeNull();
-  });
-
-  it("submits_chosen_key", async () => {
-    apiFetchMock.mockResolvedValue(profile);
-
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
-    fireEvent.change(screen.getByLabelText("Default Career Profile"), {
-      target: { value: "dotnet-backend-engineer" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
-
-    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
-    const body = JSON.parse(apiFetchMock.mock.calls[0][1]!.body as string);
-    expect(body.defaultCareerProfileKey).toBe("dotnet-backend-engineer");
-  });
-
-  it("none_sends_null", async () => {
-    apiFetchMock.mockResolvedValue(profile);
-
-    render(
-      <DeveloperProfileForm
-        initialProfile={{ ...profile, defaultCareerProfileKey: "ai-engineer" }}
-        careerProfiles={profiles}
-        account={account}
-      />,
-    );
-    fireEvent.change(screen.getByLabelText("Default Career Profile"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
-
-    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
-    const body = JSON.parse(apiFetchMock.mock.calls[0][1]!.body as string);
-    expect(body.defaultCareerProfileKey).toBeNull();
-  });
-
-  it("stale_key_shows_no_longer_available_and_is_sent_back", async () => {
-    apiFetchMock.mockResolvedValue(profile);
-
-    render(
-      <DeveloperProfileForm
-        initialProfile={{ ...profile, defaultCareerProfileKey: "legacy-key" }}
-        careerProfiles={profiles}
-        account={account}
-      />,
-    );
-    const select = screen.getByLabelText("Default Career Profile") as HTMLSelectElement;
-
-    expect(select.selectedOptions[0].text).toBe("No longer available");
-    expect(select.value).toBe("legacy-key");
-
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
+    expect(screen.queryByLabelText("Default Career Profile")).toBeNull();
     fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
     const body = JSON.parse(apiFetchMock.mock.calls[0][1]!.body as string);
-    expect(body.defaultCareerProfileKey).toBe("legacy-key");
-  });
-
-  it("load_failure_disables_selector_and_keeps_stored_key", async () => {
-    apiFetchMock.mockResolvedValue(profile);
-
-    render(
-      <DeveloperProfileForm
-        initialProfile={{ ...profile, defaultCareerProfileKey: "ai-engineer" }}
-        careerProfiles={null}
-        account={account}
-      />,
-    );
-    const select = screen.getByLabelText("Default Career Profile") as HTMLSelectElement;
-
-    expect(select.disabled).toBe(true);
-    expect(select.selectedOptions[0].text).toBe("ai-engineer");
-    expect(screen.queryByText("No longer available")).toBeNull();
-    expect(screen.getByText("Career Profiles couldn't be loaded.")).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff Engineer" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
-
-    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
-    const body = JSON.parse(apiFetchMock.mock.calls[0][1]!.body as string);
-    expect(body.defaultCareerProfileKey).toBe("ai-engineer");
     expect(body.currentRole).toBe("Staff Engineer");
+    expect("defaultCareerProfileKey" in body).toBe(false);
   });
 
   it("marks_unsaved_edits_and_guards_the_unload", async () => {
-    render(<DeveloperProfileForm initialProfile={profile} careerProfiles={profiles} account={account} />);
+    render(<DeveloperProfileForm initialProfile={profile} account={account} />);
 
     const save = screen.getByRole("button", { name: "Save profile" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
+import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { Button, LinkButton } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,8 +14,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { aiErrorMessage, aiErrorAction, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch, getBootstrap } from "@/lib/api/client";
-import { ApiError, userMessage } from "@/lib/api/errors";
+import { ApiError } from "@/lib/api/errors";
 import type { AnalysisStatus } from "@/lib/documents/types";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
@@ -54,11 +57,14 @@ export function AnalysisPanel({
   const [busy, setBusy] = useState<"save" | "analyze" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
   useUnsavedChanges(dirty);
 
   const runAnalysis = async (force: boolean) => {
+    if (aiBlocked) return;
     setBusy("analyze");
     setError(null);
 
@@ -79,12 +85,14 @@ export function AnalysisPanel({
         setError("Turn on AI features in Settings, then try again.");
       }
     } catch (caught) {
+      const action = aiErrorAction(caught);
+      if (isKeyStateError(caught)) void refreshAiAccess();
       // A failed re-analysis leaves the existing analysis and its form in place.
-      if (force) {
+      if (force && !action) {
         setError("Re-analysis failed. Your current analysis is unchanged.");
       } else {
         setError(
-          userMessage(
+          aiErrorMessage(
             caught,
             version.analysisStatus === "consent_required" && !consentCurrent
               ? "Turn on AI features in Settings, then try again."
@@ -126,6 +134,8 @@ export function AnalysisPanel({
     return (
       <>
         <form onSubmit={save} className="flex flex-col gap-4">
+          {aiBlocked && <AiUnavailableNotice feature="analysis" />}
+          {!aiBlocked && <AiTierNotice />}
           {error && (
             <p role="alert" className="text-sm text-danger">
               {error}
@@ -141,7 +151,7 @@ export function AnalysisPanel({
             <Button
               type="button"
               variant="outline"
-              disabled={busy !== null}
+              disabled={busy !== null || aiBlocked}
               onClick={() => {
                 if (version.analysisEdited) {
                   setConfirming(true);
@@ -176,6 +186,7 @@ export function AnalysisPanel({
                 </Button>
                 <Button
                   type="button"
+                  disabled={aiBlocked}
                   onClick={() => {
                     setConfirming(false);
                     void runAnalysis(true);
@@ -199,7 +210,7 @@ export function AnalysisPanel({
 
   const retryButton = (
     <div>
-      <Button disabled={busy !== null} onClick={() => void runAnalysis(false)}>
+      <Button disabled={busy !== null || aiBlocked} onClick={() => void runAnalysis(false)}>
         {busy !== null ? "Analysing…" : "Retry"}
       </Button>
     </div>
@@ -209,13 +220,15 @@ export function AnalysisPanel({
     // The stored status is a snapshot; consent was granted after it was written.
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
+        {aiBlocked && <AiUnavailableNotice feature="analysis" />}
+        {!aiBlocked && <AiTierNotice />}
         {errorNotice}
         <p>Analysis hasn&apos;t run yet. AI features are on, so you can analyse this text now.</p>
         <p className="text-xs text-text-muted">
           Analysis sends this text to Google Gemini and uses your AI budget.
         </p>
         <div>
-          <Button disabled={busy !== null} onClick={() => void runAnalysis(false)}>
+          <Button disabled={busy !== null || aiBlocked} onClick={() => void runAnalysis(false)}>
             {busy !== null ? "Analysing…" : "Analyse now"}
           </Button>
         </div>
@@ -226,15 +239,18 @@ export function AnalysisPanel({
   if (version.analysisStatus === "consent_required") {
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
+        {aiBlocked && <AiUnavailableNotice feature="analysis" />}
         {errorNotice}
-        <p>
-          Analysis sends this text to Google Gemini. It stays off until you turn on AI features.
-        </p>
+        {!aiBlocked && (
+          <p>
+            Analysis sends this text to Google Gemini. It stays off until you turn on AI features.
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
-          <LinkButton href="/settings#privacy">Open Settings to turn on AI</LinkButton>
+          {!aiBlocked && <LinkButton href="/settings#privacy">Open Settings to turn on AI</LinkButton>}
           <Button
             variant="outline"
-            disabled={busy !== null}
+            disabled={busy !== null || aiBlocked}
             onClick={() => void runAnalysis(false)}
           >
             {busy !== null ? "Analysing…" : "Retry"}
@@ -256,6 +272,7 @@ export function AnalysisPanel({
   if (version.analysisStatus === "failed") {
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
+        {aiBlocked && <AiUnavailableNotice feature="analysis" />}
         {errorNotice}
         {!error && <p className="font-medium text-text-primary">Analysis failed.</p>}
         <FailureReason consentCurrent={consentCurrent} />
@@ -267,6 +284,7 @@ export function AnalysisPanel({
 
   return (
     <div className="flex flex-col gap-3 text-sm text-text-secondary">
+      {aiBlocked && <AiUnavailableNotice feature="analysis" />}
       {errorNotice}
       <p>{message}</p>
       {retryButton}

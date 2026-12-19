@@ -19,6 +19,8 @@ import { ScoreRing } from "@/components/ui/score-ring";
 import { ReportNav, revealSection } from "./report-nav";
 import { Fragment, useEffect, useState } from "react";
 
+import { useAiAccess } from "@/components/ai/ai-access-provider";
+import { AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -84,6 +86,8 @@ export function ReportView({
   competencyGuidance?: StudyCompetencyGuidance[];
 }) {
   const router = useRouter();
+  const { aiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
   // A pending row polls itself; the room remounts this view when it hands over a newer row.
   const [live, setLive] = useState<InterviewReportView | undefined>(undefined);
   const [stalePending, setStalePending] = useState(false);
@@ -241,6 +245,7 @@ export function ReportView({
   return (
     <section aria-label="Interview report" className="flex flex-col gap-5">
       {report?.status === "completed" && <ReportNav />}
+      {canRetry && aiBlocked && <AiUnavailableNotice feature="report" />}
       {error !== null && (
         <p role="alert" className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
@@ -259,7 +264,7 @@ export function ReportView({
               >
                 View transcript
               </Link>
-              {canRetry && <Button onClick={onRetry}>Retry</Button>}
+              {canRetry && <Button disabled={aiBlocked} onClick={onRetry}>Retry</Button>}
             </div>
           </div>
           <p className="text-sm text-text-secondary">
@@ -287,7 +292,7 @@ export function ReportView({
               <Button variant="outline" onClick={onReload}>
                 Refresh now
               </Button>
-              {canRetry && <Button onClick={onRetry}>Retry</Button>}
+              {canRetry && <Button disabled={aiBlocked} onClick={onRetry}>Retry</Button>}
             </div>
           </div>
           <div aria-hidden className="flex flex-col gap-3">

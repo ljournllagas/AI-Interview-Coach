@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useAiAccess } from "@/components/ai/ai-access-provider";
+import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { VoiceConsentModal } from "@/components/consent/voice-consent-modal";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,8 +17,9 @@ import {
 import { SignalOrb } from "@/components/ui/signal-orb";
 import { SignalWave } from "@/components/ui/signal-wave";
 import { StatusPill } from "@/components/ui/status-pill";
+import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch, getBootstrap, invalidateBootstrap } from "@/lib/api/client";
-import { userMessage } from "@/lib/api/errors";
+
 import type {
   CompleteInterviewResponse,
   InterviewEnvelope,
@@ -70,6 +73,8 @@ export function VoiceRoom({
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
 
   const sessionRef = useRef<LiveSession | null>(null);
   const socketRef = useRef<LiveSocket | null>(null);
@@ -199,18 +204,26 @@ export function VoiceRoom({
       createSocket,
       now: () => Date.now(),
       fetchToken: async (connectionId, attempt) => {
-        const view = await apiFetch<LiveTokenView>(`/api/v1/interviews/${id}/live-token`, {
-          method: "POST",
-          headers: {
-            "X-Voice-Connection-Id": connectionId,
-            "X-Voice-Attempt": String(attempt),
-          },
-        });
-        return {
-          token: view.token,
-          websocketUrl: view.websocketUrl,
-          expiresAt: new Date(view.expiresAt).getTime(),
-        };
+        try {
+          const view = await apiFetch<LiveTokenView>(`/api/v1/interviews/${id}/live-token`, {
+            method: "POST",
+            headers: {
+              "X-Voice-Connection-Id": connectionId,
+              "X-Voice-Attempt": String(attempt),
+            },
+          });
+          return {
+            token: view.token,
+            websocketUrl: view.websocketUrl,
+            expiresAt: new Date(view.expiresAt).getTime(),
+          };
+        } catch (caught) {
+          if (isKeyStateError(caught)) {
+            setError(aiErrorMessage(caught, "Couldn't start the voice session."));
+            void refreshAiAccess();
+          }
+          throw caught;
+        }
       },
       postBatch: async (batch) => {
         const response = await apiFetch<TranscriptSegmentResponse>(
@@ -327,6 +340,7 @@ export function VoiceRoom({
   };
 
   const connectAfterConsent = async () => {
+    if (aiBlocked) return;
     setError(null);
     setMicError(null);
     stopMicCapture();
@@ -367,6 +381,7 @@ export function VoiceRoom({
   };
 
   const connectFlow = async () => {
+    if (aiBlocked) return;
     setError(null);
     if (interview.status !== "active") return;
     const telemetry = getTelemetry();
@@ -463,7 +478,8 @@ export function VoiceRoom({
       telemetry.emit("voice.client.pause.succeeded");
       onEnvelope(envelope);
     } catch (caught) {
-      setError(userMessage(caught, "Couldn't pause the session. Try again."));
+      if (isKeyStateError(caught)) void refreshAiAccess();
+      setError(aiErrorMessage(caught, "Couldn't pause the session. Try again."));
       telemetry.emit("voice.client.pause.failed", voiceErrorFields(caught), "warning");
     } finally {
       setBusy(false);
@@ -490,7 +506,8 @@ export function VoiceRoom({
       telemetry.emit("voice.client.end.succeeded", { reason });
       onEnvelope(response);
     } catch (caught) {
-      setError(userMessage(caught, "Couldn't end the session. Try again."));
+      if (isKeyStateError(caught)) void refreshAiAccess();
+      setError(aiErrorMessage(caught, "Couldn't end the session. Try again."));
       telemetry.emit("voice.client.end.failed", { reason, ...voiceErrorFields(caught) }, "warning");
     } finally {
       endingRef.current = false;
@@ -545,7 +562,8 @@ export function VoiceRoom({
       telemetry.emit("voice.client.continue_in_text.succeeded");
       onEnvelope(envelope);
     } catch (caught) {
-      const reason = userMessage(caught, "");
+      if (isKeyStateError(caught)) void refreshAiAccess();
+      const reason = aiErrorMessage(caught, "");
       setError(
         reason
           ? `${reason} You're still in the voice session; retry or end the interview.`
@@ -626,6 +644,9 @@ export function VoiceRoom({
         )}
       </div>
 
+      {aiBlocked && <AiUnavailableNotice feature="voice" />}
+      {!aiBlocked && <AiTierNotice />}
+
       {micError && (
         <p role="alert" className="text-sm text-danger">
           {micError}
@@ -677,12 +698,16 @@ export function VoiceRoom({
           </Button>
         )}
         {snap?.status === "failed" && (
-          <Button variant="outline" disabled={busy} onClick={() => void connectFlow()}>
+          <Button variant="outline" disabled={busy || aiBlocked} onClick={() => void connectFlow()}>
             Reconnect
           </Button>
         )}
         {interview.status === "active" && micError && (
-          <Button variant="outline" disabled={busy || micPending} onClick={() => void connectFlow()}>
+          <Button
+            variant="outline"
+            disabled={busy || micPending || aiBlocked}
+            onClick={() => void connectFlow()}
+          >
             Retry microphone
           </Button>
         )}

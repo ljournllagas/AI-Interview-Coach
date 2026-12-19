@@ -252,7 +252,7 @@ describe("JobDescriptionDetail", () => {
             analysisStatus: "completed",
           },
         ]}
-        defaultCareerProfileKey="dotnet-backend-engineer"
+        primaryCareerProfileKey="dotnet-backend-engineer"
       />,
     );
 

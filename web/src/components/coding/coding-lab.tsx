@@ -4,9 +4,12 @@ import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useAiAccess } from "@/components/ai/ai-access-provider";
+import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { CodeEditor } from "@/components/interviews/code-editor";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
@@ -134,6 +137,8 @@ export function CodingLab({
   const [consentErrors, setConsentErrors] = useState<Record<string, boolean>>({});
   const [runningKey, setRunningKey] = useState<string | null>(null);
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
+  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
   const runningRef = useRef(false);
   const feedbackRef = useRef(false);
 
@@ -202,7 +207,7 @@ export function CodingLab({
   };
 
   const getFeedback = async (challenge: CodingChallenge, attempt: CodingAttemptView) => {
-    if (feedbackRef.current || runningRef.current) return;
+    if (feedbackRef.current || runningRef.current || aiBlocked) return;
     feedbackRef.current = true;
     setFeedbackKey(challenge.key);
     setErrors((current) => ({ ...current, [challenge.key]: null }));
@@ -223,9 +228,10 @@ export function CodingLab({
         }));
         return;
       }
+      if (isKeyStateError(caught)) void refreshAiAccess();
       setErrors((current) => ({
         ...current,
-        [challenge.key]: userMessage(caught, "Couldn't get feedback. Try again."),
+        [challenge.key]: aiErrorMessage(caught, "Couldn't get feedback. Try again."),
       }));
       if (caught instanceof ApiError && caught.code === "CONSENT_REQUIRED") {
         setConsentErrors((current) => ({ ...current, [challenge.key]: true }));
@@ -254,6 +260,8 @@ export function CodingLab({
 
   return (
     <div className="flex flex-col gap-5">
+      {aiBlocked && <AiUnavailableNotice feature="coding" />}
+      {!aiBlocked && <AiTierNotice />}
       {activeJobContext && (
         <p className="flex min-w-0 flex-wrap items-center gap-1 rounded-tile border border-border p-3 text-sm text-text-secondary">
           <span className="font-medium text-text-primary">Coaching for:</span>{" "}
@@ -630,7 +638,7 @@ export function CodingLab({
                             <Button
                               type="button"
                               variant="outline"
-                              disabled={feedbackKey !== null || runningKey !== null}
+                              disabled={feedbackKey !== null || runningKey !== null || aiBlocked}
                               aria-busy={feedbackKey === challenge.key}
                               aria-label={
                                 feedbackKey === challenge.key

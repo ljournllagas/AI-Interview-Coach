@@ -4,6 +4,8 @@ import { Clock, Pause, Play, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useAiAccess } from "@/components/ai/ai-access-provider";
+import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { ConsentModal } from "@/components/consent/consent-modal";
 import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { SignalOrb } from "@/components/ui/signal-orb";
 import { SignalWave } from "@/components/ui/signal-wave";
 import { sessionStatus } from "@/lib/interviews/status";
+import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
 import { ApiError, userMessage } from "@/lib/api/errors";
@@ -102,6 +105,8 @@ export function InterviewRoom({
   const router = useRouter();
   const [state, setState] = useState(transcript);
   const { run, consent } = useConsentGate();
+  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
   const [draft, setDraft] = useState("");
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [pendingAnswerId, setPendingAnswerId] = useState<string | null>(null);
@@ -197,6 +202,7 @@ export function InterviewRoom({
   }, [interview.status, loadReport]);
 
   const retryReport = async () => {
+    if (aiBlocked) return;
     setReportError(null);
 
     try {
@@ -206,9 +212,8 @@ export function InterviewRoom({
         }),
       );
     } catch (caught) {
-      setReportError(
-        userMessage(caught, "Couldn't retry the report. Try again."),
-      );
+      if (isKeyStateError(caught)) void refreshAiAccess();
+      setReportError(aiErrorMessage(caught, "Couldn't retry the report. Try again."));
     }
   };
 
@@ -245,6 +250,7 @@ export function InterviewRoom({
   }, [interview.status, refresh]);
 
   const send = async (answerId: string, text?: string) => {
+    if (aiBlocked) return;
     setError(null);
 
     try {
@@ -278,11 +284,12 @@ export function InterviewRoom({
     } catch (caught) {
       // The answer was saved before the AI call, so the reload makes it visible.
       await refresh();
+      if (isKeyStateError(caught)) void refreshAiAccess();
       setPendingAnswerId(caught instanceof ApiError && caught.status === 409 ? null : answerId);
       setError(
         caught instanceof ApiError && caught.code && !/^Request failed with status/.test(caught.message)
-          ? caught.message
-          : "Couldn't send the answer. Your text is still here — try again.",
+          ? aiErrorMessage(caught, caught.message)
+          : "Couldn't send the answer. Your text is still here - try again.",
       );
     } finally {
       setBusy(null);
@@ -468,6 +475,9 @@ export function InterviewRoom({
             </p>
           ))}
 
+        {!closed && aiBlocked && <AiUnavailableNotice feature="interview" />}
+        {!closed && !aiBlocked && <AiTierNotice />}
+
         {interview.pausedReason === "budget" && (
           <p className="rounded-field border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
             The AI budget for this interview ran out. It is paused.
@@ -624,7 +634,7 @@ export function InterviewRoom({
               <CodeAnswerForm
                 value={draft}
                 onChange={setDraft}
-                locked={pendingAnswerId !== null}
+                locked={pendingAnswerId !== null || aiBlocked}
                 onSubmit={() => {
                   const text = draft.trim();
                   if (text !== "") void send(crypto.randomUUID(), text);
@@ -637,7 +647,7 @@ export function InterviewRoom({
               <AnswerForm
                 value={draft}
                 onChange={setDraft}
-                locked={pendingAnswerId !== null}
+                locked={pendingAnswerId !== null || aiBlocked}
                 onSubmit={() => {
                   const text = draft.trim();
                   if (text !== "") void send(crypto.randomUUID(), text);
@@ -651,7 +661,7 @@ export function InterviewRoom({
 
         {continueAnswerId !== null && !voiceActive && (
           <div>
-            <Button disabled={busy !== null} onClick={() => void send(continueAnswerId)}>
+            <Button disabled={busy !== null || aiBlocked} onClick={() => void send(continueAnswerId)}>
               {busy === "answer" ? "Sending…" : "Continue"}
             </Button>
           </div>
@@ -659,7 +669,12 @@ export function InterviewRoom({
 
         {pendingAnswerId !== null && !voiceActive && busy === null && interview.status === "active" && (
           <div>
-            <Button ref={retryRef} variant="outline" onClick={() => void send(pendingAnswerId)}>
+            <Button
+              ref={retryRef}
+              variant="outline"
+              disabled={aiBlocked}
+              onClick={() => void send(pendingAnswerId)}
+            >
               Retry
             </Button>
           </div>

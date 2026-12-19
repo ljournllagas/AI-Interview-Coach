@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 
 import type {
   CareerProfileCompetencies,
@@ -22,6 +24,16 @@ import {
   learningPriorities,
   proficiencyRank,
 } from "./career-profile-explorer";
+
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+  invalidateBootstrapMock.mockReset();
+});
 
 afterEach(cleanup);
 
@@ -181,7 +193,8 @@ function renderExplorer(overrides: Partial<Parameters<typeof CareerProfileExplor
   return render(
     <CareerProfileExplorer
       profiles={profiles}
-      defaultProfileKey="dotnet-backend-engineer"
+      primaryProfileKey="dotnet-backend-engineer"
+      selectedProfileKeys={["dotnet-backend-engineer"]}
       selectedProfile={profiles[0]}
       detail={detail}
       competencies={competencies}
@@ -273,6 +286,29 @@ describe("CareerProfileExplorer", () => {
     expect(within(picker).getAllByText("Default")).toHaveLength(1);
   });
 
+  it("adds an unselected profile to the user selections and invalidates bootstrap", async () => {
+    apiFetchMock.mockResolvedValue({ profiles: [] } as never);
+    renderExplorer();
+
+    const picker = screen.getByRole("region", { name: "Career Profile picker" });
+    expect(within(picker).getAllByRole("button", { name: "Add to my profiles" })).toHaveLength(1);
+    fireEvent.click(within(picker).getByRole("button", { name: "Add to my profiles" }));
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/career-profile-selections", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profileKeys: ["dotnet-backend-engineer", "ai-engineer"],
+        primaryProfileKey: "dotnet-backend-engineer",
+      }),
+    });
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(within(picker).queryByRole("button", { name: "Add to my profiles" })).toBeNull(),
+    );
+  });
+
   it("renders_header_actions_and_level_selector", () => {
     renderExplorer();
 
@@ -286,8 +322,8 @@ describe("CareerProfileExplorer", () => {
     expect(screen.getByRole("link", { name: "View progress" }).getAttribute("href")).toBe(
       "/progress?profile=dotnet-backend-engineer",
     );
-    expect(screen.getByRole("link", { name: "Change default" }).getAttribute("href")).toBe(
-      "/settings#developer-profile",
+    expect(screen.getByRole("link", { name: "Manage profiles" }).getAttribute("href")).toBe(
+      "/settings#career-profiles",
     );
 
     const levelNav = screen.getByRole("navigation", { name: "Learning level" });

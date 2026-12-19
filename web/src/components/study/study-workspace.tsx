@@ -4,12 +4,15 @@ import { ArrowLeft, ChevronRight, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { useAiAccess } from "@/components/ai/ai-access-provider";
+import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { MarkdownEditor } from "@/components/markdown/markdown-editor";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { StudyQuiz } from "@/components/study/study-quiz";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
+import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch, type Bootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
@@ -216,6 +219,8 @@ export function StudyWorkspace({
   const [editingMission, setEditingMission] = useState(false);
   const [editingNotes, setEditingNotes] = useState(false);
   const [activeSection, setActiveSection] = useState("study-lessons");
+  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -320,7 +325,7 @@ export function StudyWorkspace({
   };
 
   const generateLesson = async () => {
-    if (generatingLesson || lessonDisabledReason !== null) return;
+    if (generatingLesson || aiBlocked || lessonDisabledReason !== null) return;
     setError(null);
     setGeneratingLesson(true);
     try {
@@ -330,14 +335,15 @@ export function StudyWorkspace({
       );
       await reload();
     } catch (caught) {
-      setError(userMessage(caught, "Couldn't generate a lesson. Try again."));
+      if (isKeyStateError(caught)) void refreshAiAccess();
+      setError(aiErrorMessage(caught, "Couldn't generate a lesson. Try again."));
     } finally {
       setGeneratingLesson(false);
     }
   };
 
   const generateReference = async () => {
-    if (generatingReference || referenceDisabledReason !== null) return;
+    if (generatingReference || aiBlocked || referenceDisabledReason !== null) return;
     setError(null);
     setGeneratingReference(true);
     try {
@@ -346,7 +352,8 @@ export function StudyWorkspace({
       });
       await reload();
     } catch (caught) {
-      setError(userMessage(caught, "Couldn't generate a reference. Try again."));
+      if (isKeyStateError(caught)) void refreshAiAccess();
+      setError(aiErrorMessage(caught, "Couldn't generate a reference. Try again."));
     } finally {
       setGeneratingReference(false);
     }
@@ -422,20 +429,22 @@ export function StudyWorkspace({
 
   const noResources = workspace.resources.length === 0;
   const consentBlocked = aiConsentState !== "current";
-  const lessonDisabledReason = noResources
+  const baseLessonDisabledReason = noResources
     ? "Add at least one resource before generating a lesson."
     : consentBlocked
       ? "AI consent is not current. Review it in Settings before generating a lesson."
       : budgetExhausted
         ? "Monthly AI budget is used up. Raise it in Settings before generating."
         : null;
-  const referenceDisabledReason = noResources
+  const baseReferenceDisabledReason = noResources
     ? "Add at least one resource before generating a reference."
     : consentBlocked
       ? "AI consent is not current. Review it in Settings before generating a reference."
       : budgetExhausted
         ? "Monthly AI budget is used up. Raise it in Settings before generating."
         : null;
+  const lessonDisabledReason = aiBlocked ? null : baseLessonDisabledReason;
+  const referenceDisabledReason = aiBlocked ? null : baseReferenceDisabledReason;
   const completedLessons = workspace.lessons.filter((lesson) => lesson.completedAt !== null).length;
   const profile = workspace.careerProfileKey
     ? profilePresentation(workspace.careerProfileKey)
@@ -533,6 +542,9 @@ export function StudyWorkspace({
         })}
       </nav>
 
+      {aiBlocked && <AiUnavailableNotice feature="study" />}
+      {!aiBlocked && <AiTierNotice />}
+
       {error && (
         <p
           role="alert"
@@ -606,7 +618,7 @@ export function StudyWorkspace({
               <Button
                 type="button"
                 size="sm"
-                disabled={lessonDisabledReason !== null || generatingLesson}
+                disabled={aiBlocked || lessonDisabledReason !== null || generatingLesson}
                 aria-busy={generatingLesson || undefined}
                 onClick={() => void generateLesson()}
               >
@@ -881,7 +893,7 @@ export function StudyWorkspace({
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={referenceDisabledReason !== null || generatingReference}
+                disabled={aiBlocked || referenceDisabledReason !== null || generatingReference}
                 aria-busy={generatingReference || undefined}
                 onClick={() => void generateReference()}
               >

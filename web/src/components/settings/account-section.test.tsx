@@ -11,10 +11,14 @@ vi.mock("next/navigation", () => ({
 afterEach(cleanup);
 
 describe("AccountSection", () => {
-  it("shows_email_and_sign_out", () => {
+  it("shows email, export link, sign out and delete account", () => {
     render(<AccountSection email="dev@example.com" />);
 
     expect(screen.getByText("dev@example.com")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Export my data" }).getAttribute("href")).toBe(
+      "/api/v1/account/export",
+    );
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete account" })).toBeTruthy();
   });
 });

@@ -41,14 +41,14 @@ export function JobDescriptionDetail({
   aiConsentState,
   profiles = [],
   resumes = [],
-  defaultCareerProfileKey = null,
+  primaryCareerProfileKey = null,
 }: {
   initial: Detail;
   catalogue: CatalogueSkill[];
   aiConsentState: Bootstrap["aiConsentState"];
   profiles?: PrepBriefProfileOption[];
   resumes?: PrepBriefResumeOption[];
-  defaultCareerProfileKey?: string | null;
+  primaryCareerProfileKey?: string | null;
 }) {
   const [job, setJob] = useState(initial);
   const [text, setText] = useState(initial.latestVersion.text);
@@ -245,7 +245,7 @@ export function JobDescriptionDetail({
         aiConsentState={aiConsentState}
         profiles={profiles}
         resumes={resumes}
-        defaultCareerProfileKey={defaultCareerProfileKey}
+        primaryCareerProfileKey={primaryCareerProfileKey}
       />
 
       <div className="flex flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">

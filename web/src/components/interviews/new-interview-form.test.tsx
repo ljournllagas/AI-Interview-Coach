@@ -36,7 +36,7 @@ const profiles = [
 ];
 
 const developerProfile = {
-  defaultCareerProfileKey: "dotnet-backend-engineer",
+  primaryCareerProfileKey: "dotnet-backend-engineer",
   defaultTargetLevel: "senior",
 };
 
@@ -165,7 +165,7 @@ describe("NewInterviewForm", () => {
     render(
       <NewInterviewForm
         profiles={profiles}
-        developerProfile={{ defaultCareerProfileKey: "dotnet-backend-engineer", defaultTargetLevel: null }}
+        developerProfile={{ primaryCareerProfileKey: "dotnet-backend-engineer", defaultTargetLevel: null }}
         defaultDurationMinutes={60}
         jobDescriptions={jobDescriptions}
         resumes={resumes}
@@ -182,7 +182,7 @@ describe("NewInterviewForm", () => {
     render(
       <NewInterviewForm
         profiles={profiles}
-        developerProfile={{ defaultCareerProfileKey: "dotnet-backend-engineer", defaultTargetLevel: null }}
+        developerProfile={{ primaryCareerProfileKey: "dotnet-backend-engineer", defaultTargetLevel: null }}
         defaultDurationMinutes={60}
         jobDescriptions={jobDescriptions}
         resumes={resumes}

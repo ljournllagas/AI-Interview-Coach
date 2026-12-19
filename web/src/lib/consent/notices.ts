@@ -8,6 +8,15 @@ export type NoticeText = {
  * entry here means the web app and the API disagree; AI features stay off until it deploys.
  */
 export const notices: Record<string, NoticeText> = {
+  "2026-12-19-user-keys": {
+    heading: "AI Consent",
+    paragraphs: [
+      "Each account is isolated. AI features send your content to Google Gemini using your own API key (the legacy owner may use the app-managed key). Your key is stored encrypted at rest and is never shown back.",
+      "The data sent can include your Developer Profile fields, job description and resume content, the interview plan and context, your answers and transcripts, submitted code, and Guided Study workspace topics, mission and notes, resource titles, notes and links, learning records, prior lesson content and quiz outcomes, and optional Career Profile competency and progress evidence.",
+      "Free-tier Gemini content may be used by Google to improve its products. Paid-tier content is not used to improve products. If your key's tier cannot be confirmed, we tell you in the app.",
+      "If you withdraw consent, your saved history stays available to you and AI features stop. Deleting your data or account removes your stored key.",
+    ],
+  },
   "2026-12-19": {
     heading: "AI Consent",
     paragraphs: [
@@ -31,6 +40,16 @@ export function getNotice(version: string): NoticeText | undefined {
 }
 
 export const voiceNotices: Record<string, NoticeText> = {
+  "2026-12-19-user-keys": {
+    heading: "Voice sessions",
+    paragraphs: [
+      "A voice interview uses your microphone and sends audio to Google Gemini Live using your Gemini API key (the legacy owner may use the app-managed key) so you can speak with the interviewer.",
+      "The app stores the text transcript of the conversation. It does not store audio recordings.",
+      "Free-tier Gemini content may be used by Google to improve its products; paid-tier content is not. If your key's tier cannot be confirmed, we tell you in the app.",
+      "While session resumption is enabled, Google may temporarily keep Live session context, including audio prompts and model outputs, on its systems. This is separate from the app's 7-day text resume window.",
+      "You can withdraw voice consent at any time; existing transcripts stay available and voice sessions stop starting.",
+    ],
+  },
   "2026-12-13": {
     heading: "Voice sessions",
     paragraphs: [

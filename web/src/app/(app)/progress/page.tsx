@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { SignalOrb } from "@/components/ui/signal-orb";
 import { StatusPill } from "@/components/ui/status-pill";
+import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profiles/defaults";
@@ -71,11 +72,13 @@ export default async function ProgressPage(
   try {
     profiles = await serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles");
     if (profiles.length > 0) {
-      const developerProfile = await serverApiJson<{
-        defaultCareerProfileKey: string | null;
-        defaultTargetLevel: string | null;
-      }>("/api/v1/developer-profile").catch(() => null);
-      defaultProfileKey = developerProfile?.defaultCareerProfileKey ?? null;
+      const [developerProfile, bootstrap] = await Promise.all([
+        serverApiJson<{ defaultTargetLevel: string | null }>("/api/v1/developer-profile").catch(
+          () => null,
+        ),
+        serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
+      ]);
+      defaultProfileKey = bootstrap?.primaryCareerProfileKey ?? null;
       defaultTargetLevel = developerProfile?.defaultTargetLevel ?? null;
       selected = resolveCareerProfile(profiles, requestedKey, defaultProfileKey) ?? null;
       if (selected) {

@@ -48,6 +48,17 @@ const bootstrap: Bootstrap = {
     remainingPhp: 900,
     warning: false,
   },
+  onboarding: { complete: true, currentStep: null },
+  primaryCareerProfileKey: "dotnet-backend-engineer",
+  selectedCareerProfileKeys: ["dotnet-backend-engineer"],
+  aiAccess: {
+    keyState: "active",
+    keySource: "personal",
+    maskedKey: "••••••••1234",
+    tier: "paid",
+    limitedMode: false,
+    aiAvailable: true,
+  },
 };
 
 const job = {
@@ -136,8 +147,6 @@ function setupApi() {
         return profiles as never;
       case "/api/v1/resumes":
         return resumes as never;
-      case "/api/v1/developer-profile":
-        return { defaultCareerProfileKey: "dotnet-backend-engineer" } as never;
       case "/api/v1/resumes/resume-1":
         return resumeDetail as never;
       default:
@@ -176,7 +185,7 @@ describe("JobDescriptionPage", () => {
     expect(paths).toContain("/api/v1/job-descriptions/job-1");
     expect(paths).toContain("/api/v1/career-profiles");
     expect(paths).toContain("/api/v1/resumes");
-    expect(paths).toContain("/api/v1/developer-profile");
+    expect(paths).not.toContain("/api/v1/developer-profile");
     expect(paths).toContain("/api/v1/resumes/resume-1");
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&resumeVersionId=resume-version-1",
@@ -196,8 +205,6 @@ describe("JobDescriptionPage", () => {
           throw new Error("profiles unavailable");
         case "/api/v1/resumes":
           throw new Error("resumes unavailable");
-        case "/api/v1/developer-profile":
-          throw new Error("profile unavailable");
         default:
           throw new Error(`unexpected path: ${path}`);
       }
@@ -225,8 +232,6 @@ describe("JobDescriptionPage", () => {
           return profiles as never;
         case "/api/v1/resumes":
           return resumes as never;
-        case "/api/v1/developer-profile":
-          return { defaultCareerProfileKey: "dotnet-backend-engineer" } as never;
         case "/api/v1/resumes/resume-1":
           throw new Error("resume detail unavailable");
         default:
@@ -272,8 +277,6 @@ describe("JobDescriptionPage", () => {
               updatedAt: "2026-12-15T00:00:00Z",
             },
           ] as never;
-        case "/api/v1/developer-profile":
-          return { defaultCareerProfileKey: "dotnet-backend-engineer" } as never;
         case "/api/v1/resumes/resume-1":
           return resumeDetail as never;
         default:

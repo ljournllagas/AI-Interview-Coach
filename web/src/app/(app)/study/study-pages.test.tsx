@@ -37,6 +37,17 @@ const bootstrap: Bootstrap = {
   voiceConsentVersion: "2026-12-13",
   csrfToken: "token",
   budget: { capPhp: 1000, spentPhp: 0, reservedPhp: 0, remainingPhp: 1000, warning: false },
+  onboarding: { complete: true, currentStep: null },
+  primaryCareerProfileKey: "dotnet-backend-engineer",
+  selectedCareerProfileKeys: ["dotnet-backend-engineer"],
+  aiAccess: {
+    keyState: "active",
+    keySource: "personal",
+    maskedKey: "••••••••1234",
+    tier: "paid",
+    limitedMode: false,
+    aiAvailable: true,
+  },
 };
 
 const workspace: StudyWorkspaceView = {
@@ -163,8 +174,8 @@ describe("StudyPage", () => {
           },
         ];
       }
-      if (path === "/api/v1/developer-profile") {
-        return { defaultCareerProfileKey: "dotnet-backend-engineer" };
+      if (path === "/api/v1/bootstrap") {
+        return bootstrap;
       }
       if (path.endsWith("/competencies")) {
         return {

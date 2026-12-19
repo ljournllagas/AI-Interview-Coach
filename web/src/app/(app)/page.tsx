@@ -54,7 +54,6 @@ const levelLabels: Record<string, string> = {
 
 type DeveloperProfile = {
   displayName: string | null;
-  defaultCareerProfileKey?: string | null;
   defaultTargetLevel?: string | null;
 };
 
@@ -99,7 +98,7 @@ export default async function DashboardPage() {
   const learningProfile = resolveCareerProfile(
     profileList,
     null,
-    profile.defaultCareerProfileKey,
+    bootstrap.primaryCareerProfileKey,
   );
   const learningLevel = resolveLearningLevel(null, profile.defaultTargetLevel);
   const learningPlan = learningProfile

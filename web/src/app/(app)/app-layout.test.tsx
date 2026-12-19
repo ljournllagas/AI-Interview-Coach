@@ -49,6 +49,31 @@ describe("AppLayout", () => {
     expect(screen.getByText("Connecting")).toBeTruthy();
   });
 
+  it("incomplete_onboarding_redirects_to_the_current_step_with_return_url", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada@example.com" };
+      if (path === "/api/v1/bootstrap") {
+        return {
+          appVersion: "dev",
+          onboarding: { complete: false, currentStep: "gemini-key" },
+          aiAccess: {
+            keyState: "missing",
+            keySource: "none",
+            maskedKey: null,
+            tier: null,
+            limitedMode: false,
+            aiAvailable: false,
+          },
+        };
+      }
+      return [];
+    });
+
+    await expect(AppLayout({ children: null })).rejects.toThrow(
+      "redirect:/onboarding?step=gemini-key&returnUrl=%2Fsettings%3Fx%3D1",
+    );
+  });
+
   it("skip_link_target_is_programmatically_focusable", async () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === "/auth/me") return { email: "ada@example.com" };

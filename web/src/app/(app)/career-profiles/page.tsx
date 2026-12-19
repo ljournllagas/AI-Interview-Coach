@@ -6,6 +6,7 @@ import { CareerProfileExplorer } from "@/components/career-profiles/career-profi
 import { ConnectingShell } from "@/components/connecting-shell";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profiles/defaults";
@@ -20,7 +21,6 @@ import type { CodingChallenge } from "@/lib/coding/types";
 import type { SkillsProgressView } from "@/lib/progress/types";
 
 type DeveloperProfile = {
-  defaultCareerProfileKey: string | null;
   defaultTargetLevel: string | null;
 };
 
@@ -36,16 +36,17 @@ export default async function CareerProfilesPage(props?: {
   const requestedLevel = typeof params?.level === "string" ? params.level : null;
 
   let profiles: CareerProfileSummary[] = [];
-  let developerProfile: DeveloperProfile = {
-    defaultCareerProfileKey: null,
-    defaultTargetLevel: null,
-  };
+  let developerProfile: DeveloperProfile = { defaultTargetLevel: null };
+  let bootstrap: Bootstrap | null = null;
 
   try {
-    profiles = await serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles");
-    developerProfile = await serverApiJson<DeveloperProfile>("/api/v1/developer-profile").catch(
-      () => ({ defaultCareerProfileKey: null, defaultTargetLevel: null }),
-    );
+    [profiles, developerProfile, bootstrap] = await Promise.all([
+      serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles"),
+      serverApiJson<DeveloperProfile>("/api/v1/developer-profile").catch(() => ({
+        defaultTargetLevel: null,
+      })),
+      serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
+    ]);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
@@ -68,12 +69,9 @@ export default async function CareerProfilesPage(props?: {
     );
   }
 
+  const primaryProfileKey = bootstrap?.primaryCareerProfileKey ?? null;
   const selected =
-    resolveCareerProfile(
-      profiles,
-      requestedProfile,
-      developerProfile.defaultCareerProfileKey,
-    ) ?? profiles[0];
+    resolveCareerProfile(profiles, requestedProfile, primaryProfileKey) ?? profiles[0];
   const level: LearningLevel = resolveLearningLevel(
     requestedLevel,
     developerProfile.defaultTargetLevel,
@@ -112,7 +110,8 @@ export default async function CareerProfilesPage(props?: {
       <PageHeader title="Career Profiles" description={headerDescription} />
       <CareerProfileExplorer
         profiles={profiles}
-        defaultProfileKey={developerProfile.defaultCareerProfileKey}
+        primaryProfileKey={primaryProfileKey}
+        selectedProfileKeys={bootstrap?.selectedCareerProfileKeys ?? []}
         selectedProfile={selected}
         detail={detail}
         competencies={competencies}

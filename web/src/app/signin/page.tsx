@@ -211,14 +211,14 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
             <div className="flex flex-col gap-3">
               <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-background/80 px-2.5 py-1 text-xs font-medium text-text-secondary">
                 <ShieldCheck aria-hidden className="size-3.5 text-primary" />
-                Private workspace
+                Public sign-up
               </span>
               <div className="flex flex-col gap-1.5">
                 <h1 className="font-heading text-4xl leading-tight font-semibold tracking-[-0.04em] text-text-primary">
-                  Sign in
+                  Sign in or create an account
                 </h1>
                 <p className="text-sm leading-relaxed text-text-secondary">
-                  Use your Google account to keep your sessions and reports together.
+                  Use any verified Google account to create your own isolated workspace and keep your sessions and reports together.
                 </p>
               </div>
             </div>
@@ -255,11 +255,11 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                     d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
                   />
                 </svg>
-                Sign in with Google
+                Sign in or create an account with Google
               </a>
 
               <p className="text-xs leading-relaxed text-text-muted">
-                Your transcripts stay private to this workspace. Read the{" "}
+                Your account and data stay isolated from other users. Read the{" "}
                 <a
                   href="/privacy"
                   className="tap-link font-medium text-primary underline-offset-2 hover:underline"
@@ -279,3 +279,4 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
     </main>
   );
 }
+

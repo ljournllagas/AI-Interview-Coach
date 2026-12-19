@@ -13,11 +13,9 @@ export type DeveloperProfile = {
   displayName: string | null;
   currentRole: string | null;
   yearsExperience: number | null;
-  defaultCareerProfileKey: string | null;
   defaultTargetLevel: string | null;
 };
 
-export type CareerProfileOption = { key: string; displayName: string };
 
 const targetLevels = [
   { value: "junior", label: "Junior" },
@@ -50,28 +48,21 @@ type ProfileDraft = {
   displayName: string;
   currentRole: string;
   yearsExperience: string;
-  careerProfileKey: string;
   defaultTargetLevel: string;
 };
 
 export function DeveloperProfileForm({
   initialProfile,
-  careerProfiles,
   account,
 }: {
   initialProfile: DeveloperProfile;
-  careerProfiles: CareerProfileOption[] | null;
   account: string;
 }) {
-  // Scoped per account so a draft is never restored into another session on this browser.
   const draftKey = `settings-profile:${account}`;
   const [displayName, setDisplayName] = useState(initialProfile.displayName ?? "");
   const [currentRole, setCurrentRole] = useState(initialProfile.currentRole ?? "");
   const [yearsExperience, setYearsExperience] = useState(
     initialProfile.yearsExperience?.toString() ?? "",
-  );
-  const [careerProfileKey, setCareerProfileKey] = useState(
-    initialProfile.defaultCareerProfileKey ?? "",
   );
   const [defaultTargetLevel, setDefaultTargetLevel] = useState(
     initialProfile.defaultTargetLevel ?? "",
@@ -79,7 +70,6 @@ export function DeveloperProfileForm({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [restored, setRestored] = useState(false);
-  // The fields stay hidden until the draft read settles, so the server value never flashes.
   const [ready, setReady] = useState(false);
   const [baseline, setBaseline] = useState(initialProfile);
   const [error, setError] = useState<string | null>(null);
@@ -89,11 +79,8 @@ export function DeveloperProfileForm({
     displayName !== (baseline.displayName ?? "") ||
     currentRole !== (baseline.currentRole ?? "") ||
     yearsExperience !== (baseline.yearsExperience?.toString() ?? "") ||
-    careerProfileKey !== (baseline.defaultCareerProfileKey ?? "") ||
     defaultTargetLevel !== (baseline.defaultTargetLevel ?? "");
 
-  // History navigation skips the leave guard, so the edits survive in a draft.
-  // The draft is only readable on the client, after hydration.
   /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
   useEffect(() => {
     const draft = readDraft<ProfileDraft>(draftKey);
@@ -101,7 +88,6 @@ export function DeveloperProfileForm({
       setDisplayName(draft.displayName);
       setCurrentRole(draft.currentRole);
       setYearsExperience(draft.yearsExperience);
-      setCareerProfileKey(draft.careerProfileKey);
       setDefaultTargetLevel(draft.defaultTargetLevel);
       setRestored(true);
     }
@@ -120,10 +106,9 @@ export function DeveloperProfileForm({
       displayName,
       currentRole,
       yearsExperience,
-      careerProfileKey,
       defaultTargetLevel,
     });
-  }, [draftKey, dirty, displayName, currentRole, yearsExperience, careerProfileKey, defaultTargetLevel]);
+  }, [draftKey, dirty, displayName, currentRole, yearsExperience, defaultTargetLevel]);
 
   useUnsavedChanges(dirty);
 
@@ -147,10 +132,6 @@ export function DeveloperProfileForm({
       displayName: displayName.trim() || null,
       currentRole: currentRole.trim() || null,
       yearsExperience: yearsExperience === "" ? null : Number(yearsExperience),
-      defaultCareerProfileKey:
-        careerProfiles === null
-          ? initialProfile.defaultCareerProfileKey
-          : careerProfileKey || null,
       defaultTargetLevel: defaultTargetLevel || null,
     };
 
@@ -191,7 +172,7 @@ export function DeveloperProfileForm({
   if (!ready) {
     return (
       <div className="flex flex-col gap-4" aria-hidden>
-        {[0, 1, 2, 3, 4].map((row) => (
+        {[0, 1, 2, 3].map((row) => (
           <div key={row} className="flex flex-col gap-2">
             <div className="h-3 w-24 animate-pulse rounded-full bg-text-muted/25" />
             <div className="h-11 animate-pulse rounded-field bg-text-muted/25" />
@@ -264,42 +245,6 @@ export function DeveloperProfileForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="career-profile" className="text-sm font-medium text-text-primary">
-          Default Career Profile
-        </label>
-        <select
-          id="career-profile"
-          disabled={careerProfiles === null}
-          value={careerProfileKey}
-          onChange={(event) => setCareerProfileKey(event.target.value)}
-          aria-describedby={careerProfiles === null ? "career-profile-help" : undefined}
-          className={fieldClass}
-        >
-          {careerProfiles === null ? (
-            <option value={careerProfileKey}>{careerProfileKey || "None"}</option>
-          ) : (
-            <>
-              <option value="">None</option>
-              {careerProfiles.map(({ key, displayName }) => (
-                <option key={key} value={key}>
-                  {displayName}
-                </option>
-              ))}
-              {careerProfileKey && !careerProfiles.some(({ key }) => key === careerProfileKey) && (
-                <option value={careerProfileKey}>No longer available</option>
-              )}
-            </>
-          )}
-        </select>
-        {careerProfiles === null && (
-          <p id="career-profile-help" className="text-sm text-text-muted">
-            Career Profiles couldn&apos;t be loaded.
-          </p>
-        )}
-        {messages("defaultCareerProfileKey")}
-      </div>
-
-      <div className="flex flex-col gap-2">
         <label htmlFor="target-level" className="text-sm font-medium text-text-primary">
           Default Target Level
         </label>
@@ -338,7 +283,7 @@ export function DeveloperProfileForm({
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="outline" disabled={saving || !dirty}>
-          {saving ? "Saving…" : "Save profile"}
+          {saving ? "Saving." : "Save profile"}
         </Button>
         {dirty && !saving && (
           <span className="text-xs font-medium text-warning">Unsaved changes</span>

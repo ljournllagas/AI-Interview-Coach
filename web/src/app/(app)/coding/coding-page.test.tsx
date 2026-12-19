@@ -92,8 +92,8 @@ describe("CodingPage", () => {
   it("renders the default profile's focused challenge, loads per-challenge history and switches profiles", async () => {
     mockServer((url) => {
       if (url === "/api/v1/coding-challenges") return [csharpChallenge, pythonChallenge];
-      if (url === "/api/v1/developer-profile") {
-        return { defaultCareerProfileKey: "dotnet-backend-engineer" };
+      if (url === "/api/v1/bootstrap") {
+        return { primaryCareerProfileKey: "dotnet-backend-engineer" };
       }
       if (url === "/api/v1/coding-attempts/history?challengeKey=distinct-in-order") return [historyRow];
       if (url === "/api/v1/coding-attempts/history?challengeKey=top-k-tokens") return [];
@@ -118,7 +118,7 @@ describe("CodingPage", () => {
     ).toBeTruthy();
     expect(container.querySelector("#challenge-distinct-in-order")?.className).toContain("ring-focus-ring");
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/coding-challenges");
-    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/developer-profile");
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/bootstrap");
     expect(serverApiJsonMock).toHaveBeenCalledWith(
       "/api/v1/coding-attempts/history?challengeKey=distinct-in-order",
     );
@@ -137,8 +137,8 @@ describe("CodingPage", () => {
   it("preselects the saved default Career Profile when no challenge is focused", async () => {
     mockServer((url) => {
       if (url === "/api/v1/coding-challenges") return [csharpChallenge, pythonChallenge];
-      if (url === "/api/v1/developer-profile") {
-        return { defaultCareerProfileKey: "ai-engineer" };
+      if (url === "/api/v1/bootstrap") {
+        return { primaryCareerProfileKey: "ai-engineer" };
       }
       if (url.startsWith("/api/v1/coding-attempts/history?")) return [];
       throw new Error(`unexpected ${url}`);

@@ -11,8 +11,11 @@ import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/intervie
 
 type CareerProfileOption = { key: string; displayName: string; description: string };
 type DeveloperProfile = {
-  defaultCareerProfileKey: string | null;
   defaultTargetLevel: string | null;
+};
+type Bootstrap = {
+  primaryCareerProfileKey: string | null;
+  selectedCareerProfileKeys: string[];
 };
 type SettingsView = { defaultDurationMinutes: number };
 
@@ -37,16 +40,18 @@ export default async function NewInterviewPage({
   let interviews: InterviewHistoryItem[];
   let profiles: CareerProfileOption[];
   let developerProfile: DeveloperProfile;
+  let bootstrap: Bootstrap;
   let settings: SettingsView;
   let jobDescriptions: JobDescriptionSummary[];
   let resumes: ResumeSummary[];
 
   try {
-    [interviews, profiles, developerProfile, settings, jobDescriptions, resumes] =
+    [interviews, profiles, developerProfile, bootstrap, settings, jobDescriptions, resumes] =
       await Promise.all([
         serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews"),
         serverApiJson<CareerProfileOption[]>("/api/v1/career-profiles"),
         serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
+        serverApiJson<Bootstrap>("/api/v1/bootstrap"),
         serverApiJson<SettingsView>("/api/v1/settings"),
         serverApiJson<JobDescriptionSummary[]>("/api/v1/job-descriptions"),
         serverApiJson<ResumeSummary[]>("/api/v1/resumes"),
@@ -82,7 +87,11 @@ export default async function NewInterviewPage({
       />
       <NewInterviewForm
         profiles={profiles}
-        developerProfile={developerProfile}
+        developerProfile={{
+          defaultTargetLevel: developerProfile.defaultTargetLevel,
+          primaryCareerProfileKey: bootstrap.primaryCareerProfileKey,
+          selectedCareerProfileKeys: bootstrap.selectedCareerProfileKeys,
+        }}
         defaultDurationMinutes={settings.defaultDurationMinutes}
         jobDescriptions={jobDescriptions}
         resumes={resumes}

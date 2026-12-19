@@ -3,8 +3,8 @@ import Link from "next/link";
 import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { getNotice, getVoiceNotice } from "@/lib/consent/notices";
 
-const consentVersion = "2026-12-19";
-const voiceConsentVersion = "2026-12-13";
+const consentVersion = "2026-12-19-user-keys";
+const voiceConsentVersion = "2026-12-19-user-keys";
 const notice = getNotice(consentVersion);
 const voiceNotice = getVoiceNotice(voiceConsentVersion);
 
@@ -86,3 +86,4 @@ export default function PrivacyPage() {
     </main>
   );
 }
+

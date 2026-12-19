@@ -129,7 +129,7 @@ function props(overrides: Partial<Parameters<typeof PrepBriefPanel>[0]> = {}) {
         analysisStatus: "pending" as const,
       },
     ],
-    defaultCareerProfileKey: "dotnet-backend-engineer",
+    primaryCareerProfileKey: "dotnet-backend-engineer",
     ...overrides,
   };
 }
@@ -536,7 +536,7 @@ describe("PrepBriefPanel", () => {
               analysisStatus: "pending",
             },
           ],
-          defaultCareerProfileKey: "dotnet-backend-engineer",
+          primaryCareerProfileKey: "dotnet-backend-engineer",
         })}
       />,
     );

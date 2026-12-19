@@ -5,9 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { useAiAccess } from "@/components/ai/ai-access-provider";
+import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { AnalysisStatus } from "@/lib/documents/types";
+import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch, type Bootstrap } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { codingStatusSummary } from "@/lib/coding/status";
@@ -77,7 +80,7 @@ export function PrepBriefPanel({
   aiConsentState,
   profiles,
   resumes,
-  defaultCareerProfileKey,
+  primaryCareerProfileKey,
 }: {
   jobDescriptionId: string;
   jobVersionId: string;
@@ -89,10 +92,10 @@ export function PrepBriefPanel({
   aiConsentState: Bootstrap["aiConsentState"];
   profiles: PrepBriefProfileOption[];
   resumes: PrepBriefResumeOption[];
-  defaultCareerProfileKey?: string | null;
+  primaryCareerProfileKey?: string | null;
 }) {
   const [profileKey, setProfileKey] = useState(() =>
-    defaultProfile(profiles, defaultCareerProfileKey),
+    defaultProfile(profiles, primaryCareerProfileKey),
   );
   const [resumeVersionId, setResumeVersionId] = useState(() => defaultResume(resumes));
   const [brief, setBrief] = useState<PrepBriefView | null>(null);
@@ -100,6 +103,8 @@ export function PrepBriefPanel({
   const [generating, setGenerating] = useState(false);
   const [practicingIndex, setPracticingIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
   const router = useRouter();
   const requestToken = useRef(0);
   const jobInputKey = `${jobVersionId}|${jobAnalysisUpdatedAt}|${jobAnalysisStatus}|${jobTitle}|${jobCompany}`;
@@ -161,7 +166,7 @@ export function PrepBriefPanel({
     profiles.length,
   ]);
 
-  const disabledReason =
+  const baseDisabledReason =
     profiles.length === 0
       ? null
       : aiConsentState !== "current"
@@ -173,10 +178,11 @@ export function PrepBriefPanel({
             : resumeVersionId !== "" && selectedResume?.analysisStatus !== "completed"
               ? "Analyse the selected resume first."
               : null;
-  const consentBlocked = profiles.length > 0 && aiConsentState !== "current";
+  const disabledReason = aiBlocked ? null : baseDisabledReason;
+  const consentBlocked = !aiBlocked && profiles.length > 0 && aiConsentState !== "current";
 
   const generate = async () => {
-    if (generating || loading || disabledReason !== null) return;
+    if (generating || loading || aiBlocked || disabledReason !== null) return;
     const request = { profileKey, resumeVersionId, jobInputKey };
     setError(null);
     setGenerating(true);
@@ -208,7 +214,8 @@ export function PrepBriefPanel({
         current.resumeVersionId === request.resumeVersionId &&
         current.jobInputKey === request.jobInputKey
       ) {
-        setError(userMessage(caught, "Couldn't generate the prep brief. Try again."));
+        if (isKeyStateError(caught)) void refreshAiAccess();
+        setError(aiErrorMessage(caught, "Couldn't generate the prep brief. Try again."));
       }
     } finally {
       setGenerating(false);
@@ -230,7 +237,8 @@ export function PrepBriefPanel({
       );
       router.push(`/practice/${created.id}`);
     } catch (caught) {
-      setError(userMessage(caught, "Couldn't start a practice drill. Try again."));
+      if (isKeyStateError(caught)) void refreshAiAccess();
+      setError(aiErrorMessage(caught, "Couldn't start a practice drill. Try again."));
     } finally {
       setPracticingIndex(null);
     }
@@ -300,6 +308,9 @@ export function PrepBriefPanel({
               </div>
             </div>
 
+            {aiBlocked && <AiUnavailableNotice feature="prep-brief" />}
+            {!aiBlocked && <AiTierNotice />}
+
             {disabledReason && (
               <p className="rounded-field border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-warning">
                 {consentBlocked ? (
@@ -321,7 +332,7 @@ export function PrepBriefPanel({
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 type="button"
-                disabled={generating || loading || disabledReason !== null}
+                disabled={generating || loading || aiBlocked || disabledReason !== null}
                 aria-busy={generating}
                 onClick={() => void generate()}
               >
@@ -352,7 +363,7 @@ export function PrepBriefPanel({
               </p>
             )}
 
-            {!loading && !brief && !disabledReason && !error && (
+            {!loading && !brief && !aiBlocked && !disabledReason && !error && (
               <p className="text-sm text-text-secondary">
                 No prep brief yet. Generate one for this job description.
               </p>

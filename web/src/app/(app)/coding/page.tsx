@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { CodingLab } from "@/components/coding/coding-lab";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { PageHeader } from "@/components/ui/page-header";
+import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type {
@@ -41,10 +42,8 @@ export default async function CodingPage(props?: {
     name: string | null;
   }> => {
     try {
-      const developerProfile = await serverApiJson<{
-        defaultCareerProfileKey: string | null;
-      }>("/api/v1/developer-profile");
-      const key = developerProfile?.defaultCareerProfileKey ?? null;
+      const bootstrap = await serverApiJson<Bootstrap>("/api/v1/bootstrap");
+      const key = bootstrap?.primaryCareerProfileKey ?? null;
       if (!key) return { key: null, name: null };
       try {
         const profiles = await serverApiJson<{ key: string; displayName: string }[]>(

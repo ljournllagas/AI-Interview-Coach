@@ -194,13 +194,14 @@ function setupApi(
   profiles: CareerProfileSummary[],
   byProfile: Record<string, ProfileData>,
   developerProfile: {
-    defaultCareerProfileKey: string | null;
+    primaryCareerProfileKey: string | null;
     defaultTargetLevel: string | null;
-  } = { defaultCareerProfileKey: null, defaultTargetLevel: null },
+  } = { primaryCareerProfileKey: null, defaultTargetLevel: null },
 ) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/career-profiles") return profiles as never;
-    if (path === "/api/v1/developer-profile") return developerProfile as never;
+    if (path === "/api/v1/developer-profile") return { defaultTargetLevel: developerProfile.defaultTargetLevel } as never;
+    if (path === "/api/v1/bootstrap") return { primaryCareerProfileKey: developerProfile.primaryCareerProfileKey } as never;
     const url = new URL(path, "http://test");
     const key = url.searchParams.get("careerProfileKey") ?? "";
     const data = key ? byProfile[key] : undefined;
@@ -275,6 +276,7 @@ describe("ProgressPage", () => {
       serverApiJsonMock.mock.calls.every(([path]) =>
         path === "/api/v1/career-profiles" ||
         path === "/api/v1/developer-profile" ||
+        path === "/api/v1/bootstrap" ||
         path.includes(`careerProfileKey=${ai.key}`),
       ),
     ).toBe(true);
@@ -321,7 +323,7 @@ describe("ProgressPage", () => {
           plan: learningPlan(),
         },
       },
-      { defaultCareerProfileKey: ai.key, defaultTargetLevel: "senior" },
+      { primaryCareerProfileKey: ai.key, defaultTargetLevel: "senior" },
     );
 
     render(await ProgressPage());

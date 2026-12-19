@@ -6,6 +6,7 @@ import { ConnectingShell } from "@/components/connecting-shell";
 import { StudyWorkspaceIndex } from "@/components/study/study-workspace-index";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type { CareerProfileCompetencies, CareerProfileSummary } from "@/lib/career-profiles/types";
@@ -30,15 +31,13 @@ export default async function StudyPage(props?: {
   let defaultProfileKey: string | null = null;
 
   try {
-    const [loadedWorkspaces, loadedProfiles, developerProfile] = await Promise.all([
+    const [loadedWorkspaces, loadedProfiles, bootstrap] = await Promise.all([
       serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces"),
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles"),
-      serverApiJson<{ defaultCareerProfileKey: string | null }>("/api/v1/developer-profile").catch(
-        () => null,
-      ),
+      serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
     ]);
     workspaces = Array.isArray(loadedWorkspaces) ? loadedWorkspaces : [];
-    defaultProfileKey = developerProfile?.defaultCareerProfileKey ?? null;
+    defaultProfileKey = bootstrap?.primaryCareerProfileKey ?? null;
     const profileRows = Array.isArray(loadedProfiles) ? loadedProfiles : [];
     profiles = profileRows.map((profile) => ({
       key: profile.key,

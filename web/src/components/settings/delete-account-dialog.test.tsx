@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+
+import { DeleteAccountDialog } from "./delete-account-dialog";
+
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
+const assign = vi.fn();
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+  invalidateBootstrapMock.mockReset();
+  assign.mockReset();
+  Object.defineProperty(window, "location", {
+    value: { pathname: "/settings", search: "", assign },
+    writable: true,
+    configurable: true,
+  });
+});
+
+afterEach(cleanup);
+
+async function openAndConfirm() {
+  fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
+    target: { value: "DELETE" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
+  return dialog;
+}
+
+describe("DeleteAccountDialog", () => {
+  it("requires typed DELETE, calls the account endpoint and navigates to sign in", async () => {
+    apiFetchMock.mockResolvedValue(undefined as never);
+    render(<DeleteAccountDialog />);
+
+    await openAndConfirm();
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/signin"));
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/account", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirm: "DELETE" }),
+    });
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+  });
+
+  it("shows the re-authentication notice on REAUTH_REQUIRED", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(403, "Sign in again to delete your account.", "REAUTH_REQUIRED"),
+    );
+    render(<DeleteAccountDialog />);
+
+    const dialog = await openAndConfirm();
+
+    expect(await within(dialog).findByText(/Sign in again to continue/)).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
+  });
+});

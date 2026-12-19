@@ -2,6 +2,17 @@ import type { BudgetStatus } from "@/lib/interviews/types";
 
 import { apiErrorFrom, isNotReady, NotReadyError, readJson, UnauthorizedError } from "./errors";
 
+export type OnboardingStep = "profile" | "career-profiles" | "gemini-key" | "consent";
+
+export type AiAccess = {
+  keyState: "missing" | "active" | "invalid" | "revoked";
+  keySource: "personal" | "app_managed" | "none";
+  maskedKey: string | null;
+  tier: "free" | "paid" | "unknown" | null;
+  limitedMode: boolean;
+  aiAvailable: boolean;
+};
+
 export type Bootstrap = {
   appVersion: string;
   profileComplete: boolean;
@@ -11,6 +22,10 @@ export type Bootstrap = {
   voiceConsentVersion: string;
   csrfToken: string;
   budget: BudgetStatus;
+  onboarding: { complete: boolean; currentStep: OnboardingStep | null };
+  primaryCareerProfileKey: string | null;
+  selectedCareerProfileKeys: string[];
+  aiAccess: AiAccess;
 };
 
 let bootstrapRequest: Promise<Bootstrap> | undefined;
@@ -69,3 +84,4 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
   throw apiErrorFrom(response.status, body);
 }
+

@@ -16,6 +16,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
+import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { ConsentModal } from "@/components/consent/consent-modal";
 import { interviewDurations } from "@/components/settings/budget-form";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SignalOrb } from "@/components/ui/signal-orb";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import { aiErrorAction } from "@/lib/api/ai-errors";
 import { ApiError } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { isLearningLevel } from "@/lib/career-profiles/types";
@@ -92,7 +95,8 @@ export function NewInterviewForm({
 }: {
   profiles: { key: string; displayName: string; description: string }[];
   developerProfile: {
-    defaultCareerProfileKey: string | null;
+    primaryCareerProfileKey: string | null;
+    selectedCareerProfileKeys?: string[];
     defaultTargetLevel: string | null;
   };
   defaultDurationMinutes: number;
@@ -102,13 +106,21 @@ export function NewInterviewForm({
 }) {
   const router = useRouter();
   const { run, consent } = useConsentGate();
+  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
+  const selectedKeySignature = (developerProfile.selectedCareerProfileKeys ?? []).join("|");
+  const selectableProfiles = useMemo(() => {
+    const keys = selectedKeySignature === "" ? [] : selectedKeySignature.split("|");
+    const selected = keys.length > 0 ? profiles.filter((profile) => keys.includes(profile.key)) : profiles;
+    return selected.length > 0 ? selected : profiles;
+  }, [profiles, selectedKeySignature]);
   const initialProfileKey = initial?.careerProfileKey
-    && profiles.some((profile) => profile.key === initial.careerProfileKey)
+    && selectableProfiles.some((profile) => profile.key === initial.careerProfileKey)
     ? initial.careerProfileKey
-    : developerProfile.defaultCareerProfileKey
-        && profiles.some((profile) => profile.key === developerProfile.defaultCareerProfileKey)
-      ? developerProfile.defaultCareerProfileKey
-      : profiles[0]?.key ?? "";
+    : developerProfile.primaryCareerProfileKey
+        && selectableProfiles.some((profile) => profile.key === developerProfile.primaryCareerProfileKey)
+      ? developerProfile.primaryCareerProfileKey
+      : selectableProfiles[0]?.key ?? "";
   const [careerProfileKey, setCareerProfileKey] = useState(initialProfileKey);
   const [targetLevel, setTargetLevel] = useState(
     initial?.targetLevel && targetLevels.some((level) => level.value === initial.targetLevel)
@@ -170,7 +182,7 @@ export function NewInterviewForm({
       return;
     }
 
-    const profileKey = profiles.some((option) => option.key === draft.careerProfileKey)
+    const profileKey = selectableProfiles.some((option) => option.key === draft.careerProfileKey)
       ? draft.careerProfileKey
       : initialSetup.current.careerProfileKey;
     const level = targetLevels.some((option) => option.value === draft.targetLevel)
@@ -199,7 +211,7 @@ export function NewInterviewForm({
       resumeId: draft.resumeId,
     });
     setRestored(true);
-  }, [profiles]);
+  }, [selectableProfiles]);
 
   const dirty = baseline !== null && JSON.stringify(setup) !== JSON.stringify(baseline);
   useUnsavedChanges(dirty);
@@ -230,6 +242,7 @@ export function NewInterviewForm({
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (aiBlocked) return;
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     submitterRef.current =
       submitter instanceof HTMLButtonElement
@@ -292,12 +305,17 @@ export function NewInterviewForm({
         }
       }
 
+      const action = aiErrorAction(caught);
+      if (caught instanceof ApiError && caught.code?.startsWith("GEMINI_KEY_")) {
+        void refreshAiAccess();
+      }
       const fieldMessage =
         caught instanceof ApiError && caught.fieldErrors
           ? Object.values(caught.fieldErrors)[0]?.[0]
           : undefined;
       setError(
         fieldMessage ??
+          action?.message ??
           (caught instanceof ApiError ? caught.message : "Couldn't create the interview. Try again."),
       );
     } finally {
@@ -306,16 +324,16 @@ export function NewInterviewForm({
     }
   };
 
-  const selectedProfile = profiles.find((profile) => profile.key === careerProfileKey);
+  const selectedProfile = selectableProfiles.find((profile) => profile.key === careerProfileKey);
   const missing = [
     careerProfileKey === "" && "a Career Profile",
     targetLevel === "" && "a target level",
   ].filter((choice): choice is string => Boolean(choice));
-  const disabled = busy || missing.length > 0;
+  const disabled = busy || missing.length > 0 || aiBlocked;
   // While the consent dialog is open, nothing is being submitted yet.
   const submitting = busy && !consent.open;
 
-  if (profiles.length === 0) {
+  if (selectableProfiles.length === 0) {
     return (
       <Card>
         <CardHeader>
@@ -416,7 +434,7 @@ export function NewInterviewForm({
           <fieldset>
             <legend className="sr-only">Career Profile</legend>
             <div className="grid gap-2.5 sm:grid-cols-2">
-              {[...profiles]
+              {[...selectableProfiles]
                 .sort(
                   (left, right) =>
                     Number(right.key === initialProfileKey) -
@@ -829,6 +847,8 @@ export function NewInterviewForm({
               Restored your unsaved setup.
             </p>
           )}
+
+          {aiBlocked && <AiUnavailableNotice feature="interview" />}
 
           {error && (
             <p role="alert" className="stage-alert">
