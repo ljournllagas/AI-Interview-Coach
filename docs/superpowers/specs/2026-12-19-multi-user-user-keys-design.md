@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** reviewed (7, round 3/3, last fixes unreviewed) · **Branch:** feat/multi-user-user-keys (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/multi-user-user-keys (from main)
 
 **Goal:** Turn the single-owner, invite-gated app into a public multi-user product: any verified Google account can register, must complete resumable onboarding (profile basics, selected Career Profiles, Gemini API key or explicit limited mode, privacy/AI consent), and every user's data, AI credentials and provider calls are isolated and privacy-safe.
 
