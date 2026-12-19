@@ -1,3 +1,4 @@
+import { BookOpen, Check, ChevronRight, GraduationCap } from "lucide-react";
 import Link from "next/link";
 
 import { SaveLearningPlanButton } from "@/components/career-profiles/save-learning-plan-button";
@@ -14,6 +15,7 @@ import {
   type CompetencyView,
   type LearningLevel,
 } from "@/lib/career-profiles/types";
+import { profilePresentation } from "@/lib/career-profiles/presentation";
 import type { CodingChallenge } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
 import type { SkillProgressView, SkillsProgressView } from "@/lib/progress/types";
@@ -130,7 +132,7 @@ export function difficultyLabel(value: string): string {
   return value;
 }
 
-function codingEntries(raw: unknown): { language: string; editorMode: string; execution: boolean }[] {
+function codingEntries(raw: unknown): { language: string; execution: boolean }[] {
   if (!Array.isArray(raw)) return [];
 
   return raw.flatMap((entry) => {
@@ -139,7 +141,6 @@ function codingEntries(raw: unknown): { language: string; editorMode: string; ex
     return [
       {
         language: typeof record.language === "string" ? record.language.trim() : "",
-        editorMode: typeof record.editorMode === "string" ? record.editorMode.trim() : "",
         execution: record.execution === true,
       },
     ];
@@ -165,6 +166,10 @@ function groupCompetencies(competencies: CompetencyView[]) {
   return [...groups.values()];
 }
 
+function categoryAnchor(category: string): string {
+  return `category-${category.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+}
+
 function proficiencyLabel(proficiency: string | null | undefined): string {
   if (!proficiency) return "Not yet assessed";
   return proficiencyLabels[proficiency] ?? "Not yet assessed";
@@ -175,28 +180,40 @@ function skillRow(
   progressBySkillKey: Map<string, SkillProgressView> | null,
 ) {
   const entry = progressBySkillKey?.get(skill.key) ?? null;
+  const hasDetails = entry !== null;
 
   return (
     <li
       key={skill.key}
-      className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-border bg-background/50 px-2.5 py-1.5 text-xs"
+      className="rounded-field border border-border bg-background/50 px-3 py-2 text-xs"
     >
-      <span className="font-medium text-text-primary">{skill.displayName}</span>
-      {progressBySkillKey !== null && (
-        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-text-secondary">
-          <span>{entry ? proficiencyLabel(entry.proficiency) : "Not yet assessed"}</span>
-          {entry && (
-            <>
-              <span>Evidence: {entry.evidenceCount}</span>
-              {entry.confidence && confidenceLabels[entry.confidence] && (
-                <span>Confidence: {confidenceLabels[entry.confidence]}</span>
-              )}
-              {entry.lastAssessedAt && (
-                <span>Last assessed {formatManilaDate(entry.lastAssessedAt)}</span>
-              )}
-            </>
-          )}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="font-medium text-text-primary">{skill.displayName}</span>
+        {progressBySkillKey !== null && (
+          <span className="text-text-secondary">
+            {entry ? proficiencyLabel(entry.proficiency) : "Not yet assessed"}
+          </span>
+        )}
+      </div>
+      {hasDetails && (
+        <details className="group/skill mt-1 text-text-secondary">
+          <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+            <ChevronRight
+              aria-hidden
+              className="size-3.5 transition-transform group-open/skill:rotate-90"
+            />
+            Evidence details
+          </summary>
+          <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-1 pb-1">
+            <span>{`Evidence: ${entry.evidenceCount}`}</span>
+            {entry.confidence && confidenceLabels[entry.confidence] && (
+              <span>{`Confidence: ${confidenceLabels[entry.confidence]}`}</span>
+            )}
+            {entry.lastAssessedAt && (
+              <span>{`Last assessed ${formatManilaDate(entry.lastAssessedAt)}`}</span>
+            )}
+          </div>
+        </details>
       )}
     </li>
   );
@@ -235,74 +252,155 @@ export function CareerProfileExplorer({
   const isDefault = selectedProfile.key === defaultProfileKey;
   const profileQuery = `profile=${encodeURIComponent(selectedProfile.key)}`;
   const levelQuery = `level=${encodeURIComponent(selectedLevel)}`;
+  const orderedProfiles =
+    defaultProfileKey === null
+      ? profiles
+      : [...profiles].sort(
+          (left, right) =>
+            Number(right.key === defaultProfileKey) - Number(left.key === defaultProfileKey),
+        );
+  const selectedPresentation = profilePresentation(selectedProfile.key);
+  const SelectedIcon = selectedPresentation.icon;
+  const levelLabel =
+    learningLevels.find((level) => level.value === selectedLevel)?.label ?? "Mid-level";
+  const linkedSkillCount = competencies.competencies.reduce(
+    (total, competency) => total + competency.skills.length,
+    0,
+  );
 
   return (
     <div className="flex flex-col gap-6">
       <section aria-label="Career Profile picker" className="flex flex-col gap-3">
-        <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
-          Choose a Career Profile
-        </h2>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {profiles.map((profile) => {
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
+            Choose a Career Profile
+          </h2>
+          <p className="text-xs text-text-muted">
+            {profiles.length} tracks · switch any time
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+          {orderedProfiles.map((profile) => {
             const selected = profile.key === selectedProfile.key;
+            const presentation = profilePresentation(profile.key);
+            const Icon = presentation.icon;
 
             return (
               <Link
                 key={profile.key}
                 href={`/career-profiles?profile=${encodeURIComponent(profile.key)}&level=${encodeURIComponent(selectedLevel)}`}
                 aria-current={selected ? "page" : undefined}
+                data-profile-accent={presentation.accent}
                 className={cn(
-                  "flex flex-col gap-1.5 rounded-tile border p-4 transition-colors focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                  "group flex min-w-0 flex-col gap-2 rounded-tile border p-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4",
                   selected
                     ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
                     : "border-border bg-surface hover:border-border-strong hover:bg-background",
                 )}
               >
-                <span className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium text-text-primary">{profile.displayName}</span>
-                  {profile.key === defaultProfileKey && <StatusPill tone="primary">Default</StatusPill>}
+                <span className="flex items-start justify-between gap-2">
+                  <span className="profile-icon grid size-9 shrink-0 place-items-center rounded-field">
+                    <Icon aria-hidden className="size-4" />
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    {profile.key === defaultProfileKey && (
+                      <StatusPill tone="primary">Default</StatusPill>
+                    )}
+                    {selected && (
+                      <span className="grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
+                        <Check aria-hidden className="size-3" />
+                        <span className="sr-only">Selected</span>
+                      </span>
+                    )}
+                  </span>
                 </span>
-                <span className="text-xs leading-relaxed text-text-secondary">
-                  {profile.description}
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="text-sm leading-snug font-medium text-text-primary">
+                    {profile.displayName}
+                  </span>
+                  <span className="text-xs leading-snug text-text-secondary">
+                    {presentation.hook}
+                  </span>
                 </span>
-                <span className="text-xs text-text-muted">Version {profile.currentVersion}</span>
               </Link>
             );
           })}
         </div>
       </section>
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle className="text-2xl">{detail.displayName}</CardTitle>
-            {isDefault && <StatusPill tone="primary">Default</StatusPill>}
+      <Card data-profile-accent={selectedPresentation.accent} className="overflow-hidden">
+        <div className="flex flex-col gap-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <span className="profile-icon grid size-12 shrink-0 place-items-center rounded-tile">
+                <SelectedIcon aria-hidden className="size-6" />
+              </span>
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-heading text-2xl font-semibold tracking-[-0.03em] text-text-primary">
+                    {detail.displayName}
+                  </h2>
+                  {isDefault && <StatusPill tone="primary">Your default</StatusPill>}
+                </div>
+                <p className="text-sm font-medium text-text-secondary">
+                  {selectedPresentation.hook}
+                </p>
+              </div>
+            </div>
+            <dl className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+              <div className="flex flex-col">
+                <dt className="text-text-muted">Competencies</dt>
+                <dd className="metric text-base font-semibold text-text-primary">
+                  {competencies.competencies.length}
+                </dd>
+              </div>
+              <div className="flex flex-col">
+                <dt className="text-text-muted">Linked skills</dt>
+                <dd className="metric text-base font-semibold text-text-primary">
+                  {linkedSkillCount}
+                </dd>
+              </div>
+              <div className="flex flex-col">
+                <dt className="text-text-muted">Rubric dimensions</dt>
+                <dd className="metric text-base font-semibold text-text-primary">
+                  {competencies.rubricDimensions.length}
+                </dd>
+              </div>
+            </dl>
           </div>
+
           <p className="max-w-3xl text-sm leading-relaxed text-text-secondary">
             {detail.description}
           </p>
-          <p className="text-xs text-text-muted">
-            Version {detail.currentVersion} · Rubric {detail.rubricVersion} · Published{" "}
-            {formatManilaDate(detail.publishedAt)}
-          </p>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <LinkButton href={`/interviews/new?${profileQuery}&${levelQuery}`}>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+            <LinkButton
+              href={`/interviews/new?${profileQuery}&${levelQuery}`}
+              className="justify-center"
+            >
               Start interview
             </LinkButton>
-            <LinkButton href={`/progress?${profileQuery}`} variant="outline">
+            <LinkButton
+              href={`/progress?${profileQuery}`}
+              variant="outline"
+              className="justify-center"
+            >
               View progress
             </LinkButton>
-            <LinkButton href="/settings#developer-profile" variant="ghost">
+            <LinkButton
+              href="/settings#developer-profile"
+              variant="ghost"
+              className="col-span-2 justify-center sm:col-span-1"
+            >
               Change default
             </LinkButton>
           </div>
+
           <nav aria-label="Learning level" className="flex flex-col gap-2">
             <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
               Learning level
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
               {learningLevels.map((level) => {
                 const selected = level.value === selectedLevel;
 
@@ -312,7 +410,7 @@ export function CareerProfileExplorer({
                     href={`/career-profiles?${profileQuery}&level=${encodeURIComponent(level.value)}`}
                     aria-current={selected ? "page" : undefined}
                     className={cn(
-                      "inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                      "inline-flex min-h-11 items-center justify-center rounded-full border px-3.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:justify-start",
                       selected
                         ? "border-primary bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
                         : "border-border bg-background/40 text-text-secondary hover:border-border-strong hover:bg-background hover:text-text-primary",
@@ -323,21 +421,59 @@ export function CareerProfileExplorer({
                 );
               })}
             </div>
+            <p className="text-xs leading-relaxed text-text-secondary">
+              Expectations below reflect the {levelLabel} level. Pick another level to compare what
+              interviewers expect.
+            </p>
           </nav>
-        </CardContent>
+
+          <details className="text-xs text-text-muted">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+              Profile details
+            </summary>
+            <p className="pb-1">
+              Version {detail.currentVersion} · Rubric {detail.rubricVersion} · Published{" "}
+              {formatManilaDate(detail.publishedAt)}
+            </p>
+          </details>
+        </div>
       </Card>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(18rem,0.9fr)] xl:gap-5">
-        <section aria-label="Competencies" className="flex flex-col gap-4">
-          <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
-            Learning Map
-          </h2>
+        <section aria-label="Competencies" className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
+              Learning Map
+            </h2>
+            {groups.length > 0 && (
+              <p className="text-xs text-text-muted">
+                {groups.length} areas · {competencies.competencies.length} competencies ·{" "}
+                {formatWeight(groups.reduce((total, group) => total + group.weight, 0))} coverage
+              </p>
+            )}
+          </div>
+
+          {groups.length > 0 && (
+            <nav aria-label="Competency categories" className="flex flex-wrap gap-2">
+              {groups.map((group) => (
+                <a
+                  key={group.category}
+                  href={`#${categoryAnchor(group.category)}`}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <span>{group.category}</span>
+                  <span className="text-text-muted">{formatWeight(group.weight)}</span>
+                </a>
+              ))}
+            </nav>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle>Suggested learning order</CardTitle>
-              <p className="text-xs text-text-muted">
-                Highest coverage weight first where linked skills are not yet assessed or still
-                developing.
+              <p className="text-xs leading-relaxed text-text-secondary">
+                Start here: the topics that carry the most weight for {detail.displayName} and
+                still need evidence.
               </p>
             </CardHeader>
             <CardContent>
@@ -346,49 +482,58 @@ export function CareerProfileExplorer({
                   No learning priorities identified from the current skill profile.
                 </p>
               ) : (
-                <ol className="flex flex-col gap-2">
+                <ol className="flex flex-col divide-y divide-border">
                   {priorities.map((priority, index) => (
                     <li
                       key={priority.competencyKey}
-                      className="flex gap-2.5 border-t border-border pt-2 text-sm first:border-t-0 first:pt-0"
+                      className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-3"
                     >
-                      <span className="metric pt-0.5 text-xs font-semibold text-primary">
-                        {index + 1}
-                      </span>
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <span className="font-medium text-text-primary">
-                          {priority.displayName}
+                      <span className="flex min-w-0 flex-1 items-start gap-2.5">
+                        <span className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary">
+                          {index + 1}
                         </span>
-                        <span className="text-xs text-text-secondary">
-                          {priority.category} · {formatWeight(priority.coverageWeight)} coverage ·{" "}
-                          {priority.assessedCount} of {priority.skillCount} linked skills assessed
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="font-medium text-text-primary">
+                            {priority.displayName}
+                          </span>
+                          <span className="text-xs text-text-secondary">
+                            {priority.category} · {formatWeight(priority.coverageWeight)} coverage ·{" "}
+                            {priority.assessedCount} of {priority.skillCount} linked skills assessed
+                          </span>
                         </span>
                       </span>
-                      <Link
-                        href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning&competency=${encodeURIComponent(priority.competencyKey)}`}
-                        aria-label={`Practice ${priority.displayName} with a learning interview`}
-                        className="tap-link ml-auto inline-flex min-h-11 shrink-0 items-center self-center text-sm font-medium text-primary hover:underline"
-                      >
-                        Practice
-                      </Link>
-                      <Link
-                        href={`/study?profile=${encodeURIComponent(detail.key)}&competency=${encodeURIComponent(priority.competencyKey)}`}
-                        aria-label={`Open or create study workspace for ${priority.displayName}`}
-                        className="tap-link inline-flex min-h-11 shrink-0 items-center self-center text-sm font-medium text-primary hover:underline"
-                      >
-                        Study
-                      </Link>
+                      <span className="flex shrink-0 flex-wrap items-center gap-2 pl-9 sm:justify-end sm:pl-0">
+                        <LinkButton
+                          href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning&competency=${encodeURIComponent(priority.competencyKey)}`}
+                          aria-label={`Practice ${priority.displayName} with a learning interview`}
+                          variant="outline"
+                          size="sm"
+                        >
+                          <GraduationCap aria-hidden className="size-4" />
+                          Practice
+                        </LinkButton>
+                        <LinkButton
+                          href={`/study?profile=${encodeURIComponent(detail.key)}&competency=${encodeURIComponent(priority.competencyKey)}`}
+                          aria-label={`Open or create study workspace for ${priority.displayName}`}
+                          variant="outline"
+                          size="sm"
+                        >
+                          <BookOpen aria-hidden className="size-4" />
+                          Study
+                        </LinkButton>
+                      </span>
                     </li>
                   ))}
                 </ol>
               )}
               {priorities.length > 0 && (
-                <div className="mt-3">
+                <div className="mt-3 border-t border-border pt-3">
                   <SaveLearningPlanButton careerProfileKey={detail.key} />
                 </div>
               )}
             </CardContent>
           </Card>
+
           {groups.length === 0 ? (
             <Card>
               <CardContent>
@@ -399,7 +544,11 @@ export function CareerProfileExplorer({
             </Card>
           ) : (
             groups.map((group) => (
-              <section key={group.category} className="flex flex-col gap-2.5">
+              <section
+                key={group.category}
+                id={categoryAnchor(group.category)}
+                className="flex scroll-mt-24 flex-col gap-2.5"
+              >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-heading text-lg font-semibold tracking-[-0.02em] text-text-primary">
                     {group.category}
@@ -408,65 +557,81 @@ export function CareerProfileExplorer({
                     {formatWeight(group.weight)} coverage
                   </span>
                 </div>
-                <div className="grid gap-3">
-                  {group.competencies.map((competency) => {
+                <div className="grid gap-2.5">
+                  {group.competencies.map((competency, index) => {
                     const expectation = competency.levelExpectations?.[selectedLevel]?.trim();
 
                     return (
                       <Card key={competency.key}>
-                        <CardHeader>
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
-                              {competency.displayName}
-                            </h4>
+                        <details
+                          name={`competency-${detail.key}`}
+                          open={group.category === groups[0]?.category && index === 0}
+                          className="group/competency"
+                        >
+                          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-(--card-spacing) py-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <ChevronRight
+                                aria-hidden
+                                className="size-4 shrink-0 text-text-muted transition-transform group-open/competency:rotate-90"
+                              />
+                              <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                                {competency.displayName}
+                              </h4>
+                            </span>
                             <StatusPill tone="neutral">
                               {formatWeight(competency.coverageWeight)}
                             </StatusPill>
-                          </div>
-                          <p className="text-sm leading-relaxed text-text-secondary">
-                            {competency.description}
-                          </p>
-                          <Link
-                            href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning&competency=${encodeURIComponent(competency.key)}`}
-                            aria-label={`Practice ${competency.displayName} with a learning interview`}
-                            className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
-                          >
-                            Practice
-                          </Link>
-                          <Link
-                            href={`/study?profile=${encodeURIComponent(detail.key)}&competency=${encodeURIComponent(competency.key)}`}
-                            aria-label={`Open or create study workspace for ${competency.displayName}`}
-                            className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
-                          >
-                            Study
-                          </Link>
-                        </CardHeader>
-                        <CardContent className="flex flex-col gap-3">
-                          <div className="flex flex-col gap-1">
-                            <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-                              At {learningLevels.find((level) => level.value === selectedLevel)?.label}
+                          </summary>
+                          <CardContent className="flex flex-col gap-3 pb-4">
+                            <p className="text-sm leading-relaxed text-text-secondary">
+                              {competency.description}
                             </p>
-                            <p className="text-sm leading-relaxed text-text-primary">
-                              {expectation || "No expectation published for this level."}
-                            </p>
-                          </div>
-                          <div className="flex flex-col gap-1.5">
-                            <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-                              Linked skills
-                            </p>
-                            {competency.skills.length === 0 ? (
-                              <p className="text-sm text-text-secondary">
-                                No linked skills are published.
+                            <div className="flex flex-wrap items-center gap-2">
+                              <LinkButton
+                                href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning&competency=${encodeURIComponent(competency.key)}`}
+                                aria-label={`Practice ${competency.displayName} with a learning interview`}
+                                variant="outline"
+                                size="sm"
+                              >
+                                <GraduationCap aria-hidden className="size-4" />
+                                Practice
+                              </LinkButton>
+                              <LinkButton
+                                href={`/study?profile=${encodeURIComponent(detail.key)}&competency=${encodeURIComponent(competency.key)}`}
+                                aria-label={`Open or create study workspace for ${competency.displayName}`}
+                                variant="outline"
+                                size="sm"
+                              >
+                                <BookOpen aria-hidden className="size-4" />
+                                Study
+                              </LinkButton>
+                            </div>
+                            <div className="flex flex-col gap-1 rounded-field bg-background/60 p-3">
+                              <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                                At {levelLabel}
                               </p>
-                            ) : (
-                              <ul className="flex flex-col gap-1.5">
-                                {competency.skills.map((skill) =>
-                                  skillRow(skill, progressBySkillKey),
-                                )}
-                              </ul>
-                            )}
-                          </div>
-                        </CardContent>
+                              <p className="text-sm leading-relaxed text-text-primary">
+                                {expectation || "No expectation published for this level."}
+                              </p>
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                              <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                                Linked skills
+                              </p>
+                              {competency.skills.length === 0 ? (
+                                <p className="text-sm text-text-secondary">
+                                  No linked skills are published.
+                                </p>
+                              ) : (
+                                <ul className="flex flex-col gap-1.5">
+                                  {competency.skills.map((skill) =>
+                                    skillRow(skill, progressBySkillKey),
+                                  )}
+                                </ul>
+                              )}
+                            </div>
+                          </CardContent>
+                        </details>
                       </Card>
                     );
                   })}
@@ -480,6 +645,7 @@ export function CareerProfileExplorer({
           <Card>
             <CardHeader>
               <CardTitle>Rubric dimensions</CardTitle>
+              <p className="text-xs text-text-muted">How your answers are scored overall.</p>
             </CardHeader>
             <CardContent>
               {competencies.rubricDimensions.length === 0 ? (
@@ -543,13 +709,10 @@ export function CareerProfileExplorer({
                     key={index}
                     className="flex flex-col gap-1 border-t border-border pt-2 text-sm first:border-t-0 first:pt-0"
                   >
-                    <span className="flex flex-wrap items-center gap-2">
-                      {capability.language && (
-                        <span className="font-medium text-text-primary">{capability.language}</span>
-                      )}
-                      {capability.editorMode && (
-                        <span className="text-text-secondary">{capability.editorMode}</span>
-                      )}
+                    <span className="font-medium text-text-primary">
+                      {capability.language
+                        ? languageLabel(capability.language)
+                        : "Language not specified"}
                     </span>
                     <StatusPill tone={capability.execution ? "success" : "neutral"}>
                       {capability.execution ? "Verified test execution" : "Static review only"}
@@ -563,6 +726,12 @@ export function CareerProfileExplorer({
           <Card>
             <CardHeader>
               <CardTitle>Hands-on practice</CardTitle>
+              {profileChallenges.length > 0 && (
+                <p className="text-xs text-text-muted">
+                  {profileChallenges.length}{" "}
+                  {profileChallenges.length === 1 ? "challenge" : "challenges"} with real tests
+                </p>
+              )}
             </CardHeader>
             <CardContent>
               {profileChallenges.length === 0 ? (
@@ -570,25 +739,34 @@ export function CareerProfileExplorer({
                   No Coding Lab challenges are published for this profile yet.
                 </p>
               ) : (
-                <ul className="flex flex-col gap-2">
-                  {profileChallenges.map((challenge) => (
-                    <li
-                      key={challenge.key}
-                      className="flex flex-col gap-1 border-t border-border pt-2 text-sm first:border-t-0 first:pt-0"
-                    >
-                      <span className="font-medium text-text-primary">{challenge.title}</span>
-                      <span className="text-xs text-text-muted">
-                        {languageLabel(challenge.language)} · {difficultyLabel(challenge.difficulty)}
-                      </span>
-                      <Link
-                        href={`/coding?challenge=${encodeURIComponent(challenge.key)}#challenge-${challenge.key}`}
-                        className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
+                <details className="group/practice">
+                  <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                    <ChevronRight
+                      aria-hidden
+                      className="size-4 transition-transform group-open/practice:rotate-90"
+                    />
+                    Show coding practice for this profile
+                  </summary>
+                  <ul className="mt-2 flex flex-col gap-2">
+                    {profileChallenges.map((challenge) => (
+                      <li
+                        key={challenge.key}
+                        className="flex flex-col gap-1 border-t border-border pt-2 text-sm first:border-t-0 first:pt-0"
                       >
-                        Practice: {challenge.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                        <span className="font-medium text-text-primary">{challenge.title}</span>
+                        <span className="text-xs text-text-muted">
+                          {languageLabel(challenge.language)} · {difficultyLabel(challenge.difficulty)}
+                        </span>
+                        <Link
+                          href={`/coding?challenge=${encodeURIComponent(challenge.key)}#challenge-${challenge.key}`}
+                          className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
+                        >
+                          Practice: {challenge.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
             </CardContent>
           </Card>

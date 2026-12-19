@@ -60,7 +60,9 @@ describe("LearningRecommendations", () => {
     expect(screen.getByText("Async/await")).toBeTruthy();
     expect(screen.getByText("Refactor a slow endpoint to cancel work on disconnect.")).toBeTruthy();
     expect(screen.getByText("Cancellation was missing in two reports.")).toBeTruthy();
-    expect(screen.getByText("Recurrence count: 2")).toBeTruthy();
+    expect(screen.getByText("Repeated 2 times")).toBeTruthy();
+    expect(screen.getByText("What to do")).toBeTruthy();
+    expect(screen.getByText("Why it helps")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mark complete" })).toBeTruthy();
   });
 

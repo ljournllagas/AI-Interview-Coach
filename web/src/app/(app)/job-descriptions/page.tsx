@@ -46,15 +46,17 @@ export default async function JobDescriptionsPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Job Descriptions"
-        description="Paste a real job description once, then reuse its immutable versions across interviews. Each interview records the version it used."
+        description="Paste a real job description once, then reuse it across interviews. Each interview keeps the version it used."
         actions={
           <>
-            <LinkButton
-              href={status === "archived" ? "/job-descriptions" : "/job-descriptions?status=archived"}
-              variant="outline"
-            >
-              {status === "archived" ? "Show active" : "Show archived"}
-            </LinkButton>
+            {(status === "archived" || jobs.length > 0) && (
+              <LinkButton
+                href={status === "archived" ? "/job-descriptions" : "/job-descriptions?status=archived"}
+                variant="outline"
+              >
+                {status === "archived" ? "Show active" : "Show archived"}
+              </LinkButton>
+            )}
             {!(status === "active" && jobs.length === 0) && (
               <LinkButton href="/job-descriptions/new">
                 <Plus aria-hidden className="size-4" />

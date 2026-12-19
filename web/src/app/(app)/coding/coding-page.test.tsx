@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
@@ -89,9 +89,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("CodingPage", () => {
-  it("renders challenges, loads per-challenge history and applies string focus", async () => {
+  it("renders the default profile's focused challenge, loads per-challenge history and switches profiles", async () => {
     mockServer((url) => {
       if (url === "/api/v1/coding-challenges") return [csharpChallenge, pythonChallenge];
+      if (url === "/api/v1/developer-profile") {
+        return { defaultCareerProfileKey: "dotnet-backend-engineer" };
+      }
       if (url === "/api/v1/coding-attempts/history?challengeKey=distinct-in-order") return [historyRow];
       if (url === "/api/v1/coding-attempts/history?challengeKey=top-k-tokens") return [];
       throw new Error(`unexpected ${url}`);
@@ -102,10 +105,11 @@ describe("CodingPage", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Coding Lab" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
+    const profileNav = screen.getByRole("navigation", { name: "Career Profile" });
+    expect(within(profileNav).getByRole("button", { name: /\.NET Backend Engineer/ })).toBeTruthy();
+    expect(within(profileNav).getByRole("button", { name: /AI Engineer/ })).toBeTruthy();
     expect(await screen.findByTestId("monaco-coding/distinct-in-order.cs")).toBeTruthy();
-    expect(screen.getAllByText("Easy")).toHaveLength(2);
+    expect(screen.queryByTestId("monaco-coding/top-k-tokens.py")).toBeNull();
     expect(screen.getByText("Coach feedback")).toBeTruthy();
     expect(screen.getByText("Coach summary.")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Attempt history" })).toBeTruthy();
@@ -113,8 +117,8 @@ describe("CodingPage", () => {
       screen.getByRole("button", { name: "Load attempt 1 for Distinct values in order" }),
     ).toBeTruthy();
     expect(container.querySelector("#challenge-distinct-in-order")?.className).toContain("ring-focus-ring");
-    expect(container.querySelector("#challenge-top-k-tokens")?.className).not.toContain("ring-focus-ring");
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/coding-challenges");
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/developer-profile");
     expect(serverApiJsonMock).toHaveBeenCalledWith(
       "/api/v1/coding-attempts/history?challengeKey=distinct-in-order",
     );
@@ -123,9 +127,31 @@ describe("CodingPage", () => {
     );
     const csharpEditor = screen.getByTestId("monaco-coding/distinct-in-order.cs");
     expect(csharpEditor.getAttribute("data-value")).toBe("history code");
-    expect(screen.getByTestId("monaco-coding/top-k-tokens.py").getAttribute("data-value")).toContain(
-      "top_k_tokens",
-    );
+
+    fireEvent.click(within(profileNav).getByRole("button", { name: /AI Engineer/ }));
+    expect(
+      (await screen.findByTestId("monaco-coding/top-k-tokens.py")).getAttribute("data-value"),
+    ).toContain("top_k_tokens");
+  });
+
+  it("preselects the saved default Career Profile when no challenge is focused", async () => {
+    mockServer((url) => {
+      if (url === "/api/v1/coding-challenges") return [csharpChallenge, pythonChallenge];
+      if (url === "/api/v1/developer-profile") {
+        return { defaultCareerProfileKey: "ai-engineer" };
+      }
+      if (url.startsWith("/api/v1/coding-attempts/history?")) return [];
+      throw new Error(`unexpected ${url}`);
+    });
+
+    render(await CodingPage());
+
+    expect(
+      within(screen.getByRole("navigation", { name: "Career Profile" }))
+        .getByRole("button", { name: /AI Engineer/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(await screen.findByTestId("monaco-coding/top-k-tokens.py")).toBeTruthy();
   });
 
   it("tolerates history failures and ignores array, unknown or missing focus", async () => {

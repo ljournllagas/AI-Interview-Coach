@@ -82,18 +82,20 @@ export function LearningRecommendations({
                   </span>
                 </div>
                 <span className="shrink-0 text-xs text-text-muted">
-                  Recurrence count: {recommendation.recurrenceCount}
+                  {recommendation.recurrenceCount > 1
+                    ? `Repeated ${recommendation.recurrenceCount} times`
+                    : "Seen in 1 report"}
                 </span>
               </div>
               <div className="flex flex-col gap-0.5 text-xs">
                 <span className="font-medium tracking-[0.12em] text-text-muted uppercase">
-                  Activity
+                  What to do
                 </span>
                 <p className="text-sm text-text-secondary">{recommendation.activity}</p>
               </div>
               <div className="flex flex-col gap-0.5 text-xs">
                 <span className="font-medium tracking-[0.12em] text-text-muted uppercase">
-                  Rationale
+                  Why it helps
                 </span>
                 <p className="text-sm text-text-secondary">{recommendation.rationale}</p>
               </div>

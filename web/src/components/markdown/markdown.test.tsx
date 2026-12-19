@@ -21,6 +21,20 @@ describe("MarkdownView", () => {
     expect(container.querySelector("[data-markdown-view]")?.className).toContain("text-text-secondary");
   });
 
+  it("caps lesson prose at a readable measure and scrolls wide tables", () => {
+    const { container } = render(
+      <MarkdownView
+        size="lesson"
+        markdown={"| Combined | Stream | Batch |\n| - | - | - |\n| Latency | Low | High |"}
+      />,
+    );
+
+    const view = container.querySelector("[data-markdown-view]") as HTMLElement;
+    expect(view.className).toContain("max-w-[68ch]");
+    expect(view.className).toContain("sm:text-base");
+    expect(container.querySelector("table")?.parentElement?.className).toContain("overflow-x-auto");
+  });
+
   it("neutralizes raw HTML, script and event-handler payloads", () => {
     const payload =
       "<script>window.__xss = 1</script>\n\n<img src=x onerror=\"window.__xss = 1\">\n\n<iframe src=\"https://evil.test\"></iframe>";

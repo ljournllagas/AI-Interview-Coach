@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Bootstrap } from "@/lib/api/client";
@@ -132,6 +132,64 @@ describe("StudyPage", () => {
       "dotnet.async-concurrency",
     );
     expect(screen.getByLabelText("Topic")).toBeTruthy();
+  });
+
+  it("lists existing workspaces before a collapsed create form and preselects the default profile", async () => {
+    serverApiJsonMock.mockImplementation(async (path) => {
+      if (path === "/api/v1/study-workspaces") {
+        return [
+          {
+            id: "ws-1",
+            topic: "Existing queues workspace",
+            careerProfileKey: "dotnet-backend-engineer",
+            careerProfileDisplayName: ".NET Backend Engineer",
+            competencyKey: null,
+            resourceCount: 1,
+            lessonCount: 1,
+            referenceDocCount: 0,
+            learningRecordCount: 0,
+            createdAt: "2026-12-19T00:00:00Z",
+            updatedAt: "2026-12-19T00:00:00Z",
+          },
+        ];
+      }
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "",
+            currentVersion: 1,
+          },
+        ];
+      }
+      if (path === "/api/v1/developer-profile") {
+        return { defaultCareerProfileKey: "dotnet-backend-engineer" };
+      }
+      if (path.endsWith("/competencies")) {
+        return {
+          key: "dotnet-backend-engineer",
+          version: 1,
+          rubricVersion: "1",
+          competencies: [],
+          rubricDimensions: [],
+        };
+      }
+      throw new Error(`unexpected path ${path}`);
+    });
+
+    render(await StudyPage());
+
+    expect(screen.getByRole("heading", { name: "Your study workspaces" })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Open workspace: Existing queues workspace" }),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("Topic")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "New study workspace" }));
+    expect((screen.getByLabelText("Career Profile (optional)") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer",
+    );
   });
 });
 

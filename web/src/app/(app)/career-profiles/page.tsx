@@ -8,13 +8,13 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
-import {
-  isLearningLevel,
-  type CareerProfileCompetencies,
-  type CareerProfileDetail,
-  type CareerProfileRubricStudy,
-  type CareerProfileSummary,
-  type LearningLevel,
+import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profiles/defaults";
+import type {
+  CareerProfileCompetencies,
+  CareerProfileDetail,
+  CareerProfileRubricStudy,
+  CareerProfileSummary,
+  LearningLevel,
 } from "@/lib/career-profiles/types";
 import type { CodingChallenge } from "@/lib/coding/types";
 import type { SkillsProgressView } from "@/lib/progress/types";
@@ -69,14 +69,15 @@ export default async function CareerProfilesPage(props?: {
   }
 
   const selected =
-    profiles.find((profile) => profile.key === requestedProfile) ??
-    profiles.find((profile) => profile.key === developerProfile.defaultCareerProfileKey) ??
-    profiles[0];
-  const level: LearningLevel = isLearningLevel(requestedLevel)
-    ? requestedLevel
-    : isLearningLevel(developerProfile.defaultTargetLevel)
-      ? developerProfile.defaultTargetLevel
-      : "mid";
+    resolveCareerProfile(
+      profiles,
+      requestedProfile,
+      developerProfile.defaultCareerProfileKey,
+    ) ?? profiles[0];
+  const level: LearningLevel = resolveLearningLevel(
+    requestedLevel,
+    developerProfile.defaultTargetLevel,
+  );
 
   let detail: CareerProfileDetail;
   let competencies: CareerProfileCompetencies;

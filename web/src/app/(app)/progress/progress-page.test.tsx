@@ -190,9 +190,17 @@ function learningPlan(overrides: Partial<LearningPlanView> = {}): LearningPlanVi
   };
 }
 
-function setupApi(profiles: CareerProfileSummary[], byProfile: Record<string, ProfileData>) {
+function setupApi(
+  profiles: CareerProfileSummary[],
+  byProfile: Record<string, ProfileData>,
+  developerProfile: {
+    defaultCareerProfileKey: string | null;
+    defaultTargetLevel: string | null;
+  } = { defaultCareerProfileKey: null, defaultTargetLevel: null },
+) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/career-profiles") return profiles as never;
+    if (path === "/api/v1/developer-profile") return developerProfile as never;
     const url = new URL(path, "http://test");
     const key = url.searchParams.get("careerProfileKey") ?? "";
     const data = key ? byProfile[key] : undefined;
@@ -265,7 +273,9 @@ describe("ProgressPage", () => {
     expect(screen.getByRole("link", { name: ".NET Backend Engineer" })).toBeTruthy();
     expect(
       serverApiJsonMock.mock.calls.every(([path]) =>
-        path === "/api/v1/career-profiles" || path.includes(`careerProfileKey=${ai.key}`),
+        path === "/api/v1/career-profiles" ||
+        path === "/api/v1/developer-profile" ||
+        path.includes(`careerProfileKey=${ai.key}`),
       ),
     ).toBe(true);
     expect(serverApiJsonMock.mock.calls.some(([path]) => path.includes(dotnet.key))).toBe(false);
@@ -293,6 +303,39 @@ describe("ProgressPage", () => {
         ([path]) => path.includes("/api/v1/progress/overview?careerProfileKey=dotnet-backend-engineer"),
       ),
     ).toBe(true);
+  });
+
+  it("defaults_to_the_saved_career_profile_and_uses_its_default_practice_level", async () => {
+    setupApi(
+      [dotnet, ai],
+      {
+        [dotnet.key]: {
+          overview: overview(),
+          skills: skillsOverview(),
+          recommendations: [],
+        },
+        [ai.key]: {
+          overview: overview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+          skills: skillsOverview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+          recommendations: [],
+          plan: learningPlan(),
+        },
+      },
+      { defaultCareerProfileKey: ai.key, defaultTargetLevel: "senior" },
+    );
+
+    render(await ProgressPage());
+
+    expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
+    const practice = screen.getByRole("link", {
+      name: "Practice Retrieval with a learning interview",
+    });
+    expect(practice.getAttribute("href")).toBe(
+      "/interviews/new?profile=ai-engineer&level=senior&mode=learning&competency=ai.retrieval-search",
+    );
+    expect(serverApiJsonMock).not.toHaveBeenCalledWith(
+      expect.stringContaining("careerProfileKey=dotnet-backend-engineer"),
+    );
   });
 
   it("shows_the_learning_plan_section_and_normalizes_ai_assessed_practice_level", async () => {
@@ -370,7 +413,11 @@ describe("ProgressPage", () => {
     expect(
       screen.getByRole("heading", { name: "No completed reports for AI Engineer yet" }),
     ).toBeTruthy();
-    expect(screen.getByText("No completed reports for this profile yet.")).toBeTruthy();
+    expect(screen.queryByText(/^Based on/)).toBeNull();
+    expect(screen.queryByText("No completed reports for this profile yet.")).toBeNull();
+    expect(
+      screen.getByText(/Finish an interview in this Career Profile to see its score trend/),
+    ).toBeTruthy();
     expect(screen.queryByText("Latest comparable score")).toBeNull();
     expect(screen.queryByText("View sessions")).toBeNull();
     const start = screen.getByRole("link", { name: "Start an AI Engineer interview" });
@@ -602,7 +649,7 @@ describe("ProgressPage", () => {
     expect(item.getByText("Async/await")).toBeTruthy();
     expect(item.getByText("Refactor a slow endpoint to cancel work on disconnect.")).toBeTruthy();
     expect(item.getByText("Cancellation was missing in two reports.")).toBeTruthy();
-    expect(item.getByText("Recurrence count: 2")).toBeTruthy();
+    expect(item.getByText("Repeated 2 times")).toBeTruthy();
     expect(item.getByRole("button", { name: "Mark complete" })).toBeTruthy();
 
     const form = screen.getByRole("form", {

@@ -217,7 +217,7 @@ export function SkillCatalogue({
             <span className="text-xs text-text-muted">
               {skills.length === 0
                 ? "The skill catalogue for this profile is not available right now."
-                : `${skills.length} ${skills.length === 1 ? "skill" : "skills"} in this Career Profile. Open to see proficiency, history and manual adjustments.`}
+                : `${skills.length} ${skills.length === 1 ? "skill" : "skills"} in this Career Profile. Open to see proficiency, history and manual updates.`}
             </span>
           </span>
           <ChevronDown

@@ -280,4 +280,86 @@ describe("DashboardPage", () => {
       screen.getByText("Strong performance · 7.5 of 10 · Dotnet Backend Engineer · Dec 12, 2026"),
     ).toBeTruthy();
   });
+
+  it("shows the default learning track, next plan step and workspace shortcut without a zero-stat wall", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") {
+        return {
+          displayName: "Ada",
+          defaultCareerProfileKey: "dotnet-backend-engineer",
+          defaultTargetLevel: "senior",
+        };
+      }
+      if (path === "/api/v1/interviews") return [];
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "Backend engineering.",
+            currentVersion: 2,
+          },
+        ];
+      }
+      if (path === "/api/v1/study-workspaces") {
+        return [
+          {
+            id: "ws-1",
+            topic: "Distributed systems",
+            careerProfileKey: "dotnet-backend-engineer",
+            careerProfileDisplayName: ".NET Backend Engineer",
+            competencyKey: "dotnet.async-concurrency",
+            resourceCount: 2,
+            lessonCount: 1,
+            referenceDocCount: 0,
+            learningRecordCount: 1,
+            createdAt: "2026-12-19T00:00:00Z",
+            updatedAt: "2026-12-19T00:00:00Z",
+          },
+        ];
+      }
+      if (path === "/api/v1/learning-plan?careerProfileKey=dotnet-backend-engineer") {
+        return {
+          careerProfileKey: "dotnet-backend-engineer",
+          displayName: ".NET Backend Engineer",
+          profileVersionNumber: 2,
+          completedCount: 0,
+          items: [
+            {
+              id: "item-1",
+              competencyKey: "dotnet.async-concurrency",
+              competencyDisplayName: "Async and concurrency",
+              category: "Runtime",
+              coverageWeight: 0.07,
+              mastery: "not_started",
+              masteryScore: null,
+              evidenceCount: 0,
+              interviewEvidenceCount: 0,
+              drillEvidenceCount: 0,
+              codingEvidenceCount: 0,
+              lastPracticedAt: null,
+              nextReviewAt: null,
+              reviewDue: false,
+              createdAt: "2026-12-19T00:00:00Z",
+              updatedAt: "2026-12-19T00:00:00Z",
+            },
+          ],
+          suggested: [],
+        };
+      }
+      return { ...bootstrap, profileComplete: true, aiConsentState: "current" };
+    });
+
+    render(await DashboardPage());
+
+    expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
+    expect(screen.getByText(/Next up: Async and concurrency/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Practice next/ }).getAttribute("href")).toBe(
+      "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=dotnet.async-concurrency",
+    );
+    expect(
+      screen.getByRole("link", { name: /Continue studying: Distributed systems/ }).getAttribute("href"),
+    ).toBe("/study/ws-1");
+    expect(screen.queryByText("Interviews completed")).toBeNull();
+  });
 });

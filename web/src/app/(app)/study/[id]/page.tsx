@@ -40,7 +40,7 @@ export default async function StudyWorkspacePage({
     <div className="flex flex-col gap-6">
       <PageHeader
         title={workspace.topic}
-        description="Mission, resources, lessons, reference, learning records and notes stay in one place."
+        description="Your lessons, sources and notes stay in one workspace."
       />
       <StudyWorkspace
         initial={workspace}

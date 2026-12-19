@@ -214,6 +214,12 @@
   color-scheme: dark;
 }
 
+@media (prefers-color-scheme: light) {
+  [data-theme=system] {
+    color-scheme: light;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   [data-theme=system] {
     color-scheme: dark;
@@ -330,7 +336,8 @@
   .field-input {
     @apply h-11 w-full rounded-field border border-[var(--color-border-input)] bg-surface px-3 text-sm text-text-primary transition-colors outline-none placeholder:text-text-muted hover:border-border-strong focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60;
   }
-  /* Keeps a text link's visual size while growing its pointer target to at least 44px. */
+  /* Keeps a text link's visual size while growing its pointer target to at least 44px.
+     Links that already declare min-h-11 are full-size and must not extend over neighbours. */
   .tap-link {
     position: relative;
   }
@@ -338,6 +345,9 @@
     content: "";
     position: absolute;
     inset: -0.9375rem -0.25rem;
+  }
+  .tap-link.min-h-11::after {
+    content: none;
   }
 
   @media print {
@@ -602,6 +612,53 @@
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
+  }
+
+  /* Dedicated identity accents; status colours stay reserved for state. */
+  [data-profile-accent="mint"] {
+    --profile-accent: var(--color-primary);
+  }
+  [data-profile-accent="sky"] {
+    --profile-accent: var(--palette-cyan-600);
+  }
+  [data-profile-accent="indigo"] {
+    --profile-accent: var(--palette-indigo-600);
+  }
+  [data-profile-accent="lime"] {
+    --profile-accent: color-mix(
+      in srgb,
+      var(--palette-lime-500) 55%,
+      var(--palette-neutral-900)
+    );
+  }
+  [data-theme="dark"] [data-profile-accent="sky"] {
+    --profile-accent: var(--palette-cyan-300);
+  }
+  [data-theme="dark"] [data-profile-accent="indigo"] {
+    --profile-accent: var(--palette-indigo-300);
+  }
+  [data-theme="dark"] [data-profile-accent="lime"] {
+    --profile-accent: var(--palette-lime-300);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-theme="system"] [data-profile-accent="sky"] {
+      --profile-accent: var(--palette-cyan-300);
+    }
+    [data-theme="system"] [data-profile-accent="indigo"] {
+      --profile-accent: var(--palette-indigo-300);
+    }
+    [data-theme="system"] [data-profile-accent="lime"] {
+      --profile-accent: var(--palette-lime-300);
+    }
+  }
+  .profile-icon {
+    border: 1px solid color-mix(in srgb, var(--profile-accent) 28%, var(--color-border));
+    background: color-mix(in srgb, var(--profile-accent) 14%, var(--color-surface));
+    color: var(--profile-accent);
+  }
+  .profile-chip {
+    border-color: color-mix(in srgb, var(--profile-accent) 30%, var(--color-border));
+    background: color-mix(in srgb, var(--profile-accent) 10%, var(--color-surface));
   }
 
   /* One-pixel hairline: paint the pseudo-element, never the surface itself. */

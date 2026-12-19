@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { Clock3, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { formatManilaDate } from "@/lib/dates";
 import type {
   StudyCompetencyOption,
@@ -22,17 +23,21 @@ export function StudyWorkspaceIndex({
   competenciesByProfile,
   initialProfileKey,
   initialCompetencyKey,
+  defaultProfileKey = null,
 }: {
   workspaces: StudyWorkspaceSummary[];
   profiles: StudyProfileOption[];
   competenciesByProfile: Record<string, StudyCompetencyOption[]>;
   initialProfileKey: string | null;
   initialCompetencyKey: string | null;
+  defaultProfileKey?: string | null;
 }) {
   const router = useRouter();
   const validInitialProfile = profiles.some((profile) => profile.key === initialProfileKey)
     ? (initialProfileKey ?? "")
-    : "";
+    : profiles.some((profile) => profile.key === defaultProfileKey)
+      ? (defaultProfileKey ?? "")
+      : "";
   const initialCompetencies = competenciesByProfile[validInitialProfile] ?? [];
   const validInitialCompetency = initialCompetencies.some(
     (competency) => competency.key === initialCompetencyKey,
@@ -45,10 +50,13 @@ export function StudyWorkspaceIndex({
   const [profileKey, setProfileKey] = useState(validInitialProfile);
   const [competencyKey, setCompetencyKey] = useState(validInitialCompetency);
   const [creating, setCreating] = useState(false);
+  const [formOpen, setFormOpen] = useState(
+    initialProfileKey !== null || initialCompetencyKey !== null,
+  );
   const [error, setError] = useState<string | null>(null);
   const competencies = competenciesByProfile[profileKey] ?? [];
   const matchingWorkspaces =
-    validInitialProfile === ""
+    (initialProfileKey === null && initialCompetencyKey === null) || validInitialProfile === ""
       ? []
       : workspaces.filter(
           (workspace) =>
@@ -99,7 +107,7 @@ export function StudyWorkspaceIndex({
       )}
 
       {matchingWorkspaces.length > 0 && (
-        <Card>
+        <Card className="border-primary/25 bg-primary-subtle/50">
           <CardHeader>
             <CardTitle>
               {validInitialCompetency !== ""
@@ -112,15 +120,17 @@ export function StudyWorkspaceIndex({
               {matchingWorkspaces.map((workspace) => (
                 <li
                   key={workspace.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-border px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-border bg-surface px-3 py-2"
                 >
                   <span className="text-sm font-medium text-text-primary">{workspace.topic}</span>
-                  <Link
+                  <LinkButton
                     href={`/study/${workspace.id}`}
-                    className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                    size="sm"
+                    variant="outline"
+                    aria-label={`Open existing workspace: ${workspace.topic}`}
                   >
-                    {`Open existing workspace: ${workspace.topic}`}
-                  </Link>
+                    Open workspace
+                  </LinkButton>
                 </li>
               ))}
             </ul>
@@ -130,171 +140,230 @@ export function StudyWorkspaceIndex({
 
       <Card>
         <CardHeader>
-          <CardTitle>Create a study workspace</CardTitle>
-          <p className="text-xs text-text-muted">
-            Add a topic and at least one resource before generating a lesson. Lessons stay grounded
-            in the resources and learning records you add.
-          </p>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="study-topic" className="text-sm font-medium text-text-primary">
-              Topic
-            </label>
-            <input
-              id="study-topic"
-              value={topic}
-              maxLength={200}
-              disabled={creating}
-              onChange={(event) => setTopic(event.target.value)}
-              className="field-input min-h-11 rounded-field border border-border-control bg-surface px-3 text-sm text-text-primary"
-              placeholder="e.g. Distributed systems"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="study-profile"
-                className="text-sm font-medium text-text-primary"
-              >
-                Career Profile (optional)
-              </label>
-              <select
-                id="study-profile"
-                value={profileKey}
-                disabled={creating}
-                onChange={(event) => {
-                  setProfileKey(event.target.value);
-                  setCompetencyKey("");
-                }}
-                className="field-input min-h-11 rounded-field border border-border-control bg-surface px-3 text-sm text-text-primary"
-              >
-                <option value="">No Career Profile</option>
-                {profiles.map((profile) => (
-                  <option key={profile.key} value={profile.key}>
-                    {profile.displayName}
-                  </option>
-                ))}
-              </select>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-0.5">
+              <CardTitle>Your study workspaces</CardTitle>
+              {workspaces.length > 0 && (
+                <p className="text-xs text-text-muted">
+                  {workspaces.length} {workspaces.length === 1 ? "workspace" : "workspaces"}
+                </p>
+              )}
             </div>
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="study-competency"
-                className="text-sm font-medium text-text-primary"
+            {!formOpen && (
+              <Button
+                type="button"
+                variant={workspaces.length === 0 ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFormOpen(true)}
               >
-                Competency (optional)
-              </label>
-              <select
-                id="study-competency"
-                value={competencyKey}
-                disabled={creating || profileKey === ""}
-                onChange={(event) => setCompetencyKey(event.target.value)}
-                className="field-input min-h-11 rounded-field border border-border-control bg-surface px-3 text-sm text-text-primary"
-              >
-                <option value="">No competency</option>
-                {competencies.map((competency) => (
-                  <option key={competency.key} value={competency.key}>
-                    {competency.displayName}
-                  </option>
-                ))}
-              </select>
-            </div>
+                <Plus aria-hidden className="size-4" />
+                New study workspace
+              </Button>
+            )}
           </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="study-mission" className="text-sm font-medium text-text-primary">
-              Mission (Markdown)
-            </label>
-            <textarea
-              id="study-mission"
-              value={mission}
-              rows={3}
-              disabled={creating}
-              onChange={(event) => setMission(event.target.value)}
-              className="w-full rounded-field border border-border-control bg-surface px-3 py-2 font-mono text-sm text-text-primary"
-              placeholder="What are you trying to be able to do?"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="study-notes" className="text-sm font-medium text-text-primary">
-              Notes (Markdown)
-            </label>
-            <textarea
-              id="study-notes"
-              value={notes}
-              rows={3}
-              disabled={creating}
-              onChange={(event) => setNotes(event.target.value)}
-              className="w-full rounded-field border border-border-control bg-surface px-3 py-2 font-mono text-sm text-text-primary"
-              placeholder="Open questions, reminders or context"
-            />
-          </div>
-
-          <div>
-            <Button
-              type="button"
-              disabled={creating}
-              aria-busy={creating || undefined}
-              onClick={() => void create()}
-            >
-              {creating ? "Creating." : "Create workspace"}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Your study workspaces</CardTitle>
         </CardHeader>
         <CardContent>
           {workspaces.length === 0 ? (
             <p className="text-sm text-text-secondary">
-              No study workspaces yet. Create one above to start a guided study.
+              No study workspaces yet. Create one to start a guided study.
             </p>
           ) : (
-            <ul className="flex flex-col gap-3">
-              {workspaces.map((workspace) => (
-                <li
-                  key={workspace.id}
-                  className="flex flex-col gap-1 rounded-field border border-border p-3"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="font-heading text-base font-semibold text-text-primary">
-                      {workspace.topic}
-                    </h3>
-                    <Link
+            <ul className="flex flex-col gap-2.5">
+              {workspaces.map((workspace) => {
+                const presentation = workspace.careerProfileKey
+                  ? profilePresentation(workspace.careerProfileKey)
+                  : null;
+                const Icon = presentation?.icon;
+
+                return (
+                  <li
+                    key={workspace.id}
+                    data-profile-accent={presentation?.accent}
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-tile border border-border p-3.5"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      {presentation && Icon && (
+                        <span className="profile-icon grid size-9 shrink-0 place-items-center rounded-field">
+                          <Icon aria-hidden className="size-4" />
+                        </span>
+                      )}
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <h3 className="font-heading text-base font-semibold text-text-primary">
+                          {workspace.topic}
+                        </h3>
+                        <p className="flex items-center gap-1.5 text-xs text-text-secondary">
+                          <Clock3 aria-hidden className="size-3.5" />
+                          Updated {formatManilaDate(workspace.updatedAt)}
+                        </p>
+                        <p className="text-xs text-text-muted">
+                          {`${workspace.resourceCount} ${
+                            workspace.resourceCount === 1 ? "resource" : "resources"
+                          } · ${workspace.lessonCount} ${
+                            workspace.lessonCount === 1 ? "lesson" : "lessons"
+                          } · ${workspace.referenceDocCount} ${
+                            workspace.referenceDocCount === 1 ? "reference" : "references"
+                          } · ${workspace.learningRecordCount} ${
+                            workspace.learningRecordCount === 1 ? "record" : "records"
+                          }`}
+                        </p>
+                      </div>
+                    </div>
+                    <LinkButton
                       href={`/study/${workspace.id}`}
                       aria-label={`Open workspace: ${workspace.topic}`}
-                      className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                      size="sm"
+                      variant={workspaces.length === 1 ? "default" : "outline"}
                     >
                       Open workspace
-                    </Link>
-                  </div>
-                  <p className="text-xs text-text-secondary">
-                    {workspace.careerProfileDisplayName
-                      ? workspace.careerProfileDisplayName
-                      : "No Career Profile linked"}
-                  </p>
-                  <p className="text-xs text-text-muted">
-                    {`${workspace.resourceCount} ${
-                      workspace.resourceCount === 1 ? "resource" : "resources"
-                    } · ${workspace.lessonCount} ${
-                      workspace.lessonCount === 1 ? "lesson" : "lessons"
-                    } · ${workspace.referenceDocCount} ${
-                      workspace.referenceDocCount === 1 ? "reference" : "references"
-                    } · ${workspace.learningRecordCount} ${
-                      workspace.learningRecordCount === 1 ? "record" : "records"
-                    } · Updated ${formatManilaDate(workspace.updatedAt)}`}
-                  </p>
-                </li>
-              ))}
+                    </LinkButton>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </CardContent>
       </Card>
+
+      {formOpen && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Create a study workspace</CardTitle>
+            <p className="text-xs leading-relaxed text-text-muted">
+              Add a topic and at least one resource before generating a lesson. Lessons stay grounded
+              in the resources and learning records you add.
+            </p>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="study-topic" className="text-sm font-medium text-text-primary">
+                Topic
+              </label>
+              <input
+                id="study-topic"
+                value={topic}
+                maxLength={200}
+                disabled={creating}
+                onChange={(event) => setTopic(event.target.value)}
+                className="field-input"
+                placeholder="e.g. Distributed systems"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="study-profile"
+                  className="text-sm font-medium text-text-primary"
+                >
+                  Career Profile (optional)
+                </label>
+                <select
+                  id="study-profile"
+                  value={profileKey}
+                  disabled={creating}
+                  onChange={(event) => {
+                    setProfileKey(event.target.value);
+                    setCompetencyKey("");
+                  }}
+                  className="field-input"
+                >
+                  <option value="">No Career Profile</option>
+                  {[...profiles]
+                    .sort(
+                      (left, right) =>
+                        Number(right.key === defaultProfileKey) -
+                        Number(left.key === defaultProfileKey),
+                    )
+                    .map((profile) => (
+                      <option key={profile.key} value={profile.key}>
+                        {profile.displayName}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="study-competency"
+                  className="text-sm font-medium text-text-primary"
+                >
+                  Competency (optional)
+                </label>
+                <select
+                  id="study-competency"
+                  value={competencyKey}
+                  disabled={creating || profileKey === ""}
+                  onChange={(event) => setCompetencyKey(event.target.value)}
+                  className="field-input"
+                >
+                  <option value="">No competency</option>
+                  {competencies.map((competency) => (
+                    <option key={competency.key} value={competency.key}>
+                      {competency.displayName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <details className="rounded-field border border-border px-3 py-2">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-text-primary">
+                More options: mission and notes
+              </summary>
+              <div className="flex flex-col gap-3 pb-2">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="study-mission" className="text-sm font-medium text-text-primary">
+                    Mission
+                  </label>
+                  <textarea
+                    id="study-mission"
+                    value={mission}
+                    rows={3}
+                    disabled={creating}
+                    onChange={(event) => setMission(event.target.value)}
+                    className="field-textarea font-mono text-sm"
+                    placeholder="What are you trying to be able to do? Supports Markdown."
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="study-notes" className="text-sm font-medium text-text-primary">
+                    Notes
+                  </label>
+                  <textarea
+                    id="study-notes"
+                    value={notes}
+                    rows={3}
+                    disabled={creating}
+                    onChange={(event) => setNotes(event.target.value)}
+                    className="field-textarea font-mono text-sm"
+                    placeholder="Open questions, reminders or context. Supports Markdown."
+                  />
+                </div>
+              </div>
+            </details>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                disabled={creating}
+                aria-busy={creating || undefined}
+                onClick={() => void create()}
+              >
+                {creating ? "Creating." : "Create workspace"}
+              </Button>
+              {!(initialProfileKey !== null || initialCompetencyKey !== null) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={creating}
+                  onClick={() => setFormOpen(false)}
+                >
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

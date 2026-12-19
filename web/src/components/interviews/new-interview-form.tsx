@@ -24,6 +24,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SignalOrb } from "@/components/ui/signal-orb";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { isLearningLevel } from "@/lib/career-profiles/types";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
 import type { InterviewEnvelope, InterviewHistoryItem } from "@/lib/interviews/types";
@@ -352,7 +353,45 @@ export function NewInterviewForm({
       className="grid gap-5 pb-32 xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-6 xl:pb-0"
     >
       <div className="overflow-hidden rounded-panel border border-border bg-surface shadow-[var(--shadow-low)]">
-        <section className="p-5 sm:p-7">
+        <ol
+          aria-label="Setup steps"
+          className="flex flex-wrap items-start gap-x-4 gap-y-1 border-b border-border px-5 py-2 text-xs sm:px-7"
+        >
+          {(
+            [
+              ["1", "Career Profile", selectedProfile?.displayName ?? "Required"],
+              ["2", "Target level", targetLevel ? levelLabels[targetLevel] ?? targetLevel : "Required"],
+              [
+                "3",
+                "Session format",
+                `${duration} min · ${channel === "voice" ? "Voice" : "Text"} · ${
+                  mode === "learning" ? "Learning" : "Interview"
+                }`,
+              ],
+              [
+                "4",
+                "Context",
+                targetRoleTitle.trim() || jobDescriptionId || resumeId ? "Added" : "Optional",
+              ],
+            ] as const
+          ).map(([number, label, value]) => (
+            <li key={number}>
+              <a
+                href={`#setup-step-${number}`}
+                className="inline-flex min-h-11 items-center gap-2 py-1 text-text-secondary hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              >
+                <span className="metric grid size-6 shrink-0 place-items-center rounded-full border border-border bg-background text-[11px] font-semibold text-text-muted">
+                  {number}
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span>{label}</span>
+                  <span className="max-w-40 truncate text-[11px] text-text-muted">{value}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <section id="setup-step-1" className="scroll-mt-24 p-5 sm:p-7">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <span
@@ -376,15 +415,24 @@ export function NewInterviewForm({
           </div>
           <fieldset>
             <legend className="sr-only">Career Profile</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {profiles.map((profile) => {
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {[...profiles]
+                .sort(
+                  (left, right) =>
+                    Number(right.key === initialProfileKey) -
+                    Number(left.key === initialProfileKey),
+                )
+                .map((profile) => {
                 const selected = profile.key === careerProfileKey;
+                const presentation = profilePresentation(profile.key);
+                const Icon = presentation.icon;
 
                 return (
                   <label
                     key={profile.key}
+                    data-profile-accent={presentation.accent}
                     className={cn(
-                      "flex cursor-pointer items-start gap-3 rounded-tile border p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface",
+                      "flex cursor-pointer items-start gap-3 rounded-tile border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface sm:p-3.5",
                       selected
                         ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
                         : "border-border bg-background/40 hover:border-border-strong hover:bg-background",
@@ -398,9 +446,22 @@ export function NewInterviewForm({
                       onChange={() => setCareerProfileKey(profile.key)}
                       className="radio mt-0.5"
                     />
-                    <span className="flex min-w-0 flex-col gap-1">
-                      <span className="font-medium text-text-primary">{profile.displayName}</span>
-                      <span className="text-xs leading-relaxed text-text-secondary">
+                    <span className="profile-icon mt-0.5 grid size-8 shrink-0 place-items-center rounded-field">
+                      <Icon aria-hidden className="size-4" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="text-sm leading-snug font-medium text-text-primary">
+                        {profile.displayName}
+                      </span>
+                      <span className="text-xs leading-snug text-text-secondary">
+                        {presentation.hook}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-xs leading-relaxed text-text-secondary",
+                          selected ? "mt-1 block" : "sr-only",
+                        )}
+                      >
                         {profile.description}
                       </span>
                     </span>
@@ -411,7 +472,7 @@ export function NewInterviewForm({
           </fieldset>
         </section>
 
-        <section className="border-t border-border p-5 sm:p-7">
+        <section id="setup-step-2" className="scroll-mt-24 border-t border-border p-5 sm:p-7">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <span
@@ -468,7 +529,7 @@ export function NewInterviewForm({
           </fieldset>
         </section>
 
-        <section className="border-t border-border p-5 sm:p-7">
+        <section id="setup-step-3" className="scroll-mt-24 border-t border-border p-5 sm:p-7">
           <div className="mb-5 flex items-start gap-3.5">
             <span
               aria-hidden
@@ -616,7 +677,7 @@ export function NewInterviewForm({
           </div>
         </section>
 
-        <section className="border-t border-border p-5 sm:p-7">
+        <section id="setup-step-4" className="scroll-mt-24 border-t border-border p-5 sm:p-7">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <span
@@ -763,20 +824,6 @@ export function NewInterviewForm({
             </p>
           </div>
 
-          {careerProfileKey !== "" && (
-            <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
-              <Link
-                href={`/career-profiles?profile=${encodeURIComponent(careerProfileKey)}${
-                  isLearningLevel(targetLevel) ? `&level=${encodeURIComponent(targetLevel)}` : ""
-                }`}
-                className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-stage-mint underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-mint-strong"
-              >
-                Explore this Career Profile
-                <ArrowRight aria-hidden className="size-4" />
-              </Link>
-            </div>
-          )}
-
           {restored && (
             <p role="status" className="text-xs text-stage-muted">
               Restored your unsaved setup.
@@ -810,6 +857,19 @@ export function NewInterviewForm({
             {submitting ? "Preparing…" : "Review & start"}
             {!submitting && <ArrowRight aria-hidden />}
           </Button>
+          {careerProfileKey !== "" && (
+            <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
+              <Link
+                href={`/career-profiles?profile=${encodeURIComponent(careerProfileKey)}${
+                  isLearningLevel(targetLevel) ? `&level=${encodeURIComponent(targetLevel)}` : ""
+                }`}
+                className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-stage-mint underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-mint-strong"
+              >
+                Explore this Career Profile
+                <ArrowRight aria-hidden className="size-4" />
+              </Link>
+            </div>
+          )}
         </div>
 
         <p className="px-1 text-xs leading-relaxed text-text-secondary">
@@ -837,12 +897,13 @@ export function NewInterviewForm({
           ref={mobileSubmitRef}
           type="submit"
           size="lg"
+          variant="stage"
           disabled={disabled}
           aria-busy={submitting}
           aria-describedby={
             disabled && missing.length > 0 ? "new-interview-missing-bar" : undefined
           }
-          className={cn("w-full", submitting && "disabled:!bg-primary disabled:!text-primary-foreground")}
+          className="w-full"
         >
           {submitting && <Loader2 aria-hidden className="animate-spin" />}
           {submitting ? "Preparing…" : "Review & start"}

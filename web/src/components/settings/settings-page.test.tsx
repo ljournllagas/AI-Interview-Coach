@@ -128,9 +128,7 @@ describe("SettingsPage", () => {
     render(await SettingsPage());
 
     expect(
-      screen.getByText(
-        "Appearance, defaults, privacy and account access. Theme, consent and data actions save immediately. Developer Profile and AI Budget use Save.",
-      ),
+      screen.getByText("Manage your profile, appearance, AI budget, privacy and data."),
     ).toBeTruthy();
     expect((screen.getByLabelText("Monthly AI budget") as HTMLInputElement).value).toBe("1000");
     expect((screen.getByLabelText("Default interview duration") as HTMLSelectElement).value).toBe(

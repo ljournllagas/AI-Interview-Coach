@@ -49,12 +49,14 @@ export default async function ResumesPage({
         description="Upload a PDF or DOCX once. Every version keeps its extracted text and analysis so you can correct it before an interview uses it."
         actions={
           <>
-            <LinkButton
-              href={status === "archived" ? "/resumes" : "/resumes?status=archived"}
-              variant="outline"
-            >
-              {status === "archived" ? "Show active" : "Show archived"}
-            </LinkButton>
+            {(status === "archived" || resumes.length > 0) && (
+              <LinkButton
+                href={status === "archived" ? "/resumes" : "/resumes?status=archived"}
+                variant="outline"
+              >
+                {status === "archived" ? "Show active" : "Show archived"}
+              </LinkButton>
+            )}
             {!(status === "active" && resumes.length === 0) && (
               <UploadResume label="Upload resume" emphasis />
             )}

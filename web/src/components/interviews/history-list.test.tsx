@@ -78,6 +78,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("HistoryList", () => {
+  it("hides the filter, search and sort toolbar when there are no interviews yet", () => {
+    render(
+      <HistoryList
+        items={[]}
+        profiles={[]}
+        status="all"
+        careerProfileKey={null}
+        counts={{ all: 0, open: 0, ready: 0, generating: 0, failed: 0, abandoned: 0, expired: 0 }}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "No interviews yet" })).toBeTruthy();
+    expect(screen.queryByPlaceholderText("Search interviews")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Interview filters" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Start interview" })).toBeNull();
+  });
+
   it("renders_each_interview_with_its_fields_and_room_link", () => {
     renderHistory([item()]);
 

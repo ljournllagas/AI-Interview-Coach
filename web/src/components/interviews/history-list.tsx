@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
-import { Button, LinkButton } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatManilaDate } from "@/lib/dates";
@@ -186,8 +186,13 @@ export function HistoryList({
     });
   }, [items, search, sort, scores, titles]);
 
+  const hasAnyInterviews = (counts?.all ?? items.length) > 0;
+  const showToolbar =
+    hasAnyInterviews || status !== "all" || careerProfileKey !== null || search.trim() !== "";
+
   return (
     <div className="flex flex-col gap-4">
+      {showToolbar && (
       <div className="flex flex-col gap-3">
         <div className="xl:hidden">
           <label htmlFor="history-status" className="sr-only">
@@ -279,6 +284,7 @@ export function HistoryList({
           </label>
         </div>
       </div>
+      )}
 
       {visible.length > 0 && (status !== "all" || careerProfileKey !== null || search.trim() !== "") && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
@@ -340,11 +346,7 @@ export function HistoryList({
               >
                 Clear filters
               </Button>
-            ) : (
-              <LinkButton href="/interviews/new" variant="outline">
-                Start interview
-              </LinkButton>
-            )
+            ) : undefined
           }
         />
       ) : (

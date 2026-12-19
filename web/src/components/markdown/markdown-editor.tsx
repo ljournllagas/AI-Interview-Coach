@@ -22,6 +22,8 @@ export type MarkdownEditorProps = {
   fallbackError?: string;
   rows?: number;
   className?: string;
+  /** Keep the label for assistive tech when the surrounding section already shows a heading. */
+  hideLabel?: boolean;
 };
 
 /** Raw Markdown editor with a live rendered preview. No WYSIWYG. */
@@ -38,6 +40,7 @@ export function MarkdownEditor({
   fallbackError = "Couldn't save. Try again.",
   rows = 6,
   className,
+  hideLabel = false,
 }: MarkdownEditorProps) {
   const fieldId = useId();
   const [baseline, setBaseline] = useState(value);
@@ -76,7 +79,10 @@ export function MarkdownEditor({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <label htmlFor={fieldId} className="text-sm font-medium text-text-primary">
+      <label
+        htmlFor={fieldId}
+        className={hideLabel ? "sr-only" : "text-sm font-medium text-text-primary"}
+      >
         {label}
       </label>
       {helperText && <p className="text-xs text-text-muted">{helperText}</p>}

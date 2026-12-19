@@ -1,9 +1,11 @@
 import {
   ArrowRight,
   ArrowUpRight,
+  BookOpen,
   CalendarDays,
   ChartNoAxesCombined,
   FileText,
+  GraduationCap,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -22,6 +24,9 @@ import { StatCard } from "@/components/ui/stat-card";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profiles/defaults";
+import { profilePresentation } from "@/lib/career-profiles/presentation";
+import type { CareerProfileSummary } from "@/lib/career-profiles/types";
 import type { JobDescriptionSummary } from "@/lib/documents/types";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
@@ -30,6 +35,8 @@ import { scoreBand } from "@/lib/interviews/score-band";
 import { loadCompletedReports } from "@/lib/interviews/reports";
 import { sessionStatus } from "@/lib/interviews/status";
 import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
+import type { LearningPlanView } from "@/lib/progress/types";
+import type { StudyWorkspaceSummary } from "@/lib/study/types";
 
 const consentLabels = {
   never: "Never given",
@@ -45,7 +52,11 @@ const levelLabels: Record<string, string> = {
   ai_assessed: "AI-assessed",
 };
 
-type DeveloperProfile = { displayName: string | null };
+type DeveloperProfile = {
+  displayName: string | null;
+  defaultCareerProfileKey?: string | null;
+  defaultTargetLevel?: string | null;
+};
 
 const longDate = new Intl.DateTimeFormat("en-PH", {
   weekday: "long",
@@ -79,6 +90,59 @@ export default async function DashboardPage() {
   }
 
   const displayName = profile.displayName?.trim();
+  const [careerProfiles, studyWorkspaces] = await Promise.all([
+    serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
+    serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces").catch(() => []),
+  ]);
+  const profileList = Array.isArray(careerProfiles) ? careerProfiles : [];
+  const workspaceList = Array.isArray(studyWorkspaces) ? studyWorkspaces : [];
+  const learningProfile = resolveCareerProfile(
+    profileList,
+    null,
+    profile.defaultCareerProfileKey,
+  );
+  const learningLevel = resolveLearningLevel(null, profile.defaultTargetLevel);
+  const learningPlan = learningProfile
+    ? await serverApiJson<LearningPlanView>(
+        `/api/v1/learning-plan?careerProfileKey=${encodeURIComponent(learningProfile.key)}`,
+      ).catch(() => null)
+    : null;
+  const planItems = Array.isArray(learningPlan?.items) ? learningPlan.items : [];
+  const nextPlanItem = planItems[0];
+  const latestWorkspace = [...workspaceList].sort(
+    (left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt),
+  )[0];
+  const learningPresentation = learningProfile
+    ? profilePresentation(learningProfile.key)
+    : null;
+  const LearningIcon = learningPresentation?.icon;
+  const learningStepCopy = nextPlanItem
+    ? `Next up: ${nextPlanItem.competencyDisplayName}. ${
+        nextPlanItem.reviewDue
+          ? "Review due — practice this competency again."
+          : nextPlanItem.mastery === "not_started"
+            ? "Start with a short learning interview."
+            : nextPlanItem.mastery === "proficient"
+              ? "Keep it fresh with a spaced review."
+              : "Keep practising to build mastery evidence."
+      }`
+    : latestWorkspace
+      ? `Pick up ${latestWorkspace.topic}: ${latestWorkspace.resourceCount} ${
+          latestWorkspace.resourceCount === 1 ? "resource" : "resources"
+        } and ${latestWorkspace.lessonCount} ${
+          latestWorkspace.lessonCount === 1 ? "lesson" : "lessons"
+        }.`
+      : "Browse competencies, then study a topic or try a learning interview.";
+  const nextPracticeHref = learningProfile
+    ? `/interviews/new?profile=${encodeURIComponent(learningProfile.key)}&level=${learningLevel}&mode=learning${
+        nextPlanItem ? `&competency=${encodeURIComponent(nextPlanItem.competencyKey)}` : ""
+      }`
+    : "/interviews/new";
+  const nextStudyHref = learningProfile
+    ? nextPlanItem
+      ? `/study?profile=${encodeURIComponent(learningProfile.key)}&competency=${encodeURIComponent(nextPlanItem.competencyKey)}`
+      : "/study"
+    : "/study";
   const openInterview = interviews.find((interview) =>
     openInterviewStatuses.includes(interview.status),
   );
@@ -212,6 +276,66 @@ export default async function DashboardPage() {
         />
       </section>
 
+      {learningProfile && learningPresentation && LearningIcon && (
+        <section aria-label="Your next step">
+          <Card
+            data-profile-accent={learningPresentation.accent}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div className="flex min-w-0 items-start gap-3.5">
+                <span className="profile-icon grid size-11 shrink-0 place-items-center rounded-tile">
+                  <LearningIcon aria-hidden className="size-5" />
+                </span>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="eyebrow text-text-muted">Your learning track</p>
+                  <h2 className="font-heading text-xl leading-snug font-semibold tracking-[-0.03em] text-text-primary">
+                    {learningProfile.displayName}
+                  </h2>
+                  <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">
+                    {learningStepCopy}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                <LinkButton href={nextPracticeHref} variant="outline" size="sm">
+                  <GraduationCap aria-hidden className="size-4" />
+                  Practice next
+                </LinkButton>
+                <LinkButton href={nextStudyHref} variant="outline" size="sm">
+                  <BookOpen aria-hidden className="size-4" />
+                  {nextPlanItem ? "Study next topic" : "Study"}
+                </LinkButton>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-5 py-2.5 text-xs text-text-secondary">
+              {latestWorkspace && (
+                <Link
+                  href={`/study/${latestWorkspace.id}`}
+                  className="tap-link inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline"
+                >
+                  Continue studying: {latestWorkspace.topic}
+                  <ArrowRight aria-hidden className="size-3.5" />
+                </Link>
+              )}
+              <Link
+                href={`/career-profiles?profile=${encodeURIComponent(learningProfile.key)}&level=${learningLevel}`}
+                className="tap-link inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline"
+              >
+                Explore this Career Profile
+                <ArrowRight aria-hidden className="size-3.5" />
+              </Link>
+              <Link
+                href="/settings#developer-profile"
+                className="tap-link inline-flex min-h-11 items-center text-text-secondary hover:text-text-primary hover:underline"
+              >
+                Switch track
+              </Link>
+            </div>
+          </Card>
+        </section>
+      )}
+
       {calloutCount > 0 && (
         <section
           aria-label="Before your first session"
@@ -304,47 +428,51 @@ export default async function DashboardPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-        <StatCard
-          label="Interviews completed"
-          value={String(completed.length)}
-          note={completed.length === 0 ? "Your first session is one click away" : "Across all Career Profiles"}
-          icon={CalendarDays}
-        />
-        <StatCard
-          label="Latest score"
-          value={latestOverall === null ? "—" : latestOverall.toFixed(1)}
-          note={latestScoreNote}
-          href={latestReport ? `/interviews/${latestReport.interviewId}` : undefined}
-          icon={FileText}
-        />
-        <StatCard
-          label="Strongest dimension"
-          value={strongest?.displayName ?? "—"}
-          size="text"
-          className="sm:col-span-2 xl:col-span-1"
-          note={
-            strongest === undefined
-              ? "Unlocks after your first report"
-              : `${strongest.score.toFixed(1)} on the latest report · ${scoreBand(strongest.score).label}`
-          }
-          href={latestReport ? `/interviews/${latestReport.interviewId}` : undefined}
-          icon={Sparkles}
-        />
-      </div>
+      {(completed.length > 0 || latestReport !== undefined) && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          <StatCard
+            label="Interviews completed"
+            value={String(completed.length)}
+            note={completed.length === 0 ? "Your first session is one click away" : "Across all Career Profiles"}
+            icon={CalendarDays}
+          />
+          <StatCard
+            label="Latest score"
+            value={latestOverall === null ? "—" : latestOverall.toFixed(1)}
+            note={latestScoreNote}
+            href={latestReport ? `/interviews/${latestReport.interviewId}` : undefined}
+            icon={FileText}
+          />
+          <StatCard
+            label="Strongest dimension"
+            value={strongest?.displayName ?? "—"}
+            size="text"
+            className="sm:col-span-2 xl:col-span-1"
+            note={
+              strongest === undefined
+                ? "Unlocks after your first report"
+                : `${strongest.score.toFixed(1)} on the latest report · ${scoreBand(strongest.score).label}`
+            }
+            href={latestReport ? `/interviews/${latestReport.interviewId}` : undefined}
+            icon={Sparkles}
+          />
+        </div>
+      )}
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] xl:gap-5">
         <Card>
           <CardHeader>
             <div className="flex w-full items-center justify-between gap-2">
               <CardTitle>Recent interviews</CardTitle>
-              <Link
-                href="/interviews"
-                className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
-              >
-                View all
-                <ArrowUpRight aria-hidden className="size-3.5" />
-              </Link>
+              {recent.length > 0 && (
+                <Link
+                  href="/interviews"
+                  className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
+                >
+                  View all
+                  <ArrowUpRight aria-hidden className="size-3.5" />
+                </Link>
+              )}
             </div>
           </CardHeader>
           <CardContent>
@@ -352,15 +480,7 @@ export default async function DashboardPage() {
               <EmptyState
                 icon={Sparkles}
                 title="No interviews yet"
-                description="Your completed and in-progress sessions will appear here."
-                action={
-                  <LinkButton
-                    href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
-                    variant="outline"
-                  >
-                    {openInterview ? "Resume interview" : "Start interview"}
-                  </LinkButton>
-                }
+                description="Your completed and in-progress sessions will appear here. Start one from the top of the page when you are ready."
                 className="border-0 bg-transparent px-0 py-6 shadow-none"
               />
             ) : (

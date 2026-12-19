@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { BookOpen, GraduationCap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import type { LearningLevel } from "@/lib/career-profiles/types";
@@ -16,6 +16,27 @@ function formatCoverage(weight: number): string {
   return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(1)}%`;
 }
 
+function evidenceSummary(item: LearningPlanItemView): string {
+  if (item.evidenceCount === 0) {
+    return "No evidence yet — practice or study this topic to start.";
+  }
+
+  const parts = [
+    item.interviewEvidenceCount > 0 &&
+      `${item.interviewEvidenceCount} ${item.interviewEvidenceCount === 1 ? "interview" : "interviews"}`,
+    item.drillEvidenceCount > 0 &&
+      `${item.drillEvidenceCount} ${item.drillEvidenceCount === 1 ? "drill" : "drills"}`,
+    item.codingEvidenceCount > 0 &&
+      `${item.codingEvidenceCount} Coding Lab ${
+        item.codingEvidenceCount === 1 ? "attempt" : "attempts"
+      }`,
+  ].filter((part): part is string => Boolean(part));
+
+  return parts.length > 0
+    ? `Evidence: ${item.evidenceCount} · ${parts.join(", ")}`
+    : `Evidence: ${item.evidenceCount}`;
+}
+
 function masteryLabel(value: string): string {
   if (value === "not_started") return "Not started";
   if (value === "proficient") return "Proficient";
@@ -23,7 +44,7 @@ function masteryLabel(value: string): string {
 }
 
 function nextActionCopy(item: LearningPlanItemView): string {
-  if (item.reviewDue) return "Review due — practise this competency again.";
+  if (item.reviewDue) return "Review due — practice this competency again.";
   if (item.mastery === "not_started") return "Start with a targeted learning interview.";
   if (item.mastery === "proficient") return "Maintain mastery with a spaced review.";
   return "Keep practising to build mastery evidence.";
@@ -101,10 +122,13 @@ export function LearningPlanPanel({
       {items.length === 0 ? (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-text-secondary">
-            {plan.completedCount === 0 ? "No saved plan items yet." : "No active plan items."}
+            {plan.completedCount === 0
+              ? "No saved plan items yet. Save the suggested priorities to build your plan."
+              : "No active plan items."}
           </p>
           {suggested.length > 0 ? (
             <>
+              <h3 className="text-sm font-semibold text-text-primary">Suggested priorities</h3>
               <ul className="flex flex-col gap-2">
                 {suggested.map((suggestion) => (
                   <li
@@ -169,14 +193,12 @@ export function LearningPlanPanel({
                 <p className="text-sm text-text-secondary">{nextActionCopy(item)}</p>
               )}
               {item.masteryScore !== null && (
-                <p className="text-xs text-text-secondary">Mastery score {item.masteryScore}/100</p>
+                <p className="text-xs text-text-secondary">Mastery {item.masteryScore}/100</p>
               )}
-              <p className="text-xs text-text-muted">
-                {`Evidence: ${item.evidenceCount} (interviews ${item.interviewEvidenceCount}, drills ${item.drillEvidenceCount}, Coding Lab ${item.codingEvidenceCount})`}
-              </p>
+              <p className="text-xs text-text-muted">{evidenceSummary(item)}</p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
                 {item.lastPracticedAt && (
-                  <span>Last practised {formatManilaDate(item.lastPracticedAt)}</span>
+                  <span>Last practiced {formatManilaDate(item.lastPracticedAt)}</span>
                 )}
                 {item.reviewDue ? (
                   <span>Review due</span>
@@ -184,25 +206,32 @@ export function LearningPlanPanel({
                   item.nextReviewAt && <span>Next review {formatManilaDate(item.nextReviewAt)}</span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <LinkButton
                   href={practiceHref(item.competencyKey)}
+                  variant={index === 0 ? "default" : "outline"}
+                  size="sm"
+                  className="w-full justify-center sm:w-auto"
                   aria-label={`Practice ${item.competencyDisplayName} with a learning interview`}
-                  className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
                 >
+                  <GraduationCap aria-hidden className="size-4" />
                   Practice
-                </Link>
-                <Link
+                </LinkButton>
+                <LinkButton
                   href={`/study?profile=${encodeURIComponent(careerProfileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
-                  aria-label={`Open study workspace for ${item.competencyDisplayName}`}
-                  className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-                >
-                  Study
-                </Link>
-                <Button
-                  type="button"
                   variant="outline"
                   size="sm"
+                  className="w-full justify-center sm:w-auto"
+                  aria-label={`Open study workspace for ${item.competencyDisplayName}`}
+                >
+                  <BookOpen aria-hidden className="size-4" />
+                  Study
+                </LinkButton>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-center sm:w-auto"
                   disabled={completingId === item.id}
                   onClick={() => void complete(item.id)}
                 >

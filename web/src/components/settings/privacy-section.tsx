@@ -203,11 +203,11 @@ export function PrivacySection({
       </div>
 
       {notice ? (
-        <div className="flex flex-col gap-2 text-sm text-text-secondary">
+        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
           {notice.paragraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
+            <li key={paragraph}>{paragraph}</li>
           ))}
-        </div>
+        </ul>
       ) : (
         <div className="flex flex-col gap-2 rounded-field border border-warning/30 bg-warning/5 p-3">
           <p className="text-sm text-text-secondary">

@@ -12,7 +12,7 @@ export default async function NewJobDescriptionPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <PageHeader
         title="New job description"
-        description="Paste a role you want to practise for. You can reuse its immutable versions across interviews."
+        description="Paste a role you want to practice for. You can reuse its versions across interviews."
       />
       <NewJobDescriptionForm
         aiConsentCurrent={bootstrap === null || bootstrap.aiConsentState === "current"}

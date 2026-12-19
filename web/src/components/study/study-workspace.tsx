@@ -1,15 +1,18 @@
 "use client";
 
+import { ArrowLeft, ChevronRight, Pencil } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { MarkdownEditor } from "@/components/markdown/markdown-editor";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { StudyQuiz } from "@/components/study/study-quiz";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch, type Bootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { formatManilaDate } from "@/lib/dates";
 import type {
   StudyCitation,
@@ -41,7 +44,7 @@ function CitationList({ citations }: { citations: StudyCitation[] }) {
         {citations.map((citation) => (
           <li
             key={`${citation.kind}-${citation.sourceId}`}
-            className="rounded-full border border-border bg-surface px-2 py-0.5 text-xs text-text-secondary"
+            className="rounded-field border border-border bg-surface px-2.5 py-1 text-xs leading-snug text-text-secondary"
           >
             {citation.label}
           </li>
@@ -87,7 +90,7 @@ function ResourceForm({
             id={`resource-kind-${initial?.id ?? "new"}`}
             value={kind}
             onChange={(event) => setKind(event.target.value as StudyResourceKind)}
-            className="min-h-11 rounded-field border border-border-control bg-surface px-3 text-sm text-text-primary"
+            className="field-input"
           >
             <option value="knowledge">Knowledge</option>
             <option value="community">Community</option>
@@ -102,7 +105,7 @@ function ResourceForm({
             value={title}
             maxLength={200}
             onChange={(event) => setTitle(event.target.value)}
-            className="min-h-11 rounded-field border border-border-control bg-surface px-3 text-sm text-text-primary"
+            className="field-input"
           />
         </div>
       </div>
@@ -117,7 +120,7 @@ function ResourceForm({
           maxLength={2000}
           placeholder="https://example.com/guide"
           onChange={(event) => setUrl(event.target.value)}
-          className="min-h-11 rounded-field border border-border-control bg-surface px-3 text-sm text-text-primary"
+          className="field-input"
         />
       </div>
       <MarkdownEditor
@@ -167,7 +170,7 @@ function RecordForm({
           value={title}
           maxLength={200}
           onChange={(event) => setTitle(event.target.value)}
-          className="min-h-11 rounded-field border border-border-control bg-surface px-3 text-sm text-text-primary"
+          className="field-input"
         />
       </div>
       <MarkdownEditor
@@ -181,6 +184,12 @@ function RecordForm({
       />
     </div>
   );
+}
+
+function sectionNavLinkClass(active: boolean): string {
+  return active
+    ? "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-primary bg-primary-subtle px-3.5 text-xs font-medium whitespace-nowrap text-primary"
+    : "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-xs whitespace-nowrap text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 }
 
 export function StudyWorkspace({
@@ -197,12 +206,42 @@ export function StudyWorkspace({
   const [addingResource, setAddingResource] = useState(false);
   const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
   const [deletingResourceId, setDeletingResourceId] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
   const [generatingLesson, setGeneratingLesson] = useState(false);
   const [generatingReference, setGeneratingReference] = useState(false);
   const [completingLessonId, setCompletingLessonId] = useState<string | null>(null);
   const [addingRecord, setAddingRecord] = useState(false);
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
   const [deletingRecordId, setDeletingRecordId] = useState<string | null>(null);
+  const [editingMission, setEditingMission] = useState(false);
+  const [editingNotes, setEditingNotes] = useState(false);
+  const [activeSection, setActiveSection] = useState("study-lessons");
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const ids = [
+      "study-mission",
+      "study-lessons",
+      "study-resources",
+      "study-reference",
+      "study-records",
+      "study-notes",
+    ];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((left, right) => left.boundingClientRect.top - right.boundingClientRect.top)[0];
+        if (visible) setActiveSection(visible.target.id);
+      },
+      { rootMargin: "-150px 0px -55% 0px", threshold: 0 },
+    );
+    for (const id of ids) {
+      const element = document.getElementById(id);
+      if (element) observer.observe(element);
+    }
+    return () => observer.disconnect();
+  }, []);
 
   const reload = async () => {
     const fresh = await apiFetch<StudyWorkspaceView>(`/api/v1/study-workspaces/${workspace.id}`);
@@ -272,6 +311,7 @@ export function StudyWorkspace({
         { method: "DELETE" },
       );
       await reload();
+      setConfirmingDelete(null);
     } catch (caught) {
       setError(userMessage(caught, "Couldn't delete the resource. Try again."));
     } finally {
@@ -372,6 +412,7 @@ export function StudyWorkspace({
         { method: "DELETE" },
       );
       await reload();
+      setConfirmingDelete(null);
     } catch (caught) {
       setError(userMessage(caught, "Couldn't delete the learning record. Try again."));
     } finally {
@@ -395,23 +436,102 @@ export function StudyWorkspace({
       : budgetExhausted
         ? "Monthly AI budget is used up. Raise it in Settings before generating."
         : null;
+  const completedLessons = workspace.lessons.filter((lesson) => lesson.completedAt !== null).length;
+  const profile = workspace.careerProfileKey
+    ? profilePresentation(workspace.careerProfileKey)
+    : null;
+  const ProfileIcon = profile?.icon;
+  const sections = [
+    { id: "study-mission", label: "Mission" },
+    {
+      id: "study-lessons",
+      label: "Lessons",
+      count: `${completedLessons}/${workspace.lessons.length}`,
+    },
+    { id: "study-resources", label: "Resources", count: String(workspace.resources.length) },
+    { id: "study-reference", label: "Reference", count: String(workspace.referenceDocs.length) },
+    {
+      id: "study-records",
+      label: "Learning records",
+      shortLabel: "Records",
+      count: String(workspace.learningRecords.length),
+    },
+    { id: "study-notes", label: "Notes" },
+  ];
+
+  useEffect(() => {
+    const link = document.querySelector<HTMLElement>(
+      `[data-study-nav="${activeSection}"]`,
+    );
+    if (link && typeof link.scrollIntoView === "function") {
+      link.scrollIntoView({ block: "nearest", inline: "center" });
+    }
+  }, [activeSection]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1.5">
         <Link
           href="/study"
-          className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
+          className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
         >
+          <ArrowLeft aria-hidden className="size-4" />
           Back to Study
         </Link>
-        <p className="text-sm text-text-secondary">
-          {workspace.careerProfileDisplayName
-            ? `Linked to ${workspace.careerProfileDisplayName}`
-            : "Topic-agnostic study workspace"}
-          {workspace.competencyDisplayName ? ` · ${workspace.competencyDisplayName}` : ""}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
+          {profile && ProfileIcon ? (
+            <span
+              data-profile-accent={profile.accent}
+              className="inline-flex items-center gap-1.5"
+            >
+              <span className="profile-icon grid size-6 place-items-center rounded-field">
+                <ProfileIcon aria-hidden className="size-3.5" />
+              </span>
+              {`Linked to ${workspace.careerProfileDisplayName}`}
+            </span>
+          ) : (
+            <span>Topic-agnostic study workspace</span>
+          )}
+          {workspace.competencyDisplayName && (
+            <>
+              <span aria-hidden>·</span>
+              <span>{workspace.competencyDisplayName}</span>
+            </>
+          )}
         </p>
       </div>
+
+      <nav
+        aria-label="Workspace sections"
+        className="sticky top-16 z-20 -mx-4 flex flex-nowrap gap-2 overflow-x-auto border-y border-border bg-background/95 px-4 py-2 backdrop-blur [scrollbar-width:none] sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 lg:-mx-10 lg:px-10"
+      >
+        {sections.map((section) => {
+          const active = activeSection === section.id;
+
+          return (
+            <a
+              key={section.id}
+              data-study-nav={section.id}
+              href={`#${section.id}`}
+              aria-current={active ? "location" : undefined}
+              onClick={() => setActiveSection(section.id)}
+              className={sectionNavLinkClass(active)}
+            >
+              <span className={section.shortLabel ? "sm:hidden" : undefined}>
+                {section.shortLabel ?? section.label}
+              </span>
+              {section.shortLabel && (
+                <span className="hidden sm:inline">{section.label}</span>
+              )}
+              {section.count !== undefined && (
+                <span className="rounded-full bg-background px-1.5 py-0.5 text-[11px] font-medium text-text-secondary tabular-nums">
+                  {section.count}
+                </span>
+              )}
+            </a>
+          );
+        })}
+      </nav>
 
       {error && (
         <p
@@ -422,145 +542,67 @@ export function StudyWorkspace({
         </p>
       )}
 
-      <section aria-label="Mission">
-        <Card>
-          <CardHeader>
-            <CardTitle>Mission</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {workspace.missionMarkdown.trim() ? (
-              <MarkdownView markdown={workspace.missionMarkdown} className="mb-4" />
-            ) : (
-              <p className="mb-3 text-sm text-text-secondary">
-                No mission written yet. Write why this study matters and what you want to be able to
-                do.
-              </p>
-            )}
-            <MarkdownEditor
-              label="Mission"
-              value={workspace.missionMarkdown}
-              onSave={(value) => saveWorkspace(value, workspace.notesMarkdown)}
-              helperText="Saved as Markdown. Generation ties each lesson to this mission."
-              rows={4}
-            />
-          </CardContent>
-        </Card>
-      </section>
-
-      <section aria-label="Resources">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-5">
+        <div className="flex min-w-0 flex-col gap-4">
+      <section id="study-mission" aria-label="Mission" className="scroll-mt-36">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>Resources</CardTitle>
-              {!addingResource && (
+              <CardTitle>Mission</CardTitle>
+              {!editingMission && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    setAddingResource(true);
-                    setEditingResourceId(null);
-                  }}
+                  onClick={() => setEditingMission(true)}
                 >
-                  Add resource
+                  <Pencil aria-hidden className="size-4" />
+                  {workspace.missionMarkdown.trim() ? "Edit mission" : "Add mission"}
                 </Button>
               )}
             </div>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {workspace.resources.length === 0 ? (
-              <p className="text-sm text-text-secondary">
-                No resources yet. Add a knowledge or community source with notes before generating
-                lessons.
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {workspace.resources.map((resource) => (
-                  <li
-                    key={resource.id}
-                    className="flex flex-col gap-2 rounded-field border border-border p-3"
-                  >
-                    {editingResourceId === resource.id ? (
-                      <ResourceForm
-                        key={resource.id}
-                        initial={resource}
-                        onSave={(input) => updateResource(resource.id, input)}
-                        onCancel={() => setEditingResourceId(null)}
-                        saveLabel="Save resource"
-                      />
-                    ) : (
-                      <>
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="flex min-w-0 flex-col gap-0.5">
-                            <span className="text-xs font-medium text-text-muted">
-                              {kindLabel(resource.kind)}
-                            </span>
-                            <h3 className="font-heading text-base font-semibold text-text-primary">
-                              {resource.title}
-                            </h3>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                setEditingResourceId(resource.id);
-                                setAddingResource(false);
-                              }}
-                            >
-                              Edit resource
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={deletingResourceId === resource.id}
-                              aria-busy={deletingResourceId === resource.id || undefined}
-                              onClick={() => void deleteResource(resource.id)}
-                            >
-                              {deletingResourceId === resource.id ? "Deleting." : "Delete resource"}
-                            </Button>
-                          </div>
-                        </div>
-                        {resource.url && (
-                          <a
-                            href={resource.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="tap-link w-fit break-all text-sm text-primary underline underline-offset-2"
-                          >
-                            {resource.url}
-                          </a>
-                        )}
-                        {resource.notes.trim() ? (
-                          <MarkdownView markdown={resource.notes} />
-                        ) : (
-                          <p className="text-xs text-text-muted">No resource notes.</p>
-                        )}
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {addingResource && (
-              <ResourceForm
-                key="new-resource"
-                onSave={addResource}
-                onCancel={() => setAddingResource(false)}
-                saveLabel="Add resource"
+          <CardContent>
+            {editingMission ? (
+              <MarkdownEditor
+                label="Mission"
+                hideLabel
+                value={workspace.missionMarkdown}
+                onSave={async (value) => {
+                  await saveWorkspace(value, workspace.notesMarkdown);
+                  setEditingMission(false);
+                }}
+                onCancel={() => setEditingMission(false)}
+                helperText="Supports Markdown. Lessons tie back to this mission."
+                rows={4}
               />
+            ) : workspace.missionMarkdown.trim() ? (
+              <MarkdownView markdown={workspace.missionMarkdown} className="max-w-[68ch]" />
+            ) : (
+              <p className="text-sm text-text-secondary">
+                No mission written yet. Write why this study matters and what you want to be able to
+                do.
+              </p>
             )}
           </CardContent>
         </Card>
       </section>
 
-      <section aria-label="Lessons">
+      <section id="study-lessons" aria-label="Lessons" className="scroll-mt-36">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>Lessons</CardTitle>
+              <div className="flex flex-col gap-0.5">
+                <CardTitle>Lessons</CardTitle>
+                {workspace.lessons.length > 0 && (
+                  <p className="text-xs text-text-muted">
+                    {completedLessons} of {workspace.lessons.length} complete · quiz
+                    {workspace.lessons.some((lesson) => lesson.attemptCount > 0)
+                      ? " checked"
+                      : " not checked yet"}
+                  </p>
+                )}
+              </div>
               <Button
                 type="button"
                 size="sm"
@@ -607,23 +649,34 @@ export function StudyWorkspace({
             ) : (
               <ol className="flex flex-col gap-4">
                 {workspace.lessons.map((lesson) => (
-                  <li key={lesson.id} className="flex flex-col gap-3 rounded-field border border-border p-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <h3 className="font-heading text-base font-semibold text-text-primary">
-                          {`Lesson ${lesson.lessonNumber}: ${lesson.title}`}
-                        </h3>
-                        <p className="text-xs text-text-secondary">{lesson.missionTie}</p>
+                  <li
+                    key={lesson.id}
+                    className="flex flex-col gap-3 rounded-tile border border-border p-3.5 sm:p-5"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary">
+                            {`Lesson ${lesson.lessonNumber}: ${lesson.title}`}
+                          </h3>
+                          {lesson.completedAt ? (
+                            <StatusPill tone="success">
+                              {`Completed ${formatManilaDate(lesson.completedAt)}`}
+                            </StatusPill>
+                          ) : (
+                            <StatusPill tone="neutral">Not completed</StatusPill>
+                          )}
+                        </div>
+                        <p className="text-sm leading-relaxed text-text-secondary">
+                          {lesson.missionTie}
+                        </p>
                       </div>
-                      {lesson.completedAt ? (
-                        <span className="rounded-full border border-primary/30 bg-primary-subtle px-2 py-0.5 text-xs font-medium text-primary">
-                          {`Completed ${formatManilaDate(lesson.completedAt)}`}
-                        </span>
-                      ) : (
+                      {!lesson.completedAt && (
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
+                          className="w-fit shrink-0"
                           disabled={completingLessonId === lesson.id}
                           aria-busy={completingLessonId === lesson.id || undefined}
                           onClick={() => void completeLesson(lesson.id)}
@@ -632,33 +685,37 @@ export function StudyWorkspace({
                         </Button>
                       )}
                     </div>
-                    <div className="rounded-field bg-background/60 p-2.5">
+                    <div className="flex flex-col gap-1 rounded-field border border-primary/20 bg-primary-subtle/60 px-3.5 py-3">
                       <h4 className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                         One win
                       </h4>
-                      <p className="mt-1 text-sm text-text-primary">{lesson.oneWin}</p>
-                    </div>
-                    <MarkdownView markdown={lesson.bodyMarkdown} />
-                    <p className="text-xs text-text-secondary">
-                      {`Primary source: ${
-                        lesson.primaryResourceTitle ??
-                        (lesson.primaryResourceId ? "Resource unavailable" : "No primary source")
-                      }`}
-                    </p>
-                    <CitationList citations={lesson.citations} />
-                    <p className="text-xs text-text-secondary">
-                      {`Follow-up: ${lesson.followUpReminder}`}
-                    </p>
-                    {lesson.attemptCount > 0 && lesson.latestAttempt && (
-                      <p className="text-xs text-text-muted">
-                        {`Quiz attempts: ${lesson.attemptCount} · Latest: ${lesson.latestAttempt.correctCount}/${lesson.latestAttempt.totalCount}`}
+                      <p className="text-sm leading-relaxed font-medium text-text-primary">
+                        {lesson.oneWin}
                       </p>
-                    )}
-                    <StudyQuiz
-                      lessonId={lesson.id}
-                      quiz={lesson.quiz}
-                      onAttempt={() => void reload().catch(() => undefined)}
-                    />
+                    </div>
+                    <MarkdownView markdown={lesson.bodyMarkdown} size="lesson" />
+                    <div className="flex flex-col gap-1.5 border-t border-border pt-3 text-xs leading-relaxed text-text-secondary">
+                      <p>
+                        {`Primary source: ${
+                          lesson.primaryResourceTitle ??
+                          (lesson.primaryResourceId ? "Resource unavailable" : "No primary source")
+                        }`}
+                      </p>
+                      <CitationList citations={lesson.citations} />
+                      <p>{`Follow-up: ${lesson.followUpReminder}`}</p>
+                      {lesson.attemptCount > 0 && lesson.latestAttempt && (
+                        <p className="text-text-muted">
+                          {`Quiz attempts: ${lesson.attemptCount} · Latest: ${lesson.latestAttempt.correctCount}/${lesson.latestAttempt.totalCount}`}
+                        </p>
+                      )}
+                    </div>
+                    <div className="rounded-tile border border-border bg-background/50 p-3.5">
+                      <StudyQuiz
+                        lessonId={lesson.id}
+                        quiz={lesson.quiz}
+                        onAttempt={() => void reload().catch(() => undefined)}
+                      />
+                    </div>
                   </li>
                 ))}
               </ol>
@@ -667,13 +724,162 @@ export function StudyWorkspace({
         </Card>
       </section>
 
-      <section aria-label="Reference">
+      <section id="study-resources" aria-label="Resources" className="scroll-mt-36">
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle>Resources</CardTitle>
+              {!addingResource && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setAddingResource(true);
+                    setEditingResourceId(null);
+                  }}
+                >
+                  Add resource
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {addingResource && (
+              <ResourceForm
+                key="new-resource"
+                onSave={addResource}
+                onCancel={() => setAddingResource(false)}
+                saveLabel="Add resource"
+              />
+            )}
+            {workspace.resources.length === 0 ? (
+              <p className="text-sm text-text-secondary">
+                No resources yet. Add a knowledge or community source with notes before generating
+                lessons.
+              </p>
+            ) : (
+              <details className="group/section">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                  <ChevronRight
+                    aria-hidden
+                    className="size-4 transition-transform group-open/section:rotate-90"
+                  />
+                  Show resources ({workspace.resources.length})
+                </summary>
+                <ul className="mt-3 flex flex-col gap-3">
+                  {workspace.resources.map((resource) => (
+                    <li
+                      key={resource.id}
+                      className="flex flex-col gap-2 rounded-tile border border-border p-3.5"
+                    >
+                      {editingResourceId === resource.id ? (
+                        <ResourceForm
+                          key={resource.id}
+                          initial={resource}
+                          onSave={(input) => updateResource(resource.id, input)}
+                          onCancel={() => setEditingResourceId(null)}
+                          saveLabel="Save resource"
+                        />
+                      ) : (
+                        <>
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                              <span className="text-xs font-medium text-text-muted">
+                                {kindLabel(resource.kind)}
+                              </span>
+                              <h3 className="font-heading text-base font-semibold text-text-primary">
+                                {resource.title}
+                              </h3>
+                            </div>
+                            {confirmingDelete === `resource:${resource.id}` ? (
+                              <div
+                                role="group"
+                                aria-label={`Confirm delete resource ${resource.title}`}
+                                className="flex flex-wrap items-center justify-end gap-2"
+                              >
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setConfirmingDelete(null)}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="sm"
+                                  disabled={deletingResourceId === resource.id}
+                                  aria-busy={deletingResourceId === resource.id || undefined}
+                                  aria-label="Confirm delete resource"
+                                  onClick={() => void deleteResource(resource.id)}
+                                >
+                                  {deletingResourceId === resource.id
+                                    ? "Deleting."
+                                    : "Delete resource"}
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditingResourceId(resource.id);
+                                    setAddingResource(false);
+                                  }}
+                                >
+                                  Edit resource
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setConfirmingDelete(`resource:${resource.id}`)}
+                                >
+                                  Delete resource
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                          {resource.url && (
+                            <a
+                              href={resource.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="tap-link w-fit break-all text-sm text-primary underline underline-offset-2"
+                            >
+                              {resource.url}
+                            </a>
+                          )}
+                          {resource.notes.trim() ? (
+                            <MarkdownView markdown={resource.notes} className="max-w-[68ch]" />
+                          ) : (
+                            <p className="text-xs text-text-muted">No resource notes.</p>
+                          )}
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-32 xl:self-start">
+      <section id="study-reference" aria-label="Reference" className="scroll-mt-36">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle>Reference</CardTitle>
               <Button
                 type="button"
+                variant="outline"
                 size="sm"
                 disabled={referenceDisabledReason !== null || generatingReference}
                 aria-busy={generatingReference || undefined}
@@ -705,27 +911,46 @@ export function StudyWorkspace({
             {workspace.referenceDocs.length === 0 ? (
               <p className="text-sm text-text-secondary">No reference documents yet.</p>
             ) : (
-              <ul className="flex flex-col gap-4">
-                {workspace.referenceDocs.map((doc) => (
-                  <li key={doc.id} className="flex flex-col gap-2 rounded-field border border-border p-3">
-                    <h3 className="font-heading text-base font-semibold text-text-primary">
-                      {doc.title}
-                    </h3>
-                    <MarkdownView markdown={doc.bodyMarkdown} />
-                    <CitationList citations={doc.citations} />
-                  </li>
-                ))}
-              </ul>
+              <details className="group/section">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                  <ChevronRight
+                    aria-hidden
+                    className="size-4 transition-transform group-open/section:rotate-90"
+                  />
+                  Show reference documents ({workspace.referenceDocs.length})
+                </summary>
+                <ul className="mt-3 flex flex-col gap-4">
+                  {workspace.referenceDocs.map((doc) => (
+                    <li
+                      key={doc.id}
+                      className="flex flex-col gap-2 rounded-tile border border-border p-3.5"
+                    >
+                      <h3 className="font-heading text-lg font-semibold text-text-primary">
+                        {doc.title}
+                      </h3>
+                      <MarkdownView markdown={doc.bodyMarkdown} size="lesson" />
+                      <div className="border-t border-border pt-3">
+                        <CitationList citations={doc.citations} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
           </CardContent>
         </Card>
       </section>
 
-      <section aria-label="Learning records">
+      <section id="study-records" aria-label="Learning records" className="scroll-mt-36">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>Learning records</CardTitle>
+              <div className="flex flex-col gap-0.5">
+                <CardTitle>Learning records</CardTitle>
+                <p className="text-xs text-text-muted">
+                  Write what you learned in your own words so future lessons build on it.
+                </p>
+              </div>
               {!addingRecord && (
                 <Button
                   type="button"
@@ -742,60 +967,6 @@ export function StudyWorkspace({
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            {workspace.learningRecords.length === 0 ? (
-              <p className="text-sm text-text-secondary">
-                No learning records yet. Write what you learned so future lessons can build on it.
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {workspace.learningRecords.map((record) => (
-                  <li key={record.id} className="flex flex-col gap-2 rounded-field border border-border p-3">
-                    {editingRecordId === record.id ? (
-                      <RecordForm
-                        key={record.id}
-                        initial={record}
-                        onSave={(title, body) => updateRecord(record.id, title, body)}
-                        onCancel={() => setEditingRecordId(null)}
-                        saveLabel="Save record"
-                        bodyLabel="Learning record body"
-                      />
-                    ) : (
-                      <>
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <h3 className="font-heading text-base font-semibold text-text-primary">
-                            {record.title}
-                          </h3>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                setEditingRecordId(record.id);
-                                setAddingRecord(false);
-                              }}
-                            >
-                              Edit record
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={deletingRecordId === record.id}
-                              aria-busy={deletingRecordId === record.id || undefined}
-                              onClick={() => void deleteRecord(record.id)}
-                            >
-                              {deletingRecordId === record.id ? "Deleting." : "Delete record"}
-                            </Button>
-                          </div>
-                        </div>
-                        <MarkdownView markdown={record.bodyMarkdown} />
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
             {addingRecord && (
               <RecordForm
                 key="new-record"
@@ -805,26 +976,157 @@ export function StudyWorkspace({
                 bodyLabel="New learning record body"
               />
             )}
+            {workspace.learningRecords.length === 0 ? (
+              <p className="text-sm text-text-secondary">
+                No learning records yet. Write what you learned so future lessons can build on it.
+              </p>
+            ) : (
+              <details className="group/section">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                  <ChevronRight
+                    aria-hidden
+                    className="size-4 transition-transform group-open/section:rotate-90"
+                  />
+                  Show learning records ({workspace.learningRecords.length})
+                </summary>
+                <ul className="mt-3 flex flex-col gap-3">
+                  {workspace.learningRecords.map((record) => (
+                    <li
+                      key={record.id}
+                      className="flex flex-col gap-2 rounded-tile border border-border p-3.5"
+                    >
+                      {editingRecordId === record.id ? (
+                        <RecordForm
+                          key={record.id}
+                          initial={record}
+                          onSave={(title, body) => updateRecord(record.id, title, body)}
+                          onCancel={() => setEditingRecordId(null)}
+                          saveLabel="Save record"
+                          bodyLabel="Learning record body"
+                        />
+                      ) : (
+                        <>
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <h3 className="font-heading text-base font-semibold text-text-primary">
+                              {record.title}
+                            </h3>
+                            {confirmingDelete === `record:${record.id}` ? (
+                              <div
+                                role="group"
+                                aria-label={`Confirm delete record ${record.title}`}
+                                className="flex flex-wrap items-center justify-end gap-2"
+                              >
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setConfirmingDelete(null)}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="sm"
+                                  disabled={deletingRecordId === record.id}
+                                  aria-busy={deletingRecordId === record.id || undefined}
+                                  aria-label="Confirm delete record"
+                                  onClick={() => void deleteRecord(record.id)}
+                                >
+                                  {deletingRecordId === record.id ? "Deleting." : "Delete record"}
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditingRecordId(record.id);
+                                    setAddingRecord(false);
+                                  }}
+                                >
+                                  Edit record
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setConfirmingDelete(`record:${record.id}`)}
+                                >
+                                  Delete record
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                          <MarkdownView markdown={record.bodyMarkdown} className="max-w-[68ch]" />
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </CardContent>
         </Card>
       </section>
 
-      <section aria-label="Notes">
+      <section id="study-notes" aria-label="Notes" className="scroll-mt-36">
         <Card>
           <CardHeader>
-            <CardTitle>Notes</CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle>Notes</CardTitle>
+              {!editingNotes && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditingNotes(true)}
+                >
+                  <Pencil aria-hidden className="size-4" />
+                  {workspace.notesMarkdown.trim() ? "Edit notes" : "Add notes"}
+                </Button>
+              )}
+            </div>
           </CardHeader>
           <CardContent>
-            <MarkdownEditor
-              label="Notes"
-              value={workspace.notesMarkdown}
-              onSave={(value) => saveWorkspace(workspace.missionMarkdown, value)}
-              helperText="Saved as Markdown in this workspace."
-              rows={5}
-            />
+            {editingNotes ? (
+              <MarkdownEditor
+                label="Notes"
+                hideLabel
+                value={workspace.notesMarkdown}
+                onSave={async (value) => {
+                  await saveWorkspace(workspace.missionMarkdown, value);
+                  setEditingNotes(false);
+                }}
+                onCancel={() => setEditingNotes(false)}
+                helperText="Scratchpad for open questions, reminders and context. Supports Markdown."
+                rows={5}
+              />
+            ) : workspace.notesMarkdown.trim() ? (
+              <details className="group/section">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                  <ChevronRight
+                    aria-hidden
+                    className="size-4 transition-transform group-open/section:rotate-90"
+                  />
+                  Show notes
+                </summary>
+                <div className="mt-2">
+                  <MarkdownView markdown={workspace.notesMarkdown} className="max-w-[68ch]" />
+                </div>
+              </details>
+            ) : (
+              <p className="text-sm text-text-secondary">
+                No notes yet. Keep open questions, reminders or context here.
+              </p>
+            )}
           </CardContent>
         </Card>
       </section>
+        </div>
+      </div>
     </div>
   );
 }

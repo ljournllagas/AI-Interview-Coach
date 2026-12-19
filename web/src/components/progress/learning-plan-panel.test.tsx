@@ -81,7 +81,10 @@ describe("LearningPlanPanel", () => {
       />,
     );
 
-    expect(screen.getByText("No saved plan items yet.")).toBeTruthy();
+    expect(
+      screen.getByText("No saved plan items yet. Save the suggested priorities to build your plan."),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Suggested priorities" })).toBeTruthy();
     expect(screen.getByText("Async and concurrency")).toBeTruthy();
     expect(screen.getByText(/1 of 2 linked skills assessed/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save suggested plan" }));
@@ -135,7 +138,9 @@ describe("LearningPlanPanel", () => {
         plan={plan({ completedCount: 0, suggested: [] })}
       />,
     );
-    expect(screen.getByText("No saved plan items yet.")).toBeTruthy();
+    expect(
+      screen.getByText("No saved plan items yet. Save the suggested priorities to build your plan."),
+    ).toBeTruthy();
   });
 
   it("renders active items once with next-best-action, evidence, practice and complete", async () => {
@@ -169,12 +174,15 @@ describe("LearningPlanPanel", () => {
     );
 
     expect(screen.getAllByText("Next best action")).toHaveLength(1);
-    expect(screen.getByText("Review due — practise this competency again.")).toBeTruthy();
-    expect(screen.getByText("Mastery score 80/100")).toBeTruthy();
+    expect(screen.getByText("Review due — practice this competency again.")).toBeTruthy();
+    expect(screen.getByText("Mastery 80/100")).toBeTruthy();
     expect(
-      screen.getByText("Evidence: 3 (interviews 1, drills 1, Coding Lab 1)"),
+      screen.getByText("Evidence: 3 · 1 interview, 1 drill, 1 Coding Lab attempt"),
     ).toBeTruthy();
-    expect(screen.getByText(/Last practised/)).toBeTruthy();
+    expect(
+      screen.getByText("No evidence yet — practice or study this topic to start."),
+    ).toBeTruthy();
+    expect(screen.getByText(/Last practiced/)).toBeTruthy();
     expect(screen.getByText("Review due")).toBeTruthy();
     expect(screen.getByText("Not started")).toBeTruthy();
     expect(screen.getAllByText("Proficient")).toHaveLength(1);

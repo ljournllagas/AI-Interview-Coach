@@ -27,13 +27,18 @@ export default async function StudyPage(props?: {
   let workspaces: StudyWorkspaceSummary[] = [];
   let profiles: StudyProfileOption[] = [];
   let competenciesByProfile: Record<string, StudyCompetencyOption[]> = {};
+  let defaultProfileKey: string | null = null;
 
   try {
-    const [loadedWorkspaces, loadedProfiles] = await Promise.all([
+    const [loadedWorkspaces, loadedProfiles, developerProfile] = await Promise.all([
       serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces"),
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles"),
+      serverApiJson<{ defaultCareerProfileKey: string | null }>("/api/v1/developer-profile").catch(
+        () => null,
+      ),
     ]);
     workspaces = Array.isArray(loadedWorkspaces) ? loadedWorkspaces : [];
+    defaultProfileKey = developerProfile?.defaultCareerProfileKey ?? null;
     const profileRows = Array.isArray(loadedProfiles) ? loadedProfiles : [];
     profiles = profileRows.map((profile) => ({
       key: profile.key,
@@ -85,6 +90,7 @@ export default async function StudyPage(props?: {
         competenciesByProfile={competenciesByProfile}
         initialProfileKey={requestedProfile}
         initialCompetencyKey={requestedCompetency}
+        defaultProfileKey={defaultProfileKey}
       />
     </div>
   );

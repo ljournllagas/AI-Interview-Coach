@@ -134,34 +134,66 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("CodingLab", () => {
-  it("renders grouped challenges with unique editors and starter drafts", async () => {
+  it("opens one challenge workspace for the default profile and switches profile and challenge", async () => {
     render(<CodingLab challenges={challenges} />);
 
-    expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
-    expect(screen.getByText("C#")).toBeTruthy();
-    expect(screen.getByText("Python")).toBeTruthy();
-    expect(screen.getByText("Easy")).toBeTruthy();
-    expect(screen.getByText("Medium")).toBeTruthy();
+    const profileNav = screen.getByRole("navigation", { name: "Career Profile" });
+    const dotnetButton = within(profileNav).getByRole("button", { name: /\.NET Backend Engineer/ });
+    const aiButton = within(profileNav).getByRole("button", { name: /AI Engineer/ });
+    expect(dotnetButton.getAttribute("aria-pressed")).toBe("true");
+    expect(aiButton.getAttribute("aria-pressed")).toBe("false");
     const csharp = await screen.findByTestId("editor-coding/distinct-in-order.cs");
     expect(csharp.getAttribute("data-language")).toBe("csharp");
     expect(csharp.getAttribute("data-default-language")).toBe("csharp");
     expect((csharp as HTMLTextAreaElement).value).toContain("DistinctInOrder");
+    expect(screen.queryByTestId("editor-coding/top-k-tokens.py")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Run tests for Distinct values in order" }),
+    ).toBeTruthy();
+    fireEvent.change(csharp, { target: { value: "changed csharp" } });
+
+    fireEvent.click(aiButton);
     const python = await screen.findByTestId("editor-coding/top-k-tokens.py");
     expect(python.getAttribute("data-language")).toBe("python");
     expect(python.getAttribute("data-default-language")).toBe("python");
     expect((python as HTMLTextAreaElement).value).toContain("top_k_tokens");
-    expect(screen.getByRole("button", { name: "Run tests for Distinct values in order" })).toBeTruthy();
+    expect(screen.queryByTestId("editor-coding/distinct-in-order.cs")).toBeNull();
     expect(screen.getByRole("button", { name: "Run tests for Top K tokens" })).toBeTruthy();
     fireEvent.change(python, { target: { value: "def top_k_tokens(text, k):\n    return ['changed']" } });
     expect((python as HTMLTextAreaElement).value).toContain("changed");
-    expect((csharp as HTMLTextAreaElement).value).not.toContain("changed");
+
+    fireEvent.click(dotnetButton);
+    const restored = await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    expect((restored as HTMLTextAreaElement).value).toBe("changed csharp");
+  });
+
+  it("shows an explicit interview-only state when the default profile has no coding challenges", () => {
+    render(
+      <CodingLab
+        challenges={challenges}
+        defaultProfileKey="engineering-manager"
+        defaultProfileName="Engineering Manager"
+      />,
+    );
+
+    const profileNav = screen.getByRole("navigation", { name: "Career Profile" });
+    const managerTab = within(profileNav).getByRole("button", {
+      name: /Engineering Manager/,
+    });
+    expect(managerTab.getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen.getByRole("heading", { name: "Engineering Manager is an interview-only track" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Practice in an interview" }).getAttribute("href"),
+    ).toBe("/interviews/new?profile=engineering-manager");
+    expect(screen.queryByTestId("editor-coding/distinct-in-order.cs")).toBeNull();
   });
 
   it("renders hard difficulty labels", async () => {
     render(<CodingLab challenges={[hardChallenge]} />);
 
-    expect(screen.getByText("Hard")).toBeTruthy();
+    expect(screen.getAllByText("Hard").length).toBeGreaterThan(0);
     expect(await screen.findByTestId("editor-coding/reciprocal-rank-fusion.py")).toBeTruthy();
   });
 
@@ -174,12 +206,10 @@ describe("CodingLab", () => {
     render(<CodingLab challenges={challenges} />);
 
     const runCsharp = screen.getByRole("button", { name: "Run tests for Distinct values in order" }) as HTMLButtonElement;
-    const runPython = screen.getByRole("button", { name: "Run tests for Top K tokens" }) as HTMLButtonElement;
     fireEvent.click(runCsharp);
-    fireEvent.click(runPython);
+    fireEvent.click(runCsharp);
 
     expect(runCsharp.disabled).toBe(true);
-    expect(runPython.disabled).toBe(true);
     expect(runCsharp.getAttribute("aria-busy")).toBe("true");
     const busy = screen.getByRole("button", { name: "Running. Distinct values in order" });
     expect(within(busy.closest("div")!.parentElement!).getByText("Running.")).toBeTruthy();
@@ -258,16 +288,31 @@ describe("CodingLab", () => {
     expect(editor.value).toContain("DistinctInOrder");
   });
 
-  it("renders an accessible jump nav for every challenge", () => {
+  it("filters languages and difficulties per profile and lists the profile challenges", async () => {
     render(<CodingLab challenges={challenges} />);
 
-    const nav = screen.getByRole("navigation", { name: "Challenge navigation" });
+    const language = screen.getByLabelText("Language filter") as HTMLSelectElement;
+    const difficulty = screen.getByLabelText("Difficulty filter") as HTMLSelectElement;
+    expect([...language.options].map((option) => option.textContent)).toEqual(["All", "C#"]);
+    expect([...difficulty.options].map((option) => option.textContent)).toEqual(["All", "Easy"]);
+    const list = screen.getByRole("list", { name: "Challenges for .NET Backend Engineer" });
+    expect(within(list).getByRole("button", { name: /Distinct values in order/ })).toBeTruthy();
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Career Profile" })).getByRole("button", {
+        name: /AI Engineer/,
+      }),
+    );
+    expect([...(screen.getByLabelText("Language filter") as HTMLSelectElement).options].map(
+      (option) => option.textContent,
+    )).toEqual(["All", "Python"]);
     expect(
-      within(nav).getByRole("link", { name: "Distinct values in order" }).getAttribute("href"),
-    ).toBe("#challenge-distinct-in-order");
-    expect(
-      within(nav).getByRole("link", { name: "Top K tokens" }).getAttribute("href"),
-    ).toBe("#challenge-top-k-tokens");
+      await screen.findByTestId("editor-coding/top-k-tokens.py"),
+    ).toBeTruthy();
+    const challengeSelect = screen.getByLabelText("Challenge") as HTMLSelectElement;
+    expect([...challengeSelect.options].map((option) => option.textContent)).toEqual([
+      "Top K tokens · Medium",
+    ]);
   });
 
   it("discloses what Get feedback sends and that it uses the AI budget", async () => {
@@ -294,12 +339,10 @@ describe("CodingLab", () => {
     render(<CodingLab challenges={challenges} />);
     const csharpEditor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
     const runCsharp = screen.getByRole("button", { name: "Run tests for Distinct values in order" }) as HTMLButtonElement;
-    const runPython = screen.getByRole("button", { name: "Run tests for Top K tokens" }) as HTMLButtonElement;
 
     fireEvent.change(csharpEditor, { target: { value: "   " } });
     expect(runCsharp.disabled).toBe(true);
     expect(screen.queryByText("Write between 1 and 20,000 characters.")).toBeNull();
-    expect(runPython.disabled).toBe(false);
 
     fireEvent.change(csharpEditor, { target: { value: "a".repeat(20_001) } });
     expect(screen.getByText("Write between 1 and 20,000 characters.")).toBeTruthy();
@@ -311,6 +354,15 @@ describe("CodingLab", () => {
 
     expect((await screen.findByText("The code runner is unavailable. Try again.")).getAttribute("role")).toBe("alert");
     expect(runCsharp.disabled).toBe(false);
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Career Profile" })).getByRole("button", {
+        name: /AI Engineer/,
+      }),
+    );
+    const runPython = (await screen.findByRole("button", {
+      name: "Run tests for Top K tokens",
+    })) as HTMLButtonElement;
     expect(runPython.disabled).toBe(false);
   });
 
@@ -351,7 +403,6 @@ describe("CodingLab", () => {
     );
 
     const runCsharp = screen.getByRole("button", { name: "Run tests for Distinct values in order" }) as HTMLButtonElement;
-    const runPython = screen.getByRole("button", { name: "Run tests for Top K tokens" }) as HTMLButtonElement;
     const getFeedbackButton = screen.getByRole("button", { name: "Get feedback for Distinct values in order" }) as HTMLButtonElement;
     fireEvent.click(getFeedbackButton);
 
@@ -359,7 +410,6 @@ describe("CodingLab", () => {
     expect(busy.disabled).toBe(true);
     expect(busy.getAttribute("aria-busy")).toBe("true");
     expect(runCsharp.disabled).toBe(true);
-    expect(runPython.disabled).toBe(true);
     fireEvent.click(busy);
     expect(apiFetchMock).toHaveBeenCalledTimes(2);
     expect(apiFetchMock).toHaveBeenLastCalledWith("/api/v1/coding-attempts/attempt-1/feedback", { method: "POST" });
@@ -528,8 +578,7 @@ describe("CodingLab", () => {
       />,
     );
 
-    expect(screen.getAllByText("Easy")).toHaveLength(1);
-    expect(screen.getAllByText("Medium")).toHaveLength(1);
+    expect(screen.getAllByText("Easy").length).toBeGreaterThan(0);
     const editor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
     expect((editor as HTMLTextAreaElement).value).toBe("latest code");
     expect(screen.getByText("Coach summary.")).toBeTruthy();
@@ -675,7 +724,7 @@ describe("CodingLab", () => {
     expect((editor as HTMLTextAreaElement).value).toContain("top_k_tokens");
     expect(container.querySelector("#challenge-top-k-tokens")?.className).toContain("ring-2");
     expect(container.querySelector("#challenge-top-k-tokens")?.className).toContain("ring-focus-ring");
-    expect(container.querySelector("#challenge-distinct-in-order")?.className).not.toContain("ring-focus-ring");
+    expect(container.querySelector("#challenge-distinct-in-order")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Attempt history" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Get feedback/ })).toBeNull();
     expect(screen.queryByText("All tests passed.")).toBeNull();

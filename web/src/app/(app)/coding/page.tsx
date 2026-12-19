@@ -36,6 +36,31 @@ export default async function CodingPage(props?: {
     throw error;
   }
 
+  const loadDefaultProfile = async (): Promise<{
+    key: string | null;
+    name: string | null;
+  }> => {
+    try {
+      const developerProfile = await serverApiJson<{
+        defaultCareerProfileKey: string | null;
+      }>("/api/v1/developer-profile");
+      const key = developerProfile?.defaultCareerProfileKey ?? null;
+      if (!key) return { key: null, name: null };
+      try {
+        const profiles = await serverApiJson<{ key: string; displayName: string }[]>(
+          "/api/v1/career-profiles",
+        );
+        const match = Array.isArray(profiles)
+          ? profiles.find((profile) => profile.key === key)
+          : undefined;
+        return { key, name: match?.displayName ?? null };
+      } catch {
+        return { key, name: null };
+      }
+    } catch {
+      return { key: null, name: null };
+    }
+  };
   const historiesPromise = Promise.all(
     challenges.map(async (challenge) => {
       try {
@@ -51,10 +76,20 @@ export default async function CodingPage(props?: {
   const briefPromise: Promise<PrepBriefView | null> =
     prepBriefId === ""
       ? Promise.resolve(null)
-      : serverApiJson<PrepBriefView>(
-          `/api/v1/prep-briefs/${encodeURIComponent(prepBriefId)}`,
-        ).catch(() => null);
-  const [histories, brief] = await Promise.all([historiesPromise, briefPromise]);
+      : (async () => {
+          try {
+            return await serverApiJson<PrepBriefView>(
+              `/api/v1/prep-briefs/${encodeURIComponent(prepBriefId)}`,
+            );
+          } catch {
+            return null;
+          }
+        })();
+  const [defaultProfile, histories, brief] = await Promise.all([
+    loadDefaultProfile(),
+    historiesPromise,
+    briefPromise,
+  ]);
   const initialHistory: Record<string, CodingAttemptHistoryView[]> = Object.fromEntries(histories);
   const prepBriefContext: CodingJobContext | null = brief
     ? { prepBriefId: brief.id, jobDescriptionTitle: brief.jobDescriptionTitle }
@@ -64,13 +99,15 @@ export default async function CodingPage(props?: {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Coding Lab"
-        description="Practice C# and Python challenges and run real tests against your solution."
+        description="Pick a challenge for your Career Profile and run real tests against your solution."
       />
       <CodingLab
         challenges={challenges}
         initialHistory={initialHistory}
         focusChallengeKey={focusChallengeKey}
         jobContext={prepBriefContext}
+        defaultProfileKey={defaultProfile.key}
+        defaultProfileName={defaultProfile.name}
       />
     </div>
   );

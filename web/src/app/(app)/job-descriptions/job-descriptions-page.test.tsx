@@ -76,6 +76,15 @@ describe("JobDescriptionsPage", () => {
     );
   });
 
+  it("hides the archived toggle when there are no active job descriptions", async () => {
+    serverApiJsonMock.mockResolvedValue([]);
+
+    render(await JobDescriptionsPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText("No job descriptions yet")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Show archived" })).toBeNull();
+  });
+
   it("links_to_the_new_job_description_page", async () => {
     serverApiJsonMock.mockResolvedValue([]);
 

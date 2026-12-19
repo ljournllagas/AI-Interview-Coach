@@ -99,6 +99,7 @@ export function BudgetForm({
       setDuration(view.defaultDurationMinutes);
       setSaved(true);
       setRestored(false);
+      clearDraft(draftKey);
       invalidateBootstrap();
     } catch (caught) {
       if (caught instanceof ApiError && caught.fieldErrors?.monthlyBudgetPhp) {
@@ -157,22 +158,30 @@ export function BudgetForm({
         <label htmlFor="monthly-budget" className="text-sm font-medium text-text-primary">
           Monthly AI budget
         </label>
-        <input
-          id="monthly-budget"
-          type="number"
-          min={500}
-          max={1000}
-          step={1}
-          value={budget}
-          aria-invalid={fieldError ? true : undefined}
-          aria-describedby={fieldError ? "monthly-budget-error" : undefined}
-          onChange={(event) => {
-            setBudget(event.target.value);
-            setSaved(false);
-            setFieldError(null);
-          }}
-          className="field-input"
-        />
+        <div className="flex items-center">
+          <span
+            aria-hidden
+            className="grid h-11 place-items-center rounded-l-field border border-r-0 border-[var(--color-border-input)] bg-background px-3 text-sm text-text-secondary"
+          >
+            ₱
+          </span>
+          <input
+            id="monthly-budget"
+            type="number"
+            min={500}
+            max={1000}
+            step={1}
+            value={budget}
+            aria-invalid={fieldError ? true : undefined}
+            aria-describedby={fieldError ? "monthly-budget-error" : undefined}
+            onChange={(event) => {
+              setBudget(event.target.value);
+              setSaved(false);
+              setFieldError(null);
+            }}
+            className="field-input rounded-l-none"
+          />
+        </div>
         <p className="text-xs text-text-secondary">₱500–1,000 per month.</p>
         {fieldError && (
           <p id="monthly-budget-error" role="alert" className="text-sm text-danger">

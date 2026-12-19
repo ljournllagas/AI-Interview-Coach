@@ -99,6 +99,10 @@ describe("StudyWorkspace", () => {
       <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
     );
 
+    expect(screen.getByRole("navigation", { name: "Workspace sections" })).toBeTruthy();
+    fireEvent.click(screen.getByText("Show resources (1)"));
+    fireEvent.click(screen.getByText("Show reference documents (1)"));
+    fireEvent.click(screen.getByText("Show learning records (1)"));
     expect(screen.getByRole("heading", { name: "Mission" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Resources" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Lessons" })).toBeTruthy();
@@ -204,6 +208,7 @@ describe("StudyWorkspace", () => {
     );
 
     const mission = within(screen.getByRole("region", { name: "Mission" }));
+    fireEvent.click(mission.getByRole("button", { name: "Edit mission" }));
     fireEvent.change(mission.getByLabelText("Mission"), {
       target: { value: "New mission markdown." },
     });
@@ -263,8 +268,11 @@ describe("StudyWorkspace", () => {
       }),
     );
     expect(await recordsSection.findByText("New insight.")).toBeTruthy();
+    fireEvent.click(recordsSection.getByText("Show learning records (2)"));
 
     fireEvent.click(recordsSection.getAllByRole("button", { name: "Delete record" })[0]);
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+    fireEvent.click(recordsSection.getByRole("button", { name: "Confirm delete record" }));
     await waitFor(() =>
       expect(apiFetchMock).toHaveBeenCalledWith(
         "/api/v1/study-workspaces/ws-1/learning-records/rec-1",

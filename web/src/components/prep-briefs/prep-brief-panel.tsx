@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { AnalysisStatus } from "@/lib/documents/types";
 import { apiFetch, type Bootstrap } from "@/lib/api/client";
@@ -477,6 +477,8 @@ export function PrepBriefPanel({
                         <div>
                           <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
                             disabled={practicingIndex !== null}
                             aria-busy={practicingIndex === index}
                             aria-label={`Practice this: ${question.question}`}
@@ -566,20 +568,18 @@ export function PrepBriefPanel({
                   </section>
                 )}
 
-                <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-                  <Link
-                    href={practiceHref}
-                    className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-                  >
+                <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                  <LinkButton href={practiceHref} size="sm">
                     Start an interview for this role
-                  </Link>
+                  </LinkButton>
                   {brief.recommendedCodingChallengeKey && (
-                    <Link
+                    <LinkButton
                       href={`/coding?challenge=${encodeURIComponent(brief.recommendedCodingChallengeKey)}&prepBriefId=${encodeURIComponent(brief.id)}#challenge-${brief.recommendedCodingChallengeKey}`}
-                      className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                      variant="outline"
+                      size="sm"
                     >
                       Practice coding for this role
-                    </Link>
+                    </LinkButton>
                   )}
                 </div>
               </div>

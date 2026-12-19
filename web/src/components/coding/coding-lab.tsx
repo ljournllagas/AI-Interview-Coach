@@ -2,13 +2,14 @@
 
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CodeEditor } from "@/components/interviews/code-editor";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
+import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { applyFeedback } from "@/lib/coding/feedback";
 import { codingStatusSummary } from "@/lib/coding/status";
 import type {
@@ -19,6 +20,7 @@ import type {
   CodingJobContext,
 } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
 const maxCodeLength = 20_000;
 
@@ -57,11 +59,15 @@ export function CodingLab({
   initialHistory,
   focusChallengeKey,
   jobContext,
+  defaultProfileKey = null,
+  defaultProfileName = null,
 }: {
   challenges: CodingChallenge[];
   initialHistory?: Record<string, CodingAttemptHistoryView[]>;
   focusChallengeKey?: string | null;
   jobContext?: CodingJobContext | null;
+  defaultProfileKey?: string | null;
+  defaultProfileName?: string | null;
 }) {
   const contextBriefId = jobContext?.prepBriefId ?? null;
   const contextTitle = jobContext?.jobDescriptionTitle ?? null;
@@ -75,6 +81,35 @@ export function CodingLab({
         : null,
     );
   }, [contextBriefId, contextTitle]);
+
+  const profileOrder = useMemo(() => {
+    const keys: string[] = [];
+    if (defaultProfileKey) keys.push(defaultProfileKey);
+    for (const challenge of challenges) {
+      if (!keys.includes(challenge.careerProfileKey)) keys.push(challenge.careerProfileKey);
+    }
+    return keys;
+  }, [challenges, defaultProfileKey]);
+
+  const profileDisplayName = (key: string): string =>
+    key === defaultProfileKey && defaultProfileName
+      ? defaultProfileName
+      : (challenges.find((challenge) => challenge.careerProfileKey === key)
+          ?.careerProfileDisplayName ?? key);
+
+  const focusedChallenge = focusChallengeKey
+    ? challenges.find((challenge) => challenge.key === focusChallengeKey)
+    : undefined;
+  const initialProfileKey =
+    focusedChallenge?.careerProfileKey ?? defaultProfileKey ?? profileOrder[0] ?? "";
+  const initialChallenge =
+    focusedChallenge ??
+    challenges.find((challenge) => challenge.careerProfileKey === initialProfileKey);
+  const [profileFilter, setProfileFilter] = useState(initialProfileKey);
+  const [languageFilter, setLanguageFilter] = useState("all");
+  const [difficultyFilter, setDifficultyFilter] = useState("all");
+  const [activeKey, setActiveKey] = useState<string | null>(initialChallenge?.key ?? null);
+
   const [history, setHistory] = useState<Record<string, CodingAttemptHistoryView[]>>(
     () => initialHistory ?? {},
   );
@@ -101,6 +136,29 @@ export function CodingLab({
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
   const runningRef = useRef(false);
   const feedbackRef = useRef(false);
+
+  const profileChallenges = challenges.filter(
+    (challenge) => challenge.careerProfileKey === profileFilter,
+  );
+  const languageOptions = [...new Set(profileChallenges.map((c) => c.language))];
+  const difficultyOptions = [...new Set(profileChallenges.map((c) => c.difficulty))];
+  const filteredChallenges = profileChallenges.filter(
+    (challenge) =>
+      (languageFilter === "all" || challenge.language === languageFilter) &&
+      (difficultyFilter === "all" || challenge.difficulty === difficultyFilter),
+  );
+  const activeChallenge =
+    filteredChallenges.find((challenge) => challenge.key === activeKey) ??
+    filteredChallenges[0] ??
+    null;
+
+  const changeProfile = (key: string) => {
+    setProfileFilter(key);
+    setLanguageFilter("all");
+    setDifficultyFilter("all");
+    const first = challenges.find((challenge) => challenge.careerProfileKey === key);
+    setActiveKey(first?.key ?? null);
+  };
 
   const run = async (challenge: CodingChallenge) => {
     if (feedbackRef.current || runningRef.current) return;
@@ -160,7 +218,8 @@ export function CodingLab({
         setActiveJobContext(null);
         setErrors((current) => ({
           ...current,
-          [challenge.key]: "Prep brief context is no longer available. Get feedback again without it.",
+          [challenge.key]:
+            "Prep brief context is no longer available. Get feedback again without it.",
         }));
         return;
       }
@@ -177,288 +236,526 @@ export function CodingLab({
     }
   };
 
-  const groups = challenges.reduce<Array<{ displayName: string; challenges: CodingChallenge[] }>>(
-    (accumulator, challenge) => {
-      const existing = accumulator.find(
-        (group) => group.displayName === challenge.careerProfileDisplayName,
-      );
-      if (existing) {
-        existing.challenges.push(challenge);
-      } else {
-        accumulator.push({
-          displayName: challenge.careerProfileDisplayName,
-          challenges: [challenge],
-        });
-      }
-      return accumulator;
-    },
-    [],
-  );
+  if (challenges.length === 0) {
+    return (
+      <Card>
+        <CardContent className="pt-5">
+          <p className="text-sm text-text-secondary">
+            No Coding Lab challenges are published yet.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const selectedProfileName = profileDisplayName(profileFilter);
+  const preparation = profilePresentation(profileFilter);
+  const PreparationIcon = preparation.icon;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {activeJobContext && (
         <p className="flex min-w-0 flex-wrap items-center gap-1 rounded-tile border border-border p-3 text-sm text-text-secondary">
           <span className="font-medium text-text-primary">Coaching for:</span>{" "}
           <span className="min-w-0 break-words">{activeJobContext.jobDescriptionTitle}</span>
         </p>
       )}
-      <nav
-        aria-label="Challenge navigation"
-        className="flex flex-wrap items-center gap-2 rounded-tile border border-border p-3"
-      >
-        <span className="text-xs font-medium text-text-muted">Jump to</span>
-        {challenges.map((challenge) => (
-          <a
-            key={challenge.key}
-            href={`#challenge-${challenge.key}`}
-            className="inline-flex min-h-11 items-center rounded-full border border-border px-3 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
-          >
-            {challenge.title}
-          </a>
-        ))}
-      </nav>
-      {groups.map((group) => (
-        <section key={group.displayName} className="flex flex-col gap-3">
-          <h2 className="font-heading text-xl font-semibold text-text-primary">
-            {group.displayName}
-          </h2>
-          <div className="flex flex-col gap-4">
-            {group.challenges.map((challenge) => {
-              const draft = drafts[challenge.key] ?? "";
-              const trimmedLength = draft.trim().length;
-              const overLimit = trimmedLength > maxCodeLength;
-              const empty = trimmedLength === 0;
-              const running = runningKey === challenge.key;
-              const result = results[challenge.key];
-              const error = errors[challenge.key];
-              const previous = result?.previousAttempt;
+
+      <div className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-3.5 shadow-[var(--shadow-low)] sm:p-4">
+        <div className="flex flex-col gap-3">
+          <label htmlFor="coding-profile" className="flex flex-col gap-1.5 sm:hidden">
+            <span className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+              Career Profile
+            </span>
+            <select
+              id="coding-profile"
+              aria-label="Career Profile"
+              value={profileFilter}
+              onChange={(event) => changeProfile(event.target.value)}
+              className="field-input"
+            >
+              {profileOrder.map((key) => (
+                <option key={key} value={key}>
+                  {`${profileDisplayName(key)} (${
+                    challenges.filter((challenge) => challenge.careerProfileKey === key).length
+                  })`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <nav aria-label="Career Profile" className="hidden flex-wrap gap-2 sm:flex">
+            {profileOrder.map((key) => {
+              const presentation = profilePresentation(key);
+              const Icon = presentation.icon;
+              const current = key === profileFilter;
+              const count = challenges.filter((c) => c.careerProfileKey === key).length;
+
               return (
-                <Card
-                  key={challenge.key}
-                  id={`challenge-${challenge.key}`}
-                  className={
-                    focusChallengeKey === challenge.key ? "ring-2 ring-focus-ring" : undefined
-                  }
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={current}
+                  data-profile-accent={presentation.accent}
+                  onClick={() => changeProfile(key)}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-2 text-left text-sm leading-snug transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:whitespace-nowrap",
+                    current
+                      ? "border-primary bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                      : "border-border bg-background/40 text-text-secondary hover:border-border-strong hover:text-text-primary",
+                  )}
                 >
-                  <CardHeader>
-                    <CardTitle>{challenge.title}</CardTitle>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
-                      <span>{languageLabel(challenge.language)}</span>
-                      <span aria-hidden>·</span>
-                      <span>{difficultyLabel(challenge.difficulty)}</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-4">
-                    <p className="text-sm text-text-secondary">{challenge.description}</p>
-                    <CodeEditor
-                      value={draft}
-                      onChange={(next) =>
-                        setDrafts((current) => ({ ...current, [challenge.key]: next }))
-                      }
-                      label={`${challenge.title} code`}
-                      language={challenge.language}
-                      path={`coding/${challenge.key}.${challenge.language === "python" ? "py" : "cs"}`}
-                      readOnly={runningKey !== null}
-                    />
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs text-text-muted">
-                        {trimmedLength.toLocaleString("en-US")} /{" "}
-                        {maxCodeLength.toLocaleString("en-US")} characters
-                      </p>
-                      <Button
-                        type="button"
-                        disabled={runningKey !== null || feedbackKey !== null || empty || overLimit}
-                        aria-busy={running}
-                        aria-label={running ? `Running. ${challenge.title}` : `Run tests for ${challenge.title}`}
-                        onClick={() => void run(challenge)}
-                      >
-                        {running ? (
-                          <>
-                            <Loader2 aria-hidden className="animate-spin" />
-                            Running.
-                          </>
-                        ) : (
-                          "Run tests"
-                        )}
-                      </Button>
-                    </div>
-                    {overLimit && (
-                      <p role="alert" className="text-sm text-danger">
-                        Write between 1 and 20,000 characters.
-                      </p>
-                    )}
-                    {error && (
-                      <p
-                        role="alert"
-                        className="rounded-field border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
-                      >
-                        {error}{" "}
-                        {consentErrors[challenge.key] && (
-                          <Link
-                            href="/settings#privacy"
-                            className="tap-link font-medium text-primary hover:underline"
-                          >
-                            Open Privacy settings
-                          </Link>
-                        )}
-                      </p>
-                    )}
-                    {result && (
-                      <div
-                        role="status"
-                        aria-live="polite"
-                        className="flex flex-col gap-3 rounded-tile border border-border p-3"
-                      >
-                        <p className="text-sm font-medium text-text-primary">
-                          {codingStatusSummary(result.status, result.passedTests, result.totalTests)}
-                        </p>
-                        {result.tests.length > 0 && (
-                          <ul aria-label="Test results" className="flex flex-col gap-1.5 text-sm">
-                            {result.tests.map((test) => (
-                              <li key={test.name} className="flex flex-col gap-0.5">
-                                <span className="font-medium text-text-primary">
-                                  {test.passed ? "Passed" : "Failed"} · {test.name}
-                                </span>
-                                {test.message && (
-                                  <span className="text-xs text-text-secondary">{test.message}</span>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        {result.compileError && (
-                          <p className="text-sm text-danger">{result.compileError}</p>
-                        )}
-                        {result.runtimeError && (
-                          <p className="text-sm text-danger">{result.runtimeError}</p>
-                        )}
-                        {previous && (
-                          <p className="text-xs text-text-secondary">
-                            {`Previous attempt: ${codingStatusSummary(previous.status, previous.passedTests, previous.totalTests)}`}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    {result && (
-                      <div className="flex flex-col gap-3">
-                        <div>
-                          <Button
-                            type="button"
-                            disabled={feedbackKey !== null || runningKey !== null}
-                            aria-busy={feedbackKey === challenge.key}
-                            aria-label={
-                              feedbackKey === challenge.key
-                                ? `Getting feedback. ${challenge.title}`
-                                : `Get feedback for ${challenge.title}`
-                            }
-                            onClick={() => void getFeedback(challenge, result)}
-                          >
-                            {feedbackKey === challenge.key ? (
-                              <>
-                                <Loader2 aria-hidden className="animate-spin" />
-                                Getting feedback.
-                              </>
-                            ) : (
-                              "Get feedback"
-                            )}
-                          </Button>
-                          <p className="mt-1.5 text-xs text-text-muted">
-                            Sends this code, its test results and any active Prep Brief context to
-                            Google Gemini under your AI consent. It uses your monthly AI budget.
-                          </p>
-                        </div>
-                        {result.feedback && (
-                          <div
-                            role="status"
-                            aria-live="polite"
-                            className="flex flex-col gap-2 rounded-tile border border-border p-3"
-                          >
-                            <h3 className="font-heading text-sm font-semibold text-text-primary">
-                              Coach feedback
-                            </h3>
-                            <p className="text-sm text-text-primary">{result.feedback.summary}</p>
-                            {result.feedback.rootCause.trim() !== "" && (
-                              <p className="text-sm text-text-secondary">
-                                <span className="font-medium text-text-primary">Likely cause:</span>{" "}
-                                {result.feedback.rootCause}
-                              </p>
-                            )}
-                            {result.feedback.suggestions.length > 0 && (
-                              <div className="flex flex-col gap-1">
-                                <h3 className="font-heading text-sm font-semibold text-text-primary">
-                                  Suggestions
-                                </h3>
-                                <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-text-secondary">
-                                  {result.feedback.suggestions.map((item) => (
-                                    <li key={item}>{item}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                            {result.feedback.nextSteps.length > 0 && (
-                              <div className="flex flex-col gap-1">
-                                <h3 className="font-heading text-sm font-semibold text-text-primary">
-                                  Next steps
-                                </h3>
-                                <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-text-secondary">
-                                  {result.feedback.nextSteps.map((item) => (
-                                    <li key={item}>{item}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    {rowsFor(challenge.key).length > 0 && (
-                      <section className="flex flex-col gap-2">
-                        <h3 className="font-heading text-sm font-semibold text-text-primary">
-                          Attempt history
-                        </h3>
-                        <ul
-                          aria-label={`Attempt history for ${challenge.title}`}
-                          className="flex flex-col gap-1.5"
-                        >
-                          {rowsFor(challenge.key)
-                            .slice(0, 10)
-                            .map((item, index) => (
-                              <li
-                                key={item.id}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-border p-2 text-sm"
-                              >
-                                <div className="flex flex-col gap-0.5">
-                                  <span className="font-medium text-text-primary">
-                                    {codingStatusSummary(item.status, item.passedTests, item.totalTests)}
-                                  </span>
-                                  <time
-                                    dateTime={item.createdAt}
-                                    className="text-xs text-text-secondary"
-                                  >
-                                    {formatManilaDate(item.createdAt)}
-                                  </time>
-                                </div>
-                                <Button
-                                  type="button"
-                                  disabled={runningKey !== null || feedbackKey !== null}
-                                  aria-label={`Load attempt ${index + 1} for ${challenge.title}`}
-                                  onClick={() => loadAttempt(challenge, item)}
-                                >
-                                  Load attempt
-                                </Button>
-                              </li>
-                            ))}
-                        </ul>
-                      </section>
-                    )}
-                  </CardContent>
-                </Card>
+                  <Icon aria-hidden className="size-3.5 shrink-0" />
+                  {profileDisplayName(key)}
+                  <span className="text-xs text-text-muted tabular-nums">{count}</span>
+                </button>
               );
             })}
+          </nav>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-auto text-xs text-text-muted">
+              {profileChallenges.length === 0
+                ? `No coding challenges are published for ${selectedProfileName}.`
+                : `${filteredChallenges.length} of ${profileChallenges.length} ${
+                    profileChallenges.length === 1 ? "challenge" : "challenges"
+                  } for ${selectedProfileName}. One workspace open at a time.`}
+            </span>
+            {profileChallenges.length > 0 && (
+              <>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
+                  <span>Language</span>
+                  <select
+                    aria-label="Language filter"
+                    value={languageFilter}
+                    onChange={(event) => setLanguageFilter(event.target.value)}
+                    className="field-input min-h-11 w-auto py-0 text-sm"
+                  >
+                    <option value="all">All</option>
+                    {languageOptions.map((language) => (
+                      <option key={language} value={language}>
+                        {languageLabel(language)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
+                  <span>Difficulty</span>
+                  <select
+                    aria-label="Difficulty filter"
+                    value={difficultyFilter}
+                    onChange={(event) => setDifficultyFilter(event.target.value)}
+                    className="field-input min-h-11 w-auto py-0 text-sm"
+                  >
+                    <option value="all">All</option>
+                    {difficultyOptions.map((difficulty) => (
+                      <option key={difficulty} value={difficulty}>
+                        {difficultyLabel(difficulty)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
           </div>
-        </section>
-      ))}
+        </div>
+      </div>
+
+      {profileChallenges.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <span
+                data-profile-accent={preparation.accent}
+                className="profile-icon grid size-11 shrink-0 place-items-center rounded-tile"
+              >
+                <PreparationIcon aria-hidden className="size-5" />
+              </span>
+              <div className="flex min-w-0 flex-col gap-1">
+                <h2 className="font-heading text-lg font-semibold tracking-[-0.02em] text-text-primary">
+                  {selectedProfileName} is an interview-only track
+                </h2>
+                <p className="max-w-xl text-sm leading-relaxed text-text-secondary">
+                  Coding Lab covers the technical tracks with verified coding challenges. Switch
+                  to a technical track above, or practice {selectedProfileName} scenarios in an
+                  interview.
+                </p>
+              </div>
+            </div>
+            <LinkButton
+              href={`/interviews/new?profile=${encodeURIComponent(profileFilter)}`}
+              variant="outline"
+              size="sm"
+              className="w-fit shrink-0"
+            >
+              Practice in an interview
+            </LinkButton>
+          </CardContent>
+        </Card>
+      ) : filteredChallenges.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-start gap-3 pt-5">
+            <p className="text-sm text-text-secondary">
+              No challenges match these filters for {selectedProfileName}.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setLanguageFilter("all");
+                setDifficultyFilter("all");
+              }}
+            >
+              Clear filters
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-5 xl:grid-cols-[18rem_minmax(0,1fr)] xl:items-start">
+          <aside
+            aria-label="Challenge list"
+            data-profile-accent={preparation.accent}
+            className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-24"
+          >
+            <label className="flex flex-col gap-1.5 xl:hidden">
+              <span className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                Challenge
+              </span>
+              <select
+                aria-label="Challenge"
+                value={activeChallenge?.key ?? ""}
+                onChange={(event) => setActiveKey(event.target.value)}
+                className="field-input"
+              >
+                {filteredChallenges.map((challenge) => (
+                  <option key={challenge.key} value={challenge.key}>
+                    {challenge.title} · {difficultyLabel(challenge.difficulty)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <ul
+              aria-label={`Challenges for ${selectedProfileName}`}
+              className="hidden flex-col gap-2 xl:flex"
+            >
+              {filteredChallenges.map((challenge) => {
+                const current = activeChallenge?.key === challenge.key;
+                const latest = results[challenge.key] ?? rowsFor(challenge.key)[0];
+                const statusText = latest
+                  ? codingStatusSummary(latest.status, latest.passedTests, latest.totalTests)
+                  : "Not attempted";
+
+                return (
+                  <li key={challenge.key}>
+                    <button
+                      type="button"
+                      aria-pressed={current}
+                      onClick={() => setActiveKey(challenge.key)}
+                      className={cn(
+                        "flex w-full flex-col gap-1 rounded-tile border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                        current
+                          ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                          : "border-border bg-surface hover:border-border-strong hover:bg-background",
+                      )}
+                    >
+                      <span className="text-sm font-medium text-text-primary">
+                        {challenge.title}
+                      </span>
+                      <span className="text-xs text-text-secondary">
+                        {languageLabel(challenge.language)} · {difficultyLabel(challenge.difficulty)}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-xs",
+                          latest && latest.status === "passed"
+                            ? "text-success"
+                            : "text-text-muted",
+                        )}
+                      >
+                        {statusText}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
+
+          {activeChallenge && (
+            <Card
+              id={`challenge-${activeChallenge.key}`}
+              data-profile-accent={preparation.accent}
+              className={cn(
+                "min-w-0",
+                focusChallengeKey === activeChallenge.key ? "ring-2 ring-focus-ring" : undefined,
+              )}
+            >
+              <CardHeader>
+                <CardTitle>{activeChallenge.title}</CardTitle>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+                  <span>{profileDisplayName(activeChallenge.careerProfileKey)}</span>
+                  <span aria-hidden>·</span>
+                  <span>{languageLabel(activeChallenge.language)}</span>
+                  <span aria-hidden>·</span>
+                  <span>{difficultyLabel(activeChallenge.difficulty)}</span>
+                </div>
+              </CardHeader>
+              <CardContent className="flex min-w-0 flex-col gap-4">
+                <p className="text-sm leading-relaxed text-text-secondary">
+                  {activeChallenge.description}
+                </p>
+                {(() => {
+                  const challenge = activeChallenge;
+                  const draft = drafts[challenge.key] ?? "";
+                  const trimmedLength = draft.trim().length;
+                  const overLimit = trimmedLength > maxCodeLength;
+                  const empty = trimmedLength === 0;
+                  const running = runningKey === challenge.key;
+                  const result = results[challenge.key];
+                  const error = errors[challenge.key];
+                  const previous = result?.previousAttempt;
+
+                  return (
+                    <>
+                      <CodeEditor
+                        value={draft}
+                        onChange={(next) =>
+                          setDrafts((current) => ({ ...current, [challenge.key]: next }))
+                        }
+                        label={`${challenge.title} code`}
+                        language={challenge.language}
+                        path={`coding/${challenge.key}.${challenge.language === "python" ? "py" : "cs"}`}
+                        readOnly={runningKey !== null}
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs text-text-muted">
+                          {trimmedLength.toLocaleString("en-US")} /{" "}
+                          {maxCodeLength.toLocaleString("en-US")} characters
+                        </p>
+                        <Button
+                          type="button"
+                          disabled={
+                            runningKey !== null || feedbackKey !== null || empty || overLimit
+                          }
+                          aria-busy={running}
+                          aria-label={
+                            running
+                              ? `Running. ${challenge.title}`
+                              : `Run tests for ${challenge.title}`
+                          }
+                          onClick={() => void run(challenge)}
+                        >
+                          {running ? (
+                            <>
+                              <Loader2 aria-hidden className="animate-spin" />
+                              Running.
+                            </>
+                          ) : (
+                            "Run tests"
+                          )}
+                        </Button>
+                      </div>
+                      {overLimit && (
+                        <p role="alert" className="text-sm text-danger">
+                          Write between 1 and 20,000 characters.
+                        </p>
+                      )}
+                      {error && (
+                        <p
+                          role="alert"
+                          className="rounded-field border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
+                        >
+                          {error}{" "}
+                          {consentErrors[challenge.key] && (
+                            <Link
+                              href="/settings#privacy"
+                              className="tap-link font-medium text-primary hover:underline"
+                            >
+                              Open Privacy settings
+                            </Link>
+                          )}
+                        </p>
+                      )}
+                      {result && (
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className="flex flex-col gap-3 rounded-tile border border-border p-3"
+                        >
+                          <p className="text-sm font-medium text-text-primary">
+                            {codingStatusSummary(
+                              result.status,
+                              result.passedTests,
+                              result.totalTests,
+                            )}
+                          </p>
+                          {result.tests.length > 0 && (
+                            <ul
+                              aria-label="Test results"
+                              className="flex flex-col gap-1.5 text-sm"
+                            >
+                              {result.tests.map((test) => (
+                                <li key={test.name} className="flex flex-col gap-0.5">
+                                  <span className="font-medium text-text-primary">
+                                    {test.passed ? "Passed" : "Failed"} · {test.name}
+                                  </span>
+                                  {test.message && (
+                                    <span className="text-xs text-text-secondary">
+                                      {test.message}
+                                    </span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {result.compileError && (
+                            <p className="text-sm text-danger">{result.compileError}</p>
+                          )}
+                          {result.runtimeError && (
+                            <p className="text-sm text-danger">{result.runtimeError}</p>
+                          )}
+                          {previous && (
+                            <p className="text-xs text-text-secondary">
+                              {`Previous attempt: ${codingStatusSummary(
+                                previous.status,
+                                previous.passedTests,
+                                previous.totalTests,
+                              )}`}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      {result && (
+                        <div className="flex flex-col gap-3">
+                          <div>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={feedbackKey !== null || runningKey !== null}
+                              aria-busy={feedbackKey === challenge.key}
+                              aria-label={
+                                feedbackKey === challenge.key
+                                  ? `Getting feedback. ${challenge.title}`
+                                  : `Get feedback for ${challenge.title}`
+                              }
+                              onClick={() => void getFeedback(challenge, result)}
+                            >
+                              {feedbackKey === challenge.key ? (
+                                <>
+                                  <Loader2 aria-hidden className="animate-spin" />
+                                  Getting feedback.
+                                </>
+                              ) : (
+                                "Get feedback"
+                              )}
+                            </Button>
+                            <p className="mt-1.5 text-xs text-text-muted">
+                              Sends this code, its test results and any active Prep Brief context
+                              to Google Gemini under your AI consent. It uses your monthly AI
+                              budget.
+                            </p>
+                          </div>
+                          {result.feedback && (
+                            <div
+                              role="status"
+                              aria-live="polite"
+                              className="flex flex-col gap-2 rounded-tile border border-border p-3"
+                            >
+                              <h3 className="font-heading text-sm font-semibold text-text-primary">
+                                Coach feedback
+                              </h3>
+                              <p className="text-sm text-text-primary">
+                                {result.feedback.summary}
+                              </p>
+                              {result.feedback.rootCause.trim() !== "" && (
+                                <p className="text-sm text-text-secondary">
+                                  <span className="font-medium text-text-primary">
+                                    Likely cause:
+                                  </span>{" "}
+                                  {result.feedback.rootCause}
+                                </p>
+                              )}
+                              {result.feedback.suggestions.length > 0 && (
+                                <div className="flex flex-col gap-1">
+                                  <h3 className="font-heading text-sm font-semibold text-text-primary">
+                                    Suggestions
+                                  </h3>
+                                  <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-text-secondary">
+                                    {result.feedback.suggestions.map((item) => (
+                                      <li key={item}>{item}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              {result.feedback.nextSteps.length > 0 && (
+                                <div className="flex flex-col gap-1">
+                                  <h3 className="font-heading text-sm font-semibold text-text-primary">
+                                    Next steps
+                                  </h3>
+                                  <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-text-secondary">
+                                    {result.feedback.nextSteps.map((item) => (
+                                      <li key={item}>{item}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {rowsFor(challenge.key).length > 0 && (
+                        <section className="flex flex-col gap-2">
+                          <h3 className="font-heading text-sm font-semibold text-text-primary">
+                            Attempt history
+                          </h3>
+                          <ul
+                            aria-label={`Attempt history for ${challenge.title}`}
+                            className="flex flex-col gap-1.5"
+                          >
+                            {rowsFor(challenge.key)
+                              .slice(0, 10)
+                              .map((item, index) => (
+                                <li
+                                  key={item.id}
+                                  className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-border p-2 text-sm"
+                                >
+                                  <div className="flex flex-col gap-0.5">
+                                    <span className="font-medium text-text-primary">
+                                      {codingStatusSummary(
+                                        item.status,
+                                        item.passedTests,
+                                        item.totalTests,
+                                      )}
+                                    </span>
+                                    <time
+                                      dateTime={item.createdAt}
+                                      className="text-xs text-text-secondary"
+                                    >
+                                      {formatManilaDate(item.createdAt)}
+                                    </time>
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={runningKey !== null || feedbackKey !== null}
+                                    aria-label={`Load attempt ${index + 1} for ${challenge.title}`}
+                                    onClick={() => loadAttempt(challenge, item)}
+                                  >
+                                    Load attempt
+                                  </Button>
+                                </li>
+                              ))}
+                          </ul>
+                        </section>
+                      )}
+                    </>
+                  );
+                })()}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
     </div>
   );
 }

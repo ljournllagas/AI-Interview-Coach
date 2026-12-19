@@ -252,14 +252,14 @@ describe("formatWeight", () => {
 });
 
 describe("CareerProfileExplorer", () => {
-  it("renders_profile_picker_with_descriptions_and_preserves_level", () => {
+  it("renders_compact_profile_picker_cards_and_preserves_level", () => {
     renderExplorer();
 
     const picker = screen.getByRole("region", { name: "Career Profile picker" });
     for (const profile of profiles) {
       expect(within(picker).getByText(profile.displayName)).toBeTruthy();
-      expect(within(picker).getByText(profile.description)).toBeTruthy();
-      expect(within(picker).getByText(`Version ${profile.currentVersion}`)).toBeTruthy();
+      expect(within(picker).queryByText(profile.description)).toBeNull();
+      expect(within(picker).queryByText(`Version ${profile.currentVersion}`)).toBeNull();
     }
 
     const selected = within(picker).getByRole("link", { name: /\.NET Backend Engineer/ });
@@ -441,12 +441,11 @@ describe("CareerProfileExplorer", () => {
     renderExplorer();
 
     expect(screen.getByText("Coding capability")).toBeTruthy();
-    expect(screen.getByText("csharp")).toBeTruthy();
-    expect(screen.getByText("static-review")).toBeTruthy();
+    expect(screen.getByText("C#")).toBeTruthy();
     expect(screen.getByText("Static review only")).toBeTruthy();
-    expect(screen.getByText("python")).toBeTruthy();
-    expect(screen.getByText("workspace")).toBeTruthy();
+    expect(screen.getByText("Python")).toBeTruthy();
     expect(screen.getByText("Verified test execution")).toBeTruthy();
+    expect(screen.queryByText("static-review")).toBeNull();
   });
 
   it("renders_lenient_coding_capabilities_and_omits_malformed_entries", () => {
@@ -457,7 +456,7 @@ describe("CareerProfileExplorer", () => {
       },
     });
 
-    expect(screen.getByText("csharp")).toBeTruthy();
+    expect(screen.getByText("C#")).toBeTruthy();
     expect(screen.queryByText("Static review only")).toBeTruthy();
     expect(screen.queryByText(/bad/)).toBeNull();
   });

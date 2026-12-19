@@ -64,6 +64,18 @@ describe("ResumesPage", () => {
     expect(screen.getByLabelText("Upload resume")).toBeTruthy();
   });
 
+  it("hides the archived toggle and header upload when there are no resumes yet", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) =>
+      path === "/api/v1/bootstrap" ? (bootstrap as never) : ([] as never),
+    );
+
+    render(await ResumesPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText("No resume yet")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Show archived" })).toBeNull();
+    expect(screen.getByLabelText("Upload resume")).toBeTruthy();
+  });
+
   it("archived_toggle_requests_status_archived", async () => {
     serverApiJsonMock.mockImplementation(async (path: string) =>
       path === "/api/v1/bootstrap" ? (bootstrap as never) : ([] as never),

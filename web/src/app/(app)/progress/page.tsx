@@ -16,6 +16,8 @@ import { SignalOrb } from "@/components/ui/signal-orb";
 import { StatusPill } from "@/components/ui/status-pill";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profiles/defaults";
+import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { isLearningLevel, type LearningLevel } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
@@ -63,20 +65,30 @@ export default async function ProgressPage(
   let skills: SkillsProgressView | null = null;
   let recommendations: LearningRecommendationView[] = [];
   let plan: LearningPlanView | null = null;
+  let defaultProfileKey: string | null = null;
+  let defaultTargetLevel: string | null = null;
 
   try {
     profiles = await serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles");
     if (profiles.length > 0) {
-      selected = profiles.find((profile) => profile.key === requestedKey) ?? profiles[0];
-      const query = `careerProfileKey=${encodeURIComponent(selected.key)}`;
-      [overview, skills, recommendations, plan] = await Promise.all([
-        serverApiJson<ProgressOverviewView>(`/api/v1/progress/overview?${query}`),
-        serverApiJson<SkillsProgressView>(`/api/v1/progress/skills?${query}`),
-        serverApiJson<LearningRecommendationView[]>(
-          `/api/v1/learning-recommendations?${query}`,
-        ),
-        serverApiJson<LearningPlanView>(`/api/v1/learning-plan?${query}`).catch(() => null),
-      ]);
+      const developerProfile = await serverApiJson<{
+        defaultCareerProfileKey: string | null;
+        defaultTargetLevel: string | null;
+      }>("/api/v1/developer-profile").catch(() => null);
+      defaultProfileKey = developerProfile?.defaultCareerProfileKey ?? null;
+      defaultTargetLevel = developerProfile?.defaultTargetLevel ?? null;
+      selected = resolveCareerProfile(profiles, requestedKey, defaultProfileKey) ?? null;
+      if (selected) {
+        const query = `careerProfileKey=${encodeURIComponent(selected.key)}`;
+        [overview, skills, recommendations, plan] = await Promise.all([
+          serverApiJson<ProgressOverviewView>(`/api/v1/progress/overview?${query}`),
+          serverApiJson<SkillsProgressView>(`/api/v1/progress/skills?${query}`),
+          serverApiJson<LearningRecommendationView[]>(
+            `/api/v1/learning-recommendations?${query}`,
+          ),
+          serverApiJson<LearningPlanView>(`/api/v1/learning-plan?${query}`).catch(() => null),
+        ]);
+      }
     }
   } catch (error) {
     if (error instanceof UnauthorizedError) {
@@ -92,7 +104,7 @@ export default async function ProgressPage(
       <div className="flex flex-col gap-6">
         <PageHeader
           title="Progress & Insights"
-          description="Scores, recurring gaps and recommendations per Career Profile. Profiles are never mixed, so each picture stands on its own."
+          description="See how you are doing in each Career Profile, with practice scores, gaps and next steps."
         />
         <EmptyState
           icon={ChartNoAxesCombined}
@@ -108,7 +120,7 @@ export default async function ProgressPage(
       <div className="flex flex-col gap-6">
         <PageHeader
           title="Progress & Insights"
-          description="Scores, recurring gaps and recommendations per Career Profile. Profiles are never mixed, so each picture stands on its own."
+          description="See how you are doing in each Career Profile, with practice scores, gaps and next steps."
         />
         <EmptyState
           icon={ChartNoAxesCombined}
@@ -126,7 +138,11 @@ export default async function ProgressPage(
   const practiceQuery = new URLSearchParams({ profile: selected.key });
   const latestLevel =
     overview.latest?.targetLevel ?? overview.recentReports[0]?.targetLevel ?? null;
-  const planLevel: LearningLevel = isLearningLevel(latestLevel) ? latestLevel : "mid";
+  const planLevel: LearningLevel = isLearningLevel(latestLevel)
+    ? latestLevel
+    : resolveLearningLevel(null, defaultTargetLevel);
+  const selectedPresentation = profilePresentation(selected.key);
+  const SelectedProfileIcon = selectedPresentation.icon;
   if (latestLevel) practiceQuery.set("level", latestLevel);
   const practiceHref = `/interviews/new?${practiceQuery.toString()}`;
   const latestHref = overview.latest
@@ -139,10 +155,13 @@ export default async function ProgressPage(
     <div className="flex flex-col gap-6 lg:gap-7">
       <PageHeader
         title="Progress & Insights"
-        description="Scores, recurring gaps and recommendations per Career Profile. Profiles are never mixed, so each picture stands on its own."
+        description="See how you are doing in each Career Profile, with practice scores, gaps and next steps."
         actions={
           hasReports ? (
-            <LinkButton href={practiceHref}>
+            <LinkButton
+              href={practiceHref}
+              variant={plan && plan.items.length > 0 ? "outline" : "default"}
+            >
               <Sparkles aria-hidden className="size-4" />
               Practice next
             </LinkButton>
@@ -151,27 +170,52 @@ export default async function ProgressPage(
       />
 
       <div className="flex flex-col gap-6">
-        <nav aria-label="Career Profile" className="flex flex-wrap gap-2">
-          {profiles.map((profile) => {
+        <nav
+          aria-label="Career Profile"
+          className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+        >
+          {(defaultProfileKey === null
+            ? profiles
+            : [...profiles].sort(
+                (left, right) =>
+                  Number(right.key === defaultProfileKey) -
+                  Number(left.key === defaultProfileKey),
+              )
+          ).map((profile) => {
             const current = profile.key === selected.key;
+            const presentation = profilePresentation(profile.key);
+            const Icon = presentation.icon;
 
             return (
               <Link
                 key={profile.key}
                 href={`/progress?profile=${encodeURIComponent(profile.key)}`}
                 aria-current={current ? "page" : undefined}
+                data-profile-accent={presentation.accent}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors",
+                  "inline-flex min-h-11 h-full items-center justify-start gap-1.5 rounded-full border px-3.5 py-2 text-left text-sm leading-snug transition-colors sm:whitespace-nowrap",
                   current
                     ? "border-primary bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
                     : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
                 )}
               >
+                <Icon aria-hidden className="size-3.5 shrink-0" />
                 {profile.displayName}
               </Link>
             );
           })}
         </nav>
+        {defaultProfileKey && selected.key !== defaultProfileKey && (
+          <p className="text-xs text-text-muted">
+            Viewing a track.{" "}
+            <Link
+              href={`/progress?profile=${encodeURIComponent(defaultProfileKey)}`}
+              className="font-medium text-primary hover:underline"
+            >
+              Back to your default profile
+            </Link>
+          </p>
+        )}
 
         {plan && (
           <section aria-label="Learning plan">
@@ -179,7 +223,7 @@ export default async function ProgressPage(
               <CardHeader>
                 <CardTitle>Learning plan</CardTitle>
                 <p className="text-xs text-text-muted">
-                  Saved priorities, mastery evidence and spaced review for {selected.displayName}.
+                  Your saved priorities and review schedule for {selected.displayName}.
                 </p>
               </CardHeader>
               <CardContent>
@@ -195,18 +239,26 @@ export default async function ProgressPage(
         )}
 
         <section className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="font-heading text-2xl font-semibold tracking-[-0.035em] text-text-primary">
-                {selected.displayName}
-              </h2>
-              <p className="mt-0.5 text-sm text-text-secondary">
-                {hasReports
-                  ? `Based on ${overview.completedReportCount} ${
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                data-profile-accent={selectedPresentation.accent}
+                className="profile-icon grid size-10 shrink-0 place-items-center rounded-tile"
+              >
+                <SelectedProfileIcon aria-hidden className="size-5" />
+              </span>
+              <div>
+                <h2 className="font-heading text-2xl font-semibold tracking-[-0.035em] text-text-primary">
+                  {selected.displayName}
+                </h2>
+                {hasReports && (
+                  <p className="mt-0.5 text-sm text-text-secondary">
+                    {`Based on ${overview.completedReportCount} ${
                       overview.completedReportCount === 1 ? "completed report" : "completed reports"
-                    } · version ${overview.profileVersionNumber} · rubric ${overview.rubricVersion}`
-                  : "No completed reports for this profile yet."}
-              </p>
+                    } in this Career Profile.`}
+                  </p>
+                )}
+              </div>
             </div>
             {hasReports && (
               <Link
@@ -224,6 +276,7 @@ export default async function ProgressPage(
               title={`No completed reports for ${selected.displayName} yet`}
               description="Finish an interview in this Career Profile to see its score trend, dimension breakdown and recurring gaps. Your skill catalogue and recommendations stay available below."
               action={<LinkButton href={practiceHref}>{startInterviewLabel(selected.displayName)}</LinkButton>}
+              className="py-8 sm:py-10"
             />
           ) : (
             <>
