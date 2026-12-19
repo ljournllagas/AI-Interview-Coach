@@ -177,7 +177,7 @@ A saved, job-specific preparation analysis generated from one Job Description ve
 _Avoid_: Application fit, match report, study plan
 
 **Guided Study Workspace**:
-A single-user, topic-agnostic Markdown study space optionally linked to a Career Profile and competency, holding a mission and notes, source resources, numbered generated lessons with citations and retrieval quizzes, reference documents, learning records and quiz attempts; isolated from Interview, Progress, mastery and Prep Brief evidence.
+A per-User, topic-agnostic Markdown study space optionally linked to a Career Profile and competency, holding a mission and notes, source resources, numbered generated lessons with citations and retrieval quizzes, reference documents, learning records and quiz attempts; isolated from Interview, Progress, mastery and Prep Brief evidence.
 _Avoid_: Course, LMS, chat tutor
 
 **Guided Study Lesson**:

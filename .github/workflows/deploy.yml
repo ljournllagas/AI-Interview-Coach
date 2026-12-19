@@ -43,6 +43,22 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Stop API traffic before migrations
+        run: |
+          # Maintenance state: keep the current revision internal while migrations run.
+          if gcloud run services describe interviewcoach-api --region asia-southeast1 >/dev/null 2>&1; then
+            gcloud run services update interviewcoach-api \
+              --region asia-southeast1 --ingress=internal --quiet
+          fi
+
       - name: Apply migrations with the EF migration bundle
         env:
           NEON_DIRECT_CONNECTION: ${{ secrets.NEON_DIRECT_CONNECTION }}
@@ -61,14 +77,6 @@ jobs:
           ConnectionStrings__Postgres: ${{ secrets.NEON_DIRECT_CONNECTION }}
         run: dotnet run --project src/InterviewCoach.Api -c Release -- publish-career-profiles --content "$GITHUB_WORKSPACE/content/career-profiles"
 
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
-          project_id: ${{ vars.GCP_PROJECT_ID }}
-
-      - uses: google-github-actions/setup-gcloud@v2
-
       - name: Deploy the API to Cloud Run
         id: api
         env:
@@ -78,6 +86,7 @@ jobs:
           Google__ClientSecret: ${{ secrets.Google__ClientSecret }}
           AllowedGoogleEmail: ${{ secrets.AllowedGoogleEmail }}
           DataProtection__KeyEncryptionKey: ${{ secrets.DataProtection__KeyEncryptionKey }}
+          UserKeyEncryption__Keys__1: ${{ secrets.UserKeyEncryption__Keys__1 }}
           Gemini__ApiKey: ${{ secrets.Gemini__ApiKey }}
           R2__AccountId: ${{ secrets.R2__AccountId }}
           R2__AccessKeyId: ${{ secrets.R2__AccessKeyId }}
@@ -86,8 +95,8 @@ jobs:
           Origin__SharedSecret: ${{ secrets.Origin__SharedSecret }}
         run: |
           names='["ConnectionStrings__Postgres","Google__ClientId","Google__ClientSecret",
-            "AllowedGoogleEmail","DataProtection__KeyEncryptionKey","Gemini__ApiKey",
-            "R2__AccountId","R2__AccessKeyId","R2__SecretAccessKey","R2__Bucket",
+            "AllowedGoogleEmail","DataProtection__KeyEncryptionKey","UserKeyEncryption__Keys__1",
+            "Gemini__ApiKey","R2__AccountId","R2__AccessKeyId","R2__SecretAccessKey","R2__Bucket",
             "Origin__SharedSecret"]'
           missing="$(jq -rn --argjson names "$names" \
             '[$names[] | select(($ENV[.] // "") == "")] | join(", ")')"
@@ -115,6 +124,10 @@ jobs:
             --memory 2Gi \
             --port 8080 \
             --quiet
+
+          # Restore public traffic only after the new revision is deployed.
+          gcloud run services update interviewcoach-api \
+            --region asia-southeast1 --ingress=all --quiet
 
           url="$(gcloud run services describe interviewcoach-api \
             --region asia-southeast1 --format 'value(status.url)')"

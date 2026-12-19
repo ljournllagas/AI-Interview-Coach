@@ -1,6 +1,6 @@
 # Technical Architecture
 
-**Version:** 2.1.0 | **Architecture style:** Single-user modular monolith + managed services
+**Version:** 2.3.0 | **Architecture style:** Multi-user modular monolith + managed services
 
 ## 1. Architecture goals
 
@@ -166,7 +166,7 @@ Cloudflare currently recommends vinext for new Next.js-on-Workers projects, but 
 6. For voice mode, API issues a constrained ephemeral token; browser connects directly to Gemini Live.
 7. Browser receives question audio and native transcript; it persists transcript segments to API.
 8. At answer/turn boundaries, the API saves the answer, then generates the next question and evaluates the answered Turn in parallel; the evaluation runs in a child scope with its own `AppDbContext` and stores evidence and a non-scoring directive.
-9. The server applies a stored directive to a later turn (one completed turn of lag, never the immediate next question); the browser never receives scores or directives. The server remains authoritative for plan, persistence, and evaluation records; the browser is a trusted single-user client but must not be treated as a security boundary.
+9. The server applies a stored directive to a later turn (one completed turn of lag, never the immediate next question); the browser never receives scores or directives. The server remains authoritative for plan, persistence, and evaluation records; the browser must not be treated as a security boundary; every request is authorized and scoped to the signed-in user.
 10. At completion, API generates the final report, persists it, reconciles AI spend, and releases unused reservation.
 
 ## 9. Gemini Live lifecycle constraints

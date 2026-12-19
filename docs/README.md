@@ -23,7 +23,7 @@ This package combines the approved product requirements, visual design system, A
 
 ## Approved product direction
 
-A private, single-user, multi-specialization AI Interview Coach. The product includes eight complete published Career Profiles (including .NET Backend Engineer and AI Engineer, plus 2027+ architecture, platform, security, data, ML/AI platform and engineering-management tracks), with a shared adaptive interview engine, profile-specific competency frameworks and rubrics, text and real-time voice interviews, resume/JD context, C# and Python code review (without execution), evidence-based feedback, and independent progress histories. Coding Lab provides verified C# and Python test execution; the runtime image includes the .NET 10 SDK and Python 3.11+, and Coding Lab also offers consent-gated AI coaching feedback.
+A public, multi-user, multi-specialization AI Interview Coach. Any verified Google account registers into an isolated workspace with mandatory resumable onboarding (profile, Career Profile selections with a primary, Gemini API key or explicit limited mode, privacy/AI consent) and uses its own encrypted Gemini API key for AI features (the legacy owner keeps pre-multi-user data and may use the app-managed key). The product includes eight complete published Career Profiles (including .NET Backend Engineer and AI Engineer, plus 2027+ architecture, platform, security, data, ML/AI platform and engineering-management tracks), with a shared adaptive interview engine, profile-specific competency frameworks and rubrics, text and real-time voice interviews, resume/JD context, C# and Python code review (without execution), evidence-based feedback, and independent progress histories. Coding Lab provides verified C# and Python test execution; the runtime image includes the .NET 10 SDK and Python 3.11+, and Coding Lab also offers consent-gated AI coaching feedback.
 
 ## Approved stack
 
@@ -38,7 +38,8 @@ A private, single-user, multi-specialization AI Interview Coach. The product inc
 
 ## Important implementation guardrails
 
-- One authorized Google account only. No registration, invites, roles, tenants, or user administration.
+- Public verified Google sign-ups are isolated per user; tenant isolation covers EF filters, raw SQL, caches, ledgers and exports; the app key is never used for non-owners and plaintext user keys are never stored, logged or returned. Out of scope: email/password, non-Google IdPs, payments, admin dashboards, sharing.
+- Mandatory onboarding gate and user-owned Career Profile selections/primary before the main app; account export and deletion cover account, data and stored key.
 - One .NET API container; no separate worker service, Redis, queue, vector database, or SignalR in MVP.
 - REST is the application API. The browser connects directly to Gemini Live with a short-lived ephemeral token.
 - Persist text transcripts, not application-side audio recordings. Gemini Live may keep temporary provider-side session state when session resumption is enabled; disclose this before consent.

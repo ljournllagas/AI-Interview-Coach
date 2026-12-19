@@ -120,25 +120,26 @@ Produces, per branch:
       `http://localhost:3000/auth/signin-google` and
       `https://<worker>.workers.dev/auth/signin-google`.
 - [ ] Record the client ID and client secret.
-- [ ] Decide the single allowed Google account and record it as `AllowedGoogleEmail`
+- [ ] Configure the OAuth consent screen and publish the app (or add test users) so any verified Google account can register; `AllowedGoogleEmail` is the legacy-owner claim email, not an allowlist. Record it trimmed and lower-case.
       (for example `<your-google-account>`), trimmed and lower-case.
 
 Produces: `Google__ClientId`, `Google__ClientSecret`, `AllowedGoogleEmail`.
 
 ## 6. Gemini API key
 
-- [ ] On a billing-enabled (paid-tier) Google AI project, create a Gemini Developer API key.
-- [ ] Confirm the project is on the paid tier; the free tier is not used.
+- [ ] On a Google AI project, create the app-managed Gemini Developer API key, used only by the legacy owner when enabled. Production non-owner users bring their own keys through onboarding/Settings; free-tier keys are accepted with an in-app disclosure that Google may use free-tier content to improve its products (paid-tier content is not).
+- [ ] Set a spend cap (or budget with alerts) on that project; the legacy owner's app-managed key should use the paid tier.
 - [ ] Record the key.
-- [ ] Set a spend cap (or a budget with alerts) on that Google AI project. The API has no
+- [ ] (Rate limiting is configuration-driven under `RateLimiting:*`; defaults are auth IP 30/5 min, Gemini key 10/hour/user + 20/hour/IP, account 5/hour/user, authenticated fallback 600/min/user.)
       runtime limit on Gemini calls until the AI budget hard stop ships.
 
 Produces: `Gemini__ApiKey`.
 
-## 7. Data Protection key encryption key
+## 7. Data Protection and user-key encryption keys
 
 - [ ] Generate a 32-byte key: `openssl rand -base64 32`.
 - [ ] Record the base64 output. It encrypts the Data Protection key ring.
+- [ ] Generate a separate 32-byte key for encrypting user Gemini API keys: `openssl rand -base64 32`. Record it as `UserKeyEncryption__Keys__1` (the active version is `UserKeyEncryption__ActiveVersion = 1` in `deploy/cloudrun.env.json`). Rotate later by adding `UserKeyEncryption__Keys__<n+1>`, bumping `ActiveVersion`, deploying, and keeping old keys until lazy row upgrades finish.
 
 - [ ] Generate the origin secret the same way, `openssl rand -base64 32`, and record it. The
       Worker sends it to the API on every call; the same value goes in the Worker secret
@@ -156,7 +157,7 @@ Produces: `DataProtection__KeyEncryptionKey`, the origin secret.
 - [x] Add the API secrets, which Deploy passes to Cloud Run as environment variables:
       `ConnectionStrings__Postgres` (the production branch's pooled string),
       `Google__ClientId`, `Google__ClientSecret`, `AllowedGoogleEmail`,
-      `DataProtection__KeyEncryptionKey`, `Gemini__ApiKey`, `R2__AccountId`,
+      `DataProtection__KeyEncryptionKey`, `UserKeyEncryption__Keys__1`, `Gemini__ApiKey`, `R2__AccountId`,
       `R2__AccessKeyId`, `R2__SecretAccessKey`, `R2__Bucket`, `Origin__SharedSecret`. Deploy
       fails before deploying anything if one is missing. Their values are visible in the Cloud
       Run console to anyone with access to the project.
@@ -202,7 +203,7 @@ npx wrangler secret put ORIGIN_SECRET
       `API_ORIGIN`); nothing else goes on the Worker.
 - [x] Set `App__PublicOrigin` to `https://<worker>.workers.dev` in `deploy/cloudrun.env.json`
       **before the first deploy** - the OIDC redirect URI is built from it.
-- [x] Confirm the remaining non-secret API settings are in `deploy/cloudrun.env.json`, not
+- [x] Confirm the remaining non-secret API settings are in `deploy/cloudrun.env.json`, not secrets: `Gemini__ApiVersion`, `AiConsent__CurrentVersion` (`2026-12-19-user-keys`), `UserKeyEncryption__ActiveVersion`, `Authentication__SlidingExpirationDays`, `Authentication__AbsoluteExpirationDays`. Deploy adds `App__Version` itself.
       secrets: `Gemini__ApiVersion`, `AiConsent__CurrentVersion`,
       `Authentication__SlidingExpirationDays`, `Authentication__AbsoluteExpirationDays`.
       Deploy adds `App__Version` itself.
@@ -215,7 +216,7 @@ npx wrangler secret put ORIGIN_SECRET
       `Gemini__RateCard__Models__gemini-4-live__InputPerMillionUsd` = 3,
       `Gemini__RateCard__Models__gemini-4-live__OutputPerMillionUsd` = 12,
       `AiBudget__LiveInputTokensPerMinute` = 1500, `AiBudget__LiveOutputTokensPerMinute` = 750,
-      `VoiceConsent__CurrentVersion` = `2026-12-13` (shipped as the `appsettings.json` default).
+      `VoiceConsent__CurrentVersion` = `2026-12-19-user-keys`
 
 To rotate the origin secret: update `Origin__SharedSecret` in GitHub, run Deploy, and run
 `npx wrangler secret put ORIGIN_SECRET` with the new value any time after the Deploy log shows
@@ -237,6 +238,7 @@ dotnet user-secrets set "Google__ClientId" "<client-id>" --project src/Interview
 dotnet user-secrets set "Google__ClientSecret" "<client-secret>" --project src/InterviewCoach.Api
 dotnet user-secrets set "AllowedGoogleEmail" "<your-google-account>" --project src/InterviewCoach.Api
 dotnet user-secrets set "DataProtection__KeyEncryptionKey" "<base64-key>" --project src/InterviewCoach.Api
+dotnet user-secrets set "UserKeyEncryption__Keys__1" "<base64-32-byte-key>" --project src/InterviewCoach.Api
 dotnet user-secrets set "Gemini__ApiKey" "<gemini-key>" --project src/InterviewCoach.Api
 dotnet user-secrets set "R2__AccountId" "<cloudflare-account-id>" --project src/InterviewCoach.Api
 dotnet user-secrets set "R2__AccessKeyId" "<dev-bucket-access-key-id>" --project src/InterviewCoach.Api

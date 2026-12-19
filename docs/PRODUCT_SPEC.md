@@ -4,14 +4,16 @@
 
 ## 1. Product vision
 
-A personal, multi-specialization AI interview coach. Its primary outcome is measurable improvement in technical interview performance, technical reasoning, and clear communication across selected engineering career paths, beginning with .NET Backend Engineer and AI Engineer.
+A public, multi-user, multi-specialization AI interview coach. Any verified Google user gets an isolated account and can improve technical interview performance, technical reasoning, and clear communication across selected engineering career paths, beginning with .NET Backend Engineer and AI Engineer, using their own Gemini API key (the legacy owner may use the app-managed key).
 
 The product simulates realistic interviews tailored to a selected job description and resume. It asks adaptive questions, probes gaps, reviews C# and Python code, and produces evidence-based feedback after the session.
 
 ## 2. User and product boundaries
 
-- Exactly one authorized user in MVP: the owner's configured Google account.
-- No registration, invitations, roles, multi-tenancy, sharing, billing, or public onboarding.
+- Public verified Google sign-up and sign-in; each account is isolated and the legacy owner keeps pre-multi-user data.
+- No email/password login, non-Google identity providers, roles, admin dashboards, sharing between users, or payments/subscriptions through the app.
+- Mandatory resumable onboarding before main routes: profile basics, one or more selected Career Profiles with one primary, Gemini API key or explicit limited mode, and privacy/AI consent; choices stay editable in Settings.
+- Each user supplies and manages their own Gemini API key (verified, encrypted at rest, masked, replace/revoke); all text and Live calls use that key. The app key is only for the legacy owner when enabled.
 - English only for MVP.
 - Time zone for display and monthly budget reset: `Asia/Manila`.
 - Store timestamps in UTC; convert only for display and local budget periods.
@@ -33,7 +35,9 @@ The product simulates realistic interviews tailored to a selected job descriptio
 
 ### Included
 
-- Single-account Google sign-in.
+- Public verified Google registration/sign-in with isolated per-user data and account export/deletion.
+- Mandatory resumable onboarding gate and editable Settings for profile, Career Profile selections, Gemini key and consent.
+- User-supplied Gemini API key: verify, AES-256-GCM encrypted at rest with rotation, masked display, replace/revoke; no-key and limited-mode UX; free/paid/unknown tier disclosure and actionable quota/rate/billing errors.
 - Developer profile and interview preferences.
 - Resume upload and versioning (PDF and DOCX).
 - Job description create/edit/archive/reuse.
@@ -57,7 +61,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 
 ### Not included in MVP
 
-- Multi-user support, collaboration, friend sharing, public registration, roles, or admin dashboards.
+- Collaboration, friend sharing, roles, admin dashboards, email/password or non-Google identity providers, and payments/subscriptions through the app.
 - Hardened multi-tenant sandbox infrastructure or candidate package installation (Coding Lab executes C#/Python against hidden tests in a runner-capable image using a same-user process boundary).
 - Audio recording storage or downloadable audio.
 - Separate speech-to-text service.
@@ -66,18 +70,17 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Hardened multi-tenant sandboxing or candidate dependency installation.
 - Predictive hiring claims, leaderboards, social features, or complex analytics.
 - Malware scanning service.
-- Data export UI (can be added later; manual database/file backup remains operationally available).
+- (Account data export is included: `GET /api/v1/account/export` JSON download.)
 
 ## 5. User journeys
 
 ### First use
-1. Open the private application URL.
-2. Sign in with Google; only the configured, verified email is accepted.
-3. Review and accept the AI data-sharing notice before the first AI-powered operation.
-4. Complete the developer profile and optionally upload a resume or add a job description.
-5. Start a baseline interview.
+1. Open the application URL.
+2. Sign in or create an account with any verified Google account (the configured owner email claims existing legacy data).
+3. Complete mandatory onboarding: profile basics, select one or more Career Profiles and a primary, add and verify a Gemini API key or explicitly continue in limited mode, and accept the current privacy/AI notice. Incomplete deep links redirect to the current unfinished step.
+4. Non-AI features stay usable without a key (documents, Coding Lab run/history, history/review, study notes/records/quiz); AI actions show per-state guidance and an Add API key call to action.
+5. Optionally upload a resume or add a job description and start a baseline interview.
 
-### Prepare an interview
 1. Optionally select or create a job description (pasted text).
 2. Select an optional resume version.
 3. Choose text or voice.
@@ -184,7 +187,7 @@ Assessment and study outputs are grounded in the authored Career Profile framewo
 
 ### Guided Study
 
-Guided Study is a single-user, topic-agnostic study workspace with Markdown mission and notes, resources (`knowledge`/`community`, optional http/https URL and notes), numbered Markdown lessons, reference documents, learner-authored learning records and persisted quiz attempts. Workspaces may optionally link a current published Career Profile and one of its competencies; they never change Interview, Learning Plan mastery/spaced-review or Prep Brief rules and add no mastery evidence. Lesson and reference generation is explicit and consent-gated, requires at least one saved resource (no model-memory fallback and no AI call without resources), fences topic/mission/notes/resources/records/outcomes/profile evidence as untrusted data, cites only provided resources or app evidence, chooses one workspace resource as the lesson primary source, bounds sizes, returns a mission-tied lesson with one win and 2-4 retrieval questions with balanced correct answers, and rejects unusable output without persisting anything. Quizzes show immediate per-question feedback and persist attempts; completing a lesson and writing learning records drive later lessons' ZPD context. The reusable Markdown viewer renders GFM with house tokens and no raw HTML or unsafe URLs; the Markdown editor uses raw Markdown with live preview, save/cancel, busy/error states and an unsaved-change guard. Study entries appear in navigation (`/study`, `/study/{id}`), Progress Learning Plan active items and Career Profile Explorer links pre-linked to a workspace. AI Consent version `2026-12-19` names Guided Study inputs.
+Guided Study is a per-user, topic-agnostic study workspace with Markdown mission and notes, resources (`knowledge`/`community`, optional http/https URL and notes), numbered Markdown lessons, reference documents, learner-authored learning records and persisted quiz attempts. Workspaces may optionally link a current published Career Profile and one of its competencies; they never change Interview, Learning Plan mastery/spaced-review or Prep Brief rules and add no mastery evidence. Lesson and reference generation is explicit and consent-gated, requires at least one saved resource (no model-memory fallback and no AI call without resources), fences topic/mission/notes/resources/records/outcomes/profile evidence as untrusted data, cites only provided resources or app evidence, chooses one workspace resource as the lesson primary source, bounds sizes, returns a mission-tied lesson with one win and 2-4 retrieval questions with balanced correct answers, and rejects unusable output without persisting anything. Quizzes show immediate per-question feedback and persist attempts; completing a lesson and writing learning records drive later lessons' ZPD context. The reusable Markdown viewer renders GFM with house tokens and no raw HTML or unsafe URLs; the Markdown editor uses raw Markdown with live preview, save/cancel, busy/error states and an unsaved-change guard. Study entries appear in navigation (`/study`, `/study/{id}`), Progress Learning Plan active items and Career Profile Explorer links pre-linked to a workspace. AI Consent version `2026-12-19-user-keys` names Guided Study inputs alongside multi-user, user-key and free-tier disclosures.
 
 ## 8. Coding interview requirements
 
@@ -214,7 +217,7 @@ Guided Study is a single-user, topic-agnostic study workspace with Markdown miss
 - No app-side raw audio recordings are retained.
 - Transcripts may contain sensitive personal or employer information; keep them private and exclude from logs.
 - Explain that content is sent to Google Gemini for AI features and obtain explicit consent before first AI operation.
-- Use the paid Gemini API tier for private documents and interview content; Google states paid-tier content is not used to improve products, while free-tier content may be used for product improvement.
+- Disclose tier data use for every user key: Google states paid-tier content is not used to improve products, while free-tier content may be used to improve products; unknown tier is disclosed as unconfirmed and never presented as paid. The legacy owner's app-managed key should use the paid tier.
 - Delete active DB records and R2 objects immediately on user request. Backup copies expire under the 30-day backup lifecycle. Maintain a minimal deletion tombstone in a separate R2 prefix so restored backups cannot resurrect deleted data.
 
 ## 11. AI budget
@@ -242,7 +245,12 @@ Guided Study is a single-user, topic-agnostic study workspace with Markdown miss
 
 ## 13. MVP acceptance criteria
 
-- Only the configured Google account can sign in.
+- Any verified Google account can register and sign in; private data is isolated per user (a second user cannot read or change the first user's data), and the legacy owner retains existing data.
+- New users cannot reach main routes or non-onboarding APIs until onboarding completes; onboarding is resumable and editable in Settings.
+- Users can select multiple Career Profiles with one primary; quick-start defaults use the primary.
+- Each user's Gemini key is verified, encrypted at rest, masked, replaceable/revocable and never observed in plaintext (logs, responses, database, export); all text and Live calls use the user's resolved key with no fallback.
+- Missing/invalid/revoked keys show distinct actionable messages; non-AI features stay usable; free-tier/unknown-tier disclosure is non-blocking and quota/rate/billing errors are actionable.
+- Account export and deletion cover account, data and stored key; delete-all is user-scoped.
 - Resume and JD uploads work with validation, extraction, editing, and version preservation.
 - Text and voice interviews can be started, paused, completed, and recovered.
 - A 120-minute voice interview survives periodic Live API connection resets using compression and session resumption.

@@ -106,7 +106,7 @@ export AWS_DEFAULT_REGION=auto
       node scripts/replay-tombstones.mjs --backup-time 2026-12-17T03:00:00Z --prune-orphan-resumes
       ```
 
-- [ ] Confirm the output contains no database URL, credentials or account secrets, and record
+- [ ] Confirm the replay handles multi-user tombstones: `all` tombstones are scoped to their `userId` (other users intact), `account` tombstones delete only that user and their resume R2 objects, legacy payloads without `userId` resolve to the legacy owner id, and mirrored `deletion_tombstones`/`audit_events` rows carry `user_id`. Confirm the output contains no database URL, credentials or account secrets, and record the selected tombstone and deleted orphan counts: ______________________
       the selected tombstone and deleted orphan counts: ______________________
 - [ ] Note the accepted post-backup data-loss window: rows and uploads created after the dump
       timestamp are not in the backup; replay restores deletions only. Resume objects uploaded
@@ -126,6 +126,7 @@ Run against the restored database with `psql "$DATABASE_URL" -c "..."`:
       UNION ALL SELECT 'resume_versions', count(*) FROM resume_versions
       UNION ALL SELECT 'audit_events', count(*) FROM audit_events
       UNION ALL SELECT 'deletion_tombstones', count(*) FROM deletion_tombstones;
+      UNION ALL SELECT 'users', count(*) FROM users;
       ```
 
 - [ ] Latest interview timestamp is not after the backup timestamp:
@@ -140,11 +141,12 @@ Run against the restored database with `psql "$DATABASE_URL" -c "..."`:
 
       ```sql
       SELECT entity_type, count(*) FROM deletion_tombstones GROUP BY entity_type ORDER BY entity_type;
+      SELECT entity_type, user_id, count(*) FROM deletion_tombstones GROUP BY entity_type, user_id ORDER BY entity_type;
       SELECT entity_type, entity_id, deleted_at FROM deletion_tombstones
       WHERE deleted_at > '2026-12-17T03:00:00Z' ORDER BY deleted_at;
       ```
 
-- [ ] When a replayed `all` tombstone ran, the reset matches `DELETE /data` retention:
+- [ ] When a replayed `all` tombstone ran, the reset matches `DELETE /data` per-user retention for that tombstone's `userId` only: that user's interviews, job descriptions, resumes, selections, key row and other work tables are cleared and their onboarding/consents reset (owner flag reset for the legacy owner), while other users' rows remain intact and `skill_catalog`, career-profile reference tables, `audit_events`, `data_protection_keys` and `deletion_tombstones` still have rows. `account` tombstone replay removes that `users` row and cascades its owned rows:
       interviews, job descriptions, resumes, resume versions and other user work tables are
       empty, while `skill_catalog`, career-profile reference tables, `audit_events`,
       `data_protection_keys` and `deletion_tombstones` still have rows:
@@ -182,11 +184,11 @@ after these pass:
 
 - [ ] `GET /health/live` returns 200.
 - [ ] `GET /health/ready` returns 200 with `status=ready`, `database=ok`, `config=ok`.
-- [ ] Sign-in with the allowed Google account succeeds and the account page loads.
+- [ ] Sign-in with the legacy owner Google account succeeds and keeps existing data; a different verified Google account can register, is gated to onboarding, and cannot see the owner's or another user's data.
 - [ ] Sign in, read the interview and job-description lists, open a restored resume/download,
       create and delete a throwaway job description (or a resume), and confirm the deletion
       writes its tombstone and removes its row.
-- [ ] If an `all` reset was replayed, the app starts from a fresh-user state: onboarding or
+- [ ] If an `all` reset was replayed for the signed-in user, that user sees onboarding incomplete and fresh defaults (profile, selections, key, consents cleared) while another user's data is unchanged.
       empty lists show, settings are at defaults, and AI consent is unset.
 
 ## 6. Measured results

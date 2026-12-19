@@ -13,14 +13,14 @@
 - Test Gemini text call and structured output.
 - Test Gemini Live ephemeral token issuance, browser WSS, input/output transcription, session resumption, context compression, and 120-minute soak test.
 - Confirm paid API tier, current model IDs, project quotas, and pricing.
-- Test Google OIDC allowlist and secure cookie persistence across API instance restart.
+- Test Google OIDC public verified registration and legacy owner claim.
 
 **Exit gate:** A browser can authenticate, call the .NET API, connect directly to Gemini Live with an ephemeral token, persist a transcript, and survive API instance restart/reconnect.
 
 ## Phase 1 — Core application and career-profile foundation
 
 - App shell and approved design tokens.
-- Google OIDC single-account authentication.
+- Google OIDC authentication (later expanded to public multi-user accounts in Phase 7).
 - Profile/settings and consent notice.
 - Data-driven career profile framework, versioned competencies, rubric definitions, and question blueprints.
 - Seed and validate two selectable MVP profiles: .NET Backend Engineer and AI Engineer.
@@ -79,12 +79,20 @@
 - [x] Study navigation, `/study` list/create and `/study/[id]` workspace UI with Mission, Resources, Lessons, Reference, Learning records and Notes, plus Progress and Career Profile Explorer pre-linked entry points.
 - [x] AI Consent `2026-12-19` notice update for Guided Study inputs; deletion/reset cleanup and migration/unit/integration/web tests.
 
+## Phase 7 - Multi-user accounts and user-owned Gemini keys (Done)
+
+- [x] Public verified Google registration with legacy owner claim and isolated per-user data (`user_id` schema/migration, EF filters/stamping, raw-SQL predicates, 404 cross-user ids).
+- [x] Mandatory resumable onboarding gate (profile, Career Profiles with primary, Gemini key or limited mode, consent), `/onboarding` flow, layout gate, Settings editors.
+- [x] Per-user Gemini keys verified and AES-256-GCM encrypted with rotation/lazy upgrade, masked metadata, replace/revoke, no-key UX and owner app-managed exception; all text/Live calls route per user.
+- [x] Free/paid/unknown tier disclosure and actionable quota/rate/billing error mapping; consent/privacy notices bumped to `2026-12-19-user-keys`.
+- [x] Rate limits, generic safe errors, account export JSON, account deletion, per-user delete-all and user-scoped multi-user tombstone replay (`all` + `account`).
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
 - Hardened multi-tenant sandboxed coding runner (Coding Lab verified execution, runner-capable image, role-grounded tracks, reloadable attempt history, gap-driven Prep Brief coding plans and job-grounded coding coach feedback delivered).
 - Optional audio recording only if privacy requirements are reconsidered.
-- Multi-user/friend access only if explicitly approved in a future product revision.
+- Friend sharing and non-Google identity providers remain out of scope; multi-user accounts, onboarding, per-user keys and account export/deletion shipped in Phase 7.
 - Additional AI providers, advanced analytics, spaced repetition, and content library (Guided Study's in-app Markdown lessons and retrieval quizzes are not a content library or spaced-repetition system).
 
 ## Release gates

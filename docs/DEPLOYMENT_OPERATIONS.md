@@ -61,6 +61,7 @@ No `/hubs/*` route in MVP because SignalR is not required.
   deletion-ledger/YYYY/MM/job-descriptions/<id>.json
   deletion-ledger/YYYY/MM/resumes/<id>.json
   deletion-ledger/YYYY/MM/all/<tombstone-id>.json
+  deletion-ledger/YYYY/MM/accounts/<userId>.json
 ```
 
 - Browser upload: API issues short-lived presigned PUT URL; browser uploads direct to R2; API verifies metadata/hash.
@@ -70,7 +71,7 @@ No `/hubs/*` route in MVP because SignalR is not required.
   verify the uploaded object size.
 - Final resume versions live at `resumes/<resume-id>/<version-id>.<pdf|docx>`; do not expire
   `resumes/` automatically; retain until manual deletion.
-- Deletion tombstones use the typed dated layout `deletion-ledger/YYYY/MM/<type>/<id>.json`; `<type>` is `interviews`, `job-descriptions`, `resumes` or `all`, and the `YYYY/MM` segment is the UTC date of the object's `deletedAt`. Each object is `{ entityType, entityId, deletedAt }` (ids only).
+- Deletion tombstones use the typed dated layout `deletion-ledger/YYYY/MM/<type>/<id>.json`; `<type>` is `interviews`, `job-descriptions`, `resumes`, `all` or `accounts`, and the `YYYY/MM` segment is the UTC date of the object's `deletedAt`. Each object is `{ entityType, entityId, userId, deletedAt }` (ids only). Pre-migration tombstones without `userId` resolve to the legacy owner id during replay; `all` replay is scoped to the tombstone's `userId`.
 - Do not expire `deletion-ledger/`; keep the deletion ledger at least as long as backups that could resurrect deleted records.
 
 ## 6. CI/CD
@@ -87,7 +88,7 @@ GitHub Actions workflows:
 2. `sha` is optional. Leave it empty to deploy the head of `main`, or paste the full SHA of an
    earlier commit that is already on `main` (a rollback). Any SHA that is not an ancestor of
    `main` is refused before anything is built.
-3. The run applies the migration bundle over the direct Neon connection, publishes the Career
+3. The run authenticates to Google Cloud and sets the Cloud Run service ingress to `internal` (maintenance state) before applying migrations, then applies the migration bundle over the direct Neon connection, publishes the Career Profiles, deploys the API with the new secret set (including `UserKeyEncryption__Keys__1`), restores Cloud Run ingress to `all`, deploys the Worker with the Cloud Run URL as `API_ORIGIN`, and polls `/health/ready` every 10 seconds for up to 5 minutes until it reports the deployed SHA. A failure before the ingress restore leaves the service in maintenance state and fails the run.
    Profiles in `content/career-profiles/` to the same database, deploys the API to Cloud Run from
    source, deploys the Worker with the Cloud Run URL as `API_ORIGIN`, then polls `/health/ready`
    every 10 seconds for up to 5 minutes until it reports the deployed SHA. It fails if that never
@@ -96,7 +97,7 @@ GitHub Actions workflows:
 The Worker hostname for the smoke test comes from the repository variable `WORKER_HOST`, and
 the Google Cloud project from `GCP_PROJECT_ID`. The run reads the Actions secrets
 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `NEON_DIRECT_CONNECTION`, `GCP_SA_KEY` and
-the API secrets listed in `docs/setup/foundation-setup.md` item 8; it stops before deploying
+the API secrets listed in `docs/setup/foundation-setup.md` item 8 (including `UserKeyEncryption__Keys__1`);
 if any API secret is missing. No secret is stored in the workflow or the repository.
 
 Rollback by `sha` works for commits from the Cloud Run change onward; older commits carry the
@@ -134,6 +135,13 @@ content. Add v<N+1>.json instead of editing a published file.`, the file changed
 published; revert that edit and publish the change as the next version file instead.
 
 Do not run production deployment while an interview is active. Before deployment, check active session state; if active, defer deployment or display a controlled maintenance warning after saving progress.
+
+### Key encryption rotation
+
+1. Generate a new 32-byte base64 key (`openssl rand -base64 32`).
+2. Add it as a new Actions secret `UserKeyEncryption__Keys__<n+1>` and map it in `deploy.yml` alongside the existing key names.
+3. Bump `UserKeyEncryption__ActiveVersion` to `<n+1>` in `deploy/cloudrun.env.json` and run Deploy. Readiness fails closed if the active version's key is missing or not 32 bytes.
+4. Keep the old `Keys:<n>` configured: existing `user_gemini_api_keys` rows lazy re-encrypt to the active version whenever a key is decrypted for use. Remove the old key only after all rows report the new `encryption_key_version`.
 
 ## 7. Database migrations
 
@@ -221,7 +229,7 @@ The recurring six-month drill is in `docs/runbooks/restore-drill.md`.
    node scripts/replay-tombstones.mjs --backup-time 2026-12-17T03:00:00Z --prune-orphan-resumes
    ```
 
-   Replaying is idempotent, so a rerun after a failure is safe. An `all` tombstone newer than
+   Replaying is idempotent, so a rerun after a failure is safe. `all` tombstones replay scoped to their `userId` (resetting that user's content, key row, selections, consents, limited mode, onboarding completion and owner flag only; other users are untouched), `account` tombstones delete that user (`users` row and cascaded rows) and their resume R2 objects, and legacy payloads without `userId` resolve to the legacy owner id.
    the backup resets user data to the same shape as `DELETE /data` and keeps the reference
    tables, `skill_catalog`, `audit_events`, `data_protection_keys` and deletion tombstones.
    `--prune-orphan-resumes` deletes `resumes/` objects not referenced by the restored
