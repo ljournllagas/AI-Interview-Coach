@@ -67,6 +67,11 @@ public sealed class StudyGenerationService(
         }
 
         var now = clock.GetUtcNow();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.StudyWorkspaces
+            .FromSqlInterpolated($"SELECT * FROM study_workspaces WHERE id = {workspaceId} FOR UPDATE")
+            .Select(row => row.Id)
+            .ToListAsync(ct);
         var latestNumber = await db.StudyLessons
             .Where(row => row.StudyWorkspaceId == workspaceId)
             .MaxAsync(row => (int?)row.LessonNumber, ct) ?? 0;
@@ -92,6 +97,7 @@ public sealed class StudyGenerationService(
         db.StudyLessons.Add(lesson);
         await db.SaveChangesAsync(ct);
         await study.TouchWorkspaceAsync(workspaceId, now, ct);
+        await transaction.CommitAsync(ct);
         return await study.ReadLessonAsync(lesson.Id, ct);
     }
 
@@ -208,9 +214,10 @@ public sealed class StudyGenerationService(
             .ToDictionary(group => group.Key, group => group.ToList());
         var lessonNumberById = lessons.ToDictionary(lesson => lesson.Id, lesson => lesson.LessonNumber);
 
+        var promptResources = resources.Take(StudyPrompts.MaxResources).ToList();
         var allowedSources = new List<StudyCitation>();
         var allowedSourceMap = new Dictionary<string, StudyCitation>(StringComparer.OrdinalIgnoreCase);
-        foreach (var resource in resources)
+        foreach (var resource in promptResources)
         {
             var source = new StudyCitation(
                 "resource",
@@ -305,7 +312,7 @@ public sealed class StudyGenerationService(
         return (new PromptContext(
             promptInput,
             allowedSourceMap,
-            resources.Select(resource => resource.Id).ToHashSet()), null);
+            promptResources.Select(resource => resource.Id).ToHashSet()), null);
     }
 
     private async Task<(string? DisplayName, string? CompetencyDisplayName, string? MasteryText)>
@@ -324,18 +331,17 @@ public sealed class StudyGenerationService(
             return (null, null, null);
         }
 
-        var version = await db.CareerProfileVersions
-            .AsNoTracking()
-            .Where(row => row.CareerProfileId == profile.Id)
-            .OrderByDescending(row => row.VersionNumber)
-            .ThenByDescending(row => row.PublishedAt)
-            .Select(row => new { row.Id, row.DisplayName })
-            .FirstOrDefaultAsync(ct);
-        var displayName = version?.DisplayName ?? profile.DisplayName;
+        var current = await ProgressProfileContext.LoadAsync(db, profile.ProfileKey, ct);
+        if (current is null)
+        {
+            return (null, null, null);
+        }
+
+        var displayName = current.DisplayName;
         string? competencyDisplayName = null;
         var lines = new List<string>();
 
-        if (!string.IsNullOrWhiteSpace(workspace.CompetencyKey) && version is not null)
+        if (!string.IsNullOrWhiteSpace(workspace.CompetencyKey))
         {
             var competency = await db.ProfileCompetencies
                 .AsNoTracking()
@@ -343,7 +349,7 @@ public sealed class StudyGenerationService(
                 .Include(row => row.Skills)
                 .ThenInclude(row => row.Skill)
                 .FirstOrDefaultAsync(
-                    row => row.CareerProfileVersionId == version.Id
+                    row => row.CareerProfileVersionId == current.VersionId
                         && row.Competency.CompetencyKey == workspace.CompetencyKey,
                     ct);
             if (competency is not null)

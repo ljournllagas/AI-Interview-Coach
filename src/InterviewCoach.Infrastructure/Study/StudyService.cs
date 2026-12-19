@@ -512,15 +512,14 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             : Ok(ToReferenceDocView(doc));
     }
 
-    internal async Task<DocumentOutcome<StudyLessonView>> BuildLessonOutcomeAsync(
-        Guid lessonId,
-        CancellationToken ct) => await ReadLessonAsync(lessonId, ct);
-
     internal async Task<StudyWorkspaceView> BuildWorkspaceViewAsync(
         StudyWorkspace workspace,
         CancellationToken ct)
     {
         var link = await ResolveLinkAsync(workspace.CareerProfileId, workspace.CompetencyKey, ct);
+        var linkedCompetencyKey = link.Key is null || string.IsNullOrEmpty(workspace.CompetencyKey)
+            ? null
+            : workspace.CompetencyKey;
         var resources = await db.StudyResources
             .AsNoTracking()
             .Where(row => row.StudyWorkspaceId == workspace.Id)
@@ -565,7 +564,7 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             workspace.NotesMarkdown,
             link.Key,
             link.DisplayName,
-            string.IsNullOrEmpty(workspace.CompetencyKey) ? null : workspace.CompetencyKey,
+            linkedCompetencyKey,
             link.CompetencyDisplayName,
             resources.Select(ToResourceView).ToList(),
             lessons.Select(lesson => BuildLessonView(
@@ -589,7 +588,9 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             workspace.Topic,
             link.Key,
             link.DisplayName,
-            string.IsNullOrEmpty(workspace.CompetencyKey) ? null : workspace.CompetencyKey,
+            link.Key is null || string.IsNullOrEmpty(workspace.CompetencyKey)
+                ? null
+                : workspace.CompetencyKey,
             await db.StudyResources.CountAsync(row => row.StudyWorkspaceId == workspace.Id, ct),
             await db.StudyLessons.CountAsync(row => row.StudyWorkspaceId == workspace.Id, ct),
             await db.StudyReferenceDocs.CountAsync(row => row.StudyWorkspaceId == workspace.Id, ct),
@@ -616,40 +617,24 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             return (null, null, null);
         }
 
-        var currentVersion = await db.CareerProfileVersions
-            .AsNoTracking()
-            .Where(row => row.CareerProfileId == profile.Id
-                && row.Status == "published"
-                && row.VersionNumber == profile.CurrentVersionNumber)
-            .Select(row => new { row.Id, row.DisplayName })
-            .FirstOrDefaultAsync(ct);
-        var versionId = currentVersion?.Id;
-        var displayName = currentVersion?.DisplayName;
-        if (versionId is null)
+        var current = await ProgressProfileContext.LoadAsync(db, profile.ProfileKey, ct);
+        if (current is null)
         {
-            var latest = await db.CareerProfileVersions
-                .AsNoTracking()
-                .Where(row => row.CareerProfileId == profile.Id)
-                .OrderByDescending(row => row.VersionNumber)
-                .ThenByDescending(row => row.PublishedAt)
-                .Select(row => new { row.Id, row.DisplayName })
-                .FirstOrDefaultAsync(ct);
-            versionId = latest?.Id;
-            displayName = latest?.DisplayName;
+            return (null, null, null);
         }
 
         string? competencyDisplayName = null;
-        if (!string.IsNullOrEmpty(competencyKey) && versionId is not null)
+        if (!string.IsNullOrEmpty(competencyKey))
         {
             competencyDisplayName = await db.ProfileCompetencies
                 .AsNoTracking()
-                .Where(row => row.CareerProfileVersionId == versionId
+                .Where(row => row.CareerProfileVersionId == current.VersionId
                     && row.Competency.CompetencyKey == competencyKey)
                 .Select(row => row.Competency.DisplayName)
                 .FirstOrDefaultAsync(ct);
         }
 
-        return (profile.ProfileKey, displayName ?? profile.DisplayName, competencyDisplayName);
+        return (profile.ProfileKey, current.DisplayName, competencyDisplayName);
     }
 
     private async Task<StudyLessonView> BuildLessonViewAsync(StudyLesson lesson, CancellationToken ct)

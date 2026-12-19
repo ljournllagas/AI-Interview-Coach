@@ -581,6 +581,7 @@ CREATE TABLE study_lessons (
   CONSTRAINT fk_study_lessons_study_resources_primary_resource_id
     FOREIGN KEY (primary_resource_id) REFERENCES study_resources(id) ON DELETE SET NULL
 );
+CREATE INDEX ix_study_lessons_workspace_id ON study_lessons(study_workspace_id);
 CREATE INDEX ix_study_lessons_primary_resource_id ON study_lessons(primary_resource_id);
 CREATE UNIQUE INDEX ux_study_lessons_workspace_number ON study_lessons(study_workspace_id, lesson_number);
 

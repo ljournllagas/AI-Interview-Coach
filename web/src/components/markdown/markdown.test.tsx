@@ -42,6 +42,10 @@ describe("MarkdownView", () => {
         markdown={[
           "[bad](javascript:alert(1))",
           "[obfuscated](java\u0000script:alert(1))",
+          "[data](data:text/html,boom)",
+          "[vb](vbscript:msgbox(1))",
+          "[protocol-relative](//evil.example/x)",
+          "[relative](docs/guide.md)",
           "[external](https://example.com/learn)",
           "[internal](/study/1)",
         ].join("\n\n")}
@@ -57,6 +61,14 @@ describe("MarkdownView", () => {
     const internal = anchors.find((anchor) => anchor.textContent === "internal");
     expect(internal?.getAttribute("href")).toBe("/study/1");
     expect(internal?.getAttribute("target")).toBeNull();
+    const relative = anchors.find((anchor) => anchor.textContent === "relative");
+    expect(relative?.getAttribute("href")).toBe("docs/guide.md");
+    const protocolRelative = anchors.find((anchor) => anchor.textContent === "protocol-relative");
+    expect(protocolRelative).toBeUndefined();
+    for (const label of ["data", "vb"]) {
+      const link = anchors.find((anchor) => anchor.textContent === label);
+      expect(link?.getAttribute("href")).toBeUndefined();
+    }
   });
 });
 

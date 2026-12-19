@@ -7,23 +7,17 @@ const allowedSchemes = /^(https?:|mailto:)/i;
 
 function safeUrl(url: string): string {
   const value = url.trim();
-  if (!value) return "";
+  if (!value || value.startsWith("//")) return "";
 
   const compact = value.replace(/[\u0000-\u0020\u007f]+/g, "").toLowerCase();
   if (/^(javascript|vbscript|data|file):/.test(compact)) return "";
 
-  if (
-    value.startsWith("/") ||
-    value.startsWith("#") ||
-    value.startsWith("?") ||
-    value.startsWith("./") ||
-    value.startsWith("../") ||
-    allowedSchemes.test(value)
-  ) {
-    return value;
+  const scheme = value.match(/^([a-z][a-z0-9+.-]*):/i);
+  if (scheme) {
+    return allowedSchemes.test(`${scheme[1]}:`) ? value : "";
   }
 
-  return "";
+  return value;
 }
 
 const urlTransform: UrlTransform = (url) => safeUrl(url);

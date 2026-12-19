@@ -22,6 +22,8 @@ public sealed class StudyLessonConfiguration : IEntityTypeConfiguration<StudyLes
         builder.Property(lesson => lesson.PromptVersion).HasMaxLength(40);
         builder.Property(lesson => lesson.ModelId).HasMaxLength(120);
         builder.Property(lesson => lesson.InputHash).HasColumnType("char(64)").HasMaxLength(64).IsFixedLength();
+        builder.HasIndex(lesson => lesson.StudyWorkspaceId)
+            .HasDatabaseName("ix_study_lessons_workspace_id");
         builder.HasIndex(lesson => new { lesson.StudyWorkspaceId, lesson.LessonNumber })
             .IsUnique()
             .HasDatabaseName("ux_study_lessons_workspace_number");

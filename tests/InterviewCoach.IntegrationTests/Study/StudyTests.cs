@@ -324,9 +324,27 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             completedAt.ToUnixTimeMilliseconds(),
             (await ApiClient.ReadJson(completeAgain)).GetProperty("completedAt").GetDateTimeOffset().ToUnixTimeMilliseconds());
 
-        await using var check = factory.CreateDbContext();
-        Assert.True(await check.StudyQuizAttempts.AnyAsync(row => row.Id == attemptId, Ct));
-        Assert.NotNull((await check.StudyLessons.SingleAsync(row => row.Id == lessonId, Ct)).CompletedAt);
+        await using (var db = factory.CreateDbContext())
+        {
+            Assert.True(await db.StudyQuizAttempts.AnyAsync(row => row.Id == attemptId, Ct));
+            Assert.NotNull((await db.StudyLessons.SingleAsync(row => row.Id == lessonId, Ct)).CompletedAt);
+        }
+
+        var deleteResource = await client.SendAsync(
+            NewRequest(
+                HttpMethod.Delete,
+                $"/api/v1/study-workspaces/{workspaceId}/resources/{resourceIdText}",
+                token),
+            Ct);
+        Assert.Equal(HttpStatusCode.NoContent, deleteResource.StatusCode);
+        var lessonAfterResourceDelete = await client.GetAsync($"/api/v1/study-lessons/{lessonId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, lessonAfterResourceDelete.StatusCode);
+        var afterDeleteBody = await ApiClient.ReadJson(lessonAfterResourceDelete);
+        Assert.Equal(JsonValueKind.Null, afterDeleteBody.GetProperty("primaryResourceId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, afterDeleteBody.GetProperty("primaryResourceTitle").ValueKind);
+        Assert.Equal(
+            resourceIdText,
+            afterDeleteBody.GetProperty("citations")[0].GetProperty("sourceId").GetString());
 
         var deleteWorkspace = await client.SendAsync(
             NewRequest(HttpMethod.Delete, $"/api/v1/study-workspaces/{workspaceId}", token),
@@ -411,8 +429,21 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
 
         Guid workspaceId;
         Guid resourceId;
+        string competencyKey;
         await using (var db = factory.CreateDbContext())
         {
+            var profile = await db.CareerProfiles.AsNoTracking()
+                .SingleAsync(row => row.ProfileKey == "dotnet-backend-engineer", Ct);
+            var versionId = await db.CareerProfileVersions.AsNoTracking()
+                .Where(row => row.CareerProfileId == profile.Id
+                    && row.VersionNumber == profile.CurrentVersionNumber)
+                .Select(row => row.Id)
+                .SingleAsync(Ct);
+            competencyKey = await db.ProfileCompetencies.AsNoTracking()
+                .Where(row => row.CareerProfileVersionId == versionId)
+                .OrderBy(row => row.SortOrder)
+                .Select(row => row.Competency.CompetencyKey)
+                .FirstAsync(Ct);
             var now = DateTimeOffset.UtcNow;
             var workspace = new StudyWorkspace
             {
@@ -420,6 +451,8 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
                 Topic = "Queue delivery",
                 MissionMarkdown = "Lead reliable messaging.",
                 NotesMarkdown = "Revisit retries.",
+                CareerProfileId = profile.Id,
+                CompetencyKey = competencyKey,
                 CreatedAt = now,
                 UpdatedAt = now,
             };
@@ -524,6 +557,9 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.Contains("At-least-once delivery allows duplicates.", firstCall.UserContent);
         Assert.Contains("Consumers must be idempotent.", firstCall.UserContent);
         Assert.Contains(resourceId.ToString("D"), firstCall.UserContent);
+        Assert.Contains("Career Profile:", firstCall.UserContent);
+        Assert.Contains(competencyKey, firstCall.UserContent);
+        Assert.Contains("app-evidence:profile-mastery", firstCall.UserContent);
         Assert.Equal(StudyPrompts.LessonSystemInstruction, firstCall.SystemInstruction);
 
         await using (var db = factory.CreateDbContext())
@@ -563,6 +599,81 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, secondLesson.StatusCode);
         Assert.Equal(2, (await ApiClient.ReadJson(secondLesson)).GetProperty("lessonNumber").GetInt32());
         Assert.NotEqual(ai.Calls[0].OperationId, ai.Calls[2].OperationId);
+    }
+
+    [Fact]
+    public async Task Concurrent_lesson_generation_allocates_distinct_numbers()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        Guid workspaceId;
+        Guid resourceId;
+        await using (var db = factory.CreateDbContext())
+        {
+            var now = DateTimeOffset.UtcNow;
+            var workspace = new StudyWorkspace
+            {
+                Id = Guid.NewGuid(),
+                Topic = "Concurrency",
+                MissionMarkdown = "Mission",
+                NotesMarkdown = "",
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            var resource = new StudyResource
+            {
+                Id = Guid.NewGuid(),
+                StudyWorkspaceId = workspace.Id,
+                Kind = "knowledge",
+                Title = "Guide",
+                Notes = "Notes",
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            db.StudyWorkspaces.Add(workspace);
+            db.StudyResources.Add(resource);
+            await db.SaveChangesAsync(Ct);
+            workspaceId = workspace.Id;
+            resourceId = resource.Id;
+        }
+
+        ai.Respond = _ => new StudyLessonModel(
+            "Concurrent lesson",
+            "Mission tie",
+            "Win",
+            "Body",
+            resourceId.ToString("D"),
+            [new StudyCitationModel(resourceId.ToString("D"))],
+            "Follow up",
+            [
+                new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
+                new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+            ]);
+
+        var first = ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
+        var second = ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
+        var responses = await Task.WhenAll(first, second);
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.Created, response.StatusCode));
+        var numbers = new List<int>();
+        foreach (var response in responses)
+        {
+            numbers.Add((await ApiClient.ReadJson(response)).GetProperty("lessonNumber").GetInt32());
+        }
+
+        numbers.Sort();
+        Assert.Equal([1, 2], numbers);
+        await using var check = factory.CreateDbContext();
+        Assert.Equal(
+            [1, 2],
+            await check.StudyLessons
+                .Where(row => row.StudyWorkspaceId == workspaceId)
+                .OrderBy(row => row.LessonNumber)
+                .Select(row => row.LessonNumber)
+                .ToListAsync(Ct));
     }
 
     [Fact]

@@ -157,7 +157,52 @@ public sealed class StudyPromptsAndValidationTests
         {
             Quiz = [new StudyQuizQuestionModel("Q1", ["A", "A", "C"], 0, "E1"), new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 4, "E2")],
         }, allowed, resources));
+        var prefix = new string('x', 199);
+        var longOption = prefix + "a-tail";
+        var longOptionWithSuffix = prefix + "b-other";
+        Assert.Null(StudyValidation.NormalizeLesson(Valid() with
+        {
+            Quiz =
+            [
+                new StudyQuizQuestionModel("Q1", [longOption, longOptionWithSuffix, "C"], 0, "E1"),
+                new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+            ],
+        }, allowed, resources));
         Assert.NotNull(StudyValidation.NormalizeLesson(Valid(), allowed, resources));
+    }
+
+    [Fact]
+    public void NormalizeLesson_accepts_supplied_app_evidence_citations_only()
+    {
+        var allowed = new Dictionary<string, StudyCitation>(StringComparer.OrdinalIgnoreCase)
+        {
+            [ResourceId.ToString("D")] = new("resource", ResourceId.ToString("D"), "Queue guide"),
+            ["app-evidence:learning-records"] = new("app_evidence", "app-evidence:learning-records", "Learning records"),
+        };
+        var model = new StudyLessonModel(
+            "Title",
+            "Mission tie",
+            "Win",
+            "Body",
+            ResourceId.ToString("D"),
+            [
+                new StudyCitationModel("app-evidence:learning-records"),
+                new StudyCitationModel("app-evidence:prior-lessons"),
+            ],
+            "Follow up",
+            [
+                new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
+                new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+            ]);
+
+        var normalized = StudyValidation.NormalizeLesson(
+            model,
+            allowed,
+            new HashSet<Guid> { ResourceId });
+        Assert.NotNull(normalized);
+        var citation = Assert.Single(normalized!.Citations);
+        Assert.Equal("app_evidence", citation.Kind);
+        Assert.Equal("app-evidence:learning-records", citation.SourceId);
     }
 
     [Fact]

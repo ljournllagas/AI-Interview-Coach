@@ -15,6 +15,7 @@ describe("PrivacyPage", () => {
     expect(screen.getByText("Notice version 2026-12-19")).toBeTruthy();
     expect(screen.getByText("Notice version 2026-12-13")).toBeTruthy();
     expect(screen.getByText(/Guided Study workspace topics/)).toBeTruthy();
+    expect(screen.getByText(/resource titles, notes and links/)).toBeTruthy();
     expect(container.querySelector("#voice")).toBeTruthy();
 
     expect(

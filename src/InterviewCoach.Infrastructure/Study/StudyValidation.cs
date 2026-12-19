@@ -161,14 +161,14 @@ public static class StudyValidation
             var valid = true;
             foreach (var rawOption in question.Options)
             {
-                var option = (rawOption ?? string.Empty).Trim();
+                var option = PrepTruncate((rawOption ?? string.Empty).Trim(), MaxOption);
                 if (option.Length == 0 || !seenOptions.Add(option))
                 {
                     valid = false;
                     break;
                 }
 
-                options.Add(PrepTruncate(option, MaxOption));
+                options.Add(option);
             }
 
             if (!valid

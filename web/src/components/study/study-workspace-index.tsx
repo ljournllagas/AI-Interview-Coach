@@ -101,7 +101,11 @@ export function StudyWorkspaceIndex({
       {matchingWorkspaces.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Existing study workspaces for this competency</CardTitle>
+            <CardTitle>
+              {validInitialCompetency !== ""
+                ? "Existing study workspaces for this competency"
+                : "Existing study workspaces for this Career Profile"}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col gap-2">

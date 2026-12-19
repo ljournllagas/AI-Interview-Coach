@@ -2296,6 +2296,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.HasIndex("PrimaryResourceId")
                         .HasDatabaseName("ix_study_lessons_primary_resource_id");
 
+                    b.HasIndex("StudyWorkspaceId")
+                        .HasDatabaseName("ix_study_lessons_workspace_id");
+
                     b.HasIndex("StudyWorkspaceId", "LessonNumber")
                         .IsUnique()
                         .HasDatabaseName("ux_study_lessons_workspace_number");

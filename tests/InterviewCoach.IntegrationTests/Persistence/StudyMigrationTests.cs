@@ -58,6 +58,8 @@ public sealed class StudyMigrationTests(ApiFactory factory)
         Assert.Contains("(study_workspace_id, lesson_number)", indexesByKey["ux_study_lessons_workspace_number"]);
         Assert.Contains("(study_lesson_id, created_at DESC, id DESC)", indexesByKey["ix_study_quiz_attempts_lesson_created_at"]);
         Assert.Contains("ix_study_resources_workspace_id", indexesByKey.Keys);
+        Assert.Contains("ix_study_lessons_workspace_id", indexesByKey.Keys);
+        Assert.Contains("ix_study_lessons_primary_resource_id", indexesByKey.Keys);
         Assert.Contains("ix_study_reference_docs_workspace_id", indexesByKey.Keys);
         Assert.Contains("ix_study_learning_records_workspace_id", indexesByKey.Keys);
         Assert.Contains("ix_study_workspaces_career_profile_id", indexesByKey.Keys);

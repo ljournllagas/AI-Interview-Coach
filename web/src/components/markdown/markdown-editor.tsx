@@ -100,6 +100,7 @@ export function MarkdownEditor({
           className="min-h-32 w-full resize-y rounded-field border border-border-control bg-surface px-3 py-2 font-mono text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:opacity-60"
         />
         <div
+          role="region"
           aria-label={`${label} preview`}
           className="max-h-72 min-h-32 overflow-y-auto rounded-field border border-border bg-background/50 px-3 py-2"
         >
