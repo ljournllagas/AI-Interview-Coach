@@ -716,7 +716,7 @@ export function VoiceRoom({
         </Button>
         {interview.status !== "ended" && (
           <Button
-            variant="destructive"
+            variant="destructiveOutline"
             disabled={busy}
             onClick={() => setConfirmingEnd(true)}
           >

@@ -17,6 +17,7 @@ beforeEach(() => {
   apiFetchMock.mockReset();
   invalidateBootstrapMock.mockReset();
   assign.mockReset();
+  window.localStorage.clear();
   Object.defineProperty(window, "location", {
     value: { pathname: "/settings", search: "", assign },
     writable: true,
@@ -27,7 +28,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function openAndConfirm() {
-  fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+  const trigger = screen.getByRole("button", { name: "Delete account" });
+  expect(trigger.className).toContain("border-danger/40");
+  expect(trigger.className.split(/\s+/)).toContain("bg-surface");
+  expect(trigger.className.split(/\s+/)).not.toContain("bg-danger");
+  fireEvent.click(trigger);
   const dialog = await screen.findByRole("dialog");
   const input = within(dialog).getByLabelText("Type DELETE to confirm");
   expect(input.getAttribute("aria-describedby")).toBe("delete-account-consequence");
@@ -37,13 +42,21 @@ async function openAndConfirm() {
   fireEvent.change(input, {
     target: { value: "DELETE" },
   });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
+  const confirm = within(dialog).getByRole("button", { name: "Delete account" });
+  expect(confirm.className.split(/\s+/)).toContain("bg-danger");
+  fireEvent.click(confirm);
   return dialog;
 }
 
 describe("DeleteAccountDialog", () => {
   it("requires typed DELETE, calls the account endpoint and navigates to sign in", async () => {
     apiFetchMock.mockResolvedValue(undefined as never);
+    window.localStorage.setItem("interview-drills-v1", JSON.stringify({ "ai-engineer": {} }));
+    window.localStorage.setItem(
+      "interview-drills-v1:account-a",
+      JSON.stringify({ "ai-engineer": { drill: { rating: "solid", updatedAt: "now" } } }),
+    );
+    window.localStorage.setItem("theme", "dark");
     render(<DeleteAccountDialog />);
 
     await openAndConfirm();
@@ -55,6 +68,9 @@ describe("DeleteAccountDialog", () => {
       body: JSON.stringify({ confirm: "DELETE" }),
     });
     expect(invalidateBootstrapMock).toHaveBeenCalled();
+    expect(window.localStorage.getItem("interview-drills-v1")).toBeNull();
+    expect(window.localStorage.getItem("interview-drills-v1:account-a")).toBeNull();
+    expect(window.localStorage.getItem("theme")).toBe("dark");
   });
 
   it("shows the re-authentication notice on REAUTH_REQUIRED", async () => {

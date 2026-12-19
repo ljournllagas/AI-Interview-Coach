@@ -273,6 +273,7 @@ export default async function ProgressPage(
                   careerProfileKey={selected.key}
                   level={planLevel}
                   plan={plan}
+                  showDrillsLink={hasReports}
                 />
               </CardContent>
             </Card>
@@ -317,7 +318,7 @@ export default async function ProgressPage(
               title={`No completed reports for ${selected.displayName} yet`}
               description={
                 aiBlocked
-                  ? `AI interviews and report scoring unlock once you add a Gemini API key. Study workspaces and ${
+                  ? `AI interviews and report scoring unlock once you add a Gemini API key. Interview drills, Study workspaces and ${
                       canCodeLab ? "Coding Lab stay" : "Career Profiles stay"
                     } available while AI features are off.`
                   : "Finish an interview in this Career Profile to see its score trend, dimension breakdown and recurring gaps. Your skill catalogue and recommendations stay available below."
@@ -325,6 +326,12 @@ export default async function ProgressPage(
               action={
                 aiBlocked ? (
                   <>
+                    <LinkButton
+                      href={`/drills?profile=${encodeURIComponent(selected.key)}`}
+                      variant="outline"
+                    >
+                      Open Interview Drills
+                    </LinkButton>
                     <LinkButton href="/study" variant="outline">
                       Open Study
                     </LinkButton>

@@ -294,7 +294,7 @@ export function InterviewReview({
                 {busy === "edit" ? "Reopening…" : "Edit setup"}
               </Button>
               <Button
-                variant="destructive"
+                variant="destructiveOutline"
                 disabled={busy !== null}
                 onClick={() => setConfirmingAbandon(true)}
               >

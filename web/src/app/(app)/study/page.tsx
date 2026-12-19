@@ -1,9 +1,10 @@
-import { BookOpen } from "lucide-react";
+import { BookOpen, Dumbbell } from "lucide-react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
 import { StudyWorkspaceIndex } from "@/components/study/study-workspace-index";
+import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Bootstrap } from "@/lib/api/client";
@@ -70,11 +71,26 @@ export default async function StudyPage(props?: {
     throw error;
   }
 
+  const drillsProfileKey = defaultProfileKey ?? requestedProfile;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Study"
-        description="Build a source-grounded study workspace, generate short lessons from your own resources, check retrieval with quizzes, and keep learning records."
+        description="Build a source-grounded study workspace from your own resources; generate lessons, retrieval quizzes and references with a Gemini key, and keep learning records."
+        actions={
+          <LinkButton
+            href={
+              drillsProfileKey
+                ? `/drills?profile=${encodeURIComponent(drillsProfileKey)}`
+                : "/drills"
+            }
+            variant="outline"
+          >
+            <Dumbbell aria-hidden />
+            Open Interview Drills
+          </LinkButton>
+        }
       />
       {profiles.length === 0 && workspaces.length === 0 ? (
         <EmptyState

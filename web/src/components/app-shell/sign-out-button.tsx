@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
+import { clearAllDrillProgress } from "@/lib/drills/progress";
 import { discardDrafts } from "@/lib/unsaved-drafts";
 import { hasUnsavedChanges, requestLeave } from "@/lib/use-unsaved-changes";
 
@@ -20,6 +21,7 @@ export function SignOutButton({ showLabel = false }: { showLabel?: boolean }) {
     }
 
     discardDrafts();
+    clearAllDrillProgress();
     router.push("/signin");
     router.refresh();
   };

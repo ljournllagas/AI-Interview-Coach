@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { clearAllDrillProgress } from "@/lib/drills/progress";
 import { discardDrafts } from "@/lib/unsaved-drafts";
 
 import { isReauth, ReauthNotice } from "@/components/deletion/delete-dialog";
@@ -37,6 +38,7 @@ export function DeleteAccountDialog() {
       });
       invalidateBootstrap();
       discardDrafts();
+      clearAllDrillProgress();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/signin");
     } catch (caught) {
@@ -50,8 +52,7 @@ export function DeleteAccountDialog() {
   return (
     <>
       <Button
-        variant="outline"
-        className="border-danger/40 text-danger hover:border-danger/60 hover:bg-danger/5 hover:text-danger"
+        variant="destructiveOutline"
         onClick={() => { setConfirm(""); setError(null); setOpen(true); }}
       >
         Delete account

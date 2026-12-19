@@ -1,9 +1,10 @@
 "use client";
 
-import { BookOpen, Check, ChevronRight, GraduationCap } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Dumbbell, GraduationCap, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { SaveLearningPlanButton } from "@/components/career-profiles/save-learning-plan-button";
 import { Button, LinkButton } from "@/components/ui/button";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
@@ -247,6 +248,8 @@ export function CareerProfileExplorer({
   codingChallenges: CodingChallenge[];
   rubricStudy: CareerProfileRubricStudy | null;
 }) {
+  const { aiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
   const progressBySkillKey = skillsProgress
     ? new Map(skillsProgress.skills.map((skill) => [skill.skillKey, skill]))
     : null;
@@ -437,23 +440,38 @@ export function CareerProfileExplorer({
           </p>
 
           <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+            {aiBlocked ? (
+              <LinkButton href="/settings#gemini-key" className="w-full justify-center sm:w-auto">
+                <Sparkles aria-hidden />
+                Add Gemini API key
+              </LinkButton>
+            ) : (
+              <LinkButton
+                href={`/interviews/new?${profileQuery}&${levelQuery}`}
+                className="w-full justify-center sm:w-auto"
+              >
+                Start interview
+              </LinkButton>
+            )}
             <LinkButton
-              href={`/interviews/new?${profileQuery}&${levelQuery}`}
-              className="justify-center"
+              href={`/drills?profile=${encodeURIComponent(selectedProfile.key)}`}
+              variant="outline"
+              className="w-full justify-center sm:w-auto"
             >
-              Start interview
+              <Dumbbell aria-hidden />
+              Interview Drills
             </LinkButton>
             <LinkButton
               href={`/progress?${profileQuery}`}
               variant="outline"
-              className="justify-center"
+              className="w-full justify-center sm:w-auto"
             >
               View progress
             </LinkButton>
             <LinkButton
               href="/settings#career-profiles"
               variant="ghost"
-              className="col-span-2 justify-center sm:col-span-1"
+              className="w-full justify-center sm:w-auto"
             >
               Manage profiles
             </LinkButton>

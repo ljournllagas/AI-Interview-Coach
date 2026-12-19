@@ -20,6 +20,8 @@ const buttonVariants = cva(
         ghost: "text-text-secondary hover:bg-primary-subtle hover:text-text-primary",
         destructive:
           "bg-danger text-white shadow-[var(--shadow-danger-action)] hover:bg-danger/90 disabled:bg-[var(--palette-neutral-200)] disabled:text-[var(--palette-neutral-600)] disabled:opacity-100 disabled:shadow-none disabled:active:scale-100 dark:text-[var(--palette-neutral-950)] dark:disabled:bg-[var(--palette-neutral-800)] dark:disabled:text-stage-muted",
+        destructiveOutline:
+          "border-danger/40 bg-surface text-danger hover:border-danger/60 hover:bg-danger/5 hover:text-danger",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

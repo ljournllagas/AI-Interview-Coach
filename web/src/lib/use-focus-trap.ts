@@ -28,7 +28,12 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>) {
       if (!root || !ownsKeyboard(root)) return;
 
       const nodes = [...root.querySelectorAll<HTMLElement>(focusable)].filter(
-        (node) => !node.hasAttribute("data-base-ui-focus-guard") && node.getClientRects().length > 0,
+        (node) =>
+          !node.hasAttribute("data-base-ui-focus-guard") &&
+          // Base UI keeps tabindex="0" on disabled buttons, which cannot take focus.
+          !node.hasAttribute("disabled") &&
+          !node.matches(":disabled") &&
+          node.getClientRects().length > 0,
       );
       if (nodes.length === 0) return;
 

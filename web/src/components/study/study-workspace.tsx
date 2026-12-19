@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronRight, Pencil } from "lucide-react";
+import { ArrowLeft, ChevronRight, Dumbbell, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -9,7 +9,7 @@ import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailabl
 import { MarkdownEditor } from "@/components/markdown/markdown-editor";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { StudyQuiz } from "@/components/study/study-quiz";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
@@ -450,6 +450,9 @@ export function StudyWorkspace({
     ? profilePresentation(workspace.careerProfileKey)
     : null;
   const ProfileIcon = profile?.icon;
+  const drillsHref = workspace.careerProfileKey
+    ? `/drills?profile=${encodeURIComponent(workspace.careerProfileKey)}`
+    : "/drills";
   const sections = [
     { id: "study-mission", label: "Mission" },
     {
@@ -542,7 +545,7 @@ export function StudyWorkspace({
         })}
       </nav>
 
-      {aiBlocked && <AiUnavailableNotice feature="study" />}
+      {aiBlocked && <AiUnavailableNotice feature="study" actionVariant="outline" />}
       {!aiBlocked && <AiTierNotice />}
 
       {error && (
@@ -620,6 +623,11 @@ export function StudyWorkspace({
                 size="sm"
                 disabled={aiBlocked || lessonDisabledReason !== null || generatingLesson}
                 aria-busy={generatingLesson || undefined}
+                aria-describedby={
+                  aiBlocked || lessonDisabledReason !== null
+                    ? "study-lesson-disabled-reason"
+                    : undefined
+                }
                 onClick={() => void generateLesson()}
               >
                 {generatingLesson
@@ -629,8 +637,12 @@ export function StudyWorkspace({
                     : "Generate next lesson"}
               </Button>
             </div>
-            {lessonDisabledReason && (
-              <p className="text-xs text-text-secondary">
+            {aiBlocked ? (
+              <p id="study-lesson-disabled-reason" className="text-xs text-text-secondary">
+                Needs a Gemini key.
+              </p>
+            ) : lessonDisabledReason ? (
+              <p id="study-lesson-disabled-reason" className="text-xs text-text-secondary">
                 {lessonDisabledReason}
                 {consentBlocked && (
                   <>
@@ -641,11 +653,12 @@ export function StudyWorkspace({
                   </>
                 )}
               </p>
-            )}
-            {!lessonDisabledReason && !generatingLesson && (
-              <p className="text-xs text-text-muted">
-                Lessons use only your saved resources, learning records and outcomes.
-              </p>
+            ) : (
+              !generatingLesson && (
+                <p className="text-xs text-text-muted">
+                  Lessons use only your saved resources, learning records and outcomes.
+                </p>
+              )
             )}
             {generatingLesson && (
               <p role="status" className="text-xs text-text-muted">
@@ -655,9 +668,22 @@ export function StudyWorkspace({
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {workspace.lessons.length === 0 ? (
-              <p className="text-sm text-text-secondary">
-                No lessons yet. Add a resource, then generate your first lesson.
-              </p>
+              aiBlocked ? (
+                <div className="flex flex-col items-start gap-2 text-sm text-text-secondary">
+                  <p>
+                    Resources, notes and learning records work without a key. Lessons, retrieval
+                    quizzes and references need a Gemini key.
+                  </p>
+                  <LinkButton href={drillsHref} variant="outline" size="sm">
+                    <Dumbbell aria-hidden className="size-4" />
+                    Open Interview Drills
+                  </LinkButton>
+                </div>
+              ) : (
+                <p className="text-sm text-text-secondary">
+                  No lessons yet. Add a resource, then generate your first lesson.
+                </p>
+              )
             ) : (
               <ol className="flex flex-col gap-4">
                 {workspace.lessons.map((lesson) => (
@@ -767,8 +793,9 @@ export function StudyWorkspace({
             )}
             {workspace.resources.length === 0 ? (
               <p className="text-sm text-text-secondary">
-                No resources yet. Add a knowledge or community source with notes before generating
-                lessons.
+                {aiBlocked
+                  ? "No resources yet. Add a knowledge or community source with notes; resources, notes and learning records stay available without a key."
+                  : "No resources yet. Add a knowledge or community source with notes before generating lessons."}
               </p>
             ) : (
               <details className="group/section">
@@ -847,7 +874,7 @@ export function StudyWorkspace({
                                 </Button>
                                 <Button
                                   type="button"
-                                  variant="ghost"
+                                  variant="destructiveOutline"
                                   size="sm"
                                   onClick={() => setConfirmingDelete(`resource:${resource.id}`)}
                                 >
@@ -895,23 +922,34 @@ export function StudyWorkspace({
                 size="sm"
                 disabled={aiBlocked || referenceDisabledReason !== null || generatingReference}
                 aria-busy={generatingReference || undefined}
+                aria-describedby={
+                  aiBlocked || referenceDisabledReason !== null
+                    ? "study-reference-disabled-reason"
+                    : undefined
+                }
                 onClick={() => void generateReference()}
               >
                 {generatingReference ? "Generating." : "Generate reference"}
               </Button>
             </div>
-            {referenceDisabledReason && (
-              <p className="text-xs text-text-secondary">
-                {referenceDisabledReason}
-                {consentBlocked && (
-                  <>
-                    {" "}
-                    <Link href="/settings#privacy" className="text-primary underline">
-                      Review AI consent
-                    </Link>
-                  </>
-                )}
+            {aiBlocked ? (
+              <p id="study-reference-disabled-reason" className="text-xs text-text-secondary">
+                Needs a Gemini key.
               </p>
+            ) : (
+              referenceDisabledReason && (
+                <p id="study-reference-disabled-reason" className="text-xs text-text-secondary">
+                  {referenceDisabledReason}
+                  {consentBlocked && (
+                    <>
+                      {" "}
+                      <Link href="/settings#privacy" className="text-primary underline">
+                        Review AI consent
+                      </Link>
+                    </>
+                  )}
+                </p>
+              )
             )}
             {generatingReference && (
               <p role="status" className="text-xs text-text-muted">
@@ -960,7 +998,9 @@ export function StudyWorkspace({
               <div className="flex flex-col gap-0.5">
                 <CardTitle>Learning records</CardTitle>
                 <p className="text-xs text-text-muted">
-                  Write what you learned in your own words so future lessons build on it.
+                  {aiBlocked
+                    ? "Write what you learned in your own words and keep it here for review."
+                    : "Write what you learned in your own words so future lessons build on it."}
                 </p>
               </div>
               {!addingRecord && (
@@ -990,7 +1030,9 @@ export function StudyWorkspace({
             )}
             {workspace.learningRecords.length === 0 ? (
               <p className="text-sm text-text-secondary">
-                No learning records yet. Write what you learned so future lessons can build on it.
+                {aiBlocked
+                  ? "No learning records yet. Write what you learned in your own words to keep it for review."
+                  : "No learning records yet. Write what you learned so future lessons can build on it."}
               </p>
             ) : (
               <details className="group/section">
@@ -1063,7 +1105,7 @@ export function StudyWorkspace({
                                 </Button>
                                 <Button
                                   type="button"
-                                  variant="ghost"
+                                  variant="destructiveOutline"
                                   size="sm"
                                   onClick={() => setConfirmingDelete(`record:${record.id}`)}
                                 >

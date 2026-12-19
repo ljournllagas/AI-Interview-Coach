@@ -233,9 +233,18 @@ describe("InterviewReview", () => {
     apiFetchMock.mockResolvedValue({ interview, latestTurn: null, ended: false } as never);
 
     render(<InterviewReview interview={interview} budget={budget} voiceConsentState="current" />);
-    fireEvent.click(screen.getByRole("button", { name: "Abandon" }));
+    const abandon = screen.getByRole("button", { name: "Abandon" });
+    expect(abandon.className).toContain("border-danger/40");
+    expect(abandon.className.split(/\s+/)).toContain("bg-surface");
+    expect(abandon.className.split(/\s+/)).not.toContain("bg-danger");
+    expect(screen.getByRole("button", { name: "Start interview" }).className.split(/\s+/)).toContain(
+      "bg-primary",
+    );
+    fireEvent.click(abandon);
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Abandon interview" }));
+    const confirm = within(dialog).getByRole("button", { name: "Abandon interview" });
+    expect(confirm.className.split(/\s+/)).toContain("bg-danger");
+    fireEvent.click(confirm);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/new?notice=abandoned"));
   });

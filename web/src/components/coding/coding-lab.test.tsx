@@ -128,6 +128,15 @@ function feedback(overrides: Partial<CodingFeedbackView> = {}): CodingFeedbackVi
   };
 }
 
+const limitedAccess = {
+  keyState: "missing",
+  keySource: "none",
+  maskedKey: null,
+  tier: null,
+  limitedMode: true,
+  aiAvailable: false,
+} as const;
+
 beforeEach(() => {
   apiFetchMock.mockReset();
 });
@@ -214,12 +223,78 @@ describe("CodingLab", () => {
 
     const cta = screen.getByRole("link", { name: "Add Gemini API key to practice" });
     expect(cta.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(cta.className.split(/\s+/)).toContain("bg-primary");
     expect(screen.queryByRole("link", { name: "Practice in an interview" })).toBeNull();
     expect(
       screen.getByText(
         /add a Gemini API key to practice Engineering Manager scenarios in an interview/,
       ),
     ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=engineering-manager");
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Get a Gemini API key" })).toBeTruthy();
+    const solid = [...document.querySelectorAll("a[data-slot='button'], button[data-slot='button']")].filter(
+      (element) => element.classList.contains("bg-primary"),
+    );
+    expect(solid).toHaveLength(1);
+    expect(solid[0].textContent).toBe("Add Gemini API key to practice");
+    expect(screen.getByRole("status").textContent).toContain("key-free Study tools");
+  });
+
+  it("keeps Run tests as the only solid primary in limited Coding Lab", async () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "missing",
+          keySource: "none",
+          maskedKey: null,
+          tier: null,
+          limitedMode: true,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="current"
+      >
+        <CodingLab challenges={challenges} />
+      </AiAccessProvider>,
+    );
+
+    const keyCta = screen.getByRole("link", { name: "Add Gemini API key" });
+    expect(keyCta.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(keyCta.className).toContain("bg-surface");
+    expect(keyCta.className.split(/\s+/)).not.toContain("bg-primary");
+    expect(screen.getByRole("link", { name: "Get a Gemini API key" })).toBeTruthy();
+    expect(await screen.findByTestId("editor-coding/distinct-in-order.cs")).toBeTruthy();
+
+    const solid = [...document.querySelectorAll("a[data-slot='button'], button[data-slot='button']")].filter(
+      (element) => element.classList.contains("bg-primary"),
+    );
+    expect(solid).toHaveLength(1);
+    expect(solid[0].getAttribute("aria-label")).toBe("Run tests for Distinct values in order");
+  });
+
+  it("describes the disabled Get feedback button with its visible limited-mode reason", async () => {
+    render(
+      <AiAccessProvider initialAiAccess={limitedAccess} initialAiConsentState="current">
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{ "distinct-in-order": [historyItem()] }}
+        />
+      </AiAccessProvider>,
+    );
+
+    const button = screen.getByRole("button", {
+      name: "Get feedback for Distinct values in order",
+    }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    const reasonId = button.getAttribute("aria-describedby");
+    expect(reasonId).toBeTruthy();
+    const reason = document.getElementById(reasonId ?? "");
+    expect(reason?.textContent).toContain(
+      "Get feedback needs your own Gemini API key. Add one in Settings to use AI feedback.",
+    );
+    expect(await screen.findByTestId("editor-coding/distinct-in-order.cs")).toBeTruthy();
   });
 
   it("renders hard difficulty labels", async () => {

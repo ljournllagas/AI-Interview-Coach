@@ -40,6 +40,7 @@ beforeEach(() => {
   apiFetchMock.mockResolvedValue(undefined as never);
   push.mockReset();
   sessionStorage.clear();
+  window.localStorage.clear();
 });
 
 afterEach(cleanup);
@@ -84,5 +85,22 @@ describe("SignOutButton", () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/signin"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("clears saved drill progress on sign out without touching other storage", async () => {
+    window.localStorage.setItem("interview-drills-v1", JSON.stringify({ "ai-engineer": {} }));
+    window.localStorage.setItem(
+      "interview-drills-v1:account-a",
+      JSON.stringify({ "ai-engineer": { drill: { rating: "solid", updatedAt: "now" } } }),
+    );
+    window.localStorage.setItem("theme", "dark");
+    render(page({ dirty: false }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/signin"));
+    expect(window.localStorage.getItem("interview-drills-v1")).toBeNull();
+    expect(window.localStorage.getItem("interview-drills-v1:account-a")).toBeNull();
+    expect(window.localStorage.getItem("theme")).toBe("dark");
   });
 });

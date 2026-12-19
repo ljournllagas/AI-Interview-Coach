@@ -275,7 +275,7 @@ describe("NewInterviewPage", () => {
         }),
       }),
     );
-    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Review session plan" })[0]);
 
     await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
     const call = apiFetchMock.mock.calls.find(([, init]) => init?.method === "POST");

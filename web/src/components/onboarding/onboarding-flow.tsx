@@ -12,7 +12,7 @@ import { GEMINI_KEY_URL, keyUnavailableMessage } from "@/lib/ai/key-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
-import { getNotice } from "@/lib/consent/notices";
+import { getNotice, noticeUpdatedLabel } from "@/lib/consent/notices";
 import { suggestedProfileKeys } from "@/lib/onboarding/profile-suggestions";
 import {
   stepLabels,
@@ -50,28 +50,12 @@ const stageExpectations = [
   "Review what is sent to Gemini and accept the notice",
 ];
 
-/** "2026-12-19-user-keys" -> "December 19, 2026"; unknown formats stay as-is. */
-function noticeUpdatedLabel(version: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(version);
-  if (!match) return version;
-
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
-  if (Number.isNaN(date.getTime())) return version;
-
-  return new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
-}
-
 function consentHighlights(version: string, paragraphs: string[]) {
   if (version === "2026-12-19-user-keys") {
     return [
       {
         lead: "What is sent",
-        text: "Your Developer Profile, documents, interview plan, answers, transcripts, submitted code and Guided Study content go to Google Gemini using your own API key (the legacy owner may use the app-managed key).",
+        text: "Your Developer Profile, documents, interview plan, answers, transcripts, submitted code and Guided Study content go to Google Gemini using your own API key (the workspace owner may use the app-managed key).",
       },
       {
         lead: "How Google uses it",
@@ -265,6 +249,7 @@ export function OnboardingFlow({
   const primaryProfileName =
     careerProfiles.find((option) => option.key === primaryKey)?.displayName ?? primaryKey;
   const highlights = notice ? consentHighlights(onboarding.steps.consent.currentVersion, notice.paragraphs) : [];
+  const selectedProfiles = orderedProfiles.filter((option) => selectedKeys.includes(option.key));
 
   const keyForm = (
     <div className="flex flex-col gap-3">
@@ -307,7 +292,8 @@ export function OnboardingFlow({
   const limitedPanel = (
     <div className="flex flex-col gap-3 rounded-tile border border-border bg-background/50 p-4">
       <p className="text-sm leading-relaxed text-text-secondary">
-        You can add a key later in Settings; AI actions stay off until you do.
+        Key-free Interview Drills, Study workspaces and Career Profiles stay usable now. You can
+        add a key later in Settings; AI actions stay off until you do.
       </p>
       <div>
         <Button type="button" disabled={busy} onClick={() => void continueLimited()}>
@@ -363,7 +349,7 @@ export function OnboardingFlow({
           </div>
           <p className="hidden border-t border-white/10 pt-4 text-sm leading-relaxed text-stage-muted lg:block">
             AI features use your own Gemini API key. Limited mode keeps Study workspaces, Career
-            Profiles and available Coding Lab challenges usable.
+            Profiles, available Coding Lab challenges and key-free Interview Drills usable.
           </p>
         </aside>
 
@@ -593,7 +579,6 @@ export function OnboardingFlow({
                 <ul className="grid items-start gap-2.5 sm:grid-cols-2 sm:gap-3">
                   {orderedProfiles.map((option) => {
                     const checked = selectedKeys.includes(option.key);
-                    const primary = primaryKey === option.key;
                     const suggested = suggestedKeys.includes(option.key);
                     const presentation = profilePresentation(option.key);
                     const Icon = presentation.icon;
@@ -644,44 +629,73 @@ export function OnboardingFlow({
                             <Check className="size-3.5" />
                           </span>
                           <span className="pointer-events-none flex min-w-0 flex-1 flex-col gap-1.5">
-                            <span className="flex flex-wrap items-center gap-2">
+                            <span className="flex items-center gap-2">
                               <span className="profile-icon grid size-8 shrink-0 place-items-center rounded-field">
                                 <Icon aria-hidden className="size-4" />
                               </span>
                               <span
                                 id={`${optionId}-name`}
-                                className="text-sm leading-snug font-medium text-text-primary"
+                                className="line-clamp-2 min-h-10 text-sm leading-snug font-medium text-text-primary"
                               >
                                 {option.displayName}
                               </span>
-                              {suggested && (
+                            </span>
+                            <span
+                              id={`${optionId}-hook`}
+                              className="line-clamp-2 min-h-10 text-sm leading-snug text-text-secondary"
+                            >
+                              {presentation.hook}
+                            </span>
+                            <span
+                              id={`${optionId}-desc`}
+                              className="line-clamp-2 min-h-10 text-xs leading-relaxed text-text-secondary"
+                            >
+                              {option.description}
+                            </span>
+                            <span className="flex min-h-5 items-center">
+                              {suggested ? (
                                 <span
                                   id={`${optionId}-suggested`}
                                   className="rounded-full bg-primary-subtle px-2 py-0.5 text-xs font-medium text-primary"
                                 >
                                   Suggested for you
                                 </span>
+                              ) : (
+                                <span aria-hidden className="block h-5" />
                               )}
-                            </span>
-                            <span
-                              id={`${optionId}-hook`}
-                              className="text-sm leading-snug text-text-secondary"
-                            >
-                              {presentation.hook}
-                            </span>
-                            <span
-                              id={`${optionId}-desc`}
-                              className={cn(
-                                "text-sm leading-relaxed text-text-secondary",
-                                checked ? "block" : "sr-only",
-                              )}
-                            >
-                              {option.description}
                             </span>
                           </span>
                         </label>
-                        {checked && (
-                          <label className="mx-3 mb-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-field border border-border bg-surface px-3 text-sm text-text-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface sm:mx-3.5">
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <fieldset className="flex flex-col gap-2 rounded-tile border border-border bg-background/40 p-3 sm:p-3.5">
+                  <legend className="field-label px-1">Primary profile</legend>
+                  <p className="text-xs leading-relaxed text-text-secondary">
+                    Choose the main profile for your dashboard quick start, Coding Lab default and
+                    Progress view.
+                  </p>
+                  {selectedProfiles.length === 0 ? (
+                    <p className="text-sm text-text-secondary">
+                      Select at least one profile above to choose a primary.
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {selectedProfiles.map((option) => {
+                        const primary = primaryKey === option.key;
+
+                        return (
+                          <label
+                            key={option.key}
+                            className={cn(
+                              "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-field border px-3 text-sm text-text-primary transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface",
+                              primary
+                                ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                                : "border-border bg-surface hover:border-border-strong",
+                            )}
+                          >
                             <input
                               type="radio"
                               name="primary-profile"
@@ -690,18 +704,18 @@ export function OnboardingFlow({
                               checked={primary}
                               onChange={() => setPrimaryKey(option.key)}
                             />
-                            <span>Primary profile</span>
+                            <span className="min-w-0 flex-1 font-medium">{option.displayName}</span>
                             {primary && (
-                              <span aria-hidden className="ml-auto text-xs font-medium text-primary">
+                              <span aria-hidden className="shrink-0 text-xs font-medium text-primary">
                                 Selected
                               </span>
                             )}
                           </label>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                        );
+                      })}
+                    </div>
+                  )}
+                </fieldset>
 
                 <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <p id="career-profile-hint" className="text-sm text-text-secondary">
@@ -810,8 +824,9 @@ export function OnboardingFlow({
                               Continue in limited mode
                             </span>
                             <span className="leading-relaxed text-text-secondary">
-                              Study workspaces, Career Profiles and available Coding Lab challenges
-                              stay available. AI interviews and AI generation need a key.
+                              Study workspaces, Career Profiles, available Coding Lab challenges
+                              and key-free Interview Drills stay available. AI interviews and AI
+                              generation need a key.
                             </span>
                           </span>
                         </label>
@@ -859,7 +874,8 @@ export function OnboardingFlow({
                           <p key={paragraph}>{paragraph}</p>
                         ))}
                         <p className="text-text-muted">
-                          Notice version {onboarding.steps.consent.currentVersion}
+                          Notice updated{" "}
+                          {noticeUpdatedLabel(onboarding.steps.consent.currentVersion)}
                         </p>
                       </div>
                     </details>

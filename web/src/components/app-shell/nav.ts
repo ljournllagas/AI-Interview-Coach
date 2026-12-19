@@ -3,6 +3,7 @@ import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
   Code2,
+  Dumbbell,
   FileUser,
   History,
   Layers,
@@ -65,6 +66,12 @@ export const navItems: readonly NavItem[] = [
     match: (pathname) => pathname.startsWith("/coding"),
   },
   {
+    href: "/drills",
+    label: "Interview Drills",
+    icon: Dumbbell,
+    match: (pathname) => pathname.startsWith("/drills"),
+  },
+  {
     href: "/progress",
     label: "Progress & Insights",
     icon: ChartNoAxesCombined,
@@ -108,6 +115,7 @@ export const pageTitles: { match: (pathname: string) => boolean; title: string }
   { match: (pathname) => pathname.startsWith("/job-descriptions"), title: "Job Descriptions" },
   { match: (pathname) => pathname.startsWith("/resumes"), title: "Resume" },
   { match: (pathname) => pathname.startsWith("/coding"), title: "Coding Lab" },
+  { match: (pathname) => pathname.startsWith("/drills"), title: "Interview Drills" },
   { match: (pathname) => pathname.startsWith("/progress"), title: "Progress & Insights" },
   { match: (pathname) => pathname.startsWith("/settings"), title: "Settings" },
 ];
@@ -128,6 +136,7 @@ export function pageShortTitle(pathname: string): string {
   if (pathname.startsWith("/interviews/")) return "Interview";
   if (pathname.startsWith("/interviews")) return "History";
   if (pathname.startsWith("/job-descriptions")) return "Jobs";
+  if (pathname.startsWith("/drills")) return "Drills";
   if (pathname.startsWith("/progress")) return "Progress";
 
   return pageTitle(pathname);

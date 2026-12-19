@@ -34,8 +34,14 @@ it("states_the_outcome_when_the_delete_service_is_unreachable", async () => {
   apiFetchMock.mockRejectedValue(new ApiError(502, "Request failed with status 502"));
 
   renderDialog();
-  fireEvent.click(screen.getByRole("button", { name: "Delete this interview" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Delete interview" }));
+  const trigger = screen.getByRole("button", { name: "Delete this interview" });
+  expect(trigger.className).toContain("border-danger/40");
+  expect(trigger.className.split(/\s+/)).toContain("bg-surface");
+  expect(trigger.className.split(/\s+/)).not.toContain("bg-danger");
+  fireEvent.click(trigger);
+  const confirm = await screen.findByRole("button", { name: "Delete interview" });
+  expect(confirm.className.split(/\s+/)).toContain("bg-danger");
+  fireEvent.click(confirm);
 
   const alert = await screen.findByRole("alert");
   expect(alert.textContent).toContain("Nothing was removed");

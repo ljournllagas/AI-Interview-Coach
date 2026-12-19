@@ -760,6 +760,12 @@ describe("ProgressPage", () => {
 
     expect(screen.getByText(/You're in limited mode/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Start a .NET Backend Engineer interview/ })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=dotnet-backend-engineer");
+    expect(
+      screen.getAllByRole("link", { name: "Open Interview Drills" }),
+    ).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Open Study" }).getAttribute("href")).toBe("/study");
     expect(screen.getByRole("link", { name: "Open Coding Lab" }).getAttribute("href")).toBe(
       "/coding",
@@ -770,7 +776,10 @@ describe("ProgressPage", () => {
     const unlock = screen.getAllByRole("link", { name: "Add Gemini API key" });
     expect(unlock.length).toBeGreaterThan(0);
     expect(unlock[0].getAttribute("href")).toBe("/settings#gemini-key");
+    expect(unlock[0].className.split(/\s+/)).toContain("bg-primary");
+    expect(unlock.filter((link) => link.classList.contains("bg-primary"))).toHaveLength(1);
     expect(screen.getByText(/AI practice is off in limited mode/)).toBeTruthy();
+    expect(screen.getByText(/Interview Drills and Study stay available/)).toBeTruthy();
   });
 
   it("points an interview-only limited profile to Study and its learning map instead of Coding Lab", async () => {
@@ -824,7 +833,12 @@ describe("ProgressPage", () => {
     );
 
     expect(screen.queryByRole("link", { name: "Open Coding Lab" })).toBeNull();
-    expect(screen.getByText(/Study workspaces and Career Profiles stay available/)).toBeTruthy();
+    expect(
+      screen.getByText(/Interview drills, Study workspaces and Career Profiles stay available/),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=engineering-manager");
     expect(
       screen.getByRole("link", { name: "Explore Career Profile" }).getAttribute("href"),
     ).toBe("/career-profiles?profile=engineering-manager&level=mid");

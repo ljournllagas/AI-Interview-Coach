@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, GraduationCap } from "lucide-react";
+import { BookOpen, Dumbbell, GraduationCap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -57,10 +57,13 @@ export function LearningPlanPanel({
   careerProfileKey,
   level,
   plan,
+  showDrillsLink = true,
 }: {
   careerProfileKey: string;
   level: LearningLevel;
   plan: LearningPlanView;
+  /** Avoid repeating the page-level Interview Drills link when an empty state already shows one. */
+  showDrillsLink?: boolean;
 }) {
   const router = useRouter();
   const { aiAccess, aiConsentState } = useAiAccess();
@@ -117,10 +120,22 @@ export function LearningPlanPanel({
   return (
     <div className="flex flex-col gap-3">
       {aiBlocked && (
-        <p className="text-sm leading-relaxed text-text-secondary">
-          AI practice is off in limited mode. Study stays available; add a Gemini API key to run
-          learning interviews from your plan.
-        </p>
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm leading-relaxed text-text-secondary">
+            AI practice is off in limited mode. Interview Drills and Study stay available; add a
+            Gemini API key to run learning interviews from your plan.
+          </p>
+          {showDrillsLink && (
+            <LinkButton
+              href={`/drills?profile=${encodeURIComponent(careerProfileKey)}`}
+              variant="outline"
+              size="sm"
+            >
+              <Dumbbell aria-hidden className="size-4" />
+              Open Interview Drills
+            </LinkButton>
+          )}
+        </div>
       )}
       {error && (
         <p
@@ -221,7 +236,7 @@ export function LearningPlanPanel({
                 {aiBlocked ? (
                   <LinkButton
                     href={blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy"}
-                    variant={index === 0 ? "default" : "outline"}
+                    variant="outline"
                     size="sm"
                     className="w-full justify-center sm:w-auto"
                   >

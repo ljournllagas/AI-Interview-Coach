@@ -46,12 +46,46 @@ describe("AiUnavailableNotice", () => {
     expect(help.className).toContain("min-h-11");
   });
 
+  it("can render the key CTA as an outline so a task action stays the one solid primary", () => {
+    render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
+        <AiUnavailableNotice feature="coding" actionVariant="outline" />
+      </AiAccessProvider>,
+    );
+
+    const add = screen.getByRole("link", { name: "Add Gemini API key" });
+    expect(add.className).toContain("h-11");
+    expect(add.className).toContain("bg-surface");
+    expect(add.className.split(/\s+/)).not.toContain("bg-primary");
+    expect(screen.getByRole("link", { name: "Get a Gemini API key" })).toBeTruthy();
+  });
+
+  it("defaults the key CTA to the solid primary treatment", () => {
+    renderNotice(missingKey);
+
+    const add = screen.getByRole("link", { name: "Add Gemini API key" });
+    expect(add.className.split(/\s+/)).toContain("bg-primary");
+  });
+
   it("points onboarding notices at the key step", () => {
     renderNotice(missingKey, "current", true);
 
     expect(screen.getByRole("link", { name: "Add Gemini API key" }).getAttribute("href")).toBe(
       "/onboarding?step=gemini-key",
     );
+  });
+
+  it("passes showAction through the provider-backed notice while keeping key help", () => {
+    render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
+        <AiUnavailableNotice feature="coding" showAction={false} />
+      </AiAccessProvider>,
+    );
+
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("key-free Study tools");
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Get a Gemini API key" })).toBeTruthy();
   });
 
   it("shows distinct invalid and revoked guidance", () => {

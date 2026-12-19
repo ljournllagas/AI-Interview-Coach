@@ -13,6 +13,7 @@ const apiFetchMock = vi.mocked(apiFetch);
 
 beforeEach(() => {
   apiFetchMock.mockReset();
+  window.localStorage.clear();
 });
 
 afterEach(cleanup);
@@ -27,7 +28,11 @@ it("keeps_the_delete_confirm_button_focusable_while_the_request_is_running", asy
   );
 
   render(<DeleteAllData />);
-  fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
+  const trigger = screen.getByRole("button", { name: "Delete all data" });
+  expect(trigger.className).toContain("border-danger/40");
+  expect(trigger.className.split(/\s+/)).toContain("bg-surface");
+  expect(trigger.className.split(/\s+/)).not.toContain("bg-danger");
+  fireEvent.click(trigger);
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
     target: { value: "DELETE" },
@@ -42,4 +47,36 @@ it("keeps_the_delete_confirm_button_focusable_while_the_request_is_running", asy
   await act(async () => fail?.(new ApiError(502, "Request failed with status 502")));
 
   expect(within(dialog).getByRole("alert").textContent).toContain("Try again");
+});
+
+it("clears saved drill progress when deleting all data succeeds", async () => {
+  const assign = vi.fn();
+  Object.defineProperty(window, "location", {
+    value: { pathname: "/settings", search: "", assign },
+    writable: true,
+    configurable: true,
+  });
+  apiFetchMock.mockResolvedValue(undefined as never);
+  window.localStorage.setItem("interview-drills-v1", JSON.stringify({ "ai-engineer": {} }));
+  window.localStorage.setItem(
+    "interview-drills-v1:account-a",
+    JSON.stringify({ "ai-engineer": { drill: { rating: "solid", updatedAt: "now" } } }),
+  );
+  window.localStorage.setItem("theme", "dark");
+
+  render(<DeleteAllData />);
+  fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
+    target: { value: "DELETE" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete all data" }));
+
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(assign).toHaveBeenCalledWith("/");
+  expect(window.localStorage.getItem("interview-drills-v1")).toBeNull();
+  expect(window.localStorage.getItem("interview-drills-v1:account-a")).toBeNull();
+  expect(window.localStorage.getItem("theme")).toBe("dark");
 });

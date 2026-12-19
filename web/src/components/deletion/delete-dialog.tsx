@@ -97,7 +97,7 @@ export function DeleteDialog({
   return (
     <>
       <Button
-        variant="destructive"
+        variant="destructiveOutline"
         disabled={busy}
         onClick={() => {
           setError(null);

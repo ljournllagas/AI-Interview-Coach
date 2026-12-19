@@ -436,7 +436,7 @@ export function InterviewRoom({
             )}
             {interview.status !== "ended" && !voiceActive && (
               <Button
-                variant="destructive"
+                variant="destructiveOutline"
                 disabled={busy !== null}
                 onClick={() => setConfirmingEnd(true)}
               >
@@ -446,7 +446,7 @@ export function InterviewRoom({
             )}
             {!active && interview.status !== "ended" && (
               <Button
-                variant="destructive"
+                variant="destructiveOutline"
                 disabled={busy !== null}
                 onClick={() => void act("abandon")}
               >
