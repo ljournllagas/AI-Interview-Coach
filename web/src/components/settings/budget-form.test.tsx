@@ -112,4 +112,21 @@ describe("BudgetForm", () => {
     expect(input.getAttribute("aria-describedby")).toBe(alert.id);
     expect(apiFetchMock).not.toHaveBeenCalled();
   });
+
+  it("marks the budget as inactive instead of showing spend when AI is off", () => {
+    render(
+      <BudgetForm
+        monthlyBudgetPhp={1000}
+        defaultDurationMinutes={30}
+        usage={{ spentPhp: 0, capPhp: 1000, remainingPhp: 1000 }}
+        account={account}
+        aiInactive
+      />,
+    );
+
+    expect(screen.getByText(/AI features are off, so this budget is not being used/)).toBeTruthy();
+    expect(screen.queryByText(/used this month/)).toBeNull();
+    expect(screen.queryByText(/remaining/)).toBeNull();
+    expect((screen.getByLabelText("Monthly AI budget") as HTMLInputElement).value).toBe("1000");
+  });
 });

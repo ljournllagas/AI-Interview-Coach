@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
@@ -16,7 +17,11 @@ import { GeminiKeySection } from "@/components/settings/gemini-key-section";
 import { PrivacySection, type AiConsent } from "@/components/settings/privacy-section";
 import { SettingsNav } from "@/components/settings/settings-nav";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LinkButton } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { StatusPill } from "@/components/ui/status-pill";
+import type { Bootstrap } from "@/lib/api/client";
+import { aiAccessBlockers } from "@/lib/ai/key-state";
 import type { GeminiKeyMetadata, OnboardingView } from "@/lib/onboarding/types";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
@@ -49,27 +54,27 @@ export default async function SettingsPage() {
   let keyMetadata: GeminiKeyMetadata;
   let onboarding: OnboardingView;
   let email: string;
+  let bootstrap: Bootstrap | null = null;
   let budget: { spentPhp: number; capPhp: number; remainingPhp: number } | null;
 
   try {
-    const [settingsView, developerProfile, me, profileOptions, bootstrap, selectionView, key, onboardingView] =
+    const [settingsView, developerProfile, me, profileOptions, bootstrapValue, selectionView, key, onboardingView] =
       await Promise.all([
         serverApiJson<SettingsView>("/api/v1/settings"),
         serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
         serverApiJson<{ email: string }>("/auth/me"),
         serverApiJson<ProfileOption[]>("/api/v1/career-profiles").catch(() => []),
-        serverApiJson<{ budget: { spentPhp: number; capPhp: number; remainingPhp: number } }>(
-          "/api/v1/bootstrap",
-        ).catch(() => null),
+        serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
         serverApiJson<{ profiles: SelectedProfileRow[] }>("/api/v1/career-profile-selections"),
         serverApiJson<GeminiKeyMetadata>("/api/v1/settings/gemini-key"),
         serverApiJson<OnboardingView>("/api/v1/onboarding"),
       ]);
+    bootstrap = bootstrapValue;
     settings = settingsView;
     profile = developerProfile;
     email = me.email;
     careerProfiles = Array.isArray(profileOptions) ? profileOptions : [];
-    budget = bootstrap?.budget ?? null;
+    budget = bootstrapValue?.budget ?? null;
     selections = selectionView;
     keyMetadata = key;
     onboarding = onboardingView;
@@ -81,6 +86,13 @@ export default async function SettingsPage() {
     throw error;
   }
 
+  const aiAccess = bootstrap?.aiAccess;
+  const aiConsentState = bootstrap?.aiConsentState ?? "current";
+  const aiBlocked = aiAccess ? !aiAccess.aiAvailable : false;
+  const blockers = aiAccess
+    ? aiAccessBlockers(aiAccess, aiConsentState)
+    : { needsKey: false, needsConsent: false };
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -88,10 +100,36 @@ export default async function SettingsPage() {
         description="Manage your profile, Career Profiles, Gemini API key, appearance, AI budget, privacy and account."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
+      {aiBlocked && aiAccess && (
+        <div
+          role="status"
+          className="flex flex-col items-start gap-2 rounded-tile border border-warning/30 bg-warning/5 px-3.5 py-2.5 text-sm text-text-secondary sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1"
+        >
+          <StatusPill tone="warning">
+            {blockers.needsKey
+              ? aiAccess.limitedMode
+                ? "Limited mode"
+                : "Gemini API key needed"
+              : "AI consent needed"}
+          </StatusPill>
+          <span className="w-full min-w-0 leading-relaxed sm:w-auto sm:flex-1">
+            {blockers.needsKey
+              ? "AI interviews and generation are off. Study workspaces, Career Profiles and available Coding Lab challenges stay available."
+              : "Review and accept the current AI privacy notice to use AI features."}
+          </span>
+          <Link
+            href={blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy"}
+            className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+          >
+            {blockers.needsKey ? "Add Gemini API key" : "Review AI consent"}
+          </Link>
+        </div>
+      )}
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
         <SettingsNav sections={sections} />
 
-        <div className="flex max-w-3xl flex-col gap-4">
+        <div className="flex w-full min-w-0 max-w-3xl flex-col gap-4">
           <Card id="appearance" className="scroll-mt-36 lg:scroll-mt-24">
             <CardHeader>
               <CardTitle>Appearance</CardTitle>
@@ -107,8 +145,16 @@ export default async function SettingsPage() {
               <CardTitle>Developer Profile</CardTitle>
               <CardDescription>Used to prefill new interviews and set a default level.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-col gap-4">
               <DeveloperProfileForm initialProfile={profile} account={email} />
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+                <p className="text-xs text-text-muted">
+                  Walk through onboarding again; your saved profile and selections are kept.
+                </p>
+                <LinkButton href="/onboarding?mode=edit" variant="outline" size="sm">
+                  Re-run guided setup
+                </LinkButton>
+              </div>
             </CardContent>
           </Card>
 
@@ -122,9 +168,14 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="gemini-key" className="scroll-mt-36 lg:scroll-mt-24">
+          <Card
+            id="gemini-key"
+            tabIndex={-1}
+            aria-labelledby="gemini-key-heading"
+            className="scroll-mt-36 focus:outline-none lg:scroll-mt-24"
+          >
             <CardHeader>
-              <CardTitle>Gemini API key</CardTitle>
+              <CardTitle id="gemini-key-heading">Gemini API key</CardTitle>
               <CardDescription>AI features use your own verified, encrypted Gemini API key.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -139,7 +190,11 @@ export default async function SettingsPage() {
           <Card id="ai-budget" className="scroll-mt-36 lg:scroll-mt-24">
             <CardHeader>
               <CardTitle>AI Budget</CardTitle>
-              <CardDescription>Cap monthly spend and set the default session length.</CardDescription>
+              <CardDescription>
+                {aiBlocked
+                  ? "Used for AI interviews and study generation once you add a Gemini API key."
+                  : "Cap monthly spend and set the default session length."}
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <BudgetForm
@@ -147,6 +202,7 @@ export default async function SettingsPage() {
                 defaultDurationMinutes={settings.defaultDurationMinutes}
                 usage={budget}
                 account={email}
+                aiInactive={aiBlocked}
               />
             </CardContent>
           </Card>

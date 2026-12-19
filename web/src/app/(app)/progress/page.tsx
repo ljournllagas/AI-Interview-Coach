@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { AiAccessNotice } from "@/components/ai/ai-unavailable-notice";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { LearningPlanPanel } from "@/components/progress/learning-plan-panel";
 import { LearningRecommendations } from "@/components/progress/learning-recommendations";
@@ -15,6 +16,7 @@ import { ScoreBar } from "@/components/ui/score-bar";
 import { SignalOrb } from "@/components/ui/signal-orb";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { Bootstrap } from "@/lib/api/client";
+import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profiles/defaults";
@@ -66,31 +68,39 @@ export default async function ProgressPage(
   let skills: SkillsProgressView | null = null;
   let recommendations: LearningRecommendationView[] = [];
   let plan: LearningPlanView | null = null;
+  let codingChallenges: { careerProfileKey: string }[] = [];
   let defaultProfileKey: string | null = null;
   let defaultTargetLevel: string | null = null;
+  let bootstrap: Bootstrap | null = null;
 
   try {
     profiles = await serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles");
     if (profiles.length > 0) {
-      const [developerProfile, bootstrap] = await Promise.all([
+      const [developerProfile, bootstrapValue] = await Promise.all([
         serverApiJson<{ defaultTargetLevel: string | null }>("/api/v1/developer-profile").catch(
           () => null,
         ),
         serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
       ]);
-      defaultProfileKey = bootstrap?.primaryCareerProfileKey ?? null;
+      bootstrap = bootstrapValue;
+      defaultProfileKey = bootstrapValue?.primaryCareerProfileKey ?? null;
       defaultTargetLevel = developerProfile?.defaultTargetLevel ?? null;
       selected = resolveCareerProfile(profiles, requestedKey, defaultProfileKey) ?? null;
       if (selected) {
         const query = `careerProfileKey=${encodeURIComponent(selected.key)}`;
-        [overview, skills, recommendations, plan] = await Promise.all([
+        let loadedChallenges: { careerProfileKey: string }[] = [];
+        [overview, skills, recommendations, plan, loadedChallenges] = await Promise.all([
           serverApiJson<ProgressOverviewView>(`/api/v1/progress/overview?${query}`),
           serverApiJson<SkillsProgressView>(`/api/v1/progress/skills?${query}`),
           serverApiJson<LearningRecommendationView[]>(
             `/api/v1/learning-recommendations?${query}`,
           ),
           serverApiJson<LearningPlanView>(`/api/v1/learning-plan?${query}`).catch(() => null),
+          serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(
+            () => [],
+          ),
         ]);
+        codingChallenges = Array.isArray(loadedChallenges) ? loadedChallenges : [];
       }
     }
   } catch (error) {
@@ -135,6 +145,14 @@ export default async function ProgressPage(
   }
 
   const hasReports = overview.completedReportCount > 0;
+  const aiAccess = bootstrap?.aiAccess;
+  const aiConsentState = bootstrap?.aiConsentState ?? "current";
+  const aiBlocked = aiAccess ? !aiAccess.aiAvailable : false;
+  const blockers = aiAccess
+    ? aiAccessBlockers(aiAccess, aiConsentState)
+    : { needsKey: false, needsConsent: false };
+  const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
+  const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";
   const dimensions = [...overview.dimensions].sort(
     (left, right) => left.score - right.score || left.key.localeCompare(right.key),
   );
@@ -146,6 +164,9 @@ export default async function ProgressPage(
     : resolveLearningLevel(null, defaultTargetLevel);
   const selectedPresentation = profilePresentation(selected.key);
   const SelectedProfileIcon = selectedPresentation.icon;
+  const canCodeLab =
+    Array.isArray(codingChallenges) &&
+    codingChallenges.some((challenge) => challenge?.careerProfileKey === selected.key);
   if (latestLevel) practiceQuery.set("level", latestLevel);
   const practiceHref = `/interviews/new?${practiceQuery.toString()}`;
   const latestHref = overview.latest
@@ -161,16 +182,33 @@ export default async function ProgressPage(
         description="See how you are doing in each Career Profile, with practice scores, gaps and next steps."
         actions={
           hasReports ? (
-            <LinkButton
-              href={practiceHref}
-              variant={plan && plan.items.length > 0 ? "outline" : "default"}
-            >
-              <Sparkles aria-hidden className="size-4" />
-              Practice next
-            </LinkButton>
+            aiBlocked ? (
+              <LinkButton href={unlockHref} variant="outline">
+                <Sparkles aria-hidden className="size-4" />
+                {unlockLabel}
+              </LinkButton>
+            ) : (
+              <LinkButton
+                href={practiceHref}
+                variant={plan && plan.items.length > 0 ? "outline" : "default"}
+              >
+                <Sparkles aria-hidden className="size-4" />
+                Practice next
+              </LinkButton>
+            )
           ) : undefined
         }
       />
+
+      {aiBlocked && aiAccess && (
+        <section aria-label="AI access status">
+          <AiAccessNotice
+            aiAccess={aiAccess}
+            aiConsentState={aiConsentState}
+            feature="progress"
+          />
+        </section>
+      )}
 
       <div className="flex flex-col gap-6">
         <nav
@@ -213,7 +251,7 @@ export default async function ProgressPage(
             Viewing a track.{" "}
             <Link
               href={`/progress?profile=${encodeURIComponent(defaultProfileKey)}`}
-              className="font-medium text-primary hover:underline"
+              className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
             >
               Back to your default profile
             </Link>
@@ -277,8 +315,36 @@ export default async function ProgressPage(
             <EmptyState
               icon={ChartNoAxesCombined}
               title={`No completed reports for ${selected.displayName} yet`}
-              description="Finish an interview in this Career Profile to see its score trend, dimension breakdown and recurring gaps. Your skill catalogue and recommendations stay available below."
-              action={<LinkButton href={practiceHref}>{startInterviewLabel(selected.displayName)}</LinkButton>}
+              description={
+                aiBlocked
+                  ? `AI interviews and report scoring unlock once you add a Gemini API key. Study workspaces and ${
+                      canCodeLab ? "Coding Lab stay" : "Career Profiles stay"
+                    } available while AI features are off.`
+                  : "Finish an interview in this Career Profile to see its score trend, dimension breakdown and recurring gaps. Your skill catalogue and recommendations stay available below."
+              }
+              action={
+                aiBlocked ? (
+                  <>
+                    <LinkButton href="/study" variant="outline">
+                      Open Study
+                    </LinkButton>
+                    {canCodeLab ? (
+                      <LinkButton href="/coding" variant="outline">
+                        Open Coding Lab
+                      </LinkButton>
+                    ) : (
+                      <LinkButton
+                        href={`/career-profiles?profile=${encodeURIComponent(selected.key)}&level=${planLevel}`}
+                        variant="outline"
+                      >
+                        Explore Career Profile
+                      </LinkButton>
+                    )}
+                  </>
+                ) : (
+                  <LinkButton href={practiceHref}>{startInterviewLabel(selected.displayName)}</LinkButton>
+                )
+              }
               className="py-8 sm:py-10"
             />
           ) : (

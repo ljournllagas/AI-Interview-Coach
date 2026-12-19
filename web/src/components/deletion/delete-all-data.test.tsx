@@ -32,9 +32,9 @@ it("keeps_the_delete_confirm_button_focusable_while_the_request_is_running", asy
   fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
     target: { value: "DELETE" },
   });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Delete everything" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete all data" }));
 
-  const confirm = within(dialog).getByRole("button", { name: "Delete everything" });
+  const confirm = within(dialog).getByRole("button", { name: "Delete all data" });
   // A disabled button drops focus to <body>, so the still-open dialog would lose its place.
   expect(confirm.hasAttribute("disabled")).toBe(false);
   expect(confirm.getAttribute("aria-disabled")).toBe("true");

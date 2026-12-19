@@ -86,7 +86,7 @@ describe("OnboardingPage", () => {
 
     render(await OnboardingPage({ searchParams: Promise.resolve({ mode: "edit" }) }));
 
-    expect(screen.getByRole("heading", { name: "Edit onboarding choices" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Edit your setup" })).toBeTruthy();
   });
 
   it("renders the current step form", async () => {

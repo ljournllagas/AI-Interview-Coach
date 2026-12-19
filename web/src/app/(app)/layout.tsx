@@ -53,7 +53,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <AiAccessProvider initialAiAccess={bootstrap?.aiAccess}>
+    <AiAccessProvider
+      initialAiAccess={bootstrap?.aiAccess}
+      initialAiConsentState={bootstrap?.aiConsentState}
+    >
     <div className="flex min-h-screen">
       <a
         href="#main-content"

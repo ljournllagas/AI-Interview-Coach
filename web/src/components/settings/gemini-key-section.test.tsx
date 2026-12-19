@@ -28,6 +28,7 @@ const missing: GeminiKeyMetadata = {
 beforeEach(() => {
   apiFetchMock.mockReset();
   invalidateBootstrapMock.mockReset();
+  window.location.hash = "";
 });
 afterEach(cleanup);
 
@@ -109,5 +110,42 @@ describe("GeminiKeySection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add API key" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Rate limit reached. Wait 30s and try again.");
+  });
+
+  it("replaces the duplicate inline callout with the input, button and key help link", () => {
+    render(
+      <GeminiKeySection initialMetadata={missing} isOwner={false} limitedModeAcknowledged={false} />,
+    );
+
+    expect(screen.queryByRole("link", { name: "Add API key" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add API key" })).toBeTruthy();
+    expect(screen.getByLabelText("Gemini API key").id).toBe("gemini-key-input");
+    const help = screen.getByRole("link", { name: "Get a Gemini API key" });
+    expect(help.getAttribute("href")).toBe("https://aistudio.google.com/apikey");
+    expect(help.getAttribute("target")).toBe("_blank");
+    expect(help.getAttribute("rel")).toBe("noreferrer noopener");
+    expect(help.className).toContain("min-h-11");
+  });
+
+  it("focuses the key input when landing on or navigating to #gemini-key", async () => {
+    window.location.hash = "#gemini-key";
+    render(
+      <GeminiKeySection initialMetadata={missing} isOwner={false} limitedModeAcknowledged={false} />,
+    );
+    const input = screen.getByLabelText("Gemini API key");
+    expect(document.activeElement).toBe(input);
+
+    cleanup();
+    window.location.hash = "";
+    render(
+      <GeminiKeySection initialMetadata={missing} isOwner={false} limitedModeAcknowledged={false} />,
+    );
+    expect(document.activeElement).not.toBe(screen.getByLabelText("Gemini API key"));
+
+    window.location.hash = "#gemini-key";
+    fireEvent(window, new Event("hashchange"));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText("Gemini API key")),
+    );
   });
 });

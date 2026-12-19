@@ -129,7 +129,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   const failed = typeof params.error === "string";
 
   return (
-    <main className="relative grid min-h-screen overflow-hidden bg-background lg:grid-cols-[1.12fr_0.88fr]">
+    <main className="relative grid min-h-screen grid-cols-[minmax(0,1fr)] overflow-hidden bg-background lg:grid-cols-[1.12fr_0.88fr]">
       <div className="absolute top-4 right-4 z-30 sm:top-5 sm:right-5">
         <ThemeToggle localOnly />
       </div>
@@ -181,11 +181,11 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         </ul>
       </section>
 
-      <section className="relative flex min-h-screen items-center justify-center bg-background px-5 py-20 sm:px-8 lg:px-12">
+      <section className="relative flex min-h-screen min-w-0 w-full items-center justify-center bg-background px-5 py-20 sm:px-8 lg:px-12">
         <div aria-hidden className="studio-page-glow pointer-events-none absolute inset-0" />
         <div aria-hidden className="paper-dots pointer-events-none absolute inset-0 opacity-35 [mask-image:radial-gradient(70%_60%_at_50%_35%,black,transparent)]" />
 
-        <div className="rise-in relative flex w-full max-w-[27rem] flex-col gap-6">
+        <div className="rise-in relative flex w-full min-w-0 max-w-[27rem] flex-col gap-6">
           <div className="flex flex-col gap-5 lg:hidden">
             <BrandLockup />
             <div className="stage-panel p-5">
@@ -196,13 +196,17 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
               <p className="mt-3 text-sm leading-relaxed text-stage-secondary">
                 Adaptive technical interviews, evidence-backed feedback, and a report you can act on.
               </p>
-              <div className="mt-4 flex items-center gap-3 border-t border-white/10 pt-4 text-xs text-stage-secondary">
-                <span className="inline-flex items-center gap-1.5 text-stage-mint">
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 pt-4 text-xs text-stage-secondary">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-stage-mint">
                   <span className="size-1.5 rounded-full bg-stage-mint-strong" />
                   Live rehearsal
                 </span>
-                <span className="text-white/30">·</span>
-                <span>Evidence-backed report</span>
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span aria-hidden className="text-white/30">
+                    ·
+                  </span>
+                  Evidence-backed report
+                </span>
               </div>
             </div>
           </div>
@@ -235,9 +239,13 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
 
               <a
                 href={`/auth/login?returnUrl=${encodeURIComponent(returnUrl)}`}
-                className={buttonVariants({ size: "lg", className: "h-12 w-full" })}
+                className={buttonVariants({ className: "w-full" })}
               >
-                <svg aria-hidden viewBox="0 0 48 48" className="size-5 rounded-full bg-white p-0.5">
+                <svg
+                  aria-hidden
+                  viewBox="0 0 48 48"
+                  className="size-5 shrink-0 rounded-full bg-white p-0.5"
+                >
                   <path
                     fill="#EA4335"
                     d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
@@ -255,7 +263,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                     d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
                   />
                 </svg>
-                Sign in or create an account with Google
+                Continue with Google
               </a>
 
               <p className="text-xs leading-relaxed text-text-muted">

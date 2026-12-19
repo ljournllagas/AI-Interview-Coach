@@ -11,6 +11,7 @@ import type {
   CodingFeedbackView,
 } from "@/lib/coding/types";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { CodingLab, toAttemptView } from "./coding-lab";
 
 vi.mock("@monaco-editor/react", () => ({
@@ -188,6 +189,37 @@ describe("CodingLab", () => {
       screen.getByRole("link", { name: "Practice in an interview" }).getAttribute("href"),
     ).toBe("/interviews/new?profile=engineering-manager");
     expect(screen.queryByTestId("editor-coding/distinct-in-order.cs")).toBeNull();
+  });
+
+  it("routes the interview-only card CTA to the key settings when AI is unavailable", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "missing",
+          keySource: "none",
+          maskedKey: null,
+          tier: null,
+          limitedMode: true,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="current"
+      >
+        <CodingLab
+          challenges={challenges}
+          defaultProfileKey="engineering-manager"
+          defaultProfileName="Engineering Manager"
+        />
+      </AiAccessProvider>,
+    );
+
+    const cta = screen.getByRole("link", { name: "Add Gemini API key to practice" });
+    expect(cta.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(screen.queryByRole("link", { name: "Practice in an interview" })).toBeNull();
+    expect(
+      screen.getByText(
+        /add a Gemini API key to practice Engineering Manager scenarios in an interview/,
+      ),
+    ).toBeTruthy();
   });
 
   it("renders hard difficulty labels", async () => {

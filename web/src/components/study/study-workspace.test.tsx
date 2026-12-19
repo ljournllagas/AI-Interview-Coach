@@ -111,7 +111,8 @@ describe("StudyWorkspace", () => {
     expect(screen.getByRole("heading", { name: "Notes" })).toBeTruthy();
     expect(screen.getByText("Knowledge")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Lesson 1: Delivery semantics" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "One win" })).toBeTruthy();
+    expect(screen.getByText("One win").tagName).toBe("P");
+    expect(screen.getByText("Retrieval quiz").tagName).toBe("P");
     expect(screen.getByText("Primary source: Queue guide")).toBeTruthy();
     expect(screen.getAllByText("Queue guide").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("Follow-up: Review tomorrow.")).toBeTruthy();
@@ -121,6 +122,56 @@ describe("StudyWorkspace", () => {
     expect(container.textContent).not.toContain("study-lesson-1");
     expect(container.textContent).not.toContain("test-reasoning");
     expect(container.textContent).not.toContain("knowledge");
+  });
+
+  it("keeps the workspace section count pill at the 12px floor", () => {
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Workspace sections" });
+    const spans = [...nav.querySelectorAll("span")];
+    expect(spans.some((span) => span.className.includes("text-[11px]"))).toBe(false);
+    expect(spans.some((span) => span.className.includes("text-xs"))).toBe(true);
+  });
+
+  it("keeps a non-skipping heading outline from sections through lesson prose", () => {
+    const base = workspace();
+    const withHeadings = workspace({
+      lessons: [
+        {
+          ...base.lessons[0],
+          bodyMarkdown:
+            "## Start with the command count\n\nIntro.\n\n### A smaller step\n\nDetails.",
+        },
+      ],
+      referenceDocs: [
+        {
+          ...base.referenceDocs[0],
+          bodyMarkdown: "## Delivery checklist\n\nKeep it short.",
+        },
+      ],
+    });
+
+    const { container } = render(
+      <StudyWorkspace initial={withHeadings} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Start with the command count" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 5, name: "A smaller step" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Mission" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Lesson 1: Delivery semantics" })).toBeTruthy();
+    expect(screen.getByText("One win").tagName).toBe("P");
+    expect(screen.getByText("Retrieval quiz").tagName).toBe("P");
+
+    const levels = [...container.querySelectorAll("h1,h2,h3,h4,h5,h6")].map((heading) =>
+      Number(heading.tagName.slice(1)),
+    );
+    for (let index = 1; index < levels.length; index += 1) {
+      expect(levels[index] - levels[index - 1]).toBeLessThanOrEqual(1);
+    }
   });
 
   it("disables generation without resources, consent or budget", () => {

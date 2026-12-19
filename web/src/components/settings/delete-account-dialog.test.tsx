@@ -29,7 +29,12 @@ afterEach(cleanup);
 async function openAndConfirm() {
   fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
   const dialog = await screen.findByRole("dialog");
-  fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
+  const input = within(dialog).getByLabelText("Type DELETE to confirm");
+  expect(input.getAttribute("aria-describedby")).toBe("delete-account-consequence");
+  expect(within(dialog).getByText(/permanently deletes your account/).id).toBe(
+    "delete-account-consequence",
+  );
+  fireEvent.change(input, {
     target: { value: "DELETE" },
   });
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));

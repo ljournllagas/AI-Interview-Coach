@@ -533,7 +533,7 @@ export function StudyWorkspace({
                 <span className="hidden sm:inline">{section.label}</span>
               )}
               {section.count !== undefined && (
-                <span className="rounded-full bg-background px-1.5 py-0.5 text-[11px] font-medium text-text-secondary tabular-nums">
+                <span className="rounded-full bg-background px-1.5 py-0.5 text-xs font-medium text-text-secondary tabular-nums">
                   {section.count}
                 </span>
               )}
@@ -698,14 +698,14 @@ export function StudyWorkspace({
                       )}
                     </div>
                     <div className="flex flex-col gap-1 rounded-field border border-primary/20 bg-primary-subtle/60 px-3.5 py-3">
-                      <h4 className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                      <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                         One win
-                      </h4>
+                      </p>
                       <p className="text-sm leading-relaxed font-medium text-text-primary">
                         {lesson.oneWin}
                       </p>
                     </div>
-                    <MarkdownView markdown={lesson.bodyMarkdown} size="lesson" />
+                    <MarkdownView markdown={lesson.bodyMarkdown} size="lesson" headingOffset={2} />
                     <div className="flex flex-col gap-1.5 border-t border-border pt-3 text-xs leading-relaxed text-text-secondary">
                       <p>
                         {`Primary source: ${
@@ -940,7 +940,7 @@ export function StudyWorkspace({
                       <h3 className="font-heading text-lg font-semibold text-text-primary">
                         {doc.title}
                       </h3>
-                      <MarkdownView markdown={doc.bodyMarkdown} size="lesson" />
+                      <MarkdownView markdown={doc.bodyMarkdown} size="lesson" headingOffset={2} />
                       <div className="border-t border-border pt-3">
                         <CitationList citations={doc.citations} />
                       </div>

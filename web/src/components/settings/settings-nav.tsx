@@ -133,13 +133,13 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
 
   return (
     <>
-      <div className="sticky top-16 z-10 bg-background/95 py-1.5 backdrop-blur lg:hidden">
+      <div className="sticky top-16 z-10 min-w-0 bg-background/95 py-1.5 backdrop-blur lg:hidden">
         <label htmlFor="settings-section" className="field-label mb-1.5 block">
           Jump to section
         </label>
         <select
           id="settings-section"
-          className="field-input"
+          className="field-input w-full min-w-0"
           value={active}
           onChange={(event) => {
             const id = event.target.value;
@@ -161,7 +161,7 @@ export function SettingsNav({ sections }: { sections: { id: string; label: strin
           ))}
         </select>
       </div>
-      <nav aria-label="Settings sections" className="hidden lg:block">
+      <nav aria-label="Settings sections" className="hidden min-w-0 lg:block">
         <ul className="sticky top-24 flex flex-col gap-1 rounded-panel border border-border bg-surface p-2 shadow-[var(--shadow-low)]">
           {sections.map((section) => (
             <li key={section.id}>

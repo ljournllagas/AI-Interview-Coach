@@ -1,4 +1,5 @@
-import ReactMarkdown, { type UrlTransform } from "react-markdown";
+import type { ReactNode } from "react";
+import ReactMarkdown, { type Components, type UrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { cn } from "@/lib/utils";
@@ -22,15 +23,34 @@ function safeUrl(url: string): string {
 
 const urlTransform: UrlTransform = (url) => safeUrl(url);
 
+/** Shift lesson prose headings to H4+ so they nest under the lesson title. */
+function shiftedHeadings(offset: number): Components {
+  const make = (level: number) => {
+    const Tag = `h${Math.min(6, Math.max(4, level + offset))}` as
+      | "h4"
+      | "h5"
+      | "h6";
+    function Heading({ children }: { children?: ReactNode }) {
+      return <Tag>{children}</Tag>;
+    }
+    return Heading;
+  };
+
+  return { h1: make(1), h2: make(2), h3: make(3), h4: make(4), h5: make(5), h6: make(6) };
+}
+
 /** GFM Markdown with house tokens. Raw HTML is never rendered or injected. */
 export function MarkdownView({
   markdown,
   className,
   size = "default",
+  headingOffset = 0,
 }: {
   markdown: string;
   className?: string;
   size?: "default" | "lesson";
+  /** Added to each markdown heading level (clamped to h6). */
+  headingOffset?: number;
 }) {
   const lesson = size === "lesson";
 
@@ -44,7 +64,7 @@ export function MarkdownView({
           : "text-sm leading-relaxed text-text-secondary",
         "[&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0",
         lesson
-          ? "[&_h1]:mt-6 [&_h1]:mb-2.5 [&_h1]:font-heading [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-[-0.025em] [&_h1]:text-text-primary [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-[-0.02em] [&_h2]:text-text-primary [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:font-heading [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-text-primary [&_h4]:mt-4 [&_h4]:mb-1.5 [&_h4]:font-semibold [&_h4]:text-text-primary"
+          ? "[&_h1]:mt-6 [&_h1]:mb-2.5 [&_h1]:font-heading [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-[-0.025em] [&_h1]:text-text-primary [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-[-0.02em] [&_h2]:text-text-primary [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:font-heading [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-text-primary [&_h4]:mt-6 [&_h4]:mb-2.5 [&_h4]:font-heading [&_h4]:text-lg [&_h4]:font-semibold [&_h4]:tracking-[-0.02em] [&_h4]:text-text-primary sm:[&_h4]:text-xl [&_h5]:mt-4 [&_h5]:mb-1.5 [&_h5]:font-heading [&_h5]:text-base [&_h5]:font-semibold [&_h5]:text-text-primary [&_h6]:mt-3 [&_h6]:mb-1 [&_h6]:text-sm [&_h6]:font-semibold [&_h6]:text-text-primary"
           : "[&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:font-heading [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:tracking-[-0.025em] [&_h1]:text-text-primary [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:font-heading [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-[-0.02em] [&_h2]:text-text-primary [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:font-heading [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-text-primary [&_h4]:mt-3 [&_h4]:mb-1 [&_h4]:font-semibold [&_h4]:text-text-primary",
         "[&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-primary-hover",
         "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1",
@@ -64,6 +84,7 @@ export function MarkdownView({
         remarkPlugins={[remarkGfm]}
         urlTransform={urlTransform}
         components={{
+          ...(headingOffset !== 0 ? shiftedHeadings(headingOffset) : {}),
           table({ children }) {
             return (
               <div className="my-3 max-w-full overflow-x-auto rounded-field border border-border">

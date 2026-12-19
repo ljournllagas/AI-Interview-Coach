@@ -203,6 +203,16 @@ describe("SettingsPage", () => {
     expect(screen.getByText("Privacy & AI")).toBeTruthy();
   });
 
+  it("links to the guided setup edit flow from the Developer Profile card", async () => {
+    mockSettings();
+
+    render(await SettingsPage());
+
+    const link = screen.getByRole("link", { name: "Re-run guided setup" });
+    expect(link.getAttribute("href")).toBe("/onboarding?mode=edit");
+    expect(link.className).toContain("h-11");
+  });
+
   it("renders_voice_consent_row_and_withdraw_posts", async () => {
     mockSettings();
     apiFetchMock.mockResolvedValue(undefined as never);
@@ -326,6 +336,83 @@ describe("SettingsPage", () => {
     expect(apiFetchMock).not.toHaveBeenCalled();
   });
 
+  it("keeps_limited_mode_visible_and_annotates_the_budget_card", async () => {
+    mockSettings();
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      switch (path) {
+        case "/api/v1/settings":
+          return settingsView as never;
+        case "/api/v1/developer-profile":
+          return {
+            displayName: "Ada",
+            currentRole: "Engineer",
+            yearsExperience: 4.5,
+            defaultTargetLevel: "senior",
+          } as never;
+        case "/auth/me":
+          return { email: "ada@example.com" } as never;
+        case "/api/v1/career-profiles":
+          return [{ key: "ai-engineer", displayName: "AI Engineer", description: "AI profile." }] as never;
+        case "/api/v1/bootstrap":
+          return {
+            aiConsentState: "current",
+            aiAccess: {
+              keyState: "missing",
+              keySource: "none",
+              maskedKey: null,
+              tier: null,
+              limitedMode: true,
+              aiAvailable: false,
+            },
+            budget: { capPhp: 1000, spentPhp: 0, reservedPhp: 0, remainingPhp: 1000, warning: false },
+          } as never;
+        case "/api/v1/career-profile-selections":
+          return {
+            profiles: [
+              {
+                profileKey: "ai-engineer",
+                displayName: "AI Engineer",
+                description: "AI profile.",
+                isPrimary: true,
+                selectedAt: "2026-12-19T00:00:00Z",
+              },
+            ],
+          } as never;
+        case "/api/v1/settings/gemini-key":
+          return keyMetadata as never;
+        case "/api/v1/onboarding":
+          return onboardingView as never;
+        default:
+          throw new Error(`unexpected path: ${path}`);
+      }
+    });
+
+    const { container } = render(await SettingsPage());
+
+    expect(screen.getByRole("status").textContent).toContain("Limited mode");
+    const banner = screen.getByRole("status");
+    expect(banner.className).toContain("flex-col");
+    expect(banner.className).toContain("sm:flex-row");
+    expect(
+      screen.getByText(
+        /AI interviews and generation are off\. Study workspaces, Career Profiles and available Coding Lab challenges stay available\./,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Used for AI interviews and study generation once you add a Gemini API key."),
+    ).toBeTruthy();
+    expect(screen.getByText(/AI features are off, so this budget is not being used/)).toBeTruthy();
+    expect(screen.queryByText(/used this month/)).toBeNull();
+
+    const keyCard = document.getElementById("gemini-key");
+    expect(keyCard?.getAttribute("tabindex")).toBe("-1");
+    expect(keyCard?.getAttribute("aria-labelledby")).toBe("gemini-key-heading");
+
+    const grid = container.querySelector("div.grid.gap-6");
+    expect(grid?.className).toContain("grid-cols-[minmax(0,1fr)]");
+    expect(grid?.className).toContain("lg:grid-cols-[12rem_minmax(0,1fr)]");
+  });
+
   it("deletes_all_data_only_after_typing_DELETE_and_reloads_the_app", async () => {
     mockSettings();
     apiFetchMock.mockResolvedValue(undefined);
@@ -348,17 +435,20 @@ describe("SettingsPage", () => {
     expect(
       within(dialog).getByText(/Backups age out within 30 days/),
     ).toBeTruthy();
+    expect(
+      within(dialog).getByLabelText("Type DELETE to confirm").getAttribute("aria-describedby"),
+    ).toBe("delete-all-consequence");
 
     fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
       target: { value: "delete" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete everything" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete all data" }));
     expect(apiFetchMock).not.toHaveBeenCalled();
 
     fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
       target: { value: "DELETE" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete everything" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete all data" }));
 
     await waitFor(() =>
       expect(apiFetchMock).toHaveBeenCalledWith(

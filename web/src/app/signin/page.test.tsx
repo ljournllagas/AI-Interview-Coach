@@ -16,10 +16,28 @@ describe("SignInPage", () => {
     ).toBeTruthy();
     expect(screen.getByText(/Google may temporarily retain Live session context/)).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "Sign in or create an account with Google" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Continue with Google" }).getAttribute("href"),
     ).toBe("/auth/login?returnUrl=%2Fsettings%3Fx%3D1");
     expect(screen.getByText(/any verified Google account/)).toBeTruthy();
     expect(screen.getByText(/isolated from other users/)).toBeTruthy();
+  });
+
+  it("keeps the mobile grid column shrinkable and the Google CTA compact", async () => {
+    const { container } = render(
+      await SignInPage({ searchParams: Promise.resolve({}) }),
+    );
+
+    const main = container.querySelector("main");
+    expect(main?.className).toContain("grid-cols-[minmax(0,1fr)]");
+    expect(main?.className).toContain("lg:grid-cols-[1.12fr_0.88fr]");
+    const cta = screen.getByRole("link", { name: "Continue with Google" });
+    expect(cta.className).toContain("w-full");
+    expect(cta.className).toContain("h-11");
+    expect(cta.className).not.toContain("whitespace-normal");
+    const report = screen.getByText("Evidence-backed report");
+    expect(report.className).toContain("whitespace-nowrap");
+    expect(report.parentElement?.className).toContain("flex-wrap");
+    expect(report.querySelector("[aria-hidden]")?.textContent).toBe("·");
   });
 
   it("shows_error_message_on_error_param", async () => {
@@ -27,7 +45,7 @@ describe("SignInPage", () => {
 
     expect(screen.getByRole("alert").textContent).toBe("Sign-in didn't work. Please try again.");
     expect(
-      screen.getByRole("link", { name: "Sign in or create an account with Google" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Continue with Google" }).getAttribute("href"),
     ).toBe("/auth/login?returnUrl=%2F");
   });
 });

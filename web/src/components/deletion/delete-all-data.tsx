@@ -62,7 +62,8 @@ export function DeleteAllData() {
   return (
     <>
       <Button
-        variant="destructive"
+        variant="outline"
+        className="border-danger/40 text-danger hover:border-danger/60 hover:bg-danger/5 hover:text-danger"
         onClick={() => {
           setConfirm("");
           setError(null);
@@ -119,7 +120,7 @@ export function DeleteAllData() {
               className={busy ? "pointer-events-none opacity-50" : undefined}
               onClick={() => void remove()}
             >
-              Delete everything
+              Delete all data
             </Button>
           </DialogFooter>
         </DialogContent>

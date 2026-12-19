@@ -24,10 +24,11 @@ const missing: AiAccess = {
 };
 
 function Probe() {
-  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const { aiAccess, aiConsentState, refreshAiAccess } = useAiAccess();
   return (
     <div>
       <span data-testid="state">{`${aiAccess.keyState}:${aiAccess.aiAvailable}`}</span>
+      <span data-testid="consent">{aiConsentState}</span>
       <button type="button" onClick={() => void refreshAiAccess()}>
         refresh
       </button>
@@ -45,10 +46,12 @@ describe("AiAccessProvider", () => {
   it("defaults to available outside a provider for isolated component tests", () => {
     render(<Probe />);
     expect(screen.getByTestId("state").textContent).toBe("active:true");
+    expect(screen.getByTestId("consent").textContent).toBe("current");
   });
 
-  it("refreshes access from bootstrap after invalidation", async () => {
+  it("refreshes access and consent state from bootstrap after invalidation", async () => {
     getBootstrapMock.mockResolvedValue({
+      aiConsentState: "outdated",
       aiAccess: {
         keyState: "active",
         keySource: "personal",
@@ -59,15 +62,17 @@ describe("AiAccessProvider", () => {
       },
     } as never);
     render(
-      <AiAccessProvider initialAiAccess={missing}>
+      <AiAccessProvider initialAiAccess={missing} initialAiConsentState="withdrawn">
         <Probe />
       </AiAccessProvider>,
     );
     expect(screen.getByTestId("state").textContent).toBe("missing:false");
+    expect(screen.getByTestId("consent").textContent).toBe("withdrawn");
 
     fireEvent.click(screen.getByRole("button", { name: "refresh" }));
 
     await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("active:true"));
+    expect(screen.getByTestId("consent").textContent).toBe("outdated");
     expect(invalidateBootstrapMock).toHaveBeenCalled();
     expect(getBootstrapMock).toHaveBeenCalled();
   });

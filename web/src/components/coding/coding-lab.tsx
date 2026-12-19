@@ -383,18 +383,24 @@ export function CodingLab({
                 </h2>
                 <p className="max-w-xl text-sm leading-relaxed text-text-secondary">
                   Coding Lab covers the technical tracks with verified coding challenges. Switch
-                  to a technical track above, or practice {selectedProfileName} scenarios in an
-                  interview.
+                  to a technical track above, or{" "}
+                  {aiBlocked
+                    ? `add a Gemini API key to practice ${selectedProfileName} scenarios in an interview.`
+                    : `practice ${selectedProfileName} scenarios in an interview.`}
                 </p>
               </div>
             </div>
             <LinkButton
-              href={`/interviews/new?profile=${encodeURIComponent(profileFilter)}`}
+              href={
+                aiBlocked
+                  ? "/settings#gemini-key"
+                  : `/interviews/new?profile=${encodeURIComponent(profileFilter)}`
+              }
               variant="outline"
               size="sm"
               className="w-fit shrink-0"
             >
-              Practice in an interview
+              {aiBlocked ? "Add Gemini API key to practice" : "Practice in an interview"}
             </LinkButton>
           </CardContent>
         </Card>
