@@ -29,30 +29,31 @@ dotnet ef database update \
 ConnectionStrings__Postgres="$connection" \
   dotnet run --project src/InterviewCoach.Api -c Release -- publish-career-profiles --content "$root/content/career-profiles"
 
-ASPNETCORE_ENVIRONMENT=Testing \
-TestAuth__Enabled=true \
-TestStorage__Enabled=true \
-TestReset__Enabled=true \
-ConnectionStrings__Postgres="$connection" \
-R2__AccountId=test-account \
-R2__AccessKeyId=test-key \
-R2__SecretAccessKey=test-secret \
-R2__Bucket=test-bucket \
-App__PublicOrigin=http://localhost:3000 \
-AllowedGoogleEmail=owner@example.test \
-Google__ClientId=test-client \
-Google__ClientSecret=test-secret \
-DataProtection__KeyEncryptionKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-UserKeyEncryption__Keys__1=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-Gemini__ApiKey=test-gemini-key \
-Gemini__EconomyModelId=test-economy \
-Gemini__ReasoningModelId=test-reasoning \
-Gemini__RateCard__Version=test \
-Gemini__RateCard__Models__test-economy__InputPerMillionUsd=1 \
-Gemini__RateCard__Models__test-economy__OutputPerMillionUsd=2 \
-Gemini__RateCard__Models__test-reasoning__InputPerMillionUsd=3 \
-Gemini__RateCard__Models__test-reasoning__OutputPerMillionUsd=4 \
-AiBudget__FxPhpPerUsd=58 \
+env \
+  ASPNETCORE_ENVIRONMENT=Testing \
+  TestAuth__Enabled=true \
+  TestStorage__Enabled=true \
+  TestReset__Enabled=true \
+  ConnectionStrings__Postgres="$connection" \
+  R2__AccountId=test-account \
+  R2__AccessKeyId=test-key \
+  R2__SecretAccessKey=test-secret \
+  R2__Bucket=test-bucket \
+  App__PublicOrigin=http://localhost:3000 \
+  AllowedGoogleEmail=owner@example.test \
+  Google__ClientId=test-client \
+  Google__ClientSecret=test-secret \
+  DataProtection__KeyEncryptionKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+  UserKeyEncryption__Keys__1=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+  Gemini__ApiKey=test-gemini-key \
+  Gemini__EconomyModelId=test-economy \
+  Gemini__ReasoningModelId=test-reasoning \
+  Gemini__RateCard__Version=test \
+  Gemini__RateCard__Models__test-economy__InputPerMillionUsd=1 \
+  Gemini__RateCard__Models__test-economy__OutputPerMillionUsd=2 \
+  Gemini__RateCard__Models__test-reasoning__InputPerMillionUsd=3 \
+  Gemini__RateCard__Models__test-reasoning__OutputPerMillionUsd=4 \
+  AiBudget__FxPhpPerUsd=58 \
   dotnet run --project src/InterviewCoach.Api --no-launch-profile --urls http://localhost:5080 \
   >artifacts/e2e/api.log 2>&1 &
 echo $! >artifacts/e2e/api.pid
