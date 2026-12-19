@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ApiError } from "@/lib/api/errors";
+
+import { MarkdownEditor } from "./markdown-editor";
+import { MarkdownView } from "./markdown-view";
+
+afterEach(cleanup);
+
+describe("MarkdownView", () => {
+  it("renders GFM tables and task lists with house tokens", () => {
+    const { container } = render(
+      <MarkdownView markdown={"| A | B |\n| - | - |\n| 1 | 2 |\n\n- [x] Done"} />,
+    );
+
+    expect(container.querySelector("table")).toBeTruthy();
+    expect(screen.getByText("A")).toBeTruthy();
+    expect(container.querySelector("input[type=checkbox]")).toBeTruthy();
+    expect(container.querySelector("[data-markdown-view]")?.className).toContain("text-text-secondary");
+  });
+
+  it("neutralizes raw HTML, script and event-handler payloads", () => {
+    const payload =
+      "<script>window.__xss = 1</script>\n\n<img src=x onerror=\"window.__xss = 1\">\n\n<iframe src=\"https://evil.test\"></iframe>";
+    const { container } = render(<MarkdownView markdown={payload} />);
+
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.innerHTML).not.toContain("<script");
+    expect([...container.querySelectorAll("*")].some((element) =>
+      [...element.attributes].some((attribute) => attribute.name.toLowerCase().startsWith("on")),
+    )).toBe(false);
+    expect(screen.getByText(/<script>window\.__xss = 1<\/script>/)).toBeTruthy();
+  });
+
+  it("strips javascript urls and marks external links safe", () => {
+    const { container } = render(
+      <MarkdownView
+        markdown={[
+          "[bad](javascript:alert(1))",
+          "[obfuscated](java\u0000script:alert(1))",
+          "[external](https://example.com/learn)",
+          "[internal](/study/1)",
+        ].join("\n\n")}
+      />,
+    );
+
+    const anchors = [...container.querySelectorAll("a")];
+    expect(anchors.some((anchor) => anchor.getAttribute("href")?.toLowerCase().includes("javascript"))).toBe(false);
+    const external = anchors.find((anchor) => anchor.textContent === "external");
+    expect(external?.getAttribute("href")).toBe("https://example.com/learn");
+    expect(external?.getAttribute("target")).toBe("_blank");
+    expect(external?.getAttribute("rel")).toBe("noopener noreferrer");
+    const internal = anchors.find((anchor) => anchor.textContent === "internal");
+    expect(internal?.getAttribute("href")).toBe("/study/1");
+    expect(internal?.getAttribute("target")).toBeNull();
+  });
+});
+
+describe("MarkdownEditor", () => {
+  it("shows raw markdown, previews it, saves and cancels", async () => {
+    const onSave = vi.fn(async () => undefined);
+    const onCancel = vi.fn();
+    render(
+      <MarkdownEditor
+        label="Lesson notes"
+        value={"# Draft\n\n- [x] one"}
+        onSave={onSave}
+        onCancel={onCancel}
+      />,
+    );
+
+    const textarea = screen.getByLabelText("Lesson notes") as HTMLTextAreaElement;
+    expect(textarea.value).toBe("# Draft\n\n- [x] one");
+    expect(screen.getByRole("heading", { name: "Draft" })).toBeTruthy();
+    expect(screen.getByLabelText("Lesson notes preview")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(textarea, { target: { value: "| A |\n| - |\n| 1 |" } });
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith("| A |\n| - |\n| 1 |"));
+    expect(screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).toBeTruthy();
+
+    fireEvent.change(textarea, { target: { value: "changed again" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalled();
+    expect(textarea.value).toBe("| A |\n| - |\n| 1 |");
+  });
+
+  it("shows busy state and an error alert when saving fails", async () => {
+    let rejectSave: (error: unknown) => void = () => undefined;
+    const onSave = vi.fn(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectSave = reject;
+        }),
+    );
+    render(<MarkdownEditor label="Notes" value="old" onSave={onSave} />);
+
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "new" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const busy = await screen.findByRole("button", { name: "Saving." });
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+
+    rejectSave(new ApiError(409, "Study save conflicted.", "STUDY_CONFLICT"));
+    expect((await screen.findByRole("alert")).textContent).toContain("Study save conflicted.");
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+
+  it("guards unsaved edits against leaving the page", () => {
+    render(<MarkdownEditor label="Notes" value="saved" onSave={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "unsaved" } });
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "saved" } });
+    const cleanEvent = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(cleanEvent);
+    expect(cleanEvent.defaultPrevented).toBe(false);
+  });
+});
