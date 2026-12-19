@@ -1,6 +1,6 @@
 # AI Interview Coach
 
-A private, single-user coach that runs realistic technical interviews for a chosen career path and turns them into evidence-based feedback and progress.
+A multi-user coach that runs realistic technical interviews for chosen career paths and turns them into evidence-based feedback and progress, with each account isolated and AI calls paid through the user's own Gemini API key (the legacy owner may use the app-managed key).
 
 ## Language
 
@@ -226,6 +226,38 @@ _Avoid_: Hold, prepayment
 
 ### The user
 
+**User**:
+One verified Google account with its own isolated data, onboarding state and Gemini API key; optionally the legacy owner that claims pre-multi-user data via the configured owner email.
+_Avoid_: Account, tenant, member
+
+**Legacy Owner**:
+The single User row that owns all data created before multi-user accounts existed, claimed on first verified Google sign-in with the configured `AllowedGoogleEmail`; only this user may optionally use the app-managed Gemini key.
+_Avoid_: Admin, superuser, primary user
+
 **Developer Profile**:
-The single record describing the user: name, current role, years of experience, default Career Profile and default target level.
+The per-user record for profile basics: display name, current role, years of experience and default target level.
 _Avoid_: Profile, user, account
+
+**Selected Career Profiles**:
+The user-owned many-to-many set of active Career Profiles a user works with, always containing at least one profile and exactly one **Primary Career Profile**.
+_Avoid_: Default Career Profile, profile list, tracks
+
+**Primary Career Profile**:
+The one Selected Career Profile that drives quick-start defaults such as New Interview and the Career Profiles explorer default.
+_Avoid_: Default profile, main profile
+
+**Onboarding**:
+The mandatory, resumable first-run sequence of four ordered steps for a User: profile basics, Career Profiles selection, Gemini API Key setup or Limited Mode acknowledgement, and Privacy/AI Consent. Derived server-side and gating all main routes until complete.
+_Avoid_: Setup wizard, registration form, signup
+
+**Limited Mode**:
+An explicit User acknowledgement that continues onboarding without a Gemini API Key; non-AI features stay usable and AI actions stay disabled until a key is added.
+_Avoid_: Skip AI, free mode, offline mode
+
+**Gemini API Key**:
+A User-supplied Google Gemini Developer API key that the server verifies, encrypts at rest, masks, and uses for that User's text and Live AI calls. The Legacy Owner may instead use the app-managed key.
+_Avoid_: BYOK token, API credential, key
+
+**Key Tier**:
+The best-effort classification of a Gemini API Key's billing tier: `free` or `paid` when observed from Gemini quota metadata, otherwise `unknown`. Free-tier content may be used by Google to improve its products; paid-tier content is not. Never assumed paid.
+_Avoid_: Plan, subscription tier, billing plan
