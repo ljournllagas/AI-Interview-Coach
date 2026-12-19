@@ -192,6 +192,13 @@ export function LearningPlanPanel({
                 >
                   Practice
                 </Link>
+                <Link
+                  href={`/study?profile=${encodeURIComponent(careerProfileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
+                  aria-label={`Open study workspace for ${item.competencyDisplayName}`}
+                  className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                >
+                  Study
+                </Link>
                 <Button
                   type="button"
                   variant="outline"

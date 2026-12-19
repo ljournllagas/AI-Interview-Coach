@@ -39,6 +39,7 @@ describe("AppShell", () => {
     expect(links.map((link) => link.textContent)).toEqual([
       "Dashboard",
       "Career Profiles",
+      "Study",
       "New Interview",
       "Interview History",
       "Job Descriptions",
@@ -50,6 +51,7 @@ describe("AppShell", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/career-profiles",
+      "/study",
       "/interviews/new",
       "/interviews",
       "/job-descriptions",

@@ -186,6 +186,16 @@ describe("LearningPlanPanel", () => {
     expect(practices[1].getAttribute("aria-label")).toBe(
       "Practice Memory and GC with a learning interview",
     );
+    const studyLinks = screen.getAllByRole("link", {
+      name: /Open study workspace for/,
+    });
+    expect(studyLinks).toHaveLength(2);
+    expect(studyLinks[0].getAttribute("href")).toBe(
+      "/study?profile=dotnet-backend-engineer&competency=dotnet.async-concurrency",
+    );
+    expect(studyLinks[1].getAttribute("href")).toBe(
+      "/study?profile=dotnet-backend-engineer&competency=dotnet.memory-gc",
+    );
 
     fireEvent.click(screen.getAllByRole("button", { name: "Mark complete" })[0]);
     expect(await screen.findByRole("button", { name: "Completing…" })).toBeTruthy();

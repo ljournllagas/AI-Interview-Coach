@@ -371,6 +371,13 @@ export function CareerProfileExplorer({
                       >
                         Practice
                       </Link>
+                      <Link
+                        href={`/study?profile=${encodeURIComponent(detail.key)}&competency=${encodeURIComponent(priority.competencyKey)}`}
+                        aria-label={`Open or create study workspace for ${priority.displayName}`}
+                        className="tap-link inline-flex min-h-11 shrink-0 items-center self-center text-sm font-medium text-primary hover:underline"
+                      >
+                        Study
+                      </Link>
                     </li>
                   ))}
                 </ol>
@@ -425,6 +432,13 @@ export function CareerProfileExplorer({
                             className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
                           >
                             Practice
+                          </Link>
+                          <Link
+                            href={`/study?profile=${encodeURIComponent(detail.key)}&competency=${encodeURIComponent(competency.key)}`}
+                            aria-label={`Open or create study workspace for ${competency.displayName}`}
+                            className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
+                          >
+                            Study
                           </Link>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-3">

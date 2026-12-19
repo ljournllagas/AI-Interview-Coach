@@ -14,6 +14,7 @@ describe("PrivacyPage", () => {
     expect(screen.getByRole("heading", { name: "Voice sessions" })).toBeTruthy();
     expect(screen.getByText("Notice version 2026-12-19")).toBeTruthy();
     expect(screen.getByText("Notice version 2026-12-13")).toBeTruthy();
+    expect(screen.getByText(/Guided Study workspace topics/)).toBeTruthy();
     expect(container.querySelector("#voice")).toBeTruthy();
 
     expect(

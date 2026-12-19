@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   BriefcaseBusiness,
   ChartNoAxesCombined,
   Code2,
@@ -26,6 +27,12 @@ export const navItems: readonly NavItem[] = [
     label: "Career Profiles",
     icon: Layers,
     match: (pathname) => pathname.startsWith("/career-profiles"),
+  },
+  {
+    href: "/study",
+    label: "Study",
+    icon: BookOpen,
+    match: (pathname) => pathname.startsWith("/study"),
   },
   {
     href: "/interviews/new",
@@ -90,6 +97,7 @@ export function navFor(openInterviewId?: string | null): readonly NavItem[] {
 export const pageTitles: { match: (pathname: string) => boolean; title: string }[] = [
   { match: (pathname) => pathname === "/", title: "Dashboard" },
   { match: (pathname) => pathname.startsWith("/career-profiles"), title: "Career Profiles" },
+  { match: (pathname) => pathname.startsWith("/study"), title: "Study" },
   { match: (pathname) => pathname === "/interviews/new", title: "New Interview" },
   {
     match: (pathname) => pathname.startsWith("/interviews/") && pathname !== "/interviews/new",
@@ -114,6 +122,7 @@ export function pageTitle(pathname: string): string {
  */
 export function pageShortTitle(pathname: string): string {
   if (pathname.startsWith("/career-profiles")) return "Profiles";
+  if (pathname.startsWith("/study")) return "Study";
   if (pathname === "/interviews/new") return "New";
   if (pathname === "/job-descriptions/new") return "New job";
   if (pathname.startsWith("/interviews/")) return "Interview";

@@ -552,6 +552,22 @@ describe("CareerProfileExplorer", () => {
         "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=alpha.one",
       );
     }
+
+    const priorityStudyLinks = screen.getAllByRole("link", {
+      name: "Open or create study workspace for Beta one",
+    });
+    expect(priorityStudyLinks[0].getAttribute("href")).toBe(
+      "/study?profile=dotnet-backend-engineer&competency=beta.one",
+    );
+    const competencyStudyLinks = screen.getAllByRole("link", {
+      name: "Open or create study workspace for Alpha one",
+    });
+    expect(competencyStudyLinks.length).toBeGreaterThanOrEqual(2);
+    for (const link of competencyStudyLinks) {
+      expect(link.getAttribute("href")).toBe(
+        "/study?profile=dotnet-backend-engineer&competency=alpha.one",
+      );
+    }
   });
 
   it("ranks_learning_priorities_with_rounding_ties_and_null_progress", () => {
