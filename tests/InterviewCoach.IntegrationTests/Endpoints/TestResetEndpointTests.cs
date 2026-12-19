@@ -8,6 +8,7 @@ using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Domain.Progress;
+using InterviewCoach.Domain.Study;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Hosting;
@@ -28,6 +29,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
         await db.Database.ExecuteSqlAsync(
             $"""
             DELETE FROM practice_drills;
+            DELETE FROM study_workspaces;
             DELETE FROM prep_briefs;
             DELETE FROM skill_assessments;
             DELETE FROM coding_attempts;
@@ -244,6 +246,28 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 CreatedAt = seededAt,
                 UpdatedAt = seededAt,
             });
+            var studyWorkspace = new StudyWorkspace
+            {
+                Id = Guid.NewGuid(),
+                Topic = "Guided study",
+                MissionMarkdown = "Mission.",
+                NotesMarkdown = "Notes.",
+                CareerProfileId = profileRow.Id,
+                CompetencyKey = "dotnet.async-concurrency",
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            };
+            db.StudyWorkspaces.Add(studyWorkspace);
+            db.StudyResources.Add(new StudyResource
+            {
+                Id = Guid.NewGuid(),
+                StudyWorkspaceId = studyWorkspace.Id,
+                Kind = "knowledge",
+                Title = "Resource",
+                Notes = "Notes.",
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            });
             db.DocumentAnalysisCache.Add(new DocumentAnalysisCacheEntry
             {
                 Id = Guid.NewGuid(),
@@ -289,7 +313,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             settings.MonthlyBudgetPhp = 500m;
             settings.DefaultDurationMinutes = 45;
             settings.AiConsentAt = seededAt;
-            settings.AiConsentVersion = "2026-12-10";
+            settings.AiConsentVersion = "2026-12-19";
             settings.AiConsentWithdrawnAt = seededAt;
             settings.VoiceConsentAt = seededAt;
             settings.VoiceConsentVersion = "test-voice-version";
@@ -334,6 +358,8 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.LearningRecommendationSources.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendations.AnyAsync(Ct));
             Assert.False(await db.LearningPlanItems.AnyAsync(Ct));
+            Assert.False(await db.StudyWorkspaces.AnyAsync(Ct));
+            Assert.False(await db.StudyResources.AnyAsync(Ct));
             Assert.False(await db.Interviews.AnyAsync(Ct));
             Assert.False(await db.InterviewTurns.AnyAsync(Ct));
             Assert.False(await db.JobDescriptions.AnyAsync(Ct));

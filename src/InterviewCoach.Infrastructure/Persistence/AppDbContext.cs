@@ -9,6 +9,7 @@ using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Settings;
+using InterviewCoach.Domain.Study;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -74,6 +75,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<LearningRecommendation> LearningRecommendations => Set<LearningRecommendation>();
 
     public DbSet<LearningRecommendationSource> LearningRecommendationSources => Set<LearningRecommendationSource>();
+
+    public DbSet<StudyWorkspace> StudyWorkspaces => Set<StudyWorkspace>();
+
+    public DbSet<StudyResource> StudyResources => Set<StudyResource>();
+
+    public DbSet<StudyLesson> StudyLessons => Set<StudyLesson>();
+
+    public DbSet<StudyReferenceDoc> StudyReferenceDocs => Set<StudyReferenceDoc>();
+
+    public DbSet<StudyLearningRecord> StudyLearningRecords => Set<StudyLearningRecord>();
+
+    public DbSet<StudyQuizAttempt> StudyQuizAttempts => Set<StudyQuizAttempt>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

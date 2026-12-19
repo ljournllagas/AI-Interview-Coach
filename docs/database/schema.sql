@@ -525,3 +525,103 @@ CREATE INDEX ix_coding_attempts_profile_created_at
   ON coding_attempts(career_profile_key, created_at DESC, id DESC);
 CREATE INDEX ix_coding_attempts_challenge_profile_created_at
   ON coding_attempts(career_profile_key, challenge_key, created_at DESC, id DESC);
+
+-- Guided Study: single-user Markdown workspaces optionally linked to a Career Profile/competency.
+-- Rows are isolated from Interviews, Progress, mastery and Prep Briefs.
+CREATE TABLE study_workspaces (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  topic varchar(200) NOT NULL,
+  mission_markdown text NOT NULL,
+  notes_markdown text NOT NULL,
+  career_profile_id uuid NULL,
+  competency_key varchar(120) NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  CONSTRAINT fk_study_workspaces_career_profiles_career_profile_id
+    FOREIGN KEY (career_profile_id) REFERENCES career_profiles(id) ON DELETE SET NULL
+);
+CREATE INDEX ix_study_workspaces_career_profile_id ON study_workspaces(career_profile_id);
+
+CREATE TABLE study_resources (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  study_workspace_id uuid NOT NULL,
+  kind varchar(20) NOT NULL,
+  title varchar(200) NOT NULL,
+  url varchar(2000) NULL,
+  notes text NOT NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  CONSTRAINT ck_study_resources_kind CHECK (kind IN ('knowledge','community')),
+  CONSTRAINT fk_study_resources_study_workspaces_study_workspace_id
+    FOREIGN KEY (study_workspace_id) REFERENCES study_workspaces(id) ON DELETE CASCADE
+);
+CREATE INDEX ix_study_resources_workspace_id ON study_resources(study_workspace_id);
+
+CREATE TABLE study_lessons (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  study_workspace_id uuid NOT NULL,
+  lesson_number int NOT NULL,
+  title varchar(200) NOT NULL,
+  mission_tie varchar(500) NOT NULL,
+  one_win varchar(500) NOT NULL,
+  body_markdown text NOT NULL,
+  primary_resource_id uuid NULL,
+  citations jsonb NOT NULL,
+  follow_up_reminder varchar(500) NOT NULL,
+  quiz jsonb NOT NULL,
+  completed_at timestamptz NULL,
+  prompt_version varchar(40) NOT NULL,
+  model_id varchar(120) NOT NULL,
+  input_hash char(64) NOT NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  CONSTRAINT ck_study_lessons_lesson_number CHECK (lesson_number >= 1),
+  CONSTRAINT fk_study_lessons_study_workspaces_study_workspace_id
+    FOREIGN KEY (study_workspace_id) REFERENCES study_workspaces(id) ON DELETE CASCADE,
+  CONSTRAINT fk_study_lessons_study_resources_primary_resource_id
+    FOREIGN KEY (primary_resource_id) REFERENCES study_resources(id) ON DELETE SET NULL
+);
+CREATE INDEX ix_study_lessons_primary_resource_id ON study_lessons(primary_resource_id);
+CREATE UNIQUE INDEX ux_study_lessons_workspace_number ON study_lessons(study_workspace_id, lesson_number);
+
+CREATE TABLE study_reference_docs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  study_workspace_id uuid NOT NULL,
+  title varchar(200) NOT NULL,
+  body_markdown text NOT NULL,
+  citations jsonb NOT NULL,
+  prompt_version varchar(40) NOT NULL,
+  model_id varchar(120) NOT NULL,
+  input_hash char(64) NOT NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  CONSTRAINT fk_study_reference_docs_study_workspaces_study_workspace_id
+    FOREIGN KEY (study_workspace_id) REFERENCES study_workspaces(id) ON DELETE CASCADE
+);
+CREATE INDEX ix_study_reference_docs_workspace_id ON study_reference_docs(study_workspace_id);
+
+CREATE TABLE study_learning_records (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  study_workspace_id uuid NOT NULL,
+  title varchar(200) NOT NULL,
+  body_markdown text NOT NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL,
+  CONSTRAINT fk_study_learning_records_study_workspaces_study_workspace_id
+    FOREIGN KEY (study_workspace_id) REFERENCES study_workspaces(id) ON DELETE CASCADE
+);
+CREATE INDEX ix_study_learning_records_workspace_id ON study_learning_records(study_workspace_id);
+
+CREATE TABLE study_quiz_attempts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  study_lesson_id uuid NOT NULL,
+  answers jsonb NOT NULL,
+  correct_count int NOT NULL,
+  total_count int NOT NULL,
+  created_at timestamptz NOT NULL,
+  CONSTRAINT ck_study_quiz_attempts_counts CHECK (total_count > 0 AND correct_count >= 0 AND correct_count <= total_count),
+  CONSTRAINT fk_study_quiz_attempts_study_lessons_study_lesson_id
+    FOREIGN KEY (study_lesson_id) REFERENCES study_lessons(id) ON DELETE CASCADE
+);
+CREATE INDEX ix_study_quiz_attempts_lesson_created_at
+  ON study_quiz_attempts(study_lesson_id, created_at DESC, id DESC);

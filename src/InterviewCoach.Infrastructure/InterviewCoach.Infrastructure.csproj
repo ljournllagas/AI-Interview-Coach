@@ -29,6 +29,7 @@
     <EmbeddedResource Include="Interviews\*.schema.json" />
     <EmbeddedResource Include="PrepBriefs\*.schema.json" />
     <EmbeddedResource Include="Coding\*.schema.json" />
+    <EmbeddedResource Include="Study\*.schema.json" />
   </ItemGroup>
 
 </Project>

@@ -8,6 +8,14 @@ export type NoticeText = {
  * entry here means the web app and the API disagree; AI features stay off until it deploys.
  */
 export const notices: Record<string, NoticeText> = {
+  "2026-12-19": {
+    heading: "AI Consent",
+    paragraphs: [
+      "AI features send your data to Google Gemini, the AI provider, using its paid tier.",
+      "The data sent can include your Developer Profile fields, job description and resume content, the interview plan and context, your answers and transcripts, submitted code, and Guided Study workspace topics, mission and notes, resource notes and links, learning records, prior lesson and quiz outcomes, and optional Career Profile competency and progress evidence.",
+      "If you withdraw consent, your saved history stays available to you.",
+    ],
+  },
   "2026-12-10": {
     heading: "AI Consent",
     paragraphs: [

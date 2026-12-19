@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/study-reference.schema.json",
+  "title": "Guided study reference",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "bodyMarkdown", "citations"],
+  "properties": {
+    "title": { "type": "string" },
+    "bodyMarkdown": { "type": "string" },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sourceId"],
+        "properties": {
+          "sourceId": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/study-lesson.schema.json",
+  "title": "Guided study lesson",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "missionTie",
+    "oneWin",
+    "bodyMarkdown",
+    "primaryResourceId",
+    "citations",
+    "followUpReminder",
+    "quiz"
+  ],
+  "properties": {
+    "title": { "type": "string" },
+    "missionTie": { "type": "string" },
+    "oneWin": { "type": "string" },
+    "bodyMarkdown": { "type": "string" },
+    "primaryResourceId": { "type": "string" },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sourceId"],
+        "properties": {
+          "sourceId": { "type": "string" }
+        }
+      }
+    },
+    "followUpReminder": { "type": "string" },
+    "quiz": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["prompt", "options", "correctOptionIndex", "explanation"],
+        "properties": {
+          "prompt": { "type": "string" },
+          "options": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 4,
+            "items": { "type": "string" }
+          },
+          "correctOptionIndex": { "type": "integer" },
+          "explanation": { "type": "string" }
+        }
+      }
+    }
+  }
+}

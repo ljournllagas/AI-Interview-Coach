@@ -38,6 +38,7 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
         await using var db = Factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync(
             $"""
+            DELETE FROM study_workspaces;
             DELETE FROM prep_briefs;
             DELETE FROM coding_attempts;
             DELETE FROM practice_drills;
@@ -50,7 +51,7 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
             DELETE FROM ai_usage_ledger;
             UPDATE app_settings SET theme_preference = 'system',
                 monthly_budget_php = 1000, default_duration_minutes = 30,
-                ai_consent_at = now(), ai_consent_version = '2026-12-10', ai_consent_withdrawn_at = NULL,
+                ai_consent_at = now(), ai_consent_version = '2026-12-19', ai_consent_withdrawn_at = NULL,
                 voice_consent_at = NULL, voice_consent_version = NULL, voice_consent_withdrawn_at = NULL;
             """,
             Ct);

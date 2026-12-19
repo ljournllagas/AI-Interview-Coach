@@ -18,6 +18,7 @@ public sealed class PracticeDrillPersistenceTests(ApiFactory factory) : IAsyncLi
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync(
             $"""
+            DELETE FROM study_workspaces;
             DELETE FROM prep_briefs;
             DELETE FROM coding_attempts;
             DELETE FROM practice_drills;

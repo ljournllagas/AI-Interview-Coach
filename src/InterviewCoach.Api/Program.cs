@@ -22,6 +22,7 @@ using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.PrepBriefs;
 using InterviewCoach.Infrastructure.Progress;
 using InterviewCoach.Infrastructure.Settings;
+using InterviewCoach.Infrastructure.Study;
 
 // Before the host builder, so the command reads no Google, Gemini, R2 or Data Protection config.
 if (args is ["publish-career-profiles", .. var rest])
@@ -87,6 +88,8 @@ builder.Services.AddScoped<DeletionService>();
 builder.Services.AddScoped<ProgressService>();
 builder.Services.AddScoped<LearningRecommendationService>();
 builder.Services.AddScoped<LearningPlanService>();
+builder.Services.AddScoped<StudyService>();
+builder.Services.AddScoped<StudyGenerationService>();
 
 builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
     client => client.Timeout = TimeSpan.FromSeconds(60));
@@ -117,6 +120,7 @@ SkillEndpoints.Map(app);
 InterviewEndpoints.Map(app);
 PracticeDrillEndpoints.Map(app);
 PrepBriefEndpoints.Map(app);
+StudyEndpoints.Map(app);
 CodingEndpoints.Map(app);
 ProgressEndpoints.Map(app);
 VoiceDiagnosticsEndpoints.Map(app);

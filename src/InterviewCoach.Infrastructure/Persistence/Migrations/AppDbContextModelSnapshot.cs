@@ -2160,6 +2160,362 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyLearningRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("BodyMarkdown")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body_markdown");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("StudyWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_workspace_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_learning_records");
+
+                    b.HasIndex("StudyWorkspaceId")
+                        .HasDatabaseName("ix_study_learning_records_workspace_id");
+
+                    b.ToTable("study_learning_records", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyLesson", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("BodyMarkdown")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body_markdown");
+
+                    b.Property<string>("Citations")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("citations");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FollowUpReminder")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("follow_up_reminder");
+
+                    b.Property<string>("InputHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("char(64)")
+                        .HasColumnName("input_hash")
+                        .IsFixedLength();
+
+                    b.Property<int>("LessonNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("lesson_number");
+
+                    b.Property<string>("MissionTie")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("mission_tie");
+
+                    b.Property<string>("ModelId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("OneWin")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("one_win");
+
+                    b.Property<Guid?>("PrimaryResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("primary_resource_id");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<string>("Quiz")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("quiz");
+
+                    b.Property<Guid>("StudyWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_workspace_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_lessons");
+
+                    b.HasIndex("PrimaryResourceId")
+                        .HasDatabaseName("ix_study_lessons_primary_resource_id");
+
+                    b.HasIndex("StudyWorkspaceId", "LessonNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_study_lessons_workspace_number");
+
+                    b.ToTable("study_lessons", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_study_lessons_lesson_number", "lesson_number >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyQuizAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Answers")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("answers");
+
+                    b.Property<int>("CorrectCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("correct_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("StudyLessonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_lesson_id");
+
+                    b.Property<int>("TotalCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_quiz_attempts");
+
+                    b.HasIndex("StudyLessonId", "CreatedAt", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("ix_study_quiz_attempts_lesson_created_at");
+
+                    b.ToTable("study_quiz_attempts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_study_quiz_attempts_counts", "total_count > 0 AND correct_count >= 0 AND correct_count <= total_count");
+                        });
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyReferenceDoc", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("BodyMarkdown")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body_markdown");
+
+                    b.Property<string>("Citations")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("citations");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("InputHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("char(64)")
+                        .HasColumnName("input_hash")
+                        .IsFixedLength();
+
+                    b.Property<string>("ModelId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<Guid>("StudyWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_workspace_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_reference_docs");
+
+                    b.HasIndex("StudyWorkspaceId")
+                        .HasDatabaseName("ix_study_reference_docs_workspace_id");
+
+                    b.ToTable("study_reference_docs", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyResource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("StudyWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_workspace_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_resources");
+
+                    b.HasIndex("StudyWorkspaceId")
+                        .HasDatabaseName("ix_study_resources_workspace_id");
+
+                    b.ToTable("study_resources", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_study_resources_kind", "kind IN ('knowledge','community')");
+                        });
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyWorkspace", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("CareerProfileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("career_profile_id");
+
+                    b.Property<string>("CompetencyKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("competency_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("MissionMarkdown")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("mission_markdown");
+
+                    b.Property<string>("NotesMarkdown")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("notes_markdown");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("topic");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_workspaces");
+
+                    b.HasIndex("CareerProfileId")
+                        .HasDatabaseName("ix_study_workspaces_career_profile_id");
+
+                    b.ToTable("study_workspaces", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")
@@ -2464,6 +2820,71 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TurnId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_skill_assessments_interview_turns_turn_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyLearningRecord", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Study.StudyWorkspace", null)
+                        .WithMany()
+                        .HasForeignKey("StudyWorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_learning_records_study_workspaces_study_workspace_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyLesson", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Study.StudyResource", null)
+                        .WithMany()
+                        .HasForeignKey("PrimaryResourceId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_study_lessons_study_resources_primary_resource_id");
+
+                    b.HasOne("InterviewCoach.Domain.Study.StudyWorkspace", null)
+                        .WithMany()
+                        .HasForeignKey("StudyWorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_lessons_study_workspaces_study_workspace_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyQuizAttempt", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Study.StudyLesson", null)
+                        .WithMany()
+                        .HasForeignKey("StudyLessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_quiz_attempts_study_lessons_study_lesson_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyReferenceDoc", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Study.StudyWorkspace", null)
+                        .WithMany()
+                        .HasForeignKey("StudyWorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_reference_docs_study_workspaces_study_workspace_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyResource", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Study.StudyWorkspace", null)
+                        .WithMany()
+                        .HasForeignKey("StudyWorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_resources_study_workspaces_study_workspace_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyWorkspace", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.CareerProfiles.CareerProfile", null)
+                        .WithMany()
+                        .HasForeignKey("CareerProfileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_study_workspaces_career_profiles_career_profile_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.CareerProfile", b =>

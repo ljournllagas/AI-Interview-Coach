@@ -46,6 +46,12 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "resumes",
                 "skill_assessments",
                 "skill_catalog",
+                "study_learning_records",
+                "study_lessons",
+                "study_quiz_attempts",
+                "study_reference_docs",
+                "study_resources",
+                "study_workspaces",
             ],
             tables.Order(StringComparer.Ordinal));
     }

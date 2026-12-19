@@ -12,7 +12,7 @@ describe("PrivacyPage", () => {
 
     expect(screen.getByRole("heading", { name: "AI Consent" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Voice sessions" })).toBeTruthy();
-    expect(screen.getByText("Notice version 2026-12-10")).toBeTruthy();
+    expect(screen.getByText("Notice version 2026-12-19")).toBeTruthy();
     expect(screen.getByText("Notice version 2026-12-13")).toBeTruthy();
     expect(container.querySelector("#voice")).toBeTruthy();
 

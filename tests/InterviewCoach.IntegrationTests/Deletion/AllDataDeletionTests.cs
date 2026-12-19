@@ -5,6 +5,7 @@ using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.Progress;
+using InterviewCoach.Domain.Study;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -114,6 +115,28 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
                 CreatedAt = progressNow,
                 UpdatedAt = progressNow,
             });
+            var studyWorkspace = new StudyWorkspace
+            {
+                Id = Guid.NewGuid(),
+                Topic = "Guided study",
+                MissionMarkdown = "Mission.",
+                NotesMarkdown = "Notes.",
+                CareerProfileId = profileRow.Id,
+                CompetencyKey = "c",
+                CreatedAt = progressNow,
+                UpdatedAt = progressNow,
+            };
+            db.StudyWorkspaces.Add(studyWorkspace);
+            db.StudyResources.Add(new StudyResource
+            {
+                Id = Guid.NewGuid(),
+                StudyWorkspaceId = studyWorkspace.Id,
+                Kind = "knowledge",
+                Title = "Resource",
+                Notes = "Notes.",
+                CreatedAt = progressNow,
+                UpdatedAt = progressNow,
+            });
             await SeedJobDescriptionAsync(db, Hash('a'));
             resumeId = await SeedResumeAsync(db, Hash('b'));
             await SeedCacheAsync(db, "resume", Hash('b'));
@@ -144,7 +167,7 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
             settings.MonthlyBudgetPhp = 500;
             settings.DefaultDurationMinutes = 45;
             settings.AiConsentAt = DateTimeOffset.UtcNow;
-            settings.AiConsentVersion = "2026-12-10";
+            settings.AiConsentVersion = "2026-12-19";
             settings.VoiceConsentAt = DateTimeOffset.UtcNow;
             settings.VoiceConsentVersion = "test-voice-version";
             settings.VoiceConsentWithdrawnAt = DateTimeOffset.UtcNow;
@@ -168,6 +191,8 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.False(await check.SkillAssessments.AnyAsync(Ct));
         Assert.False(await check.LearningRecommendations.AnyAsync(Ct));
         Assert.False(await check.LearningPlanItems.AnyAsync(Ct));
+        Assert.False(await check.StudyWorkspaces.AnyAsync(Ct));
+        Assert.False(await check.StudyResources.AnyAsync(Ct));
         Assert.False(await check.LearningRecommendationSources.AnyAsync(Ct));
         Assert.False(await check.CodingAttempts.AnyAsync(Ct));
         Assert.False(await check.JobDescriptions.AnyAsync(Ct));
