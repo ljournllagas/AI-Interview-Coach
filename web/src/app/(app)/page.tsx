@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   Code2,
+  Dumbbell,
   FileText,
   GraduationCap,
   ShieldCheck,
@@ -150,6 +151,9 @@ export default async function DashboardPage() {
       ? `/study?profile=${encodeURIComponent(learningProfile.key)}&competency=${encodeURIComponent(nextPlanItem.competencyKey)}`
       : "/study"
     : "/study";
+  const drillsHref = learningProfile
+    ? `/drills?profile=${encodeURIComponent(learningProfile.key)}`
+    : "/drills";
   const openInterview = interviews.find((interview) =>
     openInterviewStatuses.includes(interview.status),
   );
@@ -203,8 +207,8 @@ export default async function DashboardPage() {
   const firstStepCopy = isNewLearner
     ? aiBlocked
       ? canCodeLab
-        ? "Start with a Coding Lab challenge or a Study workspace. AI interviews unlock when you add a Gemini API key."
-        : `Open a Study workspace or explore the ${learningProfile?.displayName ?? "Career Profile"} learning map. AI interviews unlock when you add a Gemini API key.`
+        ? "Try a key-free Interview Drill, run a Coding Lab challenge or start a Study workspace. AI interviews unlock when you add a Gemini API key."
+        : `Try a key-free Interview Drill or explore the ${learningProfile?.displayName ?? "Career Profile"} learning map. AI interviews unlock when you add a Gemini API key.`
       : "Start with a 15-minute learning interview, or study a competency first."
     : learningStepCopy;
 
@@ -255,8 +259,8 @@ export default async function DashboardPage() {
             <p className="max-w-xl text-base leading-relaxed text-stage-secondary">
               {aiBlocked
                 ? canCodeLab
-                  ? "Study a competency, try a Coding Lab challenge, or unlock AI interviews with your Gemini API key."
-                  : "Study a competency, explore your Career Profile, or unlock AI interviews with your Gemini API key."
+                  ? "Try an interview drill, study a competency or run a Coding Lab challenge — or unlock AI interviews with your Gemini API key."
+                  : "Try an interview drill, study a competency or explore your Career Profile — or unlock AI interviews with your Gemini API key."
                 : "Pick up where you left off, or start a focused practice session."}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2.5">
@@ -354,6 +358,10 @@ export default async function DashboardPage() {
                 {isNewLearner ? (
                   aiBlocked ? (
                     <>
+                      <LinkButton href={drillsHref} variant="outline" size="sm">
+                        <Dumbbell aria-hidden className="size-4" />
+                        Open Interview Drills
+                      </LinkButton>
                       {canCodeLab && (
                         <LinkButton href="/coding" variant="outline" size="sm">
                           <Code2 aria-hidden className="size-4" />
@@ -409,6 +417,15 @@ export default async function DashboardPage() {
                   className="tap-link inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline"
                 >
                   Continue studying: {latestWorkspace.topic}
+                  <ArrowRight aria-hidden className="size-3.5" />
+                </Link>
+              )}
+              {aiBlocked && !isNewLearner && (
+                <Link
+                  href={drillsHref}
+                  className="tap-link inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline"
+                >
+                  Open Interview Drills
                   <ArrowRight aria-hidden className="size-3.5" />
                 </Link>
               )}
@@ -586,8 +603,8 @@ export default async function DashboardPage() {
                 description={
                   aiBlocked
                     ? canCodeLab
-                      ? "Your completed and in-progress sessions will appear here. Study and Coding Lab are ready now; AI interviews unlock when you add a Gemini API key."
-                      : "Your completed and in-progress sessions will appear here. Study and Career Profiles are ready now; AI interviews unlock when you add a Gemini API key."
+                      ? "Your completed and in-progress sessions will appear here. Interview Drills, Study and Coding Lab are ready now; AI interviews unlock when you add a Gemini API key."
+                      : "Your completed and in-progress sessions will appear here. Interview Drills, Study and Career Profiles are ready now; AI interviews unlock when you add a Gemini API key."
                     : "Your completed and in-progress sessions will appear here. Start one from the top of the page when you are ready."
                 }
                 className="border-0 bg-transparent px-0 py-6 shadow-none"
@@ -700,12 +717,31 @@ export default async function DashboardPage() {
                       </span>
                     </span>
                   </li>
+                  {aiBlocked && (
+                    <li className="flex gap-3">
+                      <span
+                        aria-hidden
+                        className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary"
+                      >
+                        3
+                      </span>
+                      <span className="flex flex-col gap-0.5">
+                        <span className="font-medium text-text-primary">
+                          Try an Interview Drill
+                        </span>
+                        <span className="leading-relaxed text-text-secondary">
+                          Answer a role-specific prompt, reveal the key points and rate yourself —
+                          no AI key needed.
+                        </span>
+                      </span>
+                    </li>
+                  )}
                   <li className="flex gap-3">
                     <span
                       aria-hidden
                       className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary"
                     >
-                      3
+                      {aiBlocked ? 4 : 3}
                     </span>
                     <span className="flex flex-col gap-0.5">
                       <span className="font-medium text-text-primary">
@@ -772,9 +808,9 @@ export default async function DashboardPage() {
               </CardHeader>
               <CardContent className="flex flex-col gap-2">
                 <p className="text-sm leading-relaxed text-text-secondary">
-                  No AI budget is used while AI features are off. Study workspaces
-                  {canCodeLab ? ", Coding Lab test runs" : ""} and Career Profiles stay available
-                  without a key.
+                  No AI budget is used while AI features are off. Study workspaces, Interview
+                  Drills{canCodeLab ? ", Coding Lab test runs" : ""} and Career Profiles stay
+                  available without a key.
                 </p>
               </CardContent>
             </Card>

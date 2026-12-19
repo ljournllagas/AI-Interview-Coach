@@ -165,7 +165,7 @@ export function StudyWorkspaceIndex({
         <CardContent>
           {workspaces.length === 0 ? (
             <p className="text-sm text-text-secondary">
-              No study workspaces yet. Create one to start a guided study.
+              No study workspaces yet. Create one to keep resources, notes and learning records.
             </p>
           ) : (
             <ul className="flex flex-col gap-2.5">
@@ -229,8 +229,9 @@ export function StudyWorkspaceIndex({
           <CardHeader>
             <CardTitle>Create a study workspace</CardTitle>
             <p className="text-xs leading-relaxed text-text-muted">
-              Add a topic and at least one resource before generating a lesson. Lessons stay grounded
-              in the resources and learning records you add.
+              Add a topic and at least one resource before generating a lesson. Resources, notes and
+              learning records work without a key; lessons, retrieval quizzes and references need a
+              Gemini key. Lessons stay grounded in the resources and learning records you add.
             </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">

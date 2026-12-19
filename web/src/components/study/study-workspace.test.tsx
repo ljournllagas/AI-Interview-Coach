@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
 import type { StudyWorkspaceView } from "@/lib/study/types";
 
@@ -174,7 +175,65 @@ describe("StudyWorkspace", () => {
     }
   });
 
-  it("disables generation without resources, consent or budget", () => {
+  it("explains limited-mode study honestly and points at Interview Drills", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "missing",
+          keySource: "none",
+          maskedKey: null,
+          tier: null,
+          limitedMode: true,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="current"
+      >
+        <StudyWorkspace
+          initial={workspace({ resources: [], lessons: [], referenceDocs: [], learningRecords: [] })}
+          aiConsentState="current"
+          budgetExhausted={false}
+        />
+      </AiAccessProvider>,
+    );
+
+    expect(
+      screen.getByText(
+        /Resources, notes and learning records work without a key\. Lessons, retrieval quizzes and references need a Gemini key\./,
+      ).textContent,
+    ).toMatch(/^Resources, notes and learning records work without a key\./);
+    expect(
+      screen.getAllByText(
+        /Resources, notes and learning records work without a key\. Lessons, retrieval quizzes and references need a Gemini key\./,
+      ),
+    ).toHaveLength(1);
+    expect(screen.getAllByText("Needs a Gemini key.")).toHaveLength(2);
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=dotnet-backend-engineer");
+    const keyCta = screen.getByRole("link", { name: "Add Gemini API key" });
+    expect(keyCta.className).toContain("bg-surface");
+    expect(keyCta.className.split(/\s+/)).not.toContain("bg-primary");
+    const generateLesson = screen.getByRole("button", {
+      name: "Generate lesson",
+    }) as HTMLButtonElement;
+    expect(generateLesson.disabled).toBe(true);
+    const lessonReason = document.getElementById(
+      generateLesson.getAttribute("aria-describedby") ?? "",
+    );
+    expect(lessonReason?.textContent).toBe("Needs a Gemini key.");
+    const generateReference = screen.getByRole("button", {
+      name: "Generate reference",
+    }) as HTMLButtonElement;
+    expect(generateReference.disabled).toBe(true);
+    const referenceReason = document.getElementById(
+      generateReference.getAttribute("aria-describedby") ?? "",
+    );
+    expect(referenceReason?.textContent).toBe("Needs a Gemini key.");
+    expect(screen.getByRole("status").textContent).toContain("key-free Study tools");
+    expect(screen.getByRole("status").textContent).not.toContain("everything else");
+  });
+
+  it("disables generation without resources, consent or budget and links the visible reason", () => {
     render(
       <StudyWorkspace
         initial={workspace({ resources: [] })}
@@ -185,12 +244,21 @@ describe("StudyWorkspace", () => {
     expect(
       screen.getByText("Add at least one resource before generating a lesson."),
     ).toBeTruthy();
+    const noResourceLesson = screen.getByRole("button", {
+      name: "Generate next lesson",
+    }) as HTMLButtonElement;
+    expect(noResourceLesson.disabled).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Generate next lesson" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      document.getElementById(noResourceLesson.getAttribute("aria-describedby") ?? "")?.textContent,
+    ).toContain("Add at least one resource before generating a lesson.");
+    const noResourceReference = screen.getByRole("button", {
+      name: "Generate reference",
+    }) as HTMLButtonElement;
+    expect(noResourceReference.disabled).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Generate reference" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      document.getElementById(noResourceReference.getAttribute("aria-describedby") ?? "")
+        ?.textContent,
+    ).toContain("Add at least one resource before generating a reference.");
 
     cleanup();
     render(<StudyWorkspace initial={workspace()} aiConsentState="outdated" budgetExhausted={false} />);
@@ -199,16 +267,31 @@ describe("StudyWorkspace", () => {
     ).toBeGreaterThanOrEqual(1);
     const consentLink = screen.getAllByRole("link", { name: "Review AI consent" })[0];
     expect(consentLink.getAttribute("href")).toBe("/settings#privacy");
+    const consentLesson = screen.getByRole("button", {
+      name: "Generate next lesson",
+    }) as HTMLButtonElement;
+    expect(consentLesson.disabled).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Generate next lesson" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      document.getElementById(consentLesson.getAttribute("aria-describedby") ?? "")?.textContent,
+    ).toContain("AI consent is not current.");
+    const consentReference = screen.getByRole("button", {
+      name: "Generate reference",
+    }) as HTMLButtonElement;
+    expect(
+      document.getElementById(consentReference.getAttribute("aria-describedby") ?? "")
+        ?.textContent,
+    ).toContain("AI consent is not current.");
 
     cleanup();
     render(<StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted />);
     expect(screen.getAllByText(/Monthly AI budget is used up/).length).toBeGreaterThanOrEqual(1);
+    const budgetLesson = screen.getByRole("button", {
+      name: "Generate next lesson",
+    }) as HTMLButtonElement;
+    expect(budgetLesson.disabled).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Generate next lesson" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      document.getElementById(budgetLesson.getAttribute("aria-describedby") ?? "")?.textContent,
+    ).toContain("Monthly AI budget is used up.");
   });
 
   it("generates a lesson explicitly with busy state and reloads the workspace", async () => {
@@ -321,9 +404,14 @@ describe("StudyWorkspace", () => {
     expect(await recordsSection.findByText("New insight.")).toBeTruthy();
     fireEvent.click(recordsSection.getByText("Show learning records (2)"));
 
-    fireEvent.click(recordsSection.getAllByRole("button", { name: "Delete record" })[0]);
+    const deleteTrigger = recordsSection.getAllByRole("button", { name: "Delete record" })[0];
+    expect(deleteTrigger.className).toContain("border-danger/40");
+    expect(deleteTrigger.className.split(/\s+/)).toContain("bg-surface");
+    fireEvent.click(deleteTrigger);
     expect(apiFetchMock).toHaveBeenCalledTimes(2);
-    fireEvent.click(recordsSection.getByRole("button", { name: "Confirm delete record" }));
+    const confirmDelete = recordsSection.getByRole("button", { name: "Confirm delete record" });
+    expect(confirmDelete.className.split(/\s+/)).toContain("bg-danger");
+    fireEvent.click(confirmDelete);
     await waitFor(() =>
       expect(apiFetchMock).toHaveBeenCalledWith(
         "/api/v1/study-workspaces/ws-1/learning-records/rec-1",

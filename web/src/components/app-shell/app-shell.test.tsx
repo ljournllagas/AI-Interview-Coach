@@ -45,6 +45,7 @@ describe("AppShell", () => {
       "Job Descriptions",
       "Resume",
       "Coding Lab",
+      "Interview Drills",
       "Progress & Insights",
       "Settings",
     ]);
@@ -57,9 +58,22 @@ describe("AppShell", () => {
       "/job-descriptions",
       "/resumes",
       "/coding",
+      "/drills",
       "/progress",
       "/settings",
     ]);
+  });
+
+  it("interview_drills_nav_item_matches_route_and_compact_titles", () => {
+    const item = navItems.find((entry) => entry.href === "/drills");
+
+    expect(item).toBeTruthy();
+    expect(item?.label).toBe("Interview Drills");
+    expect(isCurrent(item!, "/drills")).toBe(true);
+    expect(isCurrent(item!, "/drills?profile=ai-engineer")).toBe(true);
+    expect(isCurrent(item!, "/coding")).toBe(false);
+    expect(pageTitle("/drills")).toBe("Interview Drills");
+    expect(pageShortTitle("/drills")).toBe("Drills");
   });
 
   it("career_profiles_nav_item_matches_route_and_nested_paths", () => {

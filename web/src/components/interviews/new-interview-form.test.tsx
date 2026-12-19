@@ -131,7 +131,7 @@ it("submits_a_trimmed_capped_target_competency_key", async () => {
       initial={{ careerProfileKey: "dotnet-backend-engineer", competencyKey: longKey }}
     />,
   );
-  fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Review session plan" })[0]);
 
   await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/interview-1"));
   expect(lastPost().body).toMatchObject({ targetCompetencyKey: "a".repeat(120) });
@@ -214,9 +214,9 @@ describe("NewInterviewForm", () => {
 
     expect(bar?.className).toContain("xl:hidden");
     expect(bar?.className).not.toContain("sm:hidden");
-    expect(within(bar as HTMLElement).getByRole("button", { name: /Review & start/ })).toBeTruthy();
+    expect(within(bar as HTMLElement).getByRole("button", { name: /Review session plan/ })).toBeTruthy();
     expect(
-      within(summary).getByRole("button", { name: /Review & start/ }).className,
+      within(summary).getByRole("button", { name: /Review session plan/ }).className,
     ).toContain("xl:inline-flex");
   });
 
@@ -245,7 +245,7 @@ describe("NewInterviewForm", () => {
     expect(screen.getByText("No Career Profiles are published")).toBeTruthy();
     expect(screen.getByText(/publish-career-profiles/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Review & start/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Review session plan/ })).toBeNull();
   });
 
   it("uses_the_setup_choices_carried_back_from_the_review", () => {
@@ -333,7 +333,7 @@ describe("NewInterviewForm", () => {
 
     renderForm();
     fireEvent.click(screen.getByRole("radio", { name: /Speak with the interviewer/ }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Review session plan" })[0]);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/interview-1"));
     expect(lastPost().body).toMatchObject({ channel: "voice" });
@@ -375,7 +375,7 @@ describe("NewInterviewForm", () => {
     fireEvent.change(screen.getByLabelText("Target role title"), {
       target: { value: "Staff Engineer" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Review session plan" })[0]);
 
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith("/interviews/interview-1?jd=jd-1&resume=r-1"),
@@ -402,14 +402,14 @@ describe("NewInterviewForm", () => {
     );
 
     renderForm();
-    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Review session plan" })[0]);
 
     expect(await screen.findByRole("dialog")).toBeTruthy();
     const pendingButton = screen.getAllByRole("button", {
-      name: "Review & start",
+      name: "Review session plan",
       hidden: true,
     })[0];
-    expect(pendingButton.textContent).toBe("Review & start");
+    expect(pendingButton.textContent).toBe("Review session plan");
     expect(pendingButton.querySelector(".animate-spin")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -429,7 +429,7 @@ describe("NewInterviewForm", () => {
     );
 
     renderForm();
-    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Review session plan" })[0]);
 
     expect(
       await screen.findByText("Finish or abandon your open interview first."),
@@ -464,7 +464,7 @@ describe("NewInterviewForm", () => {
     });
 
     renderForm();
-    fireEvent.click(screen.getAllByRole("button", { name: "Review & start" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Review session plan" })[0]);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/open-1"));
   });
@@ -513,9 +513,13 @@ describe("NewInterviewForm", () => {
       screen.getByRole("heading", { name: "Unlock AI interviews with a Gemini API key" }),
     ).toBeTruthy();
     expect(screen.getAllByText(/limited mode/).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Add Gemini API key" }).getAttribute("href")).toBe(
-      "/settings#gemini-key",
-    );
+    expect(screen.getByText(/key-free interview drills/)).toBeTruthy();
+    const addKey = screen.getByRole("link", { name: "Add Gemini API key" });
+    expect(addKey.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(addKey.className.split(/\s+/)).toContain("bg-primary");
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=dotnet-backend-engineer");
     expect(screen.getByRole("link", { name: "Open Study" }).getAttribute("href")).toBe("/study");
     expect(screen.getByRole("link", { name: "Open Coding Lab" }).getAttribute("href")).toBe(
       "/coding",
@@ -525,7 +529,7 @@ describe("NewInterviewForm", () => {
     ).toBe("https://aistudio.google.com/apikey");
     // The fillable form and the stage notice are gone so nobody fills a blocked sheet.
     expect(container.querySelector("#new-interview-form")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Review & start/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Review session plan/ })).toBeNull();
     expect(container.querySelector(".stage-panel")).toBeNull();
   });
 
@@ -566,6 +570,9 @@ describe("NewInterviewForm", () => {
     expect(
       screen.getByRole("link", { name: "Explore Career Profile" }).getAttribute("href"),
     ).toBe("/career-profiles?profile=engineering-manager");
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=engineering-manager");
   });
 
   it("points_consent_only_blockers_at_privacy_settings_in_the_gate", () => {

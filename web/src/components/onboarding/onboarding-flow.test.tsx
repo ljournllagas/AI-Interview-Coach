@@ -172,8 +172,15 @@ describe("OnboardingFlow", () => {
 
     fireEvent.click(screen.getByRole("checkbox", { name: /\.NET Backend Engineer/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /AI Engineer/ }));
-    const aiItem = screen.getByText("AI Engineer").closest("li")!;
-    fireEvent.click(within(aiItem).getByRole("radio", { name: "Primary profile: AI Engineer" }));
+    const primaryGroup = screen.getByRole("group", { name: "Primary profile" });
+    expect(
+      (within(primaryGroup).getByRole("radio", {
+        name: "Primary profile: .NET Backend Engineer",
+      }) as HTMLInputElement).checked,
+    ).toBe(true);
+    fireEvent.click(
+      within(primaryGroup).getByRole("radio", { name: "Primary profile: AI Engineer" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
 
     await screen.findByRole("heading", { name: "Your Gemini API key" });
@@ -314,6 +321,22 @@ describe("OnboardingFlow", () => {
     expect(items[0].getAttribute("data-profile-accent")).toBe("mint");
     expect(screen.getByText("Build reliable .NET services")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("Select at least one profile");
+    for (const item of items) {
+      expect(within(item).queryByRole("radio")).toBeNull();
+    }
+    const primaryGroup = screen.getByRole("group", { name: "Primary profile" });
+    expect(within(primaryGroup).queryAllByRole("radio")).toHaveLength(0);
+    expect(
+      within(primaryGroup).getByText("Select at least one profile above to choose a primary."),
+    ).toBeTruthy();
+    for (const key of ["ai-engineer", "dotnet-backend-engineer"]) {
+      const desc = document.getElementById(`onboarding-profile-${key}-desc`);
+      expect(desc?.className).toContain("line-clamp-2");
+      expect(desc?.className).not.toContain("sr-only");
+    }
+    expect(document.getElementById("onboarding-profile-ai-engineer-desc")?.textContent).toBe(
+      "AI systems",
+    );
 
     const aiCheckbox = screen.getByRole("checkbox", { name: "AI Engineer" });
     expect(aiCheckbox.getAttribute("aria-labelledby")).toBe("onboarding-profile-ai-engineer-name");
@@ -325,14 +348,14 @@ describe("OnboardingFlow", () => {
       "onboarding-profile-dotnet-backend-engineer-suggested onboarding-profile-dotnet-backend-engineer-hook onboarding-profile-dotnet-backend-engineer-desc",
     );
 
-    const aiItem = screen.getByText("AI Engineer").closest("li")!;
-    fireEvent.click(within(aiItem).getByRole("checkbox", { name: /AI Engineer/ }));
+    fireEvent.click(aiCheckbox);
     expect(screen.getByRole("status").textContent).toContain("1 selected · Primary: AI Engineer");
-    const aiPrimaryRadio = within(aiItem).getByRole("radio", {
+    const aiPrimaryRadio = within(primaryGroup).getByRole("radio", {
       name: "Primary profile: AI Engineer",
     }) as HTMLInputElement;
     expect(aiPrimaryRadio.checked).toBe(true);
     expect(aiPrimaryRadio.closest("label")?.textContent).toContain("Selected");
+    expect(within(primaryGroup).getAllByRole("radio")).toHaveLength(1);
   });
 
   it("omits suggestions when the current role has no profile match", () => {
@@ -357,10 +380,17 @@ describe("OnboardingFlow", () => {
     expect(help.getAttribute("href")).toBe("https://aistudio.google.com/apikey");
     expect(help.getAttribute("rel")).toBe("noreferrer noopener");
     expect(help.getAttribute("target")).toBe("_blank");
-    expect(screen.getByText(/Study workspaces, Career Profiles and available Coding Lab challenges stay available/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Study workspaces, Career Profiles, available Coding Lab challenges and key-free Interview Drills stay available/,
+      ),
+    ).toBeTruthy();
 
     fireEvent.click(limited);
     expect(screen.getByRole("button", { name: "Continue in limited mode" })).toBeTruthy();
+    expect(
+      screen.getByText(/Key-free Interview Drills, Study workspaces and Career Profiles stay usable now/),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add & verify key" })).toBeNull();
   });
 
@@ -380,7 +410,10 @@ describe("OnboardingFlow", () => {
     expect(
       screen.getByText(/The data sent can include your Developer Profile fields/),
     ).toBeTruthy();
-    expect(screen.getByText(/Notice version 2026-12-19-user-keys/)).toBeTruthy();
+    expect(screen.getByText("Notice updated December 19, 2026")).toBeTruthy();
+    expect(screen.queryByText(/Notice version/)).toBeNull();
+    expect(screen.queryByText(/legacy owner/)).toBeNull();
+    expect(screen.getAllByText(/the workspace owner may use the app-managed key/).length).toBeGreaterThan(0);
     const link = screen.getByRole("link", { name: "Open the privacy page (new tab)" });
     expect(link.getAttribute("href")).toBe("/privacy");
     expect(link.getAttribute("target")).toBe("_blank");

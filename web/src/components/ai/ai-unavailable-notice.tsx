@@ -29,6 +29,7 @@ export function AiAccessNotice({
   feature,
   fromOnboarding = false,
   showAction = true,
+  actionVariant = "default",
   id,
 }: {
   aiAccess: AiAccess;
@@ -37,6 +38,8 @@ export function AiAccessNotice({
   fromOnboarding?: boolean;
   /** False keeps only the status line and the external key help link. */
   showAction?: boolean;
+  /** Outline when the surface already owns a solid primary task action (e.g. Run tests). */
+  actionVariant?: "default" | "outline";
   id?: string;
 }) {
   if (aiAccess.aiAvailable) return null;
@@ -76,12 +79,14 @@ export function AiAccessNotice({
       {(needsKey || (showAction && needsConsent)) && (
         <div className="flex flex-wrap items-center gap-2.5 sm:pl-[2.625rem]">
           {showAction && needsKey && (
-            <LinkButton href={addKeyHref(fromOnboarding)}>Add Gemini API key</LinkButton>
+            <LinkButton href={addKeyHref(fromOnboarding)} variant={actionVariant}>
+              Add Gemini API key
+            </LinkButton>
           )}
           {showAction && needsConsent && (
             <LinkButton
               href="/settings#privacy"
-              variant={needsKey ? "outline" : "default"}
+              variant={needsKey ? "outline" : actionVariant}
             >
               {needsKey ? "Review AI consent" : "Accept AI consent"}
             </LinkButton>
@@ -106,9 +111,13 @@ export function AiAccessNotice({
 export function AiUnavailableNotice({
   feature,
   fromOnboarding = false,
+  showAction = true,
+  actionVariant = "default",
 }: {
   feature?: string;
   fromOnboarding?: boolean;
+  showAction?: boolean;
+  actionVariant?: "default" | "outline";
 }) {
   const { aiAccess, aiConsentState } = useAiAccess();
   return (
@@ -117,6 +126,8 @@ export function AiUnavailableNotice({
       aiConsentState={aiConsentState}
       feature={feature}
       fromOnboarding={fromOnboarding}
+      showAction={showAction}
+      actionVariant={actionVariant}
     />
   );
 }

@@ -45,7 +45,7 @@ export function keyUnavailableMessage(
 ): string {
   void source;
   if (limitedMode) {
-    return "You're in limited mode. AI features need your own Gemini API key. Add one to enable them; everything else still works.";
+    return "You're in limited mode. AI features need your own Gemini API key. Add one to enable them; key-free Study tools, Career Profiles, available Coding Lab challenges and Interview Drills stay available.";
   }
   if (state === "invalid") {
     return "Your Gemini API key was rejected by Google. Replace it in Settings to use AI features.";
@@ -53,7 +53,7 @@ export function keyUnavailableMessage(
   if (state === "revoked") {
     return "You revoked your Gemini API key. Add a new key in Settings to use AI features.";
   }
-  return "AI features need your own Gemini API key. Add one to enable them; everything else still works.";
+  return "AI features need your own Gemini API key. Add one to enable them; key-free Study tools, Career Profiles, available Coding Lab challenges and Interview Drills stay available.";
 }
 
 export function addKeyHref(fromOnboarding = false): string {

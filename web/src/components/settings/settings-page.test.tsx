@@ -395,7 +395,7 @@ describe("SettingsPage", () => {
     expect(banner.className).toContain("sm:flex-row");
     expect(
       screen.getByText(
-        /AI interviews and generation are off\. Study workspaces, Career Profiles and available Coding Lab challenges stay available\./,
+        /AI interviews and generation are off\. Study workspaces, Career Profiles, available Coding Lab challenges and key-free Interview Drills stay available\./,
       ),
     ).toBeTruthy();
     expect(

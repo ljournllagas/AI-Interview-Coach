@@ -119,7 +119,8 @@ export function GeminiKeySection({
       {metadata.state === "active" && <GeminiTierDisclosure tier={metadata.tier} />}
       {metadata.state !== "active" && (
         <p className="text-sm text-text-secondary">
-          AI features require your own Gemini API key. Add one below; everything else stays usable.
+          AI features require your own Gemini API key. Add one below; key-free Study tools,
+          Career Profiles, available Coding Lab challenges and Interview Drills stay available.
         </p>
       )}
       <label className="flex flex-col gap-1 text-sm font-medium text-text-primary">

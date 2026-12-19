@@ -20,10 +20,16 @@ describe("key-state helpers", () => {
 
   it("gives distinct missing, invalid, revoked and limited-mode guidance", () => {
     expect(keyUnavailableMessage("missing", false)).toContain("AI features need your own Gemini API key");
+    expect(keyUnavailableMessage("missing", false)).toContain("key-free Study tools");
+    expect(keyUnavailableMessage("missing", false)).not.toContain("everything else");
     expect(keyUnavailableMessage("invalid", false)).toContain("rejected by Google");
     expect(keyUnavailableMessage("revoked", false)).toContain("You revoked your Gemini API key");
     expect(keyUnavailableMessage("missing", true)).toContain("limited mode");
     expect(keyUnavailableMessage("missing", true)).toContain("AI features need your own Gemini API key");
+    expect(keyUnavailableMessage("missing", true)).toContain(
+      "key-free Study tools, Career Profiles, available Coding Lab challenges and Interview Drills stay available",
+    );
+    expect(keyUnavailableMessage("missing", true)).not.toContain("everything else");
   });
 
   it("points Add API key at settings or the onboarding key step", () => {

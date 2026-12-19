@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Dumbbell, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -260,7 +260,13 @@ export function CodingLab({
 
   return (
     <div className="flex flex-col gap-5">
-      {aiBlocked && <AiUnavailableNotice feature="coding" />}
+      {aiBlocked && (
+        <AiUnavailableNotice
+          feature="coding"
+          actionVariant="outline"
+          showAction={profileChallenges.length > 0}
+        />
+      )}
       {!aiBlocked && <AiTierNotice />}
       {activeJobContext && (
         <p className="flex min-w-0 flex-wrap items-center gap-1 rounded-tile border border-border p-3 text-sm text-text-secondary">
@@ -390,18 +396,29 @@ export function CodingLab({
                 </p>
               </div>
             </div>
-            <LinkButton
-              href={
-                aiBlocked
-                  ? "/settings#gemini-key"
-                  : `/interviews/new?profile=${encodeURIComponent(profileFilter)}`
-              }
-              variant="outline"
-              size="sm"
-              className="w-fit shrink-0"
-            >
-              {aiBlocked ? "Add Gemini API key to practice" : "Practice in an interview"}
-            </LinkButton>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <LinkButton
+                href={`/drills?profile=${encodeURIComponent(profileFilter)}`}
+                variant="outline"
+                size="sm"
+                className="w-fit"
+              >
+                <Dumbbell aria-hidden className="size-4" />
+                Open Interview Drills
+              </LinkButton>
+              <LinkButton
+                href={
+                  aiBlocked
+                    ? "/settings#gemini-key"
+                    : `/interviews/new?profile=${encodeURIComponent(profileFilter)}`
+                }
+                variant={aiBlocked ? "default" : "outline"}
+                size="sm"
+                className="w-fit"
+              >
+                {aiBlocked ? "Add Gemini API key to practice" : "Practice in an interview"}
+              </LinkButton>
+            </div>
           </CardContent>
         </Card>
       ) : filteredChallenges.length === 0 ? (
@@ -646,6 +663,9 @@ export function CodingLab({
                               variant="outline"
                               disabled={feedbackKey !== null || runningKey !== null || aiBlocked}
                               aria-busy={feedbackKey === challenge.key}
+                              aria-describedby={
+                                aiBlocked ? `coding-feedback-key-reason-${challenge.key}` : undefined
+                              }
                               aria-label={
                                 feedbackKey === challenge.key
                                   ? `Getting feedback. ${challenge.title}`
@@ -662,6 +682,15 @@ export function CodingLab({
                                 "Get feedback"
                               )}
                             </Button>
+                            {aiBlocked && (
+                              <p
+                                id={`coding-feedback-key-reason-${challenge.key}`}
+                                className="mt-1.5 text-xs text-text-secondary"
+                              >
+                                Get feedback needs your own Gemini API key. Add one in Settings to
+                                use AI feedback.
+                              </p>
+                            )}
                             <p className="mt-1.5 text-xs text-text-muted">
                               Sends this code, its test results and any active Prep Brief context
                               to Google Gemini under your AI consent. It uses your monthly AI

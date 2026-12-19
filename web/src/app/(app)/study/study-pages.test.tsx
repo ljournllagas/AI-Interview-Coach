@@ -134,6 +134,14 @@ describe("StudyPage", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Study" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Build a source-grounded study workspace from your own resources; generate lessons, retrieval quizzes and references with a Gemini key, and keep learning records.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=dotnet-backend-engineer");
     expect(screen.getByRole("heading", { name: "Existing study workspaces for this competency" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open existing workspace: Existing queues workspace" })).toBeTruthy();
     expect((screen.getByLabelText("Career Profile (optional)") as HTMLSelectElement).value).toBe(

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { BrandLockup } from "@/components/app-shell/brand-mark";
-import { getNotice, getVoiceNotice } from "@/lib/consent/notices";
+import { getNotice, getVoiceNotice, noticeUpdatedLabel } from "@/lib/consent/notices";
 
 const consentVersion = "2026-12-19-user-keys";
 const voiceConsentVersion = "2026-12-19-user-keys";
@@ -44,7 +44,9 @@ export default function PrivacyPage() {
           <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
             {notice?.heading ?? "AI Consent"}
           </h2>
-          <p className="text-sm text-text-muted">Notice version {consentVersion}</p>
+          <p className="text-sm text-text-muted">
+            Updated {noticeUpdatedLabel(consentVersion)}
+          </p>
         </div>
         {(notice?.paragraphs ?? []).map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
@@ -69,7 +71,9 @@ export default function PrivacyPage() {
           <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
             {voiceNotice?.heading ?? "Voice sessions"}
           </h2>
-          <p className="text-sm text-text-muted">Notice version {voiceConsentVersion}</p>
+          <p className="text-sm text-text-muted">
+            Updated {noticeUpdatedLabel(voiceConsentVersion)}
+          </p>
         </div>
         {(voiceNotice?.paragraphs ?? []).map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>

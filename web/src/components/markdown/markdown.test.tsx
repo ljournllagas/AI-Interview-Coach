@@ -35,6 +35,23 @@ describe("MarkdownView", () => {
     expect(container.querySelector("table")?.parentElement?.className).toContain("overflow-x-auto");
   });
 
+  it("keeps lesson inline code at or above the 12px floor, including table cells", () => {
+    const { container } = render(
+      <MarkdownView
+        size="lesson"
+        markdown={
+          "Use `Select` in prose.\n\n| Method | Use |\n| - | - |\n| `AsNoTracking` | read-only |\n| `Include` | related rows |"
+        }
+      />,
+    );
+
+    const view = container.querySelector("[data-markdown-view]") as HTMLElement;
+    expect(view.className).toContain("[&_code]:text-[max(0.85em,12px)]");
+    expect(view.className).not.toContain("[&_code]:text-[0.85em]");
+    const tableCodes = [...container.querySelectorAll("td code")].map((code) => code.textContent);
+    expect(tableCodes).toEqual(["AsNoTracking", "Include"]);
+  });
+
   it("neutralizes raw HTML, script and event-handler payloads", () => {
     const payload =
       "<script>window.__xss = 1</script>\n\n<img src=x onerror=\"window.__xss = 1\">\n\n<iframe src=\"https://evil.test\"></iframe>";

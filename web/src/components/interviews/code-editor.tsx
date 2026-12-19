@@ -3,6 +3,11 @@
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
+import {
+  defineMonacoThemes,
+  monacoThemeNames,
+  type MonacoThemeName,
+} from "@/lib/code-editor-theme";
 import { themeChangeEvent } from "@/lib/theme-preference";
 
 const monacoLoaderConfig = { paths: { vs: "/monaco/vs" } } as const;
@@ -48,13 +53,15 @@ function subscribeToTheme(onChange: () => void) {
   };
 }
 
-function resolvedMonacoTheme(): "vs" | "vs-dark" {
-  if (typeof document === "undefined") return "vs";
+export function resolvedMonacoTheme(): MonacoThemeName {
+  if (typeof document === "undefined") return monacoThemeNames.light;
   const preference = document.documentElement.dataset.theme;
-  if (preference === "dark") return "vs-dark";
-  if (preference === "light") return "vs";
+  if (preference === "dark") return monacoThemeNames.dark;
+  if (preference === "light") return monacoThemeNames.light;
 
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "vs-dark" : "vs";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? monacoThemeNames.dark
+    : monacoThemeNames.light;
 }
 
 /** Browser-only Monaco editor for C# answers; Monaco is dynamically imported on the client. */
@@ -80,7 +87,11 @@ export function CodeEditor({
   path?: string;
 }) {
   const editorPath = path ?? (language === "python" ? "answer.py" : "answer.cs");
-  const theme = useSyncExternalStore(subscribeToTheme, resolvedMonacoTheme, () => "vs");
+  const theme = useSyncExternalStore(
+    subscribeToTheme,
+    resolvedMonacoTheme,
+    () => monacoThemeNames.light,
+  );
   const options = useMemo(
     () => ({
       readOnly,
@@ -92,6 +103,7 @@ export function CodeEditor({
       scrollBeyondLastLine: false,
       automaticLayout: true,
       renderLineHighlight: "line" as const,
+      bracketPairColorization: { enabled: false },
       padding: { top: 12, bottom: 12 },
     }),
     [label, readOnly],
@@ -123,6 +135,7 @@ export function CodeEditor({
         path={editorPath}
         value={value}
         theme={theme}
+        beforeMount={defineMonacoThemes}
         onChange={(next) => onChange(next ?? "")}
         onMount={handleMount}
         loading={<EditorLoading />}

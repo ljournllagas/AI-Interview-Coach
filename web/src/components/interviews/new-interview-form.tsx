@@ -5,6 +5,7 @@ import {
   BookOpen,
   Check,
   Code2,
+  Dumbbell,
   FileText,
   GraduationCap,
   Layers,
@@ -386,17 +387,14 @@ export function NewInterviewForm({
     const heading = blockers.needsKey
       ? "Unlock AI interviews with a Gemini API key"
       : "Accept the AI privacy notice to start an interview";
+    const keepPaths = canUseCodingLab ? "Coding Lab" : "Career Profiles";
     const description = needsConsentOnly
-      ? `AI interviews need a current AI privacy consent. Review and accept the notice, or keep learning with ${keepLearningPaths} in the meantime.`
+      ? `AI interviews need a current AI privacy consent. Review and accept the notice, or keep learning with key-free interview drills, ${keepLearningPaths} in the meantime.`
       : blockers.needsConsent
-        ? `AI interviews need your own Gemini API key and a current AI privacy consent. Get both set up below, or keep learning with ${keepLearningPaths} in the meantime.`
+        ? `AI interviews need your own Gemini API key and a current AI privacy consent. Get both set up below, or keep learning with key-free interview drills, ${keepLearningPaths} in the meantime.`
         : aiAccess.limitedMode
-          ? `You're in limited mode, so AI interviews are off. Add your own Gemini API key to start practicing interviews; Study workspaces and ${
-              canUseCodingLab ? "Coding Lab stay" : "Career Profiles stay"
-            } available without one.`
-          : `AI interviews need an active Gemini API key. Add a verified key below to start practicing; Study workspaces and ${
-              canUseCodingLab ? "Coding Lab stay" : "Career Profiles stay"
-            } available without one.`;
+          ? `You're in limited mode, so AI interviews are off. Add your own Gemini API key to start AI interviews; key-free interview drills, Study workspaces and ${keepPaths} stay available without one.`
+          : `AI interviews need an active Gemini API key. Add a verified key below to start practicing; key-free interview drills, Study workspaces and ${keepPaths} stay available without one.`;
 
     return (
       <section
@@ -419,6 +417,17 @@ export function NewInterviewForm({
         <AiUnavailableNotice feature="interview" />
         <div className="flex flex-wrap items-center gap-2.5 border-t border-border pt-4">
           <span className="text-sm font-medium text-text-primary">Keep learning without AI</span>
+          <LinkButton
+            href={
+              gateProfileKey
+                ? `/drills?profile=${encodeURIComponent(gateProfileKey)}`
+                : "/drills"
+            }
+            variant="outline"
+          >
+            <Dumbbell aria-hidden />
+            Open Interview Drills
+          </LinkButton>
           <LinkButton href="/study" variant="outline">
             <BookOpen aria-hidden />
             Open Study
@@ -954,7 +963,7 @@ export function NewInterviewForm({
             className="hidden w-full xl:inline-flex"
           >
             {submitting && <Loader2 aria-hidden className="animate-spin" />}
-            {submitting ? "Preparing…" : "Review & start"}
+            {submitting ? "Preparing…" : "Review session plan"}
             {!submitting && <ArrowRight aria-hidden />}
           </Button>
           {careerProfileKey !== "" && (
@@ -1006,7 +1015,7 @@ export function NewInterviewForm({
           className="w-full"
         >
           {submitting && <Loader2 aria-hidden className="animate-spin" />}
-          {submitting ? "Preparing…" : "Review & start"}
+          {submitting ? "Preparing…" : "Review session plan"}
           {!submitting && <ArrowRight aria-hidden />}
         </Button>
       </div>

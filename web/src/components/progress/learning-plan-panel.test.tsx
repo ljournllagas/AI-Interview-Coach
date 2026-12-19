@@ -266,9 +266,15 @@ describe("LearningPlanPanel", () => {
     );
 
     expect(screen.getByText(/AI practice is off in limited mode/)).toBeTruthy();
+    expect(screen.getByText(/Interview Drills and Study stay available/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: /with a learning interview/ })).toBeNull();
     const unlock = screen.getByRole("link", { name: "Add Gemini API key" });
     expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(unlock.className.split(/\s+/)).toContain("bg-surface");
+    expect(unlock.className.split(/\s+/)).not.toContain("bg-primary");
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=dotnet-backend-engineer");
     expect(screen.getByRole("link", { name: /Open study workspace for/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mark complete" })).toBeTruthy();
   });

@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 
 import type {
@@ -207,6 +208,35 @@ function renderExplorer(overrides: Partial<Parameters<typeof CareerProfileExplor
   );
 }
 
+function renderExplorerLimited() {
+  return render(
+    <AiAccessProvider
+      initialAiAccess={{
+        keyState: "missing",
+        keySource: "none",
+        maskedKey: null,
+        tier: null,
+        limitedMode: true,
+        aiAvailable: false,
+      }}
+      initialAiConsentState="current"
+    >
+      <CareerProfileExplorer
+        profiles={profiles}
+        primaryProfileKey="dotnet-backend-engineer"
+        selectedProfileKeys={["dotnet-backend-engineer"]}
+        selectedProfile={profiles[0]}
+        detail={detail}
+        competencies={competencies}
+        skillsProgress={skillsProgress}
+        selectedLevel="mid"
+        codingChallenges={[]}
+        rubricStudy={null}
+      />
+    </AiAccessProvider>,
+  );
+}
+
 function skillEntry(
   skillKey: string,
   proficiency: string | null,
@@ -319,6 +349,10 @@ describe("CareerProfileExplorer", () => {
     expect(screen.getByRole("link", { name: "Start interview" }).getAttribute("href")).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=mid",
     );
+    expect(screen.getByRole("link", { name: "Interview Drills" }).getAttribute("href")).toBe(
+      "/drills?profile=dotnet-backend-engineer",
+    );
+    expect(screen.getByRole("link", { name: "Interview Drills" }).className).toContain("bg-surface");
     expect(screen.getByRole("link", { name: "View progress" }).getAttribute("href")).toBe(
       "/progress?profile=dotnet-backend-engineer",
     );
@@ -339,6 +373,22 @@ describe("CareerProfileExplorer", () => {
       );
       expect(link.getAttribute("aria-current")).toBe(value === "mid" ? "page" : null);
     }
+  });
+
+  it("replaces the solid Start interview CTA with the key unlock for limited users", () => {
+    renderExplorerLimited();
+
+    expect(screen.queryByRole("link", { name: "Start interview" })).toBeNull();
+    const unlock = screen.getByRole("link", { name: "Add Gemini API key" });
+    expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(unlock.className.split(/\s+/)).toContain("bg-primary");
+    expect(screen.getByRole("link", { name: "Interview Drills" }).getAttribute("href")).toBe(
+      "/drills?profile=dotnet-backend-engineer",
+    );
+    const solid = [...document.querySelectorAll("a[data-slot='button'], button[data-slot='button']")].filter(
+      (element) => element.classList.contains("bg-primary"),
+    );
+    expect(solid).toHaveLength(1);
   });
 
   it("renders_rubric_dimensions_with_formatted_weights", () => {

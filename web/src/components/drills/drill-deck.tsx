@@ -1,0 +1,479 @@
+"use client";
+
+import { ArrowRight, Lightbulb, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { profilePresentation } from "@/lib/career-profiles/presentation";
+import {
+  drillRatingOption,
+  drillRatingOptions,
+  drillsForProfile,
+  type DrillRating,
+} from "@/lib/drills/interview-drills";
+import {
+  readDrillProgress,
+  recordDrillRating,
+  resetProfileDrillProgress,
+  writeDrillProgress,
+  type DrillProgress,
+} from "@/lib/drills/progress";
+import { cn } from "@/lib/utils";
+
+export function DrillDeck({
+  profiles,
+  initialProfileKey,
+  accountKey,
+}: {
+  profiles: { key: string; displayName: string }[];
+  initialProfileKey: string;
+  accountKey: string;
+}) {
+  const startingProfileKey = profiles.some((profile) => profile.key === initialProfileKey)
+    ? initialProfileKey
+    : (profiles[0]?.key ?? "");
+  const [activeProfileKey, setActiveProfileKey] = useState(startingProfileKey);
+  const [progress, setProgress] = useState<DrillProgress>({});
+  const [activeDrillId, setActiveDrillId] = useState<string | null>(
+    () => drillsForProfile(startingProfileKey)[0]?.id ?? null,
+  );
+  const [revealedFor, setRevealedFor] = useState<string | null>(null);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const keepProgressRef = useRef<HTMLButtonElement>(null);
+  const resetTriggerRef = useRef<HTMLButtonElement>(null);
+  const progressStatusRef = useRef<HTMLParagraphElement>(null);
+  const pendingResetFocus = useRef<"trigger" | "progress" | null>(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- saved progress lives in browser storage.
+    setProgress(readDrillProgress(accountKey));
+  }, [accountKey]);
+
+  useEffect(() => {
+    if (confirmingReset) {
+      keepProgressRef.current?.focus();
+      return;
+    }
+    const target = pendingResetFocus.current;
+    pendingResetFocus.current = null;
+    if (target === "trigger") resetTriggerRef.current?.focus();
+    if (target === "progress") progressStatusRef.current?.focus();
+  }, [confirmingReset]);
+
+  const profile = profiles.find((entry) => entry.key === activeProfileKey) ?? profiles[0];
+  const profileName = profile?.displayName ?? "Career Profile";
+  const presentation = profilePresentation(activeProfileKey);
+  const ProfileIcon = presentation.icon;
+  const drills = drillsForProfile(activeProfileKey);
+  const profileProgress = progress[activeProfileKey] ?? {};
+  const drilledCount = drills.filter((drill) => profileProgress[drill.id]).length;
+  const firstUnrated = drills.find((drill) => !profileProgress[drill.id]);
+  const currentDrill =
+    drills.find((drill) => drill.id === activeDrillId) ?? drills[0] ?? null;
+  const currentIndex = currentDrill ? drills.indexOf(currentDrill) : -1;
+  const currentKey = currentDrill ? `${activeProfileKey}:${currentDrill.id}` : "";
+  const revealed = currentKey !== "" && revealedFor === currentKey;
+  const storedRating = currentDrill ? (profileProgress[currentDrill.id]?.rating ?? null) : null;
+  const nextDrill =
+    currentDrill && drills.length > 1 ? drills[(currentIndex + 1) % drills.length] : null;
+  const ratingCopy = storedRating ? drillRatingOption(storedRating) : null;
+
+  const switchProfile = (key: string) => {
+    if (key === activeProfileKey) return;
+    const nextProfile = profiles.find((entry) => entry.key === key);
+    const nextProgress = progress[key] ?? {};
+    const nextDrills = drillsForProfile(key);
+    const nextDrill = nextDrills.find((drill) => !nextProgress[drill.id]) ?? nextDrills[0];
+    setActiveProfileKey(key);
+    setActiveDrillId(nextDrill?.id ?? null);
+    setRevealedFor(null);
+    setConfirmingReset(false);
+    setAnnouncement(`Switched to ${nextProfile?.displayName ?? key} drills.`);
+  };
+
+  const openDrill = (drillId: string, title?: string) => {
+    setActiveDrillId(drillId);
+    setRevealedFor(null);
+    setConfirmingReset(false);
+    const drill = drillsForProfile(activeProfileKey).find((entry) => entry.id === drillId);
+    setAnnouncement(`Opened drill: ${title ?? drill?.title ?? drillId}.`);
+  };
+
+  const reveal = () => {
+    if (!currentDrill) return;
+    setRevealedFor(currentKey);
+    setAnnouncement("Key points revealed. Compare your answer, then rate it.");
+  };
+
+  const replay = () => {
+    setRevealedFor(null);
+    setAnnouncement("Key points hidden. Replay the drill when you are ready.");
+  };
+
+  const rate = (drillId: string, rating: DrillRating) => {
+    const next = recordDrillRating(progress, activeProfileKey, drillId, rating);
+    setProgress(next);
+    writeDrillProgress(accountKey, next);
+    const option = drillRatingOption(rating);
+    setAnnouncement(`Saved rating: ${option.label}. ${option.coaching}`);
+  };
+
+  const openResetConfirm = () => {
+    setConfirmingReset(true);
+    setAnnouncement(
+      `Reset ${drilledCount} saved ${drilledCount === 1 ? "rating" : "ratings"} for ${profileName}? Choose Keep progress to cancel or Reset progress to confirm.`,
+    );
+  };
+
+  const cancelReset = () => {
+    pendingResetFocus.current = "trigger";
+    setConfirmingReset(false);
+    setAnnouncement("Reset cancelled. Saved progress kept.");
+  };
+
+  const resetProgress = () => {
+    pendingResetFocus.current = "progress";
+    const next = resetProfileDrillProgress(progress, activeProfileKey);
+    setProgress(next);
+    writeDrillProgress(accountKey, next);
+    setConfirmingReset(false);
+    setRevealedFor(null);
+    setActiveDrillId(drillsForProfile(activeProfileKey)[0]?.id ?? null);
+    setAnnouncement(
+      `Reset ${drilledCount} saved ${drilledCount === 1 ? "rating" : "ratings"} for ${profileName}.`,
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <section
+        aria-label="Career Profile and drill progress"
+        className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-4 shadow-[var(--shadow-low)] sm:p-5"
+      >
+        <nav aria-label="Career Profile" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {profiles.map((entry) => {
+            const current = entry.key === activeProfileKey;
+            const entryPresentation = profilePresentation(entry.key);
+            const Icon = entryPresentation.icon;
+
+            return (
+              <button
+                key={entry.key}
+                type="button"
+                aria-pressed={current}
+                data-profile-accent={entryPresentation.accent}
+                onClick={() => switchProfile(entry.key)}
+                className={cn(
+                  "inline-flex min-h-11 h-full items-center justify-start gap-1.5 rounded-full border px-3 py-1.5 text-left text-sm leading-snug transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:whitespace-nowrap",
+                  current
+                    ? "border-primary bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                    : "border-border bg-background/40 text-text-secondary hover:border-border-strong hover:text-text-primary",
+                )}
+              >
+                <span className="profile-icon grid size-6 shrink-0 place-items-center rounded-field">
+                  <Icon aria-hidden className="size-3.5" />
+                </span>
+                {entry.displayName}
+              </button>
+            );
+          })}
+        </nav>
+
+        {drills.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+            <p
+              ref={progressStatusRef}
+              tabIndex={-1}
+              className="text-sm text-text-secondary outline-none"
+            >
+              <span className="font-medium text-text-primary">
+                {drilledCount} of {drills.length} drilled
+              </span>{" "}
+              for {profileName}
+              {drilledCount === drills.length ? " · all drills rated" : ""}
+            </p>
+            {drilledCount > 0 &&
+              (confirmingReset ? (
+                <div
+                  role="group"
+                  aria-label="Confirm reset progress"
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      cancelReset();
+                    }
+                  }}
+                  className="flex flex-wrap items-center justify-end gap-2"
+                >
+                  <span className="text-xs text-text-secondary">
+                    Reset {drilledCount} saved {drilledCount === 1 ? "rating" : "ratings"} for{" "}
+                    {profileName}?
+                  </span>
+                  <Button
+                    ref={keepProgressRef}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={cancelReset}
+                  >
+                    Keep progress
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructiveOutline"
+                    size="sm"
+                    onClick={resetProgress}
+                  >
+                    Reset progress
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  ref={resetTriggerRef}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={openResetConfirm}
+                >
+                  <RotateCcw aria-hidden className="size-4" />
+                  Reset progress
+                </Button>
+              ))}
+          </div>
+        )}
+        <p role="status" aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
+      </section>
+
+      {!currentDrill ? (
+        <Card>
+          <CardContent className="flex flex-col items-start gap-2 pt-5">
+            <p className="text-sm text-text-secondary">
+              No Interview Drills are published for {profileName} yet. Switch to another Career
+              Profile above.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-5 xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start">
+          <aside
+            aria-label="Drill list"
+            data-profile-accent={presentation.accent}
+            className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-24"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="profile-icon grid size-9 shrink-0 place-items-center rounded-tile">
+                <ProfileIcon aria-hidden className="size-4" />
+              </span>
+              <h2 className="font-heading text-xl leading-snug font-semibold tracking-[-0.03em] text-text-primary">
+                Drills for {profileName}
+              </h2>
+            </div>
+            <ol className="flex flex-col gap-2">
+              {drills.map((drill, index) => {
+                const current = drill.id === currentDrill.id;
+                const entry = profileProgress[drill.id];
+                const statusText = entry
+                  ? `Rated: ${drillRatingOption(entry.rating).label}`
+                  : drill.id === firstUnrated?.id
+                    ? "Up next"
+                    : "Not started";
+
+                return (
+                  <li key={drill.id}>
+                    <button
+                      type="button"
+                      aria-pressed={current}
+                      onClick={() => openDrill(drill.id)}
+                      className={cn(
+                        "flex min-h-11 w-full flex-col gap-1 rounded-tile border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                        current
+                          ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                          : "border-border bg-surface hover:border-border-strong hover:bg-background",
+                      )}
+                    >
+                      <span className="flex items-start justify-between gap-2">
+                        <span className="text-sm leading-snug font-medium text-text-primary">
+                          {index + 1}. {drill.title}
+                        </span>
+                      </span>
+                      <span className="text-xs leading-relaxed text-text-secondary">
+                        {drill.competencyName}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-xs",
+                          entry && entry.rating !== "needs-practice"
+                            ? "text-success"
+                            : "text-text-muted",
+                        )}
+                      >
+                        {statusText}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </aside>
+
+          <Card data-profile-accent={presentation.accent} className="min-w-0">
+            <CardHeader>
+              <CardTitle className="text-xl sm:text-2xl">{currentDrill.title}</CardTitle>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+                <span className="profile-icon grid size-6 shrink-0 place-items-center rounded-field">
+                  <ProfileIcon aria-hidden className="size-3.5" />
+                </span>
+                <span>{currentDrill.competencyName}</span>
+                <span aria-hidden>·</span>
+                <span>Rubric focus: {currentDrill.rubricFocus}</span>
+              </div>
+            </CardHeader>
+            <CardContent className="flex min-w-0 flex-col gap-4">
+              <div className="rounded-tile border border-border bg-background/50 p-4">
+                <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                  Interview prompt
+                </p>
+                <p className="mt-1.5 text-base leading-relaxed text-text-primary">
+                  {currentDrill.prompt}
+                </p>
+                {!revealed && (
+                  <p className="mt-3 text-sm leading-relaxed text-text-secondary">
+                    Think through your answer out loud or jot down your structure before revealing
+                    the key points.
+                  </p>
+                )}
+              </div>
+
+              {!revealed ? (
+                <div>
+                  <Button type="button" onClick={reveal}>
+                    <Lightbulb aria-hidden />
+                    Reveal key points
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  <section aria-label="Key points" className="flex flex-col gap-2">
+                    <h3 className="font-heading text-lg font-semibold tracking-[-0.02em] text-text-primary">
+                      Key points
+                    </h3>
+                    <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
+                      {currentDrill.keyPoints.map((point) => (
+                        <li key={point}>{point}</li>
+                      ))}
+                    </ul>
+                  </section>
+
+                  <section
+                    aria-label="Model answer outline"
+                    className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
+                  >
+                    <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                      Model answer outline
+                    </h3>
+                    <p className="text-sm leading-relaxed text-text-secondary">
+                      {currentDrill.modelAnswer}
+                    </p>
+                  </section>
+
+                  {currentDrill.followUp && (
+                    <section aria-label="Follow-up probe" className="flex flex-col gap-1">
+                      <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                        Follow-up probe
+                      </h3>
+                      <p className="text-sm leading-relaxed text-text-secondary">
+                        {currentDrill.followUp}
+                      </p>
+                    </section>
+                  )}
+
+                  <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
+                    <legend className="font-heading text-lg font-semibold tracking-[-0.02em] text-text-primary">
+                      How did that answer compare?
+                    </legend>
+                    <p className="text-xs leading-relaxed text-text-muted">
+                      Pick the closest match to save it and see your next step.
+                    </p>
+                    <div className="flex flex-col gap-2">
+                      {drillRatingOptions.map((option) => {
+                        const checked = storedRating === option.value;
+                        const descriptionId = `${currentDrill.id}-rating-${option.value}-desc`;
+
+                        return (
+                          <label
+                            key={option.value}
+                            className={cn(
+                              "flex min-h-11 cursor-pointer items-start gap-3 rounded-field border p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface",
+                              checked
+                                ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                                : "border-border bg-background/40 hover:border-border-strong hover:bg-background",
+                            )}
+                          >
+                            <input
+                              type="radio"
+                              name={`rating-${currentDrill.id}`}
+                              value={option.value}
+                              className="radio mt-0.5"
+                              aria-label={option.label}
+                              aria-describedby={descriptionId}
+                              checked={checked}
+                              onChange={() => rate(currentDrill.id, option.value)}
+                            />
+                            <span className="flex min-w-0 flex-col gap-0.5">
+                              <span className="font-medium text-text-primary">{option.label}</span>
+                              <span
+                                id={descriptionId}
+                                className="text-xs leading-relaxed text-text-secondary"
+                              >
+                                {option.definition}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+
+                  {ratingCopy && (
+                    <section
+                      aria-label="Coaching feedback"
+                      className="flex flex-col gap-1 rounded-tile border border-border bg-surface p-3.5"
+                    >
+                      <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                        Next step
+                      </h3>
+                      <p className="text-sm leading-relaxed text-text-secondary">
+                        {ratingCopy.coaching} Keep the rubric focus in mind:{" "}
+                        <span className="font-medium text-text-primary">
+                          {currentDrill.rubricFocus}
+                        </span>
+                        .
+                      </p>
+                    </section>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {storedRating && nextDrill && (
+                      <Button type="button" onClick={() => openDrill(nextDrill.id)}>
+                        Next drill
+                        <ArrowRight aria-hidden />
+                      </Button>
+                    )}
+                    <Button type="button" variant="outline" onClick={replay}>
+                      <RotateCcw aria-hidden className="size-4" />
+                      Replay drill
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -352,6 +352,10 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: /Explore Coding Lab/ }).getAttribute("href")).toBe(
       "/coding",
     );
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=dotnet-backend-engineer");
+    expect(screen.getByText("Try an Interview Drill")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Open Study" })).toHaveLength(1);
     expect(screen.queryByRole("link", { name: "Open Coding Lab" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Explore Career Profile" })).toBeNull();
@@ -424,7 +428,12 @@ describe("DashboardPage", () => {
     expect(screen.queryByRole("link", { name: "Explore Career Profile" })).toBeNull();
     expect(screen.getAllByRole("link", { name: "Open Study" })).toHaveLength(1);
     expect(screen.getAllByRole("link", { name: "Add Gemini API key" })).toHaveLength(1);
-    expect(screen.getByText(/Study workspaces and Career Profiles stay available/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=engineering-manager");
+    expect(
+      screen.getByText(/Study workspaces, Interview Drills and Career Profiles stay available/),
+    ).toBeTruthy();
   });
 
   it("gives a new learner a concrete first step and a first-week checklist", async () => {

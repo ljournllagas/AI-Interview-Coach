@@ -7,12 +7,15 @@ import PrivacyPage from "./page";
 afterEach(cleanup);
 
 describe("PrivacyPage", () => {
-  it("renders_ai_and_voice_notices_with_separate_versions_and_audio_qualification", () => {
+  it("renders_ai_and_voice_notices_with_human_dates_and_plain_language_owner_note", () => {
     const { container } = render(<PrivacyPage />);
 
     expect(screen.getByRole("heading", { name: "AI Consent" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Voice sessions" })).toBeTruthy();
-    expect(screen.getAllByText("Notice version 2026-12-19-user-keys")).toHaveLength(2);
+    expect(screen.getAllByText("Updated December 19, 2026")).toHaveLength(2);
+    expect(screen.queryByText(/Notice version/)).toBeNull();
+    expect(screen.queryByText(/legacy owner/)).toBeNull();
+    expect(screen.getAllByText(/the workspace owner may use the app-managed key/)).toHaveLength(2);
     expect(screen.getByText(/own API key/)).toBeTruthy();
     expect(screen.getAllByText(/Free-tier Gemini content may be used by Google/).length).toBe(2);
     expect(screen.getByText(/encrypted at rest/)).toBeTruthy();

@@ -96,7 +96,7 @@ describe("CodeAnswerForm", () => {
     expect(screen.getByTestId("monaco-editor").getAttribute("data-language")).toBe("csharp");
     expect(screen.getByTestId("monaco-editor").getAttribute("data-default-language")).toBe("csharp");
     expect(screen.getByTestId("monaco-editor").getAttribute("data-path")).toBe("answer.cs");
-    expect(screen.getByTestId("monaco-editor").getAttribute("data-theme")).toBe("vs-dark");
+    expect(screen.getByTestId("monaco-editor").getAttribute("data-theme")).toBe("studio-dark");
     expect(
       screen.getByText(
         "Static review only — your code is not compiled or run, and tests are not executed.",
@@ -108,7 +108,7 @@ describe("CodeAnswerForm", () => {
       window.dispatchEvent(new Event(themeChangeEvent));
     });
 
-    expect(screen.getByTestId("monaco-editor").getAttribute("data-theme")).toBe("vs");
+    expect(screen.getByTestId("monaco-editor").getAttribute("data-theme")).toBe("studio-light");
   });
 
   it("renders_a_python_editor_when_language_is_python", async () => {

@@ -8,10 +8,12 @@ vi.mock("@monaco-editor/react", () => ({
 
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
-import { configureMonacoLoader } from "./code-editor";
+import { configureMonacoLoader, resolvedMonacoTheme } from "./code-editor";
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
+  delete document.documentElement.dataset.theme;
 });
 
 describe("configureMonacoLoader", () => {
@@ -21,5 +23,23 @@ describe("configureMonacoLoader", () => {
     configureMonacoLoader({ config });
 
     expect(config).toHaveBeenCalledWith({ paths: { vs: "/monaco/vs" } });
+  });
+});
+
+describe("resolvedMonacoTheme", () => {
+  it("maps explicit and system themes to the studio token themes", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    document.documentElement.dataset.theme = "light";
+    expect(resolvedMonacoTheme()).toBe("studio-light");
+
+    document.documentElement.dataset.theme = "dark";
+    expect(resolvedMonacoTheme()).toBe("studio-dark");
+
+    document.documentElement.dataset.theme = "system";
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    expect(resolvedMonacoTheme()).toBe("studio-dark");
+
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    expect(resolvedMonacoTheme()).toBe("studio-light");
   });
 });

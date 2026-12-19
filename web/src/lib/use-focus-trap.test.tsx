@@ -5,14 +5,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useFocusTrap } from "./use-focus-trap";
 
-function Trap({ label, modal = true }: { label: string; modal?: boolean }) {
+function Trap({
+  label,
+  modal = true,
+  withDisabledConfirm = false,
+}: {
+  label: string;
+  modal?: boolean;
+  withDisabledConfirm?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref);
 
   return (
     <div ref={ref} aria-modal={modal || undefined} role="dialog">
+      {withDisabledConfirm && <input aria-label={`${label} input`} />}
       <button type="button">{label} one</button>
       <button type="button">{label} two</button>
+      {withDisabledConfirm && (
+        // Base UI keeps tabindex="0" on disabled confirmation buttons.
+        <button type="button" disabled tabIndex={0}>
+          {label} confirm
+        </button>
+      )}
     </div>
   );
 }
@@ -67,5 +82,33 @@ describe("useFocusTrap", () => {
     fireEvent.keyDown(document, { key: "Tab" });
 
     expect(document.activeElement?.textContent).toBe("only one");
+  });
+
+  it("wraps Shift+Tab from the first control to the last enabled control", () => {
+    render(<Trap label="only" />);
+
+    screen.getByRole("button", { name: "only one" }).focus();
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+
+    expect(document.activeElement?.textContent).toBe("only two");
+  });
+
+  it("skips a disabled confirmation button with tabindex=0 when wrapping backwards", () => {
+    render(<Trap label="delete" withDisabledConfirm />);
+
+    const input = screen.getByRole("textbox", { name: "delete input" });
+    input.focus();
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "delete two" }));
+  });
+
+  it("wraps forward to the first control even with a disabled last button", () => {
+    render(<Trap label="delete" withDisabledConfirm />);
+
+    screen.getByRole("button", { name: "delete two" }).focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "delete input" }));
   });
 });

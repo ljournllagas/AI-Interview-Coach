@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { clearAllDrillProgress } from "@/lib/drills/progress";
 import { discardDrafts } from "@/lib/unsaved-drafts";
 
 import { isReauth, ReauthNotice } from "./delete-dialog";
@@ -44,6 +45,7 @@ export function DeleteAllData() {
       });
       invalidateBootstrap();
       discardDrafts();
+      clearAllDrillProgress();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/");
     } catch (caught) {
@@ -62,8 +64,7 @@ export function DeleteAllData() {
   return (
     <>
       <Button
-        variant="outline"
-        className="border-danger/40 text-danger hover:border-danger/60 hover:bg-danger/5 hover:text-danger"
+        variant="destructiveOutline"
         onClick={() => {
           setConfirm("");
           setError(null);
