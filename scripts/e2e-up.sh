@@ -20,6 +20,7 @@ docker compose -f docker-compose.test.yml down --volumes
 docker compose -f docker-compose.test.yml up -d --wait
 
 dotnet tool restore >/dev/null
+dotnet restore src/InterviewCoach.Api >/dev/null
 dotnet ef database update \
   --project src/InterviewCoach.Infrastructure \
   --startup-project src/InterviewCoach.Api \

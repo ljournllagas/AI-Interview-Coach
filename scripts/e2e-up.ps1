@@ -19,6 +19,8 @@ docker compose -f docker-compose.test.yml up -d --wait
 if ($LASTEXITCODE -ne 0) { throw "docker compose up failed" }
 
 dotnet tool restore | Out-Null
+dotnet restore src/InterviewCoach.Api | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "restore failed" }
 dotnet ef database update `
   --project src/InterviewCoach.Infrastructure `
   --startup-project src/InterviewCoach.Api `
