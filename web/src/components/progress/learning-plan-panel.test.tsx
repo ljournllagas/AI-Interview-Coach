@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
 import type { LearningPlanItemView, LearningPlanView } from "@/lib/progress/types";
 
@@ -242,6 +243,34 @@ describe("LearningPlanPanel", () => {
     );
     expect(screen.getByText("Maintain mastery with a spaced review.")).toBeTruthy();
     expect(screen.getByText(/Next review/)).toBeTruthy();
+  });
+
+  it("replaces AI practice with the unlock path in limited mode", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "missing",
+          keySource: "none",
+          maskedKey: null,
+          tier: null,
+          limitedMode: true,
+          aiAvailable: false,
+        }}
+      >
+        <LearningPlanPanel
+          careerProfileKey="dotnet-backend-engineer"
+          level="mid"
+          plan={plan({ items: [item()] })}
+        />
+      </AiAccessProvider>,
+    );
+
+    expect(screen.getByText(/AI practice is off in limited mode/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /with a learning interview/ })).toBeNull();
+    const unlock = screen.getByRole("link", { name: "Add Gemini API key" });
+    expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(screen.getByRole("link", { name: /Open study workspace for/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mark complete" })).toBeTruthy();
   });
 
   it("shows the complete error alert", async () => {

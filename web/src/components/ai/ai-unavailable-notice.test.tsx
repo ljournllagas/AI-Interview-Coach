@@ -3,34 +3,54 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { AiAccess } from "@/lib/api/client";
+import type { AiConsentStateValue } from "@/lib/ai/key-state";
 
 import { AiAccessProvider } from "./ai-access-provider";
-import { AiTierNotice, AiUnavailableNotice } from "./ai-unavailable-notice";
+import { AiAccessNotice, AiTierNotice, AiUnavailableNotice } from "./ai-unavailable-notice";
 
 afterEach(cleanup);
 
-function renderNotice(access: AiAccess) {
+function renderNotice(
+  access: AiAccess,
+  consent: AiConsentStateValue = "current",
+  fromOnboarding = false,
+) {
   return render(
-    <AiAccessProvider initialAiAccess={access}>
-      <AiUnavailableNotice feature="analysis" />
+    <AiAccessProvider initialAiAccess={access} initialAiConsentState={consent}>
+      <AiUnavailableNotice feature="analysis" fromOnboarding={fromOnboarding} />
     </AiAccessProvider>,
   );
 }
 
+const missingKey: AiAccess = {
+  keyState: "missing",
+  keySource: "none",
+  maskedKey: null,
+  tier: null,
+  limitedMode: false,
+  aiAvailable: false,
+};
+
 describe("AiUnavailableNotice", () => {
-  it("shows missing guidance with an Add API key CTA", () => {
-    renderNotice({
-      keyState: "missing",
-      keySource: "none",
-      maskedKey: null,
-      tier: null,
-      limitedMode: false,
-      aiAvailable: false,
-    });
+  it("shows missing guidance with a 44px Add Gemini API key CTA and help link", () => {
+    renderNotice(missingKey);
 
     expect(screen.getByRole("status").textContent).toContain("AI features need your own Gemini API key");
-    expect(screen.getByRole("link", { name: "Add API key" }).getAttribute("href")).toBe(
-      "/settings#gemini-key",
+    const add = screen.getByRole("link", { name: "Add Gemini API key" });
+    expect(add.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(add.className).toContain("h-11");
+    const help = screen.getByRole("link", { name: "Get a Gemini API key" });
+    expect(help.getAttribute("href")).toBe("https://aistudio.google.com/apikey");
+    expect(help.getAttribute("target")).toBe("_blank");
+    expect(help.getAttribute("rel")).toBe("noreferrer noopener");
+    expect(help.className).toContain("min-h-11");
+  });
+
+  it("points onboarding notices at the key step", () => {
+    renderNotice(missingKey, "current", true);
+
+    expect(screen.getByRole("link", { name: "Add Gemini API key" }).getAttribute("href")).toBe(
+      "/onboarding?step=gemini-key",
     );
   });
 
@@ -57,7 +77,85 @@ describe("AiUnavailableNotice", () => {
     expect(screen.getByText(/You revoked your Gemini API key/)).toBeTruthy();
   });
 
-  it("renders nothing when AI is available and shows tier disclosure when it is", () => {
+  it("routes outdated or withdrawn consent to the privacy settings", () => {
+    const activeKey: AiAccess = {
+      keyState: "active",
+      keySource: "personal",
+      maskedKey: "••••••••1234",
+      tier: "paid",
+      limitedMode: false,
+      aiAvailable: false,
+    };
+    renderNotice(activeKey, "outdated");
+
+    expect(screen.getByText(/privacy notice was updated/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Accept AI consent" }).getAttribute("href")).toBe(
+      "/settings#privacy",
+    );
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
+
+    cleanup();
+    renderNotice(activeKey, "withdrawn");
+
+    expect(screen.getByText(/AI consent was withdrawn/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Accept AI consent" }).getAttribute("href")).toBe(
+      "/settings#privacy",
+    );
+  });
+
+  it("shows both the key and consent actions when consent is withdrawn and the key is missing", () => {
+    renderNotice(missingKey, "withdrawn");
+
+    expect(screen.getByRole("link", { name: "Add Gemini API key" }).getAttribute("href")).toBe(
+      "/settings#gemini-key",
+    );
+    expect(screen.getByRole("link", { name: "Review AI consent" }).getAttribute("href")).toBe(
+      "/settings#privacy",
+    );
+    expect(screen.getByText(/AI consent was withdrawn/)).toBeTruthy();
+  });
+
+  it("keeps only the status line and external key help when showAction is false", () => {
+    const { container, unmount } = render(
+      <AiAccessNotice
+        aiAccess={missingKey}
+        aiConsentState="withdrawn"
+        feature="dashboard"
+        showAction={false}
+      />,
+    );
+
+    const status = screen.getByRole("status");
+    expect(status.getAttribute("data-feature")).toBe("dashboard");
+    expect(status.textContent).toContain("AI features need your own Gemini API key");
+    expect(status.textContent).toContain("AI consent was withdrawn");
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Review AI consent" })).toBeNull();
+    const help = screen.getByRole("link", { name: "Get a Gemini API key" });
+    expect(help.getAttribute("href")).toBe("https://aistudio.google.com/apikey");
+    expect(container.querySelector("[data-feature='dashboard']")).toBeTruthy();
+
+    unmount();
+    render(
+      <AiAccessNotice
+        aiAccess={{
+          keyState: "active",
+          keySource: "personal",
+          maskedKey: "••••••••1234",
+          tier: "paid",
+          limitedMode: false,
+          aiAvailable: false,
+        }}
+        aiConsentState="outdated"
+        feature="dashboard"
+        showAction={false}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: "Accept AI consent" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Get a Gemini API key" })).toBeNull();
+  });
+
+  it("renders nothing when AI is available and makes the tier notice a compact disclosure", () => {
     const { container } = render(
       <AiAccessProvider
         initialAiAccess={{
@@ -75,6 +173,9 @@ describe("AiUnavailableNotice", () => {
     );
 
     expect(container.querySelector("[role='status']")).toBeNull();
-    expect(screen.getByText(/free tier/)).toBeTruthy();
+    const details = container.querySelector("details");
+    expect(details).toBeTruthy();
+    expect(screen.getByText("Gemini key is on the free tier")).toBeTruthy();
+    expect(details?.textContent).toContain("free tier");
   });
 });

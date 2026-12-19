@@ -742,6 +742,9 @@ describe("CareerProfileExplorer", () => {
       .getByRole("heading", { level: 4, name: "Alpha one" })
       .closest("[data-slot='card']") as HTMLElement;
     expect(within(alphaOne).getByText("Advanced")).toBeTruthy();
+    const detailsSummary = within(alphaOne).getByText("Evidence details").closest("summary");
+    expect(detailsSummary?.className).toContain("min-h-11");
+    expect(detailsSummary?.className).not.toContain("min-h-8");
     expect(within(alphaOne).getByText("Evidence: 4")).toBeTruthy();
     expect(within(alphaOne).getByText("Confidence: Medium")).toBeTruthy();
     expect(

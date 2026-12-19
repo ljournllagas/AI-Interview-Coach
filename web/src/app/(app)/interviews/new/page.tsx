@@ -44,18 +44,28 @@ export default async function NewInterviewPage({
   let settings: SettingsView;
   let jobDescriptions: JobDescriptionSummary[];
   let resumes: ResumeSummary[];
+  let codingChallenges: { careerProfileKey: string }[];
 
   try {
-    [interviews, profiles, developerProfile, bootstrap, settings, jobDescriptions, resumes] =
-      await Promise.all([
-        serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews"),
-        serverApiJson<CareerProfileOption[]>("/api/v1/career-profiles"),
-        serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
-        serverApiJson<Bootstrap>("/api/v1/bootstrap"),
-        serverApiJson<SettingsView>("/api/v1/settings"),
-        serverApiJson<JobDescriptionSummary[]>("/api/v1/job-descriptions"),
-        serverApiJson<ResumeSummary[]>("/api/v1/resumes"),
-      ]);
+    [
+      interviews,
+      profiles,
+      developerProfile,
+      bootstrap,
+      settings,
+      jobDescriptions,
+      resumes,
+      codingChallenges,
+    ] = await Promise.all([
+      serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews"),
+      serverApiJson<CareerProfileOption[]>("/api/v1/career-profiles"),
+      serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
+      serverApiJson<Bootstrap>("/api/v1/bootstrap"),
+      serverApiJson<SettingsView>("/api/v1/settings"),
+      serverApiJson<JobDescriptionSummary[]>("/api/v1/job-descriptions"),
+      serverApiJson<ResumeSummary[]>("/api/v1/resumes"),
+      serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(() => []),
+    ]);
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
     if (error instanceof UnauthorizedError) {
@@ -70,6 +80,14 @@ export default async function NewInterviewPage({
     openInterviewStatuses.includes(interview.status),
   );
   if (openInterview) redirect(`/interviews/${openInterview.id}?notice=open-session`);
+
+  const codingProfileKeys = [
+    ...new Set(
+      (Array.isArray(codingChallenges) ? codingChallenges : [])
+        .map((challenge) => challenge?.careerProfileKey)
+        .filter((key): key is string => typeof key === "string" && key.length > 0),
+    ),
+  ];
 
   return (
     <div className="flex flex-col gap-6">
@@ -95,6 +113,7 @@ export default async function NewInterviewPage({
         defaultDurationMinutes={settings.defaultDurationMinutes}
         jobDescriptions={jobDescriptions}
         resumes={resumes}
+        codingProfileKeys={codingProfileKeys}
         initial={{
           careerProfileKey: params?.profile,
           targetLevel: params?.level,

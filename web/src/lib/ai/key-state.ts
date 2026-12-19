@@ -1,5 +1,29 @@
 export type KeyTier = "free" | "paid" | "unknown" | null;
 
+export type AiConsentStateValue = "never" | "current" | "outdated" | "withdrawn";
+
+/** Where users create their own Google Gemini API key. */
+export const GEMINI_KEY_URL = "https://aistudio.google.com/apikey";
+
+/** Why AI features are unavailable: a missing/inactive key, stale consent, or both. */
+export function aiAccessBlockers(
+  aiAccess: {
+    aiAvailable: boolean;
+    keyState: string;
+    keySource?: string | null;
+    limitedMode: boolean;
+  },
+  consentState: AiConsentStateValue = "current",
+): { needsKey: boolean; needsConsent: boolean } {
+  if (aiAccess.aiAvailable) return { needsKey: false, needsConsent: false };
+
+  const hasKey = aiAccess.keyState === "active" && aiAccess.keySource !== "none";
+  const needsConsent = consentState !== "current";
+  const needsKey = !hasKey || aiAccess.limitedMode || !needsConsent;
+
+  return { needsKey, needsConsent };
+}
+
 export function tierDisclosure(tier: KeyTier, source?: string | null): string | null {
   void source;
   if (tier === "free") {

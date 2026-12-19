@@ -50,6 +50,7 @@ describe("StudyQuiz", () => {
     });
 
     render(<StudyQuiz lessonId="lesson-1" quiz={quiz} onAttempt={onAttempt} />);
+    expect(screen.getByText("Retrieval quiz").tagName).toBe("P");
     fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
     expect(screen.getByRole("alert").textContent).toContain(
       "Choose an answer for every question.",

@@ -2,10 +2,12 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import { apiFetch, invalidateBootstrap, type AiAccess } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
 import type { InterviewEnvelope } from "@/lib/interviews/types";
+
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 
 import { NewInterviewForm } from "./new-interview-form";
 
@@ -133,6 +135,15 @@ it("submits_a_trimmed_capped_target_competency_key", async () => {
 
   await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews/interview-1"));
   expect(lastPost().body).toMatchObject({ targetCompetencyKey: "a".repeat(120) });
+});
+
+it("keeps_the_setup_step_summary_at_the_12px_floor", () => {
+  renderForm();
+
+  const steps = screen.getByRole("list", { name: "Setup steps" });
+  const spans = [...steps.querySelectorAll("span")];
+  expect(spans.some((span) => span.className.includes("text-[11px]"))).toBe(false);
+  expect(spans.filter((span) => span.className.includes("text-xs")).length).toBe(8);
 });
 
 it("labels_the_session_summary_landmark", () => {
@@ -475,6 +486,116 @@ describe("NewInterviewForm", () => {
     expect(screen.getByText("Backend engineering on .NET.")).toBeTruthy();
     expect(screen.getByText("Building production systems on language models.")).toBeTruthy();
     expect(screen.queryByText(/LLM integration, RAG/)).toBeNull();
+  });
+
+  it("replace_the_form_with_an_unlock_gate_in_limited_mode", () => {
+    const limited: AiAccess = {
+      keyState: "missing",
+      keySource: "none",
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    const { container } = render(
+      <AiAccessProvider initialAiAccess={limited} initialAiConsentState="current">
+        <NewInterviewForm
+          profiles={profiles}
+          developerProfile={developerProfile}
+          defaultDurationMinutes={60}
+          jobDescriptions={jobDescriptions}
+          resumes={resumes}
+        />
+      </AiAccessProvider>,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Unlock AI interviews with a Gemini API key" }),
+    ).toBeTruthy();
+    expect(screen.getAllByText(/limited mode/).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Add Gemini API key" }).getAttribute("href")).toBe(
+      "/settings#gemini-key",
+    );
+    expect(screen.getByRole("link", { name: "Open Study" }).getAttribute("href")).toBe("/study");
+    expect(screen.getByRole("link", { name: "Open Coding Lab" }).getAttribute("href")).toBe(
+      "/coding",
+    );
+    expect(
+      screen.getByRole("link", { name: "Get a Gemini API key" }).getAttribute("href"),
+    ).toBe("https://aistudio.google.com/apikey");
+    // The fillable form and the stage notice are gone so nobody fills a blocked sheet.
+    expect(container.querySelector("#new-interview-form")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Review & start/ })).toBeNull();
+    expect(container.querySelector(".stage-panel")).toBeNull();
+  });
+
+  it("points_an_interview_only_profile_at_its_learning_map_instead_of_coding_lab", () => {
+    const limited: AiAccess = {
+      keyState: "missing",
+      keySource: "none",
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    render(
+      <AiAccessProvider initialAiAccess={limited} initialAiConsentState="current">
+        <NewInterviewForm
+          profiles={[
+            ...profiles,
+            {
+              key: "engineering-manager",
+              displayName: "Engineering Manager",
+              description: "Leads engineering teams.",
+            },
+          ]}
+          developerProfile={{
+            primaryCareerProfileKey: "engineering-manager",
+            defaultTargetLevel: "mid",
+          }}
+          defaultDurationMinutes={60}
+          jobDescriptions={jobDescriptions}
+          resumes={resumes}
+          codingProfileKeys={["dotnet-backend-engineer"]}
+        />
+      </AiAccessProvider>,
+    );
+
+    expect(screen.getByText(/Career Profiles stay available without one/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open Coding Lab" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Explore Career Profile" }).getAttribute("href"),
+    ).toBe("/career-profiles?profile=engineering-manager");
+  });
+
+  it("points_consent_only_blockers_at_privacy_settings_in_the_gate", () => {
+    const activeKey: AiAccess = {
+      keyState: "active",
+      keySource: "personal",
+      maskedKey: "••••••••1234",
+      tier: "paid",
+      limitedMode: false,
+      aiAvailable: false,
+    };
+    render(
+      <AiAccessProvider initialAiAccess={activeKey} initialAiConsentState="outdated">
+        <NewInterviewForm
+          profiles={profiles}
+          developerProfile={developerProfile}
+          defaultDurationMinutes={60}
+          jobDescriptions={jobDescriptions}
+          resumes={resumes}
+        />
+      </AiAccessProvider>,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Accept the AI privacy notice to start an interview" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Accept AI consent" }).getAttribute("href")).toBe(
+      "/settings#privacy",
+    );
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
   });
 
   it("links_selected_profile_to_explorer_with_valid_level_only", () => {

@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { ExternalLink } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { GeminiTierDisclosure } from "@/components/ai/gemini-tier-disclosure";
 import { Button } from "@/components/ui/button";
+import { GEMINI_KEY_URL } from "@/lib/ai/key-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { aiErrorAction } from "@/lib/api/ai-errors";
 import { userMessage } from "@/lib/api/errors";
@@ -23,6 +25,26 @@ export function GeminiKeySection({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Deep links like /settings#gemini-key land keyboard focus on the unlock point.
+  useEffect(() => {
+    const focusKeyInput = () => {
+      if (window.location.hash !== "#gemini-key") return;
+      const input = inputRef.current;
+      if (!input) return;
+      input.focus({ preventScroll: true });
+      input.scrollIntoView?.({ block: "center" });
+    };
+
+    focusKeyInput();
+    const onHashChange = () => {
+      // Defer past the browser's own anchor focus so the input keeps focus.
+      window.setTimeout(focusKeyInput, 50);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   const fail = (caught: unknown, fallback: string) => {
     const action = aiErrorAction(caught);
@@ -96,14 +118,15 @@ export function GeminiKeySection({
       </div>
       {metadata.state === "active" && <GeminiTierDisclosure tier={metadata.tier} />}
       {metadata.state !== "active" && (
-        <div className="flex flex-col gap-1 rounded-field border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-text-secondary">
-          <p>AI features require your own Gemini API key. Add one below; everything else stays usable.</p>
-          <a href="#gemini-key" className="w-fit font-medium text-primary underline-offset-2 hover:underline">Add API key</a>
-        </div>
+        <p className="text-sm text-text-secondary">
+          AI features require your own Gemini API key. Add one below; everything else stays usable.
+        </p>
       )}
       <label className="flex flex-col gap-1 text-sm font-medium text-text-primary">
         {metadata.state === "active" && metadata.source === "personal" ? "Replace Gemini API key" : "Gemini API key"}
         <input
+          ref={inputRef}
+          id="gemini-key-input"
           className="field-input"
           type="password"
           autoComplete="off"
@@ -111,6 +134,18 @@ export function GeminiKeySection({
           onChange={(event) => setApiKey(event.target.value)}
         />
       </label>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-text-secondary">
+        <a
+          href={GEMINI_KEY_URL}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="tap-link inline-flex min-h-11 items-center gap-1 font-medium text-primary underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+        >
+          Get a Gemini API key
+          <ExternalLink aria-hidden className="size-3.5" />
+        </a>
+        <span>from Google AI Studio.</span>
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy || apiKey.trim() === ""} onClick={save}>
           {busy ? "Saving." : metadata.state === "active" && metadata.source === "personal" ? "Replace key" : "Add API key"}
@@ -120,7 +155,7 @@ export function GeminiKeySection({
         )}
       </div>
       {isOwner && (
-        <label className="flex items-center gap-2 text-sm text-text-secondary">
+        <label className="flex min-h-11 items-center gap-2 text-sm text-text-secondary">
           <input
             type="checkbox"
             checked={metadata.appManagedKeyEnabled === true}

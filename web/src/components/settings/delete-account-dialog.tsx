@@ -49,7 +49,11 @@ export function DeleteAccountDialog() {
 
   return (
     <>
-      <Button variant="destructive" onClick={() => { setConfirm(""); setError(null); setOpen(true); }}>
+      <Button
+        variant="outline"
+        className="border-danger/40 text-danger hover:border-danger/60 hover:bg-danger/5 hover:text-danger"
+        onClick={() => { setConfirm(""); setError(null); setOpen(true); }}
+      >
         Delete account
       </Button>
       <Dialog open={open} onOpenChange={(next) => { if (!next) setOpen(false); }}>
@@ -57,12 +61,20 @@ export function DeleteAccountDialog() {
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold">Delete your account?</DialogTitle>
           </DialogHeader>
-          <DialogDescription className="text-text-secondary">
+          <DialogDescription id="delete-account-consequence" className="text-text-secondary">
             This permanently deletes your account, all interviews, documents, progress, study data, Career Profile selections and your stored Gemini API key. Other accounts are not affected.
           </DialogDescription>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="delete-account-confirm" className="text-sm font-medium text-text-primary">Type DELETE to confirm</label>
-            <input id="delete-account-confirm" placeholder="DELETE" autoComplete="off" value={confirm} onChange={(event) => setConfirm(event.target.value)} className="field-input" />
+            <input
+              id="delete-account-confirm"
+              placeholder="DELETE"
+              autoComplete="off"
+              aria-describedby="delete-account-consequence"
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              className="field-input"
+            />
           </div>
           {reauth && <ReauthNotice />}
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}

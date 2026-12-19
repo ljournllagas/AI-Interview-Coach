@@ -50,6 +50,20 @@ describe("MarkdownView", () => {
     expect(screen.getByText(/<script>window\.__xss = 1<\/script>/)).toBeTruthy();
   });
 
+  it("shifts lesson markdown headings to H4+ through the heading offset", () => {
+    render(
+      <MarkdownView
+        size="lesson"
+        headingOffset={2}
+        markdown={"# First\n\n## Second\n\n### Third"}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { level: 4, name: "First" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 4, name: "Second" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 5, name: "Third" })).toBeTruthy();
+  });
+
   it("strips javascript urls and marks external links safe", () => {
     const { container } = render(
       <MarkdownView

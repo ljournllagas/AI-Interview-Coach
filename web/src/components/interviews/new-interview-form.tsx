@@ -2,7 +2,9 @@
 
 import {
   ArrowRight,
+  BookOpen,
   Check,
+  Code2,
   FileText,
   GraduationCap,
   Layers,
@@ -20,10 +22,11 @@ import { AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { ConsentModal } from "@/components/consent/consent-modal";
 import { interviewDurations } from "@/components/settings/budget-form";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SignalOrb } from "@/components/ui/signal-orb";
+import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { aiErrorAction } from "@/lib/api/ai-errors";
 import { ApiError } from "@/lib/api/errors";
@@ -92,6 +95,7 @@ export function NewInterviewForm({
   jobDescriptions,
   resumes,
   initial,
+  codingProfileKeys,
 }: {
   profiles: { key: string; displayName: string; description: string }[];
   developerProfile: {
@@ -103,11 +107,13 @@ export function NewInterviewForm({
   jobDescriptions: JobDescriptionSummary[];
   resumes: ResumeSummary[];
   initial?: Partial<InterviewSetupDraft> & { competencyKey?: string };
+  codingProfileKeys?: string[] | null;
 }) {
   const router = useRouter();
   const { run, consent } = useConsentGate();
-  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const { aiAccess, aiConsentState, refreshAiAccess } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
+  const blockers = aiAccessBlockers(aiAccess, aiConsentState);
   const selectedKeySignature = (developerProfile.selectedCareerProfileKeys ?? []).join("|");
   const selectableProfiles = useMemo(() => {
     const keys = selectedKeySignature === "" ? [] : selectedKeySignature.split("|");
@@ -364,6 +370,82 @@ export function NewInterviewForm({
     );
   }
 
+  if (aiBlocked) {
+    const needsConsentOnly = blockers.needsConsent && !blockers.needsKey;
+    const gateProfileKey = initial?.careerProfileKey ?? developerProfile.primaryCareerProfileKey;
+    const canUseCodingLab =
+      codingProfileKeys == null
+        ? true
+        : gateProfileKey !== null && codingProfileKeys.includes(gateProfileKey);
+    const keepLearningPaths = canUseCodingLab ? "Study and Coding Lab" : "Study and Career Profiles";
+    const badge = blockers.needsKey
+      ? aiAccess.limitedMode
+        ? "Limited mode"
+        : "Gemini API key needed"
+      : "AI consent needed";
+    const heading = blockers.needsKey
+      ? "Unlock AI interviews with a Gemini API key"
+      : "Accept the AI privacy notice to start an interview";
+    const description = needsConsentOnly
+      ? `AI interviews need a current AI privacy consent. Review and accept the notice, or keep learning with ${keepLearningPaths} in the meantime.`
+      : blockers.needsConsent
+        ? `AI interviews need your own Gemini API key and a current AI privacy consent. Get both set up below, or keep learning with ${keepLearningPaths} in the meantime.`
+        : aiAccess.limitedMode
+          ? `You're in limited mode, so AI interviews are off. Add your own Gemini API key to start practicing interviews; Study workspaces and ${
+              canUseCodingLab ? "Coding Lab stay" : "Career Profiles stay"
+            } available without one.`
+          : `AI interviews need an active Gemini API key. Add a verified key below to start practicing; Study workspaces and ${
+              canUseCodingLab ? "Coding Lab stay" : "Career Profiles stay"
+            } available without one.`;
+
+    return (
+      <section
+        id="new-interview-ai-gate"
+        aria-labelledby="new-interview-ai-gate-title"
+        className="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5 shadow-[var(--shadow-low)] sm:p-7"
+      >
+        <div className="flex flex-col gap-1.5">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning">
+            {badge}
+          </span>
+          <h2
+            id="new-interview-ai-gate-title"
+            className="font-heading text-2xl leading-snug font-semibold tracking-[-0.03em] text-text-primary"
+          >
+            {heading}
+          </h2>
+          <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">{description}</p>
+        </div>
+        <AiUnavailableNotice feature="interview" />
+        <div className="flex flex-wrap items-center gap-2.5 border-t border-border pt-4">
+          <span className="text-sm font-medium text-text-primary">Keep learning without AI</span>
+          <LinkButton href="/study" variant="outline">
+            <BookOpen aria-hidden />
+            Open Study
+          </LinkButton>
+          {canUseCodingLab ? (
+            <LinkButton href="/coding" variant="outline">
+              <Code2 aria-hidden />
+              Open Coding Lab
+            </LinkButton>
+          ) : (
+            <LinkButton
+              href={
+                gateProfileKey
+                  ? `/career-profiles?profile=${encodeURIComponent(gateProfileKey)}`
+                  : "/career-profiles"
+              }
+              variant="outline"
+            >
+              <Layers aria-hidden />
+              Explore Career Profile
+            </LinkButton>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <form
       id="new-interview-form"
@@ -398,12 +480,12 @@ export function NewInterviewForm({
                 href={`#setup-step-${number}`}
                 className="inline-flex min-h-11 items-center gap-2 py-1 text-text-secondary hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               >
-                <span className="metric grid size-6 shrink-0 place-items-center rounded-full border border-border bg-background text-[11px] font-semibold text-text-muted">
+                <span className="metric grid size-6 shrink-0 place-items-center rounded-full border border-border bg-background text-xs font-semibold text-text-muted">
                   {number}
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <span>{label}</span>
-                  <span className="max-w-40 truncate text-[11px] text-text-muted">{value}</span>
+                  <span className="max-w-40 truncate text-xs text-text-muted">{value}</span>
                 </span>
               </a>
             </li>
@@ -847,8 +929,6 @@ export function NewInterviewForm({
               Restored your unsaved setup.
             </p>
           )}
-
-          {aiBlocked && <AiUnavailableNotice feature="interview" />}
 
           {error && (
             <p role="alert" className="stage-alert">

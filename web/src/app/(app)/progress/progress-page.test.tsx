@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFetch } from "@/lib/api/client";
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
+import { apiFetch, type AiAccess } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
@@ -202,6 +203,9 @@ function setupApi(
     if (path === "/api/v1/career-profiles") return profiles as never;
     if (path === "/api/v1/developer-profile") return { defaultTargetLevel: developerProfile.defaultTargetLevel } as never;
     if (path === "/api/v1/bootstrap") return { primaryCareerProfileKey: developerProfile.primaryCareerProfileKey } as never;
+    if (path === "/api/v1/coding-challenges") {
+      return [{ careerProfileKey: dotnet.key }] as never;
+    }
     const url = new URL(path, "http://test");
     const key = url.searchParams.get("careerProfileKey") ?? "";
     const data = key ? byProfile[key] : undefined;
@@ -277,6 +281,7 @@ describe("ProgressPage", () => {
         path === "/api/v1/career-profiles" ||
         path === "/api/v1/developer-profile" ||
         path === "/api/v1/bootstrap" ||
+        path === "/api/v1/coding-challenges" ||
         path.includes(`careerProfileKey=${ai.key}`),
       ),
     ).toBe(true);
@@ -709,6 +714,177 @@ describe("ProgressPage", () => {
     expect((within(nextForm).getByLabelText("Proficiency") as HTMLSelectElement).value).toBe("");
     expect((within(nextForm).getByLabelText("Explanation") as HTMLTextAreaElement).value).toBe("");
     expect(within(nextForm).queryByText("Saved")).toBeNull();
+  });
+
+  it("swaps limited-mode progress actions to unlock and non-AI study paths", async () => {
+    const limitedAccess: AiAccess = {
+      keyState: "missing",
+      keySource: "none",
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/career-profiles") return [dotnet] as never;
+      if (path === "/api/v1/developer-profile") return { defaultTargetLevel: "senior" } as never;
+      if (path === "/api/v1/bootstrap") {
+        return {
+          primaryCareerProfileKey: dotnet.key,
+          aiConsentState: "current",
+          aiAccess: limitedAccess,
+        } as never;
+      }
+      if (path === "/api/v1/coding-challenges") {
+        return [{ careerProfileKey: dotnet.key }] as never;
+      }
+      const url = new URL(path, "http://test");
+      if (url.pathname === "/api/v1/progress/overview") return overview() as never;
+      if (url.pathname === "/api/v1/progress/skills") return skillsOverview() as never;
+      if (url.pathname === "/api/v1/learning-recommendations") return [] as never;
+      if (url.pathname === "/api/v1/learning-plan") {
+        return learningPlan({
+          careerProfileKey: dotnet.key,
+          displayName: dotnet.displayName,
+        }) as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    const page = await ProgressPage();
+    render(
+      <AiAccessProvider initialAiAccess={limitedAccess} initialAiConsentState="current">
+        {page}
+      </AiAccessProvider>,
+    );
+
+    expect(screen.getByText(/You're in limited mode/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Start a .NET Backend Engineer interview/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open Study" }).getAttribute("href")).toBe("/study");
+    expect(screen.getByRole("link", { name: "Open Coding Lab" }).getAttribute("href")).toBe(
+      "/coding",
+    );
+    expect(
+      screen.queryByRole("link", { name: /Practice Retrieval with a learning interview/ }),
+    ).toBeNull();
+    const unlock = screen.getAllByRole("link", { name: "Add Gemini API key" });
+    expect(unlock.length).toBeGreaterThan(0);
+    expect(unlock[0].getAttribute("href")).toBe("/settings#gemini-key");
+    expect(screen.getByText(/AI practice is off in limited mode/)).toBeTruthy();
+  });
+
+  it("points an interview-only limited profile to Study and its learning map instead of Coding Lab", async () => {
+    const em = profile("engineering-manager", "Engineering Manager");
+    const limitedAccess: AiAccess = {
+      keyState: "missing",
+      keySource: "none",
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/career-profiles") return [em] as never;
+      if (path === "/api/v1/developer-profile") return { defaultTargetLevel: "mid" } as never;
+      if (path === "/api/v1/bootstrap") {
+        return {
+          primaryCareerProfileKey: em.key,
+          aiConsentState: "current",
+          aiAccess: limitedAccess,
+        } as never;
+      }
+      if (path === "/api/v1/coding-challenges") {
+        return [{ careerProfileKey: dotnet.key }] as never;
+      }
+      const url = new URL(path, "http://test");
+      if (url.pathname === "/api/v1/progress/overview") {
+        return overview({
+          careerProfileKey: em.key,
+          displayName: em.displayName,
+          completedReportCount: 0,
+        }) as never;
+      }
+      if (url.pathname === "/api/v1/progress/skills") {
+        return skillsOverview({
+          careerProfileKey: em.key,
+          displayName: em.displayName,
+          skills: [],
+        }) as never;
+      }
+      if (url.pathname === "/api/v1/learning-recommendations") return [] as never;
+      if (url.pathname === "/api/v1/learning-plan") return null as never;
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    const page = await ProgressPage();
+    render(
+      <AiAccessProvider initialAiAccess={limitedAccess} initialAiConsentState="current">
+        {page}
+      </AiAccessProvider>,
+    );
+
+    expect(screen.queryByRole("link", { name: "Open Coding Lab" })).toBeNull();
+    expect(screen.getByText(/Study workspaces and Career Profiles stay available/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Explore Career Profile" }).getAttribute("href"),
+    ).toBe("/career-profiles?profile=engineering-manager&level=mid");
+  });
+
+  it("replaces the header practice action when reports exist in limited mode", async () => {
+    const limitedAccess = {
+      keyState: "active",
+      keySource: "personal",
+      maskedKey: "••••••••1234",
+      tier: "paid",
+      limitedMode: false,
+      aiAvailable: false,
+    };
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/career-profiles") return [dotnet] as never;
+      if (path === "/api/v1/developer-profile") return { defaultTargetLevel: "senior" } as never;
+      if (path === "/api/v1/bootstrap") {
+        return {
+          primaryCareerProfileKey: dotnet.key,
+          aiConsentState: "outdated",
+          aiAccess: limitedAccess,
+        } as never;
+      }
+      const url = new URL(path, "http://test");
+      if (url.pathname === "/api/v1/progress/overview") {
+        return overview({ completedReportCount: 1, latest: comparableReport("i1", 7) }) as never;
+      }
+      if (url.pathname === "/api/v1/progress/skills") return skillsOverview() as never;
+      if (url.pathname === "/api/v1/learning-recommendations") return [] as never;
+      if (url.pathname === "/api/v1/learning-plan") return null as never;
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByText(/The AI privacy notice was updated/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Practice next" })).toBeNull();
+    const consent = screen.getAllByRole("link", { name: "Accept AI consent" });
+    expect(consent[0].getAttribute("href")).toBe("/settings#privacy");
+  });
+
+  it("gives the back-to-default-profile link a 44px target", async () => {
+    setupApi(
+      [dotnet, ai],
+      {
+        [ai.key]: {
+          overview: overview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+          skills: skillsOverview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+          recommendations: [],
+        },
+      },
+      { primaryCareerProfileKey: dotnet.key, defaultTargetLevel: null },
+    );
+
+    render(await ProgressPage({ searchParams: Promise.resolve({ profile: ai.key }) }));
+
+    const back = screen.getByRole("link", { name: "Back to your default profile" });
+    expect(back.getAttribute("href")).toBe("/progress?profile=dotnet-backend-engineer");
+    expect(back.className).toContain("min-h-11");
   });
 
   it("redirects_to_signin_when_unauthorized", async () => {

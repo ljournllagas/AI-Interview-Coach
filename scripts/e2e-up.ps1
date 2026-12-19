@@ -19,6 +19,8 @@ docker compose -f docker-compose.test.yml up -d --wait
 if ($LASTEXITCODE -ne 0) { throw "docker compose up failed" }
 
 dotnet tool restore | Out-Null
+dotnet restore src/InterviewCoach.Api | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "restore failed" }
 dotnet ef database update `
   --project src/InterviewCoach.Infrastructure `
   --startup-project src/InterviewCoach.Api `
@@ -43,6 +45,7 @@ $env:AllowedGoogleEmail = "owner@example.test"
 $env:Google__ClientId = "test-client"
 $env:Google__ClientSecret = "test-secret"
 $env:DataProtection__KeyEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+$env:UserKeyEncryption__Keys__1 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 $env:Gemini__ApiKey = "test-gemini-key"
 $env:Gemini__EconomyModelId = "test-economy"
 $env:Gemini__ReasoningModelId = "test-reasoning"

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { addKeyHref, keyUnavailableMessage, tierDisclosure } from "./key-state";
+import {
+  addKeyHref,
+  aiAccessBlockers,
+  GEMINI_KEY_URL,
+  keyUnavailableMessage,
+  tierDisclosure,
+} from "./key-state";
 
 describe("key-state helpers", () => {
   it("discloses free, unknown and paid tiers without silently treating unknown as paid", () => {
@@ -23,5 +29,40 @@ describe("key-state helpers", () => {
   it("points Add API key at settings or the onboarding key step", () => {
     expect(addKeyHref()).toBe("/settings#gemini-key");
     expect(addKeyHref(true)).toBe("/onboarding?step=gemini-key");
+  });
+
+  it("explains missing keys vs stale consent", () => {
+    expect(GEMINI_KEY_URL).toBe("https://aistudio.google.com/apikey");
+    expect(
+      aiAccessBlockers({
+        aiAvailable: false,
+        keyState: "missing",
+        keySource: "none",
+        limitedMode: true,
+      }),
+    ).toEqual({ needsKey: true, needsConsent: false });
+    expect(
+      aiAccessBlockers(
+        {
+          aiAvailable: false,
+          keyState: "active",
+          keySource: "personal",
+          limitedMode: false,
+        },
+        "outdated",
+      ),
+    ).toEqual({ needsKey: false, needsConsent: true });
+    expect(
+      aiAccessBlockers(
+        { aiAvailable: false, keyState: "missing", keySource: "none", limitedMode: false },
+        "withdrawn",
+      ),
+    ).toEqual({ needsKey: true, needsConsent: true });
+    expect(
+      aiAccessBlockers(
+        { aiAvailable: true, keyState: "active", keySource: "personal", limitedMode: false },
+        "current",
+      ),
+    ).toEqual({ needsKey: false, needsConsent: false });
   });
 });

@@ -2,10 +2,12 @@
 
 import { createContext, useCallback, useContext, useState } from "react";
 
-import { getBootstrap, invalidateBootstrap, type AiAccess } from "@/lib/api/client";
+import { getBootstrap, invalidateBootstrap, type AiAccess, type Bootstrap } from "@/lib/api/client";
+import type { AiConsentStateValue } from "@/lib/ai/key-state";
 
 type AiAccessContextValue = {
   aiAccess: AiAccess;
+  aiConsentState: AiConsentStateValue;
   refreshAiAccess: () => Promise<AiAccess | null>;
   setAiAccess: (next: AiAccess) => void;
 };
@@ -21,23 +23,30 @@ const defaultAccess: AiAccess = {
 
 const AiAccessContext = createContext<AiAccessContextValue>({
   aiAccess: defaultAccess,
+  aiConsentState: "current",
   refreshAiAccess: async () => null,
   setAiAccess: () => undefined,
 });
 
 export function AiAccessProvider({
   initialAiAccess,
+  initialAiConsentState,
   children,
 }: {
   initialAiAccess?: AiAccess;
+  initialAiConsentState?: Bootstrap["aiConsentState"];
   children: React.ReactNode;
 }) {
   const [aiAccess, setAiAccess] = useState<AiAccess>(initialAiAccess ?? defaultAccess);
+  const [aiConsentState, setAiConsentState] = useState<AiConsentStateValue>(
+    initialAiConsentState ?? "current",
+  );
 
   const refreshAiAccess = useCallback(async () => {
     invalidateBootstrap();
     try {
       const bootstrap = await getBootstrap();
+      if (bootstrap.aiConsentState) setAiConsentState(bootstrap.aiConsentState);
       if (bootstrap.aiAccess) {
         setAiAccess(bootstrap.aiAccess);
         return bootstrap.aiAccess;
@@ -49,7 +58,9 @@ export function AiAccessProvider({
   }, []);
 
   return (
-    <AiAccessContext.Provider value={{ aiAccess, refreshAiAccess, setAiAccess }}>
+    <AiAccessContext.Provider
+      value={{ aiAccess, aiConsentState, refreshAiAccess, setAiAccess }}
+    >
       {children}
     </AiAccessContext.Provider>
   );

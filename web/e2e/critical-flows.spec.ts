@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
+import { signIn } from "./helpers";
 import { resetAppState } from "./reset";
 
 test.beforeEach(async ({ request }) => {
@@ -14,12 +15,6 @@ function collectErrors(page: Page): string[] {
     if (message.type() === "error") errors.push(`console: ${message.text()}`);
   });
   return errors;
-}
-
-async function signIn(page: Page) {
-  await page.goto("/signin");
-  await page.getByRole("link", { name: "Sign in with Google" }).click();
-  await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
 }
 
 test("job description: create, rename, archive, restore and delete", async ({ page }) => {
@@ -85,6 +80,12 @@ test("coding lab: run the first challenge, reload history and load the attempt",
   await signIn(page);
   await page.goto("/coding");
 
+  // The saved primary Career Profile (.NET Backend Engineer) is preselected.
+  await expect(
+    page.getByRole("navigation", { name: "Career Profile" }).getByRole("button", { name: /\.NET Backend Engineer/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /AI Engineer/ }).click();
+
   const firstCard = page.locator('[id^="challenge-"]').first();
   await expect(firstCard.getByRole("heading", { name: "Cosine similarity" })).toBeVisible();
   await firstCard.getByRole("button", { name: "Run tests for Cosine similarity" }).click();
@@ -95,6 +96,7 @@ test("coding lab: run the first challenge, reload history and load the attempt",
   await expect(firstCard.getByRole("heading", { name: "Attempt history" })).toBeVisible();
 
   await page.reload();
+  await page.getByRole("button", { name: /AI Engineer/ }).click();
   const reloadedCard = page.locator('[id^="challenge-"]').first();
   await expect(reloadedCard.getByRole("heading", { name: "Cosine similarity" })).toBeVisible();
   await expect(reloadedCard.getByRole("heading", { name: "Attempt history" })).toBeVisible();

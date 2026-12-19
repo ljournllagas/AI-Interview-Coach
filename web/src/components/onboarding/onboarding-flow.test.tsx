@@ -13,10 +13,24 @@ vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.
 const apiFetchMock = vi.mocked(apiFetch);
 const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
 
-const profile = { displayName: null, currentRole: null, yearsExperience: null, defaultTargetLevel: null };
+const profile: {
+  displayName: string | null;
+  currentRole: string | null;
+  yearsExperience: number | null;
+  defaultTargetLevel: string | null;
+} = { displayName: null, currentRole: null, yearsExperience: null, defaultTargetLevel: null };
 const careerProfiles = [
   { key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer", description: "Backend" },
   { key: "ai-engineer", displayName: "AI Engineer", description: "AI systems" },
+];
+const allCareerProfiles = [
+  ...careerProfiles,
+  { key: "ml-platform-engineer", displayName: "ML Platform Engineer", description: "MLOps" },
+  { key: "engineering-manager", displayName: "Engineering Manager", description: "Leads teams" },
+  { key: "data-engineer", displayName: "Data Engineer", description: "Pipelines" },
+  { key: "cloud-solutions-architect", displayName: "Cloud Solutions Architect", description: "Cloud design" },
+  { key: "platform-sre-engineer", displayName: "Platform / SRE Engineer", description: "Reliability" },
+  { key: "security-engineer", displayName: "Security Engineer", description: "AppSec" },
 ];
 const missingKey: GeminiKeyMetadata = {
   state: "missing",
@@ -82,6 +96,37 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+function renderFlow(
+  view: OnboardingView,
+  options: {
+    initialStep?: OnboardingStep;
+    editMode?: boolean;
+    profile?: typeof profile;
+    selections?: {
+      profileKey: string;
+      displayName: string;
+      description: string;
+      isPrimary: boolean;
+      selectedAt: string;
+    }[];
+    careerProfiles?: typeof careerProfiles;
+    keyMetadata?: GeminiKeyMetadata;
+  } = {},
+) {
+  return render(
+    <OnboardingFlow
+      initialOnboarding={view}
+      initialStep={options.initialStep ?? view.currentStep ?? "profile"}
+      editMode={options.editMode ?? false}
+      returnUrl="/interviews/1"
+      profile={options.profile ?? profile}
+      selections={options.selections ?? []}
+      careerProfiles={options.careerProfiles ?? careerProfiles}
+      keyMetadata={options.keyMetadata ?? missingKey}
+    />,
+  );
+}
+
 describe("OnboardingFlow", () => {
   it("walks profile -> career profiles -> key limited mode -> consent and navigates to returnUrl", async () => {
     const getQueue = [
@@ -102,19 +147,9 @@ describe("OnboardingFlow", () => {
       throw new Error(`unexpected ${method} ${path}`);
     });
 
-    render(
-      <OnboardingFlow
-        initialOnboarding={onboardingView("profile")}
-        initialStep="profile"
-        editMode={false}
-        returnUrl="/interviews/1"
-        profile={profile}
-        selections={[]}
-        careerProfiles={careerProfiles}
-        keyMetadata={missingKey}
-      />,
-    );
+    renderFlow(onboardingView("profile"));
 
+    expect(screen.getByText(/Step 1 of 4/)).toBeTruthy();
     const saveProfile = screen.getByRole("button", { name: "Save and continue" }) as HTMLButtonElement;
     expect(saveProfile.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ada" } });
@@ -138,7 +173,7 @@ describe("OnboardingFlow", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /\.NET Backend Engineer/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /AI Engineer/ }));
     const aiItem = screen.getByText("AI Engineer").closest("li")!;
-    fireEvent.click(within(aiItem).getByRole("radio", { name: "Primary profile" }));
+    fireEvent.click(within(aiItem).getByRole("radio", { name: "Primary profile: AI Engineer" }));
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
 
     await screen.findByRole("heading", { name: "Your Gemini API key" });
@@ -153,17 +188,23 @@ describe("OnboardingFlow", () => {
       }),
     );
 
-    const limitedButton = screen.getByRole("button", { name: "Continue in limited mode" }) as HTMLButtonElement;
-    expect(limitedButton.disabled).toBe(true);
-    fireEvent.click(screen.getByLabelText("Continue without AI features (limited mode)"));
-    fireEvent.click(screen.getByRole("button", { name: "Continue in limited mode" }));
+    expect(screen.queryByLabelText(/Continue without AI features/)).toBeNull();
+    const addKeyButton = screen.getByRole("button", { name: "Add & verify key" }) as HTMLButtonElement;
+    expect(addKeyButton.disabled).toBe(true);
 
-    await screen.findByRole("heading", { name: "AI Consent" });
+    fireEvent.click(screen.getByRole("radio", { name: /Continue in limited mode/ }));
+    const limitedButton = screen.getByRole("button", { name: "Continue in limited mode" }) as HTMLButtonElement;
+    expect(limitedButton.disabled).toBe(false);
+    expect(screen.queryByRole("button", { name: "Add & verify key" })).toBeNull();
+    fireEvent.click(limitedButton);
+
+    await screen.findByRole("heading", { name: "What is sent to Gemini and what stays private" });
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/onboarding/limited-mode",
       expect.objectContaining({ method: "POST", body: JSON.stringify({ acknowledge: true }) }),
     );
 
+    expect(screen.getByText("Updated December 19, 2026")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Accept and finish" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/interviews/1"));
     expect(apiFetchMock).toHaveBeenCalledWith(
@@ -188,18 +229,19 @@ describe("OnboardingFlow", () => {
       new ApiError(422, "Google rejected this Gemini API key.", "GEMINI_KEY_INVALID"),
     );
 
-    render(
-      <OnboardingFlow
-        initialOnboarding={onboardingView("gemini-key")}
-        initialStep="gemini-key"
-        editMode={false}
-        returnUrl="/"
-        profile={profile}
-        selections={[{ profileKey: "ai-engineer", displayName: "AI Engineer", description: "AI", isPrimary: true, selectedAt: "2026-12-19T00:00:00Z" }]}
-        careerProfiles={careerProfiles}
-        keyMetadata={ownerMetadata}
-      />,
-    );
+    renderFlow(onboardingView("gemini-key"), {
+      initialStep: "gemini-key",
+      keyMetadata: ownerMetadata,
+      selections: [
+        {
+          profileKey: "ai-engineer",
+          displayName: "AI Engineer",
+          description: "AI",
+          isPrimary: true,
+          selectedAt: "2026-12-19T00:00:00Z",
+        },
+      ],
+    });
 
     expect(screen.getByText(/owner account uses the app-managed Gemini key/)).toBeTruthy();
     expect(screen.getByText(/couldn't confirm this key's Gemini billing tier/)).toBeTruthy();
@@ -208,5 +250,187 @@ describe("OnboardingFlow", () => {
 
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("Google rejected this Gemini API key.");
+  });
+
+  it("explains required profile fields and uses helpful autocomplete and input modes", () => {
+    renderFlow(onboardingView("profile"));
+
+    const save = screen.getByRole("button", { name: "Save and continue" }) as HTMLButtonElement;
+    const hint = screen.getByText("Display name and Current role are required.");
+    expect(hint.id).toBe("profile-required-hint");
+    expect(save.disabled).toBe(true);
+    expect(save.getAttribute("aria-describedby")).toBe("profile-required-hint");
+    expect(screen.getByLabelText("Display name").getAttribute("autocomplete")).toBe("name");
+    expect(screen.getByLabelText("Current role").getAttribute("autocomplete")).toBe(
+      "organization-title",
+    );
+    expect(screen.getByLabelText("Years of experience (optional)").getAttribute("inputmode")).toBe(
+      "decimal",
+    );
+
+    fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ada" } });
+    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Engineer" } });
+    expect(save.disabled).toBe(false);
+    expect(save.hasAttribute("aria-describedby")).toBe(false);
+    expect(screen.queryByText("Display name and Current role are required.")).toBeNull();
+    expect(screen.getByText("Changes save to your profile.").id).toBe("profile-required-hint");
+  });
+
+  it("renders semantic steps with aria-current, 44px completed-step controls and hidden check icons", () => {
+    renderFlow(onboardingView("career-profiles"), { initialStep: "career-profiles" });
+
+    expect(screen.getByText(/Step 2 of 4/)).toBeTruthy();
+    const stepLabel = screen.getByText("Career profiles", { selector: "div > span" });
+    expect(stepLabel.className).toContain("whitespace-normal");
+    expect(stepLabel.className).not.toContain("truncate");
+    const current = stepLabel.parentElement as HTMLElement;
+    expect(current.getAttribute("aria-current")).toBe("step");
+
+    const completed = screen.getByRole("button", { name: "Step 1 of 4: Profile (complete)" });
+    expect(completed.className).toContain("min-h-11");
+    expect(completed.textContent).not.toContain("✓");
+    expect(screen.queryByRole("button", { name: /Step 3 of 4/ })).toBeNull();
+
+    fireEvent.click(completed);
+    expect(screen.getByRole("heading", { name: "Profile basics" })).toBeTruthy();
+  });
+
+  it("renders Career Profile tiles with identity, suggestions from current role and primary explanation", () => {
+    renderFlow(onboardingView("career-profiles"), {
+      initialStep: "career-profiles",
+      profile: { ...profile, displayName: "Ada", currentRole: "Senior .NET Backend Engineer" },
+      careerProfiles: allCareerProfiles,
+    });
+
+    expect(
+      screen.getByText(
+        /Your primary profile powers your dashboard quick start, Coding Lab default and Progress view; change it later in Settings\./,
+      ),
+    ).toBeTruthy();
+    expect(screen.getAllByText("Suggested for you")).toHaveLength(1);
+    expect(screen.getByText(/Suggested for you from your current role/)).toBeTruthy();
+    const items = screen.getAllByRole("listitem").filter((item) => item.hasAttribute("data-profile-accent"));
+    expect(items[0].textContent).toContain(".NET Backend Engineer");
+    expect(items[0].getAttribute("data-profile-accent")).toBe("mint");
+    expect(screen.getByText("Build reliable .NET services")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Select at least one profile");
+
+    const aiCheckbox = screen.getByRole("checkbox", { name: "AI Engineer" });
+    expect(aiCheckbox.getAttribute("aria-labelledby")).toBe("onboarding-profile-ai-engineer-name");
+    expect(aiCheckbox.getAttribute("aria-describedby")).not.toContain("suggested");
+    expect(aiCheckbox.getAttribute("aria-describedby")).toContain("onboarding-profile-ai-engineer-hook");
+    expect(aiCheckbox.getAttribute("aria-describedby")).toContain("onboarding-profile-ai-engineer-desc");
+    const dotnetCheckbox = screen.getByRole("checkbox", { name: ".NET Backend Engineer" });
+    expect(dotnetCheckbox.getAttribute("aria-describedby")).toBe(
+      "onboarding-profile-dotnet-backend-engineer-suggested onboarding-profile-dotnet-backend-engineer-hook onboarding-profile-dotnet-backend-engineer-desc",
+    );
+
+    const aiItem = screen.getByText("AI Engineer").closest("li")!;
+    fireEvent.click(within(aiItem).getByRole("checkbox", { name: /AI Engineer/ }));
+    expect(screen.getByRole("status").textContent).toContain("1 selected · Primary: AI Engineer");
+    const aiPrimaryRadio = within(aiItem).getByRole("radio", {
+      name: "Primary profile: AI Engineer",
+    }) as HTMLInputElement;
+    expect(aiPrimaryRadio.checked).toBe(true);
+    expect(aiPrimaryRadio.closest("label")?.textContent).toContain("Selected");
+  });
+
+  it("omits suggestions when the current role has no profile match", () => {
+    renderFlow(onboardingView("career-profiles"), {
+      initialStep: "career-profiles",
+      profile: { ...profile, currentRole: "Generalist" },
+      careerProfiles: allCareerProfiles,
+    });
+
+    expect(screen.queryByText("Suggested for you")).toBeNull();
+    expect(screen.queryByText(/Suggested for you from your current role/)).toBeNull();
+  });
+
+  it("presents the key vs limited-mode choice with one primary action and the key help link", () => {
+    renderFlow(onboardingView("gemini-key"), { initialStep: "gemini-key" });
+
+    const useKey = screen.getByRole("radio", { name: /Use my Gemini API key/ }) as HTMLInputElement;
+    const limited = screen.getByRole("radio", { name: /Continue in limited mode/ }) as HTMLInputElement;
+    expect(useKey.checked).toBe(true);
+    expect(limited.checked).toBe(false);
+    const help = screen.getByRole("link", { name: "Get a Gemini API key" });
+    expect(help.getAttribute("href")).toBe("https://aistudio.google.com/apikey");
+    expect(help.getAttribute("rel")).toBe("noreferrer noopener");
+    expect(help.getAttribute("target")).toBe("_blank");
+    expect(screen.getByText(/Study workspaces, Career Profiles and available Coding Lab challenges stay available/)).toBeTruthy();
+
+    fireEvent.click(limited);
+    expect(screen.getByRole("button", { name: "Continue in limited mode" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add & verify key" })).toBeNull();
+  });
+
+  it("renders a scannable consent summary with the full notice in an expandable details block", () => {
+    const { container } = renderFlow(onboardingView("consent"), { initialStep: "consent" });
+
+    expect(
+      screen.getByRole("heading", { name: "What is sent to Gemini and what stays private" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Updated December 19, 2026")).toBeTruthy();
+    for (const lead of ["What is sent", "How Google uses it", "Your controls", "Withdrawing or deleting"]) {
+      expect(screen.getByText(`${lead}:`)).toBeTruthy();
+    }
+    const details = container.querySelector("details");
+    expect(details).toBeTruthy();
+    expect(screen.getByText("Show full notice text")).toBeTruthy();
+    expect(
+      screen.getByText(/The data sent can include your Developer Profile fields/),
+    ).toBeTruthy();
+    expect(screen.getByText(/Notice version 2026-12-19-user-keys/)).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Open the privacy page (new tab)" });
+    expect(link.getAttribute("href")).toBe("/privacy");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.className).toContain("min-h-11");
+    expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("shows honest edit-mode state, a persistent Back to Settings link and advances on save", async () => {
+    const view = onboardingView(null, {}, "2026-12-19T00:00:00Z");
+    apiFetchMock.mockImplementation(async (path, init) => {
+      const method = init?.method ?? "GET";
+      if (path === "/api/v1/developer-profile" && method === "PUT") return profile as never;
+      if (path === "/api/v1/onboarding" && method === "GET") return view as never;
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+
+    renderFlow(view, {
+      initialStep: "profile",
+      editMode: true,
+      profile: { displayName: "Ada", currentRole: ".NET Engineer", yearsExperience: 4, defaultTargetLevel: "senior" },
+    });
+
+    expect(screen.getByRole("heading", { name: "Edit your setup" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to Settings" }).getAttribute("href")).toBe(
+      "/settings",
+    );
+    expect(screen.getByRole("link", { name: "Back to Settings" }).className).toContain("h-11");
+    const current = screen.getByText("Profile", { selector: "div > span" }).parentElement as HTMLElement;
+    expect(current.getAttribute("aria-current")).toBe("step");
+    expect(screen.queryByRole("button", { name: /\(complete\)/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Step 2 of 4: Career profiles" })).toBeTruthy();
+    expect(screen.getByText("Changes save to your profile.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    await screen.findByRole("heading", { name: "Choose your Career Profiles" });
+    expect(screen.getByText(/Step 2 of 4/)).toBeTruthy();
+  });
+
+  it("saves consent and returns to Settings in edit mode", async () => {
+    const view = onboardingView(null, {}, "2026-12-19T00:00:00Z");
+    apiFetchMock.mockImplementation(async (path, init) => {
+      const method = init?.method ?? "GET";
+      if (path === "/api/v1/settings/consent" && method === "POST") return undefined as never;
+      if (path === "/api/v1/onboarding" && method === "GET") return view as never;
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+
+    renderFlow(view, { initialStep: "consent", editMode: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save consent" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/settings"));
   });
 });

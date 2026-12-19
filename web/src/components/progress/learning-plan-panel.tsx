@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
+import { useAiAccess } from "@/components/ai/ai-access-provider";
+import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import type { LearningLevel } from "@/lib/career-profiles/types";
@@ -61,6 +63,9 @@ export function LearningPlanPanel({
   plan: LearningPlanView;
 }) {
   const router = useRouter();
+  const { aiAccess, aiConsentState } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
+  const blockers = aiAccessBlockers(aiAccess, aiConsentState);
   const [saving, setSaving] = useState(false);
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +116,12 @@ export function LearningPlanPanel({
 
   return (
     <div className="flex flex-col gap-3">
+      {aiBlocked && (
+        <p className="text-sm leading-relaxed text-text-secondary">
+          AI practice is off in limited mode. Study stays available; add a Gemini API key to run
+          learning interviews from your plan.
+        </p>
+      )}
       {error && (
         <p
           role="alert"
@@ -207,16 +218,27 @@ export function LearningPlanPanel({
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                <LinkButton
-                  href={practiceHref(item.competencyKey)}
-                  variant={index === 0 ? "default" : "outline"}
-                  size="sm"
-                  className="w-full justify-center sm:w-auto"
-                  aria-label={`Practice ${item.competencyDisplayName} with a learning interview`}
-                >
-                  <GraduationCap aria-hidden className="size-4" />
-                  Practice
-                </LinkButton>
+                {aiBlocked ? (
+                  <LinkButton
+                    href={blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy"}
+                    variant={index === 0 ? "default" : "outline"}
+                    size="sm"
+                    className="w-full justify-center sm:w-auto"
+                  >
+                    {blockers.needsKey ? "Add Gemini API key" : "Review AI consent"}
+                  </LinkButton>
+                ) : (
+                  <LinkButton
+                    href={practiceHref(item.competencyKey)}
+                    variant={index === 0 ? "default" : "outline"}
+                    size="sm"
+                    className="w-full justify-center sm:w-auto"
+                    aria-label={`Practice ${item.competencyDisplayName} with a learning interview`}
+                  >
+                    <GraduationCap aria-hidden className="size-4" />
+                    Practice
+                  </LinkButton>
+                )}
                 <LinkButton
                   href={`/study?profile=${encodeURIComponent(careerProfileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
                   variant="outline"

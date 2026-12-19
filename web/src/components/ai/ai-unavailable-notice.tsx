@@ -1,10 +1,107 @@
 "use client";
 
-import Link from "next/link";
+import { AlertTriangle, ChevronRight, ExternalLink, Info } from "lucide-react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
-import { GeminiTierDisclosure } from "@/components/ai/gemini-tier-disclosure";
-import { addKeyHref, keyUnavailableMessage } from "@/lib/ai/key-state";
+import { LinkButton } from "@/components/ui/button";
+import {
+  addKeyHref,
+  aiAccessBlockers,
+  GEMINI_KEY_URL,
+  keyUnavailableMessage,
+  tierDisclosure,
+  type AiConsentStateValue,
+} from "@/lib/ai/key-state";
+import type { AiAccess } from "@/lib/api/client";
+
+const consentMessages: Record<Exclude<AiConsentStateValue, "current">, string> = {
+  never: "AI features also need your consent. Review the privacy notice and accept it to turn them on.",
+  outdated:
+    "The AI privacy notice was updated. Review and accept the current notice to use AI features.",
+  withdrawn:
+    "AI consent was withdrawn. Review and accept the current privacy notice to use AI features again.",
+};
+
+/** Canvas-token notice for unavailable AI features; safe on paper surfaces only. */
+export function AiAccessNotice({
+  aiAccess,
+  aiConsentState = "current",
+  feature,
+  fromOnboarding = false,
+  showAction = true,
+  id,
+}: {
+  aiAccess: AiAccess;
+  aiConsentState?: AiConsentStateValue;
+  feature?: string;
+  fromOnboarding?: boolean;
+  /** False keeps only the status line and the external key help link. */
+  showAction?: boolean;
+  id?: string;
+}) {
+  if (aiAccess.aiAvailable) return null;
+
+  const { needsKey, needsConsent } = aiAccessBlockers(aiAccess, aiConsentState);
+  const messages: string[] = [];
+
+  if (needsKey) {
+    messages.push(keyUnavailableMessage(aiAccess.keyState, aiAccess.limitedMode, aiAccess.keySource));
+  }
+  if (needsConsent && aiConsentState !== "current") {
+    messages.push(consentMessages[aiConsentState]);
+  }
+
+  return (
+    <div
+      id={id}
+      role="status"
+      data-feature={feature}
+      className="flex flex-col gap-3 rounded-tile border border-warning/30 bg-warning/5 p-4 text-sm text-text-secondary"
+    >
+      <div className="flex items-start gap-2.5">
+        <span
+          aria-hidden
+          className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-field bg-warning/10 text-warning"
+        >
+          <AlertTriangle className="size-4" />
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          {messages.map((message) => (
+            <p key={message} className="leading-relaxed">
+              {message}
+            </p>
+          ))}
+        </div>
+      </div>
+      {(needsKey || (showAction && needsConsent)) && (
+        <div className="flex flex-wrap items-center gap-2.5 sm:pl-[2.625rem]">
+          {showAction && needsKey && (
+            <LinkButton href={addKeyHref(fromOnboarding)}>Add Gemini API key</LinkButton>
+          )}
+          {showAction && needsConsent && (
+            <LinkButton
+              href="/settings#privacy"
+              variant={needsKey ? "outline" : "default"}
+            >
+              {needsKey ? "Review AI consent" : "Accept AI consent"}
+            </LinkButton>
+          )}
+          {needsKey && (
+            <a
+              href={GEMINI_KEY_URL}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary-hover underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+            >
+              Get a Gemini API key
+              <ExternalLink aria-hidden className="size-3.5" />
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function AiUnavailableNotice({
   feature,
@@ -13,33 +110,43 @@ export function AiUnavailableNotice({
   feature?: string;
   fromOnboarding?: boolean;
 }) {
-  const { aiAccess } = useAiAccess();
-  if (aiAccess.aiAvailable) return null;
-  const canAddKey =
-    aiAccess.keyState === "missing" ||
-    aiAccess.keyState === "revoked" ||
-    aiAccess.keyState === "invalid";
+  const { aiAccess, aiConsentState } = useAiAccess();
   return (
-    <div
-      role="status"
-      data-feature={feature}
-      className="flex flex-col gap-2 rounded-field border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-text-secondary"
-    >
-      <p>{keyUnavailableMessage(aiAccess.keyState, aiAccess.limitedMode, aiAccess.keySource)}</p>
-      {canAddKey && (
-        <Link
-          href={addKeyHref(fromOnboarding)}
-          className="w-fit font-medium text-primary underline-offset-2 hover:underline"
-        >
-          Add API key
-        </Link>
-      )}
-    </div>
+    <AiAccessNotice
+      aiAccess={aiAccess}
+      aiConsentState={aiConsentState}
+      feature={feature}
+      fromOnboarding={fromOnboarding}
+    />
   );
 }
 
+/** Compact disclosure so the key-tier explanation stays available without a page banner. */
 export function AiTierNotice() {
   const { aiAccess } = useAiAccess();
   if (!aiAccess.aiAvailable) return null;
-  return <GeminiTierDisclosure tier={aiAccess.tier} />;
+  const copy = tierDisclosure(aiAccess.tier);
+  if (!copy) return null;
+
+  const label =
+    aiAccess.tier === "unknown"
+      ? "Gemini key billing tier unconfirmed"
+      : aiAccess.tier === "free"
+        ? "Gemini key is on the free tier"
+        : "Gemini key billing tier: paid";
+
+  return (
+    <details className="group rounded-field border border-border bg-surface/60 px-3 py-0.5 text-sm text-text-secondary">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+        <Info aria-hidden className="size-4 shrink-0 text-info" />
+        <span className="font-medium text-text-primary">{label}</span>
+        <span>Details</span>
+        <ChevronRight
+          aria-hidden
+          className="size-4 transition-transform group-open:rotate-90"
+        />
+      </summary>
+      <p className="pb-2.5 text-sm leading-relaxed text-text-secondary">{copy}</p>
+    </details>
+  );
 }

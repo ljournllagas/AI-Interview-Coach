@@ -1,7 +1,8 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { test } from "@playwright/test";
 
+import { signIn } from "./helpers";
 import { resetAppState } from "./reset";
 
 // Visual evidence harness: signs in with the test auth handler and captures
@@ -32,12 +33,6 @@ const viewports = [
 test.beforeEach(async ({ request }) => {
   await resetAppState(request);
 });
-
-async function signIn(page: Page) {
-  await page.goto("/signin");
-  await page.getByRole("link", { name: "Sign in with Google" }).click();
-  await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
-}
 
 test("capture every screen", async ({ page }) => {
   mkdirSync(outDir, { recursive: true });

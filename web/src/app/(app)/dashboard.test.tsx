@@ -292,6 +292,196 @@ describe("DashboardPage", () => {
     ).toBeTruthy();
   });
 
+  it("turns limited mode into an unlock path with non-AI routes and no spendable budget promise", async () => {
+    const limitedAccess = {
+      keyState: "missing" as const,
+      keySource: "none" as const,
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") {
+        return { displayName: "Ada", defaultTargetLevel: "senior" };
+      }
+      if (path === "/api/v1/interviews") return [];
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "Backend engineering.",
+            currentVersion: 2,
+          },
+        ];
+      }
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/coding-challenges") {
+        return [{ careerProfileKey: "dotnet-backend-engineer" }];
+      }
+      if (path.startsWith("/api/v1/learning-plan")) {
+        return {
+          careerProfileKey: "dotnet-backend-engineer",
+          displayName: ".NET Backend Engineer",
+          profileVersionNumber: 2,
+          completedCount: 0,
+          items: [],
+          suggested: [],
+        };
+      }
+      return {
+        ...bootstrap,
+        profileComplete: true,
+        aiConsentState: "current",
+        aiAccess: limitedAccess,
+      };
+    });
+
+    render(await DashboardPage());
+
+    const stageUnlock = screen.getAllByRole("link", { name: "Add Gemini API key" });
+    expect(stageUnlock).toHaveLength(1);
+    expect(stageUnlock[0].getAttribute("href")).toBe("/settings#gemini-key");
+    expect(screen.getByRole("link", { name: "Get a Gemini API key" }).getAttribute("href")).toBe(
+      "https://aistudio.google.com/apikey",
+    );
+    expect(screen.queryByRole("link", { name: "Start interview" })).toBeNull();
+    expect(screen.getByText(/You're in limited mode/)).toBeTruthy();
+    expect(screen.getByText("Your first step")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Explore Coding Lab/ }).getAttribute("href")).toBe(
+      "/coding",
+    );
+    expect(screen.getAllByRole("link", { name: "Open Study" })).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: "Open Coding Lab" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Explore Career Profile" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Explore this Career Profile" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Practice next/ })).toBeNull();
+    expect(screen.getByText(/No AI budget is used while AI features are off/)).toBeTruthy();
+    expect(screen.queryByText(/spent this month/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Your first week" })).toBeTruthy();
+    expect(screen.getByText(/Available once you add a Gemini API key/)).toBeTruthy();
+  });
+
+  it("points an interview-only limited profile to Study and Career Profiles instead of Coding Lab", async () => {
+    const limitedAccess = {
+      keyState: "missing" as const,
+      keySource: "none" as const,
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") {
+        return { displayName: "Riley", defaultTargetLevel: "mid" };
+      }
+      if (path === "/api/v1/interviews") return [];
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "engineering-manager",
+            displayName: "Engineering Manager",
+            description: "Leads teams.",
+            currentVersion: 2,
+          },
+        ];
+      }
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/coding-challenges") {
+        return [{ careerProfileKey: "dotnet-backend-engineer" }];
+      }
+      if (path.startsWith("/api/v1/learning-plan")) {
+        return {
+          careerProfileKey: "engineering-manager",
+          displayName: "Engineering Manager",
+          profileVersionNumber: 2,
+          completedCount: 0,
+          items: [],
+          suggested: [],
+        };
+      }
+      return {
+        ...bootstrap,
+        profileComplete: true,
+        aiConsentState: "current",
+        primaryCareerProfileKey: "engineering-manager",
+        selectedCareerProfileKeys: ["engineering-manager"],
+        aiAccess: limitedAccess,
+      };
+    });
+
+    render(await DashboardPage());
+
+    expect(screen.queryByRole("link", { name: /Coding Lab/ })).toBeNull();
+    expect(screen.queryByText("Try a Coding Lab challenge")).toBeNull();
+    expect(screen.getByText(/explore the Engineering Manager learning map/)).toBeTruthy();
+    expect(screen.getByText("Explore your learning map")).toBeTruthy();
+    const profileLink = screen.getByRole("link", { name: "Explore this Career Profile" });
+    expect(profileLink.getAttribute("href")).toBe(
+      "/career-profiles?profile=engineering-manager&level=mid",
+    );
+    expect(screen.queryByRole("link", { name: "Explore Career Profile" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Open Study" })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "Add Gemini API key" })).toHaveLength(1);
+    expect(screen.getByText(/Study workspaces and Career Profiles stay available/)).toBeTruthy();
+  });
+
+  it("gives a new learner a concrete first step and a first-week checklist", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") {
+        return { displayName: "Ada", defaultTargetLevel: "senior" };
+      }
+      if (path === "/api/v1/interviews") return [];
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "Backend engineering.",
+            currentVersion: 2,
+          },
+        ];
+      }
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/coding-challenges") {
+        return [{ careerProfileKey: "dotnet-backend-engineer" }];
+      }
+      if (path.startsWith("/api/v1/learning-plan")) {
+        return {
+          careerProfileKey: "dotnet-backend-engineer",
+          displayName: ".NET Backend Engineer",
+          profileVersionNumber: 2,
+          completedCount: 0,
+          items: [],
+          suggested: [],
+        };
+      }
+      return {
+        ...bootstrap,
+        profileComplete: true,
+        aiConsentState: "current",
+        aiAccess: { ...bootstrap.aiAccess, aiAvailable: true, keyState: "active" as const },
+      };
+    });
+
+    render(await DashboardPage());
+
+    expect(screen.getByText("Your first step")).toBeTruthy();
+    expect(
+      screen.getByText(/Start with a 15-minute learning interview, or study a competency first\./),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Start a learning interview" }).getAttribute("href"),
+    ).toBe("/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&duration=15");
+    expect(screen.getByRole("link", { name: "Study first" }).getAttribute("href")).toBe("/study");
+    expect(screen.getByRole("heading", { name: "Your first week" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Focus next" })).toBeNull();
+    expect(screen.getByText("Study one competency")).toBeTruthy();
+    expect(screen.getByText("Try a Coding Lab challenge")).toBeTruthy();
+    expect(screen.getByText("Run a learning interview")).toBeTruthy();
+  });
+
   it("shows the default learning track, next plan step and workspace shortcut without a zero-stat wall", async () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === "/api/v1/developer-profile") {

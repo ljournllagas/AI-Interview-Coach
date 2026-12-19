@@ -73,6 +73,9 @@ describe("SettingsNav", () => {
 
     expect(current("Appearance")).toBe("location");
     expect((screen.getByLabelText("Jump to section") as HTMLSelectElement).value).toBe("appearance");
+    expect((screen.getByLabelText("Jump to section") as HTMLSelectElement).className).toContain(
+      "min-w-0",
+    );
     expect(setIntervalSpy).not.toHaveBeenCalled();
     setIntervalSpy.mockRestore();
 

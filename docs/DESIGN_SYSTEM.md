@@ -1,6 +1,6 @@
 # Design System — .NET AI Interview Coach
 
-**Version:** 4.0.0 | **Status:** Approved for MVP implementation
+**Version:** 4.1.0 | **Status:** Approved for MVP implementation
 
 **Visual direction:** Signal Studio / Stagecraft - a rehearsal-room console with an ink studio rail, lit stages, editorial type and bento surfaces | **Accent:** Signal Mint
 
@@ -49,17 +49,22 @@ The one signature motif is the **signal**: a waveform that breathes while the co
 
 ## 4. Information architecture
 
-Primary navigation:
+Primary navigation (all ten destinations appear in the ink studio rail and the mobile drawer):
 
-1. **Dashboard** — quick start, recent interviews, current progress, recommendations.
-2. **New Interview** — configure and launch a session.
-3. **Interview History** — chronological completed/interrupted sessions and reports.
-4. **Job Descriptions** — create, edit, archive, reuse.
-5. **Resume** — upload, version, inspect extracted text.
-6. **Progress & Insights** — skill proficiency, trends, recurring gaps, learning recommendations.
-7. **Settings** — profile, appearance, voice, privacy/consent, AI budget, account access information.
+1. **Dashboard** — quick start, learning track next step, recent interviews, current progress, recommendations.
+2. **Career Profiles** — explore the eight published Career Profiles, learning map, competencies, rubric dimensions and hands-on practice.
+3. **Study** — Guided Study workspace index and workspaces (mission, resources, lessons, retrieval quiz, learning records, reference, notes).
+4. **New Interview** — configure and launch a session.
+5. **Interview History** — chronological completed/interrupted sessions and reports.
+6. **Job Descriptions** — create, edit, archive, reuse.
+7. **Resume** — upload, version, inspect extracted text.
+8. **Coding Lab** — C# and Python challenges with real test execution, attempt history and optional AI coaching.
+9. **Progress & Insights** — skill proficiency, trends, recurring gaps, learning plan, recommendations per Career Profile.
+10. **Settings** — appearance, Developer Profile, Career Profiles, Gemini API key, AI budget, privacy/consent, data deletion, account export/deletion.
 
-No user management, invitations, role management, team settings, or admin dashboard.
+**Mandatory onboarding** sits outside the main shell and gates the app until complete: Profile basics → Career Profiles (with primary) → Gemini API key or limited mode → Privacy & AI consent. Signed-out entry is `/signin`; `/privacy` is public.
+
+No user management, invitations, role management, team settings, or admin dashboard. Every account has an isolated single-user workspace.
 
 ## 5. App shell
 
@@ -73,13 +78,48 @@ No user management, invitations, role management, team settings, or admin dashbo
 
 ## 6. Core screens
 
+### Sign-in and onboarding
+- `/signin` keeps the Stagecraft layout: ink stage hero with product still-life on one side, `ThemeToggle`, and a focused Google sign-in card on the other. At phone widths the layout is a single column; content and the sign-in CTA must wrap and stay fully inside the viewport down to 320px (no clipped text or controls).
+- `/onboarding` is the first act of the studio, not a generic admin form: it uses the `BrandLockup`, a compact dark stage panel/header with concise "what to expect" bullets and a decorative `SignalWave`, the paper setup card, `Button`/`LinkButton` (44px minimum), and `ThemeToggle`.
+- Stepper: semantic ordered progress with "Step N of 4", `aria-current="step"`, decorative check icons (`aria-hidden`), and 44px targets for any clickable completed steps.
+- Profile basics: required fields explained visibly, `Button` disabled only with a nearby reason (or validated inline on submit), proper autocomplete/input modes.
+- Career Profiles step: selectable tiles render each profile's icon, accent, name and short hook from `profilePresentation`; descriptions are concise or expandable; profiles matching the entered current role are labelled "Suggested for you" without excluding the rest; selecting multiple profiles is clear, and "Primary profile" is a ≥44px control with inline explanation ("powers your dashboard quick start, Coding Lab default and Progress view; change later in Settings").
+- Gemini API key step: one two-option choice — "Use my Gemini API key" (input, "Get a Gemini API key" external link, single primary "Add & verify key" action) or "Continue in limited mode" (one primary action, short reassurance that Study workspaces, Coding Lab test runs and Career Profiles stay available). No duplicate checkbox + button. Owner accounts see the app-managed key state and tier disclosure.
+- Career Profile tiles use `items-start` so unselected tiles never stretch to an expanded neighbour's height. Checkbox accessible names are the short profile display name with hook/description/suggestion exposed as `aria-describedby`; each primary radio is named `Primary profile: <Profile name>` with its decorative "Selected" tag hidden from accessible names.
+- Consent step: plain-language heading and scannable bold-lead summary bullets; the exact notice text stays available in an expandable "Show full notice text" details block; show a human-readable "Updated <date>" instead of a raw notice version id; the external link "Open the privacy page (new tab)" opens `/privacy` with an external-link icon.
+- Edit mode (`/onboarding?mode=edit`) keeps a persistent "Back to Settings" path and honest step state, and is reachable from Settings → Developer Profile via "Re-run guided setup".
+
 ### Dashboard
-- Primary Start Interview action.
+- Primary action follows AI access: when AI is available, Start/Resume interview; when limited or consent is blocked, the primary entry is "Add Gemini API key" (or consent link) and Learning Track actions lead to usable Study/Coding Lab paths instead of a blocked interview form.
+- Learning track: "Your learning track" next-step card honours the saved primary Career Profile and default level; for new users with no reports or plan, give one concrete first action and a compact first-week checklist (study one competency → try a Coding Lab challenge → run a learning interview), with the limited-mode alternative pointing to Coding Lab/Study.
 - Continue/reuse recent JD.
 - Recent interview sessions.
 - Latest comparable performance summary.
 - A short list of priority skill gaps/recommendations.
+- A limited-mode status is visible in the main content; the stage owns the single primary "Add Gemini API key" action, with the status notice showing only the external "Get a Gemini API key" help link. The AI budget card is replaced or annotated as inactive until a key is added (no duplicate unlock link). The "Your first week" checklist keeps its guidance text without a repeated action-button row; new learners see one set of Study/Career Profile/Coding Lab actions in "Your first step".
 - Avoid dense charts in MVP.
+
+### Career Profiles
+- Profile picker uses icon + name + hook + selected state; saved primary/default profile is honoured and pinned first.
+- Learning map, category table of contents, exclusive competency accordions, per-skill 44px "Evidence details" disclosures, rubric dimensions, suggested learning order, hands-on practice and interview-only Engineering Manager state.
+
+### Study
+- Index lists existing workspaces first with resume-first emphasis; creation form is collapsed unless prefilled and respects the default Career Profile.
+- Workspace is a two-column layout at XL (left: Mission, Lessons, Resources; right sticky rail: Reference, Learning records, Notes) with a sticky section nav and counts. Mission renders first with an Edit toggle; secondary sections use collapsed disclosures.
+- Lesson prose caps at 15–16px and ~68ch; Markdown headings inside a lesson sit at H4 under the lesson H3 (page sections H2); one-win callout, source chips, follow-up and retrieval quiz are grouped; quiz exposes feedback/explanation and attempt history. "One win" and "Retrieval quiz" are labels, not skipped heading levels.
+- AI-dependent generation actions use the shared AI-access notice in limited mode and stay disabled with visible reasons.
+
+### Coding Lab
+- Preselects the default Career Profile; all eight track tabs remain reachable (wrapping tabs on desktop, compact select on mobile); filters by language and difficulty; opens one challenge workspace at a time with challenge list/select.
+- Engineering Manager shows an explicit "interview-only track" state with an interview CTA rather than silently falling back; in limited mode that CTA becomes "Add Gemini API key to practice" linking to Settings.
+- Shows test results, attempt history, load/reload of attempts and consent-gated AI coaching.
+
+### Limited mode and Gemini API key access
+- AI features require the user's own verified, encrypted Gemini API key (the legacy owner may use the app-managed key). Users without a usable key or current AI consent are in limited mode: Career Profiles, Study workspaces with existing content, Coding Lab test execution, Job Descriptions and Resume remain usable.
+- Wherever AI is unavailable, show a canvas-token notice at the point of action (never a canvas-token notice inside a `.stage-panel`), with a 44px "Add Gemini API key" action linking to `/settings#gemini-key` (or `/settings#privacy` for consent issues) and a secondary route to Study or Coding Lab (or Study and the Career Profile learning map for interview-only tracks such as Engineering Manager). On Dashboard the stage owns the single primary unlock CTA and the notice renders as a compact status line plus external help link (`showAction={false}`); below `sm` the notice stacks its badge above the text so 320px screens keep full-width copy. Disabled AI submit buttons reference a visible explanation via `aria-describedby`.
+- `/settings#gemini-key` places keyboard focus on the key input (or the key card) and the key card avoids repeating an inline "Add API key" link beside the input and button.
+- Tier disclosure (free/paid/unknown) is shown in Settings and onboarding key entry; on other AI surfaces it is a compact expandable note rather than a repeated full-width banner.
+- "Get a Gemini API key" links to Google AI Studio with `target="_blank"` and `rel="noreferrer noopener"`.
 
 ### New Interview
 - Career profile selector, showing all active published Career Profiles with a profile-specific hint and competency coverage preview.
@@ -133,12 +173,17 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Avoid implying that a score predicts hiring outcomes.
 
 ### Settings
-- Theme: Light / Dark / System.
-- Profile and interview preferences.
-- Voice preferences.
-- Privacy notice and AI consent state.
-- AI monthly budget and usage.
-- Data deletion controls.
+- Anchored section cards with a sticky section nav on desktop and a "Jump to section" select on mobile; the grid uses `minmax(0,1fr)` and `min-w-0` so it never overflows at 320px.
+- Appearance (Light / Dark / System).
+- Developer Profile and interview preferences.
+- Career Profiles selection: add/remove, make primary, with the primary explained.
+- Developer Profile includes a 44px "Re-run guided setup" link to `/onboarding?mode=edit`.
+- Gemini API key: saved key metadata, masked key, tier disclosure, replace/revoke, owner app-managed toggle, limited-mode status and a "Get a Gemini API key" help link.
+- AI Budget: monthly cap, default duration and usage; annotated as inactive in limited mode.
+- Privacy & AI: AI consent and voice consent state, scannable notice bullets and withdrawal.
+- Data: delete all data with a typed confirmation whose vocabulary is consistent across trigger/title/confirm; confirmation input is linked to the consequence text via `aria-describedby`.
+- Account: signed-in email, export data, sign out and delete account with typed confirmation, `aria-describedby` consequence text and re-auth notice.
+- Destructive triggers stay visually calmer than primary save actions (outline/danger treatment); the solid destructive fill is reserved for the confirmation dialog action.
 
 ## 7. Component rules
 
@@ -208,11 +253,12 @@ Target WCAG 2.2 AA:
 
 ## 10. Privacy cues
 
-- Before first AI use, explain what data is sent to Google Gemini.
+- Before first AI use, explain what data is sent to Google Gemini (onboarding consent step and Settings Privacy).
+- Each account is isolated; user Gemini API keys are verified, encrypted at rest and never shown back. Show masked key metadata and free/paid/unknown tier disclosure where relevant.
 - Show microphone permission and active voice state clearly.
 - State that the application stores text transcripts but does not retain audio recordings.
 - Also disclose transient provider-side Live session state when session resumption is enabled.
-- Keep data deletion actions clear and explicit.
+- Keep data deletion and account deletion actions clear and explicit, with typed confirmations and consequence descriptions tied to the input.
 
 ## 11. Design acceptance checklist
 

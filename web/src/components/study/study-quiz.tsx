@@ -70,7 +70,7 @@ export function StudyQuiz({
 
   return (
     <div className="flex flex-col gap-3">
-      <h4 className="text-sm font-semibold text-text-primary">Retrieval quiz</h4>
+      <p className="text-sm font-semibold text-text-primary">Retrieval quiz</p>
       {error && (
         <p
           role="alert"

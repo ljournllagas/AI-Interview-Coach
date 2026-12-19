@@ -202,7 +202,7 @@ function skillRow(
       </div>
       {hasDetails && (
         <details className="group/skill mt-1 text-text-secondary">
-          <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
             <ChevronRight
               aria-hidden
               className="size-3.5 transition-transform group-open/skill:rotate-90"
