@@ -22,7 +22,7 @@ public static class InterviewPause
             UPDATE interviews
             SET status = 'paused', paused_reason = 'budget', last_seen_at = {now},
                 last_checkpoint_at = {now}, updated_at = {now}
-            WHERE id = {interview.Id} AND status = 'active'
+            WHERE id = {interview.Id} AND user_id = {db.RequireUserId()} AND status = 'active'
             """,
             ct);
         if (affected == 0)

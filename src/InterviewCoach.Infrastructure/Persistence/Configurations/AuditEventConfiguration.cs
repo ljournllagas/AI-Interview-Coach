@@ -16,6 +16,7 @@ public sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEven
         builder.Property(auditEvent => auditEvent.SubjectType).HasMaxLength(80);
         builder.Property(auditEvent => auditEvent.SubjectId).HasMaxLength(160);
         builder.Property(auditEvent => auditEvent.Metadata).HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb");
+        builder.Property(auditEvent => auditEvent.UserId);
         builder.Property(auditEvent => auditEvent.CreatedAt).HasDefaultValueSql("now()");
         builder.HasIndex(auditEvent => auditEvent.CreatedAt)
             .IsDescending()

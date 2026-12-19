@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Interviews;
 
-public sealed class InterviewReport
+public sealed class InterviewReport : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public Guid InterviewId { get; set; }
@@ -24,3 +28,4 @@ public sealed class InterviewReport
 
     public DateTimeOffset UpdatedAt { get; set; }
 }
+

@@ -146,15 +146,22 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnName("usage_metadata")
                         .HasDefaultValueSql("'{}'::jsonb");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_ai_usage_ledger");
 
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_ai_usage_period");
 
-                    b.HasIndex("OperationId")
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_ai_usage_ledger_user_id");
+
+                    b.HasIndex("UserId", "OperationId")
                         .IsUnique()
-                        .HasDatabaseName("ix_ai_usage_ledger_operation_id");
+                        .HasDatabaseName("ux_ai_usage_ledger_user_operation");
 
                     b.ToTable("ai_usage_ledger", null, t =>
                         {
@@ -198,6 +205,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
                         .HasColumnName("subject_type");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
 
                     b.HasKey("Id")
                         .HasName("pk_audit_events");
@@ -614,8 +625,15 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("total_tests");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_coding_attempts");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_coding_attempts_user_id");
 
                     b.HasIndex("CareerProfileKey", "CreatedAt", "Id")
                         .IsDescending(false, true, true)
@@ -665,6 +683,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("r2_ledger_key");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_deletion_tombstones");
 
@@ -677,19 +699,14 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("InterviewCoach.Domain.DeveloperProfiles.DeveloperProfile", b =>
                 {
-                    b.Property<short>("Id")
-                        .HasColumnType("smallint")
-                        .HasColumnName("id");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
 
                     b.Property<string>("CurrentRole")
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)")
                         .HasColumnName("current_role");
-
-                    b.Property<string>("DefaultCareerProfileKey")
-                        .HasMaxLength(80)
-                        .HasColumnType("character varying(80)")
-                        .HasColumnName("default_career_profile_key");
 
                     b.Property<string>("DefaultTargetLevel")
                         .HasMaxLength(20)
@@ -710,21 +727,15 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(4,1)")
                         .HasColumnName("years_experience");
 
-                    b.HasKey("Id")
+                    b.HasKey("UserId")
                         .HasName("pk_developer_profile");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_developer_profile_user_id");
 
                     b.ToTable("developer_profile", null, t =>
                         {
-                            t.HasCheckConstraint("ck_developer_profile_singleton", "id = 1");
-
                             t.HasCheckConstraint("ck_developer_profile_target_level", "default_target_level IN ('junior','mid','senior','architect','ai_assessed')");
-                        });
-
-                    b.HasData(
-                        new
-                        {
-                            Id = (short)1,
-                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });
                 });
 
@@ -786,10 +797,17 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_document_analysis_cache");
 
-                    b.HasIndex("Kind", "TextHash", "ParserVersion", "PromptVersion", "ModelId")
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_document_analysis_cache_user_id");
+
+                    b.HasIndex("UserId", "Kind", "TextHash", "ParserVersion", "PromptVersion", "ModelId")
                         .IsUnique()
                         .HasDatabaseName("ux_document_analysis_cache_key");
 
@@ -847,8 +865,15 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_job_descriptions");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_job_descriptions_user_id");
 
                     b.ToTable("job_descriptions", null, t =>
                         {
@@ -922,12 +947,19 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("used_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.Property<int>("VersionNumber")
                         .HasColumnType("integer")
                         .HasColumnName("version_number");
 
                     b.HasKey("Id")
                         .HasName("pk_job_description_versions");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_job_description_versions_user_id");
 
                     b.HasIndex("JobDescriptionId", "VersionNumber")
                         .IsUnique()
@@ -977,8 +1009,15 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_resumes");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_resumes_user_id");
 
                     b.ToTable("resumes", null, t =>
                         {
@@ -1091,6 +1130,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("used_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.Property<int>("VersionNumber")
                         .HasColumnType("integer")
                         .HasColumnName("version_number");
@@ -1105,6 +1148,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.HasIndex("UploadId")
                         .IsUnique()
                         .HasDatabaseName("ix_resume_versions_upload_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_resume_versions_user_id");
 
                     b.HasIndex("ResumeId", "VersionNumber")
                         .IsUnique()
@@ -1179,6 +1225,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_answer_evaluations");
 
@@ -1188,6 +1238,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.HasIndex("TurnId")
                         .IsUnique()
                         .HasDatabaseName("ix_answer_evaluations_turn_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_answer_evaluations_user_id");
 
                     b.ToTable("answer_evaluations", (string)null);
                 });
@@ -1338,6 +1391,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.Property<string>("VoiceNextCompetency")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -1363,6 +1420,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ResumeVersionId")
                         .HasDatabaseName("ix_interviews_resume_version_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_interviews_user_id");
 
                     b.HasIndex("CareerProfileVersionId", "CareerProfileId")
                         .HasDatabaseName("ix_interviews_career_profile_version_id_career_profile_id");
@@ -1442,12 +1502,19 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.Property<int>("Version")
                         .HasColumnType("integer")
                         .HasColumnName("version");
 
                     b.HasKey("Id")
                         .HasName("pk_interview_reports");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_interview_reports_user_id");
 
                     b.HasIndex("InterviewId", "Version")
                         .IsUnique()
@@ -1514,8 +1581,15 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("sequence");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_interview_turns");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_interview_turns_user_id");
 
                     b.HasIndex("InterviewId", "AnswerId")
                         .IsUnique()
@@ -1636,6 +1710,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_practice_drills");
 
@@ -1647,6 +1725,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SourceTurnId")
                         .HasDatabaseName("ix_practice_drills_source_turn_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_practice_drills_user_id");
 
                     b.HasIndex("CareerProfileVersionId", "CareerProfileId")
                         .HasDatabaseName("ix_practice_drills_career_profile_version_id_career_profile_id");
@@ -1710,8 +1791,15 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_interview_transcript_segments");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_interview_transcript_segments_user_id");
 
                     b.HasIndex("InterviewId", "SegmentId")
                         .IsUnique()
@@ -1784,6 +1872,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_prep_briefs");
 
@@ -1795,6 +1887,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ResumeVersionId")
                         .HasDatabaseName("ix_prep_briefs_resume_version_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_prep_briefs_user_id");
 
                     b.HasIndex("JobDescriptionVersionId", "CareerProfileId", "InputHash")
                         .HasDatabaseName("ix_prep_briefs_lookup");
@@ -1840,15 +1935,22 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_learning_plan_items");
 
-                    b.HasIndex("CareerProfileId", "CompetencyKey")
-                        .IsUnique()
-                        .HasDatabaseName("ux_learning_plan_items_profile_competency");
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_learning_plan_items_user_id");
 
                     b.HasIndex("CareerProfileId", "Status")
                         .HasDatabaseName("ix_learning_plan_items_profile_status");
+
+                    b.HasIndex("UserId", "CareerProfileId", "CompetencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_learning_plan_items_profile_competency");
 
                     b.ToTable("learning_plan_items", null, t =>
                         {
@@ -1935,6 +2037,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_learning_recommendations");
 
@@ -1947,7 +2053,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.HasIndex("SourceInterviewId")
                         .HasDatabaseName("ix_learning_recommendations_source_interview_id");
 
-                    b.HasIndex("CareerProfileId", "DedupeKey")
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_learning_recommendations_user_id");
+
+                    b.HasIndex("UserId", "CareerProfileId", "DedupeKey")
                         .IsUnique()
                         .HasDatabaseName("ux_learning_recommendations_profile_dedupe");
 
@@ -1977,11 +2086,18 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("RecommendationId", "InterviewId")
                         .HasName("pk_learning_recommendation_sources");
 
                     b.HasIndex("InterviewId")
                         .HasDatabaseName("ix_learning_recommendation_sources_interview_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_learning_recommendation_sources_user_id");
 
                     b.ToTable("learning_recommendation_sources", (string)null);
                 });
@@ -2048,6 +2164,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("turn_id");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_skill_assessments");
 
@@ -2056,6 +2176,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SkillId")
                         .HasDatabaseName("ix_skill_assessments_skill_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_skill_assessments_user_id");
 
                     b.HasIndex("TurnId", "SkillId")
                         .IsUnique()
@@ -2080,9 +2203,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("InterviewCoach.Domain.Settings.AppSettings", b =>
                 {
-                    b.Property<short>("Id")
-                        .HasColumnType("smallint")
-                        .HasColumnName("id");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
 
                     b.Property<DateTimeOffset?>("AiConsentAt")
                         .HasColumnType("timestamp with time zone")
@@ -2135,8 +2258,11 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("voice_consent_withdrawn_at");
 
-                    b.HasKey("Id")
+                    b.HasKey("UserId")
                         .HasName("pk_app_settings");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_app_settings_user_id");
 
                     b.ToTable("app_settings", null, t =>
                         {
@@ -2144,19 +2270,7 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_app_settings_monthly_budget_php", "monthly_budget_php BETWEEN 500 AND 1000");
 
-                            t.HasCheckConstraint("ck_app_settings_singleton", "id = 1");
-
                             t.HasCheckConstraint("ck_app_settings_theme", "theme_preference IN ('light','dark','system')");
-                        });
-
-                    b.HasData(
-                        new
-                        {
-                            Id = (short)1,
-                            DefaultDurationMinutes = 30,
-                            MonthlyBudgetPhp = 1000m,
-                            ThemePreference = "system",
-                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });
                 });
 
@@ -2191,11 +2305,18 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_study_learning_records");
 
                     b.HasIndex("StudyWorkspaceId")
                         .HasDatabaseName("ix_study_learning_records_workspace_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_study_learning_records_user_id");
 
                     b.ToTable("study_learning_records", (string)null);
                 });
@@ -2290,6 +2411,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_study_lessons");
 
@@ -2298,6 +2423,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("StudyWorkspaceId")
                         .HasDatabaseName("ix_study_lessons_workspace_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_study_lessons_user_id");
 
                     b.HasIndex("StudyWorkspaceId", "LessonNumber")
                         .IsUnique()
@@ -2338,8 +2466,15 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("total_count");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_study_quiz_attempts");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_study_quiz_attempts_user_id");
 
                     b.HasIndex("StudyLessonId", "CreatedAt", "Id")
                         .IsDescending(false, true, true)
@@ -2406,11 +2541,18 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_study_reference_docs");
 
                     b.HasIndex("StudyWorkspaceId")
                         .HasDatabaseName("ix_study_reference_docs_workspace_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_study_reference_docs_user_id");
 
                     b.ToTable("study_reference_docs", (string)null);
                 });
@@ -2457,11 +2599,18 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("url");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_study_resources");
 
                     b.HasIndex("StudyWorkspaceId")
                         .HasDatabaseName("ix_study_resources_workspace_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_study_resources_user_id");
 
                     b.ToTable("study_resources", null, t =>
                         {
@@ -2510,13 +2659,217 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_study_workspaces");
 
                     b.HasIndex("CareerProfileId")
                         .HasDatabaseName("ix_study_workspaces_career_profile_id");
 
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_study_workspaces_user_id");
+
                     b.ToTable("study_workspaces", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Users.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AppManagedKeyEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("app_managed_key_enabled");
+
+                    b.Property<string>("AppManagedKeyTier")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("unknown")
+                        .HasColumnName("app_managed_key_tier");
+
+                    b.Property<DateTimeOffset?>("AppManagedKeyTierObservedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("app_managed_key_tier_observed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("GoogleSubject")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("google_subject");
+
+                    b.Property<bool>("IsLegacyOwner")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_legacy_owner");
+
+                    b.Property<DateTimeOffset?>("LastSignedInAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_signed_in_at");
+
+                    b.Property<DateTimeOffset?>("LimitedModeAcknowledgedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("limited_mode_acknowledged_at");
+
+                    b.Property<DateTimeOffset?>("OnboardingCompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("onboarding_completed_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_users");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_email");
+
+                    b.HasIndex("GoogleSubject")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_google_subject");
+
+                    b.ToTable("users", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_users_app_managed_key_tier", "app_managed_key_tier IN ('free','paid','unknown')");
+                        });
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Users.UserCareerProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("CareerProfileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("career_profile_id");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_primary");
+
+                    b.Property<DateTimeOffset>("SelectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("selected_at");
+
+                    b.HasKey("UserId", "CareerProfileId")
+                        .HasName("pk_user_career_profiles");
+
+                    b.HasIndex("CareerProfileId")
+                        .HasDatabaseName("ix_user_career_profiles_career_profile_id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_user_career_profiles_primary")
+                        .HasFilter("is_primary");
+
+                    b.ToTable("user_career_profiles", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Users.UserGeminiApiKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<byte[]>("Ciphertext")
+                        .HasColumnType("bytea")
+                        .HasColumnName("ciphertext");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("EncryptionKeyVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("encryption_key_version");
+
+                    b.Property<DateTimeOffset?>("InvalidatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invalidated_at");
+
+                    b.Property<string>("KeyLast4")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("key_last4");
+
+                    b.Property<byte[]>("Nonce")
+                        .HasColumnType("bytea")
+                        .HasColumnName("nonce");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("active")
+                        .HasColumnName("status");
+
+                    b.Property<byte[]>("Tag")
+                        .HasColumnType("bytea")
+                        .HasColumnName("tag");
+
+                    b.Property<string>("Tier")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("unknown")
+                        .HasColumnName("tier");
+
+                    b.Property<DateTimeOffset?>("TierObservedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tier_observed_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_gemini_api_keys");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_gemini_api_keys_user_id");
+
+                    b.ToTable("user_gemini_api_keys", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_user_gemini_api_keys_status", "status IN ('active','invalid','revoked')");
+
+                            t.HasCheckConstraint("ck_user_gemini_api_keys_tier", "tier IN ('free','paid','unknown')");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -2541,6 +2894,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasName("pk_data_protection_keys");
 
                     b.ToTable("data_protection_keys", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Ai.AiUsageLedgerEntry", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_usage_ledger_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.CareerProfileVersion", b =>
@@ -2593,6 +2956,46 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.Navigation("Skill");
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Coding.CodingAttempt", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_coding_attempts_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.DeveloperProfiles.DeveloperProfile", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_developer_profile_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Documents.DocumentAnalysisCacheEntry", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_analysis_cache_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Documents.JobDescription", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_descriptions_users_user_id");
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Documents.JobDescriptionVersion", b =>
                 {
                     b.HasOne("InterviewCoach.Domain.Documents.JobDescription", null)
@@ -2601,6 +3004,23 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_job_description_versions_job_descriptions_job_description_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_description_versions_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Documents.Resume", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_resumes_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Documents.ResumeVersion", b =>
@@ -2611,6 +3031,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_resume_versions_resumes_resume_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_resume_versions_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.AnswerEvaluation", b =>
@@ -2628,6 +3055,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_answer_evaluations_interview_turns_turn_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_answer_evaluations_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.Interview", b =>
@@ -2650,6 +3084,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_interviews_resume_versions_resume_version_id");
 
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interviews_users_user_id");
+
                     b.HasOne("InterviewCoach.Domain.CareerProfiles.CareerProfileVersion", null)
                         .WithMany()
                         .HasForeignKey("CareerProfileVersionId", "CareerProfileId")
@@ -2667,6 +3108,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_interview_reports_interviews_interview_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interview_reports_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.InterviewTurn", b =>
@@ -2677,6 +3125,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_interview_turns_interviews_interview_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interview_turns_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.PracticeDrill", b =>
@@ -2699,6 +3154,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_practice_drills_interview_turns_source_turn_id");
 
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_practice_drills_users_user_id");
+
                     b.HasOne("InterviewCoach.Domain.CareerProfiles.CareerProfileVersion", null)
                         .WithMany()
                         .HasForeignKey("CareerProfileVersionId", "CareerProfileId")
@@ -2716,6 +3178,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_interview_transcript_segments_interviews_interview_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interview_transcript_segments_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.PrepBriefs.PrepBrief", b =>
@@ -2739,6 +3208,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ResumeVersionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_prep_briefs_resume_versions_resume_version_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_prep_briefs_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Progress.LearningPlanItem", b =>
@@ -2749,6 +3225,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_learning_plan_items_career_profiles_career_profile_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_learning_plan_items_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Progress.LearningRecommendation", b =>
@@ -2777,6 +3260,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SourceInterviewId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_learning_recommendations_interviews_source_interview_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_learning_recommendations_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Progress.LearningRecommendationSource", b =>
@@ -2794,6 +3284,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_learning_recommendation_sources_learning_recommendations_re");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_learning_recommendation_sources_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Progress.SkillAssessment", b =>
@@ -2823,6 +3320,23 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TurnId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_skill_assessments_interview_turns_turn_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_skill_assessments_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Settings.AppSettings", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_app_settings_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Study.StudyLearningRecord", b =>
@@ -2833,6 +3347,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_study_learning_records_study_workspaces_study_workspace_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_learning_records_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Study.StudyLesson", b =>
@@ -2849,6 +3370,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_study_lessons_study_workspaces_study_workspace_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_lessons_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Study.StudyQuizAttempt", b =>
@@ -2859,6 +3387,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_study_quiz_attempts_study_lessons_study_lesson_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_quiz_attempts_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Study.StudyReferenceDoc", b =>
@@ -2869,6 +3404,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_study_reference_docs_study_workspaces_study_workspace_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_reference_docs_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Study.StudyResource", b =>
@@ -2879,6 +3421,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_study_resources_study_workspaces_study_workspace_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_resources_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Study.StudyWorkspace", b =>
@@ -2888,6 +3437,40 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CareerProfileId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_study_workspaces_career_profiles_career_profile_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_workspaces_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Users.UserCareerProfile", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.CareerProfiles.CareerProfile", null)
+                        .WithMany()
+                        .HasForeignKey("CareerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_career_profiles_career_profiles_career_profile_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_career_profiles_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Users.UserGeminiApiKey", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_gemini_api_keys_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.CareerProfiles.CareerProfile", b =>

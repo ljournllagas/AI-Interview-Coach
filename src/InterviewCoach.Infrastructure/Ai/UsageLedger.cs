@@ -14,22 +14,27 @@ public sealed class UsageLedger(
 {
     private const int MaxRetries = 3;
 
-    public async Task<Guid> ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
-        (await db.Database.SqlQuery<Guid>(
+    public async Task<Guid> ReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken)
+    {
+        var userId = db.RequireUserId();
+        return (await db.Database.SqlQuery<Guid>(
             $"""
             INSERT INTO ai_usage_ledger (
-                id, operation_id, task_alias, provider, model_id, input_tokens, output_tokens,
+                id, user_id, operation_id, task_alias, provider, model_id, input_tokens, output_tokens,
                 thinking_tokens, estimated_cost_usd, fx_php_per_usd, estimated_cost_php,
                 reservation_status, rate_card_version, usage_metadata, created_at, reconciled_at)
-            VALUES ({reservation.EntryId}, {reservation.OperationId}, {InterviewBudget.ReservationTaskAlias},
+            VALUES ({reservation.EntryId}, {userId}, {reservation.OperationId}, {InterviewBudget.ReservationTaskAlias},
                 'google_gemini', {reservation.ModelId}, 0, 0, 0, {reservation.EstimatedUsd},
                 {reservation.FxPhpPerUsd}, {reservation.EstimatedPhp}, 'reserved',
                 {reservation.RateCardVersion}, {reservation.UsageMetadataJson}::jsonb, {clock.GetUtcNow()}, NULL)
-            ON CONFLICT (operation_id) DO UPDATE SET operation_id = EXCLUDED.operation_id
+            ON CONFLICT (user_id, operation_id) DO UPDATE SET operation_id = EXCLUDED.operation_id
             RETURNING id
             """).ToListAsync(cancellationToken)).Single();
+    }
 
-    public async Task ReReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken) =>
+    public async Task ReReserveAsync(ReservationWrite reservation, CancellationToken cancellationToken)
+    {
+        var userId = db.RequireUserId();
         await db.Database.ExecuteSqlAsync(
             $"""
             UPDATE ai_usage_ledger
@@ -39,32 +44,40 @@ public sealed class UsageLedger(
                 fx_php_per_usd = {reservation.FxPhpPerUsd},
                 rate_card_version = {reservation.RateCardVersion},
                 reconciled_at = NULL
-            WHERE id = {reservation.EntryId}
+            WHERE id = {reservation.EntryId} AND user_id = {userId}
             """,
             cancellationToken);
+    }
 
-    public async Task ReleaseAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
+    public async Task ReleaseAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken)
+    {
+        var userId = db.RequireUserId();
         await db.Database.ExecuteSqlAsync(
             $"""
             UPDATE ai_usage_ledger
             SET reservation_status = 'released', actual_cost_php = {actualPhp}, reconciled_at = {clock.GetUtcNow()}
-            WHERE id = {entryId}
+            WHERE id = {entryId} AND user_id = {userId}
             """,
             cancellationToken);
+    }
 
-    public async Task ReconcileAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken) =>
+    public async Task ReconcileAsync(Guid entryId, decimal actualPhp, CancellationToken cancellationToken)
+    {
+        var userId = db.RequireUserId();
         await db.Database.ExecuteSqlAsync(
             $"""
             UPDATE ai_usage_ledger
             SET reservation_status = CASE WHEN reservation_status = 'released' THEN 'released' ELSE 'reconciled' END,
                 actual_cost_php = {actualPhp},
                 reconciled_at = {clock.GetUtcNow()}
-            WHERE id = {entryId}
+            WHERE id = {entryId} AND user_id = {userId}
             """,
             cancellationToken);
+    }
 
     public async Task RecordAsync(UsageRecord record, CancellationToken cancellationToken)
     {
+        var userId = db.RequireUserId();
         var (usd, rateCardVersion) = rateCard.Estimate(
             record.ModelId,
             record.InputTokens,
@@ -83,17 +96,17 @@ public sealed class UsageLedger(
         {
             try
             {
-                // ON CONFLICT keeps a retried or concurrent write for one operation_id at one row (R31).
+                // ON CONFLICT keeps a retried or concurrent write for one user and operation_id at one row (R31).
                 await db.Database.ExecuteSqlAsync(
                     $"""
                     INSERT INTO ai_usage_ledger (
-                        operation_id, task_alias, provider, model_id, input_tokens, output_tokens,
+                        user_id, operation_id, task_alias, provider, model_id, input_tokens, output_tokens,
                         thinking_tokens, estimated_cost_usd, fx_php_per_usd, estimated_cost_php,
                         reservation_status, rate_card_version, usage_metadata, created_at, reconciled_at)
-                    VALUES ({record.OperationId}, {record.TaskAlias}, 'google_gemini', {record.ModelId},
+                    VALUES ({userId}, {record.OperationId}, {record.TaskAlias}, 'google_gemini', {record.ModelId},
                         {record.InputTokens}, {record.OutputTokens}, {record.ThinkingTokens}, {usd}, {fx}, {usd * fx},
                         'reconciled', {rateCardVersion}, {record.UsageMetadataJson}::jsonb, {now}, {now})
-                    ON CONFLICT (operation_id) DO NOTHING
+                    ON CONFLICT (user_id, operation_id) DO NOTHING
                     """,
                     cancellationToken);
                 return;

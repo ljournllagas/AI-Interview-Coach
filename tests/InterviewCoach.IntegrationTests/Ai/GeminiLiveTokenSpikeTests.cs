@@ -26,7 +26,7 @@ public sealed class GeminiLiveTokenSpikeTests
 
         var options = new GeminiOptions { ApiKey = apiKey, ApiVersion = apiVersion, LiveModelId = modelId };
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        var issuer = new GeminiLiveTokenIssuer(http, options, TimeProvider.System);
+        var issuer = new GeminiLiveTokenIssuer(http, options, new FixedCredentialProvider(apiKey), TimeProvider.System);
         var request = new LiveTokenRequest(Guid.NewGuid(), modelId, "You are conducting a spoken practice interview. Ask one question at a time.");
 
         var token = await issuer.IssueAsync(request, ct);
@@ -95,5 +95,14 @@ public sealed class GeminiLiveTokenSpikeTests
         var start = colon + 1;
         var end = text.IndexOf('"', start + 1);
         return end > start + 1 ? text[(start + 1)..end] : null;
+    }
+    private sealed class FixedCredentialProvider(string apiKey) : IGeminiCredentialProvider
+    {
+        public Task<AiCredential> ResolveAsync(CancellationToken ct) =>
+            Task.FromResult(new AiCredential(Guid.NewGuid(), apiKey, InterviewCoach.Domain.Users.KeySources.Personal, InterviewCoach.Domain.Users.KeyTiers.Unknown));
+
+        public Task MarkInvalidAsync(AiCredential credential, CancellationToken ct) => Task.CompletedTask;
+
+        public Task RecordTierAsync(AiCredential credential, string tier, CancellationToken ct) => Task.CompletedTask;
     }
 }

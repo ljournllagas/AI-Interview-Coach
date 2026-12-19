@@ -22,7 +22,7 @@ public sealed class BootstrapTests(ApiFactory factory)
         var empty = await GetBootstrap(client);
         Assert.Equal("dev", empty.GetProperty("appVersion").GetString());
         Assert.False(empty.GetProperty("profileComplete").GetBoolean());
-        Assert.Equal("2026-12-19", empty.GetProperty("consentVersion").GetString());
+        Assert.Equal("2026-12-19-user-keys", empty.GetProperty("consentVersion").GetString());
         Assert.False(string.IsNullOrEmpty(empty.GetProperty("csrfToken").GetString()));
         Assert.True(new[] { "never", "current", "outdated", "withdrawn" }
             .Contains(empty.GetProperty("aiConsentState").GetString()));
@@ -41,7 +41,6 @@ public sealed class BootstrapTests(ApiFactory factory)
         profile.DisplayName = null;
         profile.CurrentRole = null;
         profile.YearsExperience = null;
-        profile.DefaultCareerProfileKey = null;
         profile.DefaultTargetLevel = null;
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
@@ -66,11 +65,20 @@ public sealed class BootstrapTests(ApiFactory factory)
         });
 
     private static async Task SignInAsync(HttpClient client) =>
-        await client.GetAsync("/auth/login", TestContext.Current.CancellationToken);
+        await SendLoginAsync(client);
 
+    private static async Task SendLoginAsync(HttpClient client)
+    {
+        using var login = new HttpRequestMessage(HttpMethod.Get, "/auth/login");
+        login.Headers.Add("X-Test-Skip-Onboarding", "true");
+        await client.SendAsync(login, TestContext.Current.CancellationToken);
+    }
     private static async Task<string> CsrfToken(HttpClient client) =>
         (await GetBootstrap(client)).GetProperty("csrfToken").GetString()!;
 
     private static async Task<JsonElement> ReadJson(HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
 }
+
+
+

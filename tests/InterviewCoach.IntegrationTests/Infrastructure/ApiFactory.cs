@@ -2,12 +2,14 @@ using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Settings;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
@@ -47,7 +49,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["R2:AccessKeyId"] = "test-key",
         ["R2:SecretAccessKey"] = "test-secret",
         ["R2:Bucket"] = "test-bucket",
-        ["VoiceConsent:CurrentVersion"] = "test-voice-version",
+        ["VoiceConsent:CurrentVersion"] = "2026-12-19-user-keys",
+        ["AiConsent:CurrentVersion"] = "2026-12-19-user-keys",
+        ["UserKeyEncryption:ActiveVersion"] = "1",
+        ["UserKeyEncryption:Keys:1"] = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()),
+        ["RateLimiting:Auth:PermitLimit"] = "10000",
+        ["RateLimiting:GeminiKey:PermitLimit"] = "10000",
+        ["RateLimiting:GeminiKey:IpPermitLimit"] = "10000",
+        ["RateLimiting:Account:PermitLimit"] = "10000",
+        ["RateLimiting:Fallback:PermitLimit"] = "100000",
         ["TestAuth:Enabled"] = "true",
     };
 
@@ -90,13 +100,43 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return connectionString;
     }
 
+    public static IDisposable UserScope(Guid userId) => InterviewCoach.Application.Auth.UserContext.Impersonate(userId);
+
     public AppDbContext CreateDbContext() => CreateDbContext(ConnectionString);
 
     public AppDbContext CreateDbContext(string connectionString) => new(
         new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connectionString)
             .UseSnakeCaseNamingConvention()
-            .Options);
+            .Options,
+        new InterviewCoach.Infrastructure.Persistence.SystemCurrentUser(AppDbContext.LegacyOwnerId));
+
+    public AppDbContext CreateDbContextForUser(Guid userId, string? connectionString = null) => new(
+        new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connectionString ?? ConnectionString)
+            .UseSnakeCaseNamingConvention()
+            .Options,
+        new InterviewCoach.Infrastructure.Persistence.SystemCurrentUser(userId));
+
+    public async Task<string> CreateDatabaseAtMigrationAsync(string targetMigrationId)
+    {
+        var databaseName = $"test_{Guid.NewGuid():N}";
+        await using (var connection = new NpgsqlConnection(_postgres.GetConnectionString()))
+        {
+            await connection.OpenAsync();
+            await using var command = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", connection);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var connectionString = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString())
+        {
+            Database = databaseName,
+        }.ConnectionString;
+        await using var db = CreateDbContext(connectionString);
+        var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
+        await migrator.MigrateAsync(targetMigrationId);
+        return connectionString;
+    }
 
     public WebApplicationFactory<Program> WithConfig(params (string Key, string? Value)[] values)
     {
@@ -138,6 +178,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             }
 
             services.AddSingleton<IDocumentStorage>(storage);
+        }));
+
+    public WebApplicationFactory<Program> WithGeminiKeyVerifier(IGeminiKeyVerifier verifier) =>
+        WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IGeminiKeyVerifier>();
+            services.AddSingleton(verifier);
         }));
 
     public WebApplicationFactory<Program> WithCodingRunner(ICodeExecutionRunner runner) =>
@@ -210,3 +257,4 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await _postgres.DisposeAsync();
     }
 }
+

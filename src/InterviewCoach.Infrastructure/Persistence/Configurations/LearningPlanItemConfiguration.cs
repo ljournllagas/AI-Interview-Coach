@@ -18,7 +18,7 @@ public sealed class LearningPlanItemConfiguration : IEntityTypeConfiguration<Lea
         builder.Property(item => item.Id).HasDefaultValueSql("gen_random_uuid()");
         builder.Property(item => item.CompetencyKey).HasMaxLength(120);
         builder.Property(item => item.Status).HasMaxLength(20).HasDefaultValue("active");
-        builder.HasIndex(item => new { item.CareerProfileId, item.CompetencyKey })
+        builder.HasIndex(item => new { item.UserId, item.CareerProfileId, item.CompetencyKey })
             .IsUnique()
             .HasDatabaseName("ux_learning_plan_items_profile_competency");
         builder.HasIndex(item => new { item.CareerProfileId, item.Status })

@@ -1,0 +1,265 @@
+using System.Text.Json;
+using InterviewCoach.Application.Auth;
+using InterviewCoach.Application.Settings;
+using InterviewCoach.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace InterviewCoach.Infrastructure.Users;
+
+public sealed class AccountExportService(
+    AppDbContext db,
+    ICurrentUser currentUser,
+    TimeProvider clock)
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task<byte[]> ExportAsync(CancellationToken ct)
+    {
+        var userId = currentUser.RequireUserId();
+        var user = await db.Users.AsNoTracking().FirstAsync(row => row.Id == userId, ct);
+        var profile = await db.DeveloperProfiles.AsNoTracking().FirstAsync(ct);
+        var settings = await db.AppSettings.AsNoTracking().FirstAsync(ct);
+        var selections = await (
+            from selection in db.UserCareerProfiles.AsNoTracking()
+            join careerProfile in db.CareerProfiles.AsNoTracking()
+                on selection.CareerProfileId equals careerProfile.Id
+            orderby careerProfile.ProfileKey
+            select new
+            {
+                profileKey = careerProfile.ProfileKey,
+                isPrimary = selection.IsPrimary,
+                selectedAt = selection.SelectedAt,
+            }).ToListAsync(ct);
+        var key = await db.UserGeminiApiKeys.AsNoTracking().FirstOrDefaultAsync(ct);
+        var keyMetadata = GeminiKeyMetadataPolicy.Build(user, key);
+        var jobDescriptions = await db.JobDescriptions.AsNoTracking()
+            .OrderBy(row => row.CreatedAt)
+            .Select(row => new
+            {
+                row.Id,
+                row.Title,
+                row.Company,
+                row.Status,
+                row.LatestVersionNumber,
+                row.CreatedAt,
+                row.UpdatedAt,
+                versions = db.JobDescriptionVersions.AsNoTracking()
+                    .Where(version => version.JobDescriptionId == row.Id)
+                    .OrderBy(version => version.VersionNumber)
+                    .Select(version => new
+                    {
+                        version.Id,
+                        version.VersionNumber,
+                        version.RawText,
+                        version.Analysis,
+                        version.AnalysisStatus,
+                        version.AnalysisEdited,
+                        version.TextHash,
+                        version.ParserVersion,
+                        version.PromptVersion,
+                        version.ModelId,
+                        version.UsedAt,
+                        version.CreatedAt,
+                        version.UpdatedAt,
+                    }).ToList(),
+            }).ToListAsync(ct);
+        var resumes = await db.Resumes.AsNoTracking()
+            .OrderBy(row => row.CreatedAt)
+            .Select(row => new
+            {
+                row.Id,
+                row.DisplayName,
+                row.Status,
+                row.LatestVersionNumber,
+                row.CreatedAt,
+                row.UpdatedAt,
+                versions = db.ResumeVersions.AsNoTracking()
+                    .Where(version => version.ResumeId == row.Id)
+                    .OrderBy(version => version.VersionNumber)
+                    .Select(version => new
+                    {
+                        version.Id,
+                        version.VersionNumber,
+                        version.OriginalFileName,
+                        version.ContentType,
+                        version.FileSizeBytes,
+                        version.FileHash,
+                        version.ExtractedText,
+                        version.ExtractionStatus,
+                        version.ExtractionError,
+                        version.Analysis,
+                        version.AnalysisStatus,
+                        version.AnalysisEdited,
+                        version.TextHash,
+                        version.ParserVersion,
+                        version.PromptVersion,
+                        version.ModelId,
+                        version.UsedAt,
+                        version.CreatedAt,
+                        version.UpdatedAt,
+                    }).ToList(),
+            }).ToListAsync(ct);
+        var interviews = await db.Interviews.AsNoTracking()
+            .OrderBy(row => row.CreatedAt)
+            .Select(row => new
+            {
+                row.Id,
+                row.Status,
+                row.CareerProfileKey,
+                row.ProfileVersionNumber,
+                row.RubricVersion,
+                row.Mode,
+                row.Channel,
+                row.TargetLevel,
+                row.StartingLevel,
+                row.TargetRoleTitle,
+                row.DurationLimitMinutes,
+                row.Plan,
+                row.ActiveSeconds,
+                row.StartedAt,
+                row.EndedAt,
+                row.AbandonedAt,
+                row.ExpiredAt,
+                row.CreatedAt,
+                row.UpdatedAt,
+                turns = db.InterviewTurns.AsNoTracking()
+                    .Where(turn => turn.InterviewId == row.Id)
+                    .OrderBy(turn => turn.Sequence)
+                    .Select(turn => new
+                    {
+                        turn.Id,
+                        turn.Sequence,
+                        turn.Question,
+                        turn.Answer,
+                        turn.CompetencyKey,
+                        turn.IsFollowUp,
+                        turn.QuestionType,
+                        turn.CreatedAt,
+                        turn.AnsweredAt,
+                    }).ToList(),
+                transcriptSegments = db.TranscriptSegments.AsNoTracking()
+                    .Where(segment => segment.InterviewId == row.Id)
+                    .OrderBy(segment => segment.TurnIndex)
+                    .ThenBy(segment => segment.Direction)
+                    .ThenBy(segment => segment.Sequence)
+                    .Select(segment => new
+                    {
+                        segment.Id,
+                        segment.SegmentId,
+                        segment.TurnIndex,
+                        segment.Direction,
+                        segment.Sequence,
+                        segment.Text,
+                        segment.IsFinal,
+                        segment.CreatedAt,
+                    }).ToList(),
+                evaluations = db.AnswerEvaluations.AsNoTracking()
+                    .Where(evaluation => evaluation.InterviewId == row.Id)
+                    .Select(evaluation => new
+                    {
+                        evaluation.Id,
+                        evaluation.TurnId,
+                        evaluation.JudgedLevel,
+                        evaluation.RubricVersion,
+                        evaluation.Scores,
+                        evaluation.Directive,
+                        evaluation.ModelId,
+                        evaluation.PromptVersion,
+                        evaluation.CreatedAt,
+                        evaluation.UpdatedAt,
+                    }).ToList(),
+                reports = db.InterviewReports.AsNoTracking()
+                    .Where(report => report.InterviewId == row.Id)
+                    .OrderBy(report => report.Version)
+                    .Select(report => new
+                    {
+                        report.Id,
+                        report.Version,
+                        report.Status,
+                        report.Report,
+                        report.CoveragePartial,
+                        report.AssessedLevel,
+                        report.ModelId,
+                        report.PromptVersion,
+                        report.CreatedAt,
+                        report.UpdatedAt,
+                    }).ToList(),
+            }).ToListAsync(ct);
+        var practiceDrills = await db.PracticeDrills.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var prepBriefs = await db.PrepBriefs.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var codingAttempts = await db.CodingAttempts.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var skillAssessments = await db.SkillAssessments.AsNoTracking().OrderBy(row => row.AssessedAt).ToListAsync(ct);
+        var recommendations = await db.LearningRecommendations.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var learningPlanItems = await db.LearningPlanItems.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var studyWorkspaces = await db.StudyWorkspaces.AsNoTracking()
+            .OrderBy(row => row.CreatedAt)
+            .Select(row => new
+            {
+                row.Id,
+                row.Topic,
+                row.MissionMarkdown,
+                row.NotesMarkdown,
+                row.CareerProfileId,
+                row.CompetencyKey,
+                row.CreatedAt,
+                row.UpdatedAt,
+                resources = db.StudyResources.AsNoTracking()
+                    .Where(resource => resource.StudyWorkspaceId == row.Id).ToList(),
+                lessons = db.StudyLessons.AsNoTracking()
+                    .Where(lesson => lesson.StudyWorkspaceId == row.Id).ToList(),
+                referenceDocs = db.StudyReferenceDocs.AsNoTracking()
+                    .Where(doc => doc.StudyWorkspaceId == row.Id).ToList(),
+                learningRecords = db.StudyLearningRecords.AsNoTracking()
+                    .Where(record => record.StudyWorkspaceId == row.Id).ToList(),
+            }).ToListAsync(ct);
+        var quizAttempts = await db.StudyQuizAttempts.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var usageLedger = await db.AiUsageLedger.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var auditEvents = await db.AuditEvents.AsNoTracking()
+            .Where(row => row.UserId == userId)
+            .OrderBy(row => row.CreatedAt)
+            .ToListAsync(ct);
+
+        var export = new
+        {
+            exportedAt = clock.GetUtcNow(),
+            account = new
+            {
+                user.Email,
+                user.CreatedAt,
+                user.OnboardingCompletedAt,
+                user.IsLegacyOwner,
+            },
+            developerProfile = profile,
+            settings = new
+            {
+                settings.ThemePreference,
+                settings.MonthlyBudgetPhp,
+                settings.DefaultDurationMinutes,
+                settings.AiConsentAt,
+                settings.AiConsentVersion,
+                settings.AiConsentWithdrawnAt,
+                settings.VoiceConsentAt,
+                settings.VoiceConsentVersion,
+                settings.VoiceConsentWithdrawnAt,
+                settings.UpdatedAt,
+            },
+            careerProfileSelections = selections,
+            geminiKey = keyMetadata,
+            jobDescriptions,
+            resumes,
+            interviews,
+            practiceDrills,
+            prepBriefs,
+            codingAttempts,
+            skillAssessments,
+            learningRecommendations = recommendations,
+            learningPlanItems,
+            studyWorkspaces,
+            studyQuizAttempts = quizAttempts,
+            usageLedger,
+            auditEvents,
+        };
+
+        return JsonSerializer.SerializeToUtf8Bytes(export, JsonOptions);
+    }
+}

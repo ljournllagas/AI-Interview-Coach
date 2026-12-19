@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Interviews;
 
-public sealed class Interview
+public sealed class Interview : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public string Status { get; set; } = InterviewStatuses.Ready;
@@ -66,3 +70,4 @@ public sealed class Interview
 
     public DateTimeOffset UpdatedAt { get; set; }
 }
+

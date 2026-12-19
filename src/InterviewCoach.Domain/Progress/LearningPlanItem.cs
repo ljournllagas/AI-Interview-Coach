@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Progress;
 
-public sealed class LearningPlanItem
+public sealed class LearningPlanItem : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public Guid CareerProfileId { get; set; }
@@ -16,3 +20,4 @@ public sealed class LearningPlanItem
 
     public DateTimeOffset? CompletedAt { get; set; }
 }
+

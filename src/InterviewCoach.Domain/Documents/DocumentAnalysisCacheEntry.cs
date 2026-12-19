@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Documents;
 
-public sealed class DocumentAnalysisCacheEntry
+public sealed class DocumentAnalysisCacheEntry : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public string Kind { get; set; } = string.Empty;
@@ -22,3 +26,4 @@ public sealed class DocumentAnalysisCacheEntry
 
     public DateTimeOffset UpdatedAt { get; set; }
 }
+

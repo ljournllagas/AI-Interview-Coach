@@ -1,3 +1,4 @@
+using InterviewCoach.Application.Auth;
 using InterviewCoach.Application.Deletion;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
@@ -19,6 +20,7 @@ public sealed class DeletionService(
     DeletionTombstoneWriter tombstones,
     InterviewSweep sweep,
     InterviewBudget budget,
+    ICurrentUser currentUser,
     TimeProvider clock,
     ILogger<DeletionService> logger)
 {
@@ -28,6 +30,7 @@ public sealed class DeletionService(
 
     public async Task<DocumentOutcome<bool>> DeleteInterviewAsync(Guid id, CancellationToken ct)
     {
+        var userId = currentUser.RequireUserId();
         await sweep.RunAsync(ct);
         var interview = await db.Interviews.FirstOrDefaultAsync(row => row.Id == id, ct);
         if (interview is null)
@@ -40,7 +43,7 @@ public sealed class DeletionService(
             return Failed(DeletionErrors.InterviewNotClosed);
         }
 
-        var tombstone = await TombstoneAsync("interviews", "interview", id.ToString(), ct);
+        var tombstone = await TombstoneAsync("interviews", "interview", id.ToString(), userId, ct);
         if (tombstone is null)
         {
             return Failed(DeletionErrors.TombstoneFailed);
@@ -49,9 +52,9 @@ public sealed class DeletionService(
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         db.Interviews.Remove(interview);
-        await ClearUnusedVersionsAsync(interview, ct);
-        await InsertTombstoneRowAsync(tombstone.Value.Id, "interview", id.ToString(), tombstone.Value.Key, now, ct);
-        db.AuditEvents.Add(Audit("interview.deleted", "interview", id.ToString(), now));
+        await ClearUnusedVersionsAsync(interview, userId, ct);
+        await InsertTombstoneRowAsync(tombstone.Value.Id, "interview", id.ToString(), tombstone.Value.Key, userId, now, ct);
+        db.AuditEvents.Add(Audit("interview.deleted", "interview", id.ToString(), now, userId));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
@@ -60,6 +63,7 @@ public sealed class DeletionService(
 
     public async Task<DocumentOutcome<bool>> DeleteJobDescriptionAsync(Guid id, CancellationToken ct)
     {
+        var userId = currentUser.RequireUserId();
         var job = await db.JobDescriptions.FirstOrDefaultAsync(row => row.Id == id, ct);
         if (job is null)
         {
@@ -78,7 +82,7 @@ public sealed class DeletionService(
             return Failed(DeletionErrors.DocumentInUse);
         }
 
-        var tombstone = await TombstoneAsync("job-descriptions", "job_description", id.ToString(), ct);
+        var tombstone = await TombstoneAsync("job-descriptions", "job_description", id.ToString(), userId, ct);
         if (tombstone is null)
         {
             return Failed(DeletionErrors.TombstoneFailed);
@@ -86,11 +90,11 @@ public sealed class DeletionService(
 
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await PurgeCacheAsync(DocumentKinds.JobDescription, versions.Select(version => version.TextHash), ct);
+        await PurgeCacheAsync(DocumentKinds.JobDescription, versions.Select(version => version.TextHash), userId, ct);
         db.JobDescriptions.Remove(job);
         await InsertTombstoneRowAsync(
-            tombstone.Value.Id, "job_description", id.ToString(), tombstone.Value.Key, now, ct);
-        db.AuditEvents.Add(Audit("document.deleted", "job_description", id.ToString(), now));
+            tombstone.Value.Id, "job_description", id.ToString(), tombstone.Value.Key, userId, now, ct);
+        db.AuditEvents.Add(Audit("document.deleted", "job_description", id.ToString(), now, userId));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
@@ -99,6 +103,7 @@ public sealed class DeletionService(
 
     public async Task<DocumentOutcome<bool>> DeleteResumeAsync(Guid id, CancellationToken ct)
     {
+        var userId = currentUser.RequireUserId();
         var resume = await db.Resumes.FirstOrDefaultAsync(row => row.Id == id, ct);
         if (resume is null)
         {
@@ -116,7 +121,7 @@ public sealed class DeletionService(
             return Failed(DeletionErrors.DocumentInUse);
         }
 
-        var tombstone = await TombstoneAsync("resumes", "resume", id.ToString(), ct);
+        var tombstone = await TombstoneAsync("resumes", "resume", id.ToString(), userId, ct);
         if (tombstone is null)
         {
             return Failed(DeletionErrors.TombstoneFailed);
@@ -129,10 +134,10 @@ public sealed class DeletionService(
 
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await PurgeCacheAsync(DocumentKinds.Resume, versions.Select(version => version.TextHash), ct);
+        await PurgeCacheAsync(DocumentKinds.Resume, versions.Select(version => version.TextHash), userId, ct);
         db.Resumes.Remove(resume);
-        await InsertTombstoneRowAsync(tombstone.Value.Id, "resume", id.ToString(), tombstone.Value.Key, now, ct);
-        db.AuditEvents.Add(Audit("document.deleted", "resume", id.ToString(), now));
+        await InsertTombstoneRowAsync(tombstone.Value.Id, "resume", id.ToString(), tombstone.Value.Key, userId, now, ct);
+        db.AuditEvents.Add(Audit("document.deleted", "resume", id.ToString(), now, userId));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
@@ -141,8 +146,9 @@ public sealed class DeletionService(
 
     public async Task<DocumentOutcome<bool>> DeleteAllAsync(CancellationToken ct)
     {
+        var userId = currentUser.RequireUserId();
         var allId = Guid.NewGuid();
-        var tombstone = await TombstoneAsync("all", "all", allId.ToString(), ct);
+        var tombstone = await TombstoneAsync("all", "all", allId.ToString(), userId, ct);
         if (tombstone is null)
         {
             return Failed(DeletionErrors.TombstoneFailed);
@@ -178,6 +184,8 @@ public sealed class DeletionService(
         await db.LearningPlanItems.ExecuteDeleteAsync(ct);
         await db.LearningRecommendationSources.ExecuteDeleteAsync(ct);
         await db.LearningRecommendations.ExecuteDeleteAsync(ct);
+        db.UserCareerProfiles.RemoveRange(await db.UserCareerProfiles.ToListAsync(ct));
+        db.UserGeminiApiKeys.RemoveRange(await db.UserGeminiApiKeys.ToListAsync(ct));
 
         db.Interviews.RemoveRange(interviews);
         await db.SaveChangesAsync(ct);
@@ -190,7 +198,6 @@ public sealed class DeletionService(
         profile.DisplayName = null;
         profile.CurrentRole = null;
         profile.YearsExperience = null;
-        profile.DefaultCareerProfileKey = null;
         profile.DefaultTargetLevel = null;
         profile.UpdatedAt = now;
 
@@ -206,22 +213,63 @@ public sealed class DeletionService(
         settings.VoiceConsentWithdrawnAt = null;
         settings.UpdatedAt = now;
 
-        await InsertTombstoneRowAsync(allId, "all", allId.ToString(), tombstone.Value.Key, now, ct);
-        db.AuditEvents.Add(Audit("data.deleted", "all", allId.ToString(), now));
+        var user = await db.Users.FirstAsync(row => row.Id == userId, ct);
+        user.LimitedModeAcknowledgedAt = null;
+        user.OnboardingCompletedAt = null;
+        user.AppManagedKeyEnabled = user.IsLegacyOwner;
+        user.UpdatedAt = now;
+
+        await InsertTombstoneRowAsync(allId, "all", allId.ToString(), tombstone.Value.Key, userId, now, ct);
+        db.AuditEvents.Add(Audit("data.deleted", "all", allId.ToString(), now, userId));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
         return Ok();
     }
 
-    private async Task ClearUnusedVersionsAsync(Interview interview, CancellationToken ct)
+    public async Task<DocumentOutcome<bool>> DeleteAccountAsync(CancellationToken ct)
+    {
+        var userId = currentUser.RequireUserId();
+        var user = await db.Users.FirstOrDefaultAsync(row => row.Id == userId, ct);
+        if (user is null)
+        {
+            return Failed((404, "ACCOUNT_NOT_FOUND", "Account not found."));
+        }
+
+        var tombstone = await TombstoneAsync("accounts", "account", userId.ToString(), userId, ct);
+        if (tombstone is null)
+        {
+            return Failed(DeletionErrors.TombstoneFailed);
+        }
+
+        var resumeKeys = await db.ResumeVersions
+            .AsNoTracking()
+            .Select(version => version.R2ObjectKey)
+            .ToListAsync(ct);
+        if (!await DeleteObjectsAsync(resumeKeys, ct))
+        {
+            return Failed(DeletionErrors.StorageFailed);
+        }
+
+        var now = clock.GetUtcNow();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        db.Users.Remove(user);
+        await InsertTombstoneRowAsync(tombstone.Value.Id, "account", userId.ToString(), tombstone.Value.Key, userId, now, ct);
+        db.AuditEvents.Add(Audit("account.deleted", "account", userId.ToString(), now, userId));
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        return Ok();
+    }
+
+    private async Task ClearUnusedVersionsAsync(Interview interview, Guid userId, CancellationToken ct)
     {
         if (interview.JobDescriptionVersionId is { } jobVersionId
             && !await db.Interviews.AnyAsync(other =>
                 other.Id != interview.Id && other.JobDescriptionVersionId == jobVersionId, ct))
         {
             await db.JobDescriptionVersions
-                .Where(version => version.Id == jobVersionId)
+                .Where(version => version.Id == jobVersionId && version.UserId == userId)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(version => version.UsedAt, (_) => null), ct);
         }
 
@@ -230,18 +278,24 @@ public sealed class DeletionService(
                 other.Id != interview.Id && other.ResumeVersionId == resumeVersionId, ct))
         {
             await db.ResumeVersions
-                .Where(version => version.Id == resumeVersionId)
+                .Where(version => version.Id == resumeVersionId && version.UserId == userId)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(version => version.UsedAt, (_) => null), ct);
         }
     }
 
-    private async Task PurgeCacheAsync(string kind, IEnumerable<string?> textHashes, CancellationToken ct)
+    private async Task PurgeCacheAsync(
+        string kind,
+        IEnumerable<string?> textHashes,
+        Guid userId,
+        CancellationToken ct)
     {
         var hashes = textHashes.Where(hash => hash is not null).Select(hash => hash!).Distinct().ToList();
         if (hashes.Count > 0)
         {
             await db.DocumentAnalysisCache
-                .Where(entry => entry.Kind == kind && hashes.Contains(entry.TextHash))
+                .Where(entry => entry.Kind == kind
+                    && entry.UserId == userId
+                    && hashes.Contains(entry.TextHash))
                 .ExecuteDeleteAsync(ct);
         }
     }
@@ -268,11 +322,12 @@ public sealed class DeletionService(
         string segment,
         string entityType,
         string entityId,
+        Guid userId,
         CancellationToken ct)
     {
         try
         {
-            return await tombstones.WriteAsync(segment, entityType, entityId, ct);
+            return await tombstones.WriteAsync(segment, entityType, entityId, userId, ct);
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
@@ -286,22 +341,29 @@ public sealed class DeletionService(
         string entityType,
         string entityId,
         string key,
+        Guid userId,
         DateTimeOffset now,
         CancellationToken ct) =>
         db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO deletion_tombstones (id, entity_type, entity_id, deleted_at, r2_ledger_key)
-            VALUES ({id}, {entityType}, {entityId}, {now}, {key})
+            INSERT INTO deletion_tombstones (id, user_id, entity_type, entity_id, deleted_at, r2_ledger_key)
+            VALUES ({id}, {userId}, {entityType}, {entityId}, {now}, {key})
             ON CONFLICT (entity_type, entity_id) DO NOTHING
             """,
             ct);
 
-    private static AuditEvent Audit(string eventType, string subjectType, string subjectId, DateTimeOffset now) =>
+    private static AuditEvent Audit(
+        string eventType,
+        string subjectType,
+        string subjectId,
+        DateTimeOffset now,
+        Guid userId) =>
         new()
         {
             EventType = eventType,
             SubjectType = subjectType,
             SubjectId = subjectId,
+            UserId = userId,
             CreatedAt = now,
         };
 

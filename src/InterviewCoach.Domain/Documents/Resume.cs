@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Documents;
 
-public sealed class Resume
+public sealed class Resume : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public string DisplayName { get; set; } = string.Empty;
@@ -14,3 +18,4 @@ public sealed class Resume
 
     public DateTimeOffset UpdatedAt { get; set; }
 }
+

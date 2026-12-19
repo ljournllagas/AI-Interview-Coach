@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Interviews;
 
-public sealed class TranscriptSegment
+public sealed class TranscriptSegment : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public Guid InterviewId { get; set; }
@@ -22,3 +26,4 @@ public sealed class TranscriptSegment
 
     public DateTimeOffset UpdatedAt { get; set; }
 }
+

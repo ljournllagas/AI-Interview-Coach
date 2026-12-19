@@ -1,3 +1,4 @@
+using InterviewCoach.Api.Auth;
 using InterviewCoach.Api.Security;
 using Microsoft.AspNetCore.Authentication;
 
@@ -19,10 +20,25 @@ public static class AuthEndpoints
                 [scheme]);
         });
 
-        app.MapGet("/auth/me", (HttpContext context) =>
-            context.User.FindFirst("email")?.Value is { } email
-                ? Results.Ok(new { email })
-                : Results.Unauthorized())
+        app.MapGet("/auth/me", async (
+                HttpContext context,
+                InterviewCoach.Infrastructure.Users.OnboardingService onboarding,
+                CancellationToken cancellationToken) =>
+            {
+                var email = context.User.FindFirst("email")?.Value;
+                if (email is null)
+                {
+                    return Results.Unauthorized();
+                }
+
+                var summary = await onboarding.GetSummaryAsync(cancellationToken);
+                return Results.Ok(new
+                {
+                    email,
+                    onboardingCompleted = summary.Complete,
+                    onboardingStep = summary.CurrentStep,
+                });
+            })
             .RequireAuthorization();
 
         app.MapPost("/auth/logout", async (HttpContext context, IConfiguration configuration) =>

@@ -8,7 +8,10 @@ public static class ApiClient
 {
     public static async Task<(HttpClient Client, string CsrfToken)> SignedInAsync(
         WebApplicationFactory<Program> host,
-        string? issuedAt = null)
+        string? issuedAt = null,
+        string? email = null,
+        string? googleSub = null,
+        bool completeOnboarding = true)
     {
         var client = host.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -21,11 +24,25 @@ public static class ApiClient
             login.Headers.Add("X-Test-Issued-At", issuedAt);
         }
 
+        if (email is not null)
+        {
+            login.Headers.Add("X-Test-Email", email);
+        }
+
+        if (googleSub is not null)
+        {
+            login.Headers.Add("X-Test-Google-Sub", googleSub);
+        }
+
+        if (completeOnboarding)
+        {
+            login.Headers.Add("X-Test-Skip-Onboarding", "true");
+        }
+
         await client.SendAsync(login, TestContext.Current.CancellationToken);
         var token = await CsrfToken(client);
         return (client, token);
     }
-
     public static async Task<HttpResponseMessage> SendAsync(
         HttpClient client,
         HttpMethod method,

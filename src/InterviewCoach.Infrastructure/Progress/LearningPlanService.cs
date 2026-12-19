@@ -51,9 +51,9 @@ public sealed class LearningPlanService(
             await db.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO learning_plan_items (
-                    id, career_profile_id, competency_key, status, created_at, updated_at, completed_at)
-                VALUES ({id}, {profile.ProfileId}, {item.CompetencyKey}, 'active', {now}, {now}, NULL)
-                ON CONFLICT (career_profile_id, competency_key) DO NOTHING
+                    id, user_id, career_profile_id, competency_key, status, created_at, updated_at, completed_at)
+                VALUES ({id}, {db.RequireUserId()}, {profile.ProfileId}, {item.CompetencyKey}, 'active', {now}, {now}, NULL)
+                ON CONFLICT (user_id, career_profile_id, competency_key) DO NOTHING
                 """,
                 cancellationToken);
         }

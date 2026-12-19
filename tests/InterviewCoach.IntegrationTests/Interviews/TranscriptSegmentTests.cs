@@ -585,7 +585,7 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
 
     private async Task<(HttpClient Client, string Token, Guid Id)> ActiveVoiceAsync(FakeAiProvider ai)
     {
-        await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "test-voice-version", null);
+        await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "2026-12-19-user-keys", null);
         // Not disposed: the returned client must outlive this helper for the rest of the test.
         var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
         var (client, token) = await ApiClient.SignedInAsync(host);
@@ -607,7 +607,7 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
 
     private async Task<Guid> CreateAsync(string channel, bool start)
     {
-        await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "test-voice-version", null);
+        await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "2026-12-19-user-keys", null);
         var ai = new FakeAiProvider
         {
             Respond = _ => new InterviewCoach.Infrastructure.Interviews.TurnModel("Opening question?", false, "concept"),
@@ -660,3 +660,4 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
         ["final"] = final,
     };
 }
+

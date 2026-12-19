@@ -9,7 +9,7 @@ namespace InterviewCoach.IntegrationTests.Endpoints;
 [Collection("api")]
 public sealed class VoiceConsentTests(ApiFactory factory)
 {
-    private const string Current = "test-voice-version";
+    private const string Current = "2026-12-19-user-keys";
     private static readonly DateTimeOffset Older = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
@@ -136,3 +136,4 @@ public sealed class VoiceConsentTests(ApiFactory factory)
     private static async Task<JsonElement> ReadJson(HttpResponseMessage response) =>
         await ApiClient.ReadJson(response);
 }
+

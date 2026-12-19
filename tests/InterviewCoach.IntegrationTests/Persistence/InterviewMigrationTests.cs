@@ -50,10 +50,10 @@ public sealed class InterviewMigrationTests(ApiFactory factory)
 
         var interview = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
             """
-            INSERT INTO interviews (id, career_profile_key, career_profile_id, career_profile_version_id,
+            INSERT INTO interviews (user_id, id, career_profile_key, career_profile_id, career_profile_version_id,
                 profile_version_number, rubric_version, mode, channel, target_level, starting_level,
                 target_role_title, duration_limit_minutes, plan, last_checkpoint_at, created_at, updated_at)
-            VALUES (gen_random_uuid(), 'p', gen_random_uuid(), gen_random_uuid(), 1, 'r1',
+            VALUES ('00000000-0000-0000-0000-000000000001', gen_random_uuid(), 'p', gen_random_uuid(), gen_random_uuid(), 1, 'r1',
                 'interview', 'text', 'mid', 'bogus', 'Engineer', 30, 'null'::jsonb, now(), now(), now())
             """, [], Ct));
         Assert.Equal("23514", interview.SqlState);
@@ -62,7 +62,7 @@ public sealed class InterviewMigrationTests(ApiFactory factory)
         await using var tx2 = await db2.Database.BeginTransactionAsync(Ct);
         var settings = await Assert.ThrowsAsync<PostgresException>(() =>
             db2.Database.ExecuteSqlRawAsync(
-                "UPDATE app_settings SET monthly_budget_php = 499 WHERE id = 1", [], Ct));
+                "UPDATE app_settings SET monthly_budget_php = 499 ", [], Ct));
         Assert.Equal("23514", settings.SqlState);
     }
 
@@ -91,10 +91,10 @@ public sealed class InterviewMigrationTests(ApiFactory factory)
             DELETE FROM interview_turns;
             DELETE FROM interviews;
 
-            INSERT INTO interviews (id, career_profile_key, career_profile_id, career_profile_version_id,
+            INSERT INTO interviews (user_id, id, career_profile_key, career_profile_id, career_profile_version_id,
                 profile_version_number, rubric_version, mode, channel, target_level, starting_level,
                 target_role_title, duration_limit_minutes, plan, last_checkpoint_at, created_at, updated_at)
-            VALUES (gen_random_uuid(), 'test-migration-profile-a', '0a1b2c3d-0000-0000-0000-000000000011',
+            VALUES ('00000000-0000-0000-0000-000000000001', gen_random_uuid(), 'test-migration-profile-a', '0a1b2c3d-0000-0000-0000-000000000011',
                 '1b2c3d4e-0000-0000-0000-000000000012', 1, 'r1', 'interview', 'text', 'mid', 'mid',
                 'Engineer', 30, '{{}}', now(), now(), now())
             """, [], Ct));
@@ -102,3 +102,4 @@ public sealed class InterviewMigrationTests(ApiFactory factory)
         Assert.Equal("23503", exception.SqlState);
     }
 }
+

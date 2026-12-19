@@ -12,7 +12,7 @@ public sealed class CsrfTests(ApiFactory factory)
     {
         using var host = factory.WithConfig();
         using var client = Client(host);
-        await client.GetAsync("/auth/login", TestContext.Current.CancellationToken);
+        using (var login = new HttpRequestMessage(HttpMethod.Get, "/auth/login")) { login.Headers.Add("X-Test-Skip-Onboarding", "true"); await client.SendAsync(login, TestContext.Current.CancellationToken); }
 
         var response = await client.PostAsync("/auth/logout", null, TestContext.Current.CancellationToken);
 
@@ -90,7 +90,7 @@ public sealed class CsrfTests(ApiFactory factory)
                 channel = "text",
             }
         },
-        { "POST", "/api/v1/settings/consent", new { version = "2026-12-19" } },
+        { "POST", "/api/v1/settings/consent", new { version = "2026-12-19-user-keys" } },
         { "DELETE", "/api/v1/settings/consent", null },
     };
 
@@ -101,3 +101,6 @@ public sealed class CsrfTests(ApiFactory factory)
             BaseAddress = new Uri("https://localhost"),
         });
 }
+
+
+

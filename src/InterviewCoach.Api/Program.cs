@@ -37,6 +37,8 @@ if (args is ["publish-career-profiles", .. var rest])
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<InterviewCoach.Application.Auth.ICurrentUser, InterviewCoach.Api.Auth.HttpContextCurrentUser>();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -54,8 +56,11 @@ var testResetEnabled = builder.Environment.IsEnvironment("Testing")
     && builder.Configuration.GetValue("TestReset:Enabled", false)
     && builder.Configuration.GetValue("TestStorage:Enabled", false);
 builder.Services.AddScoped<IAuditLog, AuditLog>();
+builder.Services.AddScoped<InterviewCoach.Infrastructure.Users.UserAccountService>();
+builder.Services.AddScoped<InterviewCoach.Infrastructure.Users.OnboardingService>();
 builder.Services.AddScoped<DeveloperProfileService>();
 builder.Services.AddScoped<CareerProfileQueries>();
+builder.Services.AddScoped<InterviewCoach.Infrastructure.CareerProfiles.CareerProfileSelectionService>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<IAiConsentReader>(services => services.GetRequiredService<SettingsService>());
 
@@ -64,6 +69,18 @@ builder.Configuration.GetSection("Gemini").Bind(geminiOptions);
 builder.Services.AddSingleton(geminiOptions);
 builder.Services.AddSingleton(new RateCard(geminiOptions.RateCard.Models, geminiOptions.RateCard.Version));
 builder.Services.AddScoped<IUsageLedger, UsageLedger>();
+var keyEncryptionOptions = InterviewCoach.Infrastructure.Security.UserKeyEncryptionOptions.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(keyEncryptionOptions);
+builder.Services.AddSingleton<InterviewCoach.Infrastructure.Security.IUserKeyCipher, InterviewCoach.Infrastructure.Security.AesGcmUserKeyCipher>();
+builder.Services.AddHttpClient<InterviewCoach.Application.Settings.IGeminiKeyVerifier, InterviewCoach.Infrastructure.Ai.GeminiKeyVerifier>(
+    client => client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddScoped<InterviewCoach.Infrastructure.Users.GeminiKeyService>();
+builder.Services.AddScoped<InterviewCoach.Infrastructure.Users.AccountExportService>();
+var rateLimitOptions = InterviewCoach.Api.Security.RateLimitOptions.FromConfiguration(builder.Configuration);
+builder.Services.AddAppRateLimiting(rateLimitOptions);
+builder.Services.AddExceptionHandler<InterviewCoach.Api.Errors.GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddScoped<InterviewCoach.Application.Ai.IGeminiCredentialProvider, InterviewCoach.Infrastructure.Users.GeminiCredentialProvider>();
 
 var budgetOptions = new AiBudgetOptions();
 builder.Configuration.GetSection("AiBudget").Bind(budgetOptions);
@@ -105,15 +122,28 @@ var app = builder.Build();
 
 // Before the origin lock, so even rejected requests carry the security headers.
 app.UseSecurityHeaders();
+app.UseExceptionHandler();
 // Next, so nothing runs for a request that did not come through the Worker.
 app.UseOriginLock();
+app.UseMiddleware<AuthIpRateLimitMiddleware>();
 app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    var value = context.User.FindFirst(SignInDecision.UserIdClaim)?.Value;
+    Guid? userId = Guid.TryParse(value, out var parsed) ? parsed : null;
+    using var scope = InterviewCoach.Application.Auth.UserContext.Begin(userId);
+    await next();
+});
 app.UseAuthorization();
+app.UseRateLimiter();
+app.UseOnboardingGate();
 
 HealthEndpoints.Map(app);
 AuthEndpoints.Map(app);
+OnboardingEndpoints.Map(app);
 DeveloperProfileEndpoints.Map(app);
 CareerProfileEndpoints.Map(app);
+CareerProfileSelectionEndpoints.Map(app);
 JobDescriptionEndpoints.Map(app);
 ResumeEndpoints.Map(app);
 SkillEndpoints.Map(app);
@@ -125,7 +155,9 @@ CodingEndpoints.Map(app);
 ProgressEndpoints.Map(app);
 VoiceDiagnosticsEndpoints.Map(app);
 SettingsEndpoints.Map(app);
+GeminiKeyEndpoints.Map(app);
 BootstrapEndpoints.Map(app);
+AccountEndpoints.Map(app);
 DeletionEndpoints.Map(app);
 if (testResetEnabled)
 {
@@ -136,3 +168,6 @@ app.Run();
 return 0;
 
 public partial class Program;
+
+
+

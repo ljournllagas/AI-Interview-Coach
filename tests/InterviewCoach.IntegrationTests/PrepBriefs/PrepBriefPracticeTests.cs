@@ -47,11 +47,11 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             DELETE FROM ai_usage_ledger;
             DELETE FROM audit_events;
             UPDATE app_settings SET theme_preference = 'system', monthly_budget_php = 1000,
-                default_duration_minutes = 30, ai_consent_at = now(), ai_consent_version = '2026-12-19',
+                default_duration_minutes = 30, ai_consent_at = now(), ai_consent_version = '2026-12-19-user-keys',
                 ai_consent_withdrawn_at = NULL, voice_consent_at = NULL,
                 voice_consent_version = NULL, voice_consent_withdrawn_at = NULL;
             UPDATE developer_profile SET display_name = NULL, "current_role" = NULL, years_experience = NULL,
-                default_career_profile_key = NULL, default_target_level = NULL;
+                default_target_level = NULL;
             """,
             Ct);
     }
@@ -191,7 +191,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         await using (var db = factory.CreateDbContext())
         {
             await db.Database.ExecuteSqlAsync(
-                $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-19', ai_consent_withdrawn_at = NULL",
+                $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-19-user-keys', ai_consent_withdrawn_at = NULL",
                 Ct);
         }
 
@@ -704,3 +704,4 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         string ProfileDisplayName,
         string Content);
 }
+

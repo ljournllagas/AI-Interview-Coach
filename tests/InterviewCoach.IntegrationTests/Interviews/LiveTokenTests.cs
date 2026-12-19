@@ -236,7 +236,7 @@ public sealed class LiveTokenTests(ApiFactory factory) : InterviewTestBase(facto
 
     private async Task<Guid> CreateAsync(string channel, bool start)
     {
-        await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "test-voice-version", null);
+        await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "2026-12-19-user-keys", null);
         var ai = new FakeAiProvider
         {
             Respond = _ => new InterviewCoach.Infrastructure.Interviews.TurnModel("Opening question?", false, "concept"),
@@ -272,3 +272,4 @@ public sealed class LiveTokenTests(ApiFactory factory) : InterviewTestBase(facto
         await db.SaveChangesAsync(Ct);
     }
 }
+

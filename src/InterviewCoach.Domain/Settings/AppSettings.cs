@@ -1,8 +1,10 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Settings;
 
-public sealed class AppSettings
+public sealed class AppSettings : IUserOwned
 {
-    public short Id { get; set; } = 1;
+    public Guid UserId { get; set; }
 
     public string ThemePreference { get; set; } = "system";
 

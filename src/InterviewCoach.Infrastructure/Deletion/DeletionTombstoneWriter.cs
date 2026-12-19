@@ -12,11 +12,14 @@ public sealed class DeletionTombstoneWriter(IDocumentStorage storage, TimeProvid
         string segment,
         string entityType,
         string entityId,
+        Guid userId,
         CancellationToken ct)
     {
         var deletedAt = clock.GetUtcNow();
         var key = $"deletion-ledger/{deletedAt:yyyy}/{deletedAt:MM}/{segment}/{entityId}.json";
-        var payload = JsonSerializer.SerializeToUtf8Bytes(new { entityType, entityId, deletedAt }, JsonOptions);
+        var payload = JsonSerializer.SerializeToUtf8Bytes(
+            new { entityType, entityId, userId, deletedAt },
+            JsonOptions);
         await storage.WriteAsync(key, payload, "application/json", ct);
         return (Guid.NewGuid(), key);
     }

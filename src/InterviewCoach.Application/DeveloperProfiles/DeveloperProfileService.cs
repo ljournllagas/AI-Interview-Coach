@@ -4,14 +4,12 @@ public sealed record DeveloperProfileView(
     string? DisplayName,
     string? CurrentRole,
     decimal? YearsExperience,
-    string? DefaultCareerProfileKey,
     string? DefaultTargetLevel);
 
 public sealed record DeveloperProfileInput(
     string? DisplayName,
     string? CurrentRole,
     decimal? YearsExperience,
-    string? DefaultCareerProfileKey,
     string? DefaultTargetLevel)
 {
     private static readonly HashSet<string> TargetLevels =
@@ -36,11 +34,6 @@ public sealed record DeveloperProfileInput(
         {
             errors["yearsExperience"] =
                 ["Years of experience must be between 0 and 60 with at most one decimal place."];
-        }
-
-        if (DefaultCareerProfileKey?.Length > 80)
-        {
-            errors["defaultCareerProfileKey"] = ["Career Profile key must be 80 characters or fewer."];
         }
 
         if (DefaultTargetLevel is { } level && !TargetLevels.Contains(level))

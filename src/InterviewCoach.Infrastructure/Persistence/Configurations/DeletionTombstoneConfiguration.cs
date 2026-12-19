@@ -15,6 +15,7 @@ public sealed class DeletionTombstoneConfiguration : IEntityTypeConfiguration<De
         builder.Property(tombstone => tombstone.EntityType).HasMaxLength(80);
         builder.Property(tombstone => tombstone.EntityId).HasMaxLength(160);
         builder.Property(tombstone => tombstone.DeletedAt).HasDefaultValueSql("now()");
+        builder.Property(tombstone => tombstone.UserId);
         builder.Property(tombstone => tombstone.R2LedgerKey).HasColumnName("r2_ledger_key").HasColumnType("text");
         builder.HasIndex(tombstone => new { tombstone.EntityType, tombstone.EntityId }).IsUnique();
     }

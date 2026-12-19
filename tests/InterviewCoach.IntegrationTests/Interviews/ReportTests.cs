@@ -739,6 +739,7 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
         InterviewReport returned;
         using (var scope = host.Services.CreateScope())
         {
+            using var user = InterviewCoach.IntegrationTests.Infrastructure.ApiFactory.UserScope(InterviewCoach.Infrastructure.Persistence.AppDbContext.LegacyOwnerId);
             var service = scope.ServiceProvider.GetRequiredService<ReportService>();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var interview = await db.Interviews.SingleAsync(row => row.Id == id, Ct);
@@ -789,6 +790,7 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
         InterviewReport returned;
         using (var scope = host.Services.CreateScope())
         {
+            using var user = InterviewCoach.IntegrationTests.Infrastructure.ApiFactory.UserScope(InterviewCoach.Infrastructure.Persistence.AppDbContext.LegacyOwnerId);
             var service = scope.ServiceProvider.GetRequiredService<ReportService>();
             var scopeDb = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var interview = await scopeDb.Interviews.SingleAsync(row => row.Id == id, Ct);

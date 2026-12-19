@@ -90,9 +90,11 @@ public sealed class EvaluationReportMigrationTests(ApiFactory factory)
               AND tc.table_name IN ('answer_evaluations','interview_reports')
             """).ToListAsync(Ct);
 
-        Assert.Equal(3, fks.Count);
+        Assert.Equal(5, fks.Count);
         Assert.Contains("answer_evaluations->interviews", fks);
         Assert.Contains("answer_evaluations->interview_turns", fks);
+        Assert.Contains("answer_evaluations->users", fks);
         Assert.Contains("interview_reports->interviews", fks);
+        Assert.Contains("interview_reports->users", fks);
     }
 }

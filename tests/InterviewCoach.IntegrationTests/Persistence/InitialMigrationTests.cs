@@ -52,6 +52,9 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "study_reference_docs",
                 "study_resources",
                 "study_workspaces",
+                "user_career_profiles",
+                "user_gemini_api_keys",
+                "users",
             ],
             tables.Order(StringComparer.Ordinal));
     }
@@ -63,10 +66,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
 
         var settings = await db.AppSettings.SingleAsync(TestContext.Current.CancellationToken);
         var profile = await db.DeveloperProfiles.SingleAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(1, settings.Id);
         Assert.Equal("system", settings.ThemePreference);
-        Assert.Equal(1, profile.Id);
     }
 
     [Fact]
@@ -82,3 +82,4 @@ public sealed class InitialMigrationTests(ApiFactory api)
         Assert.DoesNotContain("session_id", columns);
     }
 }
+

@@ -445,6 +445,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
         var tasks = Enumerable.Range(0, 2).Select(async _ =>
         {
+            using var user = InterviewCoach.IntegrationTests.Infrastructure.ApiFactory.UserScope(InterviewCoach.Infrastructure.Persistence.AppDbContext.LegacyOwnerId);
             using var scope = host.Services.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<AnswerEvaluationService>();
             return await service.EvaluateAsync(interviewId, turnId, Ct);
@@ -521,6 +522,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
         var tasks = Enumerable.Range(0, 2).Select(async _ =>
         {
+            using var user = InterviewCoach.IntegrationTests.Infrastructure.ApiFactory.UserScope(InterviewCoach.Infrastructure.Persistence.AppDbContext.LegacyOwnerId);
             using var scope = host.Services.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<AnswerEvaluationService>();
             return await service.EvaluateAsync(interviewId, turnId, Ct);
@@ -549,6 +551,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         bool recordLedger = false)
     {
         using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage(), recordLedger);
+        using var user = InterviewCoach.IntegrationTests.Infrastructure.ApiFactory.UserScope(InterviewCoach.Infrastructure.Persistence.AppDbContext.LegacyOwnerId);
         using var scope = host.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<AnswerEvaluationService>();
         return await service.EvaluateAsync(interviewId, turnId, Ct);
@@ -570,6 +573,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
     private async Task<EvaluationView?> GetAsync(Guid turnId)
     {
         using var host = Factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage());
+        using var user = InterviewCoach.IntegrationTests.Infrastructure.ApiFactory.UserScope(InterviewCoach.Infrastructure.Persistence.AppDbContext.LegacyOwnerId);
         using var scope = host.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<AnswerEvaluationService>();
         return await service.GetAsync(turnId, Ct);
@@ -578,6 +582,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
     private async Task<EvaluationDirective?> LatestDirectiveAsync(Guid interviewId, int maxSequence)
     {
         using var host = Factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage());
+        using var user = InterviewCoach.IntegrationTests.Infrastructure.ApiFactory.UserScope(InterviewCoach.Infrastructure.Persistence.AppDbContext.LegacyOwnerId);
         using var scope = host.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<AnswerEvaluationService>();
         return await service.LatestDirectiveAsync(interviewId, maxSequence, Ct);

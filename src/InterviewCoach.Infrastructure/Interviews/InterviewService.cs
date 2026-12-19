@@ -353,7 +353,7 @@ public sealed class InterviewService(
             $"""
             UPDATE interviews
             SET channel = 'text', updated_at = {now}
-            WHERE id = {id} AND status = 'active' AND channel = 'voice'
+            WHERE id = {id} AND user_id = {db.RequireUserId()} AND status = 'active' AND channel = 'voice'
             """,
             ct);
         await db.Entry(interview).ReloadAsync(ct);
@@ -468,7 +468,7 @@ public sealed class InterviewService(
             UPDATE interviews
             SET status = 'paused', paused_reason = NULL, active_seconds = {activeSeconds},
                 last_seen_at = {now}, last_checkpoint_at = {now}, updated_at = {now}
-            WHERE id = {id} AND status = 'active'
+            WHERE id = {id} AND user_id = {db.RequireUserId()} AND status = 'active'
             """,
             ct);
         await db.Entry(interview).ReloadAsync(ct);
@@ -502,7 +502,7 @@ public sealed class InterviewService(
             var expired = await db.Database.ExecuteSqlAsync(
                 $"""
                 UPDATE interviews SET status = 'expired', expired_at = {now}, updated_at = {now}
-                WHERE id = {id} AND status = {interview.Status}
+                WHERE id = {id} AND user_id = {db.RequireUserId()} AND status = {interview.Status}
                 """,
                 ct);
             await db.Entry(interview).ReloadAsync(ct);
@@ -537,7 +537,7 @@ public sealed class InterviewService(
             UPDATE interviews
             SET status = 'active', paused_reason = NULL, last_seen_at = {now},
                 last_checkpoint_at = {now}, updated_at = {now}
-            WHERE id = {id} AND status IN ('paused','interrupted')
+            WHERE id = {id} AND user_id = {db.RequireUserId()} AND status IN ('paused','interrupted')
             """,
             ct);
         await db.Entry(interview).ReloadAsync(ct);
@@ -592,7 +592,7 @@ public sealed class InterviewService(
             UPDATE interviews
             SET status = 'ended', ended_at = {now}, paused_reason = NULL,
                 last_checkpoint_at = {now}, updated_at = {now}, active_seconds = {activeSeconds}
-            WHERE id = {id} AND status IN ('ready','active','paused','interrupted','expired')
+            WHERE id = {id} AND user_id = {db.RequireUserId()} AND status IN ('ready','active','paused','interrupted','expired')
             """,
             ct);
 
@@ -638,7 +638,7 @@ public sealed class InterviewService(
             UPDATE interviews
             SET status = 'abandoned', abandoned_at = {now}, paused_reason = NULL,
                 last_checkpoint_at = {now}, updated_at = {now}
-            WHERE id = {id} AND status IN ('ready','active','paused','interrupted','expired')
+            WHERE id = {id} AND user_id = {db.RequireUserId()} AND status IN ('ready','active','paused','interrupted','expired')
             """,
             ct);
         await db.Entry(interview).ReloadAsync(ct);
@@ -679,7 +679,7 @@ public sealed class InterviewService(
                 UPDATE interviews
                 SET status = 'ended', ended_at = {now}, last_seen_at = {now},
                     last_checkpoint_at = {now}, updated_at = {now}, active_seconds = {activeSeconds}
-                WHERE id = {interview.Id} AND status = 'active'
+                WHERE id = {interview.Id} AND user_id = {db.RequireUserId()} AND status = 'active'
                 """,
                 ct);
             await db.Entry(interview).ReloadAsync(ct);
@@ -697,7 +697,7 @@ public sealed class InterviewService(
                 UPDATE interviews
                 SET last_seen_at = {now}, last_checkpoint_at = {now}, updated_at = {now},
                     active_seconds = {activeSeconds}
-                WHERE id = {interview.Id} AND status = 'active'
+                WHERE id = {interview.Id} AND user_id = {db.RequireUserId()} AND status = 'active'
                 """,
                 ct);
             await db.Entry(interview).ReloadAsync(ct);
@@ -924,7 +924,7 @@ public sealed class InterviewService(
             UPDATE interviews
             SET status = 'active', started_at = {now}, last_seen_at = {now},
                 last_checkpoint_at = {now}, updated_at = {now}
-            WHERE id = {id} AND status = 'ready'
+            WHERE id = {id} AND user_id = {db.RequireUserId()} AND status = 'ready'
             """,
             ct);
 
@@ -998,7 +998,7 @@ public sealed class InterviewService(
             UPDATE interviews
             SET status = 'paused', paused_reason = 'budget', last_seen_at = {now},
                 last_checkpoint_at = {now}, updated_at = {now}
-            WHERE id = {interview.Id} AND status = 'active'
+            WHERE id = {interview.Id} AND user_id = {db.RequireUserId()} AND status = 'active'
             """,
             ct);
         if (affected == 0)

@@ -1,3 +1,7 @@
+using System.Data;
+using System.Data.Common;
+using System.Reflection;
+using InterviewCoach.Application.Auth;
 using InterviewCoach.Domain.Ai;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.CareerProfiles;
@@ -10,14 +14,75 @@ using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Settings;
 using InterviewCoach.Domain.Study;
+using InterviewCoach.Domain.Users;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.Infrastructure.Persistence;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : DbContext(options), IDataProtectionKeyContext
+public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
 {
+    public static readonly Guid LegacyOwnerId = new("00000000-0000-0000-0000-000000000001");
+
+    private static readonly (Type Child, string Fk, string ParentTable)[] ParentRelations =
+    [
+        (typeof(JobDescriptionVersion), nameof(JobDescriptionVersion.JobDescriptionId), "job_descriptions"),
+        (typeof(ResumeVersion), nameof(ResumeVersion.ResumeId), "resumes"),
+        (typeof(Interview), nameof(Interview.JobDescriptionVersionId), "job_description_versions"),
+        (typeof(Interview), nameof(Interview.ResumeVersionId), "resume_versions"),
+        (typeof(InterviewTurn), nameof(InterviewTurn.InterviewId), "interviews"),
+        (typeof(TranscriptSegment), nameof(TranscriptSegment.InterviewId), "interviews"),
+        (typeof(AnswerEvaluation), nameof(AnswerEvaluation.InterviewId), "interviews"),
+        (typeof(AnswerEvaluation), nameof(AnswerEvaluation.TurnId), "interview_turns"),
+        (typeof(InterviewReport), nameof(InterviewReport.InterviewId), "interviews"),
+        (typeof(PracticeDrill), nameof(PracticeDrill.SourceInterviewId), "interviews"),
+        (typeof(PracticeDrill), nameof(PracticeDrill.SourceTurnId), "interview_turns"),
+        (typeof(PracticeDrill), nameof(PracticeDrill.SourcePrepBriefId), "prep_briefs"),
+        (typeof(PrepBrief), nameof(PrepBrief.JobDescriptionVersionId), "job_description_versions"),
+        (typeof(PrepBrief), nameof(PrepBrief.ResumeVersionId), "resume_versions"),
+        (typeof(LearningRecommendation), nameof(LearningRecommendation.SourceInterviewId), "interviews"),
+        (typeof(LearningRecommendation), nameof(LearningRecommendation.LastSourceInterviewId), "interviews"),
+        (typeof(LearningRecommendationSource), nameof(LearningRecommendationSource.RecommendationId), "learning_recommendations"),
+        (typeof(LearningRecommendationSource), nameof(LearningRecommendationSource.InterviewId), "interviews"),
+        (typeof(SkillAssessment), nameof(SkillAssessment.InterviewId), "interviews"),
+        (typeof(SkillAssessment), nameof(SkillAssessment.TurnId), "interview_turns"),
+        (typeof(StudyResource), nameof(StudyResource.StudyWorkspaceId), "study_workspaces"),
+        (typeof(StudyLesson), nameof(StudyLesson.StudyWorkspaceId), "study_workspaces"),
+        (typeof(StudyLesson), nameof(StudyLesson.PrimaryResourceId), "study_resources"),
+        (typeof(StudyReferenceDoc), nameof(StudyReferenceDoc.StudyWorkspaceId), "study_workspaces"),
+        (typeof(StudyLearningRecord), nameof(StudyLearningRecord.StudyWorkspaceId), "study_workspaces"),
+        (typeof(StudyQuizAttempt), nameof(StudyQuizAttempt.StudyLessonId), "study_lessons"),
+    ];
+
+    private readonly ICurrentUser currentUser;
+
+    public AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser)
+        : base(options)
+    {
+        this.currentUser = currentUser;
+    }
+
+    public Guid? CurrentUserId
+    {
+        get
+        {
+            var id = currentUser.UserId;
+            return id;
+        }
+    }
+
+    public Guid RequireUserId() =>
+        CurrentUserId ?? throw new InvalidOperationException("No user context is available.");
+
+    private Guid? FilterUserId =>
+        UserContext.IsSet ? UserContext.CurrentUserId : LegacyOwnerId;
+
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<UserCareerProfile> UserCareerProfiles => Set<UserCareerProfile>();
+
+    public DbSet<UserGeminiApiKey> UserGeminiApiKeys => Set<UserGeminiApiKey>();
+
     public DbSet<AppSettings> AppSettings => Set<AppSettings>();
 
     public DbSet<DeveloperProfile> DeveloperProfiles => Set<DeveloperProfile>();
@@ -88,6 +153,138 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<StudyQuizAttempt> StudyQuizAttempts => Set<StudyQuizAttempt>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    public override int SaveChanges()
+    {
+        PrepareOwnershipAsync(CancellationToken.None).GetAwaiter().GetResult();
+        return base.SaveChanges();
+    }
+
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        await PrepareOwnershipAsync(cancellationToken);
+        return await base.SaveChangesAsync(cancellationToken);
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            if (!typeof(IUserOwned).IsAssignableFrom(entityType.ClrType))
+            {
+                continue;
+            }
+
+            var builder = modelBuilder.Entity(entityType.ClrType);
+            builder.Property(nameof(IUserOwned.UserId)).IsRequired();
+            builder.HasIndex(nameof(IUserOwned.UserId));
+            builder.HasOne(typeof(User))
+                .WithMany()
+                .HasForeignKey(nameof(IUserOwned.UserId))
+                .OnDelete(DeleteBehavior.Cascade);
+
+            var apply = typeof(AppDbContext)
+                .GetMethod(nameof(ApplyUserFilter), BindingFlags.Instance | BindingFlags.NonPublic)!
+                .MakeGenericMethod(entityType.ClrType);
+            apply.Invoke(this, [modelBuilder]);
+        }
+    }
+
+    private void ApplyUserFilter<TEntity>(ModelBuilder modelBuilder)
+        where TEntity : class, IUserOwned
+    {
+        modelBuilder.Entity<TEntity>()
+            .HasQueryFilter(entity => FilterUserId != null && entity.UserId == FilterUserId);
+    }
+
+    private async Task PrepareOwnershipAsync(CancellationToken cancellationToken)
+    {
+        var entries = ChangeTracker.Entries<IUserOwned>()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified)
+            .ToList();
+
+        foreach (var entry in entries)
+        {
+            if (entry.State == EntityState.Added)
+            {
+                if (CurrentUserId is { } current)
+                {
+                    if (entry.Entity.UserId == Guid.Empty)
+                    {
+                        entry.Entity.UserId = current;
+                    }
+                    else if (entry.Entity.UserId != current)
+                    {
+                        throw new InvalidOperationException("Cannot create a row owned by another user.");
+                    }
+                }
+                else if (entry.Entity.UserId == Guid.Empty)
+                {
+                    throw new InvalidOperationException("An explicit user id is required outside a user context.");
+                }
+            }
+            else
+            {
+                var original = entry.Property(nameof(IUserOwned.UserId)).OriginalValue;
+                if (original is Guid owner && entry.Entity.UserId != owner)
+                {
+                    throw new InvalidOperationException("Cannot change the owner of an existing row.");
+                }
+            }
+        }
+
+        foreach (var entry in entries)
+        {
+            foreach (var (child, fk, parentTable) in ParentRelations)
+            {
+                if (!child.IsInstanceOfType(entry.Entity))
+                {
+                    continue;
+                }
+
+                var fkValue = entry.Property(fk).CurrentValue;
+                if (fkValue is not Guid parentId)
+                {
+                    continue;
+                }
+
+                var owner = await ParentOwnerAsync(parentTable, parentId, cancellationToken);
+                if (owner is { } parentOwner && parentOwner != entry.Entity.UserId)
+                {
+                    throw new InvalidOperationException("Cannot link a row to another user's record.");
+                }
+            }
+        }
+    }
+
+    private async Task<Guid?> ParentOwnerAsync(string table, Guid id, CancellationToken cancellationToken)
+    {
+        var connection = Database.GetDbConnection();
+        var shouldClose = connection.State != ConnectionState.Open;
+        if (shouldClose)
+        {
+            await connection.OpenAsync(cancellationToken);
+        }
+
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"SELECT user_id FROM {table} WHERE id = @id";
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "@id";
+            parameter.Value = id;
+            command.Parameters.Add(parameter);
+            var result = await command.ExecuteScalarAsync(cancellationToken);
+            return result is Guid owner ? owner : null;
+        }
+        finally
+        {
+            if (shouldClose)
+            {
+                await connection.CloseAsync();
+            }
+        }
+    }
 }
+

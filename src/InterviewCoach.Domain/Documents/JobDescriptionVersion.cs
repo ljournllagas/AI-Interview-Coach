@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Documents;
 
-public sealed class JobDescriptionVersion : IAnalysedVersion
+public sealed class JobDescriptionVersion : IAnalysedVersion, IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public Guid JobDescriptionId { get; set; }
@@ -30,3 +34,5 @@ public sealed class JobDescriptionVersion : IAnalysedVersion
 
     public DateTimeOffset UpdatedAt { get; set; }
 }
+
+

@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.PrepBriefs;
 
-public sealed class PrepBrief
+public sealed class PrepBrief : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public Guid JobDescriptionVersionId { get; set; }
@@ -22,3 +26,4 @@ public sealed class PrepBrief
 
     public DateTimeOffset UpdatedAt { get; set; }
 }
+

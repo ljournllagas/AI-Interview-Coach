@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Progress;
 
-public sealed class LearningRecommendation
+public sealed class LearningRecommendation : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public Guid CareerProfileId { get; set; }
@@ -32,3 +36,4 @@ public sealed class LearningRecommendation
 
     public DateTimeOffset? CompletedAt { get; set; }
 }
+

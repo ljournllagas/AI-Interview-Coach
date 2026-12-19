@@ -4,6 +4,7 @@ using InterviewCoach.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace InterviewCoach.Api.Auth;
@@ -64,8 +65,15 @@ public static class AuthSetup
                 var issuedAtValue = context.Principal?.FindFirst(SignInDecision.IssuedAtClaim)?.Value;
                 var now = context.HttpContext.RequestServices.GetService<TimeProvider>()?.GetUtcNow()
                     ?? DateTimeOffset.UtcNow;
+                var userIdValue = context.Principal?.FindFirst(SignInDecision.UserIdClaim)?.Value;
+                var userExists = Guid.TryParse(userIdValue, out var userId)
+                    && await context.HttpContext.RequestServices
+                        .GetRequiredService<InterviewCoach.Infrastructure.Persistence.AppDbContext>()
+                        .Users.AsNoTracking()
+                        .AnyAsync(user => user.Id == userId, context.HttpContext.RequestAborted);
 
-                if (!DateTimeOffset.TryParse(
+                if (!userExists
+                    || !DateTimeOffset.TryParse(
                         issuedAtValue,
                         CultureInfo.InvariantCulture,
                         DateTimeStyles.RoundtripKind,
@@ -120,15 +128,18 @@ public static class AuthSetup
                 var emailVerified =
                     bool.TryParse(context.Principal?.FindFirst("email_verified")?.Value, out var verified)
                     && verified;
+                var subject = context.Principal?.FindFirst("sub")?.Value;
 
-                if (!await SignInDecision.ApplyAsync(
-                        context.HttpContext,
-                        email,
-                        emailVerified,
-                        context.HttpContext.RequestAborted))
+                var account = await SignInDecision.ApplyAsync(
+                    context.HttpContext,
+                    email,
+                    emailVerified,
+                    subject,
+                    context.HttpContext.RequestAborted);
+                if (account is null)
                 {
                     context.HandleResponse();
-                    context.Response.Redirect($"{publicOrigin}/private");
+                    context.Response.Redirect($"{publicOrigin}/signin?error=1");
                     return;
                 }
 
@@ -139,6 +150,9 @@ public static class AuthSetup
                     identity.AddClaim(new Claim(
                         SignInDecision.IssuedAtClaim,
                         now.ToString("O", CultureInfo.InvariantCulture)));
+                    identity.AddClaim(new Claim(
+                        SignInDecision.UserIdClaim,
+                        account.UserId.ToString("D", CultureInfo.InvariantCulture)));
                 }
             };
 

@@ -88,7 +88,7 @@ public sealed class ProgressMigrationTests(ApiFactory factory)
         Assert.Contains("(career_profile_id, skill_id, assessed_at DESC)", indexesByKey["ix_skill_assessments_profile_skill_assessed"]);
         Assert.Contains("(interview_id)", indexesByKey["ix_skill_assessments_interview_id"]);
         Assert.Contains("UNIQUE", indexesByKey["ux_learning_recommendations_profile_dedupe"], StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("(career_profile_id, dedupe_key)", indexesByKey["ux_learning_recommendations_profile_dedupe"]);
+        Assert.Contains("(user_id, career_profile_id, dedupe_key)", indexesByKey["ux_learning_recommendations_profile_dedupe"]);
         Assert.Contains(
             "(career_profile_id, status, recurrence_count DESC, updated_at DESC)",
             indexesByKey["ix_learning_recommendations_profile_status"]);
@@ -152,7 +152,7 @@ public sealed class ProgressMigrationTests(ApiFactory factory)
             """).ToListAsync(Ct);
         var indexesByKey = indexes.ToDictionary(value => value.Split(':')[0], value => value);
         Assert.Contains("UNIQUE", indexesByKey["ux_learning_plan_items_profile_competency"], StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("(career_profile_id, competency_key)", indexesByKey["ux_learning_plan_items_profile_competency"]);
+        Assert.Contains("(user_id, career_profile_id, competency_key)", indexesByKey["ux_learning_plan_items_profile_competency"]);
         Assert.Contains("(career_profile_id, status)", indexesByKey["ix_learning_plan_items_profile_status"]);
 
         var fks = await db.Database.SqlQuery<string>($"""
@@ -182,7 +182,10 @@ public sealed class ProgressMigrationTests(ApiFactory factory)
             WHERE tc.table_name IN ('skill_assessments','learning_recommendations','learning_recommendation_sources')
             """).ToListAsync(Ct);
 
-        Assert.Equal(10, fks.Count);
+        Assert.Equal(13, fks.Count);
+        Assert.Contains("skill_assessments->users:CASCADE", fks);
+        Assert.Contains("learning_recommendations->users:CASCADE", fks);
+        Assert.Contains("learning_recommendation_sources->users:CASCADE", fks);
         Assert.Contains("skill_assessments->interviews:CASCADE", fks);
         Assert.Contains("skill_assessments->interview_turns:CASCADE", fks);
         Assert.Contains("skill_assessments->career_profiles:RESTRICT", fks);

@@ -71,7 +71,7 @@ public sealed class InterviewVoiceCreateTests(ApiFactory factory) : InterviewTes
     {
         var ai = new FakeAiProvider { Respond = _ => throw new InvalidOperationException("Voice start must not call AI.") };
         using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
-        await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "test-voice-version", null);
+        await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "2026-12-19-user-keys", null);
         var (client, token) = await ApiClient.SignedInAsync(host);
         var created = await ApiClient.SendAsync(
             client, HttpMethod.Post, "/api/v1/interviews", token, Body(channel: "voice"));
@@ -123,7 +123,7 @@ public sealed class InterviewVoiceCreateTests(ApiFactory factory) : InterviewTes
     [Fact]
     public async Task Voice_start_unauthenticated_is_401_and_without_antiforgery_is_400()
     {
-        await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "test-voice-version", null);
+        await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "2026-12-19-user-keys", null);
         var id = await CreateVoiceAsync();
         using var host = Factory.WithConfig();
 
@@ -169,3 +169,4 @@ public sealed class InterviewVoiceCreateTests(ApiFactory factory) : InterviewTes
         durationLimitMinutes = 30,
     };
 }
+

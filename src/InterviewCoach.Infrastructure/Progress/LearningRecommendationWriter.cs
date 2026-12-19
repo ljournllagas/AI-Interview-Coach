@@ -103,30 +103,31 @@ public sealed partial class LearningRecommendationWriter(AppDbContext db)
         CancellationToken ct)
     {
         var id = Guid.NewGuid();
+        var userId = db.RequireUserId();
         var rows = skillId is { } mappedSkillId
             ? await db.Database.SqlQuery<UpsertRow>($"""
                 INSERT INTO learning_recommendations (
-                    id, career_profile_id, competency_key, skill_id, dedupe_key, title, activity, rationale,
+                    id, user_id, career_profile_id, competency_key, skill_id, dedupe_key, title, activity, rationale,
                     recurrence_count, status, source_interview_id, last_source_interview_id,
                     created_at, updated_at, completed_at)
                 VALUES (
-                    {id}, {interview.CareerProfileId}, {recommendation.CompetencyKey}, {mappedSkillId},
+                    {id}, {userId}, {interview.CareerProfileId}, {recommendation.CompetencyKey}, {mappedSkillId},
                     {dedupeKey}, {recommendation.Title}, {recommendation.Activity}, {recommendation.Rationale},
                     1, 'active', {interview.Id}, {interview.Id}, {now}, {now}, NULL)
-                ON CONFLICT (career_profile_id, dedupe_key)
+                ON CONFLICT (user_id, career_profile_id, dedupe_key)
                 DO UPDATE SET id = learning_recommendations.id
                 RETURNING id AS "Id", (xmax = 0) AS "Inserted"
                 """).ToListAsync(ct)
             : await db.Database.SqlQuery<UpsertRow>($"""
                 INSERT INTO learning_recommendations (
-                    id, career_profile_id, competency_key, skill_id, dedupe_key, title, activity, rationale,
+                    id, user_id, career_profile_id, competency_key, skill_id, dedupe_key, title, activity, rationale,
                     recurrence_count, status, source_interview_id, last_source_interview_id,
                     created_at, updated_at, completed_at)
                 VALUES (
-                    {id}, {interview.CareerProfileId}, {recommendation.CompetencyKey}, NULL,
+                    {id}, {userId}, {interview.CareerProfileId}, {recommendation.CompetencyKey}, NULL,
                     {dedupeKey}, {recommendation.Title}, {recommendation.Activity}, {recommendation.Rationale},
                     1, 'active', {interview.Id}, {interview.Id}, {now}, {now}, NULL)
-                ON CONFLICT (career_profile_id, dedupe_key)
+                ON CONFLICT (user_id, career_profile_id, dedupe_key)
                 DO UPDATE SET id = learning_recommendations.id
                 RETURNING id AS "Id", (xmax = 0) AS "Inserted"
                 """).ToListAsync(ct);
@@ -140,8 +141,8 @@ public sealed partial class LearningRecommendationWriter(AppDbContext db)
         CancellationToken ct) =>
         db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO learning_recommendation_sources (recommendation_id, interview_id, created_at)
-            VALUES ({recommendationId}, {interviewId}, {now})
+            INSERT INTO learning_recommendation_sources (user_id, recommendation_id, interview_id, created_at)
+            VALUES ({db.RequireUserId()}, {recommendationId}, {interviewId}, {now})
             ON CONFLICT (recommendation_id, interview_id) DO NOTHING
             """,
             ct);
@@ -164,7 +165,7 @@ public sealed partial class LearningRecommendationWriter(AppDbContext db)
                     updated_at = {now}, last_source_interview_id = {interviewId},
                     recurrence_count = recurrence_count + 1,
                     status = 'active', completed_at = NULL
-                WHERE id = {recommendationId}
+                WHERE id = {recommendationId} AND user_id = {db.RequireUserId()}
                 """,
                 ct);
         }
@@ -178,7 +179,7 @@ public sealed partial class LearningRecommendationWriter(AppDbContext db)
                     updated_at = {now}, last_source_interview_id = {interviewId},
                     recurrence_count = recurrence_count + 1,
                     status = 'active', completed_at = NULL
-                WHERE id = {recommendationId}
+                WHERE id = {recommendationId} AND user_id = {db.RequireUserId()}
                 """,
                 ct);
         }

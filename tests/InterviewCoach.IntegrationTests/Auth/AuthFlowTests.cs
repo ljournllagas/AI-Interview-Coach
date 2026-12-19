@@ -51,7 +51,7 @@ public sealed class AuthFlowTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Denied_account_redirects_private_without_cookie_and_audits()
+    public async Task Unknown_verified_account_registers_and_signs_in()
     {
         using var host = factory.WithConfig();
         using var client = Client(host);
@@ -61,13 +61,16 @@ public sealed class AuthFlowTests(ApiFactory factory)
         var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("http://localhost:3000/private", response.Headers.Location!.ToString());
-        Assert.False(response.Headers.TryGetValues("Set-Cookie", out var cookies)
+        Assert.Equal("http://localhost:3000/", response.Headers.Location!.ToString());
+        Assert.True(response.Headers.TryGetValues("Set-Cookie", out var cookies)
             && cookies.Any(value => value.StartsWith("__Host-interviewcoach=", StringComparison.Ordinal)));
 
         await using var db = factory.CreateDbContext();
+        Assert.True(await db.Users.AnyAsync(
+            user => user.Email == "someone-else@example.test" && !user.IsLegacyOwner,
+            TestContext.Current.CancellationToken));
         Assert.True(await db.AuditEvents.AnyAsync(
-            auditEvent => auditEvent.EventType == "auth.sign_in_denied",
+            auditEvent => auditEvent.EventType == "auth.sign_in",
             TestContext.Current.CancellationToken));
     }
 

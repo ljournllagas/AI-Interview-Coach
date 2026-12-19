@@ -9,6 +9,7 @@ using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Study;
+using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Hosting;
@@ -304,7 +305,6 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             profile.DisplayName = "Ada";
             profile.CurrentRole = "Engineer";
             profile.YearsExperience = 5;
-            profile.DefaultCareerProfileKey = "ai-engineer";
             profile.DefaultTargetLevel = "mid";
             profile.UpdatedAt = seededAt;
 
@@ -313,10 +313,10 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             settings.MonthlyBudgetPhp = 500m;
             settings.DefaultDurationMinutes = 45;
             settings.AiConsentAt = seededAt;
-            settings.AiConsentVersion = "2026-12-19";
+            settings.AiConsentVersion = "2026-12-19-user-keys";
             settings.AiConsentWithdrawnAt = seededAt;
             settings.VoiceConsentAt = seededAt;
-            settings.VoiceConsentVersion = "test-voice-version";
+            settings.VoiceConsentVersion = "2026-12-19-user-keys";
             settings.VoiceConsentWithdrawnAt = seededAt;
             settings.UpdatedAt = seededAt;
 
@@ -324,10 +324,10 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             await db.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO ai_usage_ledger (
-                    id, operation_id, task_alias, provider, model_id, input_tokens, output_tokens,
+                    id, user_id, operation_id, task_alias, provider, model_id, input_tokens, output_tokens,
                     thinking_tokens, estimated_cost_usd, fx_php_per_usd, estimated_cost_php, reservation_status,
                     rate_card_version, usage_metadata, created_at, reconciled_at)
-                VALUES ({Guid.NewGuid()}, {Guid.NewGuid().ToString()}, 'interview.reservation',
+                VALUES ({Guid.NewGuid()}, {AppDbContext.LegacyOwnerId}, {Guid.NewGuid().ToString()}, 'interview.reservation',
                     'google_gemini', 'test-reasoning', 0, 0, 0, 0.1, 56.5, 5.65, 'reserved',
                     'test-card', jsonb_build_object(), {seededAt}, NULL)
                 """,
@@ -387,7 +387,6 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.Null(profile.DisplayName);
             Assert.Null(profile.CurrentRole);
             Assert.Null(profile.YearsExperience);
-            Assert.Null(profile.DefaultCareerProfileKey);
             Assert.Null(profile.DefaultTargetLevel);
             Assert.True(profile.UpdatedAt > seededAt);
 
@@ -488,3 +487,6 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             BaseAddress = new Uri("https://localhost"),
         });
 }
+
+
+

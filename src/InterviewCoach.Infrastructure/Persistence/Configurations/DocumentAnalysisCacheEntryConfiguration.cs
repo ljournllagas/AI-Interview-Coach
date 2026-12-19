@@ -22,7 +22,7 @@ public sealed class DocumentAnalysisCacheEntryConfiguration : IEntityTypeConfigu
         builder.Property(entry => entry.Analysis).HasColumnType("jsonb");
         builder.Property(entry => entry.Edited).HasDefaultValue(false);
         builder.Property(entry => entry.CreatedAt).HasDefaultValueSql("now()");
-        builder.HasIndex(entry => new { entry.Kind, entry.TextHash, entry.ParserVersion, entry.PromptVersion, entry.ModelId })
+        builder.HasIndex(entry => new { entry.UserId, entry.Kind, entry.TextHash, entry.ParserVersion, entry.PromptVersion, entry.ModelId })
             .IsUnique()
             .HasDatabaseName("ux_document_analysis_cache_key");
     }

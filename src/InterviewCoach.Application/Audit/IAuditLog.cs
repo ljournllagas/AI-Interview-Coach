@@ -5,5 +5,6 @@ public interface IAuditLog
     Task RecordAsync(
         string eventType,
         IReadOnlyDictionary<string, string>? metadata,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        Guid? userId = null);
 }

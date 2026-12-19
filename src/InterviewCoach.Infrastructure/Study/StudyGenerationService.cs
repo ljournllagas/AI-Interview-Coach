@@ -69,7 +69,7 @@ public sealed class StudyGenerationService(
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await db.StudyWorkspaces
-            .FromSqlInterpolated($"SELECT * FROM study_workspaces WHERE id = {workspaceId} FOR UPDATE")
+            .FromSqlInterpolated($"SELECT * FROM study_workspaces WHERE id = {workspaceId} AND user_id = {db.RequireUserId()} FOR UPDATE")
             .Select(row => row.Id)
             .ToListAsync(ct);
         var latestNumber = await db.StudyLessons

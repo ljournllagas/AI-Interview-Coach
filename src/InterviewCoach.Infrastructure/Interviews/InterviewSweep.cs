@@ -58,7 +58,7 @@ public sealed class InterviewSweep(AppDbContext db, InterviewBudget budget, Time
         var affected = await db.Database.ExecuteSqlAsync(
             $"""
             UPDATE interviews SET status = 'interrupted', updated_at = {now}
-            WHERE id = {interview.Id} AND status = 'active'
+            WHERE id = {interview.Id} AND user_id = {db.RequireUserId()} AND status = 'active'
             """,
             ct);
         await db.Entry(interview).ReloadAsync(ct);
@@ -73,7 +73,7 @@ public sealed class InterviewSweep(AppDbContext db, InterviewBudget budget, Time
         var affected = await db.Database.ExecuteSqlAsync(
             $"""
             UPDATE interviews SET status = 'expired', expired_at = {now}, updated_at = {now}
-            WHERE id = {interview.Id} AND status = {interview.Status}
+            WHERE id = {interview.Id} AND user_id = {db.RequireUserId()} AND status = {interview.Status}
             """,
             ct);
         await db.Entry(interview).ReloadAsync(ct);

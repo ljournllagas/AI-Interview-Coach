@@ -5,8 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.Infrastructure.DeveloperProfiles;
 
-// Lives here, not in Application: the Application project only references Domain, so the
-// database-backed service is an Infrastructure implementation of the Application contract.
 public sealed class DeveloperProfileService(AppDbContext db, TimeProvider clock)
 {
     public async Task<DeveloperProfileView> GetAsync(CancellationToken cancellationToken) =>
@@ -20,7 +18,6 @@ public sealed class DeveloperProfileService(AppDbContext db, TimeProvider clock)
         profile.DisplayName = input.DisplayName;
         profile.CurrentRole = input.CurrentRole;
         profile.YearsExperience = input.YearsExperience;
-        profile.DefaultCareerProfileKey = input.DefaultCareerProfileKey;
         profile.DefaultTargetLevel = input.DefaultTargetLevel;
         profile.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
@@ -31,6 +28,5 @@ public sealed class DeveloperProfileService(AppDbContext db, TimeProvider clock)
         profile.DisplayName,
         profile.CurrentRole,
         profile.YearsExperience,
-        profile.DefaultCareerProfileKey,
         profile.DefaultTargetLevel);
 }

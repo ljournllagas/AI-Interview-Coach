@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Progress;
 
-public sealed class SkillAssessment
+public sealed class SkillAssessment : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public Guid? InterviewId { get; set; }
@@ -28,3 +32,4 @@ public sealed class SkillAssessment
 
     public DateTimeOffset CreatedAt { get; set; }
 }
+

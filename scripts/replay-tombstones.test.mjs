@@ -260,17 +260,18 @@ test('buildReplaySql resets all data with exact reservation accounting and retai
   assert.match(releaseSql, /interview\.reservation_ledger_entry_id = ledger\.id/);
   assert.match(releaseSql, /ledger\.reservation_status = 'reserved'/);
 
+  const legacy = '00000000-0000-0000-0000-000000000001';
   const deleteOrder = [
-    'DELETE FROM practice_drills;',
-    'DELETE FROM prep_briefs;',
-    'DELETE FROM skill_assessments;',
-    'DELETE FROM coding_attempts;',
-    'DELETE FROM learning_recommendation_sources;',
-    'DELETE FROM learning_recommendations;',
-    'DELETE FROM interviews;',
-    'DELETE FROM job_descriptions;',
-    'DELETE FROM resumes;',
-    'DELETE FROM document_analysis_cache;',
+    `DELETE FROM practice_drills WHERE user_id = '${legacy}';`,
+    `DELETE FROM prep_briefs WHERE user_id = '${legacy}';`,
+    `DELETE FROM skill_assessments WHERE user_id = '${legacy}';`,
+    `DELETE FROM coding_attempts WHERE user_id = '${legacy}';`,
+    `DELETE FROM learning_recommendation_sources WHERE user_id = '${legacy}';`,
+    `DELETE FROM learning_recommendations WHERE user_id = '${legacy}';`,
+    `DELETE FROM interviews WHERE user_id = '${legacy}';`,
+    `DELETE FROM job_descriptions WHERE user_id = '${legacy}';`,
+    `DELETE FROM resumes WHERE user_id = '${legacy}';`,
+    `DELETE FROM document_analysis_cache WHERE user_id = '${legacy}';`,
   ];
   let previous = -1;
   for (const statement of deleteOrder) {
@@ -284,8 +285,8 @@ test('buildReplaySql resets all data with exact reservation accounting and retai
     assert.equal(sql.includes(`DELETE FROM ${retained}`), false, `must retain ${retained}`);
   }
 
-  assert.match(sql, /UPDATE developer_profile\s+SET display_name = NULL,\s+current_role = NULL,\s+years_experience = NULL,\s+default_career_profile_key = NULL,\s+default_target_level = NULL,\s+updated_at = now\(\);/);
-  assert.match(sql, /UPDATE app_settings\s+SET theme_preference = 'system',\s+monthly_budget_php = 1000,\s+default_duration_minutes = 30,\s+ai_consent_at = NULL,\s+ai_consent_version = NULL,\s+ai_consent_withdrawn_at = NULL,\s+voice_consent_at = NULL,\s+voice_consent_version = NULL,\s+voice_consent_withdrawn_at = NULL,\s+updated_at = now\(\);/);
+  assert.match(sql, /UPDATE developer_profile\s+SET display_name = NULL,\s+current_role = NULL,\s+years_experience = NULL,\s+default_target_level = NULL,\s+updated_at = now\(\)\s+WHERE user_id = '00000000-0000-0000-0000-000000000001';/);
+  assert.match(sql, /UPDATE app_settings\s+SET theme_preference = 'system',\s+monthly_budget_php = 1000,\s+default_duration_minutes = 30,\s+ai_consent_at = NULL,\s+ai_consent_version = NULL,\s+ai_consent_withdrawn_at = NULL,\s+voice_consent_at = NULL,\s+voice_consent_version = NULL,\s+voice_consent_withdrawn_at = NULL,\s+updated_at = now\(\)\s+WHERE user_id = '00000000-0000-0000-0000-000000000001';/);
 
   assert.match(sql, /INSERT INTO deletion_tombstones/);
   assert.match(sql, /ON CONFLICT \(entity_type, entity_id\) DO NOTHING/);
@@ -311,24 +312,24 @@ test('buildReplaySql emits individual interview and document statements', () => 
   let counter = 100;
   const sql = buildReplaySql(plan, { newId: () => uuid(counter++) });
 
-  assert.match(sql, /DELETE FROM interviews\s+WHERE id = '00000000-0000-4000-8000-000000000010'/);
+  assert.match(sql, /DELETE FROM interviews\s+WHERE id = '00000000-0000-4000-8000-000000000010' AND user_id = '00000000-0000-0000-0000-000000000001'/);
   assert.match(sql, /UPDATE job_description_versions AS version\s+SET used_at = NULL/);
   assert.match(sql, /UPDATE resume_versions AS version\s+SET used_at = NULL/);
   assert.match(sql, /other\.job_description_version_id = version\.id/);
   assert.match(sql, /other\.resume_version_id = version\.id/);
   assert.match(sql, /'interview\.deleted', 'interview', '00000000-0000-4000-8000-000000000010'/);
 
-  assert.match(sql, /DELETE FROM document_analysis_cache\s+WHERE kind = 'job_description'\s+AND text_hash IN \(SELECT text_hash FROM target_versions\)/);
+  assert.match(sql, /DELETE FROM document_analysis_cache\s+WHERE user_id = '00000000-0000-0000-0000-000000000001' AND kind = 'job_description'\s+AND text_hash IN \(SELECT text_hash FROM target_versions\)/);
   assert.match(sql, /WHERE job_description_id = '00000000-0000-4000-8000-000000000011'/);
-  assert.match(sql, /DELETE FROM job_descriptions\s+WHERE id = '00000000-0000-4000-8000-000000000011'/);
+  assert.match(sql, /DELETE FROM job_descriptions\s+WHERE id = '00000000-0000-4000-8000-000000000011' AND user_id = '00000000-0000-0000-0000-000000000001'/);
   assert.match(sql, /'document\.deleted', 'job_description', '00000000-0000-4000-8000-000000000011'/);
 
-  assert.match(sql, /DELETE FROM document_analysis_cache\s+WHERE kind = 'resume'\s+AND text_hash IN \(SELECT text_hash FROM target_versions\)/);
+  assert.match(sql, /DELETE FROM document_analysis_cache\s+WHERE user_id = '00000000-0000-0000-0000-000000000001' AND kind = 'resume'\s+AND text_hash IN \(SELECT text_hash FROM target_versions\)/);
   assert.match(sql, /WHERE resume_id = '00000000-0000-4000-8000-000000000012'/);
-  assert.match(sql, /DELETE FROM resumes\s+WHERE id = '00000000-0000-4000-8000-000000000012'/);
+  assert.match(sql, /DELETE FROM resumes\s+WHERE id = '00000000-0000-4000-8000-000000000012' AND user_id = '00000000-0000-0000-0000-000000000001'/);
   assert.match(sql, /'document\.deleted', 'resume', '00000000-0000-4000-8000-000000000012'/);
 
-  assert.equal(sql.includes('DELETE FROM practice_drills'), false);
+  assert.equal(sql.includes('DELETE FROM practice_drills WHERE user_id = ' + '00000000-0000-0000-0000-000000000001'), false);
   assert.equal(sql.includes('$1'), false);
 });
 
@@ -469,7 +470,7 @@ test('runCli dry-run performs only reads and reports the plan without secrets', 
   assert.equal(result.calls.some((call) => isPsqlWrite(call)), false);
   const output = result.stdout.join('\n');
   assert.match(output, /dry_run=true/);
-  assert.match(output, /replay_result=tombstones=2 reset_all=false all=0 interviews=1 job_descriptions=0 resumes=1 dry_run=true/);
+  assert.match(output, /replay_result=tombstones=2 reset_all=false all=0 interviews=1 job_descriptions=0 resumes=1 accounts=0 dry_run=true/);
   assert.match(output, /interview/);
   assert.match(output, new RegExp(interviewId));
   assert.match(output, new RegExp(resumeVersionKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
@@ -623,7 +624,7 @@ test('runCli prints replay success output only after the database transaction su
   assert.equal(replayLines.length, 2);
   assert.ok(replayLines.every(({ psqlCompleted: done }) => done), 'replay success output emitted before psql completed');
   const output = emitted.map(({ line }) => line).join('\n');
-  assert.match(output, /replay_result=tombstones=1 reset_all=false all=0 interviews=0 job_descriptions=0 resumes=1 dry_run=false/);
+  assert.match(output, /replay_result=tombstones=1 reset_all=false all=0 interviews=0 job_descriptions=0 resumes=1 accounts=0 dry_run=false/);
   assert.match(output, /replay type=resume/);
   assert.match(output, /r2_deleted key=/);
 });
@@ -696,7 +697,7 @@ test('runCli all tombstone deletes every resume object before the reset transact
   assert.ok(rmIndex < writeIndex);
   const write = result.calls[writeIndex];
   assert.match(write.input, /UPDATE ai_usage_ledger AS ledger/);
-  assert.match(write.input, /DELETE FROM interviews;/);
+  assert.match(write.input, /DELETE FROM interviews WHERE user_id = '00000000-0000-0000-0000-000000000001';/);
   assert.match(write.input, /'data\.deleted', 'all'/);
 });
 
@@ -912,3 +913,4 @@ test('runCli rejects malformed environment and invalid args without calling comm
   assert.equal(badTime.code, 1);
   assert.equal(badTime.calls.length, 0);
 });
+

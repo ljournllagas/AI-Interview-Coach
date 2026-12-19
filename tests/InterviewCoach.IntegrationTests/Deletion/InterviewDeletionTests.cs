@@ -46,7 +46,7 @@ public sealed class InterviewDeletionTests(ApiFactory factory) : DeletionTestBas
         var key = $"deletion-ledger/{tombstone.DeletedAt:yyyy}/{tombstone.DeletedAt:MM}/interviews/{id}.json";
         Assert.Equal(key, tombstone.R2LedgerKey);
         using var payload = JsonDocument.Parse(Storage.Objects[key]);
-        Assert.Equal(["deletedAt", "entityId", "entityType"], PropertyNames(payload));
+        Assert.Equal(["deletedAt", "entityId", "entityType", "userId"], PropertyNames(payload));
         Assert.Equal("interview", payload.RootElement.GetProperty("entityType").GetString());
         Assert.Equal(id.ToString(), payload.RootElement.GetProperty("entityId").GetString());
         Assert.Equal(
@@ -295,3 +295,4 @@ public sealed class InterviewDeletionTests(ApiFactory factory) : DeletionTestBas
     private static string[] PropertyNames(JsonDocument document) =>
         document.RootElement.EnumerateObject().Select(property => property.Name).Order().ToArray();
 }
+

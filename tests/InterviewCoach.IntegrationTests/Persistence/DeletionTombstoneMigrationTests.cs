@@ -19,8 +19,9 @@ public sealed class DeletionTombstoneMigrationTests(ApiFactory factory)
             WHERE table_schema = 'public' AND table_name = 'deletion_tombstones'
             """).ToListAsync(Ct);
 
-        Assert.Equal(5, columns.Count);
+        Assert.Equal(6, columns.Count);
         Assert.Contains("id:NO:", columns);
+        Assert.Contains("user_id:YES:", columns);
         Assert.Contains("entity_type:NO:80", columns);
         Assert.Contains("entity_id:NO:160", columns);
         Assert.Contains("deleted_at:NO:", columns);

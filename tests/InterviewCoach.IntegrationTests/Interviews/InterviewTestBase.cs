@@ -51,7 +51,7 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
             DELETE FROM ai_usage_ledger;
             UPDATE app_settings SET theme_preference = 'system',
                 monthly_budget_php = 1000, default_duration_minutes = 30,
-                ai_consent_at = now(), ai_consent_version = '2026-12-19', ai_consent_withdrawn_at = NULL,
+                ai_consent_at = now(), ai_consent_version = '2026-12-19-user-keys', ai_consent_withdrawn_at = NULL,
                 voice_consent_at = NULL, voice_consent_version = NULL, voice_consent_withdrawn_at = NULL;
             """,
             Ct);
@@ -131,9 +131,9 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
         string taskAlias = "gemini.text.reasoning") =>
         db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO ai_usage_ledger (id, operation_id, task_alias, model_id, fx_php_per_usd,
+            INSERT INTO ai_usage_ledger (user_id, id, operation_id, task_alias, model_id, fx_php_per_usd,
                 estimated_cost_php, reservation_status, rate_card_version, created_at, reconciled_at)
-            VALUES ({id}, {operationId}, {taskAlias}, 'test-reasoning', 56.5, {php}, {status}, 'test-card',
+            VALUES ('00000000-0000-0000-0000-000000000001', {id}, {operationId}, {taskAlias}, 'test-reasoning', 56.5, {php}, {status}, 'test-card',
                 {createdAt}, CASE WHEN {status} = 'reserved' THEN NULL ELSE {createdAt} END)
             """,
             Ct);
@@ -145,3 +145,4 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
         return new DateTimeOffset(manilaNow.Year, manilaNow.Month, 1, 0, 0, 0, offset).ToUniversalTime();
     }
 }
+

@@ -15,7 +15,9 @@ public sealed class AiUsageLedgerEntryConfiguration : IEntityTypeConfiguration<A
         builder.HasKey(entry => entry.Id);
         builder.Property(entry => entry.Id).HasDefaultValueSql("gen_random_uuid()");
         builder.Property(entry => entry.OperationId).HasMaxLength(160);
-        builder.HasIndex(entry => entry.OperationId).IsUnique();
+        builder.HasIndex(entry => new { entry.UserId, entry.OperationId })
+            .IsUnique()
+            .HasDatabaseName("ux_ai_usage_ledger_user_operation");
         builder.Property(entry => entry.TaskAlias).HasMaxLength(80);
         builder.Property(entry => entry.Provider).HasMaxLength(40).HasDefaultValue("google_gemini");
         builder.Property(entry => entry.ModelId).HasMaxLength(120);

@@ -22,7 +22,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         await db.Database.ExecuteSqlAsync(
             $"""
             DELETE FROM study_workspaces;
-            UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-19',
+            UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-19-user-keys',
                 ai_consent_withdrawn_at = NULL;
             """,
             Ct);
@@ -396,7 +396,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         await using (var db = factory.CreateDbContext())
         {
             await db.Database.ExecuteSqlAsync(
-                $"UPDATE app_settings SET ai_consent_version = '2026-12-10' WHERE id = 1", Ct);
+                $"UPDATE app_settings SET ai_consent_version = '2026-12-10' ", Ct);
         }
 
         var noConsent = await ApiClient.SendAsync(
@@ -411,7 +411,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         await using (var db = factory.CreateDbContext())
         {
             await db.Database.ExecuteSqlAsync(
-                $"UPDATE app_settings SET ai_consent_version = '2026-12-19' WHERE id = 1", Ct);
+                $"UPDATE app_settings SET ai_consent_version = '2026-12-19-user-keys' ", Ct);
         }
 
         var missing = await ApiClient.SendAsync(
@@ -776,3 +776,4 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         return request;
     }
 }
+

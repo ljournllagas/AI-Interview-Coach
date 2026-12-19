@@ -4,6 +4,7 @@ using System.Text.Json;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Settings;
 using InterviewCoach.Domain.Settings;
+using InterviewCoach.Domain.Users;
 using InterviewCoach.Infrastructure.Ai;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -229,6 +230,7 @@ public sealed class GeminiProviderTests
         var issuer = new GeminiLiveTokenIssuer(
             new HttpClient(handler),
             new GeminiOptions { ApiKey = ApiKey, ApiVersion = "v1beta", LiveModelId = "live-model" },
+            new FixedCredentialProvider(),
             TimeProvider.System);
 
         var token = await issuer.IssueAsync(
@@ -254,6 +256,7 @@ public sealed class GeminiProviderTests
         var issuer = new GeminiLiveTokenIssuer(
             new HttpClient(new StubHandler(_ => Response(HttpStatusCode.OK, "{}"))),
             new GeminiOptions { ApiKey = ApiKey, ApiVersion = "v1beta", LiveModelId = "live-model" },
+            new FixedCredentialProvider(),
             TimeProvider.System);
 
         await Assert.ThrowsAsync<AiProviderUnavailableException>(
@@ -284,7 +287,8 @@ public sealed class GeminiProviderTests
         IAiConsentReader? consent = null,
         TimeProvider? clock = null,
         ILogger<GeminiProvider>? logger = null,
-        IAiBudgetGuard? guard = null) =>
+        IAiBudgetGuard? guard = null,
+        IGeminiCredentialProvider? credentials = null) =>
         new(
             new HttpClient(handler),
             new GeminiOptions
@@ -297,6 +301,7 @@ public sealed class GeminiProviderTests
             ledger ?? new RecordingLedger(),
             consent ?? new FixedConsent(AiConsentState.Current),
             guard ?? new RecordingGuard([]),
+            credentials ?? new FixedCredentialProvider(),
             clock ?? TimeProvider.System,
             logger ?? NullLogger<GeminiProvider>.Instance);
 
@@ -426,5 +431,69 @@ public sealed class GeminiProviderTests
             Exception? exception,
             Func<TState, Exception?, string> formatter) =>
             Messages.Add(formatter(state, exception));
+    }
+    [Fact]
+    public async Task Uses_resolved_user_key_not_the_app_configured_key()
+    {
+        var handler = new StubHandler(_ => Response(HttpStatusCode.OK, Reply(Valid)));
+        var provider = CreateProvider(handler, credentials: new FixedCredentialProvider("user-owned-key"));
+
+        await provider.GenerateStructuredAsync<Answer>(Request(), Ct);
+
+        Assert.Equal("user-owned-key", Assert.Single(handler.ApiKeys));
+        Assert.NotEqual(ApiKey, Assert.Single(handler.ApiKeys));
+    }
+
+    [Fact]
+    public async Task Missing_user_key_throws_without_any_provider_call()
+    {
+        var handler = new StubHandler(_ => Response(HttpStatusCode.OK, Reply(Valid)));
+        var provider = CreateProvider(handler, credentials: new MissingCredentialProvider());
+
+        await Assert.ThrowsAsync<AiKeyMissingException>(
+            () => provider.GenerateStructuredAsync<Answer>(Request(), Ct));
+
+        Assert.Equal(0, handler.Calls);
+    }
+
+    [Fact]
+    public async Task Invalid_key_response_marks_credential_invalid_and_throws_key_invalid()
+    {
+        var handler = new StubHandler(_ => Response(
+            HttpStatusCode.Unauthorized,
+            """{"error":{"status":"UNAUTHENTICATED","details":[{"reason":"API_KEY_INVALID"}]}}"""));
+        var credentials = new FixedCredentialProvider();
+        var provider = CreateProvider(handler, credentials: credentials);
+
+        await Assert.ThrowsAsync<AiKeyInvalidException>(
+            () => provider.GenerateStructuredAsync<Answer>(Request(), Ct));
+
+        Assert.Equal(1, credentials.MarkedInvalid);
+        Assert.Equal(1, handler.Calls);
+    }
+
+    private sealed class FixedCredentialProvider(string key = ApiKey) : IGeminiCredentialProvider
+    {
+        public int MarkedInvalid { get; private set; }
+
+        public Task<AiCredential> ResolveAsync(CancellationToken ct) =>
+            Task.FromResult(new AiCredential(Guid.NewGuid(), key, KeySources.Personal, KeyTiers.Unknown));
+
+        public Task MarkInvalidAsync(AiCredential credential, CancellationToken ct)
+        {
+            MarkedInvalid++;
+            return Task.CompletedTask;
+        }
+
+        public Task RecordTierAsync(AiCredential credential, string tier, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class MissingCredentialProvider : IGeminiCredentialProvider
+    {
+        public Task<AiCredential> ResolveAsync(CancellationToken ct) => throw new AiKeyMissingException();
+
+        public Task MarkInvalidAsync(AiCredential credential, CancellationToken ct) => Task.CompletedTask;
+
+        public Task RecordTierAsync(AiCredential credential, string tier, CancellationToken ct) => Task.CompletedTask;
     }
 }

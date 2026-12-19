@@ -389,9 +389,14 @@ public sealed class CareerProfileTests(ApiFactory factory)
             BaseAddress = new Uri("https://localhost"),
         });
 
-    private static async Task SignInAsync(HttpClient client) =>
-        await client.GetAsync("/auth/login", Ct);
+    private static async Task SignInAsync(HttpClient client)
+    {
+        using var login = new HttpRequestMessage(HttpMethod.Get, "/auth/login");
+        login.Headers.Add("X-Test-Skip-Onboarding", "true");
+        await client.SendAsync(login, Ct);
+    }
 
     private static async Task<JsonElement> ReadJson(HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
 }
+

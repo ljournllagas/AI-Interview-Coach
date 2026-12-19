@@ -33,6 +33,7 @@ public sealed class GeminiLiveSmokeTests
             new NullLedger(),
             new AlwaysCurrentConsent(),
             new AllowAllGuard(),
+            new FixedCredentialProvider(options.ApiKey),
             TimeProvider.System,
             NullLogger<GeminiProvider>.Instance);
 
@@ -55,6 +56,16 @@ public sealed class GeminiLiveSmokeTests
             : throw new InvalidOperationException($"Environment variable {name} is required for the live Gemini smoke test.");
 
     private sealed record Answer(bool Ok);
+
+    private sealed class FixedCredentialProvider(string apiKey) : IGeminiCredentialProvider
+    {
+        public Task<AiCredential> ResolveAsync(CancellationToken ct) =>
+            Task.FromResult(new AiCredential(Guid.NewGuid(), apiKey, InterviewCoach.Domain.Users.KeySources.Personal, InterviewCoach.Domain.Users.KeyTiers.Unknown));
+
+        public Task MarkInvalidAsync(AiCredential credential, CancellationToken ct) => Task.CompletedTask;
+
+        public Task RecordTierAsync(AiCredential credential, string tier, CancellationToken ct) => Task.CompletedTask;
+    }
 
     private sealed class AlwaysCurrentConsent : IAiConsentReader
     {
@@ -86,3 +97,4 @@ public sealed class GeminiLiveSmokeTests
             Task.CompletedTask;
     }
 }
+

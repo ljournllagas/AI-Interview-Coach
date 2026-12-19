@@ -2,6 +2,8 @@ namespace InterviewCoach.Domain.Deletion;
 
 public sealed class DeletionTombstone
 {
+    public Guid? UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public string EntityType { get; set; } = string.Empty;
@@ -12,3 +14,4 @@ public sealed class DeletionTombstone
 
     public string? R2LedgerKey { get; set; }
 }
+

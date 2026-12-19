@@ -41,7 +41,9 @@ public static class PublishCareerProfilesCommand
             .UseSnakeCaseNamingConvention()
             .Options;
 
-        await using var db = new AppDbContext(options);
+        await using var db = new AppDbContext(
+            options,
+            new InterviewCoach.Infrastructure.Persistence.SystemCurrentUser(null));
         var result = await new CareerProfilePublisher(db, TimeProvider.System).PublishAsync(contentDirectory, CancellationToken.None);
 
         if (!result.Succeeded)

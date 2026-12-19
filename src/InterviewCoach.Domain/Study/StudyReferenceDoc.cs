@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Study;
 
-public sealed class StudyReferenceDoc
+public sealed class StudyReferenceDoc : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public Guid StudyWorkspaceId { get; set; }
@@ -22,3 +26,4 @@ public sealed class StudyReferenceDoc
 
     public DateTimeOffset UpdatedAt { get; set; }
 }
+

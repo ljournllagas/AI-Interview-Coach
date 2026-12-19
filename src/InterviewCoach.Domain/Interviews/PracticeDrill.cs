@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Interviews;
 
-public sealed class PracticeDrill
+public sealed class PracticeDrill : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public Guid? SourceInterviewId { get; set; }
@@ -46,3 +50,4 @@ public sealed class PracticeDrill
 
     public DateTimeOffset UpdatedAt { get; set; }
 }
+

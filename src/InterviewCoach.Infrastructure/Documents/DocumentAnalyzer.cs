@@ -137,15 +137,16 @@ public sealed class DocumentAnalyzer(
     private Task UpsertCacheAsync(string kind, AnalysisKey key, string analysisJson, bool edited, CancellationToken ct)
     {
         var now = time.GetUtcNow();
+        var userId = db.RequireUserId();
 
         // The cache key is a unique index, not a constraint, so the conflict target is the column list.
         return db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO document_analysis_cache (
-                kind, text_hash, parser_version, prompt_version, model_id, analysis, edited, created_at, updated_at)
-            VALUES ({kind}, {key.TextHash}, {key.ParserVersion}, {key.PromptVersion}, {key.ModelId},
+                user_id, kind, text_hash, parser_version, prompt_version, model_id, analysis, edited, created_at, updated_at)
+            VALUES ({userId}, {kind}, {key.TextHash}, {key.ParserVersion}, {key.PromptVersion}, {key.ModelId},
                 {analysisJson}::jsonb, {edited}, {now}, {now})
-            ON CONFLICT (kind, text_hash, parser_version, prompt_version, model_id)
+            ON CONFLICT (user_id, kind, text_hash, parser_version, prompt_version, model_id)
             DO UPDATE SET analysis = excluded.analysis, edited = excluded.edited, updated_at = excluded.updated_at
             """,
             ct);

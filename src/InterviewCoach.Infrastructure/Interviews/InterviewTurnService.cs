@@ -109,7 +109,7 @@ public sealed class InterviewTurnService(
                 $"""
                 UPDATE interview_turns
                 SET answer = {text}, answer_id = {answerId}, answered_at = {now}
-                WHERE id = {newest.Id}
+                WHERE id = {newest.Id} AND user_id = {db.RequireUserId()}
                     AND answer IS NULL
                     AND NOT EXISTS (
                         SELECT 1 FROM interview_turns later
@@ -135,7 +135,7 @@ public sealed class InterviewTurnService(
                 UPDATE interviews
                 SET last_seen_at = {now}, last_checkpoint_at = {now}, updated_at = {now},
                     active_seconds = {interview.ActiveSeconds}
-                WHERE id = {interviewId} AND status = 'active'
+                WHERE id = {interviewId} AND user_id = {db.RequireUserId()} AND status = 'active'
                 """,
                 ct);
             if (stamped == 0)
@@ -467,7 +467,7 @@ public sealed class InterviewTurnService(
             $"""
             UPDATE interviews
             SET status = 'ended', ended_at = {now}, updated_at = {now}
-            WHERE id = {interview.Id} AND status = 'active'
+            WHERE id = {interview.Id} AND user_id = {db.RequireUserId()} AND status = 'active'
             """,
             ct);
 
@@ -483,7 +483,7 @@ public sealed class InterviewTurnService(
     private async Task LockAsync(Interview interview, CancellationToken ct)
     {
         await db.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM interviews WHERE id = {interview.Id} FOR UPDATE", ct);
+            $"SELECT 1 FROM interviews WHERE id = {interview.Id} AND user_id = {db.RequireUserId()} FOR UPDATE", ct);
         await db.Entry(interview).ReloadAsync(ct);
     }
 

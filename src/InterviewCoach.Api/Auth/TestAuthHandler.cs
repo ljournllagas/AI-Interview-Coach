@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using InterviewCoach.Infrastructure.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
@@ -31,12 +32,31 @@ public sealed class TestAuthHandler(
             email = configuration["AllowedGoogleEmail"];
         }
 
-        var publicOrigin = AuthSetup.PublicOrigin(configuration);
-
-        if (!await SignInDecision.ApplyAsync(context, email, emailVerified: true, context.RequestAborted))
+        var subject = context.Request.Headers["X-Test-Google-Sub"].ToString();
+        if (string.IsNullOrWhiteSpace(subject))
         {
-            context.Response.Redirect($"{publicOrigin}/private");
+            subject = "test-sub:" + (email ?? string.Empty).Trim().ToLowerInvariant();
+        }
+
+        var verifiedValue = context.Request.Headers["X-Test-Email-Verified"].ToString();
+        var emailVerified = string.IsNullOrWhiteSpace(verifiedValue)
+            || !string.Equals(verifiedValue, "false", StringComparison.OrdinalIgnoreCase);
+
+        var publicOrigin = AuthSetup.PublicOrigin(configuration);
+        var account = await SignInDecision.ApplyAsync(context, email, emailVerified, subject, context.RequestAborted);
+        if (account is null)
+        {
+            context.Response.Redirect($"{publicOrigin}/signin?error=1");
             return;
+        }
+
+        if (string.Equals(
+                context.Request.Headers["X-Test-Skip-Onboarding"].ToString(),
+                "true",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            await context.RequestServices.GetRequiredService<UserAccountService>()
+                .MarkOnboardingCompleteForTestsAsync(account.UserId, context.RequestAborted);
         }
 
         var issuedAt = DateTimeOffset.TryParse(
@@ -48,7 +68,8 @@ public sealed class TestAuthHandler(
             : context.RequestServices.GetService<TimeProvider>()?.GetUtcNow() ?? DateTimeOffset.UtcNow;
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
         [
-            new Claim("email", email!),
+            new Claim("email", account.Email),
+            new Claim(SignInDecision.UserIdClaim, account.UserId.ToString("D", CultureInfo.InvariantCulture)),
             new Claim(SignInDecision.IssuedAtClaim, issuedAt.ToString("O", CultureInfo.InvariantCulture)),
         ], SchemeName));
 

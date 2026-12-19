@@ -159,7 +159,6 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
             profile.DisplayName = "Ada";
             profile.CurrentRole = "Engineer";
             profile.YearsExperience = 5;
-            profile.DefaultCareerProfileKey = "ai-engineer";
             profile.DefaultTargetLevel = "mid";
 
             var settings = await db.AppSettings.SingleAsync(Ct);
@@ -167,9 +166,9 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
             settings.MonthlyBudgetPhp = 500;
             settings.DefaultDurationMinutes = 45;
             settings.AiConsentAt = DateTimeOffset.UtcNow;
-            settings.AiConsentVersion = "2026-12-19";
+            settings.AiConsentVersion = "2026-12-19-user-keys";
             settings.VoiceConsentAt = DateTimeOffset.UtcNow;
-            settings.VoiceConsentVersion = "test-voice-version";
+            settings.VoiceConsentVersion = "2026-12-19-user-keys";
             settings.VoiceConsentWithdrawnAt = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(Ct);
 
@@ -218,7 +217,6 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.Null(emptyProfile.DisplayName);
         Assert.Null(emptyProfile.CurrentRole);
         Assert.Null(emptyProfile.YearsExperience);
-        Assert.Null(emptyProfile.DefaultCareerProfileKey);
         Assert.Null(emptyProfile.DefaultTargetLevel);
 
         var resetSettings = await check.AppSettings.SingleAsync(Ct);
@@ -324,3 +322,5 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.Equal(2, Storage.Objects.Count); // the resume file plus the accepted orphan tombstone
     }
 }
+
+

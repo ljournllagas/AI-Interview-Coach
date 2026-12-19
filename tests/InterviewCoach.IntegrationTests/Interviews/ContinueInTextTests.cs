@@ -172,18 +172,20 @@ public sealed class ContinueInTextTests(ApiFactory factory) : InterviewTestBase(
         var (client, token, id) = await ActiveVoiceAsync(ai);
         await InstallRejectingTriggerAsync();
 
-        DbUpdateException failure;
+        HttpResponseMessage response;
         try
         {
-            // No exception handler exists, so the test host rethrows instead of returning a status.
-            failure = await Assert.ThrowsAsync<DbUpdateException>(() => Continue(client, token, id));
+            response = await Continue(client, token, id);
         }
         finally
         {
             await DropRejectingTriggerAsync();
         }
 
-        Assert.False(failure.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation });
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        Assert.Equal("INTERNAL_ERROR", body.GetProperty("code").GetString());
+        Assert.Equal("Something went wrong. Try again.", body.GetProperty("detail").GetString());
 
         await using var db = Factory.CreateDbContext();
         var row = await db.Interviews.AsNoTracking().SingleAsync(r => r.Id == id, Ct);
@@ -244,7 +246,7 @@ public sealed class ContinueInTextTests(ApiFactory factory) : InterviewTestBase(
         {
             var settings = await db.AppSettings.SingleAsync(Ct);
             settings.VoiceConsentAt = DateTimeOffset.UtcNow;
-            settings.VoiceConsentVersion = "test-voice-version";
+            settings.VoiceConsentVersion = "2026-12-19-user-keys";
             settings.VoiceConsentWithdrawnAt = null;
             await db.SaveChangesAsync(Ct);
         }
@@ -306,3 +308,4 @@ public sealed class ContinueInTextTests(ApiFactory factory) : InterviewTestBase(
         ["final"] = final,
     };
 }
+

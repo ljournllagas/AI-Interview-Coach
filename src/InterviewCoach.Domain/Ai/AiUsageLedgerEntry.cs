@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Ai;
 
-public sealed class AiUsageLedgerEntry
+public sealed class AiUsageLedgerEntry : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public string OperationId { get; set; } = string.Empty;
@@ -42,3 +46,4 @@ public sealed class AiUsageLedgerEntry
 
     public DateTimeOffset? ReconciledAt { get; set; }
 }
+

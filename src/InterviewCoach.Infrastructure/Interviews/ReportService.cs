@@ -255,7 +255,7 @@ public sealed class ReportService(
                 $"""
                 UPDATE interview_reports
                 SET status = 'failed', updated_at = {now}
-                WHERE id = {latest.Id} AND status = 'pending'
+                WHERE id = {latest.Id} AND user_id = {db.RequireUserId()} AND status = 'pending'
                 """,
                 ct);
         }
@@ -356,7 +356,7 @@ public sealed class ReportService(
                     SET status = {status}, report = {reportJson}::jsonb, assessed_level = {assessedLevel},
                         coverage_partial = {coveragePartial}, updated_at = {now},
                         model_id = COALESCE({modelId}, model_id)
-                    WHERE id = {row.Id}
+                    WHERE id = {row.Id} AND user_id = {db.RequireUserId()}
                         AND status = 'pending'
                         AND version = (
                             SELECT MAX(version) FROM interview_reports WHERE interview_id = {interview.Id})
@@ -396,7 +396,7 @@ public sealed class ReportService(
                 SET status = {status}, report = {reportJson}::jsonb, assessed_level = {assessedLevel},
                     coverage_partial = {coveragePartial}, updated_at = {now},
                     model_id = COALESCE({modelId}, model_id)
-                WHERE id = {row.Id}
+                WHERE id = {row.Id} AND user_id = {db.RequireUserId()}
                     AND status = 'pending'
                     AND version = (
                         SELECT MAX(version) FROM interview_reports WHERE interview_id = {interview.Id})

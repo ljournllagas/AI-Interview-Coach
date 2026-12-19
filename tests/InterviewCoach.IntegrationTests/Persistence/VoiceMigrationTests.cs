@@ -51,15 +51,15 @@ public sealed class VoiceMigrationTests(ApiFactory factory)
             VALUES ('1b2c3d4e-0000-0000-0000-000000000021', '0a1b2c3d-0000-0000-0000-000000000021', 1, 'published', 'P', 'A', '{{}}', '{{}}', 'r1', '[]', 'a', now(), now());
             """, [], Ct);
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO interviews (id, career_profile_key, career_profile_id, career_profile_version_id,
+            INSERT INTO interviews (user_id, id, career_profile_key, career_profile_id, career_profile_version_id,
                 profile_version_number, rubric_version, mode, channel, target_level, starting_level,
                 target_role_title, duration_limit_minutes, plan, last_checkpoint_at, created_at, updated_at)
-            VALUES ({profileId}, 'voice-migration-profile', {profileId}, {versionId}, 1, 'r1',
+            VALUES ('00000000-0000-0000-0000-000000000001', {profileId}, 'voice-migration-profile', {profileId}, {versionId}, 1, 'r1',
                 'interview', 'voice', 'mid', 'mid', 'Engineer', 30, 'null'::jsonb, now(), now(), now())
             """, Ct);
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO interview_transcript_segments (id, interview_id, segment_id, turn_index, direction, sequence, text, is_final, created_at, updated_at)
-            VALUES (gen_random_uuid(), {profileId}, gen_random_uuid(), 1, 'output', 1, 'Hello', true, now(), now())
+            INSERT INTO interview_transcript_segments (user_id, id, interview_id, segment_id, turn_index, direction, sequence, text, is_final, created_at, updated_at)
+            VALUES ('00000000-0000-0000-0000-000000000001', gen_random_uuid(), {profileId}, gen_random_uuid(), 1, 'output', 1, 'Hello', true, now(), now())
             """, Ct);
 
         await db.Database.ExecuteSqlAsync($"DELETE FROM interviews WHERE id = {profileId}", Ct);

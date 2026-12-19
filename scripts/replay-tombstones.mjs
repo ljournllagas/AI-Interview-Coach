@@ -3,23 +3,25 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const ENTITY_TYPES = ['interview', 'job_description', 'resume', 'all'];
+export const ENTITY_TYPES = ['interview', 'job_description', 'resume', 'all', 'account'];
+export const LEGACY_OWNER_ID = '00000000-0000-0000-0000-000000000001';
 
 const SEGMENT_BY_TYPE = {
   interview: 'interviews',
   job_description: 'job-descriptions',
   resume: 'resumes',
   all: 'all',
+  account: 'accounts',
 };
 
 const TYPE_BY_SEGMENT = Object.fromEntries(
   Object.entries(SEGMENT_BY_TYPE).map(([type, segment]) => [segment, type]),
 );
 
-const TYPE_RANK = { interview: 0, job_description: 1, resume: 2 };
+const TYPE_RANK = { interview: 0, job_description: 1, resume: 2, account: 3 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const LEDGER_KEY_PATTERN = /^deletion-ledger\/\d{4}\/\d{2}\/(interviews|job-descriptions|resumes|all)\/[0-9a-f-]{36}\.json$/;
+const LEDGER_KEY_PATTERN = /^deletion-ledger\/\d{4}\/\d{2}\/(interviews|job-descriptions|resumes|all|accounts)\/[0-9a-f-]{36}\.json$/;
 const RESUME_KEY_PATTERN = /^resumes\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|docx)$/;
 const PROTECTED_KEY_PREFIXES = ['backups/postgres/', 'deletion-ledger/'];
 const ISO_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](\d{2}):(\d{2}))$/;
@@ -156,7 +158,7 @@ export function validateTombstone(payload, ledgerKey) {
   if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new Error(`malformed ledger payload: ${ledgerKey}`);
   }
-  const { entityType, entityId, deletedAt } = payload;
+  const { entityType, entityId, deletedAt, userId } = payload;
   if (!ENTITY_TYPES.includes(entityType)) {
     throw new Error(`unsupported entityType in ${ledgerKey}`);
   }
@@ -166,10 +168,21 @@ export function validateTombstone(payload, ledgerKey) {
   if (typeof entityId !== 'string' || !UUID_PATTERN.test(entityId)) {
     throw new Error(`invalid entityId in ${ledgerKey}`);
   }
+  if (entityType === 'account' && (typeof userId !== 'string' || !UUID_PATTERN.test(userId))) {
+    throw new Error(`account tombstone requires userId in ${ledgerKey}`);
+  }
+  const resolvedUserId = userId === undefined ? LEGACY_OWNER_ID : userId;
+  if (typeof resolvedUserId !== 'string' || !UUID_PATTERN.test(resolvedUserId)) {
+    throw new Error(`invalid userId in ${ledgerKey}`);
+  }
+  if (entityType === 'account' && entityId !== resolvedUserId) {
+    throw new Error(`account tombstone entityId must equal userId in ${ledgerKey}`);
+  }
   const instant = parseIsoInstant(deletedAt, `deletedAt in ${ledgerKey}`);
   return {
     entityType,
     entityId,
+    userId: resolvedUserId,
     deletedAt: instant.iso,
     deletedAtMs: instant.ms,
     ledgerKey,
@@ -257,6 +270,8 @@ function auditDescriptor(tombstone) {
       return { eventType: 'document.deleted', subjectType: 'job_description', subjectId: tombstone.entityId };
     case 'resume':
       return { eventType: 'document.deleted', subjectType: 'resume', subjectId: tombstone.entityId };
+    case 'account':
+      return { eventType: 'account.deleted', subjectType: 'account', subjectId: tombstone.entityId };
     default:
       throw new Error('unsupported entityType');
   }
@@ -264,8 +279,8 @@ function auditDescriptor(tombstone) {
 
 function tombstoneCte(tombstone, newId) {
   return `tombstone_insert AS (
-    INSERT INTO deletion_tombstones (id, entity_type, entity_id, deleted_at, r2_ledger_key)
-    VALUES (${sqlLiteral(newId())}, ${sqlLiteral(tombstone.entityType)}, ${sqlLiteral(tombstone.entityId)}, ${sqlLiteral(tombstone.deletedAt)}::timestamptz, ${sqlLiteral(tombstone.ledgerKey)})
+    INSERT INTO deletion_tombstones (id, user_id, entity_type, entity_id, deleted_at, r2_ledger_key)
+    VALUES (${sqlLiteral(newId())}, ${sqlLiteral(tombstone.userId)}, ${sqlLiteral(tombstone.entityType)}, ${sqlLiteral(tombstone.entityId)}, ${sqlLiteral(tombstone.deletedAt)}::timestamptz, ${sqlLiteral(tombstone.ledgerKey)})
     ON CONFLICT (entity_type, entity_id) DO NOTHING
     RETURNING id
 )`;
@@ -273,8 +288,8 @@ function tombstoneCte(tombstone, newId) {
 
 function auditInsert(tombstone, newId) {
   const audit = auditDescriptor(tombstone);
-  return `INSERT INTO audit_events (id, event_type, subject_type, subject_id, metadata, created_at)
-SELECT ${sqlLiteral(newId())}, ${sqlLiteral(audit.eventType)}, ${sqlLiteral(audit.subjectType)}, ${sqlLiteral(audit.subjectId)}, '{}'::jsonb, ${sqlLiteral(tombstone.deletedAt)}::timestamptz
+  return `INSERT INTO audit_events (id, user_id, event_type, subject_type, subject_id, metadata, created_at)
+SELECT ${sqlLiteral(newId())}, ${sqlLiteral(tombstone.userId)}, ${sqlLiteral(audit.eventType)}, ${sqlLiteral(audit.subjectType)}, ${sqlLiteral(audit.subjectId)}, '{}'::jsonb, ${sqlLiteral(tombstone.deletedAt)}::timestamptz
 WHERE EXISTS (SELECT 1 FROM tombstone_insert)`;
 }
 
@@ -283,40 +298,48 @@ function buildAllTombstoneSql(tombstone, newId) {
 ${auditInsert(tombstone, newId)};`;
 }
 
-function buildAllResetSql() {
+function buildAllResetSql(userId) {
+  const user = sqlLiteral(userId);
   return `UPDATE ai_usage_ledger AS ledger
 SET reservation_status = 'released',
     actual_cost_php = COALESCE((
         SELECT SUM(spend.estimated_cost_php)
         FROM ai_usage_ledger AS spend
-        WHERE spend.operation_id LIKE 'interview:' || interview.id::text || ':turn:%'
-            OR spend.operation_id LIKE 'interview:' || interview.id::text || ':eval:%'
-            OR spend.operation_id LIKE 'interview:' || interview.id::text || ':report:%'
-            OR spend.operation_id LIKE 'interview:' || interview.id::text || ':live:%'
+        WHERE spend.user_id = ${user}
+            AND (spend.operation_id LIKE 'interview:' || interview.id::text || ':turn:%'
+                OR spend.operation_id LIKE 'interview:' || interview.id::text || ':eval:%'
+                OR spend.operation_id LIKE 'interview:' || interview.id::text || ':report:%'
+                OR spend.operation_id LIKE 'interview:' || interview.id::text || ':live:%')
     ), 0),
     reconciled_at = now()
 FROM interviews AS interview
 WHERE interview.reservation_ledger_entry_id = ledger.id
+    AND interview.user_id = ${user}
+    AND ledger.user_id = ${user}
     AND ledger.reservation_status = 'reserved';
 
-DELETE FROM practice_drills;
-DELETE FROM prep_briefs;
-DELETE FROM skill_assessments;
-DELETE FROM coding_attempts;
-DELETE FROM learning_recommendation_sources;
-DELETE FROM learning_recommendations;
-DELETE FROM interviews;
-DELETE FROM job_descriptions;
-DELETE FROM resumes;
-DELETE FROM document_analysis_cache;
+DELETE FROM practice_drills WHERE user_id = ${user};
+DELETE FROM prep_briefs WHERE user_id = ${user};
+DELETE FROM skill_assessments WHERE user_id = ${user};
+DELETE FROM coding_attempts WHERE user_id = ${user};
+DELETE FROM learning_recommendation_sources WHERE user_id = ${user};
+DELETE FROM learning_recommendations WHERE user_id = ${user};
+DELETE FROM learning_plan_items WHERE user_id = ${user};
+DELETE FROM study_workspaces WHERE user_id = ${user};
+DELETE FROM interviews WHERE user_id = ${user};
+DELETE FROM job_descriptions WHERE user_id = ${user};
+DELETE FROM resumes WHERE user_id = ${user};
+DELETE FROM document_analysis_cache WHERE user_id = ${user};
+DELETE FROM user_career_profiles WHERE user_id = ${user};
+DELETE FROM user_gemini_api_keys WHERE user_id = ${user};
 
 UPDATE developer_profile
 SET display_name = NULL,
     current_role = NULL,
     years_experience = NULL,
-    default_career_profile_key = NULL,
     default_target_level = NULL,
-    updated_at = now();
+    updated_at = now()
+WHERE user_id = ${user};
 
 UPDATE app_settings
 SET theme_preference = 'system',
@@ -328,43 +351,54 @@ SET theme_preference = 'system',
     voice_consent_at = NULL,
     voice_consent_version = NULL,
     voice_consent_withdrawn_at = NULL,
-    updated_at = now();`;
+    updated_at = now()
+WHERE user_id = ${user};
+
+UPDATE users
+SET limited_mode_acknowledged_at = NULL,
+    onboarding_completed_at = NULL,
+    app_managed_key_enabled = is_legacy_owner,
+    updated_at = now()
+WHERE id = ${user};`;
 }
 
 function buildInterviewTombstoneSql(tombstone, newId) {
   const id = sqlLiteral(tombstone.entityId);
+  const user = sqlLiteral(tombstone.userId);
   return `WITH target AS (
     SELECT job_description_version_id, resume_version_id
     FROM interviews
-    WHERE id = ${id}
+    WHERE id = ${id} AND user_id = ${user}
 ),
 deleted AS (
     DELETE FROM interviews
-    WHERE id = ${id}
+    WHERE id = ${id} AND user_id = ${user}
     RETURNING id
 ),
 cleared_job_versions AS (
     UPDATE job_description_versions AS version
     SET used_at = NULL
-    WHERE version.used_at IS NOT NULL
+    WHERE version.user_id = ${user}
+        AND version.used_at IS NOT NULL
         AND version.id IN (
             SELECT job_description_version_id FROM target WHERE job_description_version_id IS NOT NULL
         )
         AND NOT EXISTS (
             SELECT 1 FROM interviews AS other
-            WHERE other.id <> ${id} AND other.job_description_version_id = version.id
+            WHERE other.id <> ${id} AND other.user_id = ${user} AND other.job_description_version_id = version.id
         )
 ),
 cleared_resume_versions AS (
     UPDATE resume_versions AS version
     SET used_at = NULL
-    WHERE version.used_at IS NOT NULL
+    WHERE version.user_id = ${user}
+        AND version.used_at IS NOT NULL
         AND version.id IN (
             SELECT resume_version_id FROM target WHERE resume_version_id IS NOT NULL
         )
         AND NOT EXISTS (
             SELECT 1 FROM interviews AS other
-            WHERE other.id <> ${id} AND other.resume_version_id = version.id
+            WHERE other.id <> ${id} AND other.user_id = ${user} AND other.resume_version_id = version.id
         )
 ),
 ${tombstoneCte(tombstone, newId)}
@@ -373,19 +407,20 @@ ${auditInsert(tombstone, newId)};`;
 
 function buildJobDescriptionTombstoneSql(tombstone, newId) {
   const id = sqlLiteral(tombstone.entityId);
+  const user = sqlLiteral(tombstone.userId);
   return `WITH target_versions AS (
     SELECT text_hash
     FROM job_description_versions
-    WHERE job_description_id = ${id} AND text_hash IS NOT NULL
+    WHERE job_description_id = ${id} AND user_id = ${user} AND text_hash IS NOT NULL
 ),
 purged_cache AS (
     DELETE FROM document_analysis_cache
-    WHERE kind = 'job_description'
+    WHERE user_id = ${user} AND kind = 'job_description'
         AND text_hash IN (SELECT text_hash FROM target_versions)
 ),
 deleted AS (
     DELETE FROM job_descriptions
-    WHERE id = ${id}
+    WHERE id = ${id} AND user_id = ${user}
     RETURNING id
 ),
 ${tombstoneCte(tombstone, newId)}
@@ -394,19 +429,31 @@ ${auditInsert(tombstone, newId)};`;
 
 function buildResumeTombstoneSql(tombstone, newId) {
   const id = sqlLiteral(tombstone.entityId);
+  const user = sqlLiteral(tombstone.userId);
   return `WITH target_versions AS (
     SELECT text_hash
     FROM resume_versions
-    WHERE resume_id = ${id} AND text_hash IS NOT NULL
+    WHERE resume_id = ${id} AND user_id = ${user} AND text_hash IS NOT NULL
 ),
 purged_cache AS (
     DELETE FROM document_analysis_cache
-    WHERE kind = 'resume'
+    WHERE user_id = ${user} AND kind = 'resume'
         AND text_hash IN (SELECT text_hash FROM target_versions)
 ),
 deleted AS (
     DELETE FROM resumes
-    WHERE id = ${id}
+    WHERE id = ${id} AND user_id = ${user}
+    RETURNING id
+),
+${tombstoneCte(tombstone, newId)}
+${auditInsert(tombstone, newId)};`;
+}
+
+function buildAccountTombstoneSql(tombstone, newId) {
+  const user = sqlLiteral(tombstone.userId);
+  return `WITH deleted AS (
+    DELETE FROM users
+    WHERE id = ${user}
     RETURNING id
 ),
 ${tombstoneCte(tombstone, newId)}
@@ -418,9 +465,17 @@ export function buildReplaySql(plan, options = {}) {
   const statements = [];
 
   if (plan.resetAll) {
-    statements.push(buildAllResetSql());
+    const byUser = new Map();
     for (const tombstone of plan.all) {
-      statements.push(buildAllTombstoneSql(tombstone, newId));
+      const group = byUser.get(tombstone.userId) ?? [];
+      group.push(tombstone);
+      byUser.set(tombstone.userId, group);
+    }
+    for (const [userId, tombstones] of byUser) {
+      statements.push(buildAllResetSql(userId));
+      for (const tombstone of tombstones) {
+        statements.push(buildAllTombstoneSql(tombstone, newId));
+      }
     }
   }
 
@@ -434,6 +489,9 @@ export function buildReplaySql(plan, options = {}) {
         break;
       case 'resume':
         statements.push(buildResumeTombstoneSql(tombstone, newId));
+        break;
+      case 'account':
+        statements.push(buildAccountTombstoneSql(tombstone, newId));
         break;
       default:
         throw new Error('unsupported entityType');
@@ -568,17 +626,21 @@ function queryRows({ runCommand, psqlBin, databaseUrl, sql }) {
 
 function collectResumeKeysToDelete({ plan, runCommand, psqlBin, databaseUrl }) {
   const keys = [];
-  if (plan.resetAll) {
-    const sql = 'SELECT r2_object_key FROM resume_versions ORDER BY r2_object_key;';
+  const userIds = new Set([
+    ...plan.all.map((tombstone) => tombstone.userId),
+    ...plan.individual.filter((tombstone) => tombstone.entityType === 'account').map((tombstone) => tombstone.userId),
+  ]);
+  if (userIds.size > 0) {
+    const ids = [...userIds].map(sqlLiteral).join(', ');
+    const sql = `SELECT r2_object_key FROM resume_versions WHERE user_id IN (${ids}) ORDER BY r2_object_key;`;
     keys.push(...queryRows({ runCommand, psqlBin, databaseUrl, sql }));
-  } else {
-    for (const tombstone of plan.individual) {
-      if (tombstone.entityType !== 'resume') {
-        continue;
-      }
-      const sql = `SELECT r2_object_key FROM resume_versions WHERE resume_id = ${sqlLiteral(tombstone.entityId)} ORDER BY r2_object_key;`;
-      keys.push(...queryRows({ runCommand, psqlBin, databaseUrl, sql }));
+  }
+  for (const tombstone of plan.individual) {
+    if (tombstone.entityType !== 'resume') {
+      continue;
     }
+    const sql = `SELECT r2_object_key FROM resume_versions WHERE resume_id = ${sqlLiteral(tombstone.entityId)} AND user_id = ${sqlLiteral(tombstone.userId)} ORDER BY r2_object_key;`;
+    keys.push(...queryRows({ runCommand, psqlBin, databaseUrl, sql }));
   }
   const unique = [...new Set(keys)];
   for (const key of unique) {
@@ -596,8 +658,18 @@ function resolveReferencedResumeKeys({ plan, dryRun, runCommand, psqlBin, databa
     const resumeIds = plan.individual
       .filter((tombstone) => tombstone.entityType === 'resume')
       .map((tombstone) => sqlLiteral(tombstone.entityId));
+    const accountUserIds = plan.individual
+      .filter((tombstone) => tombstone.entityType === 'account')
+      .map((tombstone) => sqlLiteral(tombstone.userId));
+    const filters = [];
     if (resumeIds.length > 0) {
-      sql += ` WHERE resume_id NOT IN (${resumeIds.join(', ')})`;
+      filters.push(`resume_id NOT IN (${resumeIds.join(', ')})`);
+    }
+    if (accountUserIds.length > 0) {
+      filters.push(`user_id NOT IN (${accountUserIds.join(', ')})`);
+    }
+    if (filters.length > 0) {
+      sql += ` WHERE ${filters.join(' AND ')}`;
     }
   }
   sql += ' ORDER BY r2_object_key;';
@@ -642,7 +714,7 @@ function formatTombstone(tombstone, prefix) {
 }
 
 function countByType(tombstones) {
-  const counts = { all: 0, interview: 0, job_description: 0, resume: 0 };
+  const counts = { all: 0, interview: 0, job_description: 0, resume: 0, account: 0 };
   for (const tombstone of tombstones) {
     counts[tombstone.entityType] += 1;
   }
@@ -719,11 +791,11 @@ export async function runCli(argv, dependencies = {}) {
       out('dry_run=true');
       out(
         `replay_result=tombstones=${selectedCount} reset_all=${plan.resetAll} all=${counts.all}`
-        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} dry_run=true`,
+        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} accounts=${counts.account} dry_run=true`,
       );
       out(
         `plan reset_all=${plan.resetAll} selected=${selectedCount} all=${counts.all}`
-        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume}`,
+        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} accounts=${counts.account}`,
       );
       for (const tombstone of plan.all) {
         out(formatTombstone(tombstone, 'tombstone'));
@@ -734,7 +806,7 @@ export async function runCli(argv, dependencies = {}) {
     } else if (selectedCount > 0) {
       successLines.push(
         `replay_result=tombstones=${selectedCount} reset_all=${plan.resetAll} all=${counts.all}`
-        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} dry_run=false`,
+        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} accounts=${counts.account} dry_run=false`,
       );
       for (const tombstone of plan.all) {
         successLines.push(formatTombstone(tombstone, 'replay'));

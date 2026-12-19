@@ -63,8 +63,14 @@ public sealed class SettingsTests(ApiFactory factory)
         });
 
     private static async Task SignInAsync(HttpClient client) =>
-        await client.GetAsync("/auth/login", TestContext.Current.CancellationToken);
+        await SendLoginAsync(client);
 
+    private static async Task SendLoginAsync(HttpClient client)
+    {
+        using var login = new HttpRequestMessage(HttpMethod.Get, "/auth/login");
+        login.Headers.Add("X-Test-Skip-Onboarding", "true");
+        await client.SendAsync(login, TestContext.Current.CancellationToken);
+    }
     private static async Task<string> CsrfToken(HttpClient client)
     {
         var response = await client.GetAsync("/api/v1/bootstrap", TestContext.Current.CancellationToken);
@@ -88,3 +94,4 @@ public sealed class SettingsTests(ApiFactory factory)
     private static async Task<JsonElement> ReadJson(HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
 }
+

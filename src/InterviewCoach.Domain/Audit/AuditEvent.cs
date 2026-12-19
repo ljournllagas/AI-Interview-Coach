@@ -2,6 +2,8 @@ namespace InterviewCoach.Domain.Audit;
 
 public sealed class AuditEvent
 {
+    public Guid? UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public string EventType { get; set; } = string.Empty;
@@ -14,3 +16,4 @@ public sealed class AuditEvent
 
     public DateTimeOffset CreatedAt { get; set; }
 }
+

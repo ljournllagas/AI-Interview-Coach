@@ -44,9 +44,9 @@ public abstract class DeletionTestBase(ApiFactory factory) : IAsyncLifetime
             DELETE FROM ai_usage_ledger;
             UPDATE app_settings SET theme_preference = 'system',
                 monthly_budget_php = 1000, default_duration_minutes = 30,
-                ai_consent_at = now(), ai_consent_version = '2026-12-19', ai_consent_withdrawn_at = NULL;
+                ai_consent_at = now(), ai_consent_version = '2026-12-19-user-keys', ai_consent_withdrawn_at = NULL;
             UPDATE developer_profile SET display_name = NULL, "current_role" = NULL, years_experience = NULL,
-                default_career_profile_key = NULL, default_target_level = NULL;
+                default_target_level = NULL;
             """,
             Ct);
     }
@@ -174,8 +174,8 @@ public abstract class DeletionTestBase(ApiFactory factory) : IAsyncLifetime
         db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO document_analysis_cache (
-                kind, text_hash, parser_version, prompt_version, model_id, analysis, edited, created_at, updated_at)
-            VALUES ({kind}, {textHash}, 'parser', 'prompt', 'test-economy', jsonb_build_object(), false, now(), now())
+                user_id, kind, text_hash, parser_version, prompt_version, model_id, analysis, edited, created_at, updated_at)
+            VALUES ({AppDbContext.LegacyOwnerId}, {kind}, {textHash}, 'parser', 'prompt', 'test-economy', jsonb_build_object(), false, now(), now())
             """,
             Ct);
 
@@ -183,12 +183,15 @@ public abstract class DeletionTestBase(ApiFactory factory) : IAsyncLifetime
         db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO ai_usage_ledger (
-                id, operation_id, task_alias, provider, model_id, input_tokens, output_tokens,
+                id, user_id, operation_id, task_alias, provider, model_id, input_tokens, output_tokens,
                 thinking_tokens, estimated_cost_usd, fx_php_per_usd, estimated_cost_php, reservation_status,
                 rate_card_version, usage_metadata, created_at, reconciled_at)
-            VALUES ({id}, {"interview:" + id + ":reservation"}, 'interview.reservation', 'google_gemini',
+            VALUES ({id}, {AppDbContext.LegacyOwnerId}, {"interview:" + id + ":reservation"}, 'interview.reservation', 'google_gemini',
                 'test-reasoning', 0, 0, 0, 0.1, 56.5, 5.65, {status}, 'test-card', jsonb_build_object(), now(),
                 CASE WHEN {status} = 'reserved' THEN NULL ELSE now() END)
             """,
             Ct);
 }
+
+
+

@@ -1,7 +1,11 @@
+using InterviewCoach.Domain.Users;
+
 namespace InterviewCoach.Domain.Coding;
 
-public sealed class CodingAttempt
+public sealed class CodingAttempt : IUserOwned
 {
+    public Guid UserId { get; set; }
+
     public Guid Id { get; set; }
 
     public string ChallengeKey { get; set; } = string.Empty;
@@ -30,3 +34,4 @@ public sealed class CodingAttempt
 
     public DateTimeOffset CreatedAt { get; set; }
 }
+

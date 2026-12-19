@@ -126,7 +126,7 @@ public sealed class LiveUsageTests(ApiFactory factory) : InterviewTestBase(facto
         {
             var settings = await db.AppSettings.SingleAsync(Ct);
             settings.VoiceConsentAt = DateTimeOffset.UtcNow;
-            settings.VoiceConsentVersion = "test-voice-version";
+            settings.VoiceConsentVersion = "2026-12-19-user-keys";
             settings.VoiceConsentWithdrawnAt = null;
             await db.SaveChangesAsync(Ct);
         }
@@ -180,3 +180,4 @@ public sealed class LiveUsageTests(ApiFactory factory) : InterviewTestBase(facto
         ["final"] = final,
     };
 }
+

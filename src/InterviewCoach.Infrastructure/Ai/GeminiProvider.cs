@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Settings;
 using InterviewCoach.Domain.Settings;
+using InterviewCoach.Domain.Users;
 using Json.Schema;
 using Microsoft.Extensions.Logging;
 
@@ -17,6 +18,7 @@ public sealed class GeminiProvider(
     IUsageLedger ledger,
     IAiConsentReader consent,
     IAiBudgetGuard budget,
+    IGeminiCredentialProvider credentials,
     TimeProvider clock,
     ILogger<GeminiProvider> logger) : IGenerativeAIProvider
 {
@@ -48,6 +50,7 @@ public sealed class GeminiProvider(
             throw new AiConsentRequiredException();
         }
 
+        var credential = await credentials.ResolveAsync(cancellationToken);
         await budget.EnsureCanSpendAsync(request.InterviewId, cancellationToken);
 
         var modelId = ModelId(request.TaskAlias);
@@ -66,10 +69,10 @@ public sealed class GeminiProvider(
             attempts++;
             var attempt = attempts;
 
-            (HttpStatusCode Status, string Body)? response;
+            (HttpStatusCode Status, string Body, string? RetryAfter)? response;
             try
             {
-                response = await SendAsync(modelId, request, repair, cancellationToken);
+                response = await SendAsync(modelId, credential.ApiKey, request, repair, cancellationToken);
             }
             catch (HttpRequestException)
             {
@@ -91,13 +94,8 @@ public sealed class GeminiProvider(
                     cancellationToken);
             }
 
-            if (response is { } outcome && !IsTransient(outcome.Status))
+            if (response is { } outcome && (int)outcome.Status is >= 200 and < 300)
             {
-                if ((int)outcome.Status is < 200 or >= 300)
-                {
-                    throw new AiProviderException();
-                }
-
                 if (TryParse<T>(outcome.Body, schema, out var value))
                 {
                     return new StructuredResult<T>(value!, modelId, attempts);
@@ -112,6 +110,40 @@ public sealed class GeminiProvider(
                 continue;
             }
 
+            if (response is { } failed)
+            {
+                var info = GeminiErrorClassifier.Classify(failed.Status, failed.Body, failed.RetryAfter);
+                switch (info.Kind)
+                {
+                    case GeminiErrorKind.BillingRequired:
+                        throw new AiBillingRequiredException();
+                    case GeminiErrorKind.KeyInvalid:
+                        await credentials.MarkInvalidAsync(credential, cancellationToken);
+                        throw new AiKeyInvalidException();
+                    case GeminiErrorKind.FreeTierQuota:
+                        await credentials.RecordTierAsync(credential, KeyTiers.Free, cancellationToken);
+                        throw new AiFreeTierQuotaException(info.RetryAfterSeconds ?? 60);
+                    case GeminiErrorKind.RateLimited:
+                        if (info.Tier is not null)
+                        {
+                            await credentials.RecordTierAsync(credential, info.Tier, cancellationToken);
+                        }
+
+                        throw new AiRateLimitException(info.RetryAfterSeconds ?? 60);
+                    case GeminiErrorKind.QuotaExceeded:
+                        if (info.Tier is not null)
+                        {
+                            await credentials.RecordTierAsync(credential, info.Tier, cancellationToken);
+                        }
+
+                        throw new AiQuotaExceededException(info.RetryAfterSeconds ?? 60);
+                    case GeminiErrorKind.ProviderError:
+                        throw new AiProviderException();
+                    case GeminiErrorKind.Transient:
+                        break;
+                }
+            }
+
             if (retries == MaxRetries)
             {
                 throw new AiProviderUnavailableException();
@@ -122,9 +154,6 @@ public sealed class GeminiProvider(
         }
     }
 
-    private static bool IsTransient(HttpStatusCode status) =>
-        (int)status == 429 || (int)status >= 500;
-
     private string ModelId(string taskAlias) => taskAlias switch
     {
         TaskAliases.TextEconomy => options.EconomyModelId,
@@ -132,8 +161,9 @@ public sealed class GeminiProvider(
         _ => throw new ArgumentOutOfRangeException(nameof(taskAlias), taskAlias, "Unknown task alias."),
     };
 
-    private async Task<(HttpStatusCode Status, string Body)> SendAsync(
+    private async Task<(HttpStatusCode Status, string Body, string? RetryAfter)> SendAsync(
         string modelId,
+        string apiKey,
         StructuredRequest request,
         bool repair,
         CancellationToken cancellationToken)
@@ -144,10 +174,12 @@ public sealed class GeminiProvider(
         {
             Content = new StringContent(BuildBody(request, repair), Encoding.UTF8, "application/json"),
         };
-        message.Headers.Add("x-goog-api-key", options.ApiKey);
+        message.Headers.Add("x-goog-api-key", apiKey);
 
         using var response = await http.SendAsync(message, cancellationToken);
-        return (response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken));
+        var retryAfter = response.Headers.RetryAfter?.Delta?.TotalSeconds.ToString(
+            System.Globalization.CultureInfo.InvariantCulture);
+        return (response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken), retryAfter);
     }
 
     private static string BuildBody(StructuredRequest request, bool repair)

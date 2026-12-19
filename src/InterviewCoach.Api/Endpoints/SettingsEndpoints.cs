@@ -83,6 +83,7 @@ public static class SettingsEndpoints
     private static async Task<IResult> AcceptConsent(
         ConsentAcceptance acceptance,
         SettingsService settings,
+        InterviewCoach.Infrastructure.Users.OnboardingService onboarding,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(acceptance.Version)
@@ -98,6 +99,7 @@ public static class SettingsEndpoints
                 });
         }
 
+        await onboarding.SyncCompletionAsync(cancellationToken);
         return TypedResults.NoContent();
     }
 

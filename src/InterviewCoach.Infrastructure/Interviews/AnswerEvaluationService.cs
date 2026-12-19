@@ -180,7 +180,7 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
             var evaluation = await db.AnswerEvaluations
                 .FromSqlInterpolated(
-                    $"SELECT * FROM answer_evaluations WHERE turn_id = {turn.Id} FOR UPDATE")
+                    $"SELECT * FROM answer_evaluations WHERE turn_id = {turn.Id} AND user_id = {db.RequireUserId()} FOR UPDATE")
                 .FirstOrDefaultAsync(ct);
             await db.SkillAssessments
                 .Where(assessment => assessment.TurnId == turn.Id && assessment.Source == "ai")

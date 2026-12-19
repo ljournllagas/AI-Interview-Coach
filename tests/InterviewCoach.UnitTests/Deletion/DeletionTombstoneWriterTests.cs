@@ -14,18 +14,20 @@ public sealed class DeletionTombstoneWriterTests
         var storage = new RecordingStorage();
         var writer = new DeletionTombstoneWriter(storage, new FixedClock(Now));
         var entityId = Guid.NewGuid().ToString();
+        var userId = Guid.NewGuid();
 
         var (tombstoneId, key) = await writer.WriteAsync(
-            "interviews", "interview", entityId, TestContext.Current.CancellationToken);
+            "interviews", "interview", entityId, userId, TestContext.Current.CancellationToken);
 
         Assert.NotEqual(Guid.Empty, tombstoneId);
         Assert.Equal($"deletion-ledger/2027/03/interviews/{entityId}.json", key);
         Assert.Equal("application/json", storage.ContentType);
         using var payload = JsonDocument.Parse(Assert.Single(storage.Writes).Value);
         var names = payload.RootElement.EnumerateObject().Select(property => property.Name).ToArray();
-        Assert.Equal(["entityType", "entityId", "deletedAt"], names);
+        Assert.Equal(["entityType", "entityId", "userId", "deletedAt"], names);
         Assert.Equal("interview", payload.RootElement.GetProperty("entityType").GetString());
         Assert.Equal(entityId, payload.RootElement.GetProperty("entityId").GetString());
+        Assert.Equal(userId, payload.RootElement.GetProperty("userId").GetGuid());
         Assert.Equal(Now, payload.RootElement.GetProperty("deletedAt").GetDateTimeOffset());
     }
 

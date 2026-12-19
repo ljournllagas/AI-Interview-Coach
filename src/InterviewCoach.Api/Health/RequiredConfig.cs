@@ -18,6 +18,7 @@ public static class RequiredConfig
         "VoiceConsent:CurrentVersion",
         "Gemini:RateCard:Version",
         "AiBudget:FxPhpPerUsd",
+        "UserKeyEncryption:ActiveVersion",
         "R2:AccountId",
         "R2:AccessKeyId",
         "R2:SecretAccessKey",
@@ -54,6 +55,42 @@ public static class RequiredConfig
                 || string.IsNullOrWhiteSpace(configuration[$"{rates}:OutputPerMillionUsd"]))
             {
                 missing.Add(rates);
+            }
+        }
+
+        if (!missing.Contains("UserKeyEncryption:ActiveVersion"))
+        {
+            if (!int.TryParse(
+                    configuration["UserKeyEncryption:ActiveVersion"],
+                    System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out var activeVersion)
+                || activeVersion <= 0)
+            {
+                missing.Add("UserKeyEncryption:ActiveVersion");
+            }
+            else
+            {
+                var keyName = $"UserKeyEncryption:Keys:{activeVersion}";
+                var encoded = configuration[keyName];
+                if (string.IsNullOrWhiteSpace(encoded))
+                {
+                    missing.Add(keyName);
+                }
+                else
+                {
+                    try
+                    {
+                        if (Convert.FromBase64String(encoded).Length != 32)
+                        {
+                            missing.Add(keyName);
+                        }
+                    }
+                    catch (FormatException)
+                    {
+                        missing.Add(keyName);
+                    }
+                }
             }
         }
 

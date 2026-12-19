@@ -18,45 +18,33 @@ public static class TestResetEndpoints
         CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
+        var legacyOwner = AppDbContext.LegacyOwnerId;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        await db.PracticeDrills.ExecuteDeleteAsync(cancellationToken);
-        await db.PrepBriefs.ExecuteDeleteAsync(cancellationToken);
-        await db.StudyWorkspaces.ExecuteDeleteAsync(cancellationToken);
-        await db.SkillAssessments.ExecuteDeleteAsync(cancellationToken);
-        await db.CodingAttempts.ExecuteDeleteAsync(cancellationToken);
-        await db.LearningPlanItems.ExecuteDeleteAsync(cancellationToken);
-        await db.LearningRecommendationSources.ExecuteDeleteAsync(cancellationToken);
-        await db.LearningRecommendations.ExecuteDeleteAsync(cancellationToken);
-        await db.Interviews.ExecuteDeleteAsync(cancellationToken);
-        await db.JobDescriptions.ExecuteDeleteAsync(cancellationToken);
-        await db.Resumes.ExecuteDeleteAsync(cancellationToken);
-        await db.DocumentAnalysisCache.ExecuteDeleteAsync(cancellationToken);
-        await db.DeletionTombstones.ExecuteDeleteAsync(cancellationToken);
-        await db.AuditEvents.ExecuteDeleteAsync(cancellationToken);
-        await db.AiUsageLedger.ExecuteDeleteAsync(cancellationToken);
-
-        var settings = await db.AppSettings.SingleAsync(cancellationToken);
-        settings.ThemePreference = "system";
-        settings.MonthlyBudgetPhp = 1000m;
-        settings.DefaultDurationMinutes = 30;
-        settings.AiConsentAt = null;
-        settings.AiConsentVersion = null;
-        settings.AiConsentWithdrawnAt = null;
-        settings.VoiceConsentAt = null;
-        settings.VoiceConsentVersion = null;
-        settings.VoiceConsentWithdrawnAt = null;
-        settings.UpdatedAt = now;
-
-        var profile = await db.DeveloperProfiles.SingleAsync(cancellationToken);
-        profile.DisplayName = null;
-        profile.CurrentRole = null;
-        profile.YearsExperience = null;
-        profile.DefaultCareerProfileKey = null;
-        profile.DefaultTargetLevel = null;
-        profile.UpdatedAt = now;
-
-        await db.SaveChangesAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            TRUNCATE TABLE
+                deletion_tombstones, audit_events, study_workspaces, prep_briefs, practice_drills,
+                coding_attempts, skill_assessments, learning_recommendation_sources,
+                learning_recommendations, learning_plan_items, interview_transcript_segments,
+                answer_evaluations, interview_reports, interview_turns, interviews,
+                job_description_versions, job_descriptions, resume_versions, resumes,
+                document_analysis_cache, ai_usage_ledger, user_gemini_api_keys,
+                user_career_profiles, app_settings, developer_profile, users
+            CASCADE
+            """,
+            cancellationToken);
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO users (id, email, google_subject, is_legacy_owner, app_managed_key_enabled,
+                app_managed_key_tier, created_at, updated_at)
+            VALUES ({legacyOwner}, NULL, NULL, true, true, 'unknown', {now}, {now});
+            INSERT INTO app_settings (user_id, theme_preference, monthly_budget_php, default_duration_minutes, updated_at)
+            VALUES ({legacyOwner}, 'system', 1000, 30, {now});
+            INSERT INTO developer_profile (user_id, updated_at)
+            VALUES ({legacyOwner}, {now});
+            """,
+            cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         storage.Reset();

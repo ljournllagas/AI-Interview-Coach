@@ -83,6 +83,38 @@ public sealed class RequiredConfigTests
         Assert.Equal(["DataProtection:KeyEncryptionKey"], RequiredConfig.Missing(config));
     }
 
+    [Fact]
+    public void Missing_user_key_encryption_key_is_reported()
+    {
+        var config = Configuration(("UserKeyEncryption:Keys:1", ""));
+        Assert.Equal(["UserKeyEncryption:Keys:1"], RequiredConfig.Missing(config));
+    }
+
+    [Fact]
+    public void Invalid_user_key_encryption_key_length_is_reported()
+    {
+        var config = Configuration(("UserKeyEncryption:Keys:1", Convert.ToBase64String(new byte[16])));
+        Assert.Equal(["UserKeyEncryption:Keys:1"], RequiredConfig.Missing(config));
+    }
+
+    [Fact]
+    public void Invalid_user_key_encryption_base64_is_reported()
+    {
+        var config = Configuration(("UserKeyEncryption:Keys:1", "not-base64!"));
+        Assert.Equal(["UserKeyEncryption:Keys:1"], RequiredConfig.Missing(config));
+    }
+
+    [Fact]
+    public void Missing_or_non_positive_user_key_encryption_active_version_is_reported()
+    {
+        Assert.Equal(
+            ["UserKeyEncryption:ActiveVersion"],
+            RequiredConfig.Missing(Configuration(("UserKeyEncryption:ActiveVersion", ""))));
+        Assert.Equal(
+            ["UserKeyEncryption:ActiveVersion"],
+            RequiredConfig.Missing(Configuration(("UserKeyEncryption:ActiveVersion", "0"))));
+    }
+
     private static IConfiguration Configuration(params (string Key, string? Value)[] overrides)
     {
         var values = new Dictionary<string, string?>
@@ -94,6 +126,8 @@ public sealed class RequiredConfigTests
             ["Google:ClientSecret"] = "client-secret",
             ["AllowedGoogleEmail"] = "owner@example.test",
             ["DataProtection:KeyEncryptionKey"] = Convert.ToBase64String(new byte[32]),
+            ["UserKeyEncryption:ActiveVersion"] = "1",
+            ["UserKeyEncryption:Keys:1"] = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()),
             ["Authentication:SlidingExpirationDays"] = "7",
             ["Authentication:AbsoluteExpirationDays"] = "30",
             ["Gemini:ApiKey"] = "gemini-key",
@@ -108,7 +142,7 @@ public sealed class RequiredConfigTests
             ["Gemini:RateCard:Models:model-b:InputPerMillionUsd"] = "3",
             ["Gemini:RateCard:Models:model-b:OutputPerMillionUsd"] = "4",
             ["AiBudget:FxPhpPerUsd"] = "56.5",
-            ["AiConsent:CurrentVersion"] = "2026-12-19",
+            ["AiConsent:CurrentVersion"] = "2026-12-19-user-keys",
             ["VoiceConsent:CurrentVersion"] = "2026-12-13",
             ["R2:AccountId"] = "test-account",
             ["R2:AccessKeyId"] = "test-key",
@@ -124,3 +158,4 @@ public sealed class RequiredConfigTests
         return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
     }
 }
+

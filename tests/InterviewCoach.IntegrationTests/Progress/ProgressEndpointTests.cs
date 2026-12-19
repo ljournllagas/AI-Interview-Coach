@@ -1487,6 +1487,21 @@ public sealed class ProgressEndpointTests(ApiFactory factory) : InterviewTestBas
             Assert.True(await db.CareerProfiles.AnyAsync(Ct));
         }
 
+        var blocked = await client.GetAsync(
+            $"/api/v1/progress/skills?careerProfileKey={Uri.EscapeDataString(Dotnet)}",
+            Ct);
+        Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        var blockedBody = await ApiClient.ReadJson(blocked);
+        Assert.Equal("ONBOARDING_REQUIRED", blockedBody.GetProperty("code").GetString());
+        Assert.Equal("profile", blockedBody.GetProperty("currentStep").GetString());
+
+        await using (var db = Factory.CreateDbContext())
+        {
+            var user = await db.Users.SingleAsync(row => row.Id == AppDbContext.LegacyOwnerId, Ct);
+            user.OnboardingCompletedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(Ct);
+        }
+
         var skills = await GetSkillsAsync(client, Dotnet);
         Assert.All(skills.GetProperty("skills").EnumerateArray(), item =>
         {

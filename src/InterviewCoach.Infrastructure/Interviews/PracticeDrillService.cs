@@ -225,7 +225,7 @@ public sealed class PracticeDrillService(
             UPDATE practice_drills
             SET answer = {text}, answer_id = {answerId}, answered_at = {now},
                 updated_at = {now}, status = 'answered'
-            WHERE id = {id} AND status = 'ready' AND answer IS NULL AND answer_id IS NULL
+            WHERE id = {id} AND user_id = {db.RequireUserId()} AND status = 'ready' AND answer IS NULL AND answer_id IS NULL
             """,
             ct);
         if (affected == 0)
@@ -261,7 +261,7 @@ public sealed class PracticeDrillService(
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         db.ChangeTracker.Clear();
         var drill = await db.PracticeDrills
-            .FromSqlInterpolated($"SELECT * FROM practice_drills WHERE id = {id} FOR UPDATE")
+            .FromSqlInterpolated($"SELECT * FROM practice_drills WHERE id = {id} AND user_id = {db.RequireUserId()} FOR UPDATE")
             .FirstOrDefaultAsync(ct);
         if (drill is null)
         {

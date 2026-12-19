@@ -211,7 +211,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         await using (var db = Factory.CreateDbContext())
         {
             await db.Database.ExecuteSqlAsync(
-                $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-19', ai_consent_withdrawn_at = NULL",
+                $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-19-user-keys', ai_consent_withdrawn_at = NULL",
                 Ct);
         }
 
@@ -243,7 +243,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         // Restore consent for any later cleanup assumptions.
         await using var restore = Factory.CreateDbContext();
         await restore.Database.ExecuteSqlAsync(
-            $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-19', ai_consent_withdrawn_at = NULL",
+            $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-19-user-keys', ai_consent_withdrawn_at = NULL",
             Ct);
     }
 
@@ -935,6 +935,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         var drillId = await CreateDrillAsync(client, token, seeded);
         Assert.NotEqual(Guid.Empty, drillId);
 
+        using var user = InterviewCoach.IntegrationTests.Infrastructure.ApiFactory.UserScope(InterviewCoach.Infrastructure.Persistence.AppDbContext.LegacyOwnerId);
         using var scope = host.Services.CreateScope();
         var deletion = scope.ServiceProvider.GetRequiredService<DeletionService>();
         var outcome = await deletion.DeleteAllAsync(Ct);
@@ -1109,3 +1110,4 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         string CompetencyKey,
         string CompetencyDisplayName);
 }
+

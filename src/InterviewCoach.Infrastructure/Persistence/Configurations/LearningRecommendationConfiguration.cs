@@ -27,7 +27,7 @@ public sealed class LearningRecommendationConfiguration : IEntityTypeConfigurati
         builder.Property(recommendation => recommendation.Rationale).HasColumnType("text");
         builder.Property(recommendation => recommendation.RecurrenceCount).HasDefaultValue(1);
         builder.Property(recommendation => recommendation.Status).HasMaxLength(20).HasDefaultValue("active");
-        builder.HasIndex(recommendation => new { recommendation.CareerProfileId, recommendation.DedupeKey })
+        builder.HasIndex(recommendation => new { recommendation.UserId, recommendation.CareerProfileId, recommendation.DedupeKey })
             .IsUnique()
             .HasDatabaseName("ux_learning_recommendations_profile_dedupe");
         builder.HasIndex(recommendation => new

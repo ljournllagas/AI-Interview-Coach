@@ -1,3 +1,4 @@
+using InterviewCoach.Application.Auth;
 using InterviewCoach.Application.Diagnostics;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
@@ -15,6 +16,7 @@ public sealed class TranscriptSegmentService(
     AnswerEvaluationService evaluations,
     LiveUsageRecorder liveUsage,
     IVoiceEventLog voiceLog,
+    ICurrentUser currentUser,
     TimeProvider clock)
 {
     private const int MaxQuestionLength = 4000;
@@ -154,10 +156,11 @@ public sealed class TranscriptSegmentService(
             await transaction.CommitAsync(ct);
         }
 
+        var backgroundUserId = currentUser.RequireUserId();
         foreach (var turn in attachedAnswers.OrderBy(turn => turn.Sequence))
         {
             // Evaluation calls the reasoning model and must never hold up the Live turn response.
-            _ = EvaluateInBackgroundAsync(interview.Id, turn.Id);
+            _ = EvaluateInBackgroundAsync(interview.Id, turn.Id, backgroundUserId);
         }
 
         if (batch.Usage is not null)
@@ -211,10 +214,11 @@ public sealed class TranscriptSegmentService(
             new TranscriptSegmentResponse(await EnvelopeAsync(interview, ct), voiceContext));
     }
 
-    private async Task EvaluateInBackgroundAsync(Guid interviewId, Guid turnId)
+    private async Task EvaluateInBackgroundAsync(Guid interviewId, Guid turnId, Guid userId)
     {
         try
         {
+            using var impersonated = UserContext.Impersonate(userId);
             await evaluations.EvaluateAsync(interviewId, turnId, CancellationToken.None);
         }
         catch (Exception)
@@ -226,7 +230,7 @@ public sealed class TranscriptSegmentService(
     private async Task LockAsync(Interview interview, CancellationToken ct)
     {
         await db.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM interviews WHERE id = {interview.Id} FOR UPDATE", ct);
+            $"SELECT 1 FROM interviews WHERE id = {interview.Id} AND user_id = {db.RequireUserId()} FOR UPDATE", ct);
         await db.Entry(interview).ReloadAsync(ct);
     }
 
