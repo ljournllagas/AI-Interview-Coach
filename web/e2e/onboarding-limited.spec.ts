@@ -52,7 +52,7 @@ test("limited-mode onboarding unlocks Study and Coding Lab and explains the gate
   await expect(
     page.getByRole("heading", { name: "What is sent to Gemini and what stays private" }),
   ).toBeVisible();
-  await expect(page.getByText("Updated December 19, 2026")).toBeVisible();
+  await expect(page.getByText("Updated December 19, 2026", { exact: true })).toBeVisible();
   await page.getByText("Show full notice text").click();
   await expect(page.getByText(/Each account is isolated/).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the privacy page (new tab)" })).toBeVisible();
@@ -69,6 +69,10 @@ test("limited-mode onboarding unlocks Study and Coding Lab and explains the gate
     "href",
     "/coding",
   );
+  await expect(page.getByRole("link", { name: "Open Interview Drills" }).first()).toHaveAttribute(
+    "href",
+    "/drills?profile=ai-engineer",
+  );
 
   // New Interview renders a focused gate instead of a fillable blocked form.
   await page.goto("/interviews/new");
@@ -80,7 +84,11 @@ test("limited-mode onboarding unlocks Study and Coding Lab and explains the gate
   );
   await expect(page.getByRole("link", { name: "Open Study" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Coding Lab" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Review & start" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open Interview Drills" }).first()).toHaveAttribute(
+    "href",
+    "/drills?profile=ai-engineer",
+  );
+  await expect(page.getByRole("button", { name: "Review session plan" })).toHaveCount(0);
 
   // Progress does not send the learner to a blocked interview.
   await page.goto("/progress");

@@ -129,7 +129,7 @@ test("interview setup: create a ready session and clean it up", async ({ page })
   await expect(page.getByRole("heading", { name: "New Interview" })).toBeVisible();
   await page.locator('input[name="career-profile"]').first().check();
   await page.getByRole("radio", { name: /Mid-level/ }).check();
-  await page.getByRole("button", { name: "Review & start" }).click();
+  await page.getByRole("button", { name: "Review session plan" }).click();
 
   await expect(page).toHaveURL(/\/interviews\/[0-9a-f-]{36}/);
   const id = new URL(page.url()).pathname.split("/").pop();
