@@ -42,6 +42,7 @@ AllowedGoogleEmail=owner@example.test \
 Google__ClientId=test-client \
 Google__ClientSecret=test-secret \
 DataProtection__KeyEncryptionKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+UserKeyEncryption__Keys__1=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
 Gemini__ApiKey=test-gemini-key \
 Gemini__EconomyModelId=test-economy \
 Gemini__ReasoningModelId=test-reasoning \

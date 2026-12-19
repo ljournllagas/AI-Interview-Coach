@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { signIn } from "./helpers";
 import { resetAppState } from "./reset";
 
 const widths = [320, 390, 768, 1024, 1280, 1440] as const;
@@ -172,10 +173,7 @@ test("signed-in routes stay responsive and accessible", async ({ page }) => {
   const errors = collectErrors(page);
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/signin");
-  await page.getByRole("link", { name: "Sign in with Google" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/");
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await signIn(page);
 
   // Skip link is the first keyboard stop and moves focus into the main content.
   await page.keyboard.press("Tab");
@@ -238,12 +236,38 @@ test("signed-out sign-in route stays responsive and accessible", async ({ browse
   const errors = collectErrors(page);
 
   const response = await page.goto("/signin");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Sign in or create an account/ })).toBeVisible();
   expectSecurityHeaders(response);
   await assertAccessibleNames(page, "/signin");
   await assertHeadings(page, "main", "/signin");
   await assertNoOverflow(page, "/signin");
   expect(errors).toEqual([]);
+
+  // Phone widths: every text/interactive element must stay inside the viewport.
+  for (const width of [320, 360, 390, 414] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/signin");
+    const clipped = await page.evaluate(() => {
+      const elements = [
+        ...document.querySelectorAll(
+          "main h1, main h2, main p, main a, main button, main img, main li, main span",
+        ),
+      ].filter((element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        if (rect.width === 0 || rect.height === 0) return false;
+        if (style.visibility === "hidden" || style.display === "none") return false;
+        if (element.closest('[aria-hidden="true"]') !== null) return false;
+        return rect.left < -1 || rect.right > window.innerWidth + 1;
+      });
+      return elements.map((element) => ({
+        tag: element.tagName,
+        text: (element.textContent ?? "").trim().slice(0, 40),
+        rect: element.getBoundingClientRect().toJSON(),
+      }));
+    });
+    expect(clipped, `sign-in content clipped at ${width}px`).toEqual([]);
+  }
 
   await context.close();
 });
