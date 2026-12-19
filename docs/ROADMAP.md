@@ -71,13 +71,21 @@
 - [x] Extend the shared skill catalog with researched, role-grounded skills and validate every profile through unit, publisher and API tests.
 - [x] Document demand evidence, .NET-backend career adjacency and per-profile competency/skill coverage in `docs/CAREER_PROFILE_RESEARCH_2027.md`.
 
+## Phase 6 - Guided Study (Done)
+
+- [x] Reusable safe GFM Markdown viewer and raw Markdown editor with preview, save/cancel, busy/error and unsaved-change guard.
+- [x] Guided Study persistence/migration, authenticated CRUD and quiz/attempt APIs with bounded validation, antiforgery and ProblemDetails.
+- [x] Explicit source-grounded lesson/reference generation through the existing AI provider, budget/ledger and consent with citations restricted to workspace resources/app evidence.
+- [x] Study navigation, `/study` list/create and `/study/[id]` workspace UI with Mission, Resources, Lessons, Reference, Learning records and Notes, plus Progress and Career Profile Explorer pre-linked entry points.
+- [x] AI Consent `2026-12-19` notice update for Guided Study inputs; deletion/reset cleanup and migration/unit/integration/web tests.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
 - Hardened multi-tenant sandboxed coding runner (Coding Lab verified execution, runner-capable image, role-grounded tracks, reloadable attempt history, gap-driven Prep Brief coding plans and job-grounded coding coach feedback delivered).
 - Optional audio recording only if privacy requirements are reconsidered.
 - Multi-user/friend access only if explicitly approved in a future product revision.
-- Additional AI providers, advanced analytics, spaced repetition, and content library.
+- Additional AI providers, advanced analytics, spaced repetition, and content library (Guided Study's in-app Markdown lessons and retrieval quizzes are not a content library or spaced-repetition system).
 
 ## Release gates
 

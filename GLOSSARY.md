@@ -176,6 +176,18 @@ _Avoid_: Code submission, sandbox run
 A saved, job-specific preparation analysis generated from one Job Description version, an optional Resume version and a Career Profile's Progress evidence, mapping requirements to evidence and gaps, likely interview questions, study actions, and targeted coding practice.
 _Avoid_: Application fit, match report, study plan
 
+**Guided Study Workspace**:
+A single-user, topic-agnostic Markdown study space optionally linked to a Career Profile and competency, holding a mission and notes, source resources, numbered generated lessons with citations and retrieval quizzes, reference documents, learning records and quiz attempts; isolated from Interview, Progress, mastery and Prep Brief evidence.
+_Avoid_: Course, LMS, chat tutor
+
+**Guided Study Lesson**:
+A numbered, source-grounded Markdown lesson in a Guided Study Workspace with a mission tie, one win, primary workspace resource, citations restricted to supplied resources or app evidence, follow-up reminder, 2-4 retrieval multiple-choice questions with balanced correct answers and completion/provenance metadata.
+_Avoid_: Slide, flashcard deck, chat response
+
+**Learning Record**:
+A learner-authored Markdown note stored in a Guided Study Workspace and supplied (bounded) to later lesson/reference generation; editable and deletable, and never a mastery or proficiency assessment.
+_Avoid_: Grade, assessment, transcript
+
 **Discovered Skill**:
 A skill the AI identified from an answer or document that wasn't in the Career Profile's catalog; added automatically and mergeable or hideable by the user.
 _Avoid_: AI skill, custom skill

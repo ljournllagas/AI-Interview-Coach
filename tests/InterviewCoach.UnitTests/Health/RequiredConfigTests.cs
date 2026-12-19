@@ -108,7 +108,7 @@ public sealed class RequiredConfigTests
             ["Gemini:RateCard:Models:model-b:InputPerMillionUsd"] = "3",
             ["Gemini:RateCard:Models:model-b:OutputPerMillionUsd"] = "4",
             ["AiBudget:FxPhpPerUsd"] = "56.5",
-            ["AiConsent:CurrentVersion"] = "2026-12-10",
+            ["AiConsent:CurrentVersion"] = "2026-12-19",
             ["VoiceConsent:CurrentVersion"] = "2026-12-13",
             ["R2:AccountId"] = "test-account",
             ["R2:AccessKeyId"] = "test-key",

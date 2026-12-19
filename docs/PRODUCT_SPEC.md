@@ -47,6 +47,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Career profile selection with all eight published Career Profiles (see §7).
 - Profile-specific competencies, assessment criteria, rubric weights, question blueprints, and progress tracking.
 - C# (`.NET Backend Engineer`) and Python (`AI Engineer` and the five technical parity v6 profiles) coding exercises in Monaco Editor (interview static review, no execution) plus Coding Lab verified C# and Python challenge execution with hidden tests across 36 role-grounded easy/medium/hard challenges (16 priority-profile + 20 role-linked technical-profile challenges), reloadable attempt history, consent-gated job-grounded AI coaching from Prep Brief context, gap-driven Prep Brief coding plans with latest-attempt status and per-challenge launch.
+- Topic-agnostic, source-grounded Guided Study workspaces optionally linked to a Career Profile and competency, with Markdown mission/notes/resources/learning records, explicit AI-generated numbered lessons and reference documents restricted to supplied sources, retrieval quizzes with immediate per-question feedback and persisted attempts, lesson completion, and safe reusable Markdown viewing/editing.
 - AI Engineer interviews covering LLMs, RAG, embeddings/vector search, MCP and tool protocols, agents/tool calling, agent evaluation, multimodal systems, evaluation, safety, deployment, MLOps, and cloud AI platforms through conceptual, scenario, architecture, code-programming, and code-discussion questions.
 - Historical interview sessions, transcripts, reports, and progress summaries.
 - Skill catalog combining predefined skills and AI-discovered skills.
@@ -181,6 +182,10 @@ Progress includes a persisted per-profile Learning Plan: saved active plan items
 
 Assessment and study outputs are grounded in the authored Career Profile framework: evaluation prompts receive the competency description and judged-level expectation from the interview's profile version; text `ai_assessed` interviews step each evaluated turn's judged level from the prior assessed-dimension average (>=8 up, <=4 down, clamped, voice keeps mid); report prompts receive plan objectives and profile-version competency descriptions; Prep Brief prompts receive a bounded Career Profile framework block; interview Practice Drills use their competency guidance while Prep Brief drills map their question to the best-matching profile-version competency and receive its description and judged-level expectation when there is positive token overlap (zero overlap or no competencies leaves guidance empty); and the client-side study prompt includes the Career Profile name, target-level expectations and rubric weights fetched for the ended interview's exact profile version when available.
 
+### Guided Study
+
+Guided Study is a single-user, topic-agnostic study workspace with Markdown mission and notes, resources (`knowledge`/`community`, optional http/https URL and notes), numbered Markdown lessons, reference documents, learner-authored learning records and persisted quiz attempts. Workspaces may optionally link a current published Career Profile and one of its competencies; they never change Interview, Learning Plan mastery/spaced-review or Prep Brief rules and add no mastery evidence. Lesson and reference generation is explicit and consent-gated, requires at least one saved resource (no model-memory fallback and no AI call without resources), fences topic/mission/notes/resources/records/outcomes/profile evidence as untrusted data, cites only provided resources or app evidence, chooses one workspace resource as the lesson primary source, bounds sizes, returns a mission-tied lesson with one win and 2-4 retrieval questions with balanced correct answers, and rejects unusable output without persisting anything. Quizzes show immediate per-question feedback and persist attempts; completing a lesson and writing learning records drive later lessons' ZPD context. The reusable Markdown viewer renders GFM with house tokens and no raw HTML or unsafe URLs; the Markdown editor uses raw Markdown with live preview, save/cancel, busy/error states and an unsaved-change guard. Study entries appear in navigation (`/study`, `/study/{id}`), Progress Learning Plan active items and Career Profile Explorer links pre-linked to a workspace. AI Consent version `2026-12-19` names Guided Study inputs.
+
 ## 8. Coding interview requirements
 
 - Monaco Editor in the text interview workspace; coding exercises are text-channel only and voice plans exclude them.
@@ -205,7 +210,7 @@ Assessment and study outputs are grounded in the authored Career Profile framewo
 
 ## 10. Data retention and privacy
 
-- Interview history, transcripts, feedback, resumes, job descriptions, and extracted content are retained indefinitely until manually deleted.
+- Interview history, transcripts, feedback, resumes, job descriptions, and extracted content are retained indefinitely until manually deleted. Guided Study workspaces, resources, lessons, references, learning records and quiz attempts are retained until the workspace or all data is deleted; study inputs are sent to Gemini only on explicit generation request under AI Consent `2026-12-19` and are never logged.
 - No app-side raw audio recordings are retained.
 - Transcripts may contain sensitive personal or employer information; keep them private and exclude from logs.
 - Explain that content is sent to Google Gemini for AI features and obtain explicit consent before first AI operation.
