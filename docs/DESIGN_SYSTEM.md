@@ -1,6 +1,6 @@
 # Design System — .NET AI Interview Coach
 
-**Version:** 4.1.0 | **Status:** Approved for MVP implementation
+**Version:** 4.2.0 | **Status:** Approved for MVP implementation
 
 **Visual direction:** Signal Studio / Stagecraft - a rehearsal-room console with an ink studio rail, lit stages, editorial type and bento surfaces | **Accent:** Signal Mint
 
@@ -49,7 +49,7 @@ The one signature motif is the **signal**: a waveform that breathes while the co
 
 ## 4. Information architecture
 
-Primary navigation (all ten destinations appear in the ink studio rail and the mobile drawer):
+Primary navigation (all eleven destinations appear in the ink studio rail and the mobile drawer):
 
 1. **Dashboard** — quick start, learning track next step, recent interviews, current progress, recommendations.
 2. **Career Profiles** — explore the eight published Career Profiles, learning map, competencies, rubric dimensions and hands-on practice.
@@ -59,8 +59,9 @@ Primary navigation (all ten destinations appear in the ink studio rail and the m
 6. **Job Descriptions** — create, edit, archive, reuse.
 7. **Resume** — upload, version, inspect extracted text.
 8. **Coding Lab** — C# and Python challenges with real test execution, attempt history and optional AI coaching.
-9. **Progress & Insights** — skill proficiency, trends, recurring gaps, learning plan, recommendations per Career Profile.
-10. **Settings** — appearance, Developer Profile, Career Profiles, Gemini API key, AI budget, privacy/consent, data deletion, account export/deletion.
+9. **Interview Drills** — key-free, per-Career-Profile interview questions with hidden key points, model answer outlines, follow-up probes and self-rating; works without a Gemini key for every profile including Engineering Manager.
+10. **Progress & Insights** — skill proficiency, trends, recurring gaps, learning plan, recommendations per Career Profile.
+11. **Settings** — appearance, Developer Profile, Career Profiles, Gemini API key, AI budget, privacy/consent, data deletion, account export/deletion.
 
 **Mandatory onboarding** sits outside the main shell and gates the app until complete: Profile basics → Career Profiles (with primary) → Gemini API key or limited mode → Privacy & AI consent. Signed-out entry is `/signin`; `/privacy` is public.
 
@@ -83,10 +84,10 @@ No user management, invitations, role management, team settings, or admin dashbo
 - `/onboarding` is the first act of the studio, not a generic admin form: it uses the `BrandLockup`, a compact dark stage panel/header with concise "what to expect" bullets and a decorative `SignalWave`, the paper setup card, `Button`/`LinkButton` (44px minimum), and `ThemeToggle`.
 - Stepper: semantic ordered progress with "Step N of 4", `aria-current="step"`, decorative check icons (`aria-hidden`), and 44px targets for any clickable completed steps.
 - Profile basics: required fields explained visibly, `Button` disabled only with a nearby reason (or validated inline on submit), proper autocomplete/input modes.
-- Career Profiles step: selectable tiles render each profile's icon, accent, name and short hook from `profilePresentation`; descriptions are concise or expandable; profiles matching the entered current role are labelled "Suggested for you" without excluding the rest; selecting multiple profiles is clear, and "Primary profile" is a ≥44px control with inline explanation ("powers your dashboard quick start, Coding Lab default and Progress view; change later in Settings").
-- Gemini API key step: one two-option choice — "Use my Gemini API key" (input, "Get a Gemini API key" external link, single primary "Add & verify key" action) or "Continue in limited mode" (one primary action, short reassurance that Study workspaces, Coding Lab test runs and Career Profiles stay available). No duplicate checkbox + button. Owner accounts see the app-managed key state and tier disclosure.
-- Career Profile tiles use `items-start` so unselected tiles never stretch to an expanded neighbour's height. Checkbox accessible names are the short profile display name with hook/description/suggestion exposed as `aria-describedby`; each primary radio is named `Primary profile: <Profile name>` with its decorative "Selected" tag hidden from accessible names.
-- Consent step: plain-language heading and scannable bold-lead summary bullets; the exact notice text stays available in an expandable "Show full notice text" details block; show a human-readable "Updated <date>" instead of a raw notice version id; the external link "Open the privacy page (new tab)" opens `/privacy` with an external-link icon.
+- Career Profiles step: selectable tiles render each profile's icon, accent, name, short hook and a uniform 2-line-clamped description from `profilePresentation`; tile heights and row positions stay stable when tiles are selected (no expansion, grid holes or row jumps). Profiles matching the entered current role are labelled "Suggested for you" without excluding the rest. Primary selection lives in a separate `<fieldset>` with `<legend>Primary profile</legend>` below the grid, showing 44px radio rows only for selected profiles with the explanation "powers your dashboard quick start, Coding Lab default and Progress view; change later in Settings".
+- Gemini API key step: one two-option choice — "Use my Gemini API key" (input, "Get a Gemini API key" external link, single primary "Add & verify key" action) or "Continue in limited mode" (one primary action, short reassurance that Study workspaces, Career Profiles, available Coding Lab challenges and key-free Interview Drills stay available). No duplicate checkbox + button. Owner accounts see the app-managed key state and tier disclosure.
+- Checkbox accessible names are the short profile display name with hook/description/suggestion exposed as `aria-describedby`; each primary radio is named `Primary profile: <Profile name>` with its decorative "Selected" tag hidden from accessible names.
+- Consent step: plain-language heading and scannable bold-lead summary bullets; the exact notice text stays available in an expandable "Show full notice text" details block; show a human-readable "Updated <date>" instead of a raw notice version id; the external link "Open the privacy page (new tab)" opens `/privacy` with an external-link icon. Consent copy uses plain "workspace owner may use the app-managed key" wording rather than internal "legacy owner" jargon.
 - Edit mode (`/onboarding?mode=edit`) keeps a persistent "Back to Settings" path and honest step state, and is reachable from Settings → Developer Profile via "Re-run guided setup".
 
 ### Dashboard
@@ -96,27 +97,36 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Recent interview sessions.
 - Latest comparable performance summary.
 - A short list of priority skill gaps/recommendations.
-- A limited-mode status is visible in the main content; the stage owns the single primary "Add Gemini API key" action, with the status notice showing only the external "Get a Gemini API key" help link. The AI budget card is replaced or annotated as inactive until a key is added (no duplicate unlock link). The "Your first week" checklist keeps its guidance text without a repeated action-button row; new learners see one set of Study/Career Profile/Coding Lab actions in "Your first step".
+- A limited-mode status is visible in the main content; the stage owns the single primary "Add Gemini API key" action, with the status notice showing only the external "Get a Gemini API key" help link. The AI budget card is replaced or annotated as inactive until a key is added (no duplicate unlock link). The "Your first step" card names key-free Interview Drills alongside Study/Career Profile/Coding Lab; "Your first week" keeps guidance text without a repeated action-button row (single solid primary per area).
 - Avoid dense charts in MVP.
 
 ### Career Profiles
 - Profile picker uses icon + name + hook + selected state; saved primary/default profile is honoured and pinned first.
 - Learning map, category table of contents, exclusive competency accordions, per-skill 44px "Evidence details" disclosures, rubric dimensions, suggested learning order, hands-on practice and interview-only Engineering Manager state.
+- CTA row includes an outline "Interview Drills" link to the selected profile's deck. With AI available, "Start interview" is the solid primary; in limited mode it becomes "Add Gemini API key" (solid) linking to Settings so the limited CTA matches the key gate.
 
 ### Study
-- Index lists existing workspaces first with resume-first emphasis; creation form is collapsed unless prefilled and respects the default Career Profile.
+- Index lists existing workspaces first with resume-first emphasis; creation form is collapsed unless prefilled and respects the default Career Profile. Page and workspace copy distinguish what works without a key (mission, notes, resources, learning records, Interview Drills) from key-gated generation (lessons, retrieval quizzes, references).
 - Workspace is a two-column layout at XL (left: Mission, Lessons, Resources; right sticky rail: Reference, Learning records, Notes) with a sticky section nav and counts. Mission renders first with an Edit toggle; secondary sections use collapsed disclosures.
 - Lesson prose caps at 15–16px and ~68ch; Markdown headings inside a lesson sit at H4 under the lesson H3 (page sections H2); one-win callout, source chips, follow-up and retrieval quiz are grouped; quiz exposes feedback/explanation and attempt history. "One win" and "Retrieval quiz" are labels, not skipped heading levels.
-- AI-dependent generation actions use the shared AI-access notice in limited mode and stay disabled with visible reasons.
+- Inline code never drops below 12px, including inside lesson tables (`text-[max(0.85em,12px)]`).
+- AI-dependent generation actions use the shared AI-access notice in limited mode, with an outline key CTA so it never competes with a task primary, and stay disabled with visible reasons.
 
 ### Coding Lab
 - Preselects the default Career Profile; all eight track tabs remain reachable (wrapping tabs on desktop, compact select on mobile); filters by language and difficulty; opens one challenge workspace at a time with challenge list/select.
-- Engineering Manager shows an explicit "interview-only track" state with an interview CTA rather than silently falling back; in limited mode that CTA becomes "Add Gemini API key to practice" linking to Settings.
+- Engineering Manager shows an explicit "interview-only track" state with an interview CTA rather than silently falling back; in limited mode that CTA becomes "Add Gemini API key to practice" linking to Settings, with an outline Interview Drills link.
 - Shows test results, attempt history, load/reload of attempts and consent-gated AI coaching.
+- In limited mode the AI notice uses an outline key CTA and external help link, leaving "Run tests" as the single solid primary. The code editor uses Signal Studio Monaco themes (`studio-light`/`studio-dark`) with token-derived backgrounds, accessible syntax and comment colors (≥4.5:1 in both themes) instead of the default neutral-grey `vs-dark`.
+
+### Interview Drills
+- Authenticated route `/drills` (optional `?profile=`), primary nav item "Interview Drills". Works with no Gemini key for every Career Profile, including interview-only Engineering Manager.
+- Per-profile pre-authored decks (at least 3 drills each) with title, competency, rubric focus, interview prompt, hidden key points, model answer outline and follow-up probe.
+- One active drill workspace at a time: prompt → "Reveal key points" → required self-rating radio group ("Needs more practice" / "Solid" / "Strong" with definitions) → immediate coaching feedback and next step → optional Next drill / Replay. Progress (`N of M drilled`) and ratings persist per account in `localStorage` under `interview-drills-v1:<first 24 hex chars of sha256 of the normalised email>` (SSR-safe/defensive, no raw email stored); sign-out, Delete all data and Delete account clear all drill progress keys. The inline reset confirmation focuses "Keep progress", announces the prompt via `role="status"`, restores focus to the trigger on cancel and moves focus to the progress line on confirm.
+- 44px controls, H1 → H2 → H3 hierarchy, fieldset/legend for rating, profile switcher with icons/accents and all eight profiles reachable, single sensible primary (Reveal key points before reveal; Next drill after rating), zero overflow at 320–1440 light/dark.
 
 ### Limited mode and Gemini API key access
-- AI features require the user's own verified, encrypted Gemini API key (the legacy owner may use the app-managed key). Users without a usable key or current AI consent are in limited mode: Career Profiles, Study workspaces with existing content, Coding Lab test execution, Job Descriptions and Resume remain usable.
-- Wherever AI is unavailable, show a canvas-token notice at the point of action (never a canvas-token notice inside a `.stage-panel`), with a 44px "Add Gemini API key" action linking to `/settings#gemini-key` (or `/settings#privacy` for consent issues) and a secondary route to Study or Coding Lab (or Study and the Career Profile learning map for interview-only tracks such as Engineering Manager). On Dashboard the stage owns the single primary unlock CTA and the notice renders as a compact status line plus external help link (`showAction={false}`); below `sm` the notice stacks its badge above the text so 320px screens keep full-width copy. Disabled AI submit buttons reference a visible explanation via `aria-describedby`.
+- AI features require the user's own verified, encrypted Gemini API key (the workspace owner may use the app-managed key). Users without a usable key or current AI consent are in limited mode: Career Profiles, Study workspaces with existing content (plus manual resources/notes/records), Coding Lab test execution, Interview Drills, Job Descriptions and Resume remain usable.
+- Wherever AI is unavailable, show a canvas-token notice at the point of action (never a canvas-token notice inside a `.stage-panel`), with a 44px "Add Gemini API key" action linking to `/settings#gemini-key` (or `/settings#privacy` for consent issues) and a secondary route to Study, Interview Drills or Coding Lab (or Study, Interview Drills and the Career Profile learning map for interview-only tracks such as Engineering Manager). Limited-mode notice copy is accurate about what stays available: key-free Study tools, Career Profiles, available Coding Lab challenges and Interview Drills (never "everything else still works"). On Dashboard the stage owns the single primary unlock CTA and the notice renders as a compact status line plus external help link (`showAction={false}`); on surfaces where a task primary still works (Coding Lab, Study workspace) the notice uses `actionVariant="outline"` so there is only one solid primary per area; for the interview-only Engineering Manager Coding Lab card the card CTA is the single solid primary and the top notice hides its duplicate Add-key action. Below `sm` the notice stacks its badge above the text so 320px screens keep full-width copy. Disabled generation/feedback/submit buttons reference their visible explanation via `aria-describedby`.
 - `/settings#gemini-key` places keyboard focus on the key input (or the key card) and the key card avoids repeating an inline "Add API key" link beside the input and button.
 - Tier disclosure (free/paid/unknown) is shown in Settings and onboarding key entry; on other AI surfaces it is a compact expandable note rather than a repeated full-width banner.
 - "Get a Gemini API key" links to Google AI Studio with `target="_blank"` and `rel="noreferrer noopener"`.
@@ -132,6 +142,8 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Interview Mode / Learning Mode.
 - Show estimated AI budget reservation before start.
 - Review concise interview coverage summary; do not expose hidden rubrics or answer keys.
+- The submit action is "Review session plan" (desktop and mobile) because it creates a ready session for review on `/interviews/{id}` before the final "Start interview" action.
+- Limited/consent-blocked users see a focused unlock gate card (no fillable blocked form) with a single solid key/consent CTA, outline Study/Interview Drills/Coding Lab or Career Profile routes, and no dead-end controls.
 
 ### Interview workspace
 - Keep active question, answer area, timer, and controls visually distinct.
@@ -142,7 +154,7 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Show 90-minute warning and 120-minute maximum.
 - Interview Mode must not display scores or evaluation coaching.
 - Voice must never be the only path; allow text fallback.
-- Monaco Editor appears only when a coding exercise is active; use C# syntax highlighting.
+- Monaco Editor appears only when a coding exercise is active; use C#/Python syntax highlighting. Editor themes are defined from Signal Studio tokens (`studio-light`/`studio-dark`): light background `#FFFFFF`, dark background `#0B1310`, accessible comments (`#5C6E68` light 5.40:1; `#8FA59E` dark 7.21:1) and AA syntax colors. The loader stays self-hosted under `/monaco/vs` for the self-only CSP.
 
 ### Interview results
 - Overall score and five dimensions.
@@ -183,13 +195,13 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Privacy & AI: AI consent and voice consent state, scannable notice bullets and withdrawal.
 - Data: delete all data with a typed confirmation whose vocabulary is consistent across trigger/title/confirm; confirmation input is linked to the consequence text via `aria-describedby`.
 - Account: signed-in email, export data, sign out and delete account with typed confirmation, `aria-describedby` consequence text and re-auth notice.
-- Destructive triggers stay visually calmer than primary save actions (outline/danger treatment); the solid destructive fill is reserved for the confirmation dialog action.
+- Destructive triggers stay visually calmer than primary save actions (shared `destructiveOutline` variant); the solid destructive fill is reserved for the confirmation dialog action.
 
 ## 7. Component rules
 
 ### Buttons
-- Primary, Secondary, Subtle, Destructive variants.
-- Primary reserved for the key action.
+- Primary, Secondary, Subtle, Destructive (`destructive`, solid confirmation only) and `destructiveOutline` (calm destructive trigger: outline surface + danger text/border, hover danger tint) variants. Use `destructiveOutline` for every destructive trigger across the app (Settings delete data/account, delete interview/document, ready-review Abandon, End/Abandon in interview/voice rooms, Study resource/record delete triggers); reserve solid `destructive` for the final confirmation button inside the confirmation dialog or inline confirm step.
+- Primary reserved for the key action; one solid primary per logical area/viewport (including limited-mode notices paired with an existing task primary, which use the outline variant).
 - Use verb-led labels.
 - Disabled state explains why when not obvious.
 - Loading state prevents duplicate submission.
@@ -254,6 +266,7 @@ Target WCAG 2.2 AA:
 ## 10. Privacy cues
 
 - Before first AI use, explain what data is sent to Google Gemini (onboarding consent step and Settings Privacy).
+- `/privacy` and onboarding show human-readable notice dates ("Updated December 19, 2026") instead of raw version ids, and use plain "workspace owner" wording rather than internal "legacy owner" jargon.
 - Each account is isolated; user Gemini API keys are verified, encrypted at rest and never shown back. Show masked key metadata and free/paid/unknown tier disclosure where relevant.
 - Show microphone permission and active voice state clearly.
 - State that the application stores text transcripts but does not retain audio recordings.
@@ -266,7 +279,7 @@ Target WCAG 2.2 AA:
 - [ ] Signal Mint is used consistently in light and dark themes.
 - [ ] No Fluent Blue (`#0F6CBD`) remains in tokens or components.
 - [ ] Signal motif is decorative only, `aria-hidden`, and static under reduced motion.
-- [ ] All seven navigation destinations are represented.
+- [ ] All eleven navigation destinations are represented.
 - [ ] Interview workspace prioritizes the question and answer.
 - [ ] Interview Mode hides scores and coaching until completion.
 - [ ] Voice and text fallback states are clear.
