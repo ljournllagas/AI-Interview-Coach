@@ -31,7 +31,7 @@ The Interview's final scored summary, generated on every path that ends an Inter
 _Avoid_: Feedback, results, summary
 
 **Deletion Tombstone**:
-A minimal record kept after deleting an Interview, Job Description, Resume or all data so a restored backup cannot resurrect it.
+A minimal, user-scoped record (carrying the owning User id) kept after deleting an Interview, Job Description, Resume, all of one User's data or a User account so a restored backup cannot resurrect it; account tombstones delete that User and their rows only.
 _Avoid_: Delete log, audit trail
 
 **Live Session**:
@@ -228,7 +228,7 @@ _Avoid_: Hold, prepayment
 
 **User**:
 One verified Google account with its own isolated data, onboarding state and Gemini API key; optionally the legacy owner that claims pre-multi-user data via the configured owner email.
-_Avoid_: Account, tenant, member
+_Avoid_: Tenant, member (the API/UI `/account` surface and "Account section" refer to the signed-in User's identity, export, deletion and sign-out controls; they do not name a separate entity)
 
 **Legacy Owner**:
 The single User row that owns all data created before multi-user accounts existed, claimed on first verified Google sign-in with the configured `AllowedGoogleEmail`; only this user may optionally use the app-managed Gemini key.
