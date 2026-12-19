@@ -21,7 +21,7 @@
 - Google OIDC accepts any account with `email_verified = true`, non-empty `sub` and non-empty `email`; rejected sign-ins redirect `/signin?error=1` (no cookie); `google_sub` is authoritative; conflicting email/`sub` is never auto-merged.
 - Auth cookie principal carries the immutable `user_id` claim; every authenticated request checks the `users` row exists; deleted-session API 401 stays the existing empty cookie-auth 401.
 - Onboarding steps in order: `profile`, `career-profiles`, `gemini-key`, `consent`. `profile` complete when `displayName` and `currentRole` are non-whitespace; `career-profiles` when at least one selected with exactly one primary; `gemini-key` when active personal key OR legacy owner `app_managed_key_enabled` OR `limited_mode_acknowledged_at` set; `consent` when AI consent state is `current`. `currentStep` is always the first incomplete step or `null`; completion is sticky (`onboarding_completed_at != null`).
-- Onboarding gate: authenticated non-allowlisted `/api/v1/*` returns 403 ProblemDetails `code = "ONBOARDING_REQUIRED"` with `currentStep` extension and no state change. Allowlist: `GET /api/v1/bootstrap`; `GET /api/v1/onboarding`; `POST /api/v1/onboarding/limited-mode`; `GET/PUT /api/v1/developer-profile`; `GET/PUT /api/v1/career-profile-selections`; `GET /api/v1/career-profiles[/…]`; `GET/PUT/DELETE /api/v1/settings/gemini-key`; `PUT /api/v1/settings/gemini-key/app-managed`; `POST /api/v1/settings/consent`; `/api/v1/test/reset` (Testing only). `/onboarding` canonicalizes incomplete deep links to `currentStep` and preserves a sanitized local `returnUrl`; completed `/onboarding` redirects `/` unless `?mode=edit` (Finish returns `/settings`).
+- Onboarding gate: authenticated non-allowlisted `/api/v1/*` returns 403 ProblemDetails `code = "ONBOARDING_REQUIRED"` with `currentStep` extension and no state change. Allowlist exact paths: `GET /api/v1/bootstrap`; `GET /api/v1/onboarding`; `POST /api/v1/onboarding/limited-mode`; `GET/PUT /api/v1/developer-profile`; `GET/PUT /api/v1/career-profile-selections`; `GET /api/v1/career-profiles`; `GET /api/v1/career-profiles/{key}`; `GET/PUT/DELETE /api/v1/settings/gemini-key`; `PUT /api/v1/settings/gemini-key/app-managed`; `POST /api/v1/settings/consent`; `/api/v1/test/reset` (Testing only). `/onboarding` canonicalizes incomplete deep links to `currentStep` and preserves a sanitized local `returnUrl`; completed `/onboarding` redirects `/` unless `?mode=edit` (Finish returns `/settings`).
 - `PUT /api/v1/career-profile-selections` validation precedence: (1) shape errors -> 400 ValidationProblem (`profileKeys`/`primaryProfileKey`); (2) well-formed empty `profileKeys: []` -> 409 `CAREER_PROFILE_SELECTION_REQUIRED` detail `Select at least one Career Profile.` regardless of primary; (3) missing/blank primary -> 400 field `primaryProfileKey`; (4) unknown/inactive profile key -> 400 field `profileKeys`; (5) primary not in set -> 400 field `primaryProfileKey`; success -> 200 `{ profiles: [{ profileKey, displayName, description, isPrimary, selectedAt }] }`.
 - Key encryption config: `UserKeyEncryption:ActiveVersion` (positive int) and `UserKeyEncryption:Keys:<version>` (base64 32-byte key); AES-256-GCM, 12-byte nonce, 16-byte tag, AAD `user-gemini-key:<userId>`; store `encryption_key_version`; lazy upgrade to active version; readiness/startup fails closed when missing/invalid.
 - Key states `missing|active|invalid|revoked`; sources `personal|app_managed|none`; tiers `free|paid|unknown`; masked key is `••••••••` + last 4; key input trimmed length 1-500 with no control characters; PUT verifies `GET https://generativelanguage.googleapis.com/{ApiVersion}/models/{EconomyModelId}` with header `x-goog-api-key`.
@@ -40,7 +40,7 @@
 
 ## Review Focus
 
-- Cross-tenant leak through a raw-SQL or cache path missing `user_id` -> covered by `TenantIsolationTests` and `DocumentAnalysisCacheIsolationTests` in Task 7.
+- Cross-tenant leak through a raw-SQL or cache path missing `user_id` -> covered by `TenantIsolationTests` (including the two-user identical-text cache/ledger test) and `LedgerIsolationTests` in Task 7.
 - Legacy owner data/backfill broken or migration fails on existing rows -> covered by `MultiUserMigrationTests` in Task 1.
 - Plaintext key exposed through DB/log/response/export or ciphertext moved between users -> covered by `UserKeyCipherTests` (Task 5), `GeminiKeyEndpointTests` log/DB/response checks (Task 5), and `AccountExportTests` (Task 8).
 - Billing-disabled 403 wiping a valid key, free tier treated as paid, or quota retried blindly -> covered by `GeminiErrorClassifierTests` and `GeminiProviderKeyTests` in Tasks 5–6.
@@ -61,7 +61,7 @@
 - Create: `src/InterviewCoach.Infrastructure/Persistence/Migrations/<timestamp>_AddMultiUserAccountsAndUserKeys.cs` (use `dotnet ef migrations add AddMultiUserAccountsAndUserKeys --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`) + updated `AppDbContextModelSnapshot.cs`
 - Modify: `src/InterviewCoach.Infrastructure/Persistence/AppDbContext.cs`; all existing domain entities under `src/InterviewCoach.Domain/{Ai,Audit,Deletion,DeveloperProfiles,Documents,Interviews,PrepBriefs,Progress,Settings,Study}/` to implement `IUserOwned` (add `public Guid UserId { get; set; }`); `AppSettings` and `DeveloperProfile` remove `Id`/`DefaultCareerProfileKey`; `AuditEvent`/`DeletionTombstone` add nullable `Guid? UserId`
 - Modify: all existing files in `src/InterviewCoach.Infrastructure/Persistence/Configurations/` for `user_id` columns/FKs/indexes; `DeveloperProfiles/DeveloperProfileService.cs`, `Application/DeveloperProfiles/DeveloperProfileService.cs`, `Api/Endpoints/DeveloperProfileEndpoints.cs`, `Infrastructure/Deletion/DeletionService.cs` (remove `DefaultCareerProfileKey` references only), `Infrastructure/Settings/SettingsService.cs` (no `Id` usage), `Api/Program.cs` (register `ICurrentUser` scoped `HttpContextCurrentUser`; `AddDbContext` constructor gets `ICurrentUser` automatically)
-- Test: `tests/InterviewCoach.IntegrationTests/Persistence/MultiUserMigrationTests.cs`; update `tests/InterviewCoach.IntegrationTests/Persistence/InitialMigrationTests.cs`, `DeletionTombstoneMigrationTests.cs`, `Infrastructure/ApiFactory.cs`, `Infrastructure/ApiClient.cs` (helper “complete onboarding” header is added in Task 2), `Deletion/DeletionTestBase.cs` raw SQL; `tests/InterviewCoach.IntegrationTests/Endpoints/DeveloperProfileTests.cs`, `Endpoints/TestResetEndpointTests.cs`, `Deletion/AllDataDeletionTests.cs` references to removed `DefaultCareerProfileKey`
+- Test: `tests/InterviewCoach.IntegrationTests/Persistence/MultiUserMigrationTests.cs`; update `tests/InterviewCoach.IntegrationTests/Persistence/InitialMigrationTests.cs`, `DeletionTombstoneMigrationTests.cs`, `InterviewMigrationTests.cs`, `DocumentMigrationTests.cs`, `VoiceMigrationTests.cs`, `Infrastructure/ApiFactory.cs`, `Deletion/DeletionTestBase.cs` raw SQL, `Interviews/InterviewTestBase.cs`, `Endpoints/TestResetEndpointTests.cs`, `Study/StudyTests.cs`, `Endpoints/DeveloperProfileTests.cs`, `Deletion/AllDataDeletionTests.cs` raw SQL/seeds that use `WHERE id = 1`, `UPDATE app_settings`, omitted `user_id`, or removed `DefaultCareerProfileKey`; Task 2 updates `Infrastructure/ApiClient.cs`
 
 **Interfaces:**
 - Consumes: existing EF entities/configurations/migrations.
@@ -72,11 +72,11 @@
   - static constants: `KeyStatuses.Active/Invalid/Revoked`, `KeyTiers.Free/Paid/Unknown`, `KeySources.Personal/AppManaged/None`
   - `IUserOwned { Guid UserId { get; set; } }`
   - `ICurrentUser { Guid? UserId { get; } Guid RequireUserId(); }`; `SystemCurrentUser(Guid? userId)`; `HttpContextCurrentUser(IHttpContextAccessor accessor)` reading claim `"user_id"` (returns null if missing/invalid)
-  - `AppDbContext.LegacyOwnerId = Guid.Parse("00000000-0000-0000-0000-000000000001")`; `AppDbContext(DbContextOptions<AppDbContext> options)` (direct/system context uses `SystemCurrentUser(LegacyOwnerId)`) and `AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser)` (DI); `public Guid? CurrentUserId`; global filter `e => CurrentUserId != null && e.UserId == CurrentUserId` on every `IUserOwned`; `SaveChangesAsync` stamps new rows with `CurrentUserId`, throws `InvalidOperationException` if a row's `UserId` is assigned to another user, and rejects owner changes on modified rows. `Users` table is queried unfiltered.
+  - `AppDbContext.LegacyOwnerId = Guid.Parse("00000000-0000-0000-0000-000000000001")`; `AppDbContext(DbContextOptions<AppDbContext> options)` (direct/system context uses `SystemCurrentUser(LegacyOwnerId)`) and `AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser)` (DI); `public Guid? CurrentUserId`; global filter `e => CurrentUserId != null && e.UserId == CurrentUserId` on every `IUserOwned`; `Users` table is queried unfiltered. `SaveChangesAsync` ownership contract: on new `IUserOwned` rows, if `CurrentUserId` is non-null, stamp blank `UserId` with it and throw `InvalidOperationException` when a non-empty `UserId` differs; if `CurrentUserId` is null (anonymous DI context, e.g. first sign-in registration) require the caller to supply a non-empty `UserId` explicitly and throw if it is blank (anonymous code can insert rows only for the user it just created); on modified rows reject any `UserId` change. Parent-ownership validation: before saving added/modified `IUserOwned` child rows, look up each referenced user-owned parent (`JobDescriptionVersion.JobDescriptionId`, `ResumeVersion.ResumeId`, `InterviewTurn.InterviewId`, `TranscriptSegment.InterviewId`, `AnswerEvaluation.InterviewId/TurnId`, `InterviewReport.InterviewId`, `PracticeDrill.SourceInterviewId/SourceTurnId/SourcePrepBriefId`, `PrepBrief.JobDescriptionVersionId/ResumeVersionId`, `LearningRecommendationSource.RecommendationId/InterviewId`, `SkillAssessment.InterviewId/TurnId`, `StudyResource.StudyWorkspaceId`, `StudyLesson.StudyWorkspaceId/PrimaryResourceId`, `StudyReferenceDoc.StudyWorkspaceId`, `StudyLearningRecord.StudyWorkspaceId`, `StudyQuizAttempt.StudyLessonId`) and throw `InvalidOperationException` if an existing parent's `UserId` differs from the child's `UserId`; missing parents are left to the database FK. `Users` table is queried unfiltered.
   - Migration backfill: insert legacy owner (`is_legacy_owner=true`, `app_managed_key_enabled=true`, `app_managed_key_tier='unknown'`), add `user_id` columns, backfill legacy owner, copy active `default_career_profile_key` into `user_career_profiles` primary, make `user_id` NOT NULL + FKs + indexes, drop singleton checks/`id` columns and `default_career_profile_key`, replace unique indexes incl `ai_usage_ledger (user_id, operation_id)`.
 - Test helper: `ApiFactory.CreateDbContext()` returns context with `SystemCurrentUser(LegacyOwnerId)`; add `CreateDbContext(Guid userId)` building `new AppDbContext(options, new SystemCurrentUser(userId))`.
 
-- [ ] **Step 1: Write failing migration tests.**
+- [ ] **Step 1: Write failing migration and ownership tests.**
 
 ```csharp
 // tests/InterviewCoach.IntegrationTests/Persistence/MultiUserMigrationTests.cs
@@ -101,18 +101,35 @@ public sealed class MultiUserMigrationTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task Pre_change_data_is_backfilled_to_legacy_owner_and_default_profile_is_copied()
+    public async Task Pre_change_data_is_backfilled_for_all_owned_groups_and_default_profile_is_copied()
     {
         var cs = await api.CreateIsolatedDatabaseAsync();
-        // Apply migrations up to AddStudyLessonWorkspaceIndex, seed settings/profile(dotnet-backend-engineer) + one resume/JD/interview row via SQL, then apply latest migration.
-        // Assert every backfilled row has UserId == LegacyOwnerId; user_career_profiles has dotnet-backend-engineer primary; default_career_profile_key column absent; ai_usage_ledger unique index is on (user_id, operation_id).
+        // Apply migrations up to AddStudyLessonWorkspaceIndex; seed via SQL settings/profile(default_career_profile_key='dotnet-backend-engineer'),
+        // resume+version, job_description+version, interview+turn+evaluation+report, skill_assessment, learning_plan_item,
+        // study_workspace+lesson+quiz_attempt, ai_usage_ledger row, audit_event row; apply latest migration.
+        // Assert each seeded table row has user_id == LegacyOwnerId; user_career_profiles has dotnet-backend-engineer primary;
+        // default_career_profile_key column absent; ai_usage_ledger unique index is (user_id, operation_id); audit_events.user_id and deletion_tombstones.user_id backfilled.
+    }
+
+    [Fact]
+    public async Task Child_referencing_another_users_parent_is_rejected_before_insert()
+    {
+        // Create two HTTP users A and B via signed-in requests; with factory.CreateDbContext(userAId), add StudyResource pointing at user B's StudyWorkspace;
+        // Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(...)); assert no row persisted.
+    }
+
+    [Fact]
+    public async Task Anonymous_context_requires_explicit_user_id_and_rejects_blank()
+    {
+        // new AppDbContext(options, new SystemCurrentUser(null)): adding AppSettings { UserId = Guid.Empty } throws InvalidOperationException;
+        // adding AppSettings { UserId = newUserId } succeeds when explicit id supplied.
     }
 }
 ```
 
 - [ ] **Step 2: Run `dotnet test tests/InterviewCoach.IntegrationTests --filter FullyQualifiedName~MultiUserMigrationTests -v:q`; expect fail (`Users` DbSet/columns missing).**
 - [ ] **Step 3: Add domain entities/interfaces/configurations, rewrite `AppDbContext` scoping/stamping, update `DeveloperProfile` service/endpoints to remove `defaultCareerProfileKey`, register `HttpContextCurrentUser`, generate and hand-edit the migration.**
-- [ ] **Step 4: Update impacted tests/helpers (`InitialMigrationTests` table list/seed assertions, `DeletionTombstoneMigrationTests` 6 columns with nullable `user_id`, `DeletionTestBase` raw SQL inserts include `user_id`, `DeveloperProfileTests` remove default-field assertions). Run `dotnet build` then `dotnet test -v:q`; expect pass.**
+- [ ] **Step 4: Update impacted tests/helpers (`InitialMigrationTests` table list/seed assertions, `DeletionTombstoneMigrationTests` 6 columns with nullable `user_id`, `DeletionTestBase`, `InterviewTestBase`, `StudyTests`, `InterviewMigrationTests`, `DocumentMigrationTests`, `VoiceMigrationTests`, `TestResetEndpointTests`, `AllDataDeletionTests` raw SQL seeds with `user_id`, `DeveloperProfileTests` remove default-field assertions). Run `dotnet build` then `dotnet test -v:q`; expect pass.**
 - [ ] **Step 5: Commit (`feat(schema): add user-owned tables, query scoping and backfill migration`).**
 
 ### Task 2: Public Google registration, legacy owner claim, user_id cookie claim and test auth helpers
@@ -122,7 +139,7 @@ public sealed class MultiUserMigrationTests(ApiFactory api)
 **Files:**
 - Create: `src/InterviewCoach.Application/Auth/SignInAccount.cs`, `LegacyOwnerPolicy.cs`
 - Create: `src/InterviewCoach.Infrastructure/Users/UserAccountService.cs`
-- Modify: `src/InterviewCoach.Api/Auth/SignInDecision.cs`, `AuthSetup.cs`, `TestAuthHandler.cs`, `AuthEndpoints.cs` (`/auth/me` email/onboardingCompleted for now; onboardingStep added Task 3), `src/InterviewCoach.Application/Audit/IAuditLog.cs`, `src/InterviewCoach.Infrastructure/Audit/AuditLog.cs`
+- Modify: `src/InterviewCoach.Api/Auth/SignInDecision.cs`, `AuthSetup.cs`, `TestAuthHandler.cs`, `AuthEndpoints.cs` (`/auth/me` email/onboardingCompleted for now; onboardingStep added Task 3), `src/InterviewCoach.Application/Audit/IAuditLog.cs`, `src/InterviewCoach.Infrastructure/Audit/AuditLog.cs`, `src/InterviewCoach.Api/Program.cs` (register `UserAccountService` scoped)
 - Delete: `src/InterviewCoach.Application/Auth/AllowedEmailPolicy.cs`
 - Test: `tests/InterviewCoach.IntegrationTests/Auth/PublicRegistrationTests.cs`; update `Auth/AuthFlowTests.cs`, `Auth/LoginChallengeTests.cs`, `Infrastructure/ApiClient.cs`, `tests/InterviewCoach.UnitTests/Auth/AllowedEmailPolicyTests.cs` -> `LegacyOwnerPolicyTests.cs`
 
@@ -135,7 +152,7 @@ public sealed class MultiUserMigrationTests(ApiFactory api)
   - `UserAccountService(AppDbContext db, TimeProvider clock, IAuditLog audit, IConfiguration configuration)`:
     - `Task<SignInAccount?> SignInAsync(string? email, string? googleSubject, bool emailVerified, CancellationToken ct)`
     - `Task MarkOnboardingCompleteForTestsAsync(Guid userId, CancellationToken ct)` (Testing-only helper sets `OnboardingCompletedAt = clock.GetUtcNow()`)
-    - Rules: verify email/sub; normalize email; find by `GoogleSubject`; update email when not colliding; reject collision with another user; if not found and unclaimed legacy placeholder (`IsLegacyOwner && GoogleSubject == null`) matches `AllowedGoogleEmail` and no other user has email -> claim placeholder; else create `User` + default `AppSettings { UserId }` + default `DeveloperProfile { UserId }` in one transaction; audit `auth.sign_in` (with user id) or `auth.sign_in_denied` (`reason`: `unverified|malformed|email_conflict`, no email in metadata).
+    - Rules: verify email/sub; normalize email; find by `GoogleSubject`; update email when not colliding; reject collision with another user; if not found and unclaimed legacy placeholder (`IsLegacyOwner && GoogleSubject == null`) matches `AllowedGoogleEmail` and no other user has email -> claim placeholder; else create `User` + default `AppSettings { UserId = user.Id, UpdatedAt = now }` + default `DeveloperProfile { UserId = user.Id, UpdatedAt = now }` in one transaction (anonymous context supplies explicit `UserId` per Task 1 contract); audit `auth.sign_in` (with user id) or `auth.sign_in_denied` (`reason`: `unverified|malformed|email_conflict`, no email in metadata).
   - `SignInDecision.ApplyAsync(HttpContext ctx, string? email, bool emailVerified, string? googleSubject, CancellationToken ct) -> Task<SignInAccount?>`.
   - `TestAuthHandler`: headers `X-Test-Email` (default config `AllowedGoogleEmail`), `X-Test-Google-Sub` (default `"test-sub:" + email.Trim().ToLowerInvariant()`), `X-Test-Email-Verified` (default `"true"`), `X-Test-Skip-Onboarding: true` calls `MarkOnboardingCompleteForTestsAsync`; cookie claims `email`, `user_id`, `issued_at`.
   - `AuthSetup`: OIDC `OnTokenValidated` reads `sub`, calls `SignInDecision.ApplyAsync`, rejects to `/signin?error=1`, adds `user_id` claim; `OnValidatePrincipal` rejects/signs out when `user_id` claim missing/invalid or `db.Users` has no matching row (query `Users` unfiltered).
@@ -192,7 +209,7 @@ public async Task Legacy_owner_email_claims_placeholder_preserving_existing_rows
 - Create: `src/InterviewCoach.Infrastructure/Users/OnboardingService.cs`
 - Create: `src/InterviewCoach.Api/Endpoints/OnboardingEndpoints.cs`
 - Create: `src/InterviewCoach.Api/Security/OnboardingGate.cs`
-- Modify: `src/InterviewCoach.Api/Program.cs` (register `OnboardingService`, map `OnboardingEndpoints`, `app.UseOnboardingGate()` after auth/authorization), `Endpoints/BootstrapEndpoints.cs`, `Endpoints/AuthEndpoints.cs`
+- Modify: `src/InterviewCoach.Api/Program.cs` (register `OnboardingService`, map `OnboardingEndpoints`, `app.UseOnboardingGate()` after auth/authorization), `Endpoints/BootstrapEndpoints.cs`, `Endpoints/AuthEndpoints.cs`, `Endpoints/DeveloperProfileEndpoints.cs` (after successful `PUT` call `OnboardingService.SyncCompletionAsync`), `Endpoints/SettingsEndpoints.cs` (after successful `POST /consent` call `OnboardingService.SyncCompletionAsync`; reject/withdraw unchanged)
 - Test: `tests/InterviewCoach.IntegrationTests/Onboarding/OnboardingGateTests.cs`
 
 **Interfaces:**
@@ -208,7 +225,7 @@ public async Task Legacy_owner_email_claims_placeholder_preserving_existing_rows
     - `Task<OnboardingView> AcknowledgeLimitedModeAsync(CancellationToken ct)` (sets `LimitedModeAcknowledgedAt = now`, calls SyncCompletion);
     - `Task<bool> IsGateOpenAsync(CancellationToken ct)` (`user.OnboardingCompletedAt != null`);
     - `Task<OnboardingSummary> GetSummaryAsync(CancellationToken ct)` -> `new(user.OnboardingCompletedAt != null, view.CurrentStep)`.
-  - `OnboardingGate` allowlist per Global Constraints; authenticated incomplete non-allowlisted `/api/v1/*` returns `ProblemMapping.Problem(403, "ONBOARDING_REQUIRED", "Complete onboarding to continue.")` with extension `currentStep`; `X-Test-Skip-Onboarding` makes user completed so existing tests pass gate.
+  - `OnboardingGate` allowlist per Global Constraints; authenticated incomplete non-allowlisted `/api/v1/*` returns `ProblemMapping.Problem(403, "ONBOARDING_REQUIRED", "Complete onboarding to continue.")` with extension `currentStep`. `OnboardingGate` never reads `X-Test-Skip-Onboarding` (there is no production/test header bypass in the gate); only the Testing-only `TestAuthHandler` in Task 2 handles that header by marking the test user completed at sign-in. All four completion-capable mutations call `SyncCompletionAsync`: `PUT /developer-profile` (Task 3), `POST /settings/consent` (Task 3), `PUT /career-profile-selections` (Task 4), `PUT /settings/gemini-key` (Task 5), plus limited-mode (Task 3 service method).
   - `POST /api/v1/onboarding/limited-mode` body must be JSON object with boolean `acknowledge == true`; otherwise 400 ValidationProblem field `acknowledge`; success 200 `OnboardingView`.
   - Bootstrap JSON: existing fields + `onboarding { complete, currentStep }`, `primaryCareerProfileKey`, `selectedCareerProfileKeys`, `aiAccess { keyState, keySource, maskedKey, tier, limitedMode, aiAvailable }`; `aiAvailable = onboarding complete && ai consent current && usable credential` (personal active OR owner app-managed enabled); `limitedMode = onboarding complete && no usable credential`; key metadata via policy.
   - `/auth/me` returns `{ email, onboardingCompleted, onboardingStep }` (`onboardingCompleted = user.OnboardingCompletedAt != null`, `onboardingStep` derived first incomplete or null).
@@ -236,7 +253,14 @@ public async Task Incomplete_user_is_gated_and_deep_link_api_returns_current_ste
 public async Task Limited_mode_requires_explicit_acknowledge_and_completes_when_other_steps_done()
 {
     // PUT profile {displayName,currentRole}; POST limited-mode {} -> 400 errors.acknowledge; false -> 400; true -> 200 currentStep "consent";
-    // seed a selected profile via factory.CreateDbContext(userId) or use selections endpoint later; POST consent {version new} -> onboarding complete sticky; withdraw consent -> currentStep consent but complete stays true and /api/v1/interviews allowed.
+    // seed a selected profile for this user via factory.CreateDbContext(userId) or use selections endpoint later; POST consent {version new} -> onboarding complete sticky; withdraw consent -> currentStep consent but complete stays true and /api/v1/interviews allowed.
+}
+
+[Fact]
+public async Task Profile_saved_last_sets_completion_timestamp_and_opens_gate()
+{
+    // Complete selections (seed row), key (POST limited-mode true), consent (POST current version) first; PUT profile {displayName,currentRole};
+    // GET /api/v1/onboarding -> completedAt non-null, currentStep null; GET /api/v1/interviews -> 200.
 }
 ```
 
@@ -308,7 +332,7 @@ Add cases: duplicate/blank/over-80 key -> 400 errors.profileKeys; missing/blank 
 - Create: `src/InterviewCoach.Infrastructure/Users/GeminiKeyService.cs`
 - Create: `src/InterviewCoach.Api/Endpoints/GeminiKeyEndpoints.cs`
 - Modify: `src/InterviewCoach.Api/Program.cs` (register options/cipher/verifier/scoped `GeminiKeyService`, map endpoints), `src/InterviewCoach.Api/Health/RequiredConfig.cs` (validate active encryption key config)
-- Test: `tests/InterviewCoach.UnitTests/Security/UserKeyCipherTests.cs`, `tests/InterviewCoach.UnitTests/Ai/GeminiErrorClassifierTests.cs`, `tests/InterviewCoach.IntegrationTests/Settings/GeminiKeyEndpointTests.cs`; add ApiFactory defaults `UserKeyEncryption:ActiveVersion=1`, `UserKeyEncryption:Keys:1=<base64 32 bytes>`, `AiConsent:CurrentVersion=2026-12-19-user-keys`? keep existing until Task 10; provide `WithGeminiKeyVerifier(FakeGeminiKeyVerifier)` helper
+- Test: `tests/InterviewCoach.UnitTests/Security/UserKeyCipherTests.cs`, `tests/InterviewCoach.UnitTests/Ai/GeminiErrorClassifierTests.cs`, `tests/InterviewCoach.IntegrationTests/Settings/GeminiKeyEndpointTests.cs`, update `tests/InterviewCoach.UnitTests/Health/RequiredConfigTests.cs` (base `Configuration()` includes `UserKeyEncryption:ActiveVersion=1` and a valid 32-byte `UserKeyEncryption:Keys:1`); add ApiFactory defaults `UserKeyEncryption:ActiveVersion=1`, `UserKeyEncryption:Keys:1=<base64 32 bytes>` (keep `AiConsent:CurrentVersion` unchanged until Task 10); provide `WithGeminiKeyVerifier(FakeGeminiKeyVerifier)` helper
 
 **Interfaces:**
 - Consumes: `AppDbContext`, `ICurrentUser`, `User`, `UserGeminiApiKey`, `GeminiKeyMetadataPolicy`, `OnboardingService`, `GeminiOptions`, `GeminiKeyContracts` (`GeminiKeyStates`, `GeminiKeySources`, `KeyTiers`), `TimeProvider`, `DocumentOutcome<T>`.
@@ -316,7 +340,7 @@ Add cases: duplicate/blank/over-80 key -> 400 errors.profileKeys; missing/blank 
   - `UserKeyEncryptionOptions { int ActiveVersion; Dictionary<string,string> Keys; byte[] GetKey(int version); bool IsValid(out string? error); }` + static `FromConfiguration(IConfiguration)`; active version key must decode to 32 bytes.
   - `EncryptedKey(byte[] Ciphertext, byte[] Nonce, byte[] Tag, int KeyVersion)`; `IUserKeyCipher { EncryptedKey Encrypt(Guid userId, string plaintext); string Decrypt(Guid userId, EncryptedKey encrypted); bool NeedsUpgrade(EncryptedKey encrypted); }`; `AesGcmUserKeyCipher(UserKeyEncryptionOptions options)` uses 12-byte nonce, 16-byte tag, AAD UTF8 `"user-gemini-key:" + userId.ToString("D")`; decrypt uses key for `encrypted.KeyVersion`; `NeedsUpgrade` = `KeyVersion != ActiveVersion`.
   - `GeminiErrorKind { BillingRequired, KeyInvalid, FreeTierQuota, RateLimited, QuotaExceeded, ProviderError, Transient }`; `GeminiErrorInfo(GeminiErrorKind Kind, string? Tier, int? RetryAfterSeconds)`; `GeminiErrorClassifier.Classify(HttpStatusCode status, string? body, string? retryAfterHeader)` implementing ordered rules + structured parsing in Global Constraints (JSON parse tolerant; never returns body text).
-  - `GeminiKeyVerificationKind { Valid, InvalidKey, BillingRequired, QuotaLimited, Failed, Unavailable }`; `GeminiKeyVerification(GeminiKeyVerificationKind Kind, string? Tier = null)`; `IGeminiKeyVerifier { Task<GeminiKeyVerification> VerifyAsync(string apiKey, CancellationToken ct); }`; `GeminiKeyVerifier(HttpClient http, GeminiOptions options)` calls `GET {BaseUrl}/{options.ApiVersion}/models/{Uri.EscapeDataString(options.EconomyModelId)}` with `x-goog-api-key`; maps 2xx Valid; 429 QuotaLimited with classifier tier; billing BillingRequired; key invalid InvalidKey; other 4xx Failed; 5xx/timeout/network Unavailable.
+  - `GeminiKeyVerificationKind { Valid, InvalidKey, BillingRequired, QuotaLimited, Failed, Unavailable }`; `GeminiKeyVerification(GeminiKeyVerificationKind Kind, string? Tier = null)`; `IGeminiKeyVerifier { Task<GeminiKeyVerification> VerifyAsync(string apiKey, CancellationToken ct); }`; `GeminiKeyVerifier(HttpClient http, GeminiOptions options)` calls `GET {BaseUrl}/{options.ApiVersion}/models/{Uri.EscapeDataString(options.EconomyModelId)}` with `x-goog-api-key`; maps 2xx only when the response body parses as a JSON object with a non-empty string `name` property (expected Gemini model object) -> Valid, otherwise 2xx unparseable/unexpected body -> Failed; 429 QuotaLimited with classifier tier; billing BillingRequired; key invalid InvalidKey; other 4xx Failed; 5xx/timeout/network Unavailable.
   - `GeminiKeyService(AppDbContext db, ICurrentUser currentUser, IUserKeyCipher cipher, IGeminiKeyVerifier verifier, TimeProvider clock)`:
     - `Task<GeminiKeyMetadata> GetAsync(CancellationToken ct)`
     - `Task<DocumentOutcome<GeminiKeyMetadata>> SaveAsync(JsonElement body, CancellationToken ct)` validation field `apiKey` (messages: `Enter your Gemini API key.` / `API key must be 500 characters or fewer.` / `Remove control characters from the API key.`), verify, on Valid/QuotaLimited upsert row (mask last4, encrypted, KeyVersion, status active, verifiedAt now, tier/tierObservedAt, clear invalidated/revoked/limited-mode, disable owner app-managed), return metadata; failures per Global Constraints 422/402/502/503 no changes.
@@ -352,7 +376,7 @@ Add cases: duplicate/blank/over-80 key -> 400 errors.profileKeys; missing/blank 
 public void Classifies_in_order(HttpStatusCode? _, string body, GeminiErrorKind kind, string? tier) { /* status cast from literal helper */ }
 ```
 
-Integration `GeminiKeyEndpointTests` (with `FakeGeminiKeyVerifier` recording keys): PUT valid `"AIza-test-secret-9876"` -> 200 active personal masked `••••••••9876`; raw DB row ciphertext/nonce/tag set and none contains UTF8/ASCII key; response body does not contain key; invalid -> 422 `GEMINI_KEY_INVALID` active row unchanged; billing -> 402; failed -> 502; unavailable -> 503; 429 with tier free -> 200 active tier free with tierObservedAt; revoke -> 204 GET revoked material null, owner flag false; owner app-managed metadata active/app_managed/masked null; owner toggle 200, non-owner 403 `OWNER_ONLY`; input validation 400 errors.apiKey; rotation: active version 2 decrypts v1 ciphertext.
+Integration `GeminiKeyEndpointTests` (with `FakeGeminiKeyVerifier` recording keys): PUT valid `"AIza-test-secret-9876"` -> 200 active personal masked `••••••••9876`; raw DB row ciphertext/nonce/tag set and none contains UTF8/ASCII key; response body does not contain key; verification 2xx with non-JSON body / JSON without string `name` -> 502 `GEMINI_KEY_VERIFICATION_FAILED` (nothing saved); invalid -> 422 `GEMINI_KEY_INVALID` active row unchanged; billing -> 402; failed -> 502; unavailable -> 503; 429 with tier free -> 200 active tier free with tierObservedAt; revoke -> 204 GET revoked material null, owner flag false; second DELETE -> 204 idempotent, no key material; owner app-managed metadata active/app_managed/masked null; owner toggle 200, non-owner 403 `OWNER_ONLY`; input validation 400 errors.apiKey; rotation: active version 2 decrypts v1 ciphertext.
 
 - [ ] **Step 2: Run `dotnet test --filter "FullyQualifiedName~UserKeyCipherTests|FullyQualifiedName~GeminiErrorClassifierTests|FullyQualifiedName~GeminiKeyEndpointTests" -v:q`; expect fail.**
 - [ ] **Step 3: Implement options/cipher/classifier/verifier/key service/endpoints/DI/RequiredConfig.**
@@ -368,7 +392,7 @@ Integration `GeminiKeyEndpointTests` (with `FakeGeminiKeyVerifier` recording key
 - Modify: `src/InterviewCoach.Application/Ai/AiErrors.cs` (add `AiKeyMissingException`, `AiKeyInvalidException`, `AiKeyRevokedException`, `AiFreeTierQuotaException(int retryAfterSeconds)`, `AiRateLimitException(int retryAfterSeconds)`, `AiBillingRequiredException`, `AiQuotaExceededException(int retryAfterSeconds)`)
 - Create: `src/InterviewCoach.Infrastructure/Users/GeminiCredentialProvider.cs`
 - Modify: `src/InterviewCoach.Infrastructure/Ai/GeminiProvider.cs`, `GeminiLiveTokenIssuer.cs`, `src/InterviewCoach.Api/Errors/ProblemMapping.cs`, `src/InterviewCoach.Api/Program.cs` (register `IGeminiCredentialProvider` scoped)
-- Test: update `tests/InterviewCoach.UnitTests/Ai/GeminiProviderTests.cs`; create `tests/InterviewCoach.UnitTests/Ai/GeminiProviderKeyTests.cs`, `tests/InterviewCoach.UnitTests/Ai/ProblemMappingTests.cs`, `tests/InterviewCoach.IntegrationTests/Users/AiCredentialIsolationTests.cs`
+- Test: update `tests/InterviewCoach.UnitTests/Ai/GeminiProviderTests.cs`, `tests/InterviewCoach.IntegrationTests/Ai/GeminiLiveTokenSpikeTests.cs`, `tests/InterviewCoach.IntegrationTests/Ai/GeminiLiveSmokeTests.cs`; create `tests/InterviewCoach.UnitTests/Ai/GeminiProviderKeyTests.cs`, `tests/InterviewCoach.UnitTests/Users/GeminiCredentialProviderTests.cs` (including lazy upgrade: old-version ciphertext is re-encrypted with active version and `EncryptionKeyVersion` updated on resolve), `tests/InterviewCoach.UnitTests/Ai/ProblemMappingTests.cs`, `tests/InterviewCoach.IntegrationTests/Users/AiCredentialIsolationTests.cs`
 
 **Interfaces:**
 - Consumes: Task 5 `IUserKeyCipher`, `UserKeyEncryptionOptions`, `GeminiErrorClassifier`, `GeminiErrorInfo`; `AppDbContext`, `ICurrentUser`, `GeminiOptions`, `KeyTiers`, `KeySources`, `KeyStatuses`.
@@ -492,7 +516,7 @@ Also cover interviews/turns/reports/transcripts/practice/prep-briefs/coding/prog
 - Consumes: Task 1 user_ids/tables, Task 3 `OnboardingService` not needed, existing `IDocumentStorage`, `RecentSignIn.Filter`, `AntiforgerySetup.Filter`, `DeletionErrors`, `ProblemMapping`.
 - Produces:
   - `AccountExportService(AppDbContext db, ICurrentUser currentUser, TimeProvider clock) : Task<byte[]> ExportAsync(CancellationToken ct)` returning UTF-8 JSON with exact R15 sections (`exportedAt`, `account`, `developerProfile`, `settings`, `careerProfileSelections`, `geminiKey` metadata only, `jobDescriptions` with versions/analyses, `resumes` with extractedText/analysis metadata no bytes, `interviews` with turns/transcriptSegments/evaluations/reports, `practiceDrills`, `prepBriefs`, `codingAttempts`, `skillAssessments`, `learningRecommendations`, `learningPlanItems`, `studyWorkspaces` children, `usageLedger` rows); uses filtered EF context only.
-  - `AccountEndpoints.Map`: `GET /api/v1/account/export` (RequireAuthorization) -> `Results.File(bytes, "application/json", "interview-coach-export.json")`; `DELETE /api/v1/account` (RequireAuthorization + antiforgery + RecentSignIn, body `DeleteAllInput`) -> 400 `CONFIRMATION_REQUIRED` when not `"DELETE"`, calls `DeletionService.DeleteAccountAsync`, on success `SignOutAsync(AuthSetup.CookieScheme)` and `Results.NoContent()`.
+  - `AccountEndpoints.Map`: `GET /api/v1/account/export` (RequireAuthorization) sets `Cache-Control: no-store` on the response and returns `Results.File(bytes, "application/json", "interview-coach-export.json")`; `DELETE /api/v1/account` (RequireAuthorization + antiforgery + RecentSignIn, body `DeleteAllInput`) -> 400 `CONFIRMATION_REQUIRED` when not `"DELETE"`, calls `DeletionService.DeleteAccountAsync`, on success `SignOutAsync(AuthSetup.CookieScheme)` and `Results.NoContent()`.
   - `DeletionTombstoneWriter.WriteAsync(string segment, string entityType, string entityId, Guid userId, CancellationToken ct)` payload `{ entityType, entityId, userId, deletedAt }` (camelCase Web JSON) at existing key path.
   - `DeletionService` injects `ICurrentUser`; `DeleteInterview/JobDescription/Resume` find within filtered context (404 cross-user), pass userId to tombstones, tombstone mirror SQL includes `user_id`; individual tombstone `Audit` includes `UserId = userId` via AuditEvent property (not IAuditLog).
   - `DeleteAllAsync` per-user: filtered queries; delete key row; reset profile fields (without default key), settings fields, consents; clear `LimitedModeAcknowledgedAt` and `OnboardingCompletedAt`; set owner flag `AppManagedKeyEnabled = true`, non-owner `false`; tombstone `all` with `userId`; insert mirror with user_id; audit `data.deleted` with user_id; R2 object deletes filtered to user's resume versions; keeps User row.
@@ -516,8 +540,11 @@ public async Task Account_delete_removes_only_that_user_key_data_and_r2_objects_
     Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
     Assert.Equal(HttpStatusCode.Unauthorized, (await clientA.GetAsync("/auth/me", TestContext.Current.CancellationToken)).StatusCode);
     // assert user A row + key row + content rows gone; user B rows and R2 object still present; deletion_tombstones has account row with user_id=A and r2_ledger_key accounts path
+    // re-register del-a@example.test with the same sub -> new non-owner user id with empty data, not the deleted id
 }
 ```
+
+Additional tests in this task: `DELETE /api/v1/account` without CSRF token -> 400; with old `issued_at` (>15 min) -> 403 `REAUTH_REQUIRED` nothing deleted; storage `DeleteAsync` throwing -> 502 `DELETION_STORAGE_FAILED` and user/rows remain; export response includes `Cache-Control: no-store`; replay script cases per Interfaces.
 
 Export test: `GET /api/v1/account/export` for A has `Content-Disposition attachment; filename=interview-coach-export.json`, includes A sections, excludes B rows, `geminiKey.maskedKey == "••••••••1234"` and serialized bytes do not contain plaintext/ciphertext base64. Delete-all test: A key row deleted, limited/onboarding cleared, owner flag reset appropriately, B untouched. `DeletionTombstoneWriterTests` assert payload has `userId` for every type. `replay-tombstones.test.mjs` add: user-scoped all reset SQL contains `WHERE user_id = '...'` for owner and not global; account tombstone validation requires userId, SQL deletes user and descendants, audit/tombstone inserts include user_id; legacy payload defaults legacy owner id; dry-run/count includes accounts; resume key query scoped.
 
@@ -541,7 +568,7 @@ Export test: `GET /api/v1/account/export` for A has `Content-Disposition attachm
 - Produces:
   - `RateLimitOptions` bound from `RateLimiting` section: `Auth { PermitLimit=30, WindowSeconds=300 }`, `GeminiKey { PermitLimit=10, IpPermitLimit=20, WindowSeconds=3600 }`, `Account { PermitLimit=5, WindowSeconds=3600 }`, `Fallback { PermitLimit=600, WindowSeconds=60 }`.
   - `AuthIpRateLimitMiddleware` (after origin lock, before authentication) limits only requests whose path equals `/auth/login` or `/auth/signin-google`; partition key is `CF-Connecting-IP` header when origin lock passed else `HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"`; uses `System.Threading.RateLimiting.PartitionedRateLimiter` fixed window; rejected writes 429 JSON ProblemDetails `{ title: "RATE_LIMITED", status: 429, detail: "Too many requests. Wait a moment and try again.", code: "RATE_LIMITED" }`, `Retry-After` header from lease metadata, application/problem+json.
-  - Per-user limiter after authentication/authorization: policy `"gemini-key"` partitions by `user_id` claim (and an IP-keyed layer for key routes? implement policy with user partition plus IP check inside endpoint filter? Keep user partition for named policy, and AuthIp style IP partition? Spec requires both 10/hour/user and 20/hour/IP for key PUT/DELETE; implement `GeminiKeyRateLimitFilter`/composite limiter in `RateLimitSetup` with two `PartitionedRateLimiter`s checked for path key PUT/DELETE; tests cover both). `"account"` policy 5/hour/user; global fallback limiter partitions authenticated user by claim id, skips unauthenticated/non-api paths, 600/min/user; all rejected 429 same ProblemDetails shape with Retry-After.
+  - Per-user limiting after authentication/authorization uses three fixed designs: (a) `GeminiKeyRateLimitFilter` endpoint filter attached to `PUT`/`DELETE /api/v1/settings/gemini-key` checks two `PartitionedRateLimiter<HttpContext,string>` instances in `RateLimitSetup` — user partition keyed by `user_id` claim at 10/hour and IP partition keyed by `CF-Connecting-IP`/connection IP at 20/hour; if either lease is denied it returns the shared 429 ProblemDetails with `Retry-After` = max lease retry-after; (b) policy `"account"` (`.RequireRateLimiting("account")` on account export/delete) partitions by `user_id` claim at 5/hour; (c) `GlobalLimiter` (built-in `AddRateLimiter`) partitions authenticated `/api/v1/*` requests by `user_id` claim at 600/minute and returns `NoLimiter` for unauthenticated or non-`/api/v1` requests. All rejections use the same 429 ProblemDetails shape (`RATE_LIMITED`, detail `Too many requests. Wait a moment and try again.`, Retry-After header).
   - `GlobalExceptionHandler : IExceptionHandler` logs sanitized metadata only and writes 500 ProblemDetails `code = "INTERNAL_ERROR"`, detail `"Something went wrong. Try again."` (no stack/provider/body); registered `AddExceptionHandler<GlobalExceptionHandler>(); AddProblemDetails(); app.UseExceptionHandler();` after security headers.
   - Deleted-session 401 remains existing empty 401.
 
@@ -553,10 +580,19 @@ public async Task Auth_login_is_rate_limited_per_ip_with_problem_details_and_ret
 {
     using var host = factory.WithConfig(("RateLimiting:Auth:PermitLimit", "2"), ("RateLimiting:Auth:WindowSeconds", "300"));
     using var client = AuthClient(host);
-    for (var i = 0; i < 2; i++) await client.GetAsync("/auth/login", TestContext.Current.CancellationToken);
+    for (var i = 0; i < 2; i++)
+    {
+        using var allowed = new HttpRequestMessage(HttpMethod.Get, "/auth/login");
+        allowed.Headers.Add("CF-Connecting-IP", "203.0.113.9");
+        await client.SendAsync(allowed, TestContext.Current.CancellationToken);
+    }
     using var request = new HttpRequestMessage(HttpMethod.Get, "/auth/login");
     request.Headers.Add("CF-Connecting-IP", "203.0.113.9");
-    // send 2 allowed then third with same header; assert 429, content-type application/problem+json, code RATE_LIMITED, Retry-After header present.
+    var limited = await client.SendAsync(request, TestContext.Current.CancellationToken);
+    Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+    Assert.Equal("application/problem+json", limited.Content.Headers.ContentType?.MediaType);
+    Assert.Equal("RATE_LIMITED", (await ApiClient.ReadJson(limited)).GetProperty("code").GetString());
+    Assert.True(limited.Headers.Contains("Retry-After"));
 }
 
 [Fact]
@@ -580,7 +616,7 @@ Also test `/auth/signin-google` callback is rate-limited (returns 429 before OID
 
 **Files:**
 - Modify: `src/InterviewCoach.Api/appsettings.json` (`AiConsent:CurrentVersion` and `VoiceConsent:CurrentVersion` -> `2026-12-19-user-keys`), `deploy/cloudrun.env.json` (`AiConsent__CurrentVersion`), `web/src/lib/consent/notices.ts` (add `2026-12-19-user-keys` entries for AI and voice; keep old versions), `web/src/app/privacy/page.tsx` constants
-- Test: create `tests/InterviewCoach.IntegrationTests/Endpoints/ConsentVersionTests.cs`; update backend tests asserting old version: `Endpoints/BootstrapTests.cs`, `Deletion/DeletionTestBase.cs`, `Endpoints/SettingsTests.cs` (if any version), `Interviews`/`Study` tests using `2026-12-19` in accept bodies; update web `privacy/page.test.tsx`, `components/settings/privacy-section.test.tsx`, `components/consent/consent-modal.test.tsx`, `components/settings/settings-page.test.tsx`, `signin/page.test.tsx` as applicable
+- Test: create `tests/InterviewCoach.IntegrationTests/Endpoints/ConsentVersionTests.cs`; update `tests/InterviewCoach.IntegrationTests/Infrastructure/ApiFactory.cs` (`VoiceConsent:CurrentVersion` -> `2026-12-19-user-keys`, replacing `test-voice-version` and updating tests that reference it); update backend tests asserting old version: `Endpoints/BootstrapTests.cs`, `Deletion/DeletionTestBase.cs`, `Endpoints/SettingsTests.cs` (if any version), `Interviews`/`Study` tests using `2026-12-19` in accept bodies; update web `privacy/page.test.tsx`, `components/settings/privacy-section.test.tsx`, `components/consent/consent-modal.test.tsx`, `components/settings/settings-page.test.tsx`, `signin/page.test.tsx` as applicable
 
 **Interfaces:**
 - Consumes: existing `SettingsService`/`AiConsent`/notice modal/privacy page.
@@ -609,7 +645,7 @@ Also test `/auth/signin-google` callback is rate-limited (returns 429 before OID
 - Test: `web/src/components/onboarding/onboarding-flow.test.tsx`, `web/src/app/onboarding/onboarding-page.test.tsx`, update `web/src/app/(app)/app-layout.test.tsx`, `web/src/app/signin/page.test.tsx`, create `web/src/app/private/page.test.tsx`, update `web/src/app/privacy/page.test.tsx`, update bootstrap fixtures across tests for new required fields (or make client fields optional in local fixtures where casts used; typed fixtures updated)
 
 **Interfaces:**
-- Consumes: onboarding/profile/selections/key/consent APIs, `serverApiJson`, `ConnectingShell`, `getNotice`, `getVoiceNotice`, `apiFetch`, `invalidateBootstrap`, `ApiError`/`userMessage`, `useRouter`? use `window.location.assign` for navigation.
+- Consumes: onboarding/profile/selections/key/consent APIs, `serverApiJson`, `ConnectingShell`, `getNotice`, `getVoiceNotice`, `apiFetch`, `invalidateBootstrap`, `ApiError`/`userMessage`; navigation uses `window.location.assign` after completion/edit Finish.
 - Produces:
   - `Bootstrap` type exact new fields:
 ```ts
@@ -637,14 +673,18 @@ export type Bootstrap = { /* existing */; onboarding: { complete: boolean; curre
 it("walks profile -> career profiles -> key limited mode -> consent and navigates returnUrl", async () => {
   const apiFetchMock = vi.mocked(apiFetch);
   apiFetchMock.mockImplementation(async (path, init) => {
-    if (path === "/api/v1/onboarding") return onboardingView({ currentStep: "profile" });
-    if (path === "/api/v1/developer-profile") return profileView;
-    if (path === "/api/v1/settings/consent") return undefined;
-    throw new Error(`unexpected ${path}`);
+    if (path === "/api/v1/onboarding" && (init?.method ?? "GET") === "GET") return onboardingView({ currentStep: "profile" });
+    if (path === "/api/v1/developer-profile" && init?.method === "PUT") return profileView;
+    if (path === "/api/v1/career-profile-selections" && init?.method === "PUT") return { profiles: [] };
+    if (path === "/api/v1/onboarding/limited-mode" && init?.method === "POST") return onboardingView({ currentStep: "consent" });
+    if (path === "/api/v1/settings/consent" && init?.method === "POST") return undefined;
+    throw new Error(`unexpected ${init?.method ?? "GET"} ${path}`);
   });
   render(<OnboardingFlow ... />);
-  // fill displayName/currentRole, submit; selections, choose 2 profiles + primary, submit; key step click "Continue without AI features" acknowledging; consent step click "Accept and finish";
-  // assert apiFetch called with exact paths/bodies and window.location.assign(returnUrl)
+  // fill displayName/currentRole, submit; assert PUT /api/v1/developer-profile body includes displayName/currentRole;
+  // selections: choose 2 profiles + primary, submit, assert PUT /api/v1/career-profile-selections body { profileKeys: [...], primaryProfileKey: "..." };
+  // key step click "Continue without AI features" acknowledging, assert POST /api/v1/onboarding/limited-mode body { acknowledge: true };
+  // consent step click "Accept and finish", assert POST /api/v1/settings/consent body { version: "2026-12-19-user-keys" } and window.location.assign(returnUrl)
 });
 it("shows invalid key error and keeps owner app-managed note", ...);
 // app-layout.test.tsx: bootstrap onboarding complete false currentStep "gemini-key" -> redirect throws Error("redirect:/onboarding?step=gemini-key&returnUrl=%2Fsettings")
@@ -663,17 +703,18 @@ Add server page test for canonical deep-link redirect `?step=consent&returnUrl=/
 
 **Files:**
 - Create: `web/src/components/settings/career-profiles-section.tsx`, `gemini-key-section.tsx`, `delete-account.tsx`
-- Modify: `web/src/components/settings/account-section.tsx` (client: email, Download my data link `<a href="/api/v1/account/export" download>`, `<DeleteAccountDialog />`, SignOutButton), `web/src/app/(app)/settings/page.tsx` (fetch selections + key metadata; sections add Career Profiles, Gemini API key after Developer Profile, Account; pass props), `web/src/components/settings/developer-profile-form.tsx` (remove defaultCareerProfileKey input/state/messages), `web/src/lib/career-profiles/types.ts` if needed
-- Modify default-profile consumers: `web/src/app/(app)/career-profiles/page.tsx`, `web/src/app/(app)/coding/page.tsx`, `web/src/app/(app)/progress/page.tsx`, `web/src/app/(app)/study/page.tsx`, `web/src/app/(app)/job-descriptions/[id]/page.tsx`, `web/src/components/prep-briefs/prep-brief-panel.tsx`, `web/src/app/(app)/page.tsx`, `web/src/app/(app)/interviews/new/page.tsx`, `web/src/components/interviews/new-interview-form.tsx`; replace `defaultCareerProfileKey` reads with `primaryCareerProfileKey` from bootstrap/selections endpoint (prep brief prop rename `primaryCareerProfileKey` or accept new prop passed from job-description detail page which fetches bootstrap/selections); New Interview shows selected profiles only from bootstrap `selectedCareerProfileKeys` filtered against `/career-profiles` list (fallback all if missing), primary as default; Career Profiles explorer default primary; Coding/Progress/Study defaults primary.
-- Test: `web/src/components/settings/career-profiles-section.test.tsx`, `gemini-key-section.test.tsx`, `delete-account.test.tsx`, update `account-section.test.tsx`, `settings-page.test.tsx`, `developer-profile-form.test.tsx`; update affected page/component tests listed above (`career-profiles-page.test.tsx`, `coding-page.test.tsx`, `progress-page.test.tsx`, `study-pages.test.tsx`, `job-description-detail-page.test.tsx`, `prep-brief-panel.test.tsx`, `dashboard.test.tsx`, `interviews-pages.test.tsx`, `new-interview-form.test.tsx`, `app-layout.test.tsx` bootstrap fixtures)
+- Modify: `web/src/components/settings/account-section.tsx` (client: email, Download my data link `<a href="/api/v1/account/export" download>`, `<DeleteAccountDialog />`, SignOutButton), `web/src/app/(app)/settings/page.tsx` (fetch selections, key metadata and `/api/v1/onboarding` for limited-mode status; sections add Career Profiles, Gemini API key after Developer Profile, Account; pass props), `web/src/components/settings/developer-profile-form.tsx` (remove defaultCareerProfileKey input/state/messages), `web/src/lib/career-profiles/types.ts` if needed
+- Modify default-profile consumers: `web/src/app/(app)/career-profiles/page.tsx`, `web/src/components/career-profiles/career-profile-explorer.tsx` (add add-to-selections action and selected state; explorer still lists all published profiles), `web/src/app/(app)/coding/page.tsx`, `web/src/app/(app)/progress/page.tsx`, `web/src/app/(app)/study/page.tsx`, `web/src/app/(app)/job-descriptions/[id]/page.tsx`, `web/src/components/prep-briefs/prep-brief-panel.tsx`, `web/src/app/(app)/page.tsx`, `web/src/app/(app)/interviews/new/page.tsx`, `web/src/components/interviews/new-interview-form.tsx`; replace `defaultCareerProfileKey` reads with `primaryCareerProfileKey` from bootstrap/selections endpoint (prep brief prop becomes `primaryCareerProfileKey` passed from job-description detail page which fetches selections/bootstrap); New Interview shows selected profiles only from bootstrap `selectedCareerProfileKeys` filtered against `/career-profiles` list (fallback all if missing), primary as default; Career Profiles explorer defaults to primary and exposes add-to-selections; Coding/Progress/Study defaults primary.
+- Test: `web/src/components/settings/career-profiles-section.test.tsx`, `gemini-key-section.test.tsx`, `delete-account.test.tsx`, update `account-section.test.tsx`, `settings-page.test.tsx`, `developer-profile-form.test.tsx`, `career-profiles/career-profile-explorer.test.tsx` (add-to-selections PUT/full set/invalidateBootstrap); update affected page/component tests listed above (`career-profiles-page.test.tsx`, `coding-page.test.tsx`, `progress-page.test.tsx`, `study-pages.test.tsx`, `job-description-detail-page.test.tsx`, `prep-brief-panel.test.tsx`, `dashboard.test.tsx`, `interviews-pages.test.tsx`, `new-interview-form.test.tsx`, `app-layout.test.tsx` bootstrap fixtures)
 
 **Interfaces:**
 - Consumes: `GET/PUT /api/v1/career-profile-selections`; `GET/PUT/DELETE /api/v1/settings/gemini-key`, `PUT .../app-managed`; `GET /api/v1/account/export`, `DELETE /api/v1/account`; `GeminiTierDisclosure`, `key-state.ts`, `apiFetch`, `invalidateBootstrap`, `userMessage`, `isReauth`/`ReauthNotice` from `components/deletion/delete-dialog`.
 - Produces:
   - `CareerProfilesSection({ initialProfiles, allProfiles })`: list selected profiles with primary badge; add/remove select + "Make primary"; always PUTs full key set/primary; disables removing last profile; error/success role; calls `invalidateBootstrap`; tests assert exact body.
-  - `GeminiKeySection({ initialMetadata, isOwner })`: shows masked/state/source/tier disclosure; state-specific guidance and Add API key CTA when missing/invalid/revoked; add/replace password input (`autoComplete="off"`) PUT body `{apiKey}`; maps 400 field/422/402/502/503 errors to actionable messages; revoke button confirm DELETE; owner app-managed checkbox/toggle PUT `{enabled}`; inline error/success; invalidates bootstrap after mutation.
+  - `GeminiKeySection({ initialMetadata, isOwner, limitedModeAcknowledged })`: shows masked/state/source/tier disclosure and limited-mode status (`Limited mode: no key added` when acknowledged and no usable key); state-specific guidance and Add API key CTA when missing/invalid/revoked; add/replace password input (`autoComplete="off"`) PUT body `{apiKey}`; maps 400 field/422/402/502/503 errors to actionable messages; revoke button confirm DELETE; owner app-managed checkbox/toggle PUT `{enabled}`; inline error/success; invalidates bootstrap after mutation.
+  - `CareerProfileExplorer` receives `selectedProfileKeys` (from page) and on each unselected published profile renders an `Add to my profiles` button that PUTs `/api/v1/career-profile-selections` with the existing `selectedProfileKeys` plus the clicked profile and the existing primary (or clicked profile if none), then invalidates bootstrap and updates local selected state; tests assert all published profiles remain listed and the PUT body.
   - `DeleteAccountDialog`/`AccountSection`: confirm typed `DELETE`; calls DELETE `/api/v1/account` JSON `{confirm}`; 403 REAUTH shows ReauthNotice; success `invalidateBootstrap`, `window.location.assign("/signin")`; export link present; accessible dialog labels.
-  - Settings page fetch selections ((`{ profiles }`) and key metadata with error handling like other calls? If fetch fails throw -> app error; pass `isOwner` from selections/me? API metadata has appManagedKeyEnabled boolean/null; `isOwner = metadata.appManagedKeyEnabled !== null`.
+  - Settings page fetches selections (`{ profiles }`), key metadata and `/api/v1/onboarding` in parallel (Unauthorized/NotReady handled like existing page; other errors rethrow); `isOwner = metadata.appManagedKeyEnabled !== null`; `limitedModeAcknowledged = onboarding.steps.geminiKey.limitedModeAcknowledged`.
   - New Interview default profile: `initial.careerProfileKey` if valid else `primaryCareerProfileKey` if valid else first selected profile else first profile.
   - All default-profile tests updated to assert primary behavior and no `defaultCareerProfileKey` usage.
 
@@ -702,14 +743,14 @@ it("delete account requires typed DELETE and handles reauth", ...);
 **Files:**
 - Create: `web/src/components/ai/ai-access-provider.tsx` (client context: `AiAccessProvider({ initialAiAccess, children })`, `useAiAccess(): { aiAccess, refreshAiAccess }`; default available when no provider for isolated component tests; `refreshAiAccess` invalidates bootstrap, calls `getBootstrap`, updates state)
 - Create: `web/src/components/ai/ai-unavailable-notice.tsx` (`AiUnavailableNotice({ feature })` inline per-state message + `Add API key` link `/settings#gemini-key` or onboarding key step; `role="status"`; never modal)
-- Create: `web/src/lib/api/ai-errors.ts` (`aiErrorAction(caught): { message: string; actionHref?: string } | null` map codes GEMINI_KEY_MISSING/INVALID/REVOKED -> exact guidance + `/settings#gemini-key`; GEMINI_FREE_TIER_QUOTA/GEMINI_BILLING_REQUIRED -> message + `/settings#gemini-key` upgrade/enable billing; GEMINI_RATE_LIMITED/GEMINI_QUOTA_EXCEEDED -> message; parse `retryAfterSeconds`? Problem detail message already includes seconds; use `userMessage` for coded ApiError)
+- Create: `web/src/lib/api/ai-errors.ts` (`aiErrorAction(caught): { message: string; actionHref?: string } | null` maps codes GEMINI_KEY_MISSING/INVALID/REVOKED -> exact guidance + `/settings#gemini-key`; GEMINI_FREE_TIER_QUOTA/GEMINI_BILLING_REQUIRED -> message + `/settings#gemini-key`; GEMINI_RATE_LIMITED/GEMINI_QUOTA_EXCEEDED -> message; uses the coded `ApiError.message` from ProblemDetails which already includes `retryAfterSeconds`)
 - Modify: `web/src/app/(app)/layout.tsx` wrap children with `<AiAccessProvider initialAiAccess={bootstrap.aiAccess}>`; update `Bootstrap` fetch usage
 - Modify AI action components (disable action + render `AiUnavailableNotice` when `!aiAvailable`, keep non-AI actions enabled, map provider errors via `aiErrorAction`/`userMessage` and refresh ai access on key-state errors):
   - `web/src/components/documents/analysis-panel.tsx` (Analyze/Re-analyze)
-  - `web/src/components/interviews/new-interview-form.tsx` (Create/Start is AI? interview create reserves budget but opening turn AI; gate submit when no key; still allow viewing history/progress)
-  - `web/src/components/interviews/interview-room.tsx` (answer submit/evaluate/report retry; keep abandon/delete available)
-  - `web/src/components/interviews/voice/voice-room.tsx` (start/mint Live token / mic start gate; keep continue-in-text?)
-  - `web/src/components/practice/practice-drill-room.tsx` (evaluate/answer AI; non-AI practice creation? gate AI evaluate button)
+  - `web/src/components/interviews/new-interview-form.tsx` (interview create/start uses AI planning on first turn; gate submit when no key; viewing history/progress remains enabled)
+  - `web/src/components/interviews/interview-room.tsx` (answer submit/evaluate/report retry; abandon/delete remain enabled)
+  - `web/src/components/interviews/voice/voice-room.tsx` (start/mint Live token start gated; continue-in-text remains enabled)
+  - `web/src/components/practice/practice-drill-room.tsx` (evaluate button gated; answer save and non-AI navigation remain enabled)
   - `web/src/components/prep-briefs/prep-brief-panel.tsx` (Generate Prep Brief)
   - `web/src/components/coding/coding-lab.tsx` (AI feedback button only; Run tests remains enabled)
   - `web/src/components/study/study-workspace.tsx` (Generate lesson/reference; notes/resources/records/quiz remain enabled)
@@ -749,7 +790,7 @@ Add tests for paid/unknown/free tier disclosure copy and limited mode; update ex
 **Covers:** R17, R18
 
 **Files:**
-- Modify: `.github/workflows/deploy.yml` (add `UserKeyEncryption__Keys__1` to secret names/env mapping only; add pre-migration traffic-stop/resume ingress steps per Global Constraints), `src/InterviewCoach.Api/appsettings.json` (verify consent defaults Task 10), `src/InterviewCoach.Api/Health/RequiredConfig.cs` (verify Task 5 validation), `docs/API_SPEC.md`, `docs/AI_INTEGRATION.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql` (baseline new tables/columns/indexes), `docs/SECURITY_PRIVACY.md`, `docs/PRODUCT_SPEC.md`, `docs/DECISION_LOG.md` (add D-094), `docs/DEPLOYMENT_OPERATIONS.md`, `docs/setup/foundation-setup.md` (new secret/key encryption/rotation/public OAuth/legacy owner/rate limits), `docs/runbooks/restore-drill.md` (multi-user tombstone replay), `docs/README.md`, `docs/ROADMAP.md`, `GLOSSARY.md` (verify Task 0 terms)
+- Modify: `.github/workflows/deploy.yml` (add `UserKeyEncryption__Keys__1` to secret names/env mapping only; add pre-migration traffic-stop/resume ingress steps per Global Constraints), `src/InterviewCoach.Api/appsettings.json` (verify consent defaults Task 10), `src/InterviewCoach.Api/Health/RequiredConfig.cs` (verify Task 5 validation), `docs/API_SPEC.md`, `docs/AI_INTEGRATION.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql` (baseline new tables/columns/indexes), `docs/SECURITY_PRIVACY.md`, `docs/PRODUCT_SPEC.md`, `docs/DECISION_LOG.md` (add D-094), `docs/DEPLOYMENT_OPERATIONS.md`, `docs/setup/foundation-setup.md` (new secret/key encryption/rotation/public OAuth/legacy owner/rate limits), `docs/runbooks/restore-drill.md` (multi-user tombstone replay), `docs/README.md`, `docs/ROADMAP.md`, `GLOSSARY.md` (verify new User/Onboarding/Key Tier terms)
 - Test: update/add `tests/InterviewCoach.UnitTests/Health/RequiredConfigTests.cs` (encryption version/key validation); confirm no stale tests; verify all gates.
 
 **Interfaces:**
