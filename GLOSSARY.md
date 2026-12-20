@@ -185,7 +185,7 @@ A validated reachable source (kind `knowledge` or `community`, title, http/https
 _Avoid_: Placeholder resource, sample resource
 
 **Interview Prep Bank**:
-The versioned content catalog of source-validated Interview Prep Questions covering every competency of every latest published Career Profile at junior, mid and senior levels, each with a question, model answer, rubric signal, level tag and authoritative citation.
+The versioned content catalog of source-validated Interview Prep Questions covering every competency of every latest published Career Profile at junior, mid and senior levels, each with a question, model answer, rubric signal, level tag and authoritative citation; served read-only per profile and surfaced in the Interview Drills page for every Career Profile with level and competency filters.
 _Avoid_: Question dump, scraped question bank
 
 **Interview Prep Question**:

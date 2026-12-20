@@ -3,8 +3,10 @@
 import { ArrowRight, Lightbulb, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { PrepBankPanel } from "@/components/drills/prep-bank-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { apiFetch } from "@/lib/api/client";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import {
   drillRatingOption,
@@ -19,22 +21,40 @@ import {
   writeDrillProgress,
   type DrillProgress,
 } from "@/lib/drills/progress";
+import type { PrepBank } from "@/lib/prep-bank/types";
 import { cn } from "@/lib/utils";
 
 export function DrillDeck({
   profiles,
   initialProfileKey,
   accountKey,
+  initialPrepBank = null,
 }: {
   profiles: { key: string; displayName: string }[];
   initialProfileKey: string;
   accountKey: string;
+  initialPrepBank?: PrepBank | null;
 }) {
   const startingProfileKey = profiles.some((profile) => profile.key === initialProfileKey)
     ? initialProfileKey
     : (profiles[0]?.key ?? "");
   const [activeProfileKey, setActiveProfileKey] = useState(startingProfileKey);
   const [progress, setProgress] = useState<DrillProgress>({});
+  const prepCacheRef = useRef<Record<string, PrepBank>>(
+    initialPrepBank ? { [initialPrepBank.profileKey]: initialPrepBank } : {},
+  );
+  const [prepState, setPrepState] = useState<{
+    profileKey: string;
+    bank: PrepBank | null;
+    loading: boolean;
+    error: string | null;
+  }>(() => ({
+    profileKey: startingProfileKey,
+    bank: initialPrepBank?.profileKey === startingProfileKey ? initialPrepBank : null,
+    loading: initialPrepBank?.profileKey !== startingProfileKey,
+    error: null,
+  }));
+  const [prepReloadToken, setPrepReloadToken] = useState(0);
   const [activeDrillId, setActiveDrillId] = useState<string | null>(
     () => drillsForProfile(startingProfileKey)[0]?.id ?? null,
   );
@@ -50,6 +70,36 @@ export function DrillDeck({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- saved progress lives in browser storage.
     setProgress(readDrillProgress(accountKey));
   }, [accountKey]);
+
+  useEffect(() => {
+    const cached = prepCacheRef.current[activeProfileKey];
+    if (cached) {
+      setPrepState({ profileKey: activeProfileKey, bank: cached, loading: false, error: null });
+      return;
+    }
+
+    let cancelled = false;
+    setPrepState({ profileKey: activeProfileKey, bank: null, loading: true, error: null });
+    void apiFetch<PrepBank>(`/api/v1/interview-prep/${encodeURIComponent(activeProfileKey)}`)
+      .then((bank) => {
+        if (cancelled) return;
+        prepCacheRef.current[activeProfileKey] = bank;
+        setPrepState({ profileKey: activeProfileKey, bank, loading: false, error: null });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPrepState({
+          profileKey: activeProfileKey,
+          bank: null,
+          loading: false,
+          error: "Couldn't load the prep bank. Try again.",
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeProfileKey, prepReloadToken]);
 
   useEffect(() => {
     if (confirmingReset) {
@@ -144,6 +194,11 @@ export function DrillDeck({
     setAnnouncement(
       `Reset ${drilledCount} saved ${drilledCount === 1 ? "rating" : "ratings"} for ${profileName}.`,
     );
+  };
+
+  const retryPrepBank = () => {
+    delete prepCacheRef.current[activeProfileKey];
+    setPrepReloadToken((token) => token + 1);
   };
 
   return (
@@ -474,6 +529,15 @@ export function DrillDeck({
           </Card>
         </div>
       )}
+
+      <PrepBankPanel
+        key={activeProfileKey}
+        profileName={profileName}
+        bank={prepState.profileKey === activeProfileKey ? prepState.bank : null}
+        loading={prepState.profileKey === activeProfileKey ? prepState.loading : true}
+        error={prepState.profileKey === activeProfileKey ? prepState.error : null}
+        onRetry={retryPrepBank}
+      />
     </div>
   );
 }

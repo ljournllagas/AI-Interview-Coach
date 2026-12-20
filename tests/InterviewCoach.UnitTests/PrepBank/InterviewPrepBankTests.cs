@@ -1,5 +1,6 @@
 using System.Text.Json;
 using InterviewCoach.Infrastructure.CareerProfiles;
+using InterviewCoach.Infrastructure.PrepBank;
 using InterviewCoach.UnitTests.CareerProfiles;
 
 namespace InterviewCoach.UnitTests.PrepBank;
@@ -8,6 +9,39 @@ public sealed class InterviewPrepBankTests
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] Levels = ["junior", "mid", "senior"];
+
+    [Fact]
+    public void Embedded_catalog_serves_every_latest_profile_prep_bank()
+    {
+        var content = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
+        Assert.Empty(content.Violations);
+        var latest = content.Files
+            .GroupBy(file => file.Content.ProfileKey, StringComparer.Ordinal)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderBy(file => file.Content.Version).Last().Content,
+                StringComparer.Ordinal);
+
+        Assert.Equal(latest.Count, PrepBankCatalog.All.Count);
+        foreach (var (profileKey, version) in latest)
+        {
+            var bank = PrepBankCatalog.Get(profileKey);
+            Assert.NotNull(bank);
+            Assert.Equal(profileKey, bank.ProfileKey);
+            Assert.Equal(version.Version, bank.ProfileVersion);
+            Assert.Equal(version.Competencies.Count * Levels.Length, bank.Items.Count);
+            Assert.All(bank.Items, item =>
+            {
+                Assert.False(string.IsNullOrWhiteSpace(item.Id));
+                Assert.False(string.IsNullOrWhiteSpace(item.Question));
+                Assert.False(string.IsNullOrWhiteSpace(item.ModelAnswer));
+                Assert.False(string.IsNullOrWhiteSpace(item.RubricSignal));
+                Assert.False(string.IsNullOrWhiteSpace(item.Source.Url));
+            });
+        }
+
+        Assert.Null(PrepBankCatalog.Get("missing-profile"));
+    }
 
     [Fact]
     public void Bank_covers_every_latest_profile_competency_at_junior_mid_and_senior()

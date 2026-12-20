@@ -12,6 +12,7 @@ import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { resolveCareerProfile } from "@/lib/career-profiles/defaults";
 import type { CareerProfileSummary } from "@/lib/career-profiles/types";
+import type { PrepBank } from "@/lib/prep-bank/types";
 
 export default async function DrillsPage(props?: {
   searchParams?: Promise<{ profile?: string | string[] }>;
@@ -23,6 +24,8 @@ export default async function DrillsPage(props?: {
   let profiles: CareerProfileSummary[] = [];
   let bootstrap: Bootstrap | null = null;
   let accountKey = "";
+  let selected: CareerProfileSummary | null = null;
+  let initialPrepBank: PrepBank | null = null;
 
   try {
     const [loadedProfiles, loadedBootstrap, me] = await Promise.all([
@@ -36,6 +39,17 @@ export default async function DrillsPage(props?: {
       .update((me.email ?? "").trim().toLowerCase())
       .digest("hex")
       .slice(0, 24);
+    selected =
+      resolveCareerProfile(
+        profiles,
+        requestedKey,
+        loadedBootstrap?.primaryCareerProfileKey ?? null,
+      ) ?? null;
+    if (selected) {
+      initialPrepBank = await serverApiJson<PrepBank>(
+        `/api/v1/interview-prep/${encodeURIComponent(selected.key)}`,
+      ).catch(() => null);
+    }
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
@@ -46,7 +60,6 @@ export default async function DrillsPage(props?: {
   }
 
   const primaryProfileKey = bootstrap?.primaryCareerProfileKey ?? null;
-  const selected = resolveCareerProfile(profiles, requestedKey, primaryProfileKey);
   const orderedProfiles =
     primaryProfileKey === null
       ? profiles
@@ -59,7 +72,7 @@ export default async function DrillsPage(props?: {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Interview Drills"
-        description="Practice role-specific interview answers with pre-written prompts, key points and self-ratings. No Gemini API key needed."
+        description="Practice role-specific interview answers with pre-written prompts, key points and self-ratings, plus the full source-validated prep bank. No Gemini API key needed."
       />
       {profiles.length === 0 || !selected ? (
         <EmptyState
@@ -75,6 +88,7 @@ export default async function DrillsPage(props?: {
           }))}
           initialProfileKey={selected.key}
           accountKey={accountKey}
+          initialPrepBank={initialPrepBank}
         />
       )}
     </div>

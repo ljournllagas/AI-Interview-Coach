@@ -1,11 +1,40 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { apiFetch } from "@/lib/api/client";
 import { drillsStorageKey } from "@/lib/drills/progress";
 import { interviewDrills } from "@/lib/drills/interview-drills";
+import type { PrepBank } from "@/lib/prep-bank/types";
 
 import { DrillDeck } from "./drill-deck";
+
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+function prepBankFor(profileKey: string): PrepBank {
+  return {
+    profileKey,
+    profileVersion: 1,
+    items: [
+      {
+        id: `${profileKey}:sample:junior:1`,
+        competencyKey: "sample.competency",
+        competencyDisplayName: "Sample competency",
+        level: "junior",
+        question: `Sample prep question for ${profileKey}?`,
+        modelAnswer: "Sample model answer.",
+        rubricSignal: "Technical Accuracy: sample signal.",
+        source: {
+          title: "Sample source",
+          publisher: "Example Docs",
+          url: "https://example.org/source",
+        },
+      },
+    ],
+  };
+}
 
 const profiles = [
   { key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" },
@@ -24,6 +53,14 @@ const accountKey = "account-a";
 
 beforeEach(() => {
   window.localStorage.clear();
+  apiFetchMock.mockReset();
+  apiFetchMock.mockImplementation(async (path: string) => {
+    const profileKey = decodeURIComponent(path.split("/").pop() ?? "");
+    if (profileKey === "unknown-profile") {
+      throw new Error("not found");
+    }
+    return prepBankFor(profileKey);
+  });
 });
 
 afterEach(() => {
@@ -33,7 +70,12 @@ afterEach(() => {
 
 function renderDeck(initialProfileKey = "ai-engineer", key = accountKey) {
   return render(
-    <DrillDeck profiles={profiles} initialProfileKey={initialProfileKey} accountKey={key} />,
+    <DrillDeck
+      profiles={profiles}
+      initialProfileKey={initialProfileKey}
+      accountKey={key}
+      initialPrepBank={prepBankFor(initialProfileKey)}
+    />,
   );
 }
 
@@ -208,6 +250,124 @@ describe("DrillDeck", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { level: 2, name: aiDrills[0].title })).toBeTruthy(),
     );
+  });
+
+  it("renders the prep bank for the active profile and fetches it when switching profiles", async () => {
+    renderDeck("ai-engineer");
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Sample prep question for ai-engineer?")).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+    fireEvent.click(within(nav).getByRole("button", { name: /Data Engineer/ }));
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Interview Prep Bank for Data Engineer",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("Sample prep question for data-engineer?")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interview-prep/data-engineer");
+  });
+
+  it("shows loading while fetching a profile prep bank, caches it and skips refetching cache hits", async () => {
+    let resolveData: ((bank: PrepBank) => void) | null = null;
+    apiFetchMock.mockImplementation((path: string) => {
+      if (path.endsWith("/data-engineer")) {
+        return new Promise<PrepBank>((resolve) => {
+          resolveData = resolve;
+        });
+      }
+      return Promise.resolve(prepBankFor(decodeURIComponent(path.split("/").pop() ?? "")));
+    });
+    renderDeck("ai-engineer");
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+
+    fireEvent.click(within(nav).getByRole("button", { name: /Data Engineer/ }));
+    expect(await screen.findByText("Loading prep questions...")).toBeTruthy();
+    expect(screen.queryByText("Sample prep question for ai-engineer?")).toBeNull();
+
+    await act(async () => {
+      resolveData?.(prepBankFor("data-engineer"));
+    });
+    expect(await screen.findByText("Sample prep question for data-engineer?")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(within(nav).getByRole("button", { name: /AI Engineer/ }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Interview Prep Bank for AI Engineer",
+      }),
+    ).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows an error and recovers when retrying a failed prep bank fetch", async () => {
+    let calls = 0;
+    apiFetchMock.mockImplementation((path: string) => {
+      if (path.endsWith("/data-engineer")) {
+        calls += 1;
+        return calls === 1
+          ? Promise.reject(new Error("offline"))
+          : Promise.resolve(prepBankFor("data-engineer"));
+      }
+      return Promise.resolve(prepBankFor(decodeURIComponent(path.split("/").pop() ?? "")));
+    });
+    renderDeck("ai-engineer");
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+
+    fireEvent.click(within(nav).getByRole("button", { name: /Data Engineer/ }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Couldn't load the prep bank. Try again.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry prep bank" }));
+    expect(await screen.findByText("Sample prep question for data-engineer?")).toBeTruthy();
+    expect(calls).toBe(2);
+  });
+
+  it("ignores a stale prep bank response after switching profiles quickly", async () => {
+    let resolveData: ((bank: PrepBank) => void) | null = null;
+    let resolveSecurity: ((bank: PrepBank) => void) | null = null;
+    apiFetchMock.mockImplementation((path: string) => {
+      if (path.endsWith("/data-engineer")) {
+        return new Promise<PrepBank>((resolve) => {
+          resolveData = resolve;
+        });
+      }
+      if (path.endsWith("/security-engineer")) {
+        return new Promise<PrepBank>((resolve) => {
+          resolveSecurity = resolve;
+        });
+      }
+      return Promise.resolve(prepBankFor(decodeURIComponent(path.split("/").pop() ?? "")));
+    });
+    renderDeck("ai-engineer");
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+
+    fireEvent.click(within(nav).getByRole("button", { name: /Data Engineer/ }));
+    expect(await screen.findByText("Loading prep questions...")).toBeTruthy();
+    expect(resolveData).not.toBeNull();
+    fireEvent.click(within(nav).getByRole("button", { name: /Security Engineer/ }));
+    await waitFor(() => expect(resolveSecurity).not.toBeNull());
+
+    await act(async () => {
+      resolveSecurity?.(prepBankFor("security-engineer"));
+    });
+    expect(await screen.findByText("Sample prep question for security-engineer?")).toBeTruthy();
+
+    await act(async () => {
+      resolveData?.(prepBankFor("data-engineer"));
+    });
+    expect(screen.getByText("Sample prep question for security-engineer?")).toBeTruthy();
+    expect(screen.queryByText("Sample prep question for data-engineer?")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { level: 2, name: "Interview Prep Bank for Data Engineer" }),
+    ).toBeNull();
   });
 
   it("keeps drill ratings isolated per account on the same browser", () => {

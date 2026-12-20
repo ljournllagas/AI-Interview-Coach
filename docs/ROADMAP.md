@@ -93,6 +93,12 @@
 - [x] Source-validated Interview Prep Bank covering every latest published Career Profile competency at junior, mid and senior levels with question, model answer, rubric signal, level tag and live authoritative citation; coverage/quality unit tests and validation report.
 - [x] Independent reviewer loop scoring the curated resources and prep bank against coverage, accuracy, source authority/citation validity, link liveness, level fit and duplicate/hallucination checks, with blocking issues fixed and resubmitted to 10/10.
 
+## Phase 9 - Interview prep bank UI integration (Done)
+
+- [x] Read-only authenticated `GET /api/v1/interview-prep/{profileKey}` serving embedded prep bank content with current published competency display names, `404 CAREER_PROFILE_NOT_FOUND` for unknown/unavailable profiles, onboarding gate, and Docker copy of `content/` for the embedded resource build.
+- [x] `/drills` integration surfacing all 522 prep questions across all 8 Career Profiles: per-profile loading/cache/loading-error-retry, level filter counts, competency selector, question list, reveal/hide model answer, rubric signal and external source with reset on question/filter change, while existing drills and progress stay intact; unit/integration/e2e tests and docs updated.
+- [x] Independent reviewer loop scored first pass 7/10 and, after all blocking issues and non-blocking notes were fixed and resubmitted, approved at 10/10 (all criteria PASS, no blocking issues).
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).

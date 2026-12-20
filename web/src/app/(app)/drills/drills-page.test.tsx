@@ -40,6 +40,29 @@ const profiles = [
   },
 ];
 
+function prepBankFor(profileKey: string) {
+  return {
+    profileKey,
+    profileVersion: 1,
+    items: [
+      {
+        id: `${profileKey}:sample.competency:junior:1`,
+        competencyKey: "sample.competency",
+        competencyDisplayName: "Sample competency",
+        level: "junior",
+        question: "Sample prep question?",
+        modelAnswer: "Sample model answer.",
+        rubricSignal: "Technical Accuracy: sample signal.",
+        source: {
+          title: "Sample source",
+          publisher: "Example Docs",
+          url: "https://example.org/source",
+        },
+      },
+    ],
+  };
+}
+
 function mockApi(primaryCareerProfileKey: string | null, profileList = profiles) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/career-profiles") return profileList as never;
@@ -47,6 +70,9 @@ function mockApi(primaryCareerProfileKey: string | null, profileList = profiles)
       return { primaryCareerProfileKey } as never;
     }
     if (path === "/auth/me") return { email: "Ada@Example.test" } as never;
+    if (path.startsWith("/api/v1/interview-prep/")) {
+      return prepBankFor(decodeURIComponent(path.split("/").pop() ?? "")) as never;
+    }
     throw new Error(`unexpected path: ${path}`);
   });
 }
@@ -88,6 +114,11 @@ describe("DrillsPage", () => {
 
     expect(screen.getByRole("heading", { level: 2, name: "Drills for AI Engineer" })).toBeTruthy();
     expect(screen.getByText("0 of 3 drilled")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Sample prep question?")).toBeTruthy();
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interview-prep/ai-engineer");
   });
 
   it("falls back to the first profile for unknown query values", async () => {

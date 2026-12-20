@@ -62,10 +62,13 @@ The earlier `/settings/ai-budget` routes are superseded: `GET/PUT /settings` edi
 | GET | `/career-profiles/{profileKey}` | Read profile metadata and current published version |
 | GET | `/career-profiles/{profileKey}/competencies` | Read competencies, skill mappings, and rubric dimensions for the published version (optional `?version={n}` for a published historical version of the active profile; unknown/retired/non-active -> 404 `CAREER_PROFILE_NOT_FOUND`) |
 | GET | `/career-profiles/{profileKey}/rubric` | Read the published version's rubric study guidance (dimensions, evidence requirements and scoring anchors) |
-| GET | `/career-profiles/{profileKey}/versions/{version}` | Read an immutable profile version for audit/history — **deferred, not implemented in Phase 1** |
+| GET | `/interview-prep/{profileKey}` | Read the source-validated Interview Prep Bank for the current active published profile (`404 CAREER_PROFILE_NOT_FOUND` when unavailable); authenticated, read-only |
+| GET | `/career-profiles/{profileKey}/versions/{version}` | Read an immutable profile version for audit/history - **deferred, not implemented in Phase 1** |
 | GET | `/skills` | List active skill catalogue entries (`key`, `displayName`) for skill selects |
 
 `GET /career-profiles/{profileKey}/rubric` returns `{ key, version, rubricVersion, dimensions: [{ key, displayName, weight, evidenceRequirement, anchors: [{ band, description }] }] }` for the current active published version (`404 CAREER_PROFILE_NOT_FOUND` when unavailable); anchors are ordered by fixed bands `1-2`, `3-4`, `5-6`, `7-8`, `9-10`, and missing/malformed rubric fields degrade to empty values rather than failing the request.
+
+`GET /interview-prep/{profileKey}` returns the embedded Interview Prep Bank aligned to the current active published profile: `{ profileKey, profileVersion, items: [{ id, competencyKey, competencyDisplayName, level, question, modelAnswer, rubricSignal, source: { title, publisher, url } }] }` (all 522 items across the 8 profiles; each profile has one item per competency at `junior`, `mid` and `senior`; `competencyDisplayName` is resolved from the current published profile version, and unknown/unavailable profiles return `404 CAREER_PROFILE_NOT_FOUND`). The route requires authentication and onboarding completion, makes no database writes or AI calls, and serves no user data.
 
 Only published/active profiles are selectable for new interviews. Non-active or planned profiles cannot be used to create sessions. Profile authoring/admin APIs are not required for the MVP; initial profile data is shipped through reviewed seed data/migrations. `GET /career-profiles/{profileKey}/versions/{version}` is deferred (not implemented in Phase 1): Interview creation resolves and snapshots the published version server-side, and no client route reads profile versions.
 
