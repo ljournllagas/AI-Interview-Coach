@@ -87,6 +87,12 @@
 - [x] Free/paid/unknown tier disclosure and actionable quota/rate/billing error mapping; consent/privacy notices bumped to `2026-12-19-user-keys`.
 - [x] Rate limits, generic safe errors, account export JSON, account deletion, per-user delete-all and user-scoped multi-user tombstone replay (`all` + `account`).
 
+## Phase 8 - Zero-input study workspaces and validated interview prep bank (Done)
+
+- [x] Topic-optional Guided Study workspace creation defaulting to the selected competency display name, with curated per-competency resources seeded automatically on create; API, embedded catalog, web form and tests.
+- [x] Source-validated Interview Prep Bank covering every latest published Career Profile competency at junior, mid and senior levels with question, model answer, rubric signal, level tag and live authoritative citation; coverage/quality unit tests and validation report.
+- [x] Independent reviewer loop scoring the curated resources and prep bank against coverage, accuracy, source authority/citation validity, link liveness, level fit and duplicate/hallucination checks, with blocking issues fixed and resubmitted to 10/10.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).

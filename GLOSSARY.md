@@ -177,8 +177,20 @@ A saved, job-specific preparation analysis generated from one Job Description ve
 _Avoid_: Application fit, match report, study plan
 
 **Guided Study Workspace**:
-A per-User, topic-agnostic Markdown study space optionally linked to a Career Profile and competency, holding a mission and notes, source resources, numbered generated lessons with citations and retrieval quizzes, reference documents, learning records and quiz attempts; isolated from Interview, Progress, mastery and Prep Brief evidence.
+A per-User, topic-agnostic Markdown study space optionally linked to a Career Profile and competency, holding a mission and notes, source resources, numbered generated lessons with citations and retrieval quizzes, reference documents, learning records and quiz attempts; creating one from a selected competency defaults the topic to that competency's display name and pre-seeds its Curated Study Resources, while existing workspaces stay isolated from Interview, Progress, mastery and Prep Brief evidence.
 _Avoid_: Course, LMS, chat tutor
+
+**Curated Study Resource**:
+A validated reachable source (kind `knowledge` or `community`, title, http/https URL and short notes) in the embedded catalog for one competency of a latest published Career Profile; a copy is attached to each new Guided Study Workspace linked to that profile and competency, and users can edit or remove the copy like any other resource.
+_Avoid_: Placeholder resource, sample resource
+
+**Interview Prep Bank**:
+The versioned content catalog of source-validated Interview Prep Questions covering every competency of every latest published Career Profile at junior, mid and senior levels, each with a question, model answer, rubric signal, level tag and authoritative citation.
+_Avoid_: Question dump, scraped question bank
+
+**Interview Prep Question**:
+One entry in the Interview Prep Bank: an interview question, accurate model answer, rubric signal naming the rubric dimension and observable evidence, level tag (`junior`/`mid`/`senior`) and one live authoritative source citation.
+_Avoid_: Flashcard, AI-generated question
 
 **Guided Study Lesson**:
 A numbered, source-grounded Markdown lesson in a Guided Study Workspace with a mission tie, one win, primary workspace resource, citations restricted to supplied resources or app evidence, follow-up reminder, 2-4 retrieval multiple-choice questions with balanced correct answers and completion/provenance metadata.

@@ -19,7 +19,8 @@ This package combines the approved product requirements, visual design system, A
 9. `DEPLOYMENT_OPERATIONS.md` — deployment and operational procedures.
 10. `COST_MODEL.md` — estimated infrastructure and AI costs.
 11. `ROADMAP.md` — implementation sequence and release gates.
-12. `DECISION_LOG.md` — confirmed decisions and important technical qualifications.
+12. `DECISION_LOG.md` - confirmed decisions and important technical qualifications.
+13. `CONTENT_VALIDATION.md` - curated study resource catalog and source-validated Interview Prep Bank coverage, validation method and reject counts.
 
 ## Approved product direction
 
