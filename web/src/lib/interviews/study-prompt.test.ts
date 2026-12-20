@@ -148,10 +148,22 @@ describe("buildStudyPrompt", () => {
     });
 
     expect(prompt).toContain("ASD-STE100 Simplified Technical English");
-    expect(prompt).toContain("Keep each sentence to 20 words or fewer when possible.");
-    expect(prompt).toContain("Use the active voice.");
+    expect(prompt).toContain("Keep each sentence to 20 words or fewer.");
+    expect(prompt).toContain("Use the active voice and the present tense.");
     expect(prompt).toContain("Put one idea in each sentence.");
     expect(prompt).toContain("Keep technical terms, API names, and code exact.");
+    expect(prompt).toContain("Start each answer with a 1 to 3 sentence plain summary");
+    expect(prompt).toContain("Then give the detail.");
+    expect(prompt).toContain("a csharp code block");
+    expect(prompt).toContain("a matching minimal runnable Python example in a python code block");
+    expect(prompt).toContain("Use only the standard library.");
+    expect(prompt).toContain("Do not include secrets, personal data, or external services.");
+    expect(prompt).toContain("a small valid mermaid diagram");
+    expect(prompt).toContain("Use plain-language labels.");
+    expect(prompt).toContain("Use only the interview data in this prompt.");
+    expect(prompt).toContain("Do not browse the web.");
+    expect(prompt).toContain("Do not use outside sources or model memory.");
+    expect(prompt).toContain("Do not use raw HTML.");
     expect(prompt).toContain("Ask me how much time I have for study.");
     expect(prompt).toContain("Teach one topic at a time.");
     expect(prompt).toContain("Do not teach all topics in one reply.");

@@ -112,6 +112,12 @@ describe("DrillDeck", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Key points" })).toBeTruthy();
     expect(screen.getByText(aiDrills[0].keyPoints[0])).toBeTruthy();
     expect(screen.getByRole("heading", { level: 3, name: "Model answer outline" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Model answer outline" }).textContent).toContain(
+      "Summary.",
+    );
+    expect(screen.getByRole("region", { name: "Sources" }).textContent).toContain(
+      aiDrills[0].sources[0].title,
+    );
     expect(screen.getByRole("heading", { level: 3, name: "Follow-up probe" })).toBeTruthy();
     expect(screen.getByText(aiDrills[0].followUp!)).toBeTruthy();
 

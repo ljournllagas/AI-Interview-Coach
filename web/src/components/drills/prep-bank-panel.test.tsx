@@ -118,6 +118,51 @@ describe("PrepBankPanel", () => {
     ).toBeTruthy();
   });
 
+  it("renders the revealed model answer as safe Markdown with code blocks and no raw HTML", () => {
+    const markdownBank: PrepBank = {
+      ...bank,
+      items: [
+        {
+          ...bank.items[0],
+          modelAnswer: [
+            "**Summary.** This answer shows two code samples.",
+            "",
+            "Use a loop to print a value.",
+            "",
+            "```csharp",
+            'Console.WriteLine("<script>window.__xss = 1</script>");',
+            "```",
+            "",
+            "```python",
+            'print("<img src=x onerror=window.__xss=1>")',
+            "```",
+          ].join("\n"),
+        },
+      ],
+    };
+    const { container } = render(
+      <PrepBankPanel
+        profileName="AI Engineer"
+        bank={markdownBank}
+        loading={false}
+        error={null}
+        onRetry={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    const answer = screen.getByRole("region", { name: "Model answer" });
+    expect(answer.querySelector("strong")?.textContent).toBe("Summary.");
+    expect(answer.querySelector('pre[data-code-block="csharp"] code')?.textContent).toContain(
+      'Console.WriteLine("<script>window.__xss = 1</script>");',
+    );
+    expect(answer.querySelector('pre[data-code-block="python"] code')?.textContent).toContain(
+      'print("<img src=x onerror=window.__xss=1>")',
+    );
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+  });
+
   it("hides a revealed answer when selecting another question and when returning to the first", () => {
     render(
       <PrepBankPanel

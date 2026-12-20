@@ -653,7 +653,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(["Duplicates", "No delivery", "Exactly once"], quiz[0].GetProperty("options").EnumerateArray().Select(item => item.GetString()).ToArray());
         Assert.Equal(["Session id", "Timestamp", "Idempotency key"], quiz[1].GetProperty("options").EnumerateArray().Select(item => item.GetString()).ToArray());
         Assert.False(quiz[0].TryGetProperty("correctOptionIndex", out _));
-        Assert.Equal("study-lesson-1", lessonBody.GetProperty("promptVersion").GetString());
+        Assert.Equal("study-lesson-2", lessonBody.GetProperty("promptVersion").GetString());
         Assert.Equal("test-reasoning", lessonBody.GetProperty("modelId").GetString());
 
         var firstCall = ai.Calls[0];
@@ -698,7 +698,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         var referenceId = referenceBody.GetProperty("id").GetGuid();
         Assert.Equal($"/api/v1/study-reference-docs/{referenceId}", referenceResponse.Headers.Location?.OriginalString);
         Assert.Equal("Queue reference", referenceBody.GetProperty("title").GetString());
-        Assert.Equal("study-reference-1", referenceBody.GetProperty("promptVersion").GetString());
+        Assert.Equal("study-reference-2", referenceBody.GetProperty("promptVersion").GetString());
         Assert.Single(referenceBody.GetProperty("citations").EnumerateArray());
         Assert.StartsWith($"study-reference:{workspaceId}:gen:", ai.Calls[1].OperationId);
         Assert.Contains("study-reference", ai.Calls[1].ResponseJsonSchema);

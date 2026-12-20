@@ -3,6 +3,7 @@
 import { ExternalLink, Lightbulb } from "lucide-react";
 import { useState } from "react";
 
+import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -252,9 +253,7 @@ export function PrepBankPanel({
                         <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                           Model answer
                         </h4>
-                        <p className="text-sm leading-relaxed whitespace-pre-line text-text-secondary">
-                          {selected.modelAnswer}
-                        </p>
+                        <MarkdownView markdown={selected.modelAnswer} />
                       </section>
 
                       <section

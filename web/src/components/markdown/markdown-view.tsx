@@ -4,6 +4,8 @@ import remarkGfm from "remark-gfm";
 
 import { cn } from "@/lib/utils";
 
+import { MermaidDiagram } from "./mermaid-diagram";
+
 const allowedSchemes = /^(https?:|mailto:)/i;
 
 function safeUrl(url: string): string {
@@ -22,6 +24,26 @@ function safeUrl(url: string): string {
 }
 
 const urlTransform: UrlTransform = (url) => safeUrl(url);
+
+function codeLanguage(className: string | undefined): string {
+  const match = /(?:^|\s)language-([\w-]+)/.exec(className ?? "");
+  return match ? match[1].toLowerCase() : "";
+}
+
+function CodeBlock({ code, language }: { code: string; language: string }) {
+  if (language === "mermaid") {
+    return (
+      <div data-code-block="mermaid" className="my-3">
+        <MermaidDiagram code={code} />
+      </div>
+    );
+  }
+  return (
+    <pre data-code-block={language || "text"}>
+      <code className={language ? `language-${language}` : undefined}>{code}</code>
+    </pre>
+  );
+}
 
 /** Shift lesson prose headings to H4+ so they nest under the lesson title. */
 function shiftedHeadings(offset: number): Components {
@@ -85,6 +107,18 @@ export function MarkdownView({
         urlTransform={urlTransform}
         components={{
           ...(headingOffset !== 0 ? shiftedHeadings(headingOffset) : {}),
+          pre({ children }) {
+            return <>{children}</>;
+          },
+          code({ className, children }) {
+            const raw = String(children ?? "");
+            const text = raw.replace(/\n$/, "");
+            const language = codeLanguage(className);
+            if (language || raw.includes("\n")) {
+              return <CodeBlock code={text} language={language} />;
+            }
+            return <code className={className}>{children}</code>;
+          },
           table({ children }) {
             return (
               <div className="my-3 max-w-full overflow-x-auto rounded-field border border-border">

@@ -4,18 +4,34 @@
   "title": "Guided study reference",
   "type": "object",
   "additionalProperties": false,
-  "required": ["title", "bodyMarkdown", "citations"],
+  "required": [
+    "title",
+    "bodyMarkdown",
+    "citations"
+  ],
   "properties": {
-    "title": { "type": "string" },
-    "bodyMarkdown": { "type": "string" },
+    "title": {
+      "type": "string",
+      "description": "Short reference title."
+    },
+    "bodyMarkdown": {
+      "type": "string",
+      "description": "Markdown reference body. Start with a line that begins '**Summary.**' and 1 to 3 plain sentences for non-technical readers, then the detail. Write in ASD-STE100 Simplified Technical English: sentences of 20 words or fewer, one idea per sentence, active voice, present tense, common words, no idioms or slang, one term for one thing, and define each technical term once. Keep API names, code and technical terms exact. Add a fenced csharp example and a matching fenced python example only when code clarifies; use only standard libraries and include no secrets, personal data or external services. Add a small valid fenced mermaid diagram only when a process, sequence or architecture is clearer as a picture; use plain-language labels. Do not use raw HTML. Use only the supplied resources, mission, notes and app evidence, and cite only allowed citation source ids. Do not browse or use outside sources or model memory."
+    },
     "citations": {
       "type": "array",
+      "description": "Citations that use only allowed citation source ids supplied in the prompt.",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["sourceId"],
+        "required": [
+          "sourceId"
+        ],
         "properties": {
-          "sourceId": { "type": "string" }
+          "sourceId": {
+            "type": "string",
+            "description": "Allowed citation source id supplied in the prompt."
+          }
         }
       }
     }

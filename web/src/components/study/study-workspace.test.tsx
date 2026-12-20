@@ -125,6 +125,42 @@ describe("StudyWorkspace", () => {
     expect(container.textContent).not.toContain("knowledge");
   });
 
+  it("renders lesson Markdown code blocks with escaped code", () => {
+    const { container } = render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [
+            {
+              ...workspace().lessons[0],
+              bodyMarkdown: [
+                "**Summary.** Two samples follow.",
+                "",
+                "```csharp",
+                'Console.WriteLine("<script>window.__xss = 1</script>");',
+                "```",
+                "",
+                "```python",
+                'print("<img src=x onerror=window.__xss=1>")',
+                "```",
+              ].join("\n"),
+            },
+          ],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    expect(container.querySelector('pre[data-code-block="csharp"] code')?.textContent).toContain(
+      'Console.WriteLine("<script>window.__xss = 1</script>");',
+    );
+    expect(container.querySelector('pre[data-code-block="python"] code')?.textContent).toContain(
+      'print("<img src=x onerror=window.__xss=1>")',
+    );
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+  });
+
   it("keeps the workspace section count pill at the 12px floor", () => {
     render(
       <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,

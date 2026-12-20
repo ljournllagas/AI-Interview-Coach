@@ -7,7 +7,29 @@ import { ApiError } from "@/lib/api/errors";
 import { MarkdownEditor } from "./markdown-editor";
 import { MarkdownView } from "./markdown-view";
 
-afterEach(cleanup);
+const mermaidMock = vi.hoisted(() => ({
+  initialize: vi.fn(),
+  render: vi.fn(async () => ({ svg: "" })),
+}));
+
+function riskyMermaidSvg() {
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" onload="window.__xss = 2">',
+    "<style>text { fill: red; }</style>",
+    '<g><foreignObject><div>raw</div></foreignObject>',
+    '<a href="javascript:window.__xss = 3"><text>Start</text></a>',
+    '<text onclick="window.__xss = 4">Safe label</text>',
+    "<script>window.__xss = 1</script></g></svg>",
+  ].join("");
+}
+
+vi.mock("mermaid", () => ({ default: mermaidMock }));
+
+afterEach(() => {
+  cleanup();
+  mermaidMock.render.mockReset();
+  mermaidMock.render.mockResolvedValue({ svg: riskyMermaidSvg() });
+});
 
 describe("MarkdownView", () => {
   it("renders GFM tables and task lists with house tokens", () => {
@@ -79,6 +101,92 @@ describe("MarkdownView", () => {
     expect(screen.getByRole("heading", { level: 4, name: "First" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 4, name: "Second" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 5, name: "Third" })).toBeTruthy();
+  });
+
+  it("renders fenced C# and Python code blocks as escaped code", () => {
+    const { container } = render(
+      <MarkdownView
+        markdown={[
+          "**Summary.** Two samples follow.",
+          "",
+          "```csharp",
+          'Console.WriteLine("<script>window.__xss = 1</script>");',
+          "```",
+          "",
+          "```python",
+          'print("<img src=x onerror=window.__xss=1>")',
+          "```",
+        ].join("\n")}
+      />,
+    );
+
+    const csharp = container.querySelector('pre[data-code-block="csharp"] code');
+    const python = container.querySelector('pre[data-code-block="python"] code');
+    expect(csharp?.textContent).toContain('Console.WriteLine("<script>window.__xss = 1</script>");');
+    expect(csharp?.className).toContain("language-csharp");
+    expect(python?.textContent).toContain('print("<img src=x onerror=window.__xss=1>")');
+    expect(python?.className).toContain("language-python");
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("renders a single-line fenced block without a language as a code block", () => {
+    const { container } = render(<MarkdownView markdown={"```\nplain line\n```"} />);
+
+    expect(container.querySelector('pre[data-code-block="text"] code')?.textContent).toBe(
+      "plain line",
+    );
+  });
+
+  it("renders a valid Mermaid block to sanitized SVG without script payloads", async () => {
+    const { container } = render(
+      <MarkdownView
+        markdown={["```mermaid", "flowchart TD", '  A["Start"] --> B["End"]', "```"].join("\n")}
+      />,
+    );
+
+    await waitFor(() => expect(container.querySelector("[data-mermaid-diagram] svg")).toBeTruthy());
+    const diagram = container.querySelector("[data-mermaid-diagram]") as HTMLElement;
+    expect(diagram.getAttribute("role")).toBe("img");
+    expect(diagram.getAttribute("aria-label")).toBe("Diagram");
+    expect(diagram.querySelector("script")).toBeNull();
+    expect(diagram.querySelector("style")).toBeNull();
+    expect(diagram.querySelector("foreignObject")).toBeNull();
+    expect(diagram.querySelector("[onclick]")).toBeNull();
+    expect(diagram.querySelector("svg[onload]")).toBeNull();
+    expect(diagram.querySelector("[href]")).toBeNull();
+    expect(diagram.innerHTML.toLowerCase()).not.toContain("javascript:");
+    expect(diagram.textContent).toContain("Start");
+    expect(diagram.textContent).toContain("Safe label");
+    expect(mermaidMock.render).toHaveBeenCalledWith(
+      expect.stringMatching(/^mermaid-/),
+      'flowchart TD\n  A["Start"] --> B["End"]',
+    );
+  });
+
+  it("falls back to a safe code block for unsafe Mermaid or rendering failures", async () => {
+    const unsafe = render(
+      <MarkdownView
+        markdown={["```mermaid", '%%{init: {"securityLevel": "loose"}}%%', "flowchart TD", '  A["Start"] --> B["End"]', "```"].join("\n")}
+      />,
+    );
+    expect(unsafe.container.querySelector("[data-mermaid-fallback]")?.textContent).toContain(
+      "securityLevel",
+    );
+    expect(unsafe.container.querySelector("[data-mermaid-diagram]")).toBeNull();
+    expect(mermaidMock.render).not.toHaveBeenCalled();
+    unsafe.unmount();
+
+    mermaidMock.render.mockRejectedValueOnce(new Error("bad diagram"));
+    const failed = render(
+      <MarkdownView markdown={["```mermaid", "flowchart TD", "  broken", "```"].join("\n")} />,
+    );
+    await waitFor(() =>
+      expect(failed.container.querySelector("[data-mermaid-fallback]")?.textContent).toContain(
+        "broken",
+      ),
+    );
+    expect(failed.container.querySelector("[data-mermaid-diagram]")).toBeNull();
   });
 
   it("strips javascript urls and marks external links safe", () => {

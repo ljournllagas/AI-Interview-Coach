@@ -45,6 +45,34 @@ const managerRubricFocuses = [
   "People & Delivery Outcomes",
 ];
 
+function proseLines(markdown: string): string[] {
+  const withoutFences = markdown.replace(/```[\s\S]*?```/g, "");
+  return withoutFences
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith("#") && !line.startsWith("|"))
+    .map((line) => line.replace(/^([-*+]|\d+\.)\s+/, ""));
+}
+
+function sentences(text: string): string[] {
+  const normalized = text.replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim();
+  if (!normalized) return [];
+  return normalized
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9"(])/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+}
+
+function wordCount(text: string): number {
+  return text.split(/\s+/).filter((token) => /[A-Za-z0-9]/.test(token)).length;
+}
+
+function fencedLanguages(markdown: string): string[] {
+  return [...markdown.matchAll(/```([A-Za-z0-9_-]*)\s*\n([\s\S]*?)```/g)].map((match) =>
+    match[1].toLowerCase(),
+  );
+}
+
 describe("interviewDrills", () => {
   it("covers every Career Profile with at least three complete drills", () => {
     expect(Object.keys(interviewDrills).sort()).toEqual([...profileKeys].sort());
@@ -67,6 +95,30 @@ describe("interviewDrills", () => {
           expect(point.trim().length).toBeGreaterThan(10);
         }
         expect(drill.modelAnswer.trim().length).toBeGreaterThan(30);
+        expect(drill.modelAnswer.startsWith("**Summary.**")).toBe(true);
+        expect(Array.isArray(drill.sources)).toBe(true);
+        expect(drill.sources.length).toBeGreaterThanOrEqual(1);
+        for (const source of drill.sources) {
+          expect(source.title.trim().length).toBeGreaterThan(2);
+          expect(source.publisher.trim().length).toBeGreaterThan(1);
+          expect(source.url).toMatch(/^https?:\/\//);
+          expect(source.url).not.toContain("example.com");
+        }
+        const languages = fencedLanguages(drill.modelAnswer);
+        expect(languages.filter((language) => language === "csharp")).toHaveLength(
+          languages.filter((language) => language === "python").length,
+        );
+        expect(
+          languages.includes("mermaid") || languages.includes("csharp"),
+        ).toBe(true);
+        for (const sentence of [
+          ...proseLines(drill.modelAnswer).flatMap(sentences),
+          ...drill.keyPoints.flatMap(sentences),
+          ...sentences(drill.prompt),
+          ...(drill.followUp ? sentences(drill.followUp) : []),
+        ]) {
+          expect(wordCount(sentence), sentence).toBeLessThanOrEqual(20);
+        }
         const focuses =
           profileKey === "engineering-manager" ? managerRubricFocuses : technicalRubricFocuses;
         expect(focuses).toContain(drill.rubricFocus);

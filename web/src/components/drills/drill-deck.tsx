@@ -4,6 +4,7 @@ import { ArrowRight, Lightbulb, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { PrepBankPanel } from "@/components/drills/prep-bank-panel";
+import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
@@ -430,10 +431,32 @@ export function DrillDeck({
                     <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                       Model answer outline
                     </h3>
-                    <p className="text-sm leading-relaxed text-text-secondary">
-                      {currentDrill.modelAnswer}
-                    </p>
+                    <MarkdownView markdown={currentDrill.modelAnswer} />
                   </section>
+
+                  {currentDrill.sources.length > 0 && (
+                    <section aria-label="Sources" className="flex flex-col gap-1.5">
+                      <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                        Sources
+                      </h3>
+                      <ul className="flex flex-col gap-1.5">
+                        {currentDrill.sources.map((source) => (
+                          <li key={source.url} className="text-sm leading-relaxed text-text-secondary">
+                            <a
+                              href={source.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                            >
+                              {source.title}
+                              <span className="sr-only"> (opens in a new tab)</span>
+                            </a>{" "}
+                            <span className="text-xs text-text-muted">{source.publisher}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
 
                   {currentDrill.followUp && (
                     <section aria-label="Follow-up probe" className="flex flex-col gap-1">

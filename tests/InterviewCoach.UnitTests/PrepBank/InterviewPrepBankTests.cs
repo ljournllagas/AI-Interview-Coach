@@ -125,6 +125,149 @@ public sealed class InterviewPrepBankTests
             $"Expected at least one question per competency-level cell, found {totalItems}.");
     }
 
+    [Fact]
+    public void Model_answers_follow_plain_language_code_and_diagram_rules()
+    {
+        var content = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
+        Assert.Empty(content.Violations);
+        var latest = content.Files
+            .GroupBy(file => file.Content.ProfileKey, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.OrderBy(file => file.Content.Version).Last().Content, StringComparer.Ordinal);
+        var totalItems = 0;
+        var codeItems = 0;
+        var diagramItems = 0;
+
+        foreach (var (profileKey, _) in latest.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            var path = Path.Combine(RepoPaths.InterviewPrepContent, $"{profileKey}.json");
+            var bank = JsonSerializer.Deserialize<PrepBankFile>(File.ReadAllText(path), JsonOptions);
+            Assert.NotNull(bank);
+            foreach (var item in bank!.Items)
+            {
+                totalItems++;
+                Assert.StartsWith("**Summary.**", item.ModelAnswer, StringComparison.Ordinal);
+                var lines = item.ModelAnswer.ReplaceLineEndings("\n").Split('\n');
+                var fences = ParseFences(lines);
+                var csharp = fences.Count(fence => fence.Language == "csharp");
+                var python = fences.Count(fence => fence.Language == "python");
+                var mermaid = fences.Where(fence => fence.Language == "mermaid").ToList();
+                Assert.True(csharp == python, $"{item.Id} must pair C# ({csharp}) and Python ({python}) examples.");
+                Assert.True(csharp > 0 || mermaid.Count > 0, $"{item.Id} must include a C#/Python pair or a Mermaid diagram.");
+                if (csharp > 0) codeItems++;
+                if (mermaid.Count > 0) diagramItems++;
+                foreach (var diagram in mermaid)
+                {
+                    Assert.True(
+                        diagram.Body.Contains("flowchart ", StringComparison.Ordinal)
+                            || diagram.Body.Contains("sequenceDiagram", StringComparison.Ordinal),
+                        $"{item.Id} Mermaid diagram must use flowchart or sequenceDiagram.");
+                    Assert.DoesNotContain("<script", diagram.Body, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain("javascript:", diagram.Body, StringComparison.OrdinalIgnoreCase);
+                }
+                foreach (var snippet in fences.Where(fence => fence.Language is "csharp" or "python"))
+                {
+                    Assert.DoesNotContain("input(", snippet.Body, StringComparison.Ordinal);
+                    Assert.DoesNotContain("Console.ReadLine", snippet.Body, StringComparison.Ordinal);
+                    Assert.DoesNotContain("sk-live", snippet.Body, StringComparison.OrdinalIgnoreCase);
+                }
+                var prose = ProseOutsideFences(lines);
+                var proseWithoutInlineCode = System.Text.RegularExpressions.Regex.Replace(prose, "`[^`\\n]*`", " Code ");
+                Assert.DoesNotMatch("<[a-zA-Z][^>]*>", proseWithoutInlineCode);
+                Assert.DoesNotContain("```", item.RubricSignal, StringComparison.Ordinal);
+                Assert.DoesNotMatch("<[a-zA-Z][^>]*>", item.RubricSignal);
+                foreach (var sentence in Sentences(prose))
+                {
+                    Assert.True(
+                        WordCount(sentence) <= 20,
+                        $"{item.Id} prose sentence has more than 20 words: {sentence}");
+                }
+                foreach (var sentence in Sentences(item.RubricSignal))
+                {
+                    Assert.True(
+                        WordCount(sentence) <= 20,
+                        $"{item.Id} rubric signal sentence has more than 20 words: {sentence}");
+                }
+            }
+        }
+
+        Assert.True(totalItems > 0);
+        Assert.True(codeItems > 0, "Expected C#/Python example pairs in the prep bank.");
+        Assert.True(diagramItems > 0, "Expected Mermaid diagrams in the prep bank.");
+    }
+
+    private static List<(string Language, string Body)> ParseFences(string[] lines)
+    {
+        var fences = new List<(string Language, string Body)>();
+        string? language = null;
+        var body = new List<string>();
+        foreach (var rawLine in lines)
+        {
+            if (rawLine.TrimStart().StartsWith("```", StringComparison.Ordinal))
+            {
+                if (language is null)
+                {
+                    language = rawLine.Trim()[3..].Trim().ToLowerInvariant();
+                    Assert.Contains(language, new[] { "csharp", "python", "mermaid" });
+                    body = [];
+                }
+                else
+                {
+                    fences.Add((language, string.Join('\n', body)));
+                    language = null;
+                }
+                continue;
+            }
+            if (language is not null)
+            {
+                body.Add(rawLine);
+            }
+        }
+        Assert.Null(language);
+        return fences;
+    }
+
+    private static string ProseOutsideFences(string[] lines)
+    {
+        var prose = new List<string>();
+        string? language = null;
+        foreach (var rawLine in lines)
+        {
+            if (rawLine.TrimStart().StartsWith("```", StringComparison.Ordinal))
+            {
+                language = language is null ? rawLine.Trim()[3..].Trim() : null;
+                continue;
+            }
+            if (language is not null) continue;
+            var line = rawLine.Trim();
+            if (line.Length == 0 || line.StartsWith('#')) continue;
+            if (line.StartsWith('|')) continue;
+            prose.Add(line.TrimStart('-', '*', '+').TrimStart());
+        }
+        return string.Join('\n', prose);
+    }
+
+    private static IEnumerable<string> Sentences(string text)
+    {
+        foreach (var line in text.Split('\n'))
+        {
+            var normalized = System.Text.RegularExpressions.Regex.Replace(line, "`[^`\\n]*`", " Code ");
+            normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"\*\*|__|`", string.Empty);
+            normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"\s+", " ").Trim();
+            if (normalized.Length == 0) continue;
+            foreach (var sentence in System.Text.RegularExpressions.Regex.Split(
+                         normalized,
+                         @"(?<=[.!?])\s+(?=[A-Z0-9""(])"))
+            {
+                var trimmed = sentence.Trim();
+                if (trimmed.Length > 0) yield return trimmed;
+            }
+        }
+    }
+
+    private static int WordCount(string text) =>
+        text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Count(token => token.Any(char.IsLetterOrDigit));
+
     private sealed record PrepBankFile(
         string ProfileKey,
         int ProfileVersion,
