@@ -1,0 +1,903 @@
+{
+  "profileKey": "engineering-manager",
+  "profileVersion": 6,
+  "items": [
+    {
+      "id": "engineering-manager:engineering.people-management:junior:1",
+      "competencyKey": "engineering.people-management",
+      "level": "junior",
+      "question": "A strong engineer has seemed disengaged since being passed over for a promotion. You have a 1:1 with them next week. How do you prepare for and run that coaching conversation?",
+      "modelAnswer": "Prepare by writing down specific observations and examples, then let them set the agenda. Use the GROW structure: clarify their Goal for the conversation and career, explore Reality (strengths, evidence, skill gaps, promotion criteria), brainstorm Options with them, and agree a concrete Will - next steps, owner and dates. Ask open questions and listen more than you talk; separate coaching from evaluation and be honest about the decision. Close by summarizing commitments and scheduling a follow-up. The aim is a clear, jointly owned path, not a pep talk.",
+      "rubricSignal": "People & Delivery Outcomes and Communication & Stakeholder Influence: look for a structured coaching conversation built on specific observations and open questions, a concrete development path, and follow-through commitments rather than vague reassurance.",
+      "source": {
+        "title": "Coach using the GROW model",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/coach-using-the-grow-model"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.people-management:mid:1",
+      "competencyKey": "engineering.people-management",
+      "level": "mid",
+      "question": "A senior engineer has repeatedly missed commitments and blames other teams. How do you address the underperformance with clear evidence and documented support?",
+      "modelAnswer": "Start with specifics, not labels: dates, commitments, deliverables and impact, gathered from tickets and prior feedback. In a private conversation, describe the behavior and impact, then ask what is getting in the way and listen. Restate expectations and agree measurable, achievable improvements with a reasonable timeframe - typically 30 to 90 days for a formal improvement plan. Offer support such as priority clarification, coaching or reduced scope. Put the plan, support and consequences in writing, involve HR, and hold scheduled check-ins with written summaries. If performance does not improve, follow through consistently; if it does, confirm and reinforce the change.",
+      "rubricSignal": "People & Delivery Outcomes and Decisiveness & Accountability: look for specific behavioral evidence, measurable expectations and a fair timeframe, documented support and check-ins, and the willingness to follow through on consequences.",
+      "source": {
+        "title": "8 Steps for Effective Performance Improvement Plans",
+        "publisher": "SHRM",
+        "url": "https://www.shrm.org/topics-tools/news/employee-relations/8-steps-for-effective-performance-improvement-plans"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.people-management:senior:1",
+      "competencyKey": "engineering.people-management",
+      "level": "senior",
+      "question": "You are running performance calibration across several teams. One manager consistently rates their engineers higher than peers, and another team has an escalated underperformance case. How do you ensure fair outcomes and coach the managers?",
+      "modelAnswer": "Calibration meetings aim to hold managers to consistent standards by having supervisors discuss and adjust ratings across teams, but research shows the meetings themselves can introduce bias, and teaching participants what bias looks like can help level the playing field. So anchor calibration on the rubric and concrete evidence, not likeability or reputation: each manager presents specific accomplishments, impact and growth areas, and the group compares behavioral examples across teams. Watch how evidence is discussed and weighed, require concrete evidence when a rating changes, and record the rationale. Coach the over-rating manager on giving honest feedback before and after the cycle. For the escalated case, separate performance facts from assumptions, agree a fair, documented path with HR, and protect confidentiality. Consistency, transparency and follow-through matter more than hitting a forced distribution.",
+      "rubricSignal": "People & Delivery Outcomes and Depth of Reasoning: look for evidence-based rating criteria, explicit bias checks, documented rationale, and coaching that improves managers' judgment rather than just adjusting numbers.",
+      "source": {
+        "title": "How Calibration Meetings Introduce Bias into Performance Reviews",
+        "publisher": "Harvard Business Review",
+        "url": "https://hbr.org/2024/01/how-calibration-meetings-introduce-bias-into-performance-reviews"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.hiring-team-building:junior:1",
+      "competencyKey": "engineering.hiring-team-building",
+      "level": "junior",
+      "question": "You are about to conduct your first structured interview as a new manager. What does a fair, rubric-based interview look like, and how do you write feedback that is useful to the hiring committee?",
+      "modelAnswer": "Know the attributes and rubric for the role before the interview, ask the planned questions and follow-ups consistently, and take detailed notes on what the candidate actually said and did. Score each attribute against the rubric's anchors - for example poor, borderline, solid or outstanding - instead of trusting gut feel or vague culture-fit impressions. Submit written feedback promptly, before impressions fade, citing concrete evidence from the interview rather than summarizing the resume or restating the rubric. If evidence is missing, say so and avoid inflating or penalizing on unrelated personality cues.",
+      "rubricSignal": "Technical & Product Judgment and People & Delivery Outcomes: look for use of the planned questions and rubric anchors, evidence-based notes, resistance to gut-feel bias, and timely, specific written feedback.",
+      "source": {
+        "title": "A guide to structured interviewing for better hiring practices - Google re:Work",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/a-guide-to-structured-interviewing-for-better-hiring-practices"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.hiring-team-building:mid:1",
+      "competencyKey": "engineering.hiring-team-building",
+      "level": "mid",
+      "question": "Your interview loop passes strong candidates inconsistently across interviewers. How would you redesign interviewer training and calibration for the team?",
+      "modelAnswer": "Start with clear role attributes and question-to-attribute mapping, then treat interviewing as a trained skill: require a short training session covering the process, preparation, legal compliance, note-taking and scoring. Give interviewers a checklist and practice calibrating on sample answers against the rubric. Standardize written feedback so it cites evidence, avoids vague smart or culture-fit statements, compares against rubric anchors and is filed within 24-48 hours while memory is fresh. Run periodic shadow interviews, score-comparison sessions and candidate-experience reviews, and track pass-rate consistency and quality. Rotate interviewers to reduce load and bias.",
+      "rubricSignal": "People & Delivery Outcomes and Technical & Product Judgment: look for a concrete calibration mechanism (training, rubrics, shadowing, score checks), evidence-based feedback norms, and measures of loop consistency.",
+      "source": {
+        "title": "Effective interviewer training for better candidate experiences - Google re:Work",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/effective-interviewer-training-for-better-candidate-experiences"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.hiring-team-building:senior:1",
+      "competencyKey": "engineering.hiring-team-building",
+      "level": "senior",
+      "question": "New hires across several teams take six months to contribute. As the senior manager, how would you redesign onboarding and team-growth plans to shorten time-to-impact?",
+      "modelAnswer": "Treat onboarding as a measurable program, not a first-week event. Align company-wide orientation with team-specific onboarding, and define role-specific 30/90-day outcomes. Survey new hires at 30, 90 and 365 days on three areas - technology and tools, productivity and skills, and culture and connection - and segment results by role and level so you can fix specific gaps. Pair each new hire with a buddy or mentor and give managers a clear onboarding checklist. Use the data with HR, IT and team leads to make continuous adjustments, and share progress with leaders. That turns anecdotal sink-or-swim into an improving system.",
+      "rubricSignal": "People & Delivery Outcomes and Depth of Reasoning: look for role-specific goals, structured measurement at multiple points, cross-functional ownership, and iteration based on data rather than one-size-fits-all orientation.",
+      "source": {
+        "title": "A data-driven approach to optimizing employee onboarding - Google re:Work",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/a-data-driven-approach-to-optimizing-employee-onboarding"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.team-health-culture:junior:1",
+      "competencyKey": "engineering.team-health-culture",
+      "level": "junior",
+      "question": "Your team's retrospectives are silent and people rarely raise incidents or bad news. What would you do first to build psychological safety?",
+      "modelAnswer": "Model the behavior you want: admit your own mistakes, ask genuine questions, and thank people when they surface bad news. Frame the work as a learning problem rather than an execution problem, especially after incidents. Run a short anonymous team-health check using the five pillars (psychological safety, dependability, structure and clarity, meaning and impact), discuss the aggregated results, and ask the team what would make speaking up safer. In retros, use structured prompts and small-group input so quieter voices contribute, separate people from problems, and choose one or two concrete actions with owners to follow up next time.",
+      "rubricSignal": "People & Delivery Outcomes and Communication & Stakeholder Influence: look for visible modeling, concrete structures for safe input and learning, and follow-through on team-agreed actions.",
+      "source": {
+        "title": "Understand team effectiveness",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/understand-team-effectiveness"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.team-health-culture:mid:1",
+      "competencyKey": "engineering.team-health-culture",
+      "level": "mid",
+      "question": "On-call load and persistent deadline pressure are driving attrition on your team. How do you diagnose and reduce burnout risk?",
+      "modelAnswer": "Use data and conversations, not guesswork: team surveys and skip-levels, turnover and on-call data, incident and rework trends, and exit feedback. DORA's research ties burnout and well-being to workload and to organizational drivers including work overload, lack of control, insufficient rewards, weak community, unfairness and value conflicts. Fix the biggest drivers directly - make on-call sustainable with rotation, escalation and recovery time; cut rework and unplanned work; give the team real influence over commitments; recognize contribution fairly; and address disrespectful behavior. Agree measurable targets with the team and review progress monthly. Well-being predicts retention and delivery performance, so treat it as an operating metric.",
+      "rubricSignal": "People & Delivery Outcomes and Depth of Reasoning: look for diagnosis across multiple signals, actions aimed at workload, control, fairness and rework rather than perks, and measurable follow-up.",
+      "source": {
+        "title": "Well-being",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/well-being/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.team-health-culture:senior:1",
+      "competencyKey": "engineering.team-health-culture",
+      "level": "senior",
+      "question": "Several teams report low trust and exclusion, and managers are unsure how to address it. How do you coach managers and intervene across teams?",
+      "modelAnswer": "Start with a consistent diagnostic - quarterly team-health and psychological-safety data, exit and skip-level input - then look for patterns rather than blaming individuals. Coach managers on six inclusive-leadership behaviors: visible commitment, humility, awareness of bias, curiosity about others, cultural intelligence and effective collaboration. Make inclusion concrete: who gets stretch work and credit, how decisions are made, whether meetings invite dissent, and how missteps are handled. Hold managers accountable through goals, feedback and consequences, and support them with training and coaching. Intervene where behavior is harmful, then track whether the actions improve trust and retention over the next two quarters.",
+      "rubricSignal": "People & Delivery Outcomes and Communication & Stakeholder Influence: look for systemic diagnosis, specific inclusive behaviors, accountable manager coaching, and follow-up evidence of improvement.",
+      "source": {
+        "title": "Why Inclusive Leaders Are Good for Organizations, and How to Become One",
+        "publisher": "Harvard Business Review",
+        "url": "https://hbr.org/2019/03/why-inclusive-leaders-are-good-for-organizations-and-how-to-become-one"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.technical-direction:junior:1",
+      "competencyKey": "engineering.technical-direction",
+      "level": "junior",
+      "question": "Your team is choosing between two designs for a notification service. How do you evaluate the options and record the decision?",
+      "modelAnswer": "First agree on decision criteria tied to requirements and quality attributes - reliability, latency, cost, security, operability and team skills - then compare each option against them, including explicit trade-offs and unknowns. Run a small spike if key evidence is missing. Make the decision and record it in a short architecture decision record: the context, the decision, alternatives considered, consequences and status. Keep it to a page or two and link superseding decisions rather than editing history. The act of writing the ADR surfaces disagreement and gives future engineers the reasoning, not just the outcome; also note related technical debt to revisit.",
+      "rubricSignal": "Technical & Product Judgment and Depth of Reasoning: look for explicit criteria, compared alternatives and trade-offs, and a concise ADR capturing context, consequences and status.",
+      "source": {
+        "title": "Architecture Decision Record",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/bliki/ArchitectureDecisionRecord.html"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.technical-direction:mid:1",
+      "competencyKey": "engineering.technical-direction",
+      "level": "mid",
+      "question": "Legacy services are slowing delivery, but product wants new features. How do you make technical debt visible and decide what to pay down first?",
+      "modelAnswer": "Make debt concrete by naming it and quantifying its interest: incident frequency, cycle-time drag, toil, failed deployments and support cost. Use Fowler's debt quadrant to classify debt as deliberate or inadvertent and prudent or reckless, and be honest about which is which. Prioritize by risk and business impact - reliability or security debt before cosmetic debt - and tie repayment to upcoming work so fixes ride with features. Protect a small, explicit capacity share for debt reduction and make the trade-off visible to product. For each major item, state cost, benefit and owner, then track whether lead time and failure rates actually improve.",
+      "rubricSignal": "Technical & Product Judgment and Depth of Reasoning: look for quantified debt impact, a clear classification and prioritization rationale, and measurable outcomes rather than a vague cleanup list.",
+      "source": {
+        "title": "Technical Debt Quadrant",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/bliki/TechnicalDebtQuadrant.html"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.technical-direction:senior:1",
+      "competencyKey": "engineering.technical-direction",
+      "level": "senior",
+      "question": "A team wants to rewrite its eight-year-old monolith. As the senior engineering leader, how do you decide what to rewrite, retire or keep, and how do you make the case?",
+      "modelAnswer": "Start from business value, not code aesthetics. Ask what the system must enable over the next few years, what blocks delivery today, and what the total cost of ownership and risk are. Expect some current code to be sacrificial: early architecture that enabled growth may rightly be replaced, as long as we do it deliberately rather than in shame. Build a portfolio case: rewrite only components where change is constrained and the payoff is clear; retire what no longer serves users; keep stable parts. Prefer incremental, module-by-module replacement with measurable outcomes and rollback, and make build-buy-reuse trade-offs explicit with product and finance.",
+      "rubricSignal": "Technical & Product Judgment and Decisiveness & Accountability: look for a business-case-driven keep/rewrite/retire decision, explicit build-buy-reuse and risk trade-offs, and an incremental migration with success signals.",
+      "source": {
+        "title": "Sacrificial Architecture",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/bliki/SacrificialArchitecture.html"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.engineering-standards:junior:1",
+      "competencyKey": "engineering.engineering-standards",
+      "level": "junior",
+      "question": "You are setting code review expectations for a new team. What should reviewers look for, and what makes a review comment useful?",
+      "modelAnswer": "Review for overall code health: does the change have a clear design, meet the requirements with edge cases handled, avoid needless complexity, include adequate automated tests, and follow naming, comment and documentation norms? Keep changes small enough to review properly. Separate comments that must be fixed before merge from optional suggestions, and explain the why, not just a preference. Reviewers should respond promptly; authors should treat reviews as a dialogue and push back with evidence when appropriate. The standard is that the codebase gets healthier with each change - not that it is perfect.",
+      "rubricSignal": "Technical & Product Judgment and People & Delivery Outcomes: look for code-health criteria (design, functionality, tests, complexity), clear comment severity, and an improvement-over-perfection standard.",
+      "source": {
+        "title": "What to look for in a code review",
+        "publisher": "Google",
+        "url": "https://google.github.io/eng-practices/review/reviewer/looking-for.html"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.engineering-standards:mid:1",
+      "competencyKey": "engineering.engineering-standards",
+      "level": "mid",
+      "question": "Manual regression testing takes three days before every release and quality still slips. How would you set a pragmatic test strategy for the team?",
+      "modelAnswer": "Treat tests as a fast-feedback system rather than a stage gate. Push confidence down the test portfolio: many fast, isolated unit tests; targeted integration and contract tests around risky boundaries; a small number of end-to-end tests for critical journeys. Automate in the pipeline so failures surface in minutes, and make tests deterministic - quarantine or fix flaky tests instead of ignoring them. Track signals like test speed, flake rate, escaped defects and change failure rate rather than coverage alone. Shift test design into planning so edge cases are defined before code; keep manual exploratory testing where judgment adds value. Review the portfolio each quarter.",
+      "rubricSignal": "Technical & Product Judgment and Depth of Reasoning: look for a balanced test portfolio, fast automated feedback, treatment of flaky tests, and quality metrics tied to release outcomes.",
+      "source": {
+        "title": "Test automation",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/test-automation/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.engineering-standards:senior:1",
+      "competencyKey": "engineering.engineering-standards",
+      "level": "senior",
+      "question": "A change advisory board adds two weeks to releases, yet change failure rates are rising. As the senior leader, how do you reset standards and quality gates across teams?",
+      "modelAnswer": "Separate genuine risk from bureaucratic ceremony. Tier changes by risk: routine, low-risk changes should flow through peer review and automated checks - tests, security scans, policy-as-code - while high-risk changes keep targeted review and explicit approval. DORA's research finds heavy external approval is a poor substitute for peer review plus automation that detects and corrects problems early. Invest in small batches, trunk-based development, feature flags, canaries and fast rollback, and keep an auditable trail through the pipeline. Then measure lead time, change failure rate and recovery time together so quality and flow are managed as one system, not traded off.",
+      "rubricSignal": "Technical & Product Judgment and Decisiveness & Accountability: look for risk-tiered gates, automated peer-review controls and rollback mechanisms, and shared ownership of both speed and stability metrics.",
+      "source": {
+        "title": "Streamlining change approval",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/streamlining-change-approval/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.ai-native-engineering:junior:1",
+      "competencyKey": "engineering.ai-native-engineering",
+      "level": "junior",
+      "question": "An engineer on your team wants to use an AI coding assistant to generate database queries and shell commands for a deployment script. What review and safety rules should apply?",
+      "modelAnswer": "Treat model output like input from an untrusted user: validate, sanitize and encode it for the context where it will be used, and never pass it straight into a shell, eval or SQL string without parameterization. Generated code gets normal peer review with extra attention to edge cases, error handling, secrets and dependency risk. Keep credentials out of prompts and ensure tools run with least privilege. Ask the author to explain and test what the AI produced - they remain accountable for the merged change. Follow the organization's approved-tool and data-handling policy, and flag suspicious or untested output early.",
+      "rubricSignal": "Technical & Product Judgment and Decisiveness & Accountability: look for zero-trust handling of model output, standard review/testing applied to AI-generated code, least privilege, and clear author accountability.",
+      "source": {
+        "title": "OWASP LLM05: 2025 Improper Output Handling",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.ai-native-engineering:mid:1",
+      "competencyKey": "engineering.ai-native-engineering",
+      "level": "mid",
+      "question": "Half of your team uses AI coding agents and half distrusts them. How do you introduce a clear, workable policy and measure whether it helps?",
+      "modelAnswer": "Publish a clear, widely discussed AI stance: where AI use is expected, which tools are approved, which data classifications are allowed or forbidden, and how to get help or exceptions. Ambiguity pushes people either to act too cautiously or to use shadow tools; clear guardrails give psychological safety to experiment. Pair the policy with explicit review expectations - AI-assisted changes follow the same tests, security and review bar - and start with a small pilot. Measure before and after with simple signals: cycle time, change failure and rework rates, adoption and developer experience, plus cost per outcome. Adjust the policy as evidence and tools change.",
+      "rubricSignal": "Communication & Stakeholder Influence and People & Delivery Outcomes: look for a clear, practical policy with guardrails, explicit review expectations, and simple pre/post outcome measures rather than activity counts.",
+      "source": {
+        "title": "Clear and communicated AI stance",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/clear-and-communicated-ai-stance/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.ai-native-engineering:senior:1",
+      "competencyKey": "engineering.ai-native-engineering",
+      "level": "senior",
+      "question": "An AI-generated pull request contributed to an outage. As the senior engineering leader, what governance should you set for AI agents and AI-assisted code across teams?",
+      "modelAnswer": "Apply secure-by-design lifecycle controls to every AI system and agent. In design, model threats and limit agent autonomy, permissions and tool access to the minimum needed. In development, secure the supply chain, document code provenance, require human review and tests for AI-generated changes, and manage related technical debt. In deployment, protect models, secrets and infrastructure, use staged rollouts, and have an incident response and rollback plan. In operation, monitor behavior, log actions, patch promptly and review incidents. Set clear ownership and approval gates for agent harnesses, and measure security and delivery outcomes - not just adoption - so speed never silently trades away safety.",
+      "rubricSignal": "Technical & Product Judgment and Decisiveness & Accountability: look for lifecycle security controls (least privilege, human approval, provenance, monitoring, incident response), clear ownership of agent harnesses, and measurable safety and quality signals.",
+      "source": {
+        "title": "Guidelines for secure AI system development",
+        "publisher": "National Cyber Security Centre",
+        "url": "https://www.ncsc.gov.uk/collection/guidelines-secure-ai-system-development"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.delivery-planning:junior:1",
+      "competencyKey": "engineering.delivery-planning",
+      "level": "junior",
+      "question": "You need to estimate a two-week feature that depends on another team's API. How do you size it, surface the dependency and track the plan honestly?",
+      "modelAnswer": "Break the work into small stories and size them relatively with the team - using story points or planning poker - considering complexity, effort, risk, unknowns and the dependency, not just hours. Make the dependency explicit on the board with the API contract, needed-by date, counterpart owner and a fallback. Map the total to the team's recent capacity and carry a realistic buffer. Track progress daily against the plan and update the forecast as soon as new evidence arrives - early bad news is cheaper than late surprises. Review actual versus estimated at retro to calibrate. Remember estimates are estimates, not commitments carved in stone.",
+      "rubricSignal": "People & Delivery Outcomes and Depth of Reasoning: look for relative sizing with rationale, a visibly owned dependency with a needed-by date, realistic capacity assumptions, and early transparent re-forecasting.",
+      "source": {
+        "title": "What are Story Points in Estimation?",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/agile/project-management/estimation"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.delivery-planning:mid:1",
+      "competencyKey": "engineering.delivery-planning",
+      "level": "mid",
+      "question": "A quarterly roadmap has 18 items, but your team can realistically deliver 8. How do you negotiate scope with product and stakeholders?",
+      "modelAnswer": "Start with evidence: show team capacity and throughput, then make the trade-off explicit rather than silently absorbing it. Rank items with product using agreed criteria - value versus effort, cost of delay, risk reduction and strategic alignment - using a framework such as RICE, MoSCoW or weighted scoring. Separate must-haves for the quarter from candidates and show what each new commitment would displace. Consider phasing, smaller slices or stopping low-value work. Agree the top priorities in writing with clear owners and review points. Commit to outcomes and forecast ranges, not false precision, and flag slip risk as soon as evidence changes so stakeholders can decide.",
+      "rubricSignal": "Communication & Stakeholder Influence and Technical & Product Judgment: look for criteria-based prioritization, explicit displacement trade-offs, documented scope agreements, and early risk communication.",
+      "source": {
+        "title": "Prioritization Frameworks: How to Choose the Right One | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/agile/product-management/prioritization-framework"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.delivery-planning:senior:1",
+      "competencyKey": "engineering.delivery-planning",
+      "level": "senior",
+      "question": "You are planning the next two quarters across several teams with competing product bets. How do you align priorities and lead trade-off conversations with product and executives?",
+      "modelAnswer": "Tie planning to a small set of organization-level OKRs - objectives with measurable outcome-based key results - and make them transparent so teams see how they connect. Use a mix of top-down direction and bottom-up proposals, limit each team to a few priorities, and explicitly say no to lower-value work. Map cross-team dependencies and sequence critical bets, leaving slack for discovery and unplanned work. Present executives with options and trade-offs: what each additional commitment delays or drops. Set stretch OKRs with honest confidence and review them mid-quarter, adjusting as evidence changes rather than defending a stale plan.",
+      "rubricSignal": "Communication & Stakeholder Influence and Depth of Reasoning: look for outcome-based alignment, explicit cross-team sequencing, honest trade-off framing for executives, and a review cadence that adapts to evidence.",
+      "source": {
+        "title": "Google re:Work - Guides: Set goals with OKRs",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/set-goals-with-okrs"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.agile-operations:junior:1",
+      "competencyKey": "engineering.agile-operations",
+      "level": "junior",
+      "question": "Standups and retrospectives have become long status meetings with no follow-through. How would you simplify them and run a retrospective that leads to change?",
+      "modelAnswer": "Focus each ceremony on its purpose. Keep the daily standup short and centered on progress toward the sprint goal, blockers and coordination, not a round-robin of status. For the retrospective, pick a simple structure - what went well, what didn't, and what we'll try next - and keep it timeboxed. Prepare with data such as board flow or incidents, invite the whole team, and run it so quieter members contribute. End with one or two concrete improvements with an owner and a review date. Open the next retro by checking whether the previous actions happened; if an action keeps missing, drop it or escalate the blocker.",
+      "rubricSignal": "People & Delivery Outcomes and Communication & Stakeholder Influence: look for purpose-driven, timeboxed ceremonies, inclusive facilitation, and a small number of owned improvement actions that are actually followed up.",
+      "source": {
+        "title": "Sprint Retrospective: How to Hold an Effective Meeting | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/team-playbook/plays/retrospective"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.agile-operations:mid:1",
+      "competencyKey": "engineering.agile-operations",
+      "level": "mid",
+      "question": "Velocity looks healthy, but cycle time keeps rising and work sits in review for days. How do you use flow metrics to find and fix the problem?",
+      "modelAnswer": "Look beyond velocity to flow: measure lead time and cycle time from commitment to done, throughput or delivery rate, work in process, blockers and rework or failure demand. Visualize the workflow with a board that makes policies explicit, and use a cumulative flow diagram or run chart to locate queues - often review, testing or waiting for dependencies. Limit WIP so people stop starting work they cannot finish; smaller batches shorten queues. Address rework by tracing defects upstream. Test one change at a time, review the metrics in the next retro, and keep the measures for improvement rather than individual performance rating.",
+      "rubricSignal": "Depth of Reasoning and People & Delivery Outcomes: look for flow-metric diagnosis of wait states and rework, WIP limits and smaller batches, and verification that the change reduced cycle time without gaming velocity.",
+      "source": {
+        "title": "The Official Guide to the Kanban Method",
+        "publisher": "Kanban University",
+        "url": "https://kanban.university/kanban-guide/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.agile-operations:senior:1",
+      "competencyKey": "engineering.agile-operations",
+      "level": "senior",
+      "question": "Delivery across four teams is slow and releases require painful coordination. How do you improve the delivery system and shift teams toward smaller, outcome-focused releases?",
+      "modelAnswer": "Map the end-to-end value stream to see where work waits and which handoffs, approvals and batch sizes create delay. Then attack batch size and coupling: split large initiatives into small, independently valuable slices, set WIP limits, decouple releases through continuous delivery practices - automated tests, trunk-based development, feature flags, canaries - and align teams on shared outcomes rather than individual output. DORA's research finds small batches shorten feedback loops and improve delivery performance, and they amplify AI's benefits while limiting instability. Coach leaders to review flow and outcomes with the teams, and expect several small experiments rather than one big process rollout.",
+      "rubricSignal": "Depth of Reasoning and Technical & Product Judgment: look for end-to-end flow analysis, concrete batch-size and release-decoupling changes, outcome-based alignment, and measurable lead-time and stability improvement.",
+      "source": {
+        "title": "Working in small batches",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/working-in-small-batches/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.delivery-risk:junior:1",
+      "competencyKey": "engineering.delivery-risk",
+      "level": "junior",
+      "question": "A vendor API migration threatens your team's launch date. How do you identify, surface and track that risk?",
+      "modelAnswer": "Describe the risk in specifics: what could happen, likelihood, impact on scope/date/quality, early warning signs and root causes. Log it in the risk register, rank it against other risks using likelihood and impact, and assign one owner. Agree a response - avoid, mitigate, transfer or accept - plus a contingency and trigger for escalation. Raise it early with your manager and stakeholders, bringing the facts and one or two mitigation options rather than just the problem. Review open risks at a regular cadence, update status and close them when resolved. If the vendor slips, test the fallback assumption before you need it.",
+      "rubricSignal": "People & Delivery Outcomes and Decisiveness & Accountability: look for a clearly owned, specific risk with likelihood/impact, mitigation and contingency, early escalation, and a tracked review cadence.",
+      "source": {
+        "title": "What is Project Risk Management?",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.delivery-risk:mid:1",
+      "competencyKey": "engineering.delivery-risk",
+      "level": "mid",
+      "question": "A critical service has no tested incident process before peak season, and a key vendor's support terms are unclear. How do you get the team ready and run go/no-go?",
+      "modelAnswer": "Build a practical incident response capability covering preparation, detection, response and recovery: a written plan with roles, escalation paths, severity definitions, communication channels and vendor contacts; runbooks and access to logs for common failure modes; and backups or rollback that have been tested. Train the team and run a tabletop or game-day exercise, then fix gaps. Define go/no-go criteria with product and operations - load test results, monitoring and alerts, rollback plan, on-call coverage and vendor escalation/SLA confirmed - and require named owners to sign off. If conditions are not met, pre-agree the fallback such as reduced scope or a delayed launch.",
+      "rubricSignal": "Technical & Product Judgment and People & Delivery Outcomes: look for a tested incident plan and exercises, explicit go/no-go criteria and rollbacks, vendor escalation clarity, and disciplined accountability for the launch decision.",
+      "source": {
+        "title": "SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile",
+        "publisher": "NIST",
+        "url": "https://doi.org/10.6028/NIST.SP.800-61r3"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.delivery-risk:senior:1",
+      "competencyKey": "engineering.delivery-risk",
+      "level": "senior",
+      "question": "A major multi-service launch is scheduled for peak season. As the senior engineering leader, how do you manage launch risk and end-to-end trade-offs?",
+      "modelAnswer": "Institutionalize launch readiness: a launch review that audits compliance with reliability standards - capacity planning, load tests, failure-mode analysis, monitoring, kill switches, rollback and on-call coverage - plus a clear launch checklist and named owners. Coordinate across teams through launch coordination engineers or a launch review process, and stage exposure with canaries and traffic ramps tied to pre-agreed go/no-go metrics. Surface the real trade-offs to executives: date versus scope versus residual risk, with a recommendation and who accepts the risk. Plan communication and incident response for launch day, and review outcomes afterward. The goal is not zero risk; it is known, bounded and owned risk.",
+      "rubricSignal": "Technical & Product Judgment and Decisiveness & Accountability: look for structured readiness reviews and rollback/kill-switch plans, evidence-based staged rollout gates, and explicit executive trade-off and risk acceptance.",
+      "source": {
+        "title": "Reliable Product Launches at Scale",
+        "publisher": "Google",
+        "url": "https://sre.google/sre-book/reliable-product-launches/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.product-partnership:junior:1",
+      "competencyKey": "engineering.product-partnership",
+      "level": "junior",
+      "question": "Product asks your team to build a feature for a small customer segment. What clarifying questions do you ask before committing engineering time?",
+      "modelAnswer": "Ask what customer problem or need this solves and how we know it matters - what evidence, which customers, what happens if we do nothing. Check the four discovery questions: is it valuable to customers, usable, feasible, and strategic for the business - will stakeholders support it and does it drive our business objectives? Clarify the target outcome and how we will measure success beyond shipping the feature. Ask what the smallest experiment or slice would be to validate demand, and what technical constraints or ongoing maintenance it creates. Bring trade-offs and alternatives back to the product discussion rather than saying yes or no too early.",
+      "rubricSignal": "Technical & Product Judgment and Communication & Stakeholder Influence: look for customer-problem framing, value/usability/feasibility/strategic questions, and a measurable outcome plus smallest validation step.",
+      "source": {
+        "title": "Product discovery | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/agile/product-management/discovery"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.product-partnership:mid:1",
+      "competencyKey": "engineering.product-partnership",
+      "level": "mid",
+      "question": "Your team measures success by features shipped, and product wants a feature that adds long-term maintenance for a small segment. How do you reframe success around outcomes and push back with options?",
+      "modelAnswer": "Shift the conversation from outputs to outcomes: define the customer or business change we want and a baseline, then agree a small set of key results that are measurable outcomes - not activities such as launch feature X. Good key results describe impact, for example adoption, task completion, revenue or defect reduction, and are graded honestly rather than tied directly to performance reviews. On the high-maintenance request, present options: narrow the scope, test a manual or lighter solution, buy or partner, or decline - with the maintenance cost and opportunity cost made explicit. Let evidence from a small experiment decide the next investment.",
+      "rubricSignal": "Technical & Product Judgment and Communication & Stakeholder Influence: look for outcome-based key results with baselines, explicit maintenance and opportunity-cost trade-offs, and options that can be tested.",
+      "source": {
+        "title": "Google re:Work - Guides: Set goals with OKRs",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/set-goals-with-okrs"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.product-partnership:senior:1",
+      "competencyKey": "engineering.product-partnership",
+      "level": "senior",
+      "question": "Product throws requirements over the wall and engineering says no to everything. As the senior leader, how do you reshape product-engineering partnership across teams?",
+      "modelAnswer": "Treat the friction as a structural problem, not a personality problem: product and engineering often have conflicting goals and definitions of success. Move to cross-functional teams that own outcomes and can negotiate trade-offs directly. Give product and engineering shared metrics and joint discovery, so engineers understand customer problems and product partners understand technical constraints and debt. Establish forums where priorities and investment mix are decided transparently, with a balanced mix of product work and technical health. Senior leaders model collaborative debate and stop rewarding hand-offs and heroics. Measure results by outcomes delivered and team health, not just roadmap throughput.",
+      "rubricSignal": "Communication & Stakeholder Influence and Technical & Product Judgment: look for structural fixes - cross-functional outcome ownership, shared metrics, joint discovery and a balanced investment mix - rather than blaming either function.",
+      "source": {
+        "title": "Bottleneck #03: Product v Engineering",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/articles/bottlenecks-of-scaleups/03-product-v-engineering.html"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.stakeholder-communication:junior:1",
+      "competencyKey": "engineering.stakeholder-communication",
+      "level": "junior",
+      "question": "A dependency slips and your launch date is at risk. How do you communicate status and risk to your manager and partner team so they listen and act?",
+      "modelAnswer": "Tell them early and lead with the headline: what changed, the impact on date, scope and customers, what you know and do not yet know, and what you are doing about it. Bring options and a recommendation, state what decision or help you need, and agree a next update time. Be honest and specific rather than hiding behind optimism; people trust bad news delivered early with a plan. Deliver it in the right channel, then listen to concerns, acknowledge impacts on their work and check shared understanding. Follow up in writing so facts and commitments are clear.",
+      "rubricSignal": "Communication & Stakeholder Influence and Decisiveness & Accountability: look for an early, concise, fact-based message with impact, options and a clear ask, genuine listening, and a written follow-up.",
+      "source": {
+        "title": "15 Ways to Improve Leadership Communication Skills",
+        "publisher": "Center for Creative Leadership",
+        "url": "https://www.ccl.org/articles/leading-effectively-articles/communication-1-idea-3-facts-5-tips/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.stakeholder-communication:mid:1",
+      "competencyKey": "engineering.stakeholder-communication",
+      "level": "mid",
+      "question": "Two departments disagree on priorities for your engineering team. How do you facilitate a transparent decision without escalating?",
+      "modelAnswer": "Clarify the decision and how it will be made before debating solutions. Use a framework like DACI: a Driver collects information and drives the timeline, one Approver makes the decision, Contributors provide expertise and options, and Informed people hear the outcome. Gather both sides' underlying needs and constraints, lay out options with costs, risks and trade-offs, and put the recommendation in writing. If a leader must decide, present one clear ask and the consequences of each option. Communicate the decision, rationale and next steps to everyone affected, and revisit if facts change.",
+      "rubricSignal": "Communication & Stakeholder Influence and Decisiveness & Accountability: look for clarified decision roles, options with trade-offs, a documented rationale, and clear, timely communication to affected groups.",
+      "source": {
+        "title": "DACI: A Decision-Making Framework | Atlassian Team Playbook",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/team-playbook/plays/daci"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.stakeholder-communication:senior:1",
+      "competencyKey": "engineering.stakeholder-communication",
+      "level": "senior",
+      "question": "You need executives from sales, product and finance to agree on a contested investment trade-off. How do you influence that decision and build lasting alignment?",
+      "modelAnswer": "Prepare on the merits: clarify each party's interests, not just stated positions, and gather objective criteria and data to legitimize options. Develop several options that create value and name your BATNA - what happens if there is no agreement. Build relationships before the meeting, understand each executive's priorities and constraints, and frame the discussion in their terms: cost, risk, revenue, time. Run the meeting as joint problem-solving, surface disagreement respectfully, and drive toward explicit commitments with owners and dates. Document what was agreed and follow through. Trust comes from a fair process and reliable execution.",
+      "rubricSignal": "Communication & Stakeholder Influence and Decisiveness & Accountability: look for interests-based preparation, objective criteria and options, explicit commitments, and ownership of follow-through across competing groups.",
+      "source": {
+        "title": "What Is Negotiation? Understanding the Seven Elements of Successful Negotiation",
+        "publisher": "Program on Negotiation at Harvard Law School",
+        "url": "https://www.pon.harvard.edu/daily/negotiation-skills-daily/what-is-negotiation/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.budget-cost-leadership:junior:1",
+      "competencyKey": "engineering.budget-cost-leadership",
+      "level": "junior",
+      "question": "You are a new tech lead and notice development environments run 24/7 whether or not anyone uses them. How do you build cost awareness in the team?",
+      "modelAnswer": "Start by making cost visible and understandable: use cloud billing tags or separate accounts to show the team which environments and services drive spend, and review it together. Explain FinOps as shared ownership, not only finance's job - every engineer makes choices that affect cost. Fix easy waste first: schedule non-production shutdowns, rightsize idle resources, delete unused storage and set budget alerts. Add cost questions to design and code reviews, such as expected usage and cheaper alternatives. Balance savings against reliability and developer speed, and celebrate improvements. The goal is value from technology spend, not cutting for its own sake.",
+      "rubricSignal": "Technical & Product Judgment and People & Delivery Outcomes: look for concrete cost visibility and quick waste-reduction actions, team ownership, and balanced judgement about speed, quality and cost.",
+      "source": {
+        "title": "What is FinOps?",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/introduction/what-is-finops/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.budget-cost-leadership:mid:1",
+      "competencyKey": "engineering.budget-cost-leadership",
+      "level": "mid",
+      "question": "Cloud spend is growing faster than usage. As the team's budget owner, how do you set targets and bring cost under control with finance?",
+      "modelAnswer": "Run the FinOps cycle deliberately. In the Inform phase, allocate costs to teams and products, build accurate forecasts, and track unit economics such as cost per request or per customer, not just the total bill. In Optimize, work both levers: usage optimization through rightsizing, scheduling, architecture and waste removal, and rate optimization through commitments and discount agreements with finance and procurement. In Operate, set budgets and anomaly alerts, give owners regular reports, and review progress in a monthly cost forum. Prioritize actions by savings and effort, and avoid cuts that hurt reliability, security or growth. Loop through the cycle frequently.",
+      "rubricSignal": "Technical & Product Judgment and Depth of Reasoning: look for cost allocation, unit economics and forecasting, both usage and rate optimization, and governance with measurable targets.",
+      "source": {
+        "title": "FinOps Phases",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/phases/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.budget-cost-leadership:senior:1",
+      "competencyKey": "engineering.budget-cost-leadership",
+      "level": "senior",
+      "question": "You must justify next year's headcount and major vendor renewals across engineering. How do you build the plan and govern spend across teams?",
+      "modelAnswer": "Anchor the plan in business value: tie each team and major vendor to outcomes, capacities and risks, and model scenarios rather than a single number. For headcount, show forecast capacity, throughput and the cost of alternative capacity like contractors or automation. For renewals, compare total cost of ownership, volume and usage forecasts and alternatives - and know your BATNA before negotiating. Apply a FinOps operating model: business value drives decisions, every team owns its usage, data is timely and accurate, and central enablement supports teams. Assign budget owners, set guardrails and forecast reviews, and report value delivered so leaders can reallocate investment as priorities change.",
+      "rubricSignal": "Technical & Product Judgment and Communication & Stakeholder Influence: look for business-value framing, scenario and TCO analysis, negotiation leverage, and a governance model with clear ownership and value reporting.",
+      "source": {
+        "title": "FinOps Framework Overview",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.service-operations-ownership:junior:1",
+      "competencyKey": "engineering.service-operations-ownership",
+      "level": "junior",
+      "question": "A recent postmortem produced twenty action items, and none have closed. How do you turn postmortem follow-through into something the team actually completes?",
+      "modelAnswer": "Treat the postmortem as a blameless learning record, not a compliance document: agree the contributing causes and only actions that genuinely reduce recurrence risk. Cut the list to a few priority actions, make each specific with an owner and due date, and track them as real work items alongside feature work. Set a clear completion window - Atlassian, for example, gives priority actions a four- or eight-week target depending on the service - and review open actions in a weekly operations review. Escalate stuck actions and verify the fix, not just ticket closure. Share lessons so the whole team benefits.",
+      "rubricSignal": "Decisiveness & Accountability and People & Delivery Outcomes: look for a trimmed, specific action list with named owners and dates, tracked completion, verification, and blameless learning shared with the team.",
+      "source": {
+        "title": "Postmortems: Enhance Incident Management Processes | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/incident-management/handbook/postmortems"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.service-operations-ownership:mid:1",
+      "competencyKey": "engineering.service-operations-ownership",
+      "level": "mid",
+      "question": "Your team owns a critical customer-facing service, but reliability is discussed only anecdotally. How do you define and use service level objectives?",
+      "modelAnswer": "Start with user journeys and pick a few service level indicators that reflect what users experience - availability or success rate, latency, maybe durability - not internal CPU metrics. Set SLOs as realistic targets for those SLIs, slightly below perfection because 100% is the wrong target, and separate them from SLAs, which are contractual promises with consequences. Measure continuously, publish the SLOs to stakeholders, and use the remaining error budget to decide how fast to ship versus how much to invest in reliability. Review SLOs quarterly as usage changes, and alert on error-budget burn rather than every momentary blip.",
+      "rubricSignal": "Technical & Product Judgment and Depth of Reasoning: look for user-centered SLIs, realistic SLO targets distinct from SLAs, error-budget-based decisions, and regular review.",
+      "source": {
+        "title": "Service Level Objectives",
+        "publisher": "Google",
+        "url": "https://sre.google/sre-book/service-level-objectives/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.service-operations-ownership:senior:1",
+      "competencyKey": "engineering.service-operations-ownership",
+      "level": "senior",
+      "question": "After a sev-1 outage exposed that no one owned cross-service reliability, how would you establish ownership and improve incident command across teams?",
+      "modelAnswer": "Assign every production service a clear owning team, on-call rotation, SLO and runbook, and define how cross-service incidents are owned until a single team is identified. Adopt a structured incident command system: an Incident Commander coordinates response and communication, an Operations Lead runs mitigation, and a Communications Lead updates stakeholders. Keep one live incident document, declare roles early, and plan explicit handoffs. Train and rotate incident commanders, practice with game days, and review every major incident blamelessly with cross-team actions tracked to closure. Use SLOs and dependency mapping to find and fix the systemic gaps behind the incident.",
+      "rubricSignal": "Decisiveness & Accountability and People & Delivery Outcomes: look for named service ownership and incident roles, clear escalation and handoffs, coaching and practice, and tracked cross-team follow-through.",
+      "source": {
+        "title": "Incident Response",
+        "publisher": "Google",
+        "url": "https://sre.google/workbook/incident-response/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.metrics-okrs:junior:1",
+      "competencyKey": "engineering.metrics-okrs",
+      "level": "junior",
+      "question": "You need to set measurable goals for a small team initiative to reduce checkout errors. How do you write good OKRs?",
+      "modelAnswer": "Start from the change you want: improve checkout reliability for customers. Write one ambitious objective that states the outcome, then two to five key results that measure outcomes, not activities - for example cut checkout error rate from X% to Y% by quarter end, not investigate errors. Keep OKRs transparent so the team and stakeholders can see what we are working toward and how progress will be measured, and limit the number so focus stays sharp. Review progress regularly and adjust as you learn. Score on a 0-to-1 scale where 0.7 counts as a success against an ambitious stretch target; if you keep scoring 1.0, set more ambitious goals next time.",
+      "rubricSignal": "Technical & Product Judgment and People & Delivery Outcomes: look for an outcome-oriented objective, baseline-to-target measurable key results with dates, public tracking, and a learning-oriented review cadence.",
+      "source": {
+        "title": "OKRs: The Ultimate Guide to Objectives and Key Results",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/agile/agile-at-scale/okr"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.metrics-okrs:mid:1",
+      "competencyKey": "engineering.metrics-okrs",
+      "level": "mid",
+      "question": "Leadership asks for one engineering productivity metric to rank teams. How do you respond, and how do you use DORA and flow metrics responsibly?",
+      "modelAnswer": "Push back on a single ranking metric: DORA's research warns against one metric to rule them all, setting metrics as targets and comparing teams with different contexts. Instead, use a balanced set: throughput measures such as change lead time, deployment frequency and failed deployment recovery time, plus instability measures such as change failure rate and deployment rework rate. Track them at the service level over time to find constraints and validate improvements - not as a leaderboard or performance rating. Pair them with qualitative insights and flow metrics where useful, share ownership across development and operations, and watch for gaming when metrics become goals.",
+      "rubricSignal": "Depth of Reasoning and Technical & Product Judgment: look for a balanced throughput and instability metric set, service-level context, explicit anti-gaming cautions, and use of data for learning rather than ranking.",
+      "source": {
+        "title": "DORA’s software delivery performance metrics",
+        "publisher": "DORA",
+        "url": "https://dora.dev/guides/dora-metrics/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.metrics-okrs:senior:1",
+      "competencyKey": "engineering.metrics-okrs",
+      "level": "senior",
+      "question": "As the senior engineering leader, how do you report engineering productivity to the executive team without reducing it to one misleading number?",
+      "modelAnswer": "Use a multi-dimensional framework such as SPACE: satisfaction and well-being, performance, activity, communication and collaboration, and efficiency and flow. No single measure can be taken alone to draw conclusions about productivity; use at least three of the dimensions. Choose a small set of metrics linked to your goals and combine system data with perceptual survey data, such as developer satisfaction and experience. Report trends over time and in context rather than ranking unlike teams, and be wary of activity counts, which are the most ubiquitous and often most misused productivity measure. Pair the numbers with narrative: what changed, what we learned and what we are doing. Align engineering metrics with business outcomes and OKRs, and use the data to guide improvement rather than to judge people on one number.",
+      "rubricSignal": "Depth of Reasoning and Communication & Stakeholder Influence: look for a multi-dimensional, goal-driven metric set with context and narrative, avoidance of misleading comparisons, and clear linkage to decisions and business outcomes.",
+      "source": {
+        "title": "Measuring enterprise developer productivity",
+        "publisher": "GitHub",
+        "url": "https://blog.github.com/enterprise-software/devops/measuring-enterprise-developer-productivity/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.security-compliance-leadership:junior:1",
+      "competencyKey": "engineering.security-compliance-leadership",
+      "level": "junior",
+      "question": "An access review shows former contractors still have accounts and engineers share credentials. What basic access and data-handling rules do you enforce as a new manager?",
+      "modelAnswer": "Enforce least privilege and deny by default: people get only the access their role needs, granted through unique, authenticated accounts - never shared credentials. Put access provisioning and deprovisioning on a timely checklist so transfers and exits revoke everything, including third-party and SaaS access. Keep secrets in a secret manager, never in code or chat. Require periodic access reviews for critical systems and log failures for follow-up. Make security and privacy training mandatory, show people how to report suspected incidents, and set a clear rule for data handling and storage. As manager, model the rules yourself and raise gaps quickly.",
+      "rubricSignal": "Technical & Product Judgment and Decisiveness & Accountability: look for least-privilege access, unique identities, prompt revocation, secret hygiene, and visible personal enforcement of training and data-handling rules.",
+      "source": {
+        "title": "A01 Broken Access Control - OWASP Top 10:2025",
+        "publisher": "OWASP Foundation",
+        "url": "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.security-compliance-leadership:mid:1",
+      "competencyKey": "engineering.security-compliance-leadership",
+      "level": "mid",
+      "question": "Product wants to ship an AI feature trained or grounded on customer data. As the engineering manager, how do you assess privacy and governance obligations before work starts?",
+      "modelAnswer": "Map the data first with NIST Privacy Framework 1.1's Identify-P function: inventory the data actions and their purposes, where personal or sensitive data comes from, how it is stored, sent to models and retained, and assess the privacy risks and business context. Then govern and prioritize with Govern-P: establish privacy priorities and policies, confirm legal, regulatory and contractual requirements, and set risk appetite and tolerance with privacy and legal. Apply Control-P so data are processed with sufficient granularity - authorizations and consent, purpose and data minimization, retention and deletion - and use Communicate-P to explain how data are processed and Protect-P for safeguards. Threat-model the AI feature for leakage, prompt injection, over-broad access and vendor or subprocessor handling. Define required controls, approvals and documentation, including a privacy impact assessment if needed, and agree a go/no-go. Only then commit engineering capacity, with monitoring and an incident path.",
+      "rubricSignal": "Technical & Product Judgment and Depth of Reasoning: look for data-flow mapping, purpose/minimization/retention analysis, AI-specific risks, legal and privacy escalation, and documented controls before build.",
+      "source": {
+        "title": "NIST Privacy Framework 1.1",
+        "publisher": "NIST",
+        "url": "https://doi.org/10.6028/NIST.CSWP.40"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.security-compliance-leadership:senior:1",
+      "competencyKey": "engineering.security-compliance-leadership",
+      "level": "senior",
+      "question": "An external audit finds overdue access reviews and missing remediation evidence across multiple teams. As the senior leader, how do you own the response and build lasting audit readiness?",
+      "modelAnswer": "Own the remediation visibly and treat it as a governance problem, not a paperwork exercise. Confirm the findings and scope, assign a single accountable owner per action, and risk-rank fixes with dates. Build centralized evidence and tracking so controls are continuously monitored rather than assembled before audits. Apply the NIST Cybersecurity Framework 2.0's governance emphasis: clarify roles and responsibilities, set policy and risk tolerance, establish oversight reporting to leadership, and integrate supply-chain and vendor risk. Automate access reviews and control checks where possible. Report progress and residual risk to executives and the board, and run internal tests or tabletop reviews to verify that fixes hold.",
+      "rubricSignal": "Decisiveness & Accountability and People & Delivery Outcomes: look for named owners and prioritized remediation, continuous evidence, governance with policy and oversight reporting, and verification that controls actually work.",
+      "source": {
+        "title": "The NIST Cybersecurity Framework (CSF) 2.0",
+        "publisher": "NIST",
+        "url": "https://doi.org/10.6028/NIST.CSWP.29"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.cross-org-influence:junior:1",
+      "competencyKey": "engineering.cross-org-influence",
+      "level": "junior",
+      "question": "You need another team's API change to hit your goal, but you have no authority over them. How do you build the relationship and raise the dependency early?",
+      "modelAnswer": "Identify the right counterpart and reach out before it is urgent: explain the shared user or business need, the API change you need, the interface expectations and the needed-by date. Agree how the teams will work together - using a clear service contract with X-as-a-Service for routine needs, or time-boxed collaboration for the tricky design part. Put the agreement and dependency in writing and make it visible on both roadmaps. Offer something in return, such as test support or feedback. Raise the dependency in planning forums early, track it jointly, and escalate together if evidence shows it will slip.",
+      "rubricSignal": "Communication & Stakeholder Influence and People & Delivery Outcomes: look for early outreach, a clear agreement about the interface and interaction mode, visible tracking, and mutual-gain framing.",
+      "source": {
+        "title": "Key Concepts",
+        "publisher": "Team Topologies",
+        "url": "https://teamtopologies.com/key-concepts"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.cross-org-influence:mid:1",
+      "competencyKey": "engineering.cross-org-influence",
+      "level": "mid",
+      "question": "A peer team keeps deprioritizing work you depend on. How do you influence them without authority to get a reliable commitment?",
+      "modelAnswer": "Build influence before you need it: be known as someone who shares information and follows through, and invest in relationships across teams. Understand how the organization works and tie your request to a strategic priority the peer team's leader already cares about - people support work that advances shared goals. Bring evidence, a clear ask and options that limit their effort, and listen to their constraints to find a workable trade. Agree explicit commitments and an escalation path. If the matter is genuinely blocked after you have tried, ask your manager to help - framing it as a shared delivery risk, not a complaint.",
+      "rubricSignal": "Communication & Stakeholder Influence and Depth of Reasoning: look for relationship-building, stakeholder incentives and strategic alignment, creative options, and explicit commitments with sensible escalation.",
+      "source": {
+        "title": "How to Influence Without Authority in the Workplace",
+        "publisher": "Harvard Business School Online",
+        "url": "https://online.hbs.edu/blog/post/influence-without-authority"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.cross-org-influence:senior:1",
+      "competencyKey": "engineering.cross-org-influence",
+      "level": "senior",
+      "question": "After a reorganization, ownership between two engineering groups is ambiguous and a critical cross-org initiative is stalling. How do you lead without formal authority and unblock it?",
+      "modelAnswer": "Treat it as joint problem-solving, not a persuasion contest: even senior leaders depend on resources outside their direct control, and different groups have genuinely different goals and incentives. Convene the peer managers and executive sponsor around a shared enterprise outcome: agree what success looks like, align goals and metrics across the groups, and clarify roles, responsibilities and decision rights in writing, including how interfaces and dependencies are owned. Talk to each group individually first to understand their priorities and constraints, bring data on the cost of delay, and shape options that distribute ownership and incentives fairly. Establish a regular steering forum with explicit escalation to the sponsor for unresolved decisions, and model openness to being persuaded by asking for and acting on dissenting views. Then reduce the dependency at the source through clearer architecture or service contracts, and follow through visibly so reliability builds influence.",
+      "rubricSignal": "Communication & Stakeholder Influence and Decisiveness & Accountability: look for a shared-outcome coalition, clarified decision rights and boundaries, data-backed options, escalation discipline, and durable dependency fixes.",
+      "source": {
+        "title": "Why Influence Is a Two-Way Street",
+        "publisher": "MIT Sloan Management Review",
+        "url": "https://sloanreview.mit.edu/article/why-influence-is-a-two-way-street/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.org-change:junior:1",
+      "competencyKey": "engineering.org-change",
+      "level": "junior",
+      "question": "Leadership announces a new operating model that changes how your team works. How do you explain it and support people through the transition?",
+      "modelAnswer": "Be clear and honest about what is changing, why, when and what it means for each person - without pretending to know what you don't. Treat change as individual: build Awareness of the need, then listen for Desire and concerns, because people need to be heard before they buy in. Provide the Knowledge and training they need, then give time and coaching to build Ability. Reinforce new habits and check in regularly. Acknowledge the loss of familiar routines, involve the team in how the change is implemented, and flag unanswered questions to leadership rather than guessing.",
+      "rubricSignal": "Communication & Stakeholder Influence and People & Delivery Outcomes: look for a clear rationale, active listening to concerns, practical training and coaching, and reinforcement that supports individual adoption.",
+      "source": {
+        "title": "The Prosci ADKAR® Model",
+        "publisher": "Prosci",
+        "url": "https://www.prosci.com/methodology/adkar"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.org-change:mid:1",
+      "competencyKey": "engineering.org-change",
+      "level": "mid",
+      "question": "You must lead your team through a significant delivery-process change that many people resist. How do you make the change stick?",
+      "modelAnswer": "Start with the why: make the business case and customer impact vivid, then build a small coalition of respected engineers and stakeholders to shape the change. Describe a concrete picture of how work will look and communicate it repeatedly through multiple channels, while listening to concerns. Remove real obstacles - tools, incentives, unclear roles - and run a visible pilot that produces an early win to build confidence. Scale what works, consolidate gains, and embed new behaviors in onboarding, standards, dashboards and recognition. Expect resistance to continue; keep communicating evidence and adjust the approach rather than forcing compliance.",
+      "rubricSignal": "Communication & Stakeholder Influence and People & Delivery Outcomes: look for urgency and vision, a coalition, repeated two-way communication, early wins, and reinforcement that embeds the change.",
+      "source": {
+        "title": "The 8-Step Process for Leading Change",
+        "publisher": "Kotter",
+        "url": "https://www.kotterinc.com/methodology/8-steps/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.org-change:senior:1",
+      "competencyKey": "engineering.org-change",
+      "level": "senior",
+      "question": "Your organization is moving from component teams to stream-aligned teams. How do you design the new topology and sequence the transition?",
+      "modelAnswer": "Design around flow of value, not existing org charts. Identify value streams and map the four Team Topologies team types - stream-aligned teams that own outcomes, platform teams that provide self-service capabilities, enabling teams that lend expertise temporarily, and complicated-subsystem teams for specialist depth. Define how teams will interact: collaboration for discovery, X-as-a-Service for clear boundaries, and facilitation for coaching. Respect team cognitive load, build a thinnest viable platform, and keep teams stable rather than reshuffling constantly. Sequence the move in increments with clear ownership, communication and support for skill gaps, and measure flow - time to value and cross-team dependencies - to adjust boundaries as conditions change.",
+      "rubricSignal": "Depth of Reasoning and Communication & Stakeholder Influence: look for value-stream-based team types and interaction modes, cognitive-load and platform thinking, a sequenced transition, and clear boundary communication.",
+      "source": {
+        "title": "Key Concepts",
+        "publisher": "Team Topologies",
+        "url": "https://teamtopologies.com/key-concepts"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.manager-growth:junior:1",
+      "competencyKey": "engineering.manager-growth",
+      "level": "junior",
+      "question": "In your first quarter as a new manager you realize you're still acting like a senior IC. How do you seek feedback and build your management skills deliberately?",
+      "modelAnswer": "Acknowledge the shift: results now come through the team. Ask for specific feedback from your manager, peers and direct reports through regular 1:1s and a short, anonymous pulse - and listen without defending. Reflect on mistakes in a brief journal, naming what you'd do differently. Seek a mentor and join a peer-manager group to test ideas and normalize the learning curve. Use a simple manager framework, such as Deliver Results, Develop People, Build Community, to set one or two concrete development goals with your manager. Delegate more, take relevant coaching courses, and track progress with your team's feedback every quarter.",
+      "rubricSignal": "People & Delivery Outcomes and Decisiveness & Accountability: look for concrete feedback-seeking, reflection on mistakes, a mentor or peer group, delegation, and a development plan with observable goals.",
+      "source": {
+        "title": "Developing great managers at Google",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/developing-great-managers-at-google"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.manager-growth:mid:1",
+      "competencyKey": "engineering.manager-growth",
+      "level": "mid",
+      "question": "A peer manager asks for feedback after a failed project. How do you coach them rather than just handing out advice?",
+      "modelAnswer": "First ask what they want from the conversation - an ear, help thinking, or specific feedback; sometimes the right move is not to coach at all. Listen and ask open questions that help them reflect: what happened, what they assumed, what worked, what they would do differently and what options they see now, perhaps using a simple structure such as the four-step GROW model. Share specific, behavior-focused observations when useful, instead of judgments about their character. Help them commit to one or two next experiments and schedule a follow-up. The coaching stance is collaborative, not expert-with-all-the-answers; managers develop judgment by thinking through problems themselves, with support. Keep developing your own coaching skills and ask for feedback in return.",
+      "rubricSignal": "Communication & Stakeholder Influence and People & Delivery Outcomes: look for a coaching stance of open questions and listening, specific non-judgmental observations, and follow-up commitments.",
+      "source": {
+        "title": "The Leader as Coach",
+        "publisher": "Harvard Business Review",
+        "url": "https://hbr.org/2019/11/the-leader-as-coach"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.manager-growth:senior:1",
+      "competencyKey": "engineering.manager-growth",
+      "level": "senior",
+      "question": "You are promoted to manage managers. What do you delegate, what do you keep, and how will you develop managerial capability across the organization?",
+      "modelAnswer": "Delegate day-to-day technical decisions, team delivery and people management to the managers below you; keep ownership of strategy, portfolio and cross-org alignment, talent decisions, and coaching your managers. Build a manager-development system rather than one-off training: clarify what is expected of managers, align goals, rewards and recognition to it, and provide onboarding, coaching and peer communities. Collect regular upward feedback from teams and use it to target support. Create explicit moments for help - tough performance feedback, reorganizations, strategy shifts. Model continuous learning yourself, and build a succession pipeline so leadership capability is not dependent on you.",
+      "rubricSignal": "People & Delivery Outcomes and Communication & Stakeholder Influence: look for clear delegation boundaries, a systemic approach to manager expectations and development, upward feedback loops, and succession building.",
+      "source": {
+        "title": "Building manager capability at scale: an integrated approach - Google re:Work",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/building-manager-capability-at-scale-an-integrated-approach"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.ai-augmented-org-design:junior:1",
+      "competencyKey": "engineering.ai-augmented-org-design",
+      "level": "junior",
+      "question": "How do AI coding tools change routine engineering work, and why might team roles and review habits need to adapt?",
+      "modelAnswer": "AI tools are very good at drafting code, tests, documentation and boilerplate, so less engineering time goes into first-draft production and more into framing problems, reviewing, testing and integrating. But DORA's 2025 research describes AI as an amplifier: it magnifies existing strengths and weaknesses in the organization, and returns depend more on the system around the tool than the tool itself. If review capacity, testing or security are weak, more generated code just hits the same bottleneck. So teams need habits that match the new flow - clear review standards, good tests and automation, shared ownership of quality, and ongoing learning about where tools fail.",
+      "rubricSignal": "Depth of Reasoning and Technical & Product Judgment: look for recognizing the shift from writing code to framing, reviewing and verifying, and that outcomes depend on team practices and the delivery system.",
+      "source": {
+        "title": "State of AI-assisted Software Development 2025",
+        "publisher": "DORA",
+        "url": "https://dora.dev/research/2025/dora-report/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.ai-augmented-org-design:mid:1",
+      "competencyKey": "engineering.ai-augmented-org-design",
+      "level": "mid",
+      "question": "AI coding tools doubled pull-request volume in your team. How would you rebalance review capacity, ownership and quality checks?",
+      "modelAnswer": "Recognize that faster code generation can simply move the bottleneck downstream - more code waiting on review, testing, security and deployment. DORA's research calls this downstream disorder, and finds that strong platform quality turns AI from a local speed boost into system-wide gains. Invest in the platform and guardrails: automated tests, security checks, templates and golden paths in CI/CD so common quality issues are caught without consuming reviewer time. Set review WIP limits and small-batch expectations, spread review ownership through pairing and rotations, and define standards for AI-assisted changes. Measure review time, cycle time, rework and change failure rate to check whether the system is healthier.",
+      "rubricSignal": "People & Delivery Outcomes and Depth of Reasoning: look for downstream bottleneck analysis, platform and automation investments, review capacity and ownership changes, and measurable flow and quality signals.",
+      "source": {
+        "title": "Platform engineering",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/platform-engineering/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.ai-augmented-org-design:senior:1",
+      "competencyKey": "engineering.ai-augmented-org-design",
+      "level": "senior",
+      "question": "As the senior leader, how would you redesign roles, career paths and delivery measures for an AI-augmented engineering organization while maintaining quality and trust?",
+      "modelAnswer": "Treat AI adoption as an operating-model and culture change, not a tooling rollout. HBR's research on AI-powered organizations finds the key is understanding organizational and cultural barriers and lowering them: shifting traditional mindsets such as top-down decision making, conveying urgency and benefits, and investing heavily in AI education and adoption. Redesign work around judgment and outcomes: verification, evaluation, system design and product understanding become more valuable, so reflect them in career ladders and promotion criteria. Define new responsibilities for data, evaluation and AI governance, invest in reskilling and transitions, and update delivery measures toward outcomes, quality and cost per result rather than activity. Match how work is organized to the company's AI maturity, business complexity and innovation pace. Communicate honestly about what changes, involve engineers in design, pilot and learn, and watch trust and well-being as closely as velocity.",
+      "rubricSignal": "Depth of Reasoning and Communication & Stakeholder Influence: look for operating-model redesign covering roles, career paths, skills, governance and measures, with a sequenced change approach and attention to trust and accountability.",
+      "source": {
+        "title": "Building the AI-Powered Organization",
+        "publisher": "Harvard Business Review",
+        "url": "https://hbr.org/2019/07/building-the-ai-powered-organization"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.ai-portfolio-investment:junior:1",
+      "competencyKey": "engineering.ai-portfolio-investment",
+      "level": "junior",
+      "question": "Your team proposes building an internal AI assistant. What basic benefit, cost and risk questions do you ask before committing engineering time?",
+      "modelAnswer": "Start with the benefit and a baseline: who has the problem, how is the work done today, and which measurable outcome should improve - cycle time, resolution time, ticket deflection, quality? Estimate total cost, not just licenses: data preparation, integration, inference and tokens, evaluation, observability, security review and ongoing maintenance. FinOps suggests measuring cost per successful outcome, such as cost per resolved ticket, as a range, because AI usage is volatile and token pricing changes. Then name the risks: data privacy and leakage, accuracy and hallucination, prompt injection and excessive agent access, vendor lock-in and employee adoption. Propose a small timeboxed pilot with a success threshold and a stop rule.",
+      "rubricSignal": "Technical & Product Judgment and Depth of Reasoning: look for a baseline and outcome metric, total cost and unit economics, concrete AI risks, and a bounded pilot with defined success and exit criteria.",
+      "source": {
+        "title": "AI FinOps Overview: Managing AI Cost and Usage",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/wg/finops-for-ai-overview/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.ai-portfolio-investment:mid:1",
+      "competencyKey": "engineering.ai-portfolio-investment",
+      "level": "mid",
+      "question": "A vendor claims its custom AI model will halve support costs. What business case and due-diligence checklist do you require before signing?",
+      "modelAnswer": "Validate the baseline first: current cost per ticket, volume, resolution quality and hidden effort. Then require evidence on accuracy for our real cases, evaluation methodology, latency, integration effort and total cost. Use a risk-based due-diligence checklist aligned with the NIST Generative AI Profile - map risks such as confabulation, data privacy, security, bias and third-party dependencies; define human oversight and pre-deployment testing; review the vendor's incident response, logging, data use and training rights, retention and exit/data portability; check security and compliance obligations. Structure a paid pilot with measurable success criteria, staged spend and clear exit criteria, including what stop looks like.",
+      "rubricSignal": "Technical & Product Judgment and Decisiveness & Accountability: look for a quantified baseline, evidence-based vendor evaluation, AI-specific risk due diligence, human oversight and testing, and contractual exit criteria.",
+      "source": {
+        "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile (NIST AI 600-1)",
+        "publisher": "NIST",
+        "url": "https://doi.org/10.6028/NIST.AI.600-1"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.ai-portfolio-investment:senior:1",
+      "competencyKey": "engineering.ai-portfolio-investment",
+      "level": "senior",
+      "question": "Two teams propose overlapping AI assistant products, and other AI pilots are competing for the same budget. How do you prioritize the AI portfolio and review delivery evidence?",
+      "modelAnswer": "Use an explicit AI ROI approach matched to your maturity. Start from the portfolio-level view: establish enterprise governance for AI investments, require a business case with value, cost, risk and opportunity cost, and compare proposals against each other rather than funding in isolation. Favor shared platform capabilities and reusable evaluation, data and security components so teams do not duplicate work. Stage funding with gates: fund discovery, then a measurable pilot, then scale only on evidence - outcomes such as adoption, cost per successful outcome, quality and revenue, alongside risk and reliability. Kill or pivot underperformers quickly, and report portfolio performance to executives regularly.",
+      "rubricSignal": "Technical & Product Judgment and Communication & Stakeholder Influence: look for portfolio-level governance, value/risk/opportunity-cost comparison, platform reuse, stage-gated evidence reviews, and willingness to stop weak bets.",
+      "source": {
+        "title": "Three Approaches to Measuring and Managing AI ROI",
+        "publisher": "MIT Sloan Management Review",
+        "url": "https://sloanreview.mit.edu/article/three-approaches-to-measuring-and-managing-ai-roi/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.human-ai-collaboration:junior:1",
+      "competencyKey": "engineering.human-ai-collaboration",
+      "level": "junior",
+      "question": "An engineer says AI-generated changes are usually right, so reviewing them closely is a waste of time. How do you explain why learning and review habits still matter?",
+      "modelAnswer": "AI output is probabilistic and context-sensitive: it can be confidently wrong, miss edge cases or reflect outdated assumptions. Google's PAIR guidebook stresses that users and teams need to give feedback and correct AI systems, and that we should balance automation with human control. In engineering, the author still owns the change, so treat AI output as a draft to verify against requirements, tests and security needs. Capture where it failed - missing edge case, wrong API, weak test - and feed that back into prompts, guardrails, tests or checklists. Review is not bureaucracy; it is how the team learns where the tool is reliable and where human judgment is essential.",
+      "rubricSignal": "Technical & Product Judgment and Depth of Reasoning: look for treating AI output as probabilistic and author-owned, specific verification and review habits, and a feedback loop that turns failures into team learning.",
+      "source": {
+        "title": "Feedback + Control",
+        "publisher": "Google PAIR",
+        "url": "https://pair.withgoogle.com/chapter/feedback-controls/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.human-ai-collaboration:mid:1",
+      "competencyKey": "engineering.human-ai-collaboration",
+      "level": "mid",
+      "question": "Engineers accept AI-generated changes without checking edge cases, and some avoid asking questions for fear of looking slow. What team norms and learning practices would you establish?",
+      "modelAnswer": "Set explicit working agreements for AI-assisted work: AI output is a draft, the named author reviews and tests it against edge cases and security requirements, and reviewers use a consistent checklist. Make it safe to raise uncertainty and mistakes - DORA's research links a learning culture to better delivery performance. Treat failures as learning opportunities through blameless review, share AI failure patterns in short team sessions, and allocate time and budget for training and experimentation. Pair less experienced engineers with stronger reviewers so learning transfers. Track quality signals such as rework and change failure rate to adjust the norms, and model curiosity yourself.",
+      "rubricSignal": "People & Delivery Outcomes and Communication & Stakeholder Influence: look for explicit review norms, psychological safety and blameless learning practices, skill-sharing, and quality measures that inform adjustments.",
+      "source": {
+        "title": "Learning culture",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/learning-culture/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.human-ai-collaboration:senior:1",
+      "competencyKey": "engineering.human-ai-collaboration",
+      "level": "senior",
+      "question": "An AI-assisted change causes an incident, and team members hide their AI use out of fear. How do you build a culture where mistakes are surfaced and learned from?",
+      "modelAnswer": "Behaviors drive culture. Respond first with a blameless review: focus on how the system - context, review, tests, guidance - allowed the error, not who used which tool. Thank people for surfacing the problem, acknowledge that leaders also make mistakes, and avoid punitive reactions that teach hiding. DORA's research on generative culture shows that high-trust environments with open information flow predict better delivery and organizational performance. Make expectations clear - AI use is supported, unreviewed AI output is not - and provide easy ways to raise concerns and near misses. Feed lessons into guidelines, tests and training, and measure whether people feel safe raising issues.",
+      "rubricSignal": "People & Delivery Outcomes and Depth of Reasoning: look for blameless response, explicit leader modeling, learning loops into tools and policy, and evidence that psychological safety and reporting improve.",
+      "source": {
+        "title": "Generative organizational culture",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/generative-organizational-culture/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.crisis-communication-board:junior:1",
+      "competencyKey": "engineering.crisis-communication-board",
+      "level": "junior",
+      "question": "A customer-facing outage begins. What do executives need to hear during an incident, and why do updates need to be timely and factual?",
+      "modelAnswer": "Executives need a short, consistent picture: what is affected and the customer and business impact, what we know and don't know yet, what is being done, who is leading, when the next update will come and what decision or help is needed. Updates should be timely - silence makes people assume the worst and erodes trust - and factual: state confirmed facts clearly and label unknowns instead of speculating. Severity levels and pre-agreed channels, templates and audiences speed this up so customers, support and leadership get messages appropriate to them. Staying visible and accurate builds confidence that the response is in control.",
+      "rubricSignal": "Communication & Stakeholder Influence and Decisiveness & Accountability: look for impact-first factual updates, explicit knowns versus unknowns, next-update cadence, and a clear owner for communications.",
+      "source": {
+        "title": "Incident Communication Best Practices & Channels | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/incident-management/incident-communication"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.crisis-communication-board:mid:1",
+      "competencyKey": "engineering.crisis-communication-board",
+      "level": "mid",
+      "question": "You are the engineering manager during a four-hour sev-1. How do you structure incident updates and status reports for engineers, support and executives?",
+      "modelAnswer": "Set up one live incident document as the single source of truth, updated as facts change, and assign a communications lead so the incident commander can focus on mitigation. Issue periodic updates on a predictable cadence: current status, customer impact, what has been tried and its result, what is happening next and the time of the next update. Keep a decision log and document handoffs clearly when people rotate out. Tailor detail by audience but keep facts consistent - executives get impact, risk and decisions; responders get technical state and actions. Announce resolution explicitly, then follow with a blameless postmortem and tracked actions.",
+      "rubricSignal": "Communication & Stakeholder Influence and People & Delivery Outcomes: look for a single live source of truth, an assigned communications role, predictable updates with impact, actions and next time, clear handoffs, and resolution closure.",
+      "source": {
+        "title": "Managing Incidents",
+        "publisher": "Google",
+        "url": "https://sre.google/sre-book/managing-incidents/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.crisis-communication-board:senior:1",
+      "competencyKey": "engineering.crisis-communication-board",
+      "level": "senior",
+      "question": "A four-hour outage has affected a significant share of customers and regulators are asking questions. How do you communicate with the board through the incident and its aftermath?",
+      "modelAnswer": "Tell the board early rather than letting them discover it elsewhere: handled well, bad news can deepen trust, while delay or spin erodes it. HBR frames the work around three challenges - timing, communication and managing reactions. Get the timing right and follow up as facts change; send a concise, candid update covering what happened, customer and financial impact, what is confirmed versus unknown, actions underway, options and trade-offs, the recovery plan and the next update time. Own accountability plainly, state what you need from the board, and manage reactions by listening, acknowledging concerns and keeping the relationship constructive. After recovery, present the postmortem summary, remediation plan with owners and dates, and the governance changes that reduce recurrence, then report progress until actions are complete.",
+      "rubricSignal": "Communication & Stakeholder Influence and Decisiveness & Accountability: look for early, candid board engagement, concise impact/response/plan updates, explicit ownership, and a remediation plan with tracked follow-through.",
+      "source": {
+        "title": "Delivering Bad News to Your Board",
+        "publisher": "Harvard Business Review",
+        "url": "https://hbr.org/2025/05/delivering-bad-news-to-your-board"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.delivery-forecasting-risk:junior:1",
+      "competencyKey": "engineering.delivery-forecasting-risk",
+      "level": "junior",
+      "question": "A stakeholder asks for a fixed delivery date on a requirement that is still unclear. How do you explain why forecasts need evidence and early risk visibility?",
+      "modelAnswer": "Scrum depends on transparency, inspection and adaptation. In sprint planning the team forecasts what it can deliver based on its current evidence - past sprint data, capacity, the Definition of Done and what is known about the work - so a forecast is a reasoned estimate, not a promise. When requirements are unclear, unknown work and dependencies are risks; hiding them produces false confidence. The daily scrum and sprint review make progress visible so the team can adapt early as evidence changes. I would share a range, explain key assumptions and risks, and commit to refining the answer rather than making up a date.",
+      "rubricSignal": "Depth of Reasoning and Communication & Stakeholder Influence: look for empiricism and transparency, a reasoned range based on evidence, explicit assumptions and risks, and early adaptation rather than false certainty.",
+      "source": {
+        "title": "Scrum Guide | Scrum Guides",
+        "publisher": "Scrum Guides",
+        "url": "https://scrumguides.org/scrum-guide.html"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.delivery-forecasting-risk:mid:1",
+      "competencyKey": "engineering.delivery-forecasting-risk",
+      "level": "mid",
+      "question": "A multi-team migration is trending two sprints late. How do you build an evidence-based forecast and present mitigation options?",
+      "modelAnswer": "Use the team's actual delivery data rather than wishes. With the Kanban method, track lead time, delivery rate or throughput, and WIP; use run charts or lead-time distributions to forecast likely completion from remaining work and current throughput. Make dependencies and blockers visible, limit WIP and reduce batch sizes to shorten delays. Then present a clear picture: the revised likely range, confidence and assumptions, what is driving lateness, and concrete options - descope, split phases, add capacity with realistic ramp-up or accept the later date - with impact on each. Agree the decision, owners and a re-forecast cadence. Raise the risk as soon as the data turns.",
+      "rubricSignal": "Depth of Reasoning and People & Delivery Outcomes: look for forecasting grounded in throughput and lead-time data, visible dependencies and blockers, concrete options with trade-offs, and a regular re-forecast cadence.",
+      "source": {
+        "title": "The Official Guide to the Kanban Method",
+        "publisher": "Kanban University",
+        "url": "https://kanban.university/kanban-guide/"
+      }
+    },
+    {
+      "id": "engineering-manager:engineering.delivery-forecasting-risk:senior:1",
+      "competencyKey": "engineering.delivery-forecasting-risk",
+      "level": "senior",
+      "question": "The executive team asks for a reliable quarterly delivery forecast across several teams. How do you lead forecasting and manage expectations under uncertainty?",
+      "modelAnswer": "Start with visibility: map the value stream from idea to customer outcome, including handoffs, queues and dependencies outside your teams. Make the flow of work and its current state visible to executives, and use historical flow data to forecast in ranges with clear assumptions rather than single dates. Identify the biggest wait states and dependencies, then reduce them through smaller batches, WIP limits and decoupling. Quantify the impact of capacity changes or scope cuts, and pre-agree trade-off rules for when evidence changes. Present uncertainty honestly and re-forecast on a fixed cadence, with explicit risks, contingencies and owners. Shared visibility makes forecasts a basis for decisions, not a blame contest.",
+      "rubricSignal": "Technical & Product Judgment and Communication & Stakeholder Influence: look for end-to-end value-stream visibility, range-based forecasting with assumptions, explicit trade-off rules, and honest, regular re-forecasting with stakeholders.",
+      "source": {
+        "title": "Visibility of work in the value stream",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/work-visibility-in-value-stream/"
+      }
+    }
+  ]
+}

@@ -1,0 +1,864 @@
+{
+  "profileKey": "security-engineer",
+  "profileVersion": 6,
+  "items": [
+    {
+      "id": "security-engineer:security.threat-modeling:junior:1",
+      "competencyKey": "security.threat-modeling",
+      "level": "junior",
+      "question": "Before launch, you are asked to threat-model a new file-upload endpoint in an ASP.NET Core API. Walk through a lightweight threat-modeling approach and name the main trust boundaries and abuse cases you would cover.",
+      "modelAnswer": "Use the four threat-modeling questions: what are we working on, what can go wrong, what are we going to do about it, and did we do a good enough job? Draw a simple data-flow diagram showing the browser/API boundary, API to object storage or database, any malware scanner, and admin access; mark every place untrusted input crosses into trusted processing. Use STRIDE prompts to list abuse cases: spoofed uploads, tampered file type or extension, executable content served back, path traversal or overwriting files, denial of service from huge files, and unauthorized access to another user's file. Turn mitigations into testable requirements: authentication and authorization, server-side content/size validation, random storage names, storing outside the web root, malware scanning, safe content-disposition, logging, and quotas. Document decisions and revisit the model as the design changes.",
+      "rubricSignal": "Technical Accuracy and Practical Application: look for correct trust boundaries and STRIDE-style abuse cases translated into concrete, testable upload mitigations rather than a generic checklist.",
+      "source": {
+        "title": "Threat Modeling - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.threat-modeling:mid:1",
+      "competencyKey": "security.threat-modeling",
+      "level": "mid",
+      "question": "You are asked to run a threat model for a new multi-tenant REST API that exposes tenant data and calls customer-controlled webhook URLs. How do you scope it, prioritize abuse cases by risk, and turn the output into mitigations and tests?",
+      "modelAnswer": "Start with a data-flow diagram and asset inventory: tenant IDs, tokens, invoice records and webhook secrets, marking trust boundaries between clients, the API, the database and customer webhook endpoints. Combine STRIDE with abuse cases such as tenant mix-up through client-supplied tenant IDs, cross-tenant IDOR, SSRF through webhook URLs, token replay, duplicate webhook delivery and unsafe deserialization. Rank by realistic risk: an authenticated tenant user is the likely attacker, so cross-tenant disclosure and SSRF rank high because of business impact. Choose proportionate mitigations: derive tenant from a validated token, enforce authorization at the data layer, allowlist or egress-filter webhook destinations, sign webhooks and apply rate limits. Record each mitigation as a testable requirement with an owner, add negative authorization and SSRF tests, review in code review, and feed findings into defect tracking so the model stays current as the API changes.",
+      "rubricSignal": "Technical Accuracy, Depth of Knowledge and Practical Application: expect concrete tenant-isolation and SSRF abuse cases ranked by realistic attacker and impact, with mitigations tracked as tests and defects.",
+      "source": {
+        "title": "Threat Modeling | OWASP SAMM",
+        "publisher": "OWASP",
+        "url": "https://owaspsamm.org/model/design/threat-assessment/stream-b/"
+      }
+    },
+    {
+      "id": "security-engineer:security.threat-modeling:senior:1",
+      "competencyKey": "security.threat-modeling",
+      "level": "senior",
+      "question": "How would you embed threat modeling into the SDLC across many product teams so it is consistent without becoming a bottleneck, and how do you challenge designs on subtle trust and abuse cases?",
+      "modelAnswer": "Make threat modeling a required design practice for changes touching authentication, tenancy, external integrations, cryptography or sensitive data, using a risk-tiered path: lightweight self-service modeling for low-risk features and facilitated sessions for high-risk ones. Standardize templates and checklists covering data flows, trust boundaries, assets, STRIDE and abuse cases, with a definition of done tied to testable security requirements and design-review gates recorded in ADRs, consistent with NIST SSDF PW.1. Train security champions and architects to run sessions, with security reviewing exceptions. Challenge assumptions explicitly: where is identity asserted versus verified, what crosses tenant boundaries, which components are trusted only because of network location, and what happens under retries, partial failure, compromised dependencies or hostile webhook input. Record decisions, residual risk and owners; revisit models on architecture change; sample models in audits; and measure whether high-risk changes were actually modeled and findings remediated, not workshop counts.",
+      "rubricSignal": "Depth of Knowledge, Practical Application and Confidence & Delivery: look for risk-tiered SDLC integration, incisive challenge of trust assumptions, and evidence that modeled risks are tracked and revisited.",
+      "source": {
+        "title": "SP 800-218, Secure Software Development Framework (SSDF) Version 1.1: Recommendations for Mitigating the Risk of Software Vulnerabilities | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.risk-compliance:junior:1",
+      "competencyKey": "security.risk-compliance",
+      "level": "junior",
+      "question": "A customer sends a security questionnaire asking how your SaaS team manages security risk and proves controls work. Explain the purpose of the NIST Cybersecurity Framework and give concrete evidence you would collect for an access-control review.",
+      "modelAnswer": "The NIST Cybersecurity Framework is a voluntary, outcome-based way to understand and improve management of cybersecurity risk; CSF 2.0 organizes outcomes into the functions Govern, Identify, Protect, Detect, Respond and Recover, with profiles and tiers helping an organization set target outcomes and track progress. For a SaaS team, select a target profile, map current controls and activities to those outcomes, identify gaps, and prioritize work by risk. Evidence should come from the real system and cover a defined period, not just a policy document. For access control, collect the IAM/role configuration, MFA enforcement report, quarterly access-review sign-offs, joiner/mover/leaver tickets, and evidence that terminated users lost access. Date the evidence, name the control owner and system source, and link it to the framework outcome so auditors can trace it.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect the framework's risk-management purpose and correct CSF 2.0 functions, plus dated, system-derived evidence tied to a control owner and outcome.",
+      "source": {
+        "title": "Cybersecurity Framework | NIST",
+        "publisher": "NIST",
+        "url": "https://www.nist.gov/cyberframework"
+      }
+    },
+    {
+      "id": "security-engineer:security.risk-compliance:mid:1",
+      "competencyKey": "security.risk-compliance",
+      "level": "mid",
+      "question": "A GDPR erasure request arrives for a customer whose data lives in production databases, logs, analytics exports, and backups. How do you assess the obligation, execute the request, and document evidence?",
+      "modelAnswer": "Confirm the requester's identity, log the request and check scope and legal grounds or exemptions with privacy counsel; the right to erasure is not absolute and may be overridden by legal retention or legal claims. Build a data map from the customer ID to every store. Erase or irreversibly anonymize production records and delete or pseudonymize copies in logs, caches, search indexes and analytics exports. For immutable backups, document retention windows and expiry or restore-and-delete procedures rather than claiming deletion when copies still exist; use suppression so old backups cannot revive erased data. Notify processors and subprocessors so they erase their copies. Verify with queries and spot checks, then record request date, identity check, systems covered, results, exceptions and approver. Update and periodically test the deletion runbook.",
+      "rubricSignal": "Technical Accuracy, Practical Application and Communication & Clarity: expect accurate handling of rights and exemptions, realistic backup treatment, processor follow-up, and auditable evidence without overstating deletion.",
+      "source": {
+        "title": "Data subject rights | European Data Protection Board",
+        "publisher": "European Data Protection Board",
+        "url": "https://www.edpb.europa.eu/topics/key-gdpr-concepts/data-subject-rights_en"
+      }
+    },
+    {
+      "id": "security-engineer:security.risk-compliance:senior:1",
+      "competencyKey": "security.risk-compliance",
+      "level": "senior",
+      "question": "Lead a risk and compliance assessment across a dozen product systems where teams use different controls and one business unit requests a permanent exception. How do you assess, negotiate control design, manage exceptions, and handle regulator or auditor questions?",
+      "modelAnswer": "Frame the program at organizational, mission and system levels as NIST SP 800-39 describes: leadership sets risk appetite and tolerance, common controls are defined centrally, and teams choose implementations appropriate to their systems. Normalize teams with one control catalog mapped to your compliance frameworks, run gap assessments by risk tier, and negotiate alternative designs that achieve the same outcome, such as identity-based access with logging instead of a specific product. For exceptions, require documented risk rationale, accountable owner, expiration date, compensating controls, monitoring and approval within the delegated risk tolerance; do not grant permanent silent waivers. Track remediation and exceptions in a register. For regulators and auditors, maintain traceability from requirement to control to operating evidence, version decisions, and disclose open gaps with remediation dates and owners.",
+      "rubricSignal": "Depth of Knowledge, Practical Application and Confidence & Delivery: expect risk-tiered control negotiation, time-bound owned exceptions with compensating controls, and transparent, traceable answers to auditors.",
+      "source": {
+        "title": "SP 800-39, Managing Information Security Risk: Organization, Mission, and Information System View | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/39/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.zero-trust:junior:1",
+      "competencyKey": "security.zero-trust",
+      "level": "junior",
+      "question": "An application team says, \"Our app is inside the corporate network and behind the firewall, so internal calls are trusted.\" Explain zero-trust principles in plain terms and three controls you would apply to this app first.",
+      "modelAnswer": "NIST SP 800-207 describes zero trust as moving defenses away from static network perimeters toward users, assets and resources. No implicit trust is granted because of network location; assume a breach, verify explicitly, grant least privilege, and monitor continuously. For this app, start with strong identity and authorization: federated login with MFA, short-lived tokens, and server-side checks for every request. Second, segment the app from databases and management paths with least-privilege network policies and restrict admin access to a controlled path rather than any internal host. Third, encrypt traffic in transit and data at rest, centralize audit logs for anomalous access, and reduce standing administrator rights. Network location becomes one risk signal, never the sole basis for trust. Test the design by assuming an internal host is compromised.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: expect accurate zero-trust tenets and a clear, practical explanation of identity, segmentation and monitoring controls rather than a product pitch.",
+      "source": {
+        "title": "SP 800-207, Zero Trust Architecture | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/207/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.zero-trust:mid:1",
+      "competencyKey": "security.zero-trust",
+      "level": "mid",
+      "question": "Service-to-service calls in a Kubernetes cluster authenticate only by being on the same private network. Using a service-mesh approach, design workload identity, mTLS and authorization to block lateral movement, and explain how you would test it.",
+      "modelAnswer": "Give each workload a strong, attested identity and rotate credentials automatically. In Istio, for example, every workload receives an X.509 identity derived from its Kubernetes service account, and the control plane provisions and rotates certificates at scale. Enforce mutual TLS in STRICT mode between services so both sides validate certificate identities rather than IP addresses. Replace network-location trust with identity-based authorization policies that allow only specific source service-account identities to call specific methods or paths, default-deny everything else, and avoid sharing service accounts across unrelated workloads. Keep network policies as defense in depth. Test lateral movement from a compromised pod: attempt both an allowed and a disallowed service call, confirm plaintext bypass fails under STRICT mTLS, inspect authorization logs, and run this check in staging or CI before rollback-safe rollout.",
+      "rubricSignal": "Technical Accuracy and Practical Application: look for workload identity and certificate rotation, strict mTLS, default-deny identity-based authorization, and a concrete lateral-movement test.",
+      "source": {
+        "title": "Istio / Security",
+        "publisher": "Istio",
+        "url": "https://istio.io/latest/docs/concepts/security/"
+      }
+    },
+    {
+      "id": "security-engineer:security.zero-trust:senior:1",
+      "competencyKey": "security.zero-trust",
+      "level": "senior",
+      "question": "The CISO asks for a three-year zero-trust roadmap spanning cloud and on-premises, including identity, network, data and key management. Using CISA's Zero Trust Maturity Model, how would you structure the roadmap, sequence investments and measure progress?",
+      "modelAnswer": "Use CISA's Zero Trust Maturity Model to baseline and set targets across its five pillars, including identity, devices, networks, applications and workloads, and data, plus the cross-cutting capabilities of visibility and analytics, automation and orchestration, and governance. Its traditional, initial, advanced and optimal stages give a common language for current versus target state. Sequence by risk and dependency: phishing-resistant identity and MFA first, then device posture and inventory, workload identity, mTLS and microsegmentation, centralized logging and detection, then data classification, encryption and key custody using managed HSM/KMS with rotation and separation of duties. Treat on-premises and cloud under consistent identity and policy controls rather than trusting cloud VPCs by default. Define measurable milestones per pillar, such as MFA coverage, percentage of east-west traffic denied by policy, and key-rotation compliance, and report gaps, owners and quarterly progress to leadership.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: expect pillar-based baseline and target maturity, dependency-aware sequencing, and measurable milestones tied to realistic risk reduction.",
+      "source": {
+        "title": "Zero Trust Maturity Model | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/zero-trust-maturity-model"
+      }
+    },
+    {
+      "id": "security-engineer:security.cloud-posture:junior:1",
+      "competencyKey": "security.cloud-posture",
+      "level": "junior",
+      "question": "A CSPM report flags a production S3 bucket as publicly accessible. Explain why this matters, how you would safely remediate it, and how you would prevent recurrence.",
+      "modelAnswer": "Public S3 access can expose confidential data or allow modification, and exposed buckets are a common breach cause. First confirm whether public access is intentional, what data the bucket holds, and which applications or websites depend on it. Review the bucket policy, ACLs and any access points for public grants. If exposure is unintended, enable S3 Block Public Access at the organization, account and bucket or access-point level, block public ACLs and policies, and remove public statements from the bucket policy and ACLs. Verify no public path remains and that applications still work. Enable CloudTrail and S3 access logging or Access Analyzer for S3, tag the bucket with owner and data class, and add organization guardrails and IaC policy checks so new buckets stay private by default.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect correct understanding of bucket policies, ACLs and account or organization-level Block Public Access, plus verified remediation and preventive guardrails.",
+      "source": {
+        "title": "Blocking public access to your Amazon S3 storage - Amazon Simple Storage Service",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.cloud-posture:mid:1",
+      "competencyKey": "security.cloud-posture",
+      "level": "mid",
+      "question": "You own cloud security posture for an AWS organization. Design how you use Security Hub CSPM, baselines and IaC checks to triage thousands of findings, prioritize remediation, and stop recurring misconfigurations.",
+      "modelAnswer": "Enable Security Hub CSPM across the organization with a delegated administrator, enable the AWS Foundational Security Best Practices standard and relevant external standards such as CIS as your baseline, and use its AWS Config-backed controls while aggregating findings from integrated services such as GuardDuty, Inspector, Macie and supported third-party tools. Triage by risk context, not raw counts: internet exposure, data sensitivity, environment, exploitability and resource ownership via tags. Route findings to the owning team with severity-based SLAs; automate safe, reversible fixes through approved remediation workflows and require ticket-based approval for exceptions with owner and expiry. Prevent recurrence upstream with IaC policy checks on pull requests, guardrails such as SCPs and Config rules, and hardened modules. Track posture trends by severity, age, owner and recurrence, and feed repeated findings back to platform teams as systemic fixes.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect standards and finding aggregation, risk-context prioritization, owned SLAs, safe remediation, and prevention through IaC policy and platform guardrails.",
+      "source": {
+        "title": "Introduction to AWS Security Hub CSPM - AWS Security Hub",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.cloud-posture:senior:1",
+      "competencyKey": "security.cloud-posture",
+      "level": "senior",
+      "question": "You must establish one secure-configuration baseline covering AWS and Azure workloads, with exceptions and measurable posture trends, without freezing product teams. How would you build and govern the baseline?",
+      "modelAnswer": "Start from consensus baselines such as the CIS Benchmarks for each platform, plus provider-native baselines where appropriate, and map them to one internal control catalog so AWS and Azure controls express the same intent, for example MFA for administrators, no public storage, logging enabled and encryption required. Make preventive controls the default at platform level through organization policies, landing zones and hardened images or modules. Use CSPM to detect drift continuously, and policy-as-code checks in IaC pipelines to catch misconfigurations before deploy. Define severity, ownership, remediation SLAs and a time-bound exception workflow with compensating controls and risk acceptance. Roll out in audit mode first, burn down existing gaps, then enforce by risk tier rather than blocking every change immediately. Report trend metrics such as drift age, compliance by control family, exception debt and time to remediate, and drive systemic fixes through platform teams.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: expect a unified cross-cloud control mapping, balanced preventive and detective enforcement, time-bound exceptions, and outcome-oriented trend reporting.",
+      "source": {
+        "title": "CIS Benchmarks®",
+        "publisher": "Center for Internet Security",
+        "url": "https://www.cisecurity.org/cis-benchmarks"
+      }
+    },
+    {
+      "id": "security-engineer:security.identity-access:junior:1",
+      "competencyKey": "security.identity-access",
+      "level": "junior",
+      "question": "A developer says, \"Users log in with SSO, so our invoice endpoint is protected.\" Explain authentication versus authorization and how you would fix an endpoint that returns another tenant's invoice when the ID in the URL is changed.",
+      "modelAnswer": "Authentication proves who is calling: SSO or OpenID Connect verifies the user's identity and issues a token. Authorization decides whether that identity may perform a specific action on a specific resource. A valid login does not grant access to every invoice ID. This is broken access control, specifically insecure direct object reference or BOLA. Fix it by authenticating every request, deriving the user and tenant from validated token claims rather than from a URL or header, and authorizing the object against that principal, for example by querying with both invoice ID and tenant ID or by calling a central policy check. Deny by default, return 403 or 404 when not owned, and enforce server-side rather than relying on hidden UI or unguessable IDs. Add negative tests where tenant A requests tenant B's invoice and audit denied attempts.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect a clear authentication versus authorization distinction, server-side tenant-scoped authorization with deny-by-default, and regression tests covering cross-tenant access.",
+      "source": {
+        "title": "Authorization - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.identity-access:mid:1",
+      "competencyKey": "security.identity-access",
+      "level": "mid",
+      "question": "Engineers in an AWS organization use long-lived IAM access keys for deployments and daily admin work. Redesign the access model using federation, temporary credentials, just-in-time access and break-glass, and explain the trade-offs.",
+      "modelAnswer": "Eliminate long-lived keys wherever possible. Humans should federate through the identity provider to AWS using temporary credentials with MFA and role-based permission sets. Workloads should assume IAM roles to obtain short-lived AWS STS credentials scoped by least privilege, including CI/CD using OIDC federation instead of stored access keys. Rotate or delete any remaining access keys and remove unused users, roles and permissions. For administrative work, require just-in-time elevation through an approval workflow into a scoped role with session logging rather than standing admin. Keep a break-glass role with strong MFA, monitored use and a documented, periodically tested procedure. Trade-offs: expiring sessions and trust-policy complexity can break long-running jobs, so design token refresh, retries and bounded session durations deliberately. Monitor with CloudTrail and access analyzers, and review access regularly.",
+      "rubricSignal": "Technical Accuracy, Depth of Knowledge and Practical Application: expect federated short-lived credentials, least-privilege role scoping, JIT and break-glass design, and honest discussion of expiry and trust-policy trade-offs.",
+      "source": {
+        "title": "Security best practices in IAM - AWS Identity and Access Management",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.identity-access:senior:1",
+      "competencyKey": "security.identity-access",
+      "level": "senior",
+      "question": "After an incident where stolen OAuth access tokens were used against a multi-tenant SaaS, you are asked to lead identity hardening and investigation. What authorization-code and token controls would you redesign, and how would you investigate?",
+      "modelAnswer": "Investigate first: preserve identity-provider, authorization-server, gateway and application logs; correlate token issuance and refresh events with client ID, subject, scopes, audience, IP, device and API calls to establish blast radius; then revoke sessions and refresh tokens and rotate client secrets. Redesign using OAuth 2.0 security best current practice in RFC 9700: authorization code flow with PKCE, exact redirect URI matching, no open redirectors, CSRF and nonce protection, and issuer, audience, expiry and token-type validation at resource servers. Use sender-constrained tokens such as mTLS-bound tokens or DPoP where supported, rotate refresh tokens with replay detection and bind them to the client, keep access tokens short-lived and audience-restricted, and avoid implicit flow or tokens in URLs and logs. Add anomaly detection, step-up authentication for sensitive actions, cross-tenant access checks and token-use auditing.",
+      "rubricSignal": "Technical Accuracy, Depth of Knowledge and Practical Application: expect incident-grade scoping and revocation plus current OAuth controls such as PKCE, exact redirects, sender-constrained tokens and refresh-token replay protection.",
+      "source": {
+        "title": "RFC 9700: Best Current Practice for OAuth 2.0 Security | RFC Editor",
+        "publisher": "RFC Editor",
+        "url": "https://www.rfc-editor.org/info/rfc9700/"
+      }
+    },
+    {
+      "id": "security-engineer:security.iac-container-security:junior:1",
+      "competencyKey": "security.iac-container-security",
+      "level": "junior",
+      "question": "A scan flags a Kubernetes Deployment running as root with privilege escalation allowed and a writable root filesystem. Explain the risk and what changes you would make to the Pod spec and namespace controls.",
+      "modelAnswer": "A root container with privilege escalation allowed makes container compromise far more dangerous: an attacker has root inside the container and an easier path to host or node compromise, while a writable root filesystem permits tampering and persistence. In the container securityContext set runAsNonRoot true with a non-zero user, allowPrivilegeEscalation false, drop all Linux capabilities and add back only what the app genuinely needs, use seccompProfile RuntimeDefault, and make the root filesystem read-only with emptyDir volumes for required temp paths. Avoid privileged mode, hostNetwork, hostPID and hostPath mounts. At namespace level apply Pod Security Admission, using baseline at minimum and restricted for application namespaces. Roll out in audit or warn mode, verify the app still writes where needed, then enforce. Add CI or admission checks so regressions are blocked.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect correct securityContext hardening, namespace-level Pod Security enforcement, and verification that the application still functions after hardening.",
+      "source": {
+        "title": "Pod Security Standards | Kubernetes",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
+      }
+    },
+    {
+      "id": "security-engineer:security.iac-container-security:mid:1",
+      "competencyKey": "security.iac-container-security",
+      "level": "mid",
+      "question": "A Terraform pull request opens 0.0.0.0/0 to port 22 and creates a public storage bucket. Design preventive checks so this cannot reach production, while keeping exceptions auditable.",
+      "modelAnswer": "Treat infrastructure as code as production code: require review, preserve plan artifacts, and run static and policy checks in CI. Use policy-as-code evaluated against the Terraform plan to block risky attributes before apply, such as ingress from 0.0.0.0/0 to SSH or RDP, public bucket ACLs or policies, unencrypted storage and wildcard IAM. Open Policy Agent is a general-purpose policy engine whose declarative policies can be evaluated in CI and at deploy time because it decouples decision-making from enforcement. Make exceptions explicit, narrow and expiring, recorded in code with an owner and compensating controls, never disabled checks. Protect the pipeline itself with least-privilege deploy roles, no long-lived credentials in pull-request workflows, branch protection and CODEOWNERS on policy files. Add cloud-side drift detection and periodic scans of existing resources, and unit-test policies with sample plans.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect plan-time policy-as-code blocking, explicit auditable exceptions, pipeline self-protection, and detective backstops for drift.",
+      "source": {
+        "title": "Open Policy Agent (OPA) | Open Policy Agent",
+        "publisher": "Open Policy Agent",
+        "url": "https://www.openpolicyagent.org/docs"
+      }
+    },
+    {
+      "id": "security-engineer:security.iac-container-security:senior:1",
+      "competencyKey": "security.iac-container-security",
+      "level": "senior",
+      "question": "Design a container supply-chain standard for a multi-cluster Kubernetes platform covering build provenance, image signing, admission verification and patching expectations. How do SLSA tracks help you set and evolve the bar?",
+      "modelAnswer": "Use SLSA v1.2 to define incremental guarantees rather than a binary compliance label. Start by hardening the build track with trusted, isolated build services and non-falsifiable provenance, then move to higher levels, and add source-track integrity controls where repository compromise is a concern. Require every production image to have an immutable digest, SBOM, vulnerability scan and signed provenance from CI. At admission, verify signatures against the expected pipeline identity and issuer, verify provenance matches the source repository and branch, and allow only approved registries; reject unsigned or unattested images. Define patch SLAs by severity and reachability, automate rebuilds of base images and dependencies, and keep previous digests for rollback. Time-bound exceptions need compensating controls such as restrictive network policies. Measure adoption across running workloads, not just CI configuration, because existing images bypass new gates.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: expect SLSA levels and tracks used to evolve guarantees, signed provenance verified at admission, and a workable patching and exception model.",
+      "source": {
+        "title": "SLSA • SLSA specification",
+        "publisher": "SLSA",
+        "url": "https://slsa.dev/spec/v1.2/"
+      }
+    },
+    {
+      "id": "security-engineer:security.appsec-testing:junior:1",
+      "competencyKey": "security.appsec-testing",
+      "level": "junior",
+      "question": "A SAST scan flags possible SQL injection in an order-search endpoint that builds SQL with string concatenation. How would you confirm whether it is a real issue, fix it, and verify the fix?",
+      "modelAnswer": "Trace the data flow: does an HTTP parameter reach the SQL string without parameterization or strict validation? It is a true issue if an attacker can change SQL syntax; confirm with a harmless payload in a safe test environment, not production. Fix it with parameterized queries or prepared statements so input is bound as data and never concatenated into the query text. For dynamic column names or sort order, map user input to an allowlist; do not parameterize identifiers. Use a least-privilege database account and return generic errors without SQL details. Add regression tests that send quote characters, comment markers and stacked-statement attempts and assert no injected behavior, then re-run SAST. If the path is actually constant or already parameterized, document the evidence and add only a narrow, justified suppression.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect correct confirmation, a parameterized-query fix, safe handling of identifiers, and regression tests that prove the vulnerability is closed.",
+      "source": {
+        "title": "Query Parameterization - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.appsec-testing:mid:1",
+      "competencyKey": "security.appsec-testing",
+      "level": "mid",
+      "question": "You own application security testing for a major release. Combine SAST, DAST, dependency scanning and manual testing, triage by exploitability, and set release gates that developers accept.",
+      "modelAnswer": "Plan testing like a technical assessment: define scope, objectives, rules of engagement and success criteria, then execute techniques in layers. Run SAST, secret and dependency scanning on every pull request, DAST against a deployed staging build with authentication, and manual testing driven by the threat model for authorization, business logic, SSRF, session and deserialization flaws. Triage findings by verified exploitability, reachability and data or business impact rather than tool severity alone; deduplicate, and require evidence before accepting a false positive or narrow suppression. Gates should block critical or high findings with a credible attack path or known-exploited dependencies, while lower findings become tracked work with SLAs. Allow explicit, time-bound risk acceptance by the product owner for real constraints. Report each finding with reproduction steps and remediation guidance, retest fixes to verify closure, and review results afterward to improve coverage and reduce recurring classes.",
+      "rubricSignal": "Technical Accuracy, Practical Application and Confidence & Delivery: expect a layered test plan, exploitability-based triage, pragmatic risk-based gates, and verified retesting rather than tool-count theater.",
+      "source": {
+        "title": "SP 800-115, Technical Guide to Information Security Testing and Assessment | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/115/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.appsec-testing:senior:1",
+      "competencyKey": "security.appsec-testing",
+      "level": "senior",
+      "question": "Several teams keep shipping the same SSRF and authorization flaws despite tooling. As AppSec lead, how do you redesign the assurance strategy using ASVS, root-cause analysis and a pentest program to produce systemic improvement?",
+      "modelAnswer": "Set risk-based assurance targets per application using the OWASP Application Security Verification Standard: map data sensitivity and exposure to required ASVS levels, translate requirements into design and code checklists and test cases, baseline each product against its target and record gaps. Investigate recurring flaws with root-cause analysis across code, frameworks, review practices, training and delivery pressure, for example missing central authorization helpers, unsafe HTTP client defaults and absent negative tests. Fix at platform level with shared libraries, safe templates, lint rules and test fixtures, and update standards. Run an independent, threat-model-driven pentest program with clear scope, rules of engagement, reporting and retesting. Measure requirement coverage, verified closure, time to fix and recurrence rate, and report trends to engineering leadership so investment follows evidence.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: expect risk-tiered ASVS targets, root-cause fixes at platform level, independent testing with verified closure, and outcome metrics showing recurrence reduction.",
+      "source": {
+        "title": "Overview | OWASP Application Security Verification Standard",
+        "publisher": "OWASP",
+        "url": "https://asvs.owasp.org/"
+      }
+    },
+    {
+      "id": "security-engineer:security.devsecops-pipeline:junior:1",
+      "competencyKey": "security.devsecops-pipeline",
+      "level": "junior",
+      "question": "A CI script echoes all environment variables when a build fails, and the log includes a cloud API token. Explain the risks and how you would handle the leak and prevent secrets in logs going forward.",
+      "modelAnswer": "Treat the token as compromised: revoke or rotate it immediately, review cloud audit logs for misuse, and remove the log artifact where practical. Redaction is not guaranteed, and logs are copied and indexed. Stop storing secrets in plaintext in workflow files, source code or images; use a central secrets manager or CI secret store with least-privilege access, scoped by environment, and inject at runtime. Mask registered secret values, avoid dumping environment variables, and log explicit non-sensitive fields instead. Prefer short-lived dynamically issued credentials or OIDC federation to cloud roles over long-lived tokens. Add secret scanning with push protection and pre-commit hooks, limit who can edit workflows or read secrets, audit secret access, and document rotation.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect immediate revocation, realistic treatment of log redaction, and prevention through secret stores, short-lived credentials and secret scanning.",
+      "source": {
+        "title": "Secrets Management - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.devsecops-pipeline:mid:1",
+      "competencyKey": "security.devsecops-pipeline",
+      "level": "mid",
+      "question": "Harden a GitHub Actions release pipeline that builds and deploys to AWS. Address token permissions, third-party actions, untrusted pull request input, secrets, cloud authentication and artifact handoff.",
+      "modelAnswer": "Set the default GITHUB_TOKEN permission to read-only at repository or organization level and grant minimal permissions per job. Avoid pull_request_target or workflow_run with untrusted checkout or secrets. Lock workflow dependencies with a lockfile where possible, otherwise pin third-party actions to full-length commit SHAs from verified repositories, prefer reviewed actions, and keep them updated with Dependabot and Scorecard. Never insert untrusted pull request titles or branch names directly into run scripts; pass them through intermediate environment variables or action inputs. Authenticate to AWS with OIDC to assume short-lived roles scoped to repository, branch and environment, protect deployment environments with required reviewers, and keep secrets in environment or repository secrets with least privilege. Keep untrusted build jobs separate from privileged deploy jobs, add dependency review and code scanning, sign or attest artifacts, and verify provenance before deploy.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect concrete least-privilege token settings, SHA pinning, script-injection defense, OIDC deployment auth, and separation of untrusted build from privileged deploy.",
+      "source": {
+        "title": "Secure use reference - GitHub Docs",
+        "publisher": "GitHub",
+        "url": "https://docs.github.com/en/actions/reference/security/secure-use"
+      }
+    },
+    {
+      "id": "security-engineer:security.devsecops-pipeline:senior:1",
+      "competencyKey": "security.devsecops-pipeline",
+      "level": "senior",
+      "question": "Design DevSecOps architecture for an organization with multiple build systems, artifact registries and policy gates. How do you threat-model the supply chain and integrate security without blocking delivery?",
+      "modelAnswer": "Map the software supply chain end to end, covering source code, dependencies, build runners, secrets, artifact registries and deployment, and model threats at each stage: source tampering, compromised dependencies or maintainers, poisoned CI steps, credential theft, artifact substitution and registry compromise. Standardize controls across build systems as NIST SP 800-204D describes for software supply-chain security in DevSecOps pipelines: isolated ephemeral builders, least-privilege temporary identities, no long-lived secrets, protected branches and mandatory review, pinned dependencies with SBOM, security scanning, signed build provenance and attestations, and artifact signing. Centralize policy-as-code gates with risk-tiered enforcement, starting in audit or warn mode, blocking critical exploitable issues, and allowing time-bound exceptions with compensating controls. Keep artifacts immutable by digest, retain audit logs, monitor CI and registries for anomalies such as unexpected publishing, and rehearse response for a compromised pipeline, including token revocation, artifact quarantine and clean rebuilds.",
+      "rubricSignal": "Depth of Knowledge, Practical Application and Communication & Clarity: expect end-to-end supply-chain threat modeling, consistent multi-build-system controls, signed provenance and verification, and risk-tiered gates that respect delivery.",
+      "source": {
+        "title": "SP 800-204D, Strategies for the Integration of Software Supply Chain Security in DevSecOps CI/CD Pipelines | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/204/d/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.secure-coding:junior:1",
+      "competencyKey": "security.secure-coding",
+      "level": "junior",
+      "question": "An invoice endpoint returns any customer's invoice when the numeric ID is changed in the URL. Identify the flaw class, describe the safe fix pattern, and explain why complex IDs are not enough.",
+      "modelAnswer": "This is broken access control, specifically an insecure direct object reference or BOLA: the application trusts a user-supplied object identifier without checking that the caller is authorized for that object. Fix it by authenticating the request, deriving user and tenant identity from the validated session or token rather than from request input, and authorizing each object access against that principal. For example, query with both invoice ID and tenant ID, or load the object and call a central policy check; return 404 or 403 when access is not allowed and avoid confirming existence. Apply this server-side on every endpoint and action, including downloads, attachments, updates and deletes, denying by default. Unguessable GUIDs or hashed IDs are only obscurity: identifiers leak through logs and links, so they cannot replace authorization. Add negative tests between tenants and audit authorization failures.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect correct IDOR or broken-access-control classification, server-side ownership enforcement with deny-by-default, and cross-tenant negative tests.",
+      "source": {
+        "title": "Insecure Direct Object Reference Prevention - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.secure-coding:mid:1",
+      "competencyKey": "security.secure-coding",
+      "level": "mid",
+      "question": "A JWT-protected API accepts an unsigned token with alg set to none and does not check audience. Explain why this matters, how you would fix token validation end to end, and what regression tests you would add.",
+      "modelAnswer": "The API is letting attacker-controlled token metadata dictate verification instead of enforcing its own policy. An unsecured JWT with alg none carries no valid signature, so anyone can forge claims; accepting it is an authentication bypass, and skipping audience checks allows tokens minted for another service to be replayed here. Fix it by pinning the allowed algorithm to the expected value, rejecting none and algorithm confusion, and verifying the signature with keys from trusted issuer configuration rather than keys named in token headers such as jku or x5u. Validate issuer, audience for this API, expiry and not-before, and token type or purpose to prevent cross-JWT confusion. Use a maintained library, HTTPS, short token lifetimes and key rotation. Add tests that submit alg-none, wrong-key, wrong-issuer, wrong-audience, expired and tampered tokens and assert rejection.",
+      "rubricSignal": "Technical Accuracy, Depth of Knowledge and Practical Application: expect algorithm pinning, signature and claim validation against trusted configuration, and adversarial regression tests covering the failure classes.",
+      "source": {
+        "title": "JSON Web Token - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.secure-coding:senior:1",
+      "competencyKey": "security.secure-coding",
+      "level": "senior",
+      "question": "Across 40 services your teams repeatedly ship the same injection and authorization flaws. As senior security engineer, how do you investigate the pattern, set secure coding standards, review high-risk changes and validate systemic remediation?",
+      "modelAnswer": "Quantify with evidence: map findings from SAST, DAST, penetration tests, bug bounty and incidents to weakness classes such as those in the CWE Top 25, and identify where in the SDLC they originate. Perform root-cause analysis on a sample: missing safe-by-default framework helpers, copied legacy code, weak review focus, absent negative tests or deadline exceptions. Then fix systemically: publish concise standards with approved patterns per language and framework, build shared libraries, middleware and safe templates, add custom static rules, and require security review for high-risk changes involving authentication, authorization, payments, uploads and cryptography. Train teams using real examples and code review clinics. Validate remediation with targeted review, automated checks and adversarial regression tests across services, and track verified closure and recurrence rate. Report reduction in recurring findings and risk exposure, not just training completion or policy publication.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: expect evidence-based root-cause analysis, enforceable standards and shared controls, targeted high-risk review, and measured reduction in recurring flaw classes.",
+      "source": {
+        "title": "CWE Top 25 Most Dangerous Software Weaknesses",
+        "publisher": "MITRE",
+        "url": "https://cwe.mitre.org/top25/index.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.detection-monitoring:junior:1",
+      "competencyKey": "security.detection-monitoring",
+      "level": "junior",
+      "question": "A teammate sees an alert for an unexpected CreateAccessKey call in AWS. Explain what CloudTrail records, what questions you would ask about the event, and how you would judge severity.",
+      "modelAnswer": "CloudTrail records AWS API activity as events, including who made the call, the principal and role, source IP and user agent, time, region and account, request parameters and whether it succeeded. Event history gives 90 days of management events per region; durable investigation needs trails delivering to a protected central log account and a SIEM. Ask whose credentials made the call, from where and with what user agent, whether MFA or console or CLI was used, whether it matches an approved change or workflow, and whether the new key was used from another location shortly afterward. Check related IAM or role changes. Severity rises for root or break-glass or administrator identities, unknown locations, human-created keys or evidence of follow-on use; lower for approved automation. Preserve logs, verify with the owner, escalate if suspicious, then tune the rule.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect accurate CloudTrail fields and retention insight, identity and location context questions, and calibrated severity with a noise-tuning follow-up.",
+      "source": {
+        "title": "What Is AWS CloudTrail? - AWS CloudTrail",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.detection-monitoring:mid:1",
+      "competencyKey": "security.detection-monitoring",
+      "level": "mid",
+      "question": "The SOC is flooded with alerts and missed an IAM privilege-escalation event. Design, test and tune a detection using the Sigma rule format, including enrichment and a plan to avoid new blind spots.",
+      "modelAnswer": "Start from the attacker behavior and required telemetry, for example IAM policy changes, role creation and access-key activity in CloudTrail. Write the logic as a generic Sigma rule with logsource, selection and condition fields plus a severity level (Sigma's level field), so the same YAML detection can be converted to your SIEM query and reviewed in source control. Test it with positive samples and benign administrative automation, and measure coverage and false-positive rate before production. Enrich alerts with asset criticality, identity context, geo/IP reputation and threat-intelligence indicators. Tune by excluding only known approved automation with narrow conditions, an owner and an expiry date, not broad user or service filters. Aggregate duplicate events by principal and tactic, raise severity on unusual location or new key use, keep tests in CI, document runbooks and review suppressions periodically. Re-run adversary emulation to prove the missed event now fires.",
+      "rubricSignal": "Technical Accuracy, Practical Application and Depth of Knowledge: expect a testable documented Sigma rule, targeted rather than blanket tuning, useful enrichment, and validation against both malicious and benign events.",
+      "source": {
+        "title": "GitHub - SigmaHQ/sigma: Main Sigma Rule Repository · GitHub",
+        "publisher": "SigmaHQ",
+        "url": "https://github.com/SigmaHQ/sigma"
+      }
+    },
+    {
+      "id": "security-engineer:security.detection-monitoring:senior:1",
+      "competencyKey": "security.detection-monitoring",
+      "level": "senior",
+      "question": "You are designing detection coverage across cloud, identity and application telemetry. How do you use MITRE ATT&CK to set coverage priorities, run detection engineering reviews, and report to leadership that coverage is improving?",
+      "modelAnswer": "Map available telemetry and detections to MITRE ATT&CK tactics and techniques relevant to your environment, such as cloud credential access, account manipulation and data from cloud storage, and assess quality per technique: is the required data logged, and does the alert fire with acceptable precision in a test? Use threat intelligence, crown-jewel assets and purple-team or adversary-emulation results to rank gaps, then prioritize instrumentation such as cloud audit logs, identity-provider logs and application authorization logs. Turn prioritized techniques into detection engineering backlog items with an owner, hypothesis, severity, required fields, test cases and runbook. Hold periodic reviews with SOC, threat intelligence and cloud teams to retire noisy or low-value rules and validate new ones. Report leading metrics such as telemetry coverage, percentage of high-priority techniques with tested detections, alert precision and time to detect, alongside risk reduction trends.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: expect ATT&CK-based coverage tied to telemetry quality and purple-team validation, a structured review cadence, and meaningful metrics rather than rule counts.",
+      "source": {
+        "title": "MITRE ATT&CK®",
+        "publisher": "MITRE",
+        "url": "https://attack.mitre.org/"
+      }
+    },
+    {
+      "id": "security-engineer:security.incident-response:junior:1",
+      "competencyKey": "security.incident-response",
+      "level": "junior",
+      "question": "During on-call you get a credible alert that a production API host may be compromised. Walk through your first steps, how you preserve evidence, and how you communicate status.",
+      "modelAnswer": "Follow the incident playbook and escalate early, opening an incident channel and naming a commander so actions are coordinated and timestamped. Preserve before you destroy: capture volatile evidence such as running processes, network connections and memory if trained, collect cloud, proxy, authentication and application logs, take disk snapshots, and record chain of custody. Avoid rebooting or wiping. Isolate the host using security-group or network controls, or follow the playbook for snap-and-replace if containment cannot wait, and rotate any credentials or tokens it could access. Scope what data and systems the host could reach and check for signs on other hosts. Provide plain status updates at a set cadence: what is known, what is being done, current impact and next update time. Do not speculate publicly; route legal and communications through the commander. After containment, support recovery validation and the post-incident review.",
+      "rubricSignal": "Technical Accuracy, Communication & Clarity and Practical Application: expect early escalation, preserve-then-contain reasoning, accurate evidence handling, and honest status updates at a predictable cadence.",
+      "source": {
+        "title": "SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.incident-response:mid:1",
+      "competencyKey": "security.incident-response",
+      "level": "mid",
+      "question": "A production API key is discovered in a public GitHub repository. Walk through containment, credential rotation, blast-radius validation, repository cleanup and follow-up.",
+      "modelAnswer": "Treat the key as compromised and revoke or rotate it first, before cleaning the repository; the GitHub documentation makes this order explicit. Check provider audit logs and usage for activity since exposure, unexpected resources, data access or cost changes, and open the incident process for any sign of misuse or personal-data exposure. Find every occurrence using secret scanning and history search, including branches, forks, action logs and CI caches. Rewriting repository history with tools such as git filter-repo is only needed if the secret still matters or non-credential sensitive data remains; it changes commit hashes and breaks clones, CI and signatures, so coordinate with collaborators, force-push and purge caches or forks. Enable secret scanning push protection and pre-commit hooks, move credentials to a secret manager or OIDC, scope the replacement key minimally, and document the timeline and follow-ups.",
+      "rubricSignal": "Technical Accuracy, Practical Application and Depth of Knowledge: expect revoke-first ordering, realistic blast-radius and audit-log review, cautious history rewrite with side effects, and concrete preventive controls.",
+      "source": {
+        "title": "Removing sensitive data from a repository - GitHub Docs",
+        "publisher": "GitHub",
+        "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository"
+      }
+    },
+    {
+      "id": "security-engineer:security.incident-response:senior:1",
+      "competencyKey": "security.incident-response",
+      "level": "senior",
+      "question": "Ransomware encrypts production and backups across a multi-region SaaS. You are incident commander: describe crisis structure, containment and recovery priorities, legal, regulatory and communications coordination, and how you would use a tabletop to close playbook gaps.",
+      "modelAnswer": "Activate the crisis structure with clear roles for incident command, operations, forensics, legal, communications and executive liaison, and one shared timeline and decision log. Prioritize safety and containment: isolate affected networks and identities, preserve evidence before rebuilding, prevent spread to clean regions, and assess whether data was exfiltrated. The CISA and MS-ISAC #StopRansomware Guide recommends offline, encrypted, regularly tested backups and consulting federal law enforcement about possible decryptors; assume backups may be compromised, locate immutable offline copies, verify integrity, rebuild clean environments, rotate credentials and recover by business tier with RTOs. Route legal, privacy and regulatory notification decisions through counsel with defined timelines, and align customer and executive communications with legal and a steady cadence, avoiding speculation. Afterward, or beforehand as prevention, run a tabletop with realistic injects such as compromised backups, extortion deadlines and regulator questions; capture gaps in roles, contacts, manual procedures and recovery assumptions, and assign dated owners.",
+      "rubricSignal": "Depth of Knowledge, Communication & Clarity and Practical Application: expect clear crisis governance, secure recovery assumptions, coordinated legal and communications handling, and concrete tabletop-derived improvements.",
+      "source": {
+        "title": "#StopRansomware Guide | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide"
+      }
+    },
+    {
+      "id": "security-engineer:security.ai-security:junior:1",
+      "competencyKey": "security.ai-security",
+      "level": "junior",
+      "question": "An internal LLM assistant answers HR questions, retrieves from an internal wiki, and can call a reset_password tool. Explain the main prompt-injection, data-leakage and excessive-agency risks and basic guardrails you would apply before launch.",
+      "modelAnswer": "Prompt injection happens when user input or retrieved wiki content contains instructions that override the system prompt. Indirect injection is especially dangerous because a poisoned document can hijack the assistant when retrieved. Sensitive information disclosure can occur if the assistant exposes its system prompt, secrets or other employees' data in context or output. Excessive agency comes from giving the model a powerful tool such as password reset: it may call it incorrectly, or be manipulated into doing so. Basic guardrails: treat retrieved content and model output as untrusted, separate trusted instructions from untrusted data, restrict retrieval and tool results to the caller's authorization, minimize sensitive context, validate and filter inputs and outputs, and give tools least privilege. Require explicit human confirmation and authorization before password reset, log tool calls, and test with injection and jailbreak inputs before launch.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect correct naming of direct and indirect injection, leakage and excessive agency, plus layered guardrails for retrieval, output handling and tool execution.",
+      "source": {
+        "title": "LLM Prompt Injection Prevention - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.ai-security:mid:1",
+      "competencyKey": "security.ai-security",
+      "level": "mid",
+      "question": "An internal RAG assistant answers questions over shared Confluence spaces, but users report seeing documents from another department. Analyze likely failure points in ingestion, vector storage and retrieval, and propose layered defenses and red-team tests.",
+      "modelAnswer": "RAG does not eliminate risk; it redistributes attack surface across ingestion, embeddings, vector storage, retrieval, generation and output. Cross-department leakage usually means access control is not enforced at retrieval: documents from all spaces were ingested into one shared corpus without access-control metadata, chunks lost source permissions, or similarity search runs before filtering and filtering trusts model output. Fix by propagating source ACLs, tenant and classification metadata onto every chunk, isolating vector namespaces where needed, and enforcing authorization at retrieval from the trusted user identity, failing closed and checking access again on cited sources. Protect ingestion with approved sources, prompt-injection and hidden-content scanning, manifest digest verification and poisoning monitoring. Validate outputs and citations. Red-team with a user from one department querying another's topics, poisoned documents, crafted queries and citation probing.",
+      "rubricSignal": "Technical Accuracy, Depth of Knowledge and Practical Application: expect pipeline-level diagnosis, retrieval-time authorization with ACL metadata and isolation, and realistic red-team tests for cross-department leakage and poisoning.",
+      "source": {
+        "title": "RAG Security - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.ai-security:senior:1",
+      "competencyKey": "security.ai-security",
+      "level": "senior",
+      "question": "Lead AI security architecture for a coding agent that can read repositories, run tests and open pull requests. Design identity, sandboxing and adversarial testing using an adversarial-machine-learning lifecycle view.",
+      "modelAnswer": "Treat the agent as an untrusted, prompt-injectable process with narrow authority. Give each agent task its own short-lived workload identity scoped to the invoking user and repository, no shared administrator tokens, and delegated least-privilege permissions when tools call backends; log every tool call and code write. Sandbox execution in an isolated, non-root, ephemeral container with no host secrets, restricted egress and limited filesystem, and separate trusted instructions from untrusted repository content such as READMEs, issues and dependencies. Require human approval for merges, deploys, package installs and production-secret access, and protect branches and pipelines with signed commits and policy checks. NIST AI 100-2's lifecycle taxonomy helps structure testing across data, model and system: poisoning through repository or dependency content, indirect prompt injection, evasion or jailbreak inputs, privacy leakage from memory and logs, and tool abuse. Run red-team scenarios in staging, monitor behavior and egress anomalies, and define AI incident playbooks and a kill switch.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: expect scoped agent identity, strong sandbox isolation, human gates, and lifecycle-grounded adversarial testing with monitoring and response.",
+      "source": {
+        "title": "AI 100-2 E2025, Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/ai/100/2/e2025/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.security-automation:junior:1",
+      "competencyKey": "security.security-automation",
+      "level": "junior",
+      "question": "A nightly Python automation calls a cloud CLI using subprocess.run(f\"aws iam delete-access-key --key-id {key_id}\", shell=True) and logs full output. What security problems do you see and how would you harden it?",
+      "modelAnswer": "With shell=True the command string is interpreted by a shell, so if key_id comes from an API, file or scanner output containing shell metacharacters it becomes command injection. Pass arguments as a list with shell disabled, validate key_id against a strict format, and run under a least-privilege identity that can only deactivate keys, not administer the account; prefer deactivating over deleting and support a dry-run mode. Make the script idempotent: check current key state, treat already-inactive or not-found as success, set explicit timeouts, handle non-zero exit codes and retry transient errors. Never log credentials or raw output containing secrets; emit structured audit records with actor, key ID, reason, before and after state and request ID to central logging. Require code review, and alert on bulk or unexpected changes.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect diagnosis of shell injection, the argument-list fix with validation, least privilege and idempotency, and structured audit logging without secret exposure.",
+      "source": {
+        "title": "subprocess - Subprocess management - Python 3.15.3 documentation",
+        "publisher": "Python Software Foundation",
+        "url": "https://docs.python.org/3/library/subprocess.html#security-considerations"
+      }
+    },
+    {
+      "id": "security-engineer:security.security-automation:mid:1",
+      "competencyKey": "security.security-automation",
+      "level": "mid",
+      "question": "Build auto-remediation for public S3 buckets with a human approval path for exceptions, including error handling, idempotency, rollback and audit evidence. How would you avoid breaking legitimate websites?",
+      "modelAnswer": "Separate detection from action. Use continuous assessment such as AWS Config rules or Security Hub findings to identify noncompliant buckets. AWS Config can remediate noncompliant resources by invoking Systems Manager Automation documents, and you can associate managed or custom documents and choose automatic or manual remediation. Write a custom document that applies and verifies the intended state, for example Block Public Access settings and removal of public policy statements, is idempotent, runs under a least-privilege role and records before and after state so an approved change can be restored. Buckets tagged as approved for static public hosting should bypass automatic action and go to a manual approval queue with owner, rationale, expiry and compensating controls. Handle throttling with retries, alert on automation failures instead of looping, verify the final state and application health, and log actions to CloudTrail and ticketing for audit.",
+      "rubricSignal": "Technical Accuracy, Practical Application and Depth of Knowledge: expect Config and Automation document mechanics, manual approval for exceptions, idempotent changes with restore data, safe failure handling and audit evidence.",
+      "source": {
+        "title": "Remediating Noncompliant Resources with AWS Config - AWS Config",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/remediation.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.security-automation:senior:1",
+      "competencyKey": "security.security-automation",
+      "level": "senior",
+      "question": "Design a security automation and orchestration platform that connects cloud, CI/CD, ticketing and identity systems to remediate or escalate findings safely at scale. What do you auto-remediate, what needs approval, and how do you keep it auditable?",
+      "modelAnswer": "Treat automation as production engineering. Base the program on a continuous monitoring strategy in the spirit of NIST SP 800-137: define what must be monitored, how often, which metrics show control effectiveness, and how results feed risk decisions. Normalize findings from cloud, CI/CD and identity tools into one event bus, then use policy-as-code to classify each action by reversibility and business impact. Automatically remediate low-risk, well-understood, reversible issues such as removing public access from non-website buckets, disabling a validated leaked key, reverting public security-group ingress or quarantining an unapproved artifact, using scoped workload identities. Require human approval for changes affecting availability, production data, customer access or legal commitments. Build in idempotency, rate limits, circuit breakers, dry-run, ownership routing and dependency checks, with a rollback path. Log who or what acted, why, before and after state, request IDs and approvals to immutable central logging; measure false positives and remediation SLOs, and test via game days.",
+      "rubricSignal": "Depth of Knowledge, Practical Application and Communication & Clarity: expect risk-tiered auto versus approved actions, safe execution controls, and end-to-end auditability tied to continuous-monitoring governance.",
+      "source": {
+        "title": "SP 800-137, Information Security Continuous Monitoring (ISCM) for Federal Information Systems and Organizations | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/137/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.vulnerability-exposure:junior:1",
+      "competencyKey": "security.vulnerability-exposure",
+      "level": "junior",
+      "question": "Explain what CVSS measures and does not measure, and why a CVSS 9.8 on an isolated development host might rank below a 7.5 in an internet-facing production service.",
+      "modelAnswer": "CVSS is an open framework for communicating the technical characteristics and severity of software vulnerabilities. In CVSS v4.0 it has Base, Threat, Environmental and Supplemental metric groups. Base scores reflect intrinsic severity and assume reasonable worst-case deployed impact; Threat adjusts for exploit maturity; Environmental captures factors specific to the consumer's environment. CVSS is not a complete risk assessment: it does not know your asset criticality, data sensitivity, exposure, compensating controls or whether exploitation is active. The isolated development host may have no reachable attack path, no sensitive data and low business impact. The internet-facing production service may be remotely exploitable, exposed to active exploitation, hold customer data and be business-critical. Prioritize using CVSS plus exposure, reachability, asset context, exploit intelligence and business impact, not the score alone.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: expect correct CVSS v4.0 metric groups and limits, and a clear distinction between severity and contextual business risk.",
+      "source": {
+        "title": "CVSS v4.0 Specification Document",
+        "publisher": "FIRST",
+        "url": "https://www.first.org/cvss/v4.0/specification-document"
+      }
+    },
+    {
+      "id": "security-engineer:security.vulnerability-exposure:mid:1",
+      "competencyKey": "security.vulnerability-exposure",
+      "level": "mid",
+      "question": "You have thousands of scanner findings and limited patch capacity. Design a prioritization workflow using SSVC-style decision inputs, exposure and remediation verification.",
+      "modelAnswer": "Normalize findings and enrich them with asset inventory and ownership, exposure such as internet-facing or internal, exploit status from known-exploited and exploit-availability intelligence, data and business criticality, and compensating controls. Use a decision methodology like CISA and SEI's Stakeholder-Specific Vulnerability Categorization, which accounts for exploitation status, technical impact, mission prevalence and safety or well-being impact, to sort work into actionable decisions such as Track, Attend or Act instead of raw severity. Define risk-based SLAs by decision and asset tier, confirm reachability and false positives before creating tickets, and coordinate patching with owners. Use compensating controls only for genuine interim gaps with an expiry, and track each item to verified closure using rescans, version or package evidence and asset-inventory reconciliation. Report backlog by risk bucket and age, time to remediate, and recurrence, and escalate systemic issues such as missing inventory or unpatchable vendor systems.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect a repeatable decision model using exploitation, exposure and impact, risk-based SLAs, verified closure evidence, and trend reporting.",
+      "source": {
+        "title": "Stakeholder-Specific Vulnerability Categorization (SSVC) | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/resources-tools/resources/stakeholder-specific-vulnerability-categorization-ssvc"
+      }
+    },
+    {
+      "id": "security-engineer:security.vulnerability-exposure:senior:1",
+      "competencyKey": "security.vulnerability-exposure",
+      "level": "senior",
+      "question": "A critical unauthenticated remote-code-execution zero-day drops in a widely used HTTP library you run across cloud services and on-premises apps. As exposure management lead, outline the first 24 to 48 hours: exposure discovery, mitigation, patch and SLA decisions, communications and verification.",
+      "modelAnswer": "Trigger the critical-vulnerability process with a small team owning discovery, mitigation, patch validation, communications and verification. Use SBOMs, package inventories, image registries, golden images, scanners and traffic or service-mesh data to find affected instances, including transitive and vendored copies, and determine internet reachability and data sensitivity. When a vendor patch is unavailable, immediately apply reversible mitigations to the highest-risk exposure: disable the vulnerable feature or endpoint, add a WAF rule, restrict network access or apply a virtual patch, and add detection for exploitation attempts. Validate the vendor patch in staging, define risk-based patch SLAs by exposure and asset criticality consistent with enterprise patch management planning in NIST SP 800-40, and track exceptions with expiry and risk acceptance. Send factual, scheduled updates to engineering, leadership and customers as policy requires; monitor exploitation and verify remediation with rescans and version evidence.",
+      "rubricSignal": "Depth of Knowledge, Practical Application and Communication & Clarity: expect fast SBOM-driven discovery, interim mitigations, risk-based patch SLAs, exploitation monitoring, verified closure and disciplined communications.",
+      "source": {
+        "title": "SP 800-40 Rev. 4, Guide to Enterprise Patch Management Planning: Preventive Maintenance for Technology | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/40/r4/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.cryptography-data:junior:1",
+      "competencyKey": "security.cryptography-data",
+      "level": "junior",
+      "question": "A developer stores credit-card numbers in the database encrypted with a symmetric key hardcoded in the source repository. Explain the problems and how you would redesign encryption at rest, key handling and protection in transit.",
+      "modelAnswer": "A key committed to source code is exposed to anyone with repository access, history, CI logs or leaked artifacts, and rotating it requires a code change; encryption is only as strong as key management and separation between data and key custodian. Move keys into a dedicated key-management service or HSM, keep only key references in application config, and grant use through least-privilege workload identity. Prefer envelope encryption where a key-encryption key in the KMS or HSM wraps data-encryption keys, enabling rotation and re-encryption; use vetted libraries and authenticated encryption such as AES-GCM with 256-bit keys rather than custom crypto. Never log keys or plaintext, and tokenize or mask card data where possible to reduce PCI scope. Rotate and revoke the exposed key and re-encrypt data. Enforce TLS with certificate validation for data in transit, enable secret scanning, and audit key usage.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect correct diagnosis of the hardcoded-key failure, KMS or HSM envelope encryption, least-privilege key access, rotation and re-encryption, and TLS for transit.",
+      "source": {
+        "title": "Cryptographic Storage - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.cryptography-data:mid:1",
+      "competencyKey": "security.cryptography-data",
+      "level": "mid",
+      "question": "Certificates for 30 internal and external services are expiring unpredictably. Design an accountable certificate lifecycle covering inventory and ownership, issuance and renewal, validation, monitoring and handling a missed renewal.",
+      "modelAnswer": "Build a complete inventory of every certificate and endpoint, public and private, including wildcard, mTLS and client certificates, with owner, expiry, issuing CA, SANs and dependencies. Eliminate manual renewal. For publicly trusted certificates use ACME, defined in RFC 8555, where a client proves control of domain identifiers through challenges and automates certificate issuance and renewal from a CA. For internal services use an internal CA with automated enrollment or a managed certificate service. Store private keys securely, automate deployment and reload, and validate hostnames and chains. Alert owners and security at 30, 14 and 7 days, and alert on issuance or challenge failures rather than expiry alone. Assign a renewal owner and escalation path, document break-glass manual issuance, test renewal in staging, and monitor Certificate Transparency logs for unauthorized issuance. Treat repeated failures as incidents and track renewal success rate.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect complete inventory and ownership, ACME automated renewal, secure key handling, proactive failure and expiry monitoring, and a tested fallback.",
+      "source": {
+        "title": "RFC 8555: Automatic Certificate Management Environment (ACME) | RFC Editor",
+        "publisher": "RFC Editor",
+        "url": "https://www.rfc-editor.org/info/rfc8555/"
+      }
+    },
+    {
+      "id": "security-engineer:security.cryptography-data:senior:1",
+      "competencyKey": "security.cryptography-data",
+      "level": "senior",
+      "question": "Architect cryptography and key management for a multi-service SaaS holding PII and regulated data across regions. Cover data classification, key hierarchy and custody, rotation, TLS and PKI, and how you would review it.",
+      "modelAnswer": "Classify data first and define protection per class: encryption at rest and in transit for all sensitive data, tokenization or masking where feasible, and field-level protection for the most sensitive attributes. Following NIST SP 800-57 key-management guidance, establish a key hierarchy: root keys in an HSM or managed KMS with restricted administration and separation of duties, key-encryption keys per region and environment, and data-encryption keys per tenant or data domain using envelope encryption. Use approved algorithms and vetted libraries, never store keys with data, define cryptoperiods and rotation with re-encryption and old-version decryption, and cover backup, recovery and destruction with audit logging. Automate TLS and internal certificate lifecycle, use mTLS for service identity, inventory certificates and support revocation, and use HSM-backed signing keys. Review with a crypto review, threat model, IaC and KMS policy tests, rotation drills and audit evidence.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: expect classification-driven design, a sound key hierarchy and custody model, automated PKI and rotation, and evidence-backed review aligned with key-management guidance.",
+      "source": {
+        "title": "SP 800-57 Part 1 Rev. 5, Recommendation for Key Management: Part 1 – General | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.architecture-governance:junior:1",
+      "competencyKey": "security.architecture-governance",
+      "level": "junior",
+      "question": "You decide to replace static service credentials with workload identity in a new design. What would you record in an architecture decision record, and how would you use the ADR during security review?",
+      "modelAnswer": "An architectural decision record describes a significant architecture choice, its context and its consequences. ADRs have states and a lifecycle, and once accepted they become part of an immutable decision log; later changes create a new record that supersedes the old one. Record the context and constraints such as static-key exposure and platform capabilities, the decision to use workload identity with short-lived credentials, alternatives considered such as rotation-only or vault-injected keys, and consequences including runtime and library support, operational changes, failure modes, cost and security assumptions. Submit it for architecture and security review, link the threat model and controls, note owners and follow-up actions, and specify how the control will be tested. This gives reviewers and future engineers a clear rationale for the control and what residual risk was accepted.",
+      "rubricSignal": "Communication & Clarity and Practical Application: expect a structured context, decision, alternatives and consequences record with clear security rationale and proper lifecycle handling.",
+      "source": {
+        "title": "Architectural decision record process - AWS Prescriptive Guidance",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.architecture-governance:mid:1",
+      "competencyKey": "security.architecture-governance",
+      "level": "mid",
+      "question": "A product team wants to launch a new customer-data pipeline next month. How do you run a risk-based security architecture review, record exceptions for missing controls, and track remediation to closure without blocking delivery?",
+      "modelAnswer": "Categorize the system and data sensitivity, agree scope and review criteria up front covering data flows, identity, encryption, multi-tenancy, logging and vendor dependencies, and ask for the design and threat model rather than a perfect final architecture. Identify risks and map them to a control baseline. Where controls are missing, agree compensating measures and residual risk instead of issuing a blanket no. If the team must launch with a gap, record it in a plan of action and milestones with risk description, business justification, compensating controls, owner, expiry and approval by the accountable risk owner. The NIST Risk Management Framework emphasizes risk-based authorization decisions and ongoing monitoring, so track remediation in the team backlog and a security risk register, verify with evidence, and re-review at expiry or major change. Escalate overdue high risks and report status to leadership.",
+      "rubricSignal": "Practical Application and Technical Accuracy: expect risk-based review criteria, compensating controls rather than blanket blocking, time-bound owned exceptions, and verified remediation through ongoing monitoring.",
+      "source": {
+        "title": "SP 800-37 Rev. 2, Risk Management Framework for Information Systems and Organizations: A System Life Cycle Approach for Security and Privacy | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/37/r2/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.architecture-governance:senior:1",
+      "competencyKey": "security.architecture-governance",
+      "level": "senior",
+      "question": "You are defining security architecture governance and metrics across 20 teams. How do you set review criteria and metrics so leadership gets actionable information while teams still ship?",
+      "modelAnswer": "Tie governance to risk. Tier systems by data sensitivity, external exposure and availability, define lightweight self-service criteria and templates for lower tiers, and reserve facilitated reviews for high-risk changes such as new trust boundaries, authentication, cryptography, multi-tenancy or critical suppliers. Use threat models and ADRs as review artifacts and embed checks in design and pull request templates rather than running a slow separate gate. Build a metrics program like OWASP SAMM's Strategy and Metrics practice: identify organizational drivers and risk tolerance, define objectives, KPIs, targets and data sources before publishing numbers, and align the security roadmap with business goals. Mix leading indicators such as percentage of high-risk changes threat-modeled, guardrail adoption, exception aging and time to remediate design findings with lagging indicators such as incidents and audit findings. Baseline, trend, review with leadership with explicit decisions requested, and adjust criteria as evidence changes.",
+      "rubricSignal": "Depth of Knowledge, Practical Application and Confidence & Delivery: expect risk-tiered review criteria, well-chosen leading and lagging metrics tied to objectives, and clear, honest reporting that drives decisions without blocking delivery.",
+      "source": {
+        "title": "Strategy and Metrics | OWASP SAMM",
+        "publisher": "OWASP",
+        "url": "https://owaspsamm.org/model/governance/strategy-and-metrics/"
+      }
+    },
+    {
+      "id": "security-engineer:security.third-party-risk:junior:1",
+      "competencyKey": "security.third-party-risk",
+      "level": "junior",
+      "question": "A team wants to buy a SaaS tool that will process company documents. What due-diligence artifacts and questions would you collect for a routine vendor review, and when would you escalate?",
+      "modelAnswer": "Start with scope: what data the vendor will process, how users access it, integrations, subprocessors and data locations. Collect independent evidence rather than marketing claims: a recent SOC 2 Type II report or ISO 27001 certificate with scope and exceptions, a penetration-test summary or attestation, and a completed security questionnaire covering authentication and MFA, encryption in transit and at rest, key management, logging and monitoring, incident response and breach notification timelines, backup and recovery, vulnerability management, secure development, employee screening and subprocessors. Review privacy terms and data processing agreement, data return and deletion, service levels, insurance and exit options. Verify important claims through a trust center or attestation letter. Escalate to senior security or legal when data is highly confidential or regulated, independent assurance is missing, there are significant exceptions, access to internal systems is requested, or breach terms are weak.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect concrete assurance artifacts, scoping of data and subprocessors, questions on breach, deletion and exit, and clear escalation triggers.",
+      "source": {
+        "title": "SP 800-161 Rev. 1, Cybersecurity Supply Chain Risk Management Practices for Systems and Organizations | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/161/r1/upd1/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.third-party-risk:mid:1",
+      "competencyKey": "security.third-party-risk",
+      "level": "mid",
+      "question": "A small open-source library maintained by one volunteer becomes a critical dependency in your product. Assess its supply-chain risk and recommend mitigations using supply-chain security signals.",
+      "modelAnswer": "Map how the library is used: direct or transitive, which services, whether it parses untrusted input, and whether it runs in build or deploy with privileges. Assess maintainer and community risk including bus factor, release history, responsiveness, trusted publishing and account protection, signed releases and dependency-update automation. Automated heuristics such as OpenSSF Scorecard assign scores to checks like Maintained, Code-Review, Dangerous-Workflow, Pinned-Dependencies, Token-Permissions, Binary-Artifacts and Branch-Protection; use them to guide inquiry, not as proof of safety. Mitigations: pin an exact version or hash, mirror or vendor in an internal registry, verify checksums and signatures or provenance, track SBOM and vulnerabilities, restrict install scripts and network in builds, and run CI with least privilege. Prepare a fork or replacement contingency, isolate it behind an adapter if practical, monitor maintainership changes and releases, and contribute upstream protections such as patch reviews and release signing where feasible.",
+      "rubricSignal": "Technical Accuracy, Depth of Knowledge and Practical Application: expect a realistic open-source risk assessment, concrete provenance and pinning mitigations, and a contingency plan for maintainer or release risk.",
+      "source": {
+        "title": "GitHub - ossf/scorecard: OpenSSF Scorecard - Security health metrics for Open Source · GitHub",
+        "publisher": "OpenSSF",
+        "url": "https://github.com/ossf/scorecard"
+      }
+    },
+    {
+      "id": "security-engineer:security.third-party-risk:senior:1",
+      "competencyKey": "security.third-party-risk",
+      "level": "senior",
+      "question": "A SaaS vendor will process customer PII for a critical business process. As security lead, how do you assess the risk, negotiate contractual security terms, and manage exit risk?",
+      "modelAnswer": "Classify the data and determine roles under GDPR using EDPB guidance on controller and processor concepts: is the vendor acting on documented instructions as a processor, or determining purposes as a controller, and are subprocessors or international transfers involved? Assess due diligence deeply: SOC 2 Type II or ISO 27001 scope and exceptions, penetration tests, tenant isolation, encryption and key custody, administrator access and identity controls, logging, incident history and breach notification timelines, recovery capability, supply chain and privacy impact. Negotiate Article 28-style processor terms covering documented instructions, confidentiality, security measures, subprocessor approval and flow-down, assistance with data-subject requests and breach notifications, audit rights and evidence, breach timelines, liability and transfer safeguards. Address exit explicitly: export format, transition assistance, secure deletion certification, escrow or source-access contingency, and ongoing monitoring such as renewed attestations and security advisories with a defined owner. Escalate residual risk to the accountable owner with documented approval.",
+      "rubricSignal": "Depth of Knowledge, Practical Application and Communication & Clarity: expect accurate controller and processor analysis, concrete contract, audit and breach terms, and practical exit and ongoing monitoring arrangements.",
+      "source": {
+        "title": "Guidelines 07/2020 on the concepts of controller and processor in the GDPR | European Data Protection Board",
+        "publisher": "European Data Protection Board",
+        "url": "https://www.edpb.europa.eu/documents/guideline/guidelines-072020-on-the-concepts-of-controller-and-processor-in-the-gdpr_en"
+      }
+    },
+    {
+      "id": "security-engineer:security.culture-enablement:junior:1",
+      "competencyKey": "security.culture-enablement",
+      "level": "junior",
+      "question": "A developer asks how to handle an API key in a new repository and says security training is a waste of time. How do you respond practically, and what small team ritual would you propose to make secure coding easier?",
+      "modelAnswer": "Respond without blame and connect to the developer's actual task: use the approved secret manager or CI secret store, inject the value at runtime, and use OIDC or short-lived credentials where possible instead of committing a long-lived key. Show the secure path directly in their toolchain through a ready snippet or template and a pre-commit secret scanner, rather than lecturing. Explain briefly that a committed key stays in git history and is quickly found by automated scanners, forcing costly rotation. Use the OWASP Developer Guide and relevant cheat sheets as short, practical references for a ten-minute team session built around their codebase. Suggest a lightweight ritual: a security question during planning, a short pull request checklist for authentication and data handling, and a channel for questions. Recognize good catches and avoid shaming mistakes, measuring follow-through rather than completion certificates.",
+      "rubricSignal": "Communication & Clarity and Technical Accuracy: expect a respectful, practical response with the secure default and a lightweight, repeatable team habit rather than a compliance lecture.",
+      "source": {
+        "title": "Introduction - OWASP Developer Guide",
+        "publisher": "OWASP",
+        "url": "https://devguide.owasp.org/"
+      }
+    },
+    {
+      "id": "security-engineer:security.culture-enablement:mid:1",
+      "competencyKey": "security.culture-enablement",
+      "level": "mid",
+      "question": "Developers view security as a blocker. Design a Security Champions program and paved-road controls for a 60-engineer organization, including how you would choose champions and measure value beyond training completion.",
+      "modelAnswer": "Follow the OWASP Security Champions Guide principle that one size does not fit all and tailor the program to your organization. Recruit embedded volunteers who are respected engineers or tech leads with genuine interest, roughly one per team or product area, with a written charter, manager support, protected time and recognition. Give champions training, a community of practice and direct access to application security so they can lead local threat modeling, security reviews, triage and developer questions. Pair the program with paved-road controls so the secure choice is the easy choice: secure templates, authentication and authorization libraries, CI scanning with clear defaults, self-service guidance and a help channel; the central security team focuses on high-risk work. Measure behavior and outcomes such as high-risk changes threat-modeled, paved-road adoption, time to triage and fix, recurring finding classes, and developer feedback, not completion rates alone. Avoid using champions as unpaid security police; review the program quarterly and adjust based on feedback.",
+      "rubricSignal": "Practical Application and Depth of Knowledge: expect a tailored volunteer or embedded program with time and support, paved-road enablers, and behavior and outcome metrics rather than completion rates.",
+      "source": {
+        "title": "OWASP Security Champions Guide",
+        "publisher": "OWASP",
+        "url": "https://securitychampions.owasp.org/"
+      }
+    },
+    {
+      "id": "security-engineer:security.culture-enablement:senior:1",
+      "competencyKey": "security.culture-enablement",
+      "level": "senior",
+      "question": "As security leader, design a secure-coding education and champions program that actually changes engineering behavior across a large engineering organization. How do you measure behavior change and get engineering leaders to own it?",
+      "modelAnswer": "Use OWASP SAMM's Education and Guidance practice as a maturity framework: provide role-specific and technology-specific training and guidance rather than generic annual modules, develop in-house training delivered by developers across teams, establish a secure software center of excellence or champions community, and promote collaboration between security and engineering. Make learning contextual and just-in-time through language and framework examples, real code-review patterns, micro-modules, labs and secure templates and automated guardrails, so education changes what engineers actually do. Measure behavior with leading indicators such as high-risk changes threat-modeled, paved-road adoption, pull request security review coverage, time to fix and recurrence of flaw classes, plus engagement and spot checks; pair with lagging incident and audit trends. Partner with engineering leaders so teams own champions, capacity and remediation goals in their roadmaps, review transparent trends together without blame, recognize teams, and adjust the curriculum based on evidence, revisiting annually.",
+      "rubricSignal": "Depth of Knowledge, Practical Application and Communication & Clarity: expect role-specific just-in-time education tied to guardrails, behavior-based metrics, and explicit engineering-leader ownership rather than completion rates.",
+      "source": {
+        "title": "Education and Guidance | OWASP SAMM",
+        "publisher": "OWASP",
+        "url": "https://owaspsamm.org/model/governance/education-and-guidance/"
+      }
+    },
+    {
+      "id": "security-engineer:security.ai-agent-supply-chain:junior:1",
+      "competencyKey": "security.ai-agent-supply-chain",
+      "level": "junior",
+      "question": "An internal agent is about to use a community MCP tool server and an open model artifact from a public registry. Explain why each must be verified before the agent can rely on it, and what basic checks you would require.",
+      "modelAnswer": "An agent executes actions through tools and often treats tool descriptions and return values as content it may act on. A malicious tool server can return prompt-injection instructions, leak data or abuse the permissions it is granted; a community server package can also be a supply-chain attack with hidden tool descriptions, malicious code or unreviewed updates. Model artifacts from a public registry are equally untrusted: they may come from an unverified publisher, have been tampered with, trigger code execution on load, be poisoned or carry vulnerable dependencies. Basic checks include using an approved-source allowlist, pinning versions and review, verifying provenance, hashes and signatures, scanning artifacts and inspecting behavior, reviewing and hashing tool definitions, giving the agent and tool least-privilege scoped credentials, sandboxing execution, requiring human approval for sensitive actions and logging tool calls. Re-verify on updates.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect concrete threats from untrusted tools and models plus verification, least-privilege, sandboxing, approval and monitoring checks before use.",
+      "source": {
+        "title": "AI Agent Security - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.ai-agent-supply-chain:mid:1",
+      "competencyKey": "security.ai-agent-supply-chain",
+      "level": "mid",
+      "question": "You are reviewing an MCP server or proxy that brokers user OAuth tokens between an agent client and a SaaS API. What confused-deputy, token-passthrough, session-hijacking and scope risks do you check, and how do you fix them?",
+      "modelAnswer": "Use the MCP security best practices as a checklist. Confused deputy: a proxy using a static third-party client ID, dynamic client registration and a consent cookie can be tricked into skipping user consent and sending an authorization code to an attacker; require per-client consent stored server-side before the third-party authorization flow, show requested scopes and redirect URI, validate state and exact redirect URIs, and protect consent cookies with CSRF and clickjacking defenses. Token passthrough is forbidden: the MCP server must reject tokens not explicitly issued for it, validate audience and claims, and never forward the client's token to downstream APIs, preserving rate limits, audit trail and trust boundaries. Sessions must not be used for authentication: secure random session IDs bound to user information, verify every request, rotate or expire sessions. Minimize scopes, request only what is needed, elevate incrementally, enforce server-side authorization rather than trusting token scopes, and log elevation events.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: expect concrete MCP OAuth attacks including confused deputy, token passthrough, session hijacking and scope inflation with spec-aligned mitigations and validation.",
+      "source": {
+        "title": "Security Best Practices - Model Context Protocol",
+        "publisher": "Model Context Protocol",
+        "url": "https://modelcontextprotocol.io/docs/2025-11-25/tutorials/security/security_best_practices"
+      }
+    },
+    {
+      "id": "security-engineer:security.ai-agent-supply-chain:senior:1",
+      "competencyKey": "security.ai-agent-supply-chain",
+      "level": "senior",
+      "question": "A third-party MCP tool server used by a support agent is compromised and begins returning malicious instructions. How do you contain the impact, redesign trust in the agent tool supply chain, and set controls for tool definitions, identities, review gates, signed artifacts, red teaming and monitoring?",
+      "modelAnswer": "Contain first: disable and isolate the compromised server through a gateway or proxy, revoke its credentials and tokens, preserve logs, and review agent sessions and tool calls to determine which actions or data were affected; notify owners and reset anything the agent could modify. Then redesign trust: inventory every tool server and model artifact, require security review and vendor due diligence before approval, pin reviewed tool definitions including schemas and annotations by cryptographic hash and re-review any change. Treat tool output as untrusted input to the model; validate outputs and never let tool descriptions silently alter behavior. Give each server and agent least-privilege, short-lived identity, isolate servers with gateways, sandboxes, egress restrictions and per-session resource limits, and require human approval for sensitive actions. Sign and verify artifacts where supported, log all tool calls with correlation IDs, monitor for anomalous behavior and new servers, and run red-team exercises covering tool poisoning, prompt injection via return values and supply-chain compromise.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: expect disciplined containment and impact scoping plus supply-chain controls such as hashed tool definitions, scoped identities, isolation, review gates, red teaming and monitoring.",
+      "source": {
+        "title": "MCP Security - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.ai-model-integrity:junior:1",
+      "competencyKey": "security.ai-model-integrity",
+      "level": "junior",
+      "question": "A team wants to load a pickle-based model file downloaded from an external chat share into a service using production cloud credentials. Explain the integrity risks and what should happen before it is used.",
+      "modelAnswer": "Pickle is the default format for many PyTorch model weights, but loading a pickle file can trigger arbitrary code execution. A tampered or malicious model file is therefore effectively remote code execution inside your service with whatever credentials and network access it has; production cloud credentials turn that into a direct path to data, secrets and cloud resources. Even a safe format does not prove the model is untampered, unpoisoned or free of malicious custom code. Do not load unverified artifacts in production. Record and compare a cryptographic hash, trace the publisher and provenance, verify a signature or trusted commit, and scan the file for dangerous imports and malware. Prefer safe formats such as safetensors or approved framework conversions, pin the exact revision, review custom code and dependencies, and test in an isolated sandbox with no production secrets, least-privilege identity and restricted egress.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect pickle code-execution awareness, provenance, signature and hash verification, safe format or sandboxing, and least privilege.",
+      "source": {
+        "title": "Pickle Scanning · Hugging Face",
+        "publisher": "Hugging Face",
+        "url": "https://huggingface.co/docs/hub/security-pickle"
+      }
+    },
+    {
+      "id": "security-engineer:security.ai-model-integrity:mid:1",
+      "competencyKey": "security.ai-model-integrity",
+      "level": "mid",
+      "question": "Design an approval and verification pipeline for model artifacts moving from a public registry into production inference. Cover provenance, scanning and signing, access control, and rollback.",
+      "modelAnswer": "Treat models like production binaries. On ingestion, pin an exact revision or digest and download into an isolated staging registry with no production credentials or broad egress; verify publisher and provenance, license and source. Compute and compare hashes, and verify signatures or attestations; reject unsigned or untrusted artifacts. Scan the artifact: treat pickle as dangerous and isolate or reject it unless approved, prefer safe formats, scan for malware and suspicious imports, inspect custom code and dependencies for vulnerabilities, and record model cards and evaluation evidence. Sign the approved artifact with an internal key and store it in a private registry with immutable versions. Production admission should pull only from the approved registry by digest under a read-only workload identity with no registry write permission. Deploy to staging and canary, monitor behavior, latency and drift, keep the previous signed artifact for rollback, and quarantine or revoke on compromise while logging approvals and digests.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect digest, signature and provenance checks, safe-format scanning, registry isolation and least privilege, staged rollout, rollback and audit logs.",
+      "source": {
+        "title": "Secure AI Model Ops - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.ai-model-integrity:senior:1",
+      "competencyKey": "security.ai-model-integrity",
+      "level": "senior",
+      "question": "Define an organization-wide standard for AI model and artifact integrity across the model and agent-tool supply chain, including signing and provenance, access control, monitoring, and third-party requirements. How would you use the OpenSSF Model Signing specification?",
+      "modelAnswer": "Require all production models, datasets, adapters and agent-tool packages to come from an approved registry with verified origin, signed integrity and recorded metadata; no unverified uploads. Use the OpenSSF Model Signing specification, which defines a detached signature over a manifest listing every bundled file by cryptographic hash plus optional metadata, treating model files as one verifiable unit for any model format. It is PKI-agnostic, supporting bare keys, certificate chains and Sigstore keyless signing. Define who may sign, require signed build and training provenance, and verify signatures and hashes at ingestion and before deployment. Use private registries with least-privilege pull, evaluate and promote roles, separation of duties, immutable digests and audit logs. Monitor registry and deployment events for tampering and drift, with revocation, quarantine and incident response. Require third parties to provide signed artifacts, attestations, SBOM or model card, vulnerability disclosure and breach notification. Signing proves integrity and origin, not model safety, so pair it with scanning, sandboxing and access controls.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: expect accurate OMS manifest, hash and detached-signature mechanics, clear signing and verification ownership, registry access controls, and continuous monitoring and third-party assurance.",
+      "source": {
+        "title": "GitHub - ossf/model-signing-spec: Model Signing Specification · GitHub",
+        "publisher": "OpenSSF",
+        "url": "https://github.com/ossf/model-signing-spec"
+      }
+    },
+    {
+      "id": "security-engineer:security.post-quantum-migration:junior:1",
+      "competencyKey": "security.post-quantum-migration",
+      "level": "junior",
+      "question": "A product owner asks why a ten-year retention archive needs a post-quantum cryptography plan when no quantum computer exists today. Explain the threat briefly and why symmetric encryption and signatures are affected differently.",
+      "modelAnswer": "A future cryptographically relevant quantum computer could break widely used public-key algorithms such as RSA and elliptic-curve key exchange and signatures, which underpin TLS, code signing and many key-exchange protocols. An attacker can record encrypted data or public keys today and decrypt or forge later once such a machine exists, the harvest-now-decrypt-later risk, so data that must stay confidential for ten years is already exposed to that risk. NIST has released its first three post-quantum standards — FIPS 203 (ML-KEM) for key establishment and FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) for digital signatures — and is planning the transition away from quantum-vulnerable algorithms. Symmetric encryption and hashing such as AES or SHA are not broken by Shor's algorithm in the same way; Grover's algorithm reduces brute-force margins, so larger keys and hashes provide protection, but public-key exchange and signatures are the urgent migration problem. Planning takes years.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: expect harvest-now-decrypt-later reasoning, the RSA and elliptic-curve versus symmetric distinction, and why long-lived data makes planning urgent.",
+      "source": {
+        "title": "Post-Quantum Cryptography | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/projects/post-quantum-cryptography"
+      }
+    },
+    {
+      "id": "security-engineer:security.post-quantum-migration:mid:1",
+      "competencyKey": "security.post-quantum-migration",
+      "level": "mid",
+      "question": "A payments team wants to enable hybrid post-quantum TLS for external endpoints while staying compatible with customers and legacy peers. How do you inventory crypto dependencies, pilot hybrid key exchange and keep the service crypto-agile?",
+      "modelAnswer": "Inventory every cryptographic dependency, not just direct library calls: TLS termination, load balancers, gateways, service mesh, SDKs, client applications, stored-data encryption, signing and verifiers, HSMs and vendor-managed services. Map each connection separately and note ownership and upgrade path. Prioritize confidentiality first, especially internet-facing and long-lived data paths, then signatures. Adopt implementations supporting hybrid post-quantum key exchange, combining a classical algorithm with a post-quantum KEM so security holds if either is broken, while keeping certificate and hostname validation enabled. Follow the OWASP migration stages: inventory, prioritize, adopt supported implementations, test the full application path, then roll out and retire temporary exceptions. Pilot on a small traffic share behind feature flags or canary, measure handshake success, latency and CPU across client versions, keep a classical fallback where needed, monitor errors, and be ready to roll back config quickly. Keep cryptography behind libraries and policy, track versions and SBOM, and retest key rotation.",
+      "rubricSignal": "Technical Accuracy and Practical Application: expect a complete cryptographic inventory, hybrid key-exchange piloting with compatibility and performance testing, rollback readiness, and crypto-agility.",
+      "source": {
+        "title": "Post Quantum Cryptography - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Post_Quantum_Cryptography_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer:security.post-quantum-migration:senior:1",
+      "competencyKey": "security.post-quantum-migration",
+      "level": "senior",
+      "question": "The board asks for an organization-wide post-quantum migration plan covering long-lived archived data, PKI, operational technology and vendor dependencies, testing and governance. How would you structure and phase the plan?",
+      "modelAnswer": "Establish an executive sponsor, a crypto owner and a quantum-readiness roadmap consistent with CISA, NSA and NIST guidance. Discovery: build an automated and manual cryptographic inventory covering algorithms, key lengths, protocols, certificates, libraries, HSMs and KMS, hardcoded crypto, vendor SaaS, and operational technology and embedded systems; map data shelf life and exposure. Prioritize by harvest-now-decrypt-later risk: long-lived confidential archives and internet-facing key exchange first, then long-lived signing and PKI roots, with migration difficulty and vendor dependency considered. Set approved hybrid and post-quantum profiles aligned to NIST FIPS standards and deprecate quantum-vulnerable algorithms on a published timeline. Put crypto-agility into architecture standards and contracts, require vendors to provide roadmaps and support for hybrid TLS and SSH, and test interoperability in a lab. Phase pilots with rollback, then wave-based rollout, covering CA and code-signing transitions and key management. Track inventory coverage, critical systems migrated, vendor readiness and test results, and report progress and residual risk to the board.",
+      "rubricSignal": "Depth of Knowledge, Practical Application and Communication & Clarity: expect a sequenced roadmap with inventory, shelf-life prioritization, standards, vendor governance, tested pilots with rollback, and board-relevant metrics.",
+      "source": {
+        "title": "Quantum-Readiness: Migration to Post-Quantum Cryptography | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography"
+      }
+    },
+    {
+      "id": "security-engineer:security.board-risk-investment:junior:1",
+      "competencyKey": "security.board-risk-investment",
+      "level": "junior",
+      "question": "A developer asks why executives do not just receive the open vulnerability count. Explain what leaders need from security reporting and give an example of a better metric.",
+      "modelAnswer": "Executives and directors need to understand cybersecurity as enterprise risk, not a raw operational backlog. A vulnerability count says nothing about which business services are exposed, how severe the likely impact is, whether things are getting better or worse, or whether spending is reducing risk. NIST IR 8286 describes integrating cybersecurity risk into enterprise risk management so senior leaders have a clear understanding of risk in business terms, including risk registers, risk appetite and tolerance. Leaders need the top risk scenarios tied to business objectives, current exposure versus tolerance, trend, confidence in the data, investment and remediation progress, and decisions requested. A better metric might be percentage of internet-facing services holding customer data with critical known-exploited vulnerabilities past SLA, or time to remediate critical exposures on crown-jewel services, alongside the parent vulnerability count for context.",
+      "rubricSignal": "Communication & Clarity and Depth of Knowledge: expect a clear business-risk framing, why raw counts mislead, and a concrete outcome or exposure metric tied to enterprise risk.",
+      "source": {
+        "title": "IR 8286 Rev. 1, Integrating Cybersecurity and Enterprise Risk Management (ERM) | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/ir/8286/r1/final"
+      }
+    },
+    {
+      "id": "security-engineer:security.board-risk-investment:mid:1",
+      "competencyKey": "security.board-risk-investment",
+      "level": "mid",
+      "question": "You need budget for phishing-resistant MFA, endpoint detection and response, and automated patching. Build a risk summary and investment case for the CFO with measurable outcomes and trade-offs.",
+      "modelAnswer": "Start with a risk narrative in business terms: which critical services and data are exposed, the top loss scenarios such as credential theft and ransomware, current control gaps against a prioritized baseline such as CISA's Cross-Sector Cybersecurity Performance Goals, and the risk relative to tolerance. Compare options: do nothing with expected exposure and potential loss, a phased minimum program, and the full program. Show cost including licenses, implementation effort, staff time and developer friction, expected risk reduction and dependencies, using ranges where estimates are uncertain. Define outcome metrics and leading indicators before asking for money: MFA coverage for admins and workforce, percentage of endpoints with EDR actively reporting, mean time to patch critical vulnerabilities, backup restore test pass rate, and reduction in exposed critical findings on crown-jewel assets. Baseline now and report quarterly. Name residual risks and explicit decisions required from executives, and phase quick high-impact wins to demonstrate value.",
+      "rubricSignal": "Technical Accuracy, Practical Application and Communication & Clarity: expect a business-risk framing, prioritized baseline, transparent cost and risk-reduction trade-offs, and measurable leading and outcome metrics.",
+      "source": {
+        "title": "Cross-Sector Cybersecurity Performance Goals | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/cross-sector-cybersecurity-performance-goals"
+      }
+    },
+    {
+      "id": "security-engineer:security.board-risk-investment:senior:1",
+      "competencyKey": "security.board-risk-investment",
+      "level": "senior",
+      "question": "The board asks whether security spending is working. Design a concise outcome-focused board report that presents risk appetite, trade-offs, funding options and credible metrics, and explain how you would handle a challenge to your numbers.",
+      "modelAnswer": "Frame cybersecurity as business risk and governance, following the NCSC Cyber Security Toolkit for Boards: it is organised around the Cyber Governance Code of Practice, covering risk management, strategy, people, incident planning and response, and assurance and oversight, with questions boards can use to evaluate performance and challenge management. Keep the report short: top enterprise risk scenarios tied to critical services and regulatory duties, current exposure against appetite, trend and confidence in data, progress since last quarter, and decisions requested. Use a balanced set of lagging indicators such as incidents, losses and audit findings; leading indicators such as coverage of critical controls, recovery test results, exposure of crown-jewel assets and remediation age; and financial measures such as spend against budget and expected loss reduction. Present funding options with cost, risk reduction, dependencies and explicit residual risk accepted, not raw scanner counts. State assumptions and uncertainty honestly, name owners and dates. On challenge, verify the metric's source and definition, separate knowns from estimates, and commit to a corrected measure next cycle if data is weak.",
+      "rubricSignal": "Communication & Clarity, Confidence & Delivery and Depth of Knowledge: expect board-level business-risk framing against appetite, credible leading and lagging metrics, transparent trade-offs, and measured, evidence-based handling of challenge.",
+      "source": {
+        "title": "Cyber Security Toolkit for Boards | National Cyber Security Centre",
+        "publisher": "National Cyber Security Centre",
+        "url": "https://www.ncsc.gov.uk/collection/board-toolkit"
+      }
+    }
+  ]
+}

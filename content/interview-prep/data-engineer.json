@@ -1,0 +1,864 @@
+{
+  "profileKey": "data-engineer",
+  "profileVersion": 6,
+  "items": [
+    {
+      "id": "data-engineer:data.dimensional-modeling:junior:1",
+      "competencyKey": "data.dimensional-modeling",
+      "level": "junior",
+      "question": "You are asked to model daily order data for a sales mart. Explain what the grain of a fact table means, how you choose it for an order-line fact, and why mixing order-line rows with daily order totals in one fact table causes double counting.",
+      "modelAnswer": "Grain is what one row of the fact table represents. For an order-line fact, choose the most atomic grain the source supports: one row per order line. Facts hold foreign keys to dimensions plus numeric measures, while descriptive attributes belong in dimensions. Declaring the grain first determines which dimensions and measures are valid. Never mix order-line rows and daily totals in the same fact table: a revenue sum then counts the same order both as detail and as an aggregate, double counting totals. Keep one grain per fact table and create a separate aggregate fact or aggregate in the semantic layer. Add a uniqueness test on the fact's composite key and verify totals against the source.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: a strong answer defines grain as what one row represents, chooses atomic order-line grain, explains why mixed grains double-count, and separates aggregate facts or semantic-layer aggregation.",
+      "source": {
+        "title": "What Is a Star Schema? Architecture Playbook",
+        "publisher": "Teradata",
+        "url": "https://www.teradata.com/insights/data-architecture/what-is-a-star-schema"
+      }
+    },
+    {
+      "id": "data-engineer:data.dimensional-modeling:mid:1",
+      "competencyKey": "data.dimensional-modeling",
+      "level": "mid",
+      "question": "Finance needs point-in-time customer history for a monthly revenue mart, and some order events arrive days late. Design the SCD Type 2 customer dimension and fact loading approach, and explain how you keep historical joins correct and validate grain.",
+      "modelAnswer": "Model the customer dimension as SCD Type 2: keep a surrogate key, natural key, tracked attributes, valid-from and valid-to timestamps, and one current row. Build it with a dbt snapshot using the timestamp strategy on updated_at and a unique_key when the source reliably records changes, or the check strategy on selected columns otherwise; configure hard-deletes handling if needed. Fact rows store the customer surrogate key valid at the event time, so late-arriving orders look up the historical version by natural key and event timestamp rather than today's row. Provide an unknown-member key for missing customers. Validate with unique current-row and valid-range tests, not-null tests, source-to-fact row counts, and an idempotent merge keyed by order_id.",
+      "rubricSignal": "Technical Accuracy and Practical Application: strong evidence includes surrogate and natural keys, validity dates, the correct snapshot strategy, event-time lookup for late facts, unknown-member handling, and tests that enforce one row per order.",
+      "source": {
+        "title": "Add snapshots to your DAG",
+        "publisher": "dbt Developer Hub",
+        "url": "https://docs.getdbt.com/docs/build/snapshots"
+      }
+    },
+    {
+      "id": "data-engineer:data.dimensional-modeling:senior:1",
+      "competencyKey": "data.dimensional-modeling",
+      "level": "senior",
+      "question": "A finance mart mixes order-line and daily-snapshot facts so revenue double-counts, and two domains publish conflicting customer dimensions. As modeling lead, how do you redesign the mart and set modeling standards across domains?",
+      "modelAnswer": "First inventory every fact table and document its declared grain, measures, and source. Split the mart into an atomic fact at one clearly defined grain, such as one row per order line, and derive summary facts or aggregates from it rather than mixing grains. Standardize on conformed dimensions: define shared customer, product, and date dimensions once with the business and governance owners, with consistent keys, meanings, and domain values, so separate fact tables can be drilled across and reconciled. Establish an enterprise bus matrix, assign domain ownership for each dimension and fact, enforce contracts and uniqueness tests in CI, version breaking changes, and decommission the old mart only after totals are reconciled and consumers migrate.",
+      "rubricSignal": "Depth of Knowledge, Communication & Clarity, and Practical Application: a strong answer separates grains, introduces conformed dimensions defined with governance, and gives a sequenced migration and reconciliation plan.",
+      "source": {
+        "title": "Conformed Dimensions",
+        "publisher": "Kimball Group",
+        "url": "https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/conformed-dimension/"
+      }
+    },
+    {
+      "id": "data-engineer:data.lakehouse-storage:junior:1",
+      "competencyKey": "data.lakehouse-storage",
+      "level": "junior",
+      "question": "Your team lands clickstream events as daily Parquet files under dt=YYYY-MM-DD/, and a teammate proposes also partitioning by customer_id. Explain how partitioning and columnar files help analytical queries and why over-partitioning can hurt.",
+      "modelAnswer": "Parquet is columnar, so an engine reads only the columns a query needs and can skip row groups using metadata, reducing I/O and cost. Date partitioning groups rows so a query filtering one or a few days can prune irrelevant partitions instead of scanning the whole table. But every additional partition column multiplies the number of files and directories. Partitioning works well for low or known-cardinality fields such as dates, not high-cardinality columns: partitioning by customer_id creates many tiny files, adds metadata and listing overhead, and often slows queries. On Databricks, most tables under 100 TB do not need partitioning; minimum-size guidance is not to partition tables under 1 TB, to use liquid clustering instead for 1-100 TB, and only above 100 TB to consider partitioning after verifying it outperforms liquid clustering. Each partition should contain at least 1 GB of data. Transactions are not defined by partition boundaries, so never rely on partition columns for atomicity.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: strong answers explain pruning and columnar projection, connect high-cardinality partitioning to small-file overhead, and cite concrete sizing guidance instead of saying partitions are always better.",
+      "source": {
+        "title": "When to partition tables on Databricks",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/tables/partitions"
+      }
+    },
+    {
+      "id": "data-engineer:data.lakehouse-storage:mid:1",
+      "competencyKey": "data.lakehouse-storage",
+      "level": "mid",
+      "question": "A 50 TB event table filtered mainly by event_date and customer_id has degraded because of thousands of small files and repeated scans. How would you redesign its physical layout, and how would you measure the improvement?",
+      "modelAnswer": "On Databricks, use liquid clustering instead of partitioning or ZORDER for new tables. Enable clustering with CLUSTER BY on the columns queries filter most, such as event_date and customer_id, keeping keys to a small number (up to four) and avoiding redundant correlated keys. Liquid clustering is incremental: existing data is not rewritten when keys change, and OPTIMIZE clusters new or stale data; predictive optimization can automate this. Let the platform autotune file sizes rather than hand-rolling partitions. Measure before and after using bytes scanned, files read, query runtime, and shuffle or spill in the query profile; verify totals and row counts stayed unchanged. For additive schema changes, use schema evolution only after validating the contract.",
+      "rubricSignal": "Practical Application and Technical Accuracy: strong evidence names liquid clustering and clustering keys, explains incremental OPTIMIZE and file-size management, notes schema-change care, and defines before/after metrics such as bytes scanned and runtime.",
+      "source": {
+        "title": "Use liquid clustering for tables",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/tables/clustering"
+      }
+    },
+    {
+      "id": "data-engineer:data.lakehouse-storage:senior:1",
+      "competencyKey": "data.lakehouse-storage",
+      "level": "senior",
+      "question": "Your lakehouse holds raw Parquet, Delta, and Iceberg tables across domains, and leadership wants a single storage architecture. What table-format, schema-evolution, lifecycle, and migration standards would you set, and what trade-offs would you raise?",
+      "modelAnswer": "Standardize on an open ACID table format suited to your engines and governance model, keeping raw files only as an immutable landing zone. Define bronze, silver, and gold layers with clear ownership, contracts, and retention per layer. Require schema evolution to be additive and controlled: enable safe column additions, use metadata-only rename and drop capabilities where supported, and plan type widening and backfills instead of rewriting large tables casually. Adopt Delta Lake or Iceberg based on engine interoperability, feature needs, and operational support; both add ACID transactions and controlled schema evolution that raw Parquet lacks. For migration, dual-run or shadow-read new tables, reconcile counts and sums, backfill, cut over consumers through views, and only then delete old data. Lifecycle policies should delete or archive data according to retention and cost rules.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer compares table formats by interoperability and governance, sets layer and schema-evolution rules, and describes a reversible migration with reconciliation and lifecycle controls.",
+      "source": {
+        "title": "What is a data lakehouse?",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/lakehouse/"
+      }
+    },
+    {
+      "id": "data-engineer:data.streaming-ingestion:junior:1",
+      "competencyKey": "data.streaming-ingestion",
+      "level": "junior",
+      "question": "A nightly ingestion job reading JSON files into a table starts failing after a source adds a column, and one day's files arrive late. As the junior engineer, how do you diagnose and recover the job without corrupting the table?",
+      "modelAnswer": "Read the job or stream error first. With Databricks Auto Loader in its default addNewColumns mode, a new column is added to the stored schema and the stream then stops with UnknownFieldException; after confirming the new field is acceptable under the contract, restart the stream so it resumes with the updated schema. Do not assume type changes are handled automatically: existing columns do not evolve their data types, and an unsupported change such as int to string is rescued or requires coordination with the producer before you adopt a widening mode. For the late files, let Auto Loader process them from its checkpoint or rerun the affected date partition after confirming the files are complete. Make the write idempotent, for example with a merge on the business key or overwrite of the affected partition, then verify row counts and freshness against the source.",
+      "rubricSignal": "Technical Accuracy and Practical Application: a strong answer diagnoses the schema error, distinguishes additive evolution from breaking changes, describes a safe checkpoint or partition recovery for late data, and verifies with idempotency and row counts.",
+      "source": {
+        "title": "Configure schema inference and evolution in Auto Loader",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema"
+      }
+    },
+    {
+      "id": "data-engineer:data.streaming-ingestion:mid:1",
+      "competencyKey": "data.streaming-ingestion",
+      "level": "mid",
+      "question": "You need near-real-time order data from an OLTP database in the lakehouse. Design the CDC ingestion with Debezium and Kafka, including snapshots, updates and deletes, duplicate handling, and monitoring.",
+      "modelAnswer": "Use a log-based CDC connector such as Debezium on Kafka Connect. It takes a consistent initial snapshot, then reads the database transaction log to capture committed inserts, updates, and deletes with before/after state and low delay, without polling or adding updated_at columns. Write changes to Kafka topics keyed by primary key so events for one order stay ordered within a partition. Land raw change events in bronze, then apply an idempotent merge into silver keyed by order_id, interpreting op codes so deletes tombstone or remove rows. Deduplicate by event key or offset, and use foreachBatch merge or an equivalent idempotent sink so restarts do not double-apply changes. Monitor connector status, snapshot progress, Kafka consumer lag, checkpoint progress, late or failed events, and row-count reconciliation; alert on lag and failures.",
+      "rubricSignal": "Technical Accuracy, Depth of Knowledge, and Practical Application: strong answers cover snapshot plus log-based capture, key ordering, delete semantics, idempotent merges, and concrete connector, lag, and reconciliation monitoring.",
+      "source": {
+        "title": "Debezium Features",
+        "publisher": "Debezium Documentation",
+        "url": "https://debezium.io/documentation/reference/stable/features.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.streaming-ingestion:senior:1",
+      "competencyKey": "data.streaming-ingestion",
+      "level": "senior",
+      "question": "You are designing an ingestion platform that combines database CDC, application events, and nightly batch extracts. How do you choose batch versus streaming, set delivery guarantees, and handle back-pressure and producer schema changes?",
+      "modelAnswer": "Choose streaming where freshness has clear business value and the producer emits events or CDC; use batch for bulk history, low-value reporting, or sources without reliable change streams, and reconcile both paths. Assume at-least-once delivery end to end and make sinks idempotent through keyed merges or deduplication. True exactly-once is limited: Kafka transactions can give it for Kafka-to-Kafka processing, while external sinks rely on transactional or idempotent writes; accept higher latency and complexity only where correctness requires it. Handle back-pressure by monitoring consumer lag and checkpoint rates, scaling partitions and consumers, buffering to durable storage, and isolating or pausing low-priority feeds. Enforce schemas through a registry and compatibility rules, version contracts, and route incompatible records to a dead-letter path with alerting; retain replayable raw logs.",
+      "rubricSignal": "Depth of Knowledge, Technical Accuracy, and Practical Application: a strong answer maps sources to batch or streaming, explains the real boundary of exactly-once guarantees, and gives concrete back-pressure, schema-governance, and replay controls.",
+      "source": {
+        "title": "Kafka Message Delivery Guarantees",
+        "publisher": "Confluent Documentation",
+        "url": "https://docs.confluent.io/kafka/design/delivery-semantics.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.pipeline-orchestration:junior:1",
+      "competencyKey": "data.pipeline-orchestration",
+      "level": "junior",
+      "question": "An Airflow DAG loads sales data in three dependent tasks and then publishes a report. Last night the second task failed after the first succeeded. How do you inspect the run and rerun safely without rerunning the whole DAG or duplicating data?",
+      "modelAnswer": "Open the DAG run in the Airflow UI and check each task instance's state and logs to confirm which task failed and why. Fix the root cause first. Then rerun from the failed task rather than the whole DAG, for example by clearing or rerunning the failed task and its downstream tasks; the upstream task stays successful. Before doing that, check the task is idempotent: it should write to the specific data interval or partition and use upsert or overwrite rather than plain insert, so rerunning does not duplicate rows. Verify the output row counts and freshness after the recomputation, and only then let the report task run. If the failure was transient and retries are configured, check whether Airflow's retry already handled it; record the incident and update the runbook.",
+      "rubricSignal": "Practical Application and Technical Accuracy: strong evidence includes reading task states and logs, rerunning from the failed task and downstream, checking idempotent partition or upsert writes, and verifying output before publishing.",
+      "source": {
+        "title": "Dag Runs",
+        "publisher": "Apache Airflow Documentation",
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dag-run.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.pipeline-orchestration:mid:1",
+      "competencyKey": "data.pipeline-orchestration",
+      "level": "mid",
+      "question": "A pipeline failed for 60 days of partitions, and a naive backfill would double-count revenue. Design the Airflow backfill and dependency handling so the 60 days are reprocessed safely without overwhelming production.",
+      "modelAnswer": "Make each task rerunnable: write to the logical interval's partition or merge on the business key, and never insert blindly. Then use a controlled backfill for the date range rather than manually triggering 60 separate runs. In Airflow, choose the reprocessing behavior deliberately (Missing Runs / CLI none, Missing and Errored Runs / CLI failed, or All Runs / CLI completed), run a dry run first to review the logical dates, and cap concurrency with the backfill's max_active_runs so scheduled production runs still have capacity. Consider running backwards so the most recent data is corrected first. Confirm dependencies so downstream models refresh after upstream partitions, validate row counts and revenue totals against the source after each batch, and record the backfill parameters. Fix the root cause before reprocessing so new runs do not recreate the gap.",
+      "rubricSignal": "Practical Application, Technical Accuracy, and Confidence & Delivery: a strong answer commits to idempotent partition or key-based writes, uses dry-run, reprocessing behavior, and max_active_runs controls, and defines reconciliation checks before declaring success.",
+      "source": {
+        "title": "Backfill",
+        "publisher": "Apache Airflow Documentation",
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/backfill.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.pipeline-orchestration:senior:1",
+      "competencyKey": "data.pipeline-orchestration",
+      "level": "senior",
+      "question": "You own orchestration standards for dozens of pipeline teams after a failed midnight load went undetected and a 60-day backfill double-counted data. What DAG design, ownership, reprocessing, and incident-response standards would you set?",
+      "modelAnswer": "Treat DAGs as production code: keep them in version control, review changes, add tests and a staging environment, and avoid expensive work at DAG parse time. Require idempotent tasks that read specific partitions or data intervals and write with upsert or partition overwrite, never plain inserts, so retries and backfills produce the same result. Set retries with clear limits, timeouts, concurrency controls, and alerting tied to pipeline ownership and freshness expectations, not just task failure. Define a reprocessing runbook with dry runs, bounded backfill concurrency, and row-count reconciliation. For incidents, assign severity and an owner, communicate impact, pause dependent pipelines when needed, and run a blameless post-incident review with tracked actions. Provide shared templates and review standards so teams do not reinvent them.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer sets enforceable DAG and idempotency standards, defines safe backfill and alerting practices, and describes an incident process with clear ownership and follow-through.",
+      "source": {
+        "title": "Best Practices",
+        "publisher": "Apache Airflow Documentation",
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.batch-distributed-processing:junior:1",
+      "competencyKey": "data.batch-distributed-processing",
+      "level": "junior",
+      "question": "In Spark, explain what a shuffle is and why a groupBy or join can cost far more than a filter or select. What does that imply for how you structure a PySpark job?",
+      "modelAnswer": "Narrow transformations such as filter and select work independently on each partition, so Spark can pipeline them in memory without moving data across the network. Wide transformations such as groupBy, distinct, and joins need a shuffle: Spark redistributes rows across executors by key, writing and reading serialized data over the network and disk, which adds latency and can spill. A Spark job is split into stages at shuffles. Structure jobs to reduce data before wide operations: filter early, select only needed columns, pre-aggregate before joins, avoid unnecessary repartitioning, and broadcast a small dimension table when appropriate. Cache only data reused multiple times, and inspect the Spark UI for shuffle volume and skew.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: a strong answer distinguishes narrow from wide transformations, explains why shuffles move data across the network and create stage boundaries, and connects that to filtering, projection, pre-aggregation, and broadcast joins.",
+      "source": {
+        "title": "RDD Programming Guide",
+        "publisher": "Apache Spark",
+        "url": "https://spark.apache.org/docs/latest/rdd-programming-guide.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.batch-distributed-processing:mid:1",
+      "competencyKey": "data.batch-distributed-processing",
+      "level": "mid",
+      "question": "A PySpark join on customer_id over 2 TB runs for hours and fails with out-of-memory errors on a few tasks while most tasks finish quickly. Diagnose the likely cause, describe fixes in Spark, and say when you would avoid Spark entirely.",
+      "modelAnswer": "A few long-running, failing tasks while others finish is classic data skew: a handful of hot customer_id keys carry most of the rows. Confirm it in the Spark UI by comparing task duration, input size, and spill. With Adaptive Query Execution enabled (default since Spark 3.2), Spark can split skewed sort-merge join partitions when spark.sql.adaptive.skewJoin.enabled is on; tune thresholds if needed. Other fixes include broadcasting a small dimension side, salting hot keys before the join, pre-aggregating or filtering before joining, and increasing executor memory or memoryOverhead only after reducing shuffle and spill. Avoid Spark when the data fits comfortably on a single warehouse node and SQL or dbt can express the transformation with lower operational and cost overhead.",
+      "rubricSignal": "Technical Accuracy, Depth of Knowledge, and Practical Application: a strong answer identifies skew from task-level evidence, names concrete Spark mechanisms such as AQE skew handling, broadcast, salting, and pre-aggregation, and gives a sensible engine-choice trade-off.",
+      "source": {
+        "title": "Performance Tuning",
+        "publisher": "Apache Spark",
+        "url": "https://spark.apache.org/docs/latest/sql-performance-tuning.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.batch-distributed-processing:senior:1",
+      "competencyKey": "data.batch-distributed-processing",
+      "level": "senior",
+      "question": "You are setting distributed-processing standards for a platform running hundreds of Spark jobs. What design, tuning, and engine-selection standards would you mandate, and how would you lead performance tuning across teams?",
+      "modelAnswer": "Start with workload classification: small datasets and simple aggregations run in the warehouse or dbt; Spark is for large volumes, complex pipelines, or ML feature processing. Set standards for serialization, memory management, and garbage collection: use efficient serializers, avoid collecting large results, size executor memory and overhead from measured spill and GC metrics, and tune parallelism from partition counts and shuffle volume. Require filtering and projection early, broadcast hints only for genuinely small tables, AQE left enabled, explicit skew handling for known hot keys, and file compaction. Standardize metrics collection from Spark UI and event logs, review plans for expensive jobs, set targets for shuffle and cost per job, and create a tuning playbook with benchmarks so teams improve from evidence rather than trial and error.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer gives principled Spark tuning levers with evidence to guide them, separates weak heuristics from measured optimization, and explains when the warehouse is the better engine.",
+      "source": {
+        "title": "Tuning",
+        "publisher": "Apache Spark",
+        "url": "https://spark.apache.org/docs/latest/tuning.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.transformation-semantics:junior:1",
+      "competencyKey": "data.transformation-semantics",
+      "level": "junior",
+      "question": "A requirement says fct_orders must contain one row per order with a non-null customer_id and positive amount. Describe the dbt model and tests you would add, and what each test catches.",
+      "modelAnswer": "Build the model at order grain, selecting or aggregating to exactly one row per order_id with explicit casts and only required columns. In the model's YAML, add generic data tests: unique on order_id catches duplicate rows caused by a bad join or fan-out; not_null on order_id, customer_id, and amount catches missing keys or unparsed values; and accepted_values on status catches unexpected codes. Add a relationships test from customer_id to the customer dimension to catch orphan keys, and a singular test that fails if any amount is negative or zero. Run dbt build or dbt test in development and CI, inspect failing rows rather than only pass counts, and document the model's grain and tests.",
+      "rubricSignal": "Technical Accuracy and Practical Application: a strong answer covers unique and not-null tests, a relationship or reference check, a singular business-rule test, and explains which defect each test catches.",
+      "source": {
+        "title": "Add data tests to your DAG",
+        "publisher": "dbt Developer Hub",
+        "url": "https://docs.getdbt.com/docs/build/data-tests"
+      }
+    },
+    {
+      "id": "data-engineer:data.transformation-semantics:mid:1",
+      "competencyKey": "data.transformation-semantics",
+      "level": "mid",
+      "question": "A dbt model joins orders to customers with a LEFT JOIN and then filters WHERE c.is_active = true. It passes unique and not_null tests but is missing about 4% of orders. Explain the likely cause, how you would confirm it, and how to fix and test the model.",
+      "modelAnswer": "A WHERE predicate on the right-hand table is applied after the outer join. Rows with no matching customer get NULLs for customer columns, so c.is_active = true evaluates unknown and filters those orders out, turning the LEFT JOIN into an inner join. Confirm by comparing order counts in the source and model per day, and by running an anti-join to list unmatched orders. If only active customers should enrich the fact while keeping all orders, move the active condition into the join's ON clause for the customer lookup, or join a customer dimension that includes inactive and unknown members. Add a singular test that count(*) matches the source order grain and a relationships test, then document inactive-customer handling.",
+      "rubricSignal": "Technical Accuracy, Depth of Knowledge, and Confidence & Delivery: a strong answer explains outer-join filtering semantics precisely, proposes evidence such as anti-joins and count reconciliation, and fixes the predicate placement with a regression test.",
+      "source": {
+        "title": "7.2. Table Expressions",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/queries-table-expressions.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.transformation-semantics:senior:1",
+      "competencyKey": "data.transformation-semantics",
+      "level": "senior",
+      "question": "An upstream team renames a column without warning and a downstream executive dashboard breaks. As transformation owner, how do you lead the response and redesign standards for contracts, versioning, and schema evolution to prevent recurrence?",
+      "modelAnswer": "Stabilize first: identify affected models and dashboards through lineage, ship a compatibility fix such as a mapping view or restored column, notify consumers, and reconcile totals. Then fix the process. Introduce enforced, versioned contracts: dbt model contracts declare column names and data types and fail builds on unintended changes; dbt model versions let a breaking definition ship alongside the previous version with a migration path and deprecation date. Prefer additive non-breaking changes, with metadata-only renames or type widening only when the platform supports them safely. Require CI tests, contract checks, and consumer impact review before release. Run a blameless incident review that assigns owners and deadlines for contract coverage and communication, then track adoption across domains.",
+      "rubricSignal": "Practical Application, Depth of Knowledge, and Communication & Clarity: a strong answer sequences incident containment, contract enforcement, model versioning and deprecation, migration controls, and a blameless review with accountable follow-up.",
+      "source": {
+        "title": "Model versions",
+        "publisher": "dbt Developer Hub",
+        "url": "https://docs.getdbt.com/docs/mesh/govern/model-versions"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-quality:junior:1",
+      "competencyKey": "data.data-quality",
+      "level": "junior",
+      "question": "An overnight data-quality run fails three checks on the same day: not_null on customer_id in fct_orders, a freshness check on the orders source, and a volume check. How do you triage the failure and what would you document?",
+      "modelAnswer": "Start by reading each failure's details and timestamps. Three correlated failures on one day usually point to one upstream issue: the load failed, arrived late, or wrote a partial batch. Check the ingestion and transformation job runs, source freshness, and row counts for the affected partition, then query staging and raw data to see whether rows are missing or customer IDs are actually null. Do not disable or delete failing tests. Quarantine or withhold the bad partition before consumers use it, and escalate to the source or pipeline owner with evidence. Document the timeline, affected tables and partitions, check values, business impact, actions taken, and follow-up; rerun idempotently after the fix and confirm all checks pass.",
+      "rubricSignal": "Practical Application and Technical Accuracy: strong evidence includes checking test details and correlated upstream causes, querying raw or staging data, protecting consumers from bad partitions, and documenting impact, evidence, and recovery.",
+      "source": {
+        "title": "Data quality use cases",
+        "publisher": "Great Expectations",
+        "url": "https://docs.greatexpectations.io/docs/reference/learn/data_quality_use_cases/dq_use_cases_lp/"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-quality:mid:1",
+      "competencyKey": "data.data-quality",
+      "level": "mid",
+      "question": "You are the data engineer for a finance mart. Define measurable data quality SLAs for freshness, volume, schema, and uniqueness with owners, and explain how tests and alerts should behave when thresholds are breached.",
+      "modelAnswer": "Define each SLA as a measurable expectation with an owner: freshness as the maximum age of the latest loaded event or load timestamp versus the promised delivery time; volume as today's row count within a percentage band of a rolling baseline; schema as expected columns and compatible types; uniqueness as zero duplicate keys in the mart. Encode each as an automated check, for example freshness Expectations on max created_at or max ingest time, uniqueness on the primary key, null checks on required columns, and schema assertions. Critical checks should fail the build or block publication and page the owner with table, partition, check, and observed versus expected values; warnings should create tickets. Review breaches, track false positives, and document who responds and how SLA exceptions are approved.",
+      "rubricSignal": "Practical Application, Technical Accuracy, and Communication & Clarity: a strong answer turns each quality dimension into a measurable threshold with an owner, maps it to concrete tests and alert routing, and distinguishes blocking failures from warnings.",
+      "source": {
+        "title": "Validate data freshness with GX",
+        "publisher": "Great Expectations",
+        "url": "https://docs.greatexpectations.io/docs/reference/learn/data_quality_use_cases/freshness/"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-quality:senior:1",
+      "competencyKey": "data.data-quality",
+      "level": "senior",
+      "question": "Executives see a 3% revenue discrepancy between two dashboards. As the senior data engineer, how would you use lineage and observability data to find root cause, and what quality gates would you embed to prevent silent failures?",
+      "modelAnswer": "Trace both dashboards' metric queries backward through lineage to their fact tables, intermediate models, and source datasets. That reveals whether they share an upstream path or diverge at a join, filter, or refresh time. Compare metric definitions, run timestamps, partition freshness, row counts, null rates, and schema changes around the affected runs; use observability events and query history to pinpoint the first anomalous stage. Quantify impact and notify owners with scope and evidence. Then embed gates: contracts and schema checks at ingestion, freshness, volume, and distribution tests at staging and marts, anomaly detection on critical metrics, lineage and metadata collection, alert ownership, and promotion checks that block publishing when critical tests fail. Follow with a blameless review and tracked fixes.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Technical Accuracy: a strong answer traces lineage to isolate divergence, uses concrete observability signals to localize the first bad stage, and proposes preventive quality gates and alert ownership.",
+      "source": {
+        "title": "About OpenLineage",
+        "publisher": "OpenLineage",
+        "url": "https://openlineage.io/docs/"
+      }
+    },
+    {
+      "id": "data-engineer:data.governance-catalog:junior:1",
+      "competencyKey": "data.governance-catalog",
+      "level": "junior",
+      "question": "A new analyst asks where to find a dataset, who owns it, and whether it contains personal data. What metadata would you record in the data catalog for a new table, and why is each field important?",
+      "modelAnswer": "Record a clear description and business purpose, the domain and both business and technical owners with on-call contact, schema and column descriptions, and source system. Add classification tags such as public, internal, confidential, or PII, and note specific sensitive columns so access and masking rules apply. Document freshness and update frequency, the quality checks and known SLAs, retention requirements, the physical location and access request path, upstream and downstream lineage, and version or deprecation status. In Snowflake or similar systems, object tags make this searchable and connect policies to objects. Owners need this to answer questions and approve access; analysts need it for discovery and correct use; governance uses it to apply privacy, retention, and access controls and to trace impact when data changes.",
+      "rubricSignal": "Technical Accuracy and Practical Application: a strong answer covers ownership, classification, schema, freshness, retention, access, and lineage metadata and explains why each supports discovery, accountability, privacy, or impact analysis.",
+      "source": {
+        "title": "Introduction to object tagging",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/object-tagging/introduction"
+      }
+    },
+    {
+      "id": "data-engineer:data.governance-catalog:mid:1",
+      "competencyKey": "data.governance-catalog",
+      "level": "mid",
+      "question": "You own governance for a customer data domain. How would you classify and tag sensitive columns at scale, keep protection consistent for derived objects, and enforce privacy policies on access?",
+      "modelAnswer": "Use automatic sensitive data classification on an ongoing schedule rather than relying only on manual review: Snowflake classification profiles, with Autopilot by default, classify new objects shortly after creation and reclassify on a cadence such as every 30 days. Snowflake assigns system tags for semantic category and privacy category (SNOWFLAKE.CORE.SEMANTIC_CATEGORY and SNOWFLAKE.CORE.PRIVACY_CATEGORY) to columns it identifies as sensitive, and you can add custom categories and tag maps that apply your own sensitivity tags. Attach masking policies to columns or tags so protected data is masked at query time, and use object-tag inheritance and configured automatic propagation so child objects and supported derived targets inherit tags where supported. Review classification results and policy coverage, investigate columns tagged sensitive but unprotected, and keep a process for new schemas and exceptions. Document the data model and controls with domain stewards, audit access, and align retention and deletion rules with privacy requirements.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Technical Accuracy: a strong answer describes automatic classification, custom tags and tag maps, policy attachment, propagation to derived objects, and periodic coverage review.",
+      "source": {
+        "title": "Introduction to sensitive data classification",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/classify-intro"
+      }
+    },
+    {
+      "id": "data-engineer:data.governance-catalog:senior:1",
+      "competencyKey": "data.governance-catalog",
+      "level": "senior",
+      "question": "Nobody can tell which dashboards use customer PII, and two domain teams dispute ownership of a shared customer dataset. As governance lead, what catalog, metadata, and operating model would you establish?",
+      "modelAnswer": "Establish a federated operating model: a central governance group sets standards and platform controls, while each domain names accountable data owners and stewards for its data products and attributes. Make metadata mandatory in the catalog: owner, steward, domain, description, classification and sensitivity tags, retention, quality expectations, contracts, and consumers. Use a governed catalog such as Unity Catalog to enforce access, record activity in audit logs, and capture lineage as data and AI assets are used, so column-level lineage can trace PII from source tables to derived tables and dashboards. Automate classification and propagate tags through lineage, then apply row filters, column masks, and tag-based policies. Resolve ownership disputes through the governance forum with documented RACI decisions, and review high-risk datasets and access regularly.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer combines a federated ownership model with mandatory catalog metadata, lineage and classification automation, enforced policies, and an explicit dispute-resolution process.",
+      "source": {
+        "title": "What is Unity Catalog?",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/"
+      }
+    },
+    {
+      "id": "data-engineer:data.security-access:junior:1",
+      "competencyKey": "data.security-access",
+      "level": "junior",
+      "question": "A contractor needs to query a customers table but must not see full email addresses or other tenants' rows. Explain the difference between least-privilege grants, row-level security, and column-level masking, and what you would apply.",
+      "modelAnswer": "Least-privilege grants limit which objects and operations a principal can access; give the contractor only the access needed, through a role, for the required time, and avoid broad roles or raw table ownership. Row-level security attaches a policy or row filter to a table that evaluates each row at query time and hides rows that do not satisfy the predicate, such as matching the contractor's tenant identifier. Column-level security or masking controls what values a user sees in specific columns, returning a redacted, partial, or null value while allowing the query; it is not a substitute for encryption or access control. Apply a row filter for tenant isolation and a column mask for email, expose access through a role bound to those policies, and verify by querying as the contractor.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: a strong answer separates access grants, row filtering, and column masking, explains query-time enforcement and masking's limits, and combines them for the contractor scenario.",
+      "source": {
+        "title": "Row filters and column masks",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks"
+      }
+    },
+    {
+      "id": "data-engineer:data.security-access:mid:1",
+      "competencyKey": "data.security-access",
+      "level": "mid",
+      "question": "Regional analysts must see only their region's rows, support staff must see masked phone numbers, and service pipelines need credentials. Design the access controls and explain how you would verify they actually work.",
+      "modelAnswer": "Map users to roles by region and job function, and grant access through those roles rather than directly to tables. Use a row access policy or row filter whose predicate checks the user's region against the row's region column, or uses a mapping table when access varies by account; Snowflake row access policies are schema-level objects evaluated at query time for SELECT, UPDATE, DELETE, and MERGE. Use a column masking policy on phone for support roles that returns partial or redacted values, while authorized roles see full values. For pipelines, issue dedicated service principals or roles with short-lived credentials stored in a secret manager, scoped to only required objects, and rotate them. Verify by querying as each role, checking that unauthorized regions return zero rows and masked values appear, testing direct table access, reviewing policy bindings, and enabling audit logs.",
+      "rubricSignal": "Practical Application, Technical Accuracy, and Confidence & Delivery: a strong answer maps identities to roles, applies row policies and column masks at query time, protects service credentials, and verifies behavior with positive and negative tests.",
+      "source": {
+        "title": "Understanding row access policies",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/security-row-intro"
+      }
+    },
+    {
+      "id": "data-engineer:data.security-access:senior:1",
+      "competencyKey": "data.security-access",
+      "level": "senior",
+      "question": "Design a data security architecture for a platform spanning a lake, a warehouse, and streaming topics containing PII. How would you run access reviews and protect encryption keys and credentials?",
+      "modelAnswer": "Centralize identity through SSO and groups, then combine role-based privileges and ownership with attribute-based policies driven by classification tags. Use catalog-level governance to apply row filters and column masks consistently, restrict catalogs and data to specific workspaces, and keep raw PII out of broad analyst and developer environments by using tokenization, synthetic data, or masked views. For streaming, authenticate producers and consumers with service identities and authorize at topic or catalog level. Encrypt data at rest with customer-managed keys in a cloud KMS or HSM, enforce TLS in transit, separate key administration duties, and rotate keys. Store credentials in a secrets manager, prefer short-lived workload identities, and ban secrets in code. Run periodic entitlement and access recertification reviews, use audit logs and anomaly alerts, and keep break-glass procedures documented.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Technical Accuracy: a strong answer integrates identity, tag-based fine-grained access, environment segregation, encryption and key management, secrets handling, and auditable access recertification.",
+      "source": {
+        "title": "Access control in Unity Catalog",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/"
+      }
+    },
+    {
+      "id": "data-engineer:data.analytics-serving:junior:1",
+      "competencyKey": "data.analytics-serving",
+      "level": "junior",
+      "question": "A business user says the revenue on a dashboard is higher than the finance report. Using a documented mart and semantic model, how would you verify the metric definition and query, and what would you check first?",
+      "modelAnswer": "Start with the metric definition, not the chart. Check whether the semantic model or documentation defines revenue as gross or net of refunds, discounts, and tax, which statuses are included, the grain, currency conversion, and the reporting time zone. Compare the dashboard measure's SQL or semantic definition with that spec, including filters for date range, test orders, and deactivated customers. Check for fan-out from joins or duplicate rows that inflate sums, and confirm the data refresh time for both reports. Reconcile totals to the source or finance sub-ledger by day, and see whether the two reports use different marts or freshness. If the definition is ambiguous or inconsistent, document the discrepancy, confirm the canonical definition with the metric owner, and define it once in the semantic layer.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: a strong answer checks metric definition, filters, grain and joins, and freshness before blaming data, and proposes a single documented or semantic definition with owner confirmation.",
+      "source": {
+        "title": "Overview of semantic views",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/views-semantic/overview"
+      }
+    },
+    {
+      "id": "data-engineer:data.analytics-serving:mid:1",
+      "competencyKey": "data.analytics-serving",
+      "level": "mid",
+      "question": "Ten dashboards compute revenue and active customers differently, and BI queries repeatedly scan a large fact table. Design a semantic layer or mart for the finance domain that defines metrics once and keeps dashboards fast.",
+      "modelAnswer": "Model a clean finance star schema at declared grain, with conformed dimensions and atomic facts, then define business metrics once in a governed semantic layer, such as Unity Catalog metric views. Separate measure definitions, like sum of revenue or distinct active customer count, from dimensions and relationships so consumers group, filter, and aggregate without reimplementing formulas; the query engine generates the correct computation. Publish certified datasets or metric definitions for dashboards and retire ad hoc copies. For performance, add domain-specific summary tables or materialized views at common grains, refresh them incrementally, and let BI queries hit pre-aggregated results where appropriate. Add tests and reviews for metric definitions, document ownership, and monitor query cost and freshness.",
+      "rubricSignal": "Practical Application, Depth of Knowledge, and Technical Accuracy: a strong answer centralizes metric definitions, separates measures from dimensions, layers pre-aggregation for hot queries, and covers testing, ownership, and freshness.",
+      "source": {
+        "title": "Unity Catalog metric views",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/uc-semantics/metric-views"
+      }
+    },
+    {
+      "id": "data-engineer:data.analytics-serving:senior:1",
+      "competencyKey": "data.analytics-serving",
+      "level": "senior",
+      "question": "Two business units report different active-customer counts, and BI refreshes scan 2 TB every hour. As analytics serving lead, how do you resolve the metric conflict and redesign serving, pre-aggregation, and semantic governance?",
+      "modelAnswer": "Convene metric owners, agree on one canonical definition of active customer including time window and activity event, and record it with dimensions and exclusions in a governed semantic layer. Retire competing definitions by marking them deprecated with an owner-approved migration window, publish a migration note, and show consumers which dashboards changed. Architect serving in layers: atomic facts and conformed dimensions, a governed semantic layer that handles joins and metric logic, and pre-aggregated tables, materialized views, or semantic-layer exports for the most frequent dashboard grains so frequent refreshes do not rescan raw data. Cache common queries, refresh pre-aggregations on a schedule, and monitor freshness, cost, and query latency. Establish ownership and change control for metrics, certify datasets, require review before new definitions, and track adoption and BI query performance as service-level indicators.",
+      "rubricSignal": "Communication & Clarity, Depth of Knowledge, and Practical Application: a strong answer resolves the definition conflict with owners, separates semantic governance from performance layering, and commits to clear metric change control, scheduled pre-aggregation or caching, and measured adoption.",
+      "source": {
+        "title": "dbt Semantic Layer",
+        "publisher": "dbt Developer Hub",
+        "url": "https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl"
+      }
+    },
+    {
+      "id": "data-engineer:data.ml-data-readiness:junior:1",
+      "competencyKey": "data.ml-data-readiness",
+      "level": "junior",
+      "question": "You are preparing a churn training dataset from customer and billing tables. What preprocessing steps would you take, and how would you avoid data leakage into the label or validation split?",
+      "modelAnswer": "Define the prediction point and label window first: which customers, cutoff date, and churn outcome. Compute features only from data available before that cutoff, then clean and validate types, deduplicate, handle missing values, and inspect class balance and outliers. Split by time or entity before fitting any preprocessing; fit imputers, encoders, and scalers only on the training data and apply them to validation and test data, ideally inside a pipeline. Never include post-cutoff information, future billing events, or label-derived columns. Check for proxy leakage such as cancellation flags or support notes written after churn. Version the dataset and document the cutoff and transformations. Compare feature distributions and confirm no feature has implausible correlation with the target before training.",
+      "rubricSignal": "Technical Accuracy and Practical Application: a strong answer defines the observation cutoff, splits before fitting preprocessing, uses pipelines fitted on training only, and audits features for future or label-derived leakage.",
+      "source": {
+        "title": "Common pitfalls and recommended practices",
+        "publisher": "scikit-learn developers",
+        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.ml-data-readiness:mid:1",
+      "competencyKey": "data.ml-data-readiness",
+      "level": "mid",
+      "question": "A model performs well offline but makes inconsistent predictions online because the application recomputes features differently. How would you design a shared feature pipeline or feature store to eliminate training-serving skew and keep features fresh?",
+      "modelAnswer": "Stop implementing the same feature twice. Define each feature once and compute it through a shared pipeline that writes both offline data for training and an online store for serving. With Databricks Feature Store, features are Unity Catalog-governed, training uses point-in-time joins so historical values are correct, and the model automatically tracks feature lineage and looks up the latest values at inference; on-demand computation covers request-time features consistently. Keep transformation logic in one code path, use the same definitions for batch and streaming, and publish updates to the online store from that path. Monitor feature freshness, null rates, and distribution drift, test parity between offline and online values, and backfill or replay when a pipeline fails.",
+      "rubricSignal": "Technical Accuracy, Practical Application, and Depth of Knowledge: a strong answer computes features once for offline and online use, explains point-in-time correctness and lineage, and includes parity testing and freshness monitoring.",
+      "source": {
+        "title": "Databricks Feature Store",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/machine-learning/feature-store/"
+      }
+    },
+    {
+      "id": "data-engineer:data.ml-data-readiness:senior:1",
+      "competencyKey": "data.ml-data-readiness",
+      "level": "senior",
+      "question": "Product wants retrieval-augmented generation over internal documents that stay in sync as documents are updated or deleted. Design the embedding pipeline and platform standards for freshness, incremental updates, model changes, lineage, and access control.",
+      "modelAnswer": "Treat source documents as the system of record and build a governed ingestion pipeline that extracts, chunks with stable document and chunk IDs, records source metadata and ACLs, and writes to a Delta table. Create a Delta Sync vector index with embeddings computed by Databricks or a managed embedding model, choosing vector, keyword, or hybrid search for retrieval; configure sync only for needed columns so updates and deletes propagate. Version the embedding model and index, and when the model changes, build a new index in shadow mode, evaluate retrieval quality, and cut over. Monitor pipeline lag, failed documents, embedding counts, and retrieval evaluation metrics. AI Search indexes are governed by Unity Catalog, but row- and column-level permissions are not supported, so store document ACLs as metadata columns and enforce query-time ACL filtering in the application with the filter API; restrict endpoint access with ACLs and service principals. Keep lineage from source documents through chunks to index and answers.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Technical Accuracy: a strong answer designs incremental sync with delete propagation, model-versioned re-embedding and evaluation, retrieval quality monitoring, lineage, and access control.",
+      "source": {
+        "title": "Databricks AI Search",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/ai-search/ai-search"
+      }
+    },
+    {
+      "id": "data-engineer:data.realtime-analytics:junior:1",
+      "competencyKey": "data.realtime-analytics",
+      "level": "junior",
+      "question": "In streaming analytics, explain the difference between event time and processing time, and why a late-arriving event matters for a five-minute window count.",
+      "modelAnswer": "Event time is when the event actually occurred, carried in the event payload or source timestamp; processing time is the system clock when a machine processes it. Windows should normally use event time so a purchase at 10:04 counts in the 10:00-10:05 window even if it reaches the pipeline at 10:11. Networks, mobile clients, retries, and buffering cause such delays and out-of-order arrival. A watermark estimates how far event time has progressed and how much lateness to tolerate; once it passes a window's end, state for that window may be cleaned up and later events treated as late. Depending on configuration, late events are dropped or trigger updates, so a five-minute count can be provisional and need a tolerance window or correction.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: a strong answer defines both time notions, explains why windows use event time, and connects late arrival to watermarks and cleanup or correction behavior.",
+      "source": {
+        "title": "Timely Stream Processing",
+        "publisher": "Apache Flink",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/"
+      }
+    },
+    {
+      "id": "data-engineer:data.realtime-analytics:mid:1",
+      "competencyKey": "data.realtime-analytics",
+      "level": "mid",
+      "question": "Build a near-real-time conversion-rate aggregation over checkout events (impressions, carts, purchases) in 10-minute event-time windows. Explain how you would handle state, watermarks, output mode, and freshness monitoring.",
+      "modelAnswer": "Parse the event timestamp and event type, validate schema and deduplicate by event ID, then use Spark Structured Streaming with withWatermark on event time and a 10-minute window. Aggregate counts per window and event type, deriving conversion rates from those counts. The watermark bounds how late data is expected and lets the engine clean up old window state; events later than the watermark are no longer guaranteed to be aggregated and may be dropped. Choose output mode deliberately: append emits a window only after the watermark passes its end, update emits incremental updates to changed windows, and complete rewrites the whole result; for a live dashboard, update mode or a Delta sink with idempotent merge is common. Monitor input rate, processing rate, watermark lag, batch duration, and state size, and alert when freshness slips.",
+      "rubricSignal": "Technical Accuracy, Practical Application, and Depth of Knowledge: a strong answer uses event-time windows and watermarks, explains state cleanup and output-mode trade-offs, handles duplicates, and names concrete freshness and processing metrics.",
+      "source": {
+        "title": "Structured Streaming Programming Guide",
+        "publisher": "Apache Spark",
+        "url": "https://spark.apache.org/docs/latest/streaming/apis-on-dataframes-and-datasets.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.realtime-analytics:senior:1",
+      "competencyKey": "data.realtime-analytics",
+      "level": "senior",
+      "question": "An operational dashboard queries the OLTP database directly and slows checkout. Design a near-real-time analytics architecture for product metrics, including ingestion, serving, failure and replay behavior, and freshness guarantees.",
+      "modelAnswer": "Remove read load from OLTP by capturing changes through CDC or application events into a durable log or bronze table, so checkout is isolated from analytics. For metrics, define transformations declaratively where possible: Snowflake dynamic tables materialize query results, track dependencies, and refresh automatically to meet a target lag, using incremental refresh when supported and applying refreshes atomically so readers never see partial results. For other stacks, use similar incremental materialized views or streaming aggregations feeding a serving table. Dashboards read only precomputed tables. On failure, replay from retained raw events or rerun affected dynamic tables and backfill; verify through reconciliation. Publish a freshness SLO per dashboard, monitor target-lag or freshness metrics, and alert on lag, refresh errors, and gaps before consumers see stale numbers.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Technical Accuracy: a strong answer isolates OLTP, uses incremental materialization with atomic refresh, and covers replay, reconciliation, and measurable freshness guarantees.",
+      "source": {
+        "title": "Dynamic tables",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/dynamic-tables/overview"
+      }
+    },
+    {
+      "id": "data-engineer:data.pipeline-reliability:junior:1",
+      "competencyKey": "data.pipeline-reliability",
+      "level": "junior",
+      "question": "A critical daily pipeline silently stopped producing data two days ago; the scheduler still shows successful runs, but the target table is stale. What monitoring would have caught this, and how would you respond and escalate?",
+      "modelAnswer": "Job-success alerts are not enough; monitor data outcomes. A freshness check on the maximum event or load timestamp against the expected delivery time, plus volume checks against a rolling baseline and schema checks, would page the owner when the table is stale even if tasks exit successfully. Use black-box checks that test what consumers see rather than only internal task status. On discovery, confirm the lag, pause downstream consumers if they would publish wrong totals, inspect source availability, job logs, and lineage to find whether the source stopped, a filter dropped rows, or a task silently wrote nothing. Notify stakeholders with impact and ETA, escalate through the runbook, repair and backfill idempotently, reconcile counts, then add the missing freshness alert.",
+      "rubricSignal": "Practical Application and Technical Accuracy: a strong answer adds freshness, volume, and schema checks, distinguishes symptoms from task status, and follows a clear containment, diagnosis, communication, and backfill sequence.",
+      "source": {
+        "title": "Monitoring Distributed Systems",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/monitoring-distributed-systems/"
+      }
+    },
+    {
+      "id": "data-engineer:data.pipeline-reliability:mid:1",
+      "competencyKey": "data.pipeline-reliability",
+      "level": "mid",
+      "question": "Define freshness and volume SLIs and SLOs for a daily orders mart, and describe retry, backfill, and on-call procedures so the team detects and recovers from failures within one hour.",
+      "modelAnswer": "Define the freshness SLI as the proportion of scheduled data intervals whose mart is available before the promised time, and the volume SLI as the proportion of intervals whose row count or revenue total falls within tolerance. Set SLOs from business needs, such as 99% of daily intervals fresh by 07:00, and track the remaining error budget. Turn SLOs into alerts with burn-rate or multi-window logic so fast burns page while slow burns open tickets, reducing noise. Give each pipeline an owner and runbook covering error triage, bounded retries for transient failures, and idempotent rerun or backfill steps with reconciliation and escalation contacts. Test the runbook, review incidents, and adjust thresholds when alerts are noisy or miss real failures.",
+      "rubricSignal": "Practical Application, Depth of Knowledge, and Communication & Clarity: a strong answer makes SLIs measurable at the consumer boundary, ties alerting to error budgets, and supplies concrete retry, backfill, ownership, and escalation procedures.",
+      "source": {
+        "title": "Alerting on SLOs",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/workbook/alerting-on-slos/"
+      }
+    },
+    {
+      "id": "data-engineer:data.pipeline-reliability:senior:1",
+      "competencyKey": "data.pipeline-reliability",
+      "level": "senior",
+      "question": "Your organization has no error budgets or incident review discipline for data, and two critical pipelines failed within a month. As a senior engineer, what reliability operating model would you establish to prevent recurrence?",
+      "modelAnswer": "Tier pipelines by business impact and define clear expectations for each tier. For critical pipelines, set SLIs and SLOs around freshness, completeness, and availability, track error budgets, and agree on consequences when a budget is exhausted, such as pausing risky changes to fund reliability work. Build a blameless postmortem process: every significant incident gets a written record of impact, timeline, contributing causes, detection gaps, and follow-up actions with owners and due dates. Look beyond the immediate trigger for process and design weaknesses, and track action-item completion. Invest in idempotent pipelines, replayable raw data, tested backfills, and runbooks so recovery is routine. Review incident trends regularly with engineering leadership and share lessons across teams so improvements compound.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer connects tiering and error budgets to incentives, describes blameless postmortems with tracked actions, and invests in replay and recovery practices.",
+      "source": {
+        "title": "Postmortem Culture: Learning from Failure",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/postmortem-culture/"
+      }
+    },
+    {
+      "id": "data-engineer:data.warehouse-performance-cost:junior:1",
+      "competencyKey": "data.warehouse-performance-cost",
+      "level": "junior",
+      "question": "A BigQuery dashboard query scans 2 TB and takes minutes, even though it shows one week of data and three columns from a daily partitioned table. What basic SQL and schema changes would reduce bytes scanned and runtime, and how would you verify them?",
+      "modelAnswer": "Filter on the partition column with a constant or date range so partition pruning removes irrelevant days; a function wrapped around the partition column can prevent pruning. Select only the three needed columns instead of SELECT *, because BigQuery bills and reads columns projected, and applying LIMIT to a SELECT * query does not reduce the bytes read. Reduce data before joins or aggregations, avoid redundant subqueries, and consider pre-aggregating or using a materialized view for a recurring dashboard. Check the estimated bytes with the query validator or dry run before running, then inspect the query plan and timeline for bytes read, shuffle, and stage bottlenecks after the change to confirm improvement.",
+      "rubricSignal": "Technical Accuracy and Practical Application: a strong answer uses partition pruning and column projection, explains why LIMIT does not help with SELECT *, reduces work before joins, and verifies bytes and execution with dry runs and the query plan.",
+      "source": {
+        "title": "Optimize query computation",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/bigquery/docs/best-practices-performance-compute"
+      }
+    },
+    {
+      "id": "data-engineer:data.warehouse-performance-cost:mid:1",
+      "competencyKey": "data.warehouse-performance-cost",
+      "level": "mid",
+      "question": "Snowflake spend triples after a new dashboard goes live. Using warehouse and query history, how would you diagnose the cost spike and tune warehouse sizing, auto-suspend, multi-cluster behavior, and expensive queries?",
+      "modelAnswer": "Start with account usage and query history to rank queries by credits, execution time, bytes scanned, and spill, and identify which queries belong to the new dashboard. Check warehouse configuration: larger warehouses consume more credits per hour, so right-size for the workload; ensure auto-suspend is enabled and not too long; and use multi-cluster warehouses for concurrency spikes rather than permanently resizing for a few busy moments. Separate BI workloads from ETL warehouses to avoid contention. Tune the expensive queries with filters, reduced joins, clustering keys on selective columns, or pre-aggregated tables; limit how often the dashboard refreshes. Re-measure credits and query latency after changes and use resource monitors to alert or suspend on unexpected credit consumption.",
+      "rubricSignal": "Practical Application, Technical Accuracy, and Depth of Knowledge: a strong answer uses query and warehouse history, explains credit and sizing trade-offs, separates workloads, tunes expensive queries, and closes the loop with resource monitors and remeasurement.",
+      "source": {
+        "title": "Overview of warehouses",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/warehouses-overview"
+      }
+    },
+    {
+      "id": "data-engineer:data.warehouse-performance-cost:senior:1",
+      "competencyKey": "data.warehouse-performance-cost",
+      "level": "senior",
+      "question": "Raw data and logs are kept forever in a hot warehouse, and ad-hoc workloads compete with production SLAs. What storage lifecycle, compute model, and cost-governance approach would you propose, and how would you forecast spend?",
+      "modelAnswer": "Classify data by access pattern and value, then set retention per class. Move cold raw data, backups, and logs to cheap object storage with lifecycle rules, and keep only curated hot tables in the warehouse; in BigQuery, leverage long-term storage pricing for partitions not modified for 90 days and avoid scanning old columns unnecessarily. Separate compute by workload: reserve capacity or dedicated warehouses for production ETL and BI, and isolate or cap ad-hoc and exploratory queries with reservations, custom quotas, or resource monitors. Use the pricing model, on-demand versus capacity, that fits predictability and isolation needs. Track spend by team, pipeline, and query using labels or tags, set budgets and alerts, forecast from usage and data growth trends, and review unit costs regularly with owners.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer sets tiered lifecycle rules, isolates workloads with capacity controls, connects pricing choices to predictability, and forecasts and attributes spend by owner.",
+      "source": {
+        "title": "Estimate and control costs",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/bigquery/docs/best-practices-costs"
+      }
+    },
+    {
+      "id": "data-engineer:data.dataops:junior:1",
+      "competencyKey": "data.dataops",
+      "level": "junior",
+      "question": "You need to change a dbt model that feeds a finance dashboard. Describe the local and CI checks you would run before merging, and what each check protects against.",
+      "modelAnswer": "Work on a branch and in a development target so production is untouched. Run dbt compile or parse to catch syntax and reference errors, build and test the modified model and its downstream dependencies in a dev schema, and run unit tests for the SQL logic plus data tests for uniqueness, nulls, relationships, and business rules. Compare row counts and key totals with production for a sample of dates. In CI, open a pull request and let the CI job build only modified assets and their downstream dependencies in a staging schema, run tests and contract checks, and report results to the PR. Require successful checks and code review before merge. This catches broken references, bad logic, duplicates, contract violations, and downstream regressions before finance consumes them.",
+      "rubricSignal": "Practical Application, Technical Accuracy, and Communication & Clarity: a strong answer distinguishes local development from CI, names syntax, unit, data, contract, and downstream build checks, and explains the specific failure each one prevents.",
+      "source": {
+        "title": "Continuous integration in dbt",
+        "publisher": "dbt Developer Hub",
+        "url": "https://docs.getdbt.com/docs/deploy/continuous-integration"
+      }
+    },
+    {
+      "id": "data-engineer:data.dataops:mid:1",
+      "competencyKey": "data.dataops",
+      "level": "mid",
+      "question": "A team deploys data pipelines by editing production objects directly. Design a CI/CD and infrastructure-as-code workflow for their pipelines, including testing, environment promotion, and rollback.",
+      "modelAnswer": "Put all pipeline code, orchestration definitions, configurations, and infrastructure definitions in Git, with separate dev, staging, and production configurations. Changes go through branches and pull requests. CI runs formatting, static analysis, unit tests, and contract or integration tests against isolated environments and disposable schemas; infrastructure definitions produce a reviewed plan before apply. CD promotes a versioned artifact or bundle through environments with approvals, using automation such as GitHub Actions or Azure DevOps and a deployment tool like Databricks Declarative Automation Bundles or Terraform. Production changes are never made by hand; access is restricted and drift is detected. After deployment, run smoke and data-quality checks. Roll back by redeploying the last known-good version, reverting the infrastructure change, and running any required data correction or backfill.",
+      "rubricSignal": "Practical Application, Depth of Knowledge, and Technical Accuracy: a strong answer versions code and infrastructure, gates promotion with tests and plans, prohibits manual production edits, and defines a tested rollback and data-recovery path.",
+      "source": {
+        "title": "CI/CD on Databricks",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/dev-tools/ci-cd/"
+      }
+    },
+    {
+      "id": "data-engineer:data.dataops:senior:1",
+      "competencyKey": "data.dataops",
+      "level": "senior",
+      "question": "Data teams deploy SQL, Spark, and orchestration changes inconsistently, and several production incidents came from untested pipeline changes. As a senior engineer, how would you design the testing pyramid and DataOps standards across teams?",
+      "modelAnswer": "Make version control, code review, and automated CI mandatory for SQL, Spark, orchestration, and infrastructure code. Define a testing pyramid: fast unit tests for transformation logic using static or small inputs, such as dbt unit tests, run on every commit; contract and schema tests on inputs and outputs; integration tests in isolated dev environments; and end-to-end data-quality and smoke checks in staging before promotion. Keep tests deterministic, fast, and owned by the team that owns the pipeline. Standardize deployments through pipelines and IaC, with approvals, versioned artifacts, and a clear rollback and backfill procedure. Track metrics such as change failure rate, lead time, and test coverage, run incident reviews that feed new tests or gates, and provide templates and coaching so teams adopt standards without rework.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer defines clear test layers with speed and scope, standardizes delivery and rollback, and improves the process with outcome metrics and incident learning.",
+      "source": {
+        "title": "Unit tests",
+        "publisher": "dbt Developer Hub",
+        "url": "https://docs.getdbt.com/docs/build/unit-tests"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-architecture:junior:1",
+      "competencyKey": "data.data-architecture",
+      "level": "junior",
+      "question": "Describe how data moves from source systems to an analytics-ready sales dataset in a medallion lakehouse architecture, naming the layers, where quality improves, and who owns each boundary.",
+      "modelAnswer": "Sources such as checkout and CRM are owned by their business systems. Ingestion lands raw data unchanged in the bronze layer, keeping history and minimal transformation; the ingestion or platform team owns that pipeline. Silver cleans and validates the data, deduplicating, casting types, applying quality checks, and joining or conforming entities, and is owned by the data engineering team for that domain with input from source owners. Gold holds business-level models such as fact orders and conformed dimensions, ready for BI and ML, owned jointly with the domain and governed by contracts and tests. Orchestration runs the dependencies, and lineage connects the layers. Quality improves at each transition: bronze preserves fidelity, silver enforces correctness, and gold serves trusted business semantics. Define ownership and contracts at each boundary and monitor freshness and quality.",
+      "rubricSignal": "Technical Accuracy, Communication & Clarity, and Practical Application: a strong answer names bronze, silver, and gold with their purpose, assigns ownership at boundaries, and explains how orchestration, lineage, and quality checks connect the layers.",
+      "source": {
+        "title": "What is the medallion lakehouse architecture?",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/lakehouse/medallion"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-architecture:mid:1",
+      "competencyKey": "data.data-architecture",
+      "level": "mid",
+      "question": "A sales domain must integrate CRM, billing, and support systems into a customer 360. Compare batch, synchronous API, and event-driven integration options, and recommend an approach with trade-offs for each source.",
+      "modelAnswer": "Batch integration is simple and reliable for bulk historical loads and nightly reconciliation, but data is stale and failures surface late. Synchronous APIs suit lookups and validations during a request, but couple availability and latency to the provider and struggle with broad data pulling. Event-driven integration decouples producers and consumers and supports near-real-time updates. Within event-driven patterns, event notification minimizes coupling but can hide the end-to-end flow; event-carried state transfer includes enough state so consumers avoid callbacks at the cost of larger events and data duplication; event sourcing keeps events as the source of truth and is powerful but adds complexity. A pragmatic customer 360 combines CDC or events for near-real-time changes, APIs for interactive lookups, and batch for history, backfill, and reconciliation, with schema contracts and idempotent consumers.",
+      "rubricSignal": "Depth of Knowledge, Technical Accuracy, and Confidence & Delivery: a strong answer compares latency, coupling, operational cost, and failure behavior across options, explains event-driven sub-patterns, and commits to a justified hybrid with reconciliation.",
+      "source": {
+        "title": "What do you mean by \"Event-Driven\"?",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/articles/201701-event-driven.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-architecture:senior:1",
+      "competencyKey": "data.data-architecture",
+      "level": "senior",
+      "question": "Two systems assign different customer IDs, and each domain claims ownership of customer data. As data architecture lead, design the master-data and integration approach for customer 360, including conflict resolution and stewardship.",
+      "modelAnswer": "Establish a master data management capability for the customer domain rather than letting each system define its own truth. Identify which source is authoritative for each attribute, define the data model and matching rules to detect duplicates, and define survivorship rules for conflicts, such as source priority or most recent verified value. Assign a data steward accountable for quality and conflict resolution, with governance policies covering lifecycle and access. Use APIs and integration pipelines to consolidate and synchronize data, and create a crosswalk between the master customer ID and each source system ID so operational systems keep their local keys. Publish changes as events or CDC to a governed hub or topic, make consumers idempotent, and run reconciliation reports and an exception queue for unresolved matches. Document ownership, lineage, and SLA expectations.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer defines attribute-level ownership, matching and survivorship rules, a master ID crosswalk, reconciliation with exception handling, and stewardship accountability.",
+      "source": {
+        "title": "What is Master Data Management?",
+        "publisher": "IBM",
+        "url": "https://www.ibm.com/think/topics/master-data-management"
+      }
+    },
+    {
+      "id": "data-engineer:data.ai-assisted-data-engineering:junior:1",
+      "competencyKey": "data.ai-assisted-data-engineering",
+      "level": "junior",
+      "question": "A team wants an LLM assistant to generate SQL transformations that a pipeline executes automatically. What risks does the generated output create, and how would you validate it before execution?",
+      "modelAnswer": "Treat model output as untrusted input until proven otherwise. A model can invent tables or functions, misread null and join semantics, produce inefficient queries, or be manipulated by text in its context such as comments or source data. Before execution, parse and validate the SQL, restrict it to an allowlist of read-only statements and approved tables or views with least-privilege credentials, and reject destructive DDL or DML. Test it against known inputs and expected outputs, data tests, and contract checks; compare results to a trusted baseline and review the query plan for cost. Have a human review and approve the generated transformation before it ships, never embed secrets in prompts, and log prompts, outputs, and decisions for audit. Handle validation failures safely rather than executing anyway.",
+      "rubricSignal": "Technical Accuracy and Practical Application: a strong answer treats generated SQL as untrusted, names concrete validation and least-privilege controls, requires human approval, and prevents unsafe or manipulated output from reaching production.",
+      "source": {
+        "title": "LLM05:2025 Improper Output Handling",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/"
+      }
+    },
+    {
+      "id": "data-engineer:data.ai-assisted-data-engineering:mid:1",
+      "competencyKey": "data.ai-assisted-data-engineering",
+      "level": "mid",
+      "question": "You want an LLM to classify free-text support tickets into product categories and write results to a governed table. Design the pipeline with validation, approval, monitoring, and fallback for uncertain results.",
+      "modelAnswer": "Define a fixed category taxonomy and have the model return structured JSON matching a schema, using Structured Outputs or an equivalent mechanism so responses are valid JSON with enum categories and a confidence or rationale field. Still implement your own validation for missing fields, invalid enums, and business rules, and handle refusals or incomplete responses explicitly. Process tickets in batches with idempotency keys so retries do not duplicate rows, and record model version, prompt version, and timestamp. Mask or avoid sending unnecessary PII to the model. Evaluate against a human-labeled sample before launch, then monitor accuracy samples, schema failure rate, latency, and cost. Route low-confidence or invalid classifications to a human review queue, and require approval before updating critical fields. Keep a deterministic fallback and log decisions for audit.",
+      "rubricSignal": "Practical Application, Technical Accuracy, and Depth of Knowledge: a strong answer combines schema-constrained outputs with independent validation, idempotent writes, PII care, human handling of low-confidence cases, and measured monitoring.",
+      "source": {
+        "title": "Structured model outputs",
+        "publisher": "OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/structured-outputs"
+      }
+    },
+    {
+      "id": "data-engineer:data.ai-assisted-data-engineering:senior:1",
+      "competencyKey": "data.ai-assisted-data-engineering",
+      "level": "senior",
+      "question": "A team proposes an agent that detects failed pipelines, proposes fixes, and automatically merges changes into production. What guardrails, approval model, evaluation, and monitoring would you require before allowing it?",
+      "modelAnswer": "Limit the agent's functionality, permissions, and autonomy to what the task needs. Give it read-only diagnostics and a sandbox where it can propose code changes, not direct production write or merge rights. Any fix should arrive as a pull request with generated SQL or code, tests, contract checks, and an explanation, reviewed and approved by a human before merge. Use least-privilege service identities, separate credentials per environment, and prevent the agent from reading secrets or broadening its own tools. Guard against prompt injection from logs and data, cap retries and spend, and log every action for audit. Evaluate repair success on a benchmark of historical incidents before rollout, start in shadow or suggest-only mode, and monitor acceptance rate, false fixes, rollback rate, and unintended changes. Keep a kill switch and a human incident owner.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Technical Accuracy: a strong answer enforces least privilege and human merge approval, limits agent scope and injection exposure, and requires pre-deployment evaluation plus ongoing monitoring and rollback controls.",
+      "source": {
+        "title": "LLM06:2025 Excessive Agency",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/"
+      }
+    },
+    {
+      "id": "data-engineer:data.stakeholder-delivery:junior:1",
+      "competencyKey": "data.stakeholder-delivery",
+      "level": "junior",
+      "question": "A stakeholder asks for a simple dashboard showing sales performance by next week but has not said which questions it must answer. What clarifying questions and written assumptions would you capture before building?",
+      "modelAnswer": "Ask who will use the dashboard and which decisions or actions it should support. Clarify the specific questions, such as trend by region, product, or channel; the key metrics and their exact definitions; time ranges and comparison periods; required dimensions and drill-down; acceptable data freshness; the source of truth; and access needs. Agree what is in scope and out of scope for next week, and identify the minimum useful first version. Write the request as a user story with the actor, need, and goal, plus acceptance criteria and assumptions such as grain, filters, currency, and known data quality caveats. Share it with the stakeholder and teammates for confirmation, record open questions and owners, and give brief status updates with blockers so expectations stay clear.",
+      "rubricSignal": "Communication & Clarity, Practical Application, and Confidence & Delivery: a strong answer asks decision-focused questions, writes user stories and assumptions with scope, and confirms them to test understanding before building.",
+      "source": {
+        "title": "Writing user stories",
+        "publisher": "GOV.UK Service Manual",
+        "url": "https://www.gov.uk/service-manual/agile-delivery/writing-user-stories"
+      }
+    },
+    {
+      "id": "data-engineer:data.stakeholder-delivery:mid:1",
+      "competencyKey": "data.stakeholder-delivery",
+      "level": "mid",
+      "question": "The finance team wants real-time revenue with transaction-level drill-down on every dashboard within a month on a fixed budget. How do you run discovery, negotiate trade-offs, and explain what is feasible in business terms?",
+      "modelAnswer": "Run a short discovery focused on the problem before promising a build: which decisions need the data, who uses each view, which metrics and drill-downs matter, required freshness by use case, data sources and quality gaps, and access constraints. Test assumptions with quick data profiling rather than committing to a design. Then separate must-haves from nice-to-haves and explain trade-offs in business terms: near-real-time data costs more and is more complex than hourly; universal transaction-level drill-down multiplies data volume and slows dashboards; a fixed one-month budget limits parallel work. Propose a phased option, such as fresh operational summary metrics first, with detailed drill-down or broader scope later, and record agreed definitions, acceptance criteria, costs, and risks. Confirm that the finance team accepts the scope and decision milestones before building.",
+      "rubricSignal": "Communication & Clarity, Practical Application, and Confidence & Delivery: a strong answer runs discovery on decisions and needs, translates technical trade-offs into cost, freshness, and scope, and commits to a written phased agreement.",
+      "source": {
+        "title": "How the discovery phase works",
+        "publisher": "GOV.UK Service Manual",
+        "url": "https://www.gov.uk/service-manual/agile-delivery/how-the-discovery-phase-works"
+      }
+    },
+    {
+      "id": "data-engineer:data.stakeholder-delivery:senior:1",
+      "competencyKey": "data.stakeholder-delivery",
+      "level": "senior",
+      "question": "A data incident delayed regulatory reporting. The CEO wants to know what happened and what will prevent recurrence. How would you structure the executive communication and lead the post-incident follow-up and mentoring?",
+      "modelAnswer": "Lead with impact and current status: who and what is affected, what has been restored, and what remains at risk. Give a short, plain-language timeline and cause without blaming individuals or hiding uncertainty. State the corrective actions already underway, with owners and dates, and how you will verify the fix; offer a technical appendix for engineers. Use incident roles and a single incident commander to keep fact-finding and updates coordinated rather than having people chase conflicting updates. Run a blameless postmortem with the team: detect the contributing process and design gaps, not just the last mistake, and create tracked action items. Assign stretch work on safeguards such as reconciliation checks, freshness SLIs, contracts, and runbooks, pair with engineers, and review progress so the team grows from the incident.",
+      "rubricSignal": "Communication & Clarity, Confidence & Delivery, and Depth of Knowledge: a strong answer leads with impact and commitment, communicates uncertainty honestly, and pairs blameless analysis with owned, verifiable actions and mentoring.",
+      "source": {
+        "title": "Managing Incidents",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/managing-incidents/"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-contracts-mesh:junior:1",
+      "competencyKey": "data.data-contracts-mesh",
+      "level": "junior",
+      "question": "What is a data contract, and why should producer and consumer teams agree on schema and quality expectations before a pipeline is built? What would you include in a simple contract?",
+      "modelAnswer": "A data contract is an explicit, enforceable agreement between a data producer and its consumers about what the data means and how it will behave. Without one, consumers discover breaking schema changes, missing freshness, or unexpected nulls only when dashboards fail. A simple machine-readable contract in YAML can specify the dataset name and domain, description and owner, schema with column names, types, descriptions, and required fields, quality rules such as uniqueness and allowed values, service-level expectations like freshness and availability, supported servers or interfaces, stakeholders and support contacts, version, and change or deprecation process. Publish it in a catalog or repository, validate it in CI and at runtime, and agree how changes are proposed and communicated. The contract turns assumptions into testable guarantees and clarifies ownership.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: a strong answer defines the producer-consumer guarantee, names concrete schema, quality, SLA, ownership, and versioning fields, and explains how the contract is enforced and changed.",
+      "source": {
+        "title": "Definition: Open Data Contract Standard (ODCS)",
+        "publisher": "Open Data Contract Standard (Bitol)",
+        "url": "https://bitol-io.github.io/open-data-contract-standard/latest/"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-contracts-mesh:mid:1",
+      "competencyKey": "data.data-contracts-mesh",
+      "level": "mid",
+      "question": "A producer wants to rename an existing column and add a new one. Explain how you would define the versioned contract expectations and roll out the change without breaking consumers.",
+      "modelAnswer": "Treat the rename as a breaking change and the addition as additive, and separate their handling. First use lineage and consumer registries to identify every downstream job, view, and dashboard that references the old column. For the additive field, publish a new contract version and ensure consumers can tolerate extra fields, which backward compatibility supports. For the rename, keep the old column as a compatibility alias or expose both through a versioned view while consumers migrate, set a deprecation date, and communicate it. With a schema registry, choose compatibility rules deliberately: backward means new consumers can read old data, forward means old consumers can read new data, and full requires both; a rename usually fails compatibility unless staged as add-new, backfill, migrate, then remove old. Test the contract in CI and run a dual-read or shadow period before dropping the old column.",
+      "rubricSignal": "Technical Accuracy, Practical Application, and Communication & Clarity: a strong answer distinguishes breaking from additive changes, uses lineage to find consumers, stages rename using compatibility aliases and deprecation, and explains schema compatibility modes.",
+      "source": {
+        "title": "Schema Evolution and Compatibility for Schema Registry on Confluent Platform",
+        "publisher": "Confluent Documentation",
+        "url": "https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-contracts-mesh:senior:1",
+      "competencyKey": "data.data-contracts-mesh",
+      "level": "senior",
+      "question": "Several domain teams publish datasets with no common ownership or change process, and a producer's breaking change just broke a downstream finance mart. Design a federated ownership and data-contract model with enforcement, evolution, SLAs, and escalation.",
+      "modelAnswer": "Adopt a data mesh-style operating model: domain teams own and publish their data as products, while a central platform and governance group define common standards and self-serve tooling. Each published dataset needs a named owner, consumers, machine-readable contract covering schema, semantics, quality rules, freshness and availability SLAs, version, and deprecation policy. Enforce contracts automatically in producer CI and consumer pipelines, register them in the catalog, and use lineage to identify impacted consumers before changes. Define a change process with versions, compatibility rules, migration windows, and notification, plus an escalation path when SLAs or contracts are breached. Resolve cross-domain disputes through a federated governance forum, review incidents blamelessly, and track contract coverage and SLA performance so ownership stays accountable. Start with the highest-impact domains rather than a big-bang rollout.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer combines domain ownership with centrally enforced contract standards, automates impact analysis and validation, and defines change, escalation, and governance processes.",
+      "source": {
+        "title": "What is data mesh? Principles and architecture",
+        "publisher": "Google Cloud",
+        "url": "https://cloud.google.com/discover/what-is-data-mesh"
+      }
+    },
+    {
+      "id": "data-engineer:data.streaming-late-data-reconciliation:junior:1",
+      "competencyKey": "data.streaming-late-data-reconciliation",
+      "level": "junior",
+      "question": "Why do events arrive late or out of order in a streaming pipeline, and why does a dashboard that finalizes yesterday's totals at midnight need a tolerance or reconciliation window?",
+      "modelAnswer": "Events can be delayed by mobile devices that were offline, producer buffering or retries, network partitions, and clock skew; multiple partitions or consumers also mean global event-time order is not guaranteed. Retries can deliver duplicates. A dashboard that closes yesterday's totals at midnight assumes everything for yesterday has arrived by then, but an event that occurred before midnight may reach the system later. Without a tolerance window, the final count is wrong the moment that event arrives. A reconciliation window lets the pipeline accept late events for some time and update affected totals idempotently, while labeling numbers provisional until the window closes; monitors track late-event volume and differences. This keeps reporting trustworthy without pretending streaming data is always complete at a wall-clock cutoff.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: a strong answer names concrete causes of lateness and duplication, explains why midnight finalization fails, and connects a tolerance or reconciliation window to corrected, idempotent totals and provisional labels.",
+      "source": {
+        "title": "Timely Stream Processing",
+        "publisher": "Apache Flink",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/"
+      }
+    },
+    {
+      "id": "data-engineer:data.streaming-late-data-reconciliation:mid:1",
+      "competencyKey": "data.streaming-late-data-reconciliation",
+      "level": "mid",
+      "question": "A Spark Structured Streaming job aggregates hourly order totals with a 10-minute watermark, but late events and retried duplicates cause published totals to drift. How do you configure watermarking and output mode, and design an idempotent reconciliation job to correct totals?",
+      "modelAnswer": "Deduplicate raw events by event_id or Kafka offset before aggregation, and use event time rather than processing time: apply withWatermark on the event timestamp with a lateness threshold, then aggregate over one-hour event-time windows. The watermark limits how long state is retained and when windows finalize; events later than the watermark are treated as late, are no longer guaranteed to be aggregated, and may be dropped. Output mode controls publication: append emits a window once finalized, update emits changed results, and complete rewrites all results. For corrections, persist deduplicated micro-batches to a Delta table and use foreachBatch with an idempotent MERGE keyed by window start and dimensions, or recompute a trailing window from raw events in a scheduled batch job. Monitor watermark lag, late dropped events, duplicates, and reconcile published totals against raw event counts; alert on mismatch.",
+      "rubricSignal": "Technical Accuracy, Practical Application, and Depth of Knowledge: a strong answer uses event-time watermarks with deduplication, explains output-mode trade-offs, and describes an idempotent merge or bounded recomputation plus monitoring of late drops and reconciliation.",
+      "source": {
+        "title": "Structured Streaming Programming Guide",
+        "publisher": "Apache Spark",
+        "url": "https://spark.apache.org/docs/latest/streaming/apis-on-dataframes-and-datasets.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.streaming-late-data-reconciliation:senior:1",
+      "competencyKey": "data.streaming-late-data-reconciliation",
+      "level": "senior",
+      "question": "A mobile client replays orders hours late, and yesterday's published revenue must be corrected without double counting. Design an end-to-end late-data reconciliation strategy with watermarks, idempotent upserts, backfills, and observable correctness checks.",
+      "modelAnswer": "Keep an immutable raw event log with event time, ingestion time, event ID, and source offsets. Streaming computes provisional aggregates over event-time windows using watermarks and triggers: watermarks bound state, and triggers can emit early, speculative results and later refinements; accumulation modes decide whether later panes replace or add to earlier results, so use retractions or keyed upserts to avoid double counting. Deduplicate deterministically on event ID. Run a scheduled reconciliation job that recomputes a trailing window, such as the last 48 to 72 hours, from raw events and atomically merges corrected rows keyed by window and dimensions, marking them revised with a version and timestamp. Backfills reuse the same idempotent merge over bounded partitions with controlled concurrency. Publish provisional versus final flags, monitor lateness, late drops, reconciliation deltas, and row or amount controls, and alert when differences exceed thresholds.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Technical Accuracy: strong answers combine watermarks and accumulation semantics with deterministic deduplication, versioned idempotent merges, bounded recomputation and backfill, and observable reconciliation controls.",
+      "source": {
+        "title": "Beam Programming Guide",
+        "publisher": "Apache Beam",
+        "url": "https://beam.apache.org/documentation/programming-guide/"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-product-strategy:junior:1",
+      "competencyKey": "data.data-product-strategy",
+      "level": "junior",
+      "question": "What makes a dataset a data product rather than just a table in a database, and why do consumers need clear ownership and expectations?",
+      "modelAnswer": "A data product is a curated, trustworthy asset designed for specific consumers, not merely a table that happens to exist. It has a product owner and technical owner, documented purpose and semantics, a stable address or interface, quality checks, access policies, and defined lifecycle. It is discoverable in a catalog, self-describing so consumers understand schema, origin, and intended use, and trustworthy through service levels for freshness and accuracy. By contrast, an unowned table lacks documentation and guarantees, so every consumer must reverse-engineer it and risks silent breakage. Clear ownership tells consumers whom to ask and who fixes problems; explicit expectations let them build on it safely, plan around freshness, request changes, and know when it will be deprecated. Product thinking also drives adoption, feedback, and continuous improvement.",
+      "rubricSignal": "Communication & Clarity and Depth of Knowledge: a strong answer contrasts a data product with an unowned table, names ownership, discoverability, documentation, trust, security, and lifecycle, and explains how explicit expectations enable safe consumption.",
+      "source": {
+        "title": "What is data as a product (DaaP)?",
+        "publisher": "Google Cloud",
+        "url": "https://cloud.google.com/discover/what-is-data-as-a-product"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-product-strategy:mid:1",
+      "competencyKey": "data.data-product-strategy",
+      "level": "mid",
+      "question": "You are launching a curated customer-360 dataset for analytics and data science teams. Define the data product, including consumers, ownership, SLA, documentation, access and quality guarantees, and adoption metrics, and explain how you would measure success.",
+      "modelAnswer": "Name the product owner and technical owner, and list the target consumers and their use cases. Define the interface, whether tables, views, or an API, plus schema and semantic definitions, versioning, and deprecation policy. Set an SLA covering freshness, availability, completeness, and support response, backed by automated quality checks and alerting. Document lineage, source ownership, access rules, known limitations, and example queries in the catalog so the product is easy to discover, understand, and use. Apply classification, row or column controls, and least-privilege access for sensitive data. Track adoption through active consuming teams and queries, dependency via lineage, time to first use, ticket volume, and consumer satisfaction; interview non-adopters to find blockers such as freshness, documentation, or usability, and feed improvements into the roadmap.",
+      "rubricSignal": "Practical Application, Communication & Clarity, and Depth of Knowledge: a strong answer specifies owners, consumers, interface, SLA, quality, documentation, and security, and measures adoption with usage, dependency, and satisfaction evidence rather than page views alone.",
+      "source": {
+        "title": "What is data mesh? Principles and architecture",
+        "publisher": "Google Cloud",
+        "url": "https://cloud.google.com/discover/what-is-data-mesh"
+      }
+    },
+    {
+      "id": "data-engineer:data.data-product-strategy:senior:1",
+      "competencyKey": "data.data-product-strategy",
+      "level": "senior",
+      "question": "A new analytics team cannot find trusted datasets, adoption of a curated dataset is falling, and a privacy rule change affects a shared customer data product. As data product lead, how do you design the portfolio, improve discovery and adoption, and handle the privacy change?",
+      "modelAnswer": "Treat the portfolio as products with domain owners, tiering them by criticality, whether certified, experimental, or deprecated, and requiring a catalog entry with owner, contract, SLA, quality status, lineage, and usage guidance. Provide self-serve discovery through the catalog and a platform that makes publishing and consuming products easy. Diagnose falling adoption with consumption telemetry and interviews: is it freshness, unclear semantics, access friction, missing fields, or a better alternative? Fix the product or retire it. For the privacy change, use lineage and consumer records to identify affected products and downstream users, update classification, access controls, and contracts with a new version, give consumers a migration window, and verify compliance. Govern priorities and conflict resolution through federated ownership with shared standards, and report adoption, quality, and value regularly.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer combines portfolio governance, catalog-driven discovery, evidence-based adoption diagnosis, and a lineage-backed privacy change plan with consumer migration.",
+      "source": {
+        "title": "How to Move Beyond a Monolithic Data Lake to a Distributed Data Mesh",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/articles/data-monolith-to-mesh.html"
+      }
+    },
+    {
+      "id": "data-engineer:data.warehouse-finops-governance:junior:1",
+      "competencyKey": "data.warehouse-finops-governance",
+      "level": "junior",
+      "question": "What are the main drivers of cost in a cloud data warehouse, and why do heavy ad-hoc queries need guardrails even when the company has a generous budget?",
+      "modelAnswer": "Warehouse cost comes from compute, storage, and related data movement or cloud services. Compute is charged by warehouse size and how long it runs, or by bytes scanned or slots used depending on the pricing model; idle or oversized warehouses and long-running queries burn credits. Storage grows with retained data, snapshots, time travel, fail-safe copies, and backups; inefficient tables cause more data to be scanned. Heavy ad-hoc queries matter even with a big budget because they consume shared compute, queue or slow production workloads, and create unpredictable spend that hides where value is delivered. Guardrails such as auto-suspend, right-sizing, query filters and partition pruning, budget alerts, resource monitors, or quotas protect performance and make costs visible and attributable without banning exploration.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: a strong answer identifies compute and storage cost drivers, links inefficient queries to contention and unpredictability, and names practical guardrails and visibility rather than simply raising budgets.",
+      "source": {
+        "title": "Understanding overall cost",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/cost-understanding-overall"
+      }
+    },
+    {
+      "id": "data-engineer:data.warehouse-finops-governance:mid:1",
+      "competencyKey": "data.warehouse-finops-governance",
+      "level": "mid",
+      "question": "Ad-hoc queries from one team are starving production loads, and finance wants costs attributed by team and pipeline. How would you classify workloads, apply quotas or isolation, and track cost per team or pipeline?",
+      "modelAnswer": "Inventory workloads through query history, roles, warehouses or projects, and tags. Classify them into production ETL, BI, and ad-hoc or exploratory, and map each to an owner, team, and cost center. Isolate workloads so experiments cannot starve production: separate warehouses or compute pools and capacity reservations, or workload groups where available. Apply guardrails proportionally: notify and then suspend or cap credit usage with Snowflake resource monitors, or set project- and user-level custom quotas and slot limits in BigQuery; reserve guaranteed capacity for critical pipelines. Attribute spend using object tags or labels on warehouses, jobs, and datasets, joined to query and billing history, producing showback or chargeback by team and pipeline. Review top consumers, right-size and tune expensive workloads, and publish regular cost reports so teams can act.",
+      "rubricSignal": "Practical Application, Technical Accuracy, and Communication & Clarity: a strong answer classifies workloads with owners, isolates noisy use from production, applies tiered quotas or monitors, and attributes spend with tags and billing data for showback or chargeback.",
+      "source": {
+        "title": "Working with resource monitors",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/resource-monitors"
+      }
+    },
+    {
+      "id": "data-engineer:data.warehouse-finops-governance:senior:1",
+      "competencyKey": "data.warehouse-finops-governance",
+      "level": "senior",
+      "question": "Warehouse costs are growing faster than data volume, and teams say budgets are blocking legitimate work. As the senior owner, design a FinOps governance model with chargeback, resource monitors, and lifecycle policies that controls spend without blocking delivery.",
+      "modelAnswer": "Use the FinOps Domains as an operating model: understand usage and cost, quantify business value, optimize usage and cost, and manage the FinOps practice with clear ownership. Build cost visibility from tagged billing and query history, allocate shared platform costs transparently, and publish showback or chargeback by domain and data product so teams see the consequences of their choices. Set budgets with forecasts based on data growth and workload plans, and use tiered guardrails: alerts first, then soft quotas and resource-monitor notifications, with hard suspension only for non-critical or runaway workloads. Reserve capacity or isolated warehouses for production SLAs, and give teams a fast exception process with business justification. Drive lifecycle and optimization continuously, including retention, tiering cold data, auto-suspend, right-sizing, and query tuning, and review unit economics with finance and engineering together rather than imposing blanket cuts.",
+      "rubricSignal": "Depth of Knowledge, Practical Application, and Communication & Clarity: a strong answer applies FinOps domains to ownership and allocation, uses graduated guardrails and forecasts instead of blunt cuts, and protects delivery through reserved capacity and an exception process.",
+      "source": {
+        "title": "FinOps Domains",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/domains/"
+      }
+    }
+  ]
+}

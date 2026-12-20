@@ -1,0 +1,864 @@
+{
+  "profileKey": "ml-platform-engineer",
+  "profileVersion": 6,
+  "items": [
+    {
+      "id": "ml-platform-engineer:ml.ml-fundamentals:junior:1",
+      "competencyKey": "ml.ml-fundamentals",
+      "level": "junior",
+      "question": "A churn model reports 95% accuracy on a validation set, yet it misses almost every customer who actually churns. Why is accuracy misleading here, and which metrics and decisions would you use instead?",
+      "modelAnswer": "Accuracy is the share of all predictions that are correct, so when churners are rare, say 5% of customers, a model that predicts 'no churn' for everyone already scores 95% while catching zero churners. I would look at the confusion matrix and use recall to measure how many true churners we catch, precision to measure how many predicted churners are real, and the F1 score, the harmonic mean of the two, when I need a balance. Metrics are computed at one fixed threshold and change when the threshold moves, so I would inspect the precision-recall trade-off and set the threshold from the business cost of a missed churner versus a wasted retention offer.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate defines accuracy, precision and recall correctly, explains the class-imbalance problem, and ties threshold choice to misclassification costs rather than quoting one metric.",
+      "source": {
+        "title": "Classification: Accuracy, recall, precision, and related metrics | Machine Learning | Google for Developers",
+        "publisher": "Google for Developers",
+        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ml-fundamentals:mid:1",
+      "competencyKey": "ml.ml-fundamentals",
+      "level": "mid",
+      "question": "A churn dataset has several monthly rows per customer plus time-ordered signup data, and a teammate evaluates with shuffled K-fold cross-validation and accuracy. Which splits and metrics would you choose instead, and what warning signs would you check?",
+      "modelAnswer": "Shuffled K-fold can leak future or same-customer information across folds, so I would match the split to the data structure. If rows from one customer are correlated, use GroupKFold so a customer never appears in both train and validation; for time-ordered data use TimeSeriesSplit, training on the past and validating on later periods; because churn is imbalanced, keep class proportions with StratifiedKFold where appropriate. Learned preprocessing such as scaling and encoders belongs inside a Pipeline fitted within each fold. I would replace accuracy with recall or PR-AUC at the chosen threshold, plus precision or expected cost, because those reflect the rare positive class and the business decision.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate selects group-wise, time-series or stratified splits that match the data-generating process and names threshold-aware metrics for an imbalanced target.",
+      "source": {
+        "title": "3.1. Cross-validation: evaluating estimator performance — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/cross_validation.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ml-fundamentals:senior:1",
+      "competencyKey": "ml.ml-fundamentals",
+      "level": "senior",
+      "question": "A candidate's churn model jumps to 0.99 AUC after adding an 'account_closed_date' feature and evaluating on a random split, but the live pilot shows no lift. Diagnose the most likely problem and describe the evaluation strategy you would require instead.",
+      "modelAnswer": "This looks like data leakage: account_closed_date is only known after churn, so it would not be available at prediction time and the model learns a shortcut. Data leakage means information unavailable at prediction time is used to build the model; it produces overly optimistic cross-validation estimates and poorer performance in production. I would rebuild features as of the prediction timestamp, drop post-outcome fields, use grouped and time-based splits, and put all preprocessing inside a Pipeline fitted only on training folds. I would compare against a simple baseline on identical splits, confirm the metric the business cares about, and only then test the change online with a proper experiment, guardrail metrics and a pre-registered decision rule.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate names leakage, explains why the offline estimate is inflated, prescribes as-of-time features and grouped or temporal validation, and separates offline evidence from causal online validation.",
+      "source": {
+        "title": "12. Common pitfalls and recommended practices - scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.deep-learning:junior:1",
+      "competencyKey": "ml.deep-learning",
+      "level": "junior",
+      "question": "In plain terms, what does an attention layer let a transformer model do, and how do encoder-only, decoder-only and encoder-decoder transformers differ? Give one typical task for each.",
+      "modelAnswer": "Attention layers let the model pay more or less attention to the other words in the sentence when building the representation of each word, including words far away, because meaning depends on context. Transformers are trained as language models, either predicting the next word autoregressively or filling masked words. Encoder-only models build an understanding of the input and suit classification or named-entity recognition. Decoder-only models generate one token at a time and can attend only to earlier tokens, so they suit open-ended text generation; the context window bounds how many tokens they can consider. Encoder-decoder models read the full input and generate an output sequence, which suits translation or summarization.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate explains attention as context-dependent weighting, correctly distinguishes the three model families, and links each to a fitting task.",
+      "source": {
+        "title": "How do Transformers work? · Hugging Face",
+        "publisher": "Hugging Face",
+        "url": "https://huggingface.co/learn/llm-course/chapter1/4"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.deep-learning:mid:1",
+      "competencyKey": "ml.deep-learning",
+      "level": "mid",
+      "question": "A product team has about 5,000 labeled support tickets and wants more consistent classification than a general prompt gives, while latency and budget are tight. Prompting, retrieval or parameter-efficient fine-tuning: how do you choose, and what evidence do you want first?",
+      "modelAnswer": "I would start with a clear prompting baseline on a held-out labeled set, then add retrieval only if errors come from missing or changing knowledge. If the gap is task behavior such as format, tone or domain labels, and we have enough clean examples, I would fine-tune. Parameter-efficient methods such as LoRA train only a small number of extra parameters, cutting compute and storage cost substantially while often reaching performance comparable to full fine-tuning, and adapters can be swapped per task. I would run a small PEFT experiment as a challenger against the prompt baseline on the same evaluation set and compare accuracy on rare labels, p95 latency and cost per thousand requests before recommending it.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate compares prompting, retrieval and PEFT on data needs, latency and cost, and proposes a measured experiment against a baseline.",
+      "source": {
+        "title": "PEFT · Hugging Face",
+        "publisher": "Hugging Face",
+        "url": "https://huggingface.co/docs/peft/index"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.deep-learning:senior:1",
+      "competencyKey": "ml.deep-learning",
+      "level": "senior",
+      "question": "A service feeds a 20,000-token shared system prompt to a decoder-only LLM, and p95 latency and GPU memory keep climbing as prompts grow. Explain why, and what you would change in the serving stack.",
+      "modelAnswer": "Two effects compound. Self-attention compares each token with the others, so attention work grows with the square of sequence length, and autoregressive models predict one token at a time. The key-value tensors used for attention are cached so each step does not recompute them, but that cache can occupy a significant share of memory and become a bottleneck for long-context generation. I would keep the shared prefix byte-identical and use prefix caching, choose cache strategies that fit the memory and latency target such as sliding-window, quantized or offloaded caches, shorten or retrieve only the needed context, and consider grouped-query attention or models with sliding-window attention, verifying long-context quality on evaluations.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate explains attention cost and KV-cache memory growth, names concrete cache and architecture mitigations, and keeps quality checks attached to each latency or memory trade-off.",
+      "source": {
+        "title": "Cache strategies · Hugging Face",
+        "publisher": "Hugging Face",
+        "url": "https://huggingface.co/docs/transformers/main/en/kv_cache"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.train-evaluate:junior:1",
+      "competencyKey": "ml.train-evaluate",
+      "level": "junior",
+      "question": "You are asked to run a supervised fine-tuning job for a small domain model from an approved recipe and hand back the result. What would you record about the run and the dataset so another engineer can reproduce it?",
+      "modelAnswer": "I would record the exact dataset and split, identified by version or content hash rather than just a filename, plus any filtering or chat-template formatting and the random seed. I would capture the base model identifier and the full training configuration, such as learning rate, schedule, epochs, batch size, precision and maximum sequence length, because the checkpoint is only meaningful relative to those settings. During training I would log loss and validation metrics and save checkpoints to versioned storage. Finally I would evaluate the trained model on a fixed held-out set, write the scores next to the run identifier, and note the code commit so dataset, configuration, code and checkpoint are linked.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate names dataset version, code version, hyperparameters, metrics and checkpoint lineage, and links the artifact to a reproducible run record.",
+      "source": {
+        "title": "SFT Trainer · Hugging Face",
+        "publisher": "Hugging Face",
+        "url": "https://huggingface.co/docs/trl/sft_trainer"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.train-evaluate:mid:1",
+      "competencyKey": "ml.train-evaluate",
+      "level": "mid",
+      "question": "Your team wants an LLM judge to score thousands of support replies on helpfulness and policy compliance. How would you build the rubric, and which biases and failure modes would you test before trusting its scores?",
+      "modelAnswer": "I would write a short rubric with concrete criteria and anchored score levels, give the judge the user question, the relevant policy excerpt and the reply, and use pairwise comparisons or reference answers where possible. LLM judges are known to have position bias, verbosity bias toward longer answers, self-enhancement bias toward outputs from their own model family, and limited reasoning on hard items. So I would randomize or swap answer order, penalize or control for length in the rubric, use a judge from a different family than the model being tested, and calibrate against a human-labeled sample while inspecting disagreements. I would version the rubric and re-measure human agreement whenever the judge model changes.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate names specific documented judge biases, explains concrete mitigations, and requires human calibration and versioning before relying on judge scores.",
+      "source": {
+        "title": "[2306.05685] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2306.05685"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.train-evaluate:senior:1",
+      "competencyKey": "ml.train-evaluate",
+      "level": "senior",
+      "question": "A fine-tuned support model sounds more on-brand than its predecessor but is losing factual accuracy. Design an evaluation suite and release criteria that would catch this before launch.",
+      "modelAnswer": "I would separate the failure modes instead of relying on one overall quality score. For factual behavior I would score groundedness against the retrieved or approved context, checking that the answer stays within it without fabricating, response completeness against reference answers so omissions are caught too, and relevance to the query. I would keep task-level checks for policy fields, escalation detection, safety and latency. The suite needs a versioned golden set covering frequent and long-tail questions, judge-scored dimensions calibrated with human labels, and periodic human spot checks. Release criteria would require groundedness and completeness at or above the current production baseline on the same set, with no safety or latency regression, and a canary with live feedback before full rollout.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate distinguishes groundedness from completeness, uses a versioned evaluation set with human calibration, and sets explicit non-regression thresholds tied to release.",
+      "source": {
+        "title": "Retrieval-Augmented Generation (RAG) Evaluators for Generative AI - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.mlops-lifecycle:junior:1",
+      "competencyKey": "ml.mlops-lifecycle",
+      "level": "junior",
+      "question": "A teammate still tracks experiments in a shared spreadsheet. Explain how you would use an experiment-tracking system to record a training run and why each piece matters.",
+      "modelAnswer": "I would create or reuse an experiment for the project and log each training attempt as a separate run under it. For every run I would log the parameters and code version, including data version, commit and hyperparameters; the metrics per step and final evaluation scores; and the output files or model artifacts. I would add a short note on what changed from the previous run. That matters because the tracking UI can plot validation loss and compare runs only when they are logged consistently, and a comparison shows whether a metric change came from data, code or hyperparameters. The run identifier then links forward to the model registry, so a deployed model can be traced back to the exact experiment that produced it.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate explains experiments, runs, parameters, metrics and artifacts clearly and connects logging to run comparison and later traceability.",
+      "source": {
+        "title": "ML Experiment Tracking",
+        "publisher": "MLflow",
+        "url": "https://mlflow.org/docs/latest/ml/tracking/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.mlops-lifecycle:mid:1",
+      "competencyKey": "ml.mlops-lifecycle",
+      "level": "mid",
+      "question": "Two data scientists keep overwriting a shared 'production' model file, and nobody can tell which training run produced the deployed model. How would you manage model versions and promotion with a model registry?",
+      "modelAnswer": "I would stop promoting files and register each trained model as an immutable model version in a centralized registry. Every version should carry lineage to the experiment and run that produced it, plus tags describing dataset, evaluation metrics and approval state. Deployment references a version or an alias such as 'challenger' or 'production'; promotion moves the alias after evaluation gates and approval, and rollback points the alias back to the previous version. Alias and tag changes should run through automation or CI rather than manual file copies. That gives one source of truth for which artifact is live, makes the production model traceable to its data and code, and keeps a known-good version ready for immediate rollback.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate describes immutable versions, run lineage, alias or tag-based promotion, and rollback through the registry rather than manual file replacement.",
+      "source": {
+        "title": "ML Model Registry",
+        "publisher": "MLflow",
+        "url": "https://mlflow.org/docs/latest/ml/model-registry/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.mlops-lifecycle:senior:1",
+      "competencyKey": "ml.mlops-lifecycle",
+      "level": "senior",
+      "question": "Design the end-to-end MLOps lifecycle for an organization with ten ML teams so every production model is reproducible, validated, approved and eventually retired. Where are the gates and what is automated?",
+      "modelAnswer": "I would separate continuous integration for pipeline code from continuous delivery for the model artifact, and add continuous training for retraining. Code and pipeline definitions are built and tested automatically, and data validation and model validation run as automated pipeline steps; only artifacts that pass metric thresholds and evaluation suites move forward. The pipeline emits metadata, parameters, metrics and evaluation results, and registers the model version with that lineage. Deployment passes an approval gate to a canary or A/B deployment with online validation against guardrail metrics before full traffic, with automated rollback rules. I would standardize feature definitions and environment images to keep training and serving consistent, and maintain an explicit deprecation process with downstream owners, archived documentation and evidence.",
+      "rubricSignal": "Practical Application and Depth of Knowledge: the candidate describes automated CI/CD/CT, validation steps, metadata and lineage, approval plus canary rollout with rollback, and an accountable retirement path across teams.",
+      "source": {
+        "title": "MLOps: Continuous delivery and automation pipelines in machine learning | Cloud Architecture Center | Google Cloud Documentation",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.training-pipelines:junior:1",
+      "competencyKey": "ml.training-pipelines",
+      "level": "junior",
+      "question": "You are asked to prepare training inputs and run an existing Azure Machine Learning pipeline for a model. What is a pipeline and a component in this context, and what do you check before and after running it?",
+      "modelAnswer": "An Azure Machine Learning pipeline is a workflow that automates a complete machine learning task. It breaks the task into steps, and each step is a manageable component that can be developed and run separately, with the service managing dependencies between steps so data preparation, training and scoring run in order on the configured compute and environments. Before submitting, I would confirm the input dataset version and path, the environment and compute target, and that component parameters match the approved recipe. After submission I would check that each step succeeded, inspect outputs and logged metrics, and record the run identifier. If a step fails, I would read that step's logs first rather than rerunning the whole pipeline blindly.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate defines pipeline and component accurately, describes ordered execution with managed dependencies, and shows a basic pre-run and post-run verification routine.",
+      "source": {
+        "title": "What are machine learning pipelines? - Azure Machine Learning",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/machine-learning/concept-ml-pipelines?view=azureml-api-2"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.training-pipelines:mid:1",
+      "competencyKey": "ml.training-pipelines",
+      "level": "mid",
+      "question": "Training data landed with missing values, an out-of-range amount column and a label accidentally included as a feature. How would you instrument a pipeline to detect these classes of problems systematically before training?",
+      "modelAnswer": "I would compute statistics on a trusted reference batch and let a data-validation tool infer a schema from it, then review that schema, including expected features, types and value domains, and commit it as pipeline input. At each run the validator computes statistics for the new batch and compares them with the schema and a baseline, identifying anomalies such as missing values, out-of-range numbers, new or missing columns, and labels mistakenly treated as features. It can also compare training and serving data to detect skew and drift. The pipeline gate should fail on schema violations or severe anomalies and warn on softer drift, while storing the statistics and validation report with the run so the change is caught before training and remains auditable.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate describes schema inference, statistics comparison, anomaly and skew detection, and fails the pipeline with saved evidence instead of training on bad data.",
+      "source": {
+        "title": "TensorFlow Data Validation: Checking and analyzing your data | TFX",
+        "publisher": "TensorFlow",
+        "url": "https://www.tensorflow.org/tfx/guide/tfdv"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.training-pipelines:senior:1",
+      "competencyKey": "ml.training-pipelines",
+      "level": "senior",
+      "question": "An 8-GPU distributed training job shows GPU utilization dropping to 20% for long stretches while CPU workers are busy. How do you diagnose whether data loading or checkpointing is the bottleneck, and what would you change?",
+      "modelAnswer": "I would measure rather than guess: profiler traces or a training timeline showing input wait time, step compute time, host-to-device copies and checkpoint writes, alongside per-rank logs and CPU, disk and network utilization. If GPUs idle while CPU workers are saturated, the input pipeline is starving training; if idle periods line up with periodic spikes, checkpointing or logging is the suspect. For data loading I would overlap preprocessing with training using a streaming execution engine with parallel workers and prefetching, push heavy CPU transforms to more workers, and make sharding and batching efficient; for checkpoints I would write asynchronously to fast shared storage and tune save frequency. Then I would re-profile to confirm GPU utilization rose without slowing steps.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate uses trace and resource evidence to separate input starvation from checkpoint stalls, proposes concrete overlap or streaming fixes, and verifies improvement rather than assuming it.",
+      "source": {
+        "title": "Ray Data: Scalable data processing for AI workloads — Ray 2.61.0",
+        "publisher": "Ray (Anyscale)",
+        "url": "https://docs.ray.io/en/latest/data/index.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.serving-inference:junior:1",
+      "competencyKey": "ml.serving-inference",
+      "level": "junior",
+      "question": "You are deploying a trained classification model as a managed real-time endpoint. Explain what an endpoint and a deployment are, and what basic checks you run after the first deployment.",
+      "modelAnswer": "In Azure Machine Learning, an endpoint is a stable, durable URL with authentication and authorization that clients call; a deployment is the set of resources and compute that hosts the model and performs inference. An online endpoint serves real-time requests and can contain several deployments, which allows traffic splitting or switching between versions, while batch endpoints handle batch scoring. After the first deployment I would send known test requests and verify predictions match expected results, check latency, error rate, health and logs, and confirm authentication works. I would also confirm the deployed model version and environment are the intended ones, and run a small load test before opening product traffic.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate distinguishes endpoint from deployment, explains real-time versus batch endpoints, and lists correctness, latency, error and health checks for a first deployment.",
+      "source": {
+        "title": "Endpoints for inference - Azure Machine Learning",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/machine-learning/concept-endpoints?view=azureml-api-2"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.serving-inference:mid:1",
+      "competencyKey": "ml.serving-inference",
+      "level": "mid",
+      "question": "p95 latency for an LLM endpoint reaches six seconds under peak load while throughput is low. Explain how dynamic batching could help, how you would configure it, and when it is the wrong tool.",
+      "modelAnswer": "Dynamic batching lets the model server hold incoming requests briefly and combine them into a batch. Batched work typically raises throughput, but waiting to accumulate requests adds latency, so configuration matters: preferred batch sizes, the maximum time a request may be delayed in the scheduler, and queue size and timeouts. I would enable it for suitable stateless requests, start with a finite maximum batch size and a small maximum queue delay, add preferred batch sizes only where benchmarks show a clear benefit, and watch p95 and p99 against the SLO as traffic varies. It is the wrong tool for stateful requests, for very heterogeneous request shapes, or when long per-token generation dominates: waiting behind a queue can worsen p95, so continuous batching, prefix caching, quantization or a smaller model should be benchmarked too.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate explains the throughput-latency trade-off, names real batching settings, and states when dynamic batching is inappropriate instead of applying it blindly.",
+      "source": {
+        "title": "Batchers - NVIDIA Triton Inference Server",
+        "publisher": "NVIDIA",
+        "url": "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/batcher.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.serving-inference:senior:1",
+      "competencyKey": "ml.serving-inference",
+      "level": "senior",
+      "question": "To cut GPU cost, a team proposes replacing an 8-billion-parameter model served in bf16 with a quantized variant. Explain what quantization changes, what risks it introduces, and how you would decide and roll it out.",
+      "modelAnswer": "Quantization stores weights, and sometimes activations, at lower precision than bf16, trading model precision for a smaller memory footprint so large models can run on a wider range of devices. For example, bf16 weights cost about two bytes per parameter, roughly 16 GB for an 8B model, so FP8, INT8 or INT4 formats can cut that several-fold and free memory for KV cache and batching. The risk is that reduced precision can change accuracy, latency and throughput depending on format, calibration and kernel support, so it must be measured rather than assumed lossless. I would benchmark supported formats on our evaluation suite for quality, p95 latency, throughput and memory, shadow or canary the winner on a slice of traffic, and keep the bf16 deployment ready for rollback.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate explains precision-versus-memory trade-offs, refuses to assume quantized quality is unchanged, and requires measured benchmarks plus a canary with rollback.",
+      "source": {
+        "title": "Quantization - vLLM",
+        "publisher": "vLLM",
+        "url": "https://docs.vllm.ai/en/latest/features/quantization/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-platform-architecture:junior:1",
+      "competencyKey": "ml.ai-platform-architecture",
+      "level": "junior",
+      "question": "A product team wants semantic search over 50,000 internal documents and asks why it cannot just store embeddings in its app and compare them. Explain what vector search adds and why a shared vector index is a platform capability.",
+      "modelAnswer": "Vector search indexes numeric representations, called embeddings, of content and queries, and matches them by vector similarity rather than exact keywords. That lets it match semantic or conceptual likeness such as 'dog' and 'canine', multilingual text, and multiple content types such as text and images of the same concept. A managed vector index handles indexing pipelines, the similarity search implementation and query features such as filters, so teams do not build and tune nearest-neighbor search themselves. As a shared platform capability, one vector service gives teams consistent embedding updates, access control, monitoring and capacity, and stops every team running its own fragile store. The product team still owns chunking, embedding model choice and retrieval evaluation.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate explains embeddings and vector similarity, gives concrete benefits over ad hoc comparison, and frames shared indexing, access and operations as platform value.",
+      "source": {
+        "title": "Vector Search Overview - Foundry IQ (Azure AI Search)",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/search/vector-search-overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-platform-architecture:mid:1",
+      "competencyKey": "ml.ai-platform-architecture",
+      "level": "mid",
+      "question": "Five product teams share an LLM gateway, and one team's batch job is consuming the model quota and starving interactive traffic. How would you configure token limits and quotas at the gateway to fix this?",
+      "modelAnswer": "I would stop treating the gateway as one shared counter and scope limits per consumer, such as by subscription or team key, using a token-limit policy. Each key gets a tokens-per-minute limit for burst protection plus a token quota over a period, hourly through yearly, for budget control, with prompt-token estimation enabled or disabled depending on whether actual usage is available. I would give interactive and batch workloads separate sized keys or separate backend capacity and set stricter quotas on batch jobs. Response headers for remaining tokens and retry-after let clients back off when rate-limited, and I would alert on 429 rate-limit rates and quota-exhaustion 403s so limits are tuned from data.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate scopes counters to consumers, combines per-minute rate limits with period quotas, isolates workloads, and uses headers and alerts to operate the limits.",
+      "source": {
+        "title": "Azure API Management policy reference - llm-token-limit",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/api-management/llm-token-limit-policy"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-platform-architecture:senior:1",
+      "competencyKey": "ml.ai-platform-architecture",
+      "level": "senior",
+      "question": "A regulated enterprise has a dozen product teams using several model providers, shared MCP tools, and hosted agents. Design the AI platform architecture: what belongs in the central control plane, what stays in product data planes, and how do you keep teams inside guardrails?",
+      "modelAnswer": "I would separate a central governance or control plane from per-team data planes. The control plane owns the shared inventory of models, agents and tools, agent identity and access policies, network and data boundaries, cost management, and safety guardrails, and provides self-service on top of those controls. Product teams keep their application code, agents, data and evaluation pipelines in their own environments and reach shared models and tools through a standard gateway and managed endpoints with centralized authentication and versioning. Policy is enforced at the gateway and identity layer rather than in documents: deny by default, scoped credentials per agent, per-tenant budgets, audit logs and evaluation gates, with a documented exception process for new capabilities.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate distinguishes control plane from data planes, assigns identity, policy, cost and guardrails to central services, and enforces boundaries through technical controls and audited exceptions.",
+      "source": {
+        "title": "Microsoft Foundry governance - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/control-plane/overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.kubernetes-gpu-ops:junior:1",
+      "competencyKey": "ml.kubernetes-gpu-ops",
+      "level": "junior",
+      "question": "You are handed a manifest for an inference pod that needs one NVIDIA GPU on a shared Kubernetes cluster. How does Kubernetes expose GPUs, how should the pod request one, and what would you check after applying it?",
+      "modelAnswer": "Kubernetes does not manage GPUs by itself: an administrator installs vendor drivers and a device plugin, and the cluster then advertises a custom schedulable resource such as nvidia.com/gpu on each GPU node. The pod requests that resource much like CPU or memory. For GPUs, the resource belongs in the limits section: you can specify limits without requests because Kubernetes uses the limit as the request value, and if both are specified they must be equal; you cannot specify GPU requests without limits. After applying the manifest I would check the pod is Running, which node it landed on, and the events for scheduling or image-pull errors.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate explains device plugins, the extended resource name, GPU limits rules, and verifies scheduling status and events with standard kubectl checks.",
+      "source": {
+        "title": "Schedule GPUs | Kubernetes",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.kubernetes-gpu-ops:mid:1",
+      "competencyKey": "ml.kubernetes-gpu-ops",
+      "level": "mid",
+      "question": "GPU pods stay Pending while two GPU nodes report idle GPUs, and other workloads run normally on those nodes. Walk through how you would diagnose it.",
+      "modelAnswer": "Pending with idle nodes means the scheduler rejected the nodes rather than capacity being full, so I would read the events from kubectl describe pod first. Common causes on GPU pools are taints and tolerations: a node tainted NoSchedule rejects pods without a matching toleration, and a matching toleration allows scheduling but does not guarantee it because the scheduler also checks resource requests, node selectors, affinity and volumes. I would check node taints, the pod's tolerations and node selector, whether its GPU request fits allocatable GPUs, and whether a ResourceQuota or admission policy in the namespace blocks it. I would also confirm the device plugin is healthy so GPUs are advertised, then fix the manifest or pool configuration rather than removing isolation taints.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate reads scheduler events, reasons about taints, tolerations and other scheduling constraints, checks quotas and device health, and avoids weakening node isolation.",
+      "source": {
+        "title": "Taints and Tolerations | Kubernetes",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.kubernetes-gpu-ops:senior:1",
+      "competencyKey": "ml.kubernetes-gpu-ops",
+      "level": "senior",
+      "question": "A shared GPU cluster runs latency-sensitive inference and batch training. Teams report noisy-neighbor latency spikes, and someone proposes enabling GPU time-slicing on every node. Evaluate that proposal and design the isolation and quota strategy you would ship instead.",
+      "modelAnswer": "Time-slicing lets one GPU be oversubscribed by exposing several replicas that can be handed out independently to pods, which can help utilization for some workloads, but unlike Multi-Instance GPU there is no memory or fault isolation between replicas, so a greedy or crashing workload can hurt its neighbors. I would not put latency-sensitive inference on oversubscribed GPUs. Instead I would partition: dedicated node pools with MIG-backed GPU partitions or whole GPUs for online inference, taints and tolerations with priority classes, and separate pools for batch. I would manage multi-tenant fairness with namespaces, ResourceQuotas and a queueing layer such as Kueue that admits jobs against quotas and can preempt low-priority work, with pools managed through infrastructure as code and utilization and p95 latency monitored per tenant.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate explains why time-slicing lacks memory and fault isolation, proposes partitioning with MIG and taints, and adds quota or queueing controls with per-tenant measurement.",
+      "source": {
+        "title": "Time-Slicing GPUs in Kubernetes — NVIDIA GPU Operator",
+        "publisher": "NVIDIA",
+        "url": "https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-observability:junior:1",
+      "competencyKey": "ml.ai-observability",
+      "level": "junior",
+      "question": "You are launching an LLM-powered support endpoint. What would you instrument and watch first, and what would you deliberately keep out of default logs and traces?",
+      "modelAnswer": "The first signals are request rate, error rate, end-to-end latency and time to first token, token usage split into input and output tokens, and cost estimates, broken down by model and route. The OpenTelemetry GenAI semantic conventions give a baseline: instrument inference operations with standard spans and record usage counters so token consumption can be aggregated without trace-sampling error. Model instructions, prompts, retrieved documents and model outputs are considered sensitive and often large, so they should not be captured by default; the default content-capture setting records none. If debugging needs them, opt in only in controlled environments or store content externally with separate access controls and reference it from the trace. Logs should carry IDs and metadata, not raw customer text or secrets.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate names latency, error and token-usage signals, cites standard instrumentation, and explicitly treats prompt and output content as sensitive opt-in data.",
+      "source": {
+        "title": "semantic-conventions-genai/docs/README.md at main · open-telemetry/semantic-conventions-genai",
+        "publisher": "OpenTelemetry (GitHub)",
+        "url": "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/README.md"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-observability:mid:1",
+      "competencyKey": "ml.ai-observability",
+      "level": "mid",
+      "question": "You need to monitor a production LLM and agent workflow for quality and cost, not just uptime. What would you put on dashboards and alerts, and how would tracing fit in?",
+      "modelAnswer": "I would combine operational and quality signals on the same dashboards, segmented by model deployment, prompt version and agent. Operationally: request volume, error rates, latency, token consumption and estimated cost per request and per tenant. For quality: continuous evaluation scores on sampled production traffic, such as groundedness, relevance, task completion or tool-call accuracy for agents, plus user feedback like ratings, retries and escalations. Alerts should fire when outputs fail quality thresholds or contain harmful content, or when latency, error rates or token spend breach budgets, not on every fluctuation. Tracing built on OpenTelemetry captures the execution flow across LLM calls, retrieval, tool invocations and agent decisions, so when an alert fires I can see which step and which model or prompt version caused it.",
+      "rubricSignal": "Practical Application and Depth of Knowledge: the candidate defines concrete operational, quality and cost signals, distinguishes meaningful alerts, and explains how distributed tracing localizes issues across LLM and tool steps.",
+      "source": {
+        "title": "Observability in Generative AI - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-observability:senior:1",
+      "competencyKey": "ml.ai-observability",
+      "level": "senior",
+      "question": "SRE wants SLO-based alerting for an AI feature and is tired of noisy threshold alerts on every metric. Design how you would define and alert on service level objectives for this feature, including quality signals.",
+      "modelAnswer": "I would define a small set of SLIs that reflect user experience: availability and success rate, latency such as p95 and time to first token, and a quality SLI such as the share of sampled responses passing groundedness or helpfulness evaluation, plus a safety SLI. Each gets an SLO over a rolling window with an explicit error budget. Alerts come from budget burn rate rather than raw thresholds: burning 2% of the budget in an hour or 5% in six hours pages, while slower consumption such as 10% in three days opens a ticket. I would label telemetry by model version, prompt version and provider so burn alerts can be correlated with recent changes and traced to a cause, and pair alerts with runbooks and an error-budget policy that pauses releases when the budget is gone.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate defines user-facing SLIs including quality, uses error budgets and burn-rate alerting with page versus ticket tiers, and ties labels and tracing to diagnosis and release policy.",
+      "source": {
+        "title": "Google SRE - Prometheus Alerting: Turn SLOs into Alerts",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/workbook/alerting-on-slos/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.eval-driven-development:junior:1",
+      "competencyKey": "ml.eval-driven-development",
+      "level": "junior",
+      "question": "A teammate edits a system prompt and says it 'looks better' in a few manual chats. Explain evaluation-driven development and what a basic evaluation run should produce before that prompt ships.",
+      "modelAnswer": "Evaluation-driven development means the evaluation dataset and criteria come first, and every prompt, model or agent change is measured against them throughout development, not just before launch. A basic run starts from a versioned dataset of test cases with expected behavior or reference outputs, runs the current baseline and the changed prompt under the same settings, and scores both with scorers suited to the task, such as exact match, code checks or an LLM judge. It reports scores side by side, the delta from baseline, and traces of failing cases, plus human feedback where available. The output is evidence: per-metric results, a list of regressions to inspect, and a recorded run that can be compared with future changes instead of relying on subjective impressions.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate defines evaluation-driven development, describes a baseline-versus-change run on a versioned dataset with task-appropriate scorers, and links failures back to traces or feedback.",
+      "source": {
+        "title": "LLM and Agent Evaluation",
+        "publisher": "MLflow",
+        "url": "https://mlflow.org/docs/latest/genai/eval-monitor/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.eval-driven-development:mid:1",
+      "competencyKey": "ml.eval-driven-development",
+      "level": "mid",
+      "question": "You are asked to build the first real evaluation suite for a customer-support assistant. How do you turn vague 'good answer' expectations into tests, and how do you choose between code-based and LLM-based grading?",
+      "modelAnswer": "I would start with measurable success criteria tied to the task: correct policy answer, required fields, safe escalation, acceptable tone and operational limits such as response time. Then I would build a dataset that mirrors the real ticket distribution and deliberately includes edge cases: irrelevant, missing or overly long input, ambiguous cases, and poor or harmful user input. Grading should be as deterministic as possible: exact match or code checks for labels, formats and required fields; LLM-based grading with a written rubric for qualities like helpfulness or tone that code cannot check; and human review to calibrate the judge. I would favor more cases with slightly noisier automated grading over a tiny hand-graded set, and re-run the same suite for every prompt change.",
+      "rubricSignal": "Practical Application and Technical Accuracy: the candidate derives tests from explicit success criteria, covers the real distribution and edge cases, selects code or LLM grading by what is checkable, and calibrates judges with humans.",
+      "source": {
+        "title": "Define success criteria and build evaluations - Claude Platform Docs",
+        "publisher": "Anthropic",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.eval-driven-development:senior:1",
+      "competencyKey": "ml.eval-driven-development",
+      "level": "senior",
+      "question": "Your organization wants to run red-team and safety regression tests as part of eval-driven development for agents. How would you set that up and keep it trustworthy over time?",
+      "modelAnswer": "I would treat AI red teaming as a repeatable evaluation program rather than a one-off exercise. First, define the risk taxonomy for our agents, such as prompt injection, harmful content, data leakage, excessive tool use and unsafe actions, and map tests to it. Then automate adversarial probing: an AI red-teaming capability such as Microsoft Foundry's AI Red Teaming Agent, which builds on the open-source PyRIT framework and Foundry risk and safety evaluations, can simulate adversarial users and score results automatically. I would pair that with human red-team sessions for creative multi-turn and domain-specific attacks. Every finding becomes a regression test in CI so a fix cannot silently revert. I would track attack success rates and coverage by risk category per release, assign owners for failures, and re-run the suite whenever the model, prompt, tools or guardrails change.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate structures red teaming by risk taxonomy, combines automated adversarial evaluation with human testing, converts findings into regression tests, and tracks risk metrics per release.",
+      "source": {
+        "title": "AI Red Teaming Agent - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-safety-security:junior:1",
+      "competencyKey": "ml.ai-safety-security",
+      "level": "junior",
+      "question": "A product team enables an AI content-safety layer in front of its customer-facing chatbot. What checks can Azure AI Content Safety provide, and how should the feature react when something is flagged?",
+      "modelAnswer": "Azure AI Content Safety provides several moderation APIs. Text and image analysis scores content against harm categories such as hate, sexual, violence and self-harm. For LLM applications, Prompt Shields scans user input and documents for attempts to manipulate the model, groundedness detection checks whether responses are grounded in the provided source materials, protected-material detection scans generated text for known protected content, and task adherence checks whether agent tool use drifts from the user's request. I would call the relevant checks at input and output boundaries, block or route flagged requests to a safe response or human review, and log decision metadata rather than raw sensitive content so false positives can be measured and safety incidents reported.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate names concrete content-safety capabilities, places checks at appropriate boundaries, and defines a safe response plus privacy-conscious logging and escalation.",
+      "source": {
+        "title": "What is Azure AI Content Safety? - Azure AI services",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-safety-security:mid:1",
+      "competencyKey": "ml.ai-safety-security",
+      "level": "mid",
+      "question": "A RAG assistant retrieves an internal document that contains a hidden instruction telling the model to ignore its rules and reveal data. Explain the threat and how you would defend the feature in depth.",
+      "modelAnswer": "This is indirect prompt injection: untrusted content entering the context can alter the model's behavior, and OWASP notes that RAG and fine-tuning do not fully mitigate prompt injection. Defenses should be layered. Constrain the model in the system prompt, and treat retrieved text as data, clearly delimited and attributed. Define and validate output formats with deterministic code, and enforce privilege control: give the application its own scoped API tokens handled in code, restrict the model's access to the minimum needed, and keep secrets out of context. Filter and scan inputs and outputs, including Prompt Shields for document attacks, require human approval for high-impact actions, and add adversarial documents to the evaluation suite. Monitor and audit retrieval and tool calls so an attempted injection is visible.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate names indirect prompt injection, rejects the idea that RAG solves it, and layers instruction, output-validation, privilege, filtering and human-approval controls.",
+      "source": {
+        "title": "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-safety-security:senior:1",
+      "competencyKey": "ml.ai-safety-security",
+      "level": "senior",
+      "question": "You are threat-modeling an internal agent that reads email and can create calendar events. Using a recognized adversarial-ML taxonomy, how do you organize threats across the lifecycle, and where do you put mitigations?",
+      "modelAnswer": "I would use NIST AI 100-2 E2025, a taxonomy of adversarial machine learning that organizes key ML methods, attack lifecycle stages and attacker goals, objectives and capabilities, instead of listing attacks ad hoc. At data and training time the concerns are poisoning and supply-chain risk from models and tools. At deployment the concerns are evasion through crafted inputs, including prompt injection in email content, privacy attacks that extract context or data, and abuse of the agent's own authority to read mail and write calendar events. Mitigations follow the stages: data and source controls, least-privilege identities and tool allow-lists, input and output guards, approval for irreversible actions, adversarial and red-team testing, monitoring and audit logging, plus an incident-response plan with a kill switch for agent misuse.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate applies the NIST taxonomy across lifecycle stages, maps specific threats to preventive and detective controls, and includes incident readiness for the agent's actions.",
+      "source": {
+        "title": "AI 100-2 E2025, Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations",
+        "publisher": "NIST CSRC",
+        "url": "https://csrc.nist.gov/pubs/ai/100/2/e2025/final"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-governance:junior:1",
+      "competencyKey": "ml.ai-governance",
+      "level": "junior",
+      "question": "You are asked to complete a model card for a new credit-risk scoring model before it goes to committee. What should it document, and why does each part matter?",
+      "modelAnswer": "A model card is a short, structured transparency document for a model. I would include model details such as owner, version, architecture, training approach and date; intended use, primary users and out-of-scope uses; and the factors relevant to performance, such as applicant segments or regions. I would document the evaluation and training data at a useful level, including known gaps, and report metrics disaggregated across those factors rather than a single overall number. I would add quantitative analyses, ethical considerations, caveats and limitations. This matters because reviewers, users and affected people need to know what the model is for and where it should not be trusted, and disaggregated results expose performance differences that an average hides. The card is also core evidence for audit.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate lists the core model-card sections, explains why disaggregated evaluation and explicit limitations matter, and connects the artifact to review and accountability.",
+      "source": {
+        "title": "[1810.03993] Model Cards for Model Reporting",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/1810.03993"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-governance:mid:1",
+      "competencyKey": "ml.ai-governance",
+      "level": "mid",
+      "question": "A new generative-AI use case is proposed in your company. How would you use the NIST AI RMF functions to document risk classification, controls and ownership?",
+      "modelAnswer": "I would work through the four functions of the NIST AI Risk Management Framework 1.0, Govern, Map, Measure and Manage, using the suggested actions in its Playbook. Govern sets policy, roles, accountability and processes for documentation and third-party risk so every use case has an owner. Map establishes context: purpose, affected stakeholders, assumptions and risks, which drives classification into a risk tier. Measure tests those risks with evaluation, red-team and monitoring evidence against defined criteria. Manage prioritizes risks, assigns treatments and tracks residual risk, deciding whether to mitigate, transfer, avoid or accept it. The Playbook is voluntary and organizes suggested actions and references by outcome, so I would use it as a checklist and record evidence for each action in the use-case file.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate applies Govern, Map, Measure and Manage correctly, connects them to risk classification and ownership, and produces traceable evidence rather than a one-time document.",
+      "source": {
+        "title": "NIST AI RMF 1.0 Playbook | NIST",
+        "publisher": "NIST",
+        "url": "https://www.nist.gov/itl/si-risk-management-framework/nist-ai-rmf-10-playbook"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-governance:senior:1",
+      "competencyKey": "ml.ai-governance",
+      "level": "senior",
+      "question": "You lead governance for a high-risk AI system to be placed on the EU market. Which obligations must the team satisfy, and how do you embed them as gates in the delivery lifecycle?",
+      "modelAnswer": "Under the EU AI Act, high-risk systems must meet requirements for risk management, data governance and quality, technical documentation and record-keeping including automatic logging of events, transparency and instructions for use, human oversight, and accuracy, robustness and cybersecurity. Providers also need a quality management system, conformity assessment and post-market monitoring. I would translate these into stage gates rather than a document at the end: classification and intended-purpose sign-off at intake; a living risk register and data-quality criteria during design; technical documentation and evaluation evidence before release; logging and human-oversight design verified in testing; change control that re-assesses after modifications; and post-market monitoring, incident handling and periodic review, each with a named accountable owner.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate names the actual high-risk obligation areas, maps them to lifecycle gates with accountable owners, and includes documentation, logging, human oversight and post-market monitoring.",
+      "source": {
+        "title": "Regulation - EU - 2024/1689 - EN - EUR-Lex",
+        "publisher": "EUR-Lex (European Union)",
+        "url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.python-engineering:junior:1",
+      "competencyKey": "ml.python-engineering",
+      "level": "junior",
+      "question": "A new engineer's training script fails on their laptop with a different scikit-learn version than CI uses. Explain the root cause and how you would set up a Python environment for the project.",
+      "modelAnswer": "The script picked up whatever packages are installed in the machine's global or user Python, which differ from CI. A virtual environment isolates dependencies: the venv module creates a lightweight environment with its own site-packages directory, so installed packages do not affect other projects. I would create one in the project root with python -m venv .venv, activate it, install only the project's pinned dependencies from a requirements or lock file, and commit the pins while ignoring the environment directory. I would also document the Python version and creation steps in the README and have CI install from the same lock file, so local and CI runs resolve identical package versions.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate explains dependency isolation with venv, gives concrete creation and pinning steps, and reconciles local and CI environments through committed locks.",
+      "source": {
+        "title": "venv - Creation of virtual environments — Python 3.15.3 documentation",
+        "publisher": "Python Software Foundation",
+        "url": "https://docs.python.org/3/library/venv.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.python-engineering:mid:1",
+      "competencyKey": "ml.python-engineering",
+      "level": "mid",
+      "question": "A service promoted from a notebook crashes when clients send malformed JSON payloads. How would you validate requests at the API boundary with Pydantic, and what would you return on invalid input?",
+      "modelAnswer": "I would define a Pydantic model that inherits from BaseModel and declares every request field with type annotations and constraints, such as a required ticket_id string and a bounded priority integer. Pydantic is designed for untrusted data: after parsing and validation it guarantees that the resulting instance's fields conform to the declared types, and strict mode disables type coercion where that matters. I would reject unexpected fields through model configuration and add validators for business rules. At the boundary I would parse the payload into the model; on a validation error I would return a 400 or 422 response naming the failing fields and reasons instead of letting a handler crash. The same models generate JSON Schema, keeping documentation and tests aligned.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate writes a typed BaseModel with constraints and strict behavior, explains validation guarantees for untrusted input, and maps validation failures to a clear client error.",
+      "source": {
+        "title": "Models | Pydantic Docs",
+        "publisher": "Pydantic",
+        "url": "https://pydantic.dev/docs/validation/latest/concepts/models/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.python-engineering:senior:1",
+      "competencyKey": "ml.python-engineering",
+      "level": "senior",
+      "question": "You are setting Python engineering standards for a shared ML platform library used by many teams. What would you require for typing, packaging, testing and code review, and why?",
+      "modelAnswer": "I would require type hints on all public functions and classes and run mypy in CI with a strict configuration, because mypy is a static type checker that warns when values are used inconsistently with their declared types and finds bugs without running the code. Packaging would use a standard pyproject.toml with a src layout, locked dependencies and a documented release process. Tests would be mandatory: fast unit tests with pytest plus integration tests for ML contracts, deterministic fixtures and coverage reviewed on changed code as a signal rather than a target. I would standardize Ruff for linting and formatting, pre-commit hooks, small pull requests and a review checklist covering API compatibility, error handling, typing, tests and deprecation policy, with maintainers approving public interface changes before release.",
+      "rubricSignal": "Practical Application and Depth of Knowledge: the candidate sets enforceable automated standards for typing, packaging, tests and linting and explains how review and release discipline protect shared-library consumers.",
+      "source": {
+        "title": "mypy 2.5.0 documentation",
+        "publisher": "mypy",
+        "url": "https://mypy.readthedocs.io/en/stable/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.data-pipelines-ml:junior:1",
+      "competencyKey": "ml.data-pipelines-ml",
+      "level": "junior",
+      "question": "Training computes a driver's 'earnings per trip' feature one way, while the online service computes it differently. What is this problem called, and how does a feature store's point-in-time join reduce it?",
+      "modelAnswer": "That is training-serving skew: the model learns from a feature with one definition or distribution and then sees a different one at inference time, so offline metrics look fine while live behavior degrades. A feature store addresses part of it by defining features once for both training and online serving. For training it performs a point-in-time join: feature values are stored as time-series records, and for each entity row it joins the values as they existed at that row's event timestamp, scanning backward up to the configured TTL. TTL is relative to each row's timestamp, not to the current time. It can also filter on created timestamp so backfilled values cannot leak into earlier training rows, mirroring what the online store would have served at that moment.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate names training-serving skew, explains point-in-time correctness and TTL relative to event time, and connects backfill filtering to leakage prevention.",
+      "source": {
+        "title": "Point-in-time joins | Feast",
+        "publisher": "Feast",
+        "url": "https://docs.feast.dev/getting-started/concepts/point-in-time-joins"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.data-pipelines-ml:mid:1",
+      "competencyKey": "ml.data-pipelines-ml",
+      "level": "mid",
+      "question": "A feature pipeline builds a training feature table from raw event data and also feeds an online feature store. How would you validate each batch and record dataset lineage so bad feature data fails before training and can be traced to its source?",
+      "modelAnswer": "I would infer a schema from a trusted reference batch and review it as pipeline input, covering expected features, types and value domains. On every run, a validation step compares the new batch's statistics against the schema and a baseline to catch anomalies such as missing values, out-of-range or implausible values, unexpected columns and label leakage, and to flag training-serving skew or drift between training data and online traffic. The pipeline gate should fail on schema violations or severe anomalies and warn on softer drift, while writing the statistics and validation report to tracked storage. For lineage, each run records which versioned input datasets and feature definitions it read and which validated dataset it produced, so a bad batch can be traced upstream to its source and downstream training runs and models can see which validated data they consumed.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate describes schema inference, anomaly and skew detection, fails the pipeline with saved evidence, and records dataset-level lineage for the validated output.",
+      "source": {
+        "title": "TensorFlow Data Validation: Checking and analyzing your data | TFX",
+        "publisher": "TensorFlow",
+        "url": "https://www.tensorflow.org/tfx/guide/tfdv"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.data-pipelines-ml:senior:1",
+      "competencyKey": "ml.data-pipelines-ml",
+      "level": "senior",
+      "question": "A source table changes schema and two downstream teams ask which models and features are affected. Design how lineage should be captured across SQL, Spark jobs and ML training pipelines.",
+      "modelAnswer": "I would make lineage emitted automatically by every job rather than maintained in a spreadsheet. Using an open lineage standard such as OpenLineage, each job run reports its inputs, outputs and run metadata through a common dataset, job and run model, extended with facets for schema and column-level detail where integrations support them. SQL and Spark integrations and orchestration tools emit events at runtime into a central lineage backend. I would also link training runs and registered model versions to the exact dataset versions they consumed, so lineage runs from source tables through transformed features to models. Then a schema change can be traced forward to affected features and models and backward for impact analysis, incident triage and audit evidence, and CI can flag jobs whose declared lineage is missing.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate describes an open lineage standard, runtime emission across SQL and Spark, linking models to dataset versions, and uses the graph for impact analysis and audit.",
+      "source": {
+        "title": "About OpenLineage | OpenLineage",
+        "publisher": "OpenLineage",
+        "url": "https://openlineage.io/docs/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.llm-platform-services:junior:1",
+      "competencyKey": "ml.llm-platform-services",
+      "level": "junior",
+      "question": "A developer team wants reliable structured JSON output from a chat model for ticket extraction. How do structured outputs work, and what would you still validate in application code?",
+      "modelAnswer": "With structured outputs, the caller supplies a JSON Schema, either directly in the request such as response_format in Chat Completions or text.format in Responses, often defined with a Pydantic model, and the model follows that schema rather than merely producing valid JSON. That differs from older JSON mode, which guaranteed syntactically valid JSON but not adherence to a specific schema. Schema restrictions apply and refusals or truncation can still occur, so application code should parse the response, validate it against the expected model, check required fields and handle refusal or invalid output. I would define a typed object at the boundary, reject unexpected fields or enum values, retry a bounded number of times on validation failure, and fall back to a safe error path rather than letting malformed data through.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate distinguishes schema-enforced structured outputs from JSON mode, defines a schema with typed models, and keeps parse, refusal and retry handling in application code.",
+      "source": {
+        "title": "How to use structured outputs with Azure OpenAI in Microsoft Foundry Models - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.llm-platform-services:mid:1",
+      "competencyKey": "ml.llm-platform-services",
+      "level": "mid",
+      "question": "Product teams want one internal endpoint in front of several model providers and deployments, with retries, fallbacks and per-team budgets. What does a model router or gateway need to handle, and what configuration choices matter?",
+      "modelAnswer": "A router sits between applications and provider deployments and manages a pool rather than one endpoint. Its core jobs are load balancing across deployments or providers, tracking per-deployment limits such as tokens and requests per minute, timeouts, retries with fixed or exponential backoff, cooldowns for deployments that are failing, and fallbacks to another deployment or provider when retries do not recover. Shared state such as Redis helps coordinate cooldown and usage across gateway instances. In configuration I would choose the routing strategy by workload, keep retries bounded and only for safe requests, set a retry budget so failover keeps p95 within the SLO, map teams to keys with budget caps, and alert on fallback rate and 429s. The router must record which model actually served each request.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate describes load balancing, cooldowns, bounded retries, fallback and shared usage state, and ties configuration to SLOs, accountability and budgets.",
+      "source": {
+        "title": "Router - Load Balancing | LiteLLM",
+        "publisher": "LiteLLM",
+        "url": "https://docs.litellm.ai/docs/routing"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.llm-platform-services:senior:1",
+      "competencyKey": "ml.llm-platform-services",
+      "level": "senior",
+      "question": "Design the shared LLM platform services layer for an enterprise whose product teams use several model providers and agent protocols. Which capabilities do you centralize in the gateway, and what stays with the product team?",
+      "modelAnswer": "I would centralize the cross-cutting controls every team needs to get right: a single endpoint and onboarding process, authentication and authorization through enterprise identity with keys or subscriptions per team, token rate limits and quotas per consumer, load balancing across model backends with circuit breaker rules to stop routing to unresponsive ones, semantic caching for repeated prompts, monitoring and logging of interactions and token usage, content-safety checks, and mediation for MCP servers and agent APIs. Where providers speak different schemas, a unified model API (preview in APIM) can expose an OpenAI-compatible endpoint with format translation and apply governance once. I would rely on APIM policies and self-service through developer portals and API Center so teams configure routes and budgets within guardrails. Product teams keep prompt design, evaluation datasets, model-choice evidence, fallback UX and their own data, and I would monitor latency, errors, circuit-breaker activations and spend per route to tune policies.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate assigns identity, quotas, routing, caching, safety and audit to the shared gateway, retains product ownership of evaluation and UX, and measures route-level cost and reliability.",
+      "source": {
+        "title": "AI gateway capabilities in Azure API Management | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.inference-cost-latency:junior:1",
+      "competencyKey": "ml.inference-cost-latency",
+      "level": "junior",
+      "question": "A team's assistant sends the same long instruction block at the start of every request. Explain how prompt caching can reduce latency and cost, and under what conditions it helps.",
+      "modelAnswer": "Prompt caching reduces latency and cost for longer prompts that have identical content at the beginning. Instead of reprocessing the same input tokens again and again, the service keeps a temporary cache of processed input-token computations. For supported models, cache reads are billed at a discount on input-token pricing for Standard deployments, and the output content is unchanged apart from the lower latency and cost. It helps only when the repeated prefix is long enough and stays identical across requests. I would structure prompts so reused content such as system instructions and tool definitions stays identical at the beginning, with variable user input later, and I would measure cache hit rate, p95 latency and cost per request to confirm the savings.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate explains prefix reuse and billing discounts accurately, states the stable-prefix ordering condition, and proposes measuring hit rate, latency and cost.",
+      "source": {
+        "title": "Prompt caching with Azure OpenAI in Microsoft Foundry Models - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.inference-cost-latency:mid:1",
+      "competencyKey": "ml.inference-cost-latency",
+      "level": "mid",
+      "question": "A self-hosted vLLM deployment serves a multi-turn assistant where every request shares a long system prompt and prior conversation. How does automatic prefix caching work there, and when would you expect little or no gain?",
+      "modelAnswer": "Automatic prefix caching in vLLM caches the KV cache of existing queries so a new query can reuse it when it shares the same prefix, skipping computation of the shared part. It reuses only the longest run of full blocks at the start of the prompt that is already cached. Each block's hash covers every token before it, so a prompt that differs at one token recomputes that block and every block after it, even if later text matches. It fits multi-turn chats and repeated long system prompts well, especially when earlier messages stay token-identical. Gains are small when vLLM spends most of its time generating long answers, or when new queries share no prefix with existing ones, so I would measure the hit rate on real traffic.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate explains block-level prefix reuse and hash dependence on earlier tokens, names when it helps, and identifies workloads where gains are negligible.",
+      "source": {
+        "title": "Automatic Prefix Caching - vLLM",
+        "publisher": "vLLM",
+        "url": "https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.inference-cost-latency:senior:1",
+      "competencyKey": "ml.inference-cost-latency",
+      "level": "senior",
+      "question": "Design the inference architecture for a platform serving several open-weight LLMs with strict latency SLOs and a mandate to cut cost per request. Which techniques would you combine and how do they interact?",
+      "modelAnswer": "I would reason from the two inference phases. The prefill phase processes input tokens in parallel, while the decode phase generates output tokens autoregressively and is memory-bound, so weights and KV-cache bandwidth dominate latency. That suggests a layered plan: keep large models for workloads that need them and route simpler requests to smaller models; use in-flight or continuous batching and paged KV-cache management to raise GPU utilization and reduce memory fragmentation; apply KV-cache and prefix reuse for shared prompts; and cut memory and compute with quantization, distillation or sparsity where quality survives evaluation. For models that do not fit one GPU, tensor or pipeline parallelism trades communication for capacity. Speculative inference can raise GPU utilization and throughput for suitable workloads. Each lever changes latency, throughput or quality, so I would benchmark on real traffic mixes and validate quality before routing production traffic.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate connects prefill and memory-bound decode to concrete batching, paging, cache, quantization and routing levers, notes interactions such as parallelism communication cost, and validates each change on quality and measured latency.",
+      "source": {
+        "title": "Mastering LLM Techniques: Inference Optimization | NVIDIA Technical Blog",
+        "publisher": "NVIDIA",
+        "url": "https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ml-platform-reliability:junior:1",
+      "competencyKey": "ml.ml-platform-reliability",
+      "level": "junior",
+      "question": "A model deployment has just started returning errors for a meaningful share of AI requests during your on-call shift. How should the response be organized, and what do you do first?",
+      "modelAnswer": "First I would confirm impact and stop further damage: check dashboards and recent model, prompt or provider changes, follow the runbook, roll back the change if it correlates, and preserve logs and failing request identifiers for analysis. I would escalate to the on-call lead or incident commander if the issue is not a quick runbook fix. For anything beyond a quick fix, I would treat it as an incident and separate roles rather than having everyone debug at once: an incident commander holding the big picture and assigning work, an operations lead running the technical mitigation as the only group modifying the system, and a communications lead updating stakeholders. Roles can be combined on a small incident but must be clear. After service is restored I would capture a timeline and run a blameless postmortem with concrete follow-up actions and owners.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate prioritizes mitigation and rollback, describes separated incident roles, keeps operations in sole control of changes, and requires a postmortem with owned follow-ups.",
+      "source": {
+        "title": "Google SRE - Incident Management: Key to Restore Operations",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/managing-incidents/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ml-platform-reliability:mid:1",
+      "competencyKey": "ml.ml-platform-reliability",
+      "level": "mid",
+      "question": "A downstream model provider starts timing out, and naive retries pile up and make the whole feature slower. How would you add retries, timeouts and graceful degradation, and when does a circuit breaker help?",
+      "modelAnswer": "Timeouts come first, set below the caller's own deadline, with bounded retries only for transient or idempotent failures, exponential backoff plus jitter, and a retry budget so retries cannot multiply load. A circuit breaker wraps the provider call as a state machine: in the closed state it counts recent failures; once failures exceed a threshold in a time period it opens and requests fail immediately without calling the provider; after a timeout it moves to half-open and allows a limited number of trial requests, closing again on success. While open, the feature should degrade gracefully instead of erroring: serve a cached or cheaper fallback model, queue deferrable work, or return a reduced result with a clear notice. Alert on breaker state and fallback rate, and tune thresholds from traffic data.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate covers timeouts, bounded jittered retries and retry budgets, explains the breaker's closed, open and half-open states, and pairs failure with a defined degraded mode.",
+      "source": {
+        "title": "Circuit Breaker Pattern - Azure Architecture Center | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ml-platform-reliability:senior:1",
+      "competencyKey": "ml.ml-platform-reliability",
+      "level": "senior",
+      "question": "A single regional GPU capacity outage took down every AI feature in the company. Design a resilient architecture so this does not repeat, covering multi-provider fallback, safe rollouts, disaster recovery and SLOs.",
+      "modelAnswer": "I would start with a business impact analysis to set recovery time and recovery point objectives, RTO and RPO, per AI feature tier, because faster recovery costs more. For critical features I would route through a gateway that can fail over between a primary self-hosted endpoint and a pre-integrated hosted provider, with pre-provisioned capacity or quotas at the secondary, health checks, circuit breakers and regular failover drills; features must be designed and evaluated on more than one model. Model changes go out via shadow traffic, then canary with automated analysis of error, latency and quality metrics and automatic rollback. I would store prompts, evaluations and deployment configuration as versioned artifacts in a second region, define degraded modes for non-essential features, set availability and latency SLOs with error budgets, and review every incident and game day.",
+      "rubricSignal": "Practical Application and Depth of Knowledge: the candidate ties recovery targets to cost, designs active failover with pre-provisioned secondary capacity and drills, uses shadow and canary rollout with rollback, and defines SLOs and degraded modes.",
+      "source": {
+        "title": "Disaster recovery planning guide | Cloud Architecture Center | Google Cloud Documentation",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.platform-enablement:junior:1",
+      "competencyKey": "ml.platform-enablement",
+      "level": "junior",
+      "question": "New ML engineers describe the platform as a maze of tickets and bespoke scripts. Explain what platform engineering is trying to do and how a platform team should treat its users.",
+      "modelAnswer": "Platform engineering is a practice built from DevOps principles that seeks to improve each development team's security, compliance, costs and time-to-business value through better developer experience and self-service within a secure, governed framework. It is a product-based mindset shift as much as a set of tools and systems. The platform team's users, such as application engineers and data scientists, are treated as customers whose needs shape what the platform provides. In my role I would use the approved templates and paved-road documentation first, and when something is missing or confusing I would report the exact friction, including the command, error and workaround I used, so the platform team can fix the template or add a guide. That turns one-off workarounds into reusable self-service improvements.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate explains platform engineering as product-minded self-service within governance and shows they would use templates and feed concrete friction back.",
+      "source": {
+        "title": "What is Platform Engineering? | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/platform-engineering/what-is-platform-engineering"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.platform-enablement:mid:1",
+      "competencyKey": "ml.platform-enablement",
+      "level": "mid",
+      "question": "Your ML platform team keeps answering the same 'how do I deploy a fine-tuned model?' questions in chat. How would you improve the documentation and run office hours using a documentation framework?",
+      "modelAnswer": "I would classify the material by user need instead of producing one giant wiki page. In the Diátaxis framework, a tutorial is a guided learning experience for newcomers; a how-to guide takes a competent user through a real problem toward a result; reference is dry, accurate lookup material for options and APIs; and explanation gives the background on why the platform works as it does. The deployment question is a how-to: a short, tested guide with prerequisites, copy-paste commands, expected output and common failures. I would run office hours to capture recurring questions and turn the top ones into how-to guides and updated templates, keep reference rigorously checked, link everything from the service catalog, and review docs in the same pull request as platform changes.",
+      "rubricSignal": "Practical Application and Communication & Clarity: the candidate distinguishes tutorials, how-to guides, reference and explanation, turns recurring questions into tested guides, and ties documentation updates to platform changes.",
+      "source": {
+        "title": "The map - Diátaxis",
+        "publisher": "Diátaxis",
+        "url": "https://diataxis.fr/map/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.platform-enablement:senior:1",
+      "competencyKey": "ml.platform-enablement",
+      "level": "senior",
+      "question": "Executives want proof that the internal AI platform is worth its budget, while data scientists still bypass it for shadow tooling. How would you run the platform as a product and measure and improve adoption?",
+      "modelAnswer": "I would treat the platform as a product with internal customers. That means understanding data scientists' real workflows and the friction that drives bypassing, such as missing capabilities, slow onboarding or unclear docs, and offering golden paths: opinionated self-service workflows with initial project templates and documentation for common jobs like packaging a model, deploying an endpoint or running an evaluation. Success metrics should combine adoption, such as share of ML workloads on the platform and template usage; delivery outcomes, such as time from experiment to production and onboarding time; reliability and cost; and user feedback. I would publish updates, hold demos and regular feedback sessions, recruit internal champions, and close the loop publicly on requested improvements. For executives I would present cost, adoption and reliability together so value shows up in delivery speed and controlled spend.",
+      "rubricSignal": "Practical Application and Communication & Clarity: the candidate applies product management to the platform, defines adoption and outcome metrics with user feedback, and communicates value to executives through cost, reliability and delivery outcomes.",
+      "source": {
+        "title": "CNCF Platforms White Paper | CNCF TAG App Delivery",
+        "publisher": "CNCF TAG App Delivery",
+        "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.agent-runtime-platform:junior:1",
+      "competencyKey": "ml.agent-runtime-platform",
+      "level": "junior",
+      "question": "A product team moving from a single LLM call to a hosted agent asks what a runtime gives them beyond the model call. What does it handle, and what would they otherwise have to build and operate themselves?",
+      "modelAnswer": "With a single model call the team mostly manages request formatting, retries and prompts. A hosted agent runtime takes on the cross-cutting concerns around that call: containerization and web server setup for the agent's code, security, persistence of memory and conversation state, scaling, instrumentation and tracing, and versioned deployment with rollbacks. The runtime also manages conversations, tool calls and the agent lifecycle, so the team focuses on agent logic and tools rather than platform plumbing. Without it, every product team would build and operate state storage, authentication, autoscaling, logging and release management themselves, which is slow and error-prone. Even with a runtime, the team still owns model choice, prompts, tool permissions, evaluations and the user experience.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate lists concrete runtime responsibilities such as state, scaling, security, instrumentation and rollback, and clearly separates them from product-team responsibilities.",
+      "source": {
+        "title": "Hosted agents in Foundry Agent Service - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.agent-runtime-platform:mid:1",
+      "competencyKey": "ml.agent-runtime-platform",
+      "level": "mid",
+      "question": "A product team's agent needs to run LLM-generated Python for data analysis. How would you provide execution capacity with bounded blast radius and control cost per tenant?",
+      "modelAnswer": "I would run generated code in isolated, short-lived code-interpreter sessions rather than in the agent service or a shared container. For example, Azure Container Apps dynamic sessions provide fast, scalable code-interpreter access, and each session is fully isolated by a Hyper-V boundary and designed to run untrusted code, with a session pool resource defining configuration. Each session should have no access to production networks or ambient credentials, a scoped identity if it needs a specific data source, and enforced CPU, memory and execution-time limits. I would give each tenant a defined share of session pools or quota and enforce concurrency and duration limits so one tenant cannot exhaust capacity. Agent tool calls go through a gateway with per-tenant quotas and structured logs, and execution requests, durations and failures are traced for debugging and cost attribution.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate chooses sandboxed sessions with strong isolation, removes ambient network and credential access, sets resource and per-tenant limits, and keeps tool and execution observability.",
+      "source": {
+        "title": "Serverless Code Interpreter Sessions in Azure Container Apps | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/container-apps/sessions-code-interpreter"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.agent-runtime-platform:senior:1",
+      "competencyKey": "ml.agent-runtime-platform",
+      "level": "senior",
+      "question": "Three product agents depend on a shared internal tool whose request schema is about to change, and one agent recently looped on a tool call until it exhausted its budget. Design the agent runtime so tool contracts evolve safely and runaway agents are contained.",
+      "modelAnswer": "I would put shared tools behind a governed tool layer rather than letting each agent hard-code endpoints. In Foundry Agent Service that means Toolboxes: curate tools once, such as web search, file search, code interpreter, MCP servers and OpenAPI tools, and share them across agents through a single managed MCP endpoint with centralized authentication, governance and versioning. Contracts follow additive, versioned schemas with contract tests; agents declare a supported version and migrate in stages. For runaway agents the runtime enforces hard limits: maximum iterations and tool calls per run, per-run and per-tenant token budgets, wall-clock timeouts, loop detection and idempotency keys for side-effecting tools. Every run emits structured traces with tool arguments and usage, alerts fire on budget or loop thresholds, and a kill switch can revoke a tool or pause an agent.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate designs versioned, governed tool registries, plans compatible schema evolution and staged migration, and enforces runtime loop, iteration, budget and timeout limits with observability and kill switches.",
+      "source": {
+        "title": "What is Microsoft Foundry Agent Service? - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.eval-driven-release-gates:junior:1",
+      "competencyKey": "ml.eval-driven-release-gates",
+      "level": "junior",
+      "question": "A developer asks why a model or prompt change cannot go straight to production after a quick manual demo. Explain eval-driven release gating and what a basic CI/CD check looks like.",
+      "modelAnswer": "A demo only shows a few favorable cases; a change can improve those while regressing common or long-tail behavior, format compliance or latency. Eval-driven release gating makes quality evidence a precondition for deployment. In a basic pipeline, continuous integration runs tests on code and pipeline components and validates the model or prompt automatically against a versioned evaluation dataset with defined thresholds; only a passing artifact is registered and eligible for deployment. Continuous delivery then deploys through a controlled path, often a canary or A/B test with online validation against guardrail metrics, before full traffic. The gate protects against silent regressions, and when it fails it should say which cases or thresholds regressed so the developer fixes the change instead of tuning the gate.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate explains why demos are insufficient, describes automated evaluation thresholds in CI followed by canary or A/B validation, and expects actionable failure output.",
+      "source": {
+        "title": "MLOps: Continuous delivery and automation pipelines in machine learning | Cloud Architecture Center | Google Cloud Documentation",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.eval-driven-release-gates:mid:1",
+      "competencyKey": "ml.eval-driven-release-gates",
+      "level": "mid",
+      "question": "Your team wants offline regression checks and quality thresholds for prompt changes running automatically in CI. How would you set that up in practice, and how do you keep flaky judge scores from blocking good releases?",
+      "modelAnswer": "I would keep a versioned evaluation dataset and evaluators in the same repository as the prompts, and wire an evaluation job into CI that runs it on the candidate change and on the current baseline. It records scores and produces traces for failing items; an automated quality gate compares the candidate against explicit per-metric thresholds and baseline deltas and fails the pull request when a gate regresses. Evaluators can be code-based checks for formats and required facts plus model-based evaluators for qualities like groundedness, relevance or tool-call accuracy, and the results feed dashboards. To avoid flaky blocks I would pin judge model and rubric versions, calibrate judges against human labels, use enough samples to reduce variance, separate warning-level drift from hard safety gates, and re-baseline deliberately when the judge changes.",
+      "rubricSignal": "Practical Application and Technical Accuracy: the candidate wires versioned datasets and evaluators into CI with explicit thresholds and baseline deltas, and controls judge variance through pinning, sampling and human calibration.",
+      "source": {
+        "title": "Observability in Generative AI - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.eval-driven-release-gates:senior:1",
+      "competencyKey": "ml.eval-driven-release-gates",
+      "level": "senior",
+      "question": "A model upgrade passes offline accuracy but increases latency and tool-call errors for some requests. Design a release gate that combines offline evaluation, canary traffic, online metrics and rollback criteria.",
+      "modelAnswer": "I would layer gates from cheap to expensive. Before any traffic, offline evaluations must pass on a fixed suite covering accuracy, tool-call validity and error cases, plus latency benchmarks under representative load; thresholds and the previous production baseline are defined in advance. Then deploy to a canary slice, for example 1 to 5% of traffic, using a progressive delivery controller such as Argo Rollouts, which creates AnalysisRuns from an AnalysisTemplate to query live metrics like error rate, p95 latency, tool-call failure rate and sampled quality scores. The rollout advances step by step only while metrics stay within bounds; if analysis fails, it aborts and returns traffic to the stable version. I would segment analysis by important request classes so a minority regression is visible, and keep rollback criteria explicit.",
+      "rubricSignal": "Practical Application and Depth of Knowledge: the candidate layers offline gates, shadow or canary analysis, automated progressive promotion and abort, segments metrics to catch subset regressions, and defines rollback criteria up front.",
+      "source": {
+        "title": "Overview - Argo Rollouts - Kubernetes Progressive Delivery Controller",
+        "publisher": "Argo Project (CNCF)",
+        "url": "https://argo-rollouts.readthedocs.io/en/stable/features/analysis/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.inference-finops:junior:1",
+      "competencyKey": "ml.inference-finops",
+      "level": "junior",
+      "question": "A product owner asks what actually drives the AI bill and how to think about cost per outcome rather than just tokens. What are the main cost drivers and how does AI FinOps approach them?",
+      "modelAnswer": "AI FinOps carries most standard FinOps practice over, but tokens, volatile pricing and new stakeholders change how it works. Spend can come from model APIs, cloud services, SaaS and developer tools, GPUs and data centers, so I would map spend across those categories into one scope. I would see it before optimizing it: allocate cost to teams and use cases first, then right-size models, use tokens efficiently and commit only once usage is stable. Crucially, I would measure the use case rather than the raw token, tracking cost per successful outcome and reporting it as a range, and pairing allocated cost with the business outcome the use case owns so cost decisions are made with value in view. Caching, batching and routing are the levers I would apply to bring the unit cost down.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate names concrete AI cost categories and levers, explains allocation before optimization, and prefers cost per successful outcome over raw token spend.",
+      "source": {
+        "title": "AI FinOps Overview: Managing AI Cost and Usage",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/wg/finops-for-ai-overview/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.inference-finops:mid:1",
+      "competencyKey": "ml.inference-finops",
+      "level": "mid",
+      "question": "Finance wants a cost-per-unit metric for a shared inference gateway, ideally cost per resolved support ticket by tenant. How would you design that unit metric and use it to drive optimization?",
+      "modelAnswer": "I would follow the FinOps unit-economics practice: define a unit metric tied to an organizational goal, here cost per successfully resolved ticket, and define numerator and denominator explicitly. The numerator includes all attributable inference cost: input and output tokens across the request chain, tool calls, retries, cache reads and misses, plus a share of fixed or provisioned capacity allocated by usage. The denominator counts only tickets actually resolved successfully, so a cheap model that fails and causes escalations does not look efficient. I would break it down by tenant and by model or prompt version, report it as a range rather than single-number precision, and pair it with quality metrics. When unit cost rises, I would use token and trace evidence to test routing, caching, prompt trimming, batching or a smaller model on an evaluation set and compare quality and cost together.",
+      "rubricSignal": "Practical Application and Depth of Knowledge: the candidate defines a complete cost-per-successful-outcome metric, allocates shared costs, prevents false economies by pairing with quality, and uses attribution to target optimizations.",
+      "source": {
+        "title": "Capability: Unit Economics",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/capabilities/unit-economics/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.inference-finops:senior:1",
+      "competencyKey": "ml.inference-finops",
+      "level": "senior",
+      "question": "Demand is forecast to double during peak season and standard pay-per-token capacity varies with demand. How would you combine capacity purchasing, quotas and routing so costs stay predictable while latency and quality targets hold?",
+      "modelAnswer": "I would forecast traffic by team and workload, then match supply to its variance. For the predictable baseline and latency-critical features I would use provisioned throughput, a deployment type that holds a fixed amount of model processing capacity exclusively for the deployment instead of sharing capacity that varies with demand; for spiky or experimental work I would keep standard pay-per-token deployments. On top I would set team quotas and token rate limits at the gateway so one workload cannot consume the reserved capacity, and route by tier: smaller or cheaper models first with escalation when criteria are met, caching repeated prefixes and batching offline jobs. I would track utilization of provisioned capacity, unit cost per successful outcome and p95 latency, alert on saturation and budget, and revisit commitments each cycle so we neither over-buy idle capacity nor overpay at peak.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate matches provisioned versus standard capacity to demand profiles, layers quotas and tiered routing, and validates commitments with utilization, unit cost and latency metrics.",
+      "source": {
+        "title": "Provisioned throughput for Foundry Models - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-regulatory-compliance-audit:junior:1",
+      "competencyKey": "ml.ai-regulatory-compliance-audit",
+      "level": "junior",
+      "question": "A product manager asks why every AI use case needs a risk classification and documentation before launch. Explain how the EU AI Act's risk-based approach answers that.",
+      "modelAnswer": "The EU AI Act is the first comprehensive legal framework on AI, and it sets out risk-based rules for developers and deployers. It defines four levels of risk: unacceptable-risk systems, which are banned as clear threats to safety, livelihoods and rights; high-risk systems, which face detailed requirements such as risk management, data quality, technical documentation, logging, transparency, human oversight and robustness; transparency-risk cases, where people must be informed they are interacting with AI or content is AI-generated; and minimal-risk systems with little or no extra obligation. Classification therefore comes first because it determines which obligations apply. Documentation and traceability matter because regulators, deployers and affected people must be able to understand what the system does and verify compliance, and high-risk systems legally require record-keeping and technical documentation kept up to date.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate explains the four risk tiers accurately, connects classification to varying obligations, and justifies documentation and traceability as compliance evidence.",
+      "source": {
+        "title": "AI Act | Shaping Europe’s digital future",
+        "publisher": "European Commission",
+        "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-regulatory-compliance-audit:mid:1",
+      "competencyKey": "ml.ai-regulatory-compliance-audit",
+      "level": "mid",
+      "question": "An internal audit asks how a generative-AI assistant was tested and monitored against risks. What evidence would you assemble, and how would NIST AI 600-1 help organize it?",
+      "modelAnswer": "NIST AI 600-1, the Artificial Intelligence Risk Management Framework Generative Artificial Intelligence Profile, identifies risks unique to or exacerbated by generative AI and lists suggested actions for organizations, including pre-deployment testing, incident disclosure and monitoring. I would use those risks as a checklist and map each material risk for this assistant to suggested actions and evidence. The pack would include the system purpose and use-case boundaries, data-protection and privacy review, evaluation results including safety and red-team testing, known limitations and mitigations, operational monitoring and user feedback records, and the incident response and disclosure plan. The output is a risk register tied to dated evidence artifacts, owners and version references, with residual risks and accepted exceptions documented, rather than a pile of unrelated documents. Not every suggested action is mandatory, so I would record what applies and why.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate describes NIST AI 600-1 accurately, maps identified risks to concrete evidence artifacts, and presents an organized, owner-backed risk register with documented gaps.",
+      "source": {
+        "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile",
+        "publisher": "NIST",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+      }
+    },
+    {
+      "id": "ml-platform-engineer:ml.ai-regulatory-compliance-audit:senior:1",
+      "competencyKey": "ml.ai-regulatory-compliance-audit",
+      "level": "senior",
+      "question": "Design a controls and evidence architecture so AI systems remain audit-ready throughout their lifecycle across multiple business units and jurisdictions.",
+      "modelAnswer": "I would base the program on a documented AI management system aligned with ISO/IEC 42001, which specifies requirements for establishing, implementing, maintaining and continually improving an AI management system, including policies, objectives, roles, risk assessment, internal audit and continual improvement. Under that umbrella I would build one control catalog mapped to the obligations that apply in each jurisdiction, so business units inherit common controls and add local ones. An evidence pipeline would capture artifacts as automatically as possible: risk classification and approval records, model and dataset documentation, lineage and version links, evaluation and red-team reports, deployment approvals, access and change logs, monitoring alerts and incident records. Evidence carries immutable timestamps, owners and model versions, with retention rules defined. I would test controls on a cadence, track findings to closure, and trigger re-assessment when models, data or regulations change.",
+      "rubricSignal": "Practical Application and Depth of Knowledge: the candidate grounds the program in an AI management system standard, maps controls to jurisdictional obligations, captures evidence with ownership and retention, and closes the loop with control testing and change-triggered reassessment.",
+      "source": {
+        "title": "ISO/IEC 42001:2023 Artificial Intelligence Management System Standards - Microsoft Compliance",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/compliance/regulatory/offering-iso-42001"
+      }
+    }
+  ]
+}

@@ -1,0 +1,864 @@
+{
+  "profileKey": "platform-sre-engineer",
+  "profileVersion": 6,
+  "items": [
+    {
+      "id": "platform-sre-engineer:platform.iac-terraform:junior:1",
+      "competencyKey": "platform.iac-terraform",
+      "level": "junior",
+      "question": "A teammate asks why the team keeps Terraform state in a shared remote backend instead of passing around or committing the local terraform.tfstate file. Explain what Terraform state records, why collaboration and locking matter, and what can go wrong if the file is lost or edited by hand.",
+      "modelAnswer": "Terraform state is the mapping between resource instances in the configuration and real remote objects, plus metadata and attributes Terraform uses to plan changes. By default it is a local JSON file with a backup, but a local file cannot be shared safely across a team. A remote backend lets everyone read and write one authoritative state, and backends that support locking prevent two applies from overlapping and corrupting it. State can contain secrets and is not meant to be hand-edited or kept in storage that lacks locking and secure access control. Use the terraform state commands or import/remove workflows instead. Losing state breaks management of existing resources, and concurrent writers can cause drift or duplicate resources.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate explains the config-to-object binding and why shared, locked remote state prevents corruption, and notes the risks of hand-editing state or storing it in plain version control.",
+      "source": {
+        "title": "State",
+        "publisher": "HashiCorp Developer",
+        "url": "https://developer.hashicorp.com/terraform/language/state"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.iac-terraform:mid:1",
+      "competencyKey": "platform.iac-terraform",
+      "level": "mid",
+      "question": "Your team maintains copy-pasted Terraform stacks for dev, staging, and production that have slowly drifted apart. Describe how you would restructure them with reusable modules and isolated environments so changes are repeatable, reviewable, and safe to roll out.",
+      "modelAnswer": "Move repeated groups of resources, such as a network or service stack, into versioned child modules with a small documented input-variable and output contract. Keep a thin root module per environment that calls those modules and sets environment-specific values, with its own backend and state so a dev change cannot touch production. Pin module versions and promote the same version across environments through reviewed pull requests rather than copying code. Use plan output as the review artifact, add formatting, validation, and policy checks in CI, and apply only from the pipeline with locking enabled. Avoid over-parameterizing modules; expose only the knobs teams actually need so interfaces stay stable and understandable.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate separates reusable module code from per-environment root modules and isolated state, and describes a reviewed promotion workflow with validation and policy gates.",
+      "source": {
+        "title": "Modules overview",
+        "publisher": "HashiCorp Developer",
+        "url": "https://developer.hashicorp.com/terraform/language/modules"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.iac-terraform:senior:1",
+      "competencyKey": "platform.iac-terraform",
+      "level": "senior",
+      "question": "During a production incident, a bad automation run leaves a Terraform state file mis-mapped to a live database and its networking, and a junior engineer proposes deleting the database stack from state and re-applying. Walk through a safe recovery and how you would prevent recurrence across teams.",
+      "modelAnswer": "Stop all Terraform runs and confirm locking and ownership; back up the current state and compare it with the last known-good state version in the remote backend or snapshots. Restore the known-good state when available, then use a read-only refresh and plan to confirm it matches reality before any apply. If only bindings are wrong, remove just the incorrect resource address from state with terraform state rm, which forgets the remote object without destroying it, and re-adopt the real resource with terraform import after fixing configuration; verify the plan is a no-op. Never destroy or recreate a live database to fix bookkeeping. Prevent recurrence with remote state versioning, locking, least-privilege access, smaller state files per blast radius, reviewed plans and state-mutating commands, plus restore drills.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate sequences safe recovery by backing up or restoring state or detaching with state rm and re-importing without destroying data, and adds systemic guardrails.",
+      "source": {
+        "title": "terraform state rm command reference",
+        "publisher": "HashiCorp Developer",
+        "url": "https://developer.hashicorp.com/terraform/cli/commands/state/rm"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.cloud-networking:junior:1",
+      "competencyKey": "platform.cloud-networking",
+      "level": "junior",
+      "question": "A new workload in a private subnet cannot reach the internet and inbound traffic from the corporate network is being dropped. Walk through the VPC constructs you would inspect to find where connectivity is blocked.",
+      "modelAnswer": "Start with the VPC and subnet design: is the workload in the expected subnet and Availability Zone, and does the subnet route table send traffic toward an internet gateway for public subnets or a NAT gateway for private outbound access? Check security groups and network ACLs, since security groups must explicitly allow the traffic and network ACLs are stateless and must allow both directions. Verify the path from the corporate network: VPN, Direct Connect, VPC peering, or Transit Gateway attachments and their routes. Check DNS resolution so names resolve to the right private addresses, and use VPC Flow Logs to see whether packets leave and where they are rejected. Fix the specific broken layer rather than opening broad rules.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate follows the packet path in order through addressing, routing, gateways, filtering, and DNS, and names the evidence each check provides.",
+      "source": {
+        "title": "What is Amazon VPC?",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.cloud-networking:mid:1",
+      "competencyKey": "platform.cloud-networking",
+      "level": "mid",
+      "question": "A rolling deploy of a service behind an Application Load Balancer causes brief outages because the load balancer stops routing to targets just as pods start. Explain how ALB target health checks decide health, and how you would diagnose the drain.",
+      "modelAnswer": "The ALB sends independent health check requests to each registered target on the configured port, protocol, and path. A newly registered target must pass one health check to be considered healthy; it is taken out of service after UnhealthyThresholdCount consecutive failures and returned after HealthyThresholdCount consecutive successes. If the path depends on a slow dependency, interval, timeout, and threshold settings can mark every new target unhealthy at once; if a target group contains only unhealthy targets, the ALB fails open and routes to all of them. Use health check logs and reason codes, keep the health path fast and dependency-free, gate traffic with readiness before registration, and tune thresholds and deployment surge so new targets do not fail checks in unison.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate explains threshold and fail-open behavior and ties probe path, dependency coupling, logs, and rollout timing to a concrete diagnosis.",
+      "source": {
+        "title": "Health checks for Application Load Balancer target groups",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.cloud-networking:senior:1",
+      "competencyKey": "platform.cloud-networking",
+      "level": "senior",
+      "question": "Design network connectivity for a platform spanning many VPCs, business units, and an on-premises data center. Explain why you would choose a transit-gateway hub over full-mesh VPC peering, how you segment routes, and how traffic inspection fits.",
+      "modelAnswer": "As VPC count grows, full-mesh peering becomes an unmanageable mesh with non-transitive routing. A transit gateway acts as a regional hub: VPCs, VPNs, and Direct Connect gateways attach once, and inter-Region peering links hubs where needed. Segment by environment and sensitivity using separate transit gateway route tables: each attachment is associated with exactly one route table, and only intended prefixes are propagated so production, non-prod, and shared services cannot reach each other by default. Place security inspection appliances in a shared inspection VPC and force traffic through them with route tables and appliance attachments. Centralize egress where appropriate, log and monitor attachments and routes, and plan non-overlapping CIDR ranges so future attachments and peering remain possible.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate contrasts transitive hub routing with mesh peering, uses route-table associations and propagation for segmentation, and accounts for inspection and address planning.",
+      "source": {
+        "title": "What is AWS Transit Gateway for Amazon VPC?",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.cloud-platform-services:junior:1",
+      "competencyKey": "platform.cloud-platform-services",
+      "level": "junior",
+      "question": "An internal API has unpredictable bursty traffic and a small team. Compare running it on virtual machines, containers on a managed Kubernetes service, and serverless functions, and explain what factors would push you toward one option.",
+      "modelAnswer": "Virtual machines give full control of the OS and runtime and suit lift-and-shift or special software, but you own patching, scaling, and capacity headroom. Containers on a managed orchestrator such as Amazon EKS or AWS Fargate package the app consistently and support many services and fine-grained autoscaling, at the cost of cluster and networking complexity. Serverless functions such as AWS Lambda scale automatically with events and charge for compute time, which suits bursty event-driven or short request workloads, but bring cold starts, execution time limits, and less runtime control. I would weigh traffic shape, request duration, operational burden, compliance, portability, and total cost, and prefer managed services that keep the small team focused on the product.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate compares control, scaling model, operational burden, and cost drivers for virtual machines, containers, and serverless functions rather than listing services.",
+      "source": {
+        "title": "Compute - Overview of Amazon Web Services",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.cloud-platform-services:mid:1",
+      "competencyKey": "platform.cloud-platform-services",
+      "level": "mid",
+      "question": "A service running in Amazon EKS currently reads long-lived AWS access keys from a mounted secrets file. Describe how you would move the pods to short-lived workload identity, and how you would tighten permissions while doing it.",
+      "modelAnswer": "Use EKS Pod Identities to associate an IAM role with the Kubernetes service account the pods run as, instead of distributing AWS access keys to containers or inheriting a node instance role. Configure the pods to use that service account, and let the AWS SDK credential chain obtain temporary role credentials automatically; remove the mounted key file and any static credentials from Kubernetes and rotate or delete those keys in AWS. Scope each service account to its own IAM role and write least-privilege policies listing only required actions and resources, with conditions where useful. Test in a non-production namespace first, watch authentication errors, and document the service-account-to-role mapping so future reviews and changes stay simple.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate maps service accounts to scoped IAM roles, replaces static keys with temporary credentials, and sequences removal, rotation, and validation.",
+      "source": {
+        "title": "Learn how EKS Pod Identity grants pods access to AWS services",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.cloud-platform-services:senior:1",
+      "competencyKey": "platform.cloud-platform-services",
+      "level": "senior",
+      "question": "Design the AWS account and shared-service baseline for a platform organization with several product teams, auditors, and a central platform team. What would the landing zone, organizational units, controls, and account provisioning standardize, and why?",
+      "modelAnswer": "Use AWS Control Tower to set up and govern a multi-account landing zone rather than one large shared account. Organize accounts into organizational units by function and environment, keep security and shared infrastructure accounts distinct from workload accounts, and separate dev, staging, and production so quotas, access, and blast radius stay isolated. Apply controls (guardrails) at the OU level, combining preventive controls that block unsafe configurations with detective and proactive controls that catch drift and noncompliant templates before deployment. Use Account Factory templates to vend new accounts with pre-approved baselines and IAM Identity Center for access, and keep security logs and cross-account permissions governed automatically. Monitor compliance through the Control Tower dashboard and review OU and control exceptions regularly.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate separates account blast radii with OUs, applies layered preventive and detective controls, and standardizes account vending with reviewed exceptions.",
+      "source": {
+        "title": "What Is AWS Control Tower?",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.kubernetes:junior:1",
+      "competencyKey": "platform.kubernetes",
+      "level": "junior",
+      "question": "A Deployment's pods are being restarted with OOMKilled events and high latency, and its manifest has no resource requests or limits. Explain what requests and limits do in Kubernetes and how you would set them.",
+      "modelAnswer": "Requests tell the scheduler how much CPU and memory to reserve for each container when choosing a node; limits cap what the container may consume at runtime. Without requests, the scheduler cannot place pods reliably and the pod falls into the lowest-priority BestEffort class, making it an early eviction victim under pressure. On Linux, the kernel enforces limits with cgroups: exceeding a memory limit triggers out-of-memory kills, while CPU limits are enforced by throttling, which can add latency even when the node has spare CPU. Set requests from observed usage with headroom, set memory limits close to realistic peak usage, be cautious with tight CPU limits, and verify changes against container metrics after rollout.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate contrasts scheduling reservation with runtime enforcement, explains OOM kill versus CPU throttling, and derives values from observed usage.",
+      "source": {
+        "title": "Resource Management for Pods and Containers",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.kubernetes:mid:1",
+      "competencyKey": "platform.kubernetes",
+      "level": "mid",
+      "question": "A rolling update causes intermittent 502 responses from the Service even though the new pods eventually become healthy. Walk through how readiness, liveness, and startup probes work together and what you would change.",
+      "modelAnswer": "Readiness probes decide whether a pod is marked ready and receives traffic from Services; when readiness fails, the pod is marked unready and removed from traffic. Liveness probes restart a stuck container, while a startup probe delays liveness and readiness checks until a slow-starting application has initialized, preventing restart loops. Intermittent 502s during rollout usually mean traffic reaches new pods before readiness succeeds or old pods terminate before endpoints update. Set a readiness probe that checks the serving path and required dependencies, keep liveness focused on deadlocks rather than load spikes, add a startupProbe for slow initialization, tune thresholds and timeouts, and combine with rollout surge and grace-period settings so endpoint updates finish cleanly.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate distinguishes readiness from liveness and startup, links endpoint membership to 502s, and proposes probe and rollout settings.",
+      "source": {
+        "title": "Configure Liveness, Readiness and Startup Probes",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.kubernetes:senior:1",
+      "competencyKey": "platform.kubernetes",
+      "level": "senior",
+      "question": "Pods across a multi-tenant cluster are evicted every night around peak usage under node memory pressure, including pods that seem to use less memory than requested. Diagnose what is happening and redesign for better isolation and stability.",
+      "modelAnswer": "Kubelet monitors signals such as memory.available against hard and soft eviction thresholds and reclaims node resources before terminating end-user pods. Under pressure it ranks pods by whether usage exceeds requests, Pod priority, and how far usage exceeds requests: BestEffort and Burstable pods over their requests go first, while Guaranteed and under-request Burstable pods are evicted last. Node-pressure eviction does not respect PodDisruptionBudgets or terminationGracePeriodSeconds; soft thresholds use evictionMaxPodGracePeriod and hard thresholds use zero grace. Nightly eviction suggests batch workloads without accurate requests and limits sharing nodes with latency-critical services. Set accurate requests and limits, move batch to separate node pools, reserve headroom, and alert on eviction and pressure signals.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate explains eviction signals, thresholds, ranking, and PDB/grace-period behavior, then proposes node-pool and requests-based isolation.",
+      "source": {
+        "title": "Node-pressure Eviction",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.internal-developer-platform:junior:1",
+      "competencyKey": "platform.internal-developer-platform",
+      "level": "junior",
+      "question": "A new team is about to create its first service from your platform's golden-path template. What should a self-service software template do during a run, and what would you check and report if the run fails midway?",
+      "modelAnswer": "A Backstage software template collects inputs, often as a form per step, lets the user verify those inputs on a summary page, and then runs a sequence of steps that can load a code skeleton, substitute variables, and publish the result to a location such as GitHub or GitLab. Each execution is tracked as a task with its own ID, and users can re-run a finished or failed task from the task list with previous parameters pre-filled. If a step fails, the interface lets the user inspect the log for the failed step, cancel remaining steps, and retry after correcting inputs. Report the failing step, log, template version, inputs, and any manual cleanup needed so the platform team can fix the golden path.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate describes the template run lifecycle and gives specific, actionable failure details such as step, log, inputs, and version.",
+      "source": {
+        "title": "Backstage Software Templates",
+        "publisher": "Backstage",
+        "url": "https://backstage.io/docs/features/software-templates/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.internal-developer-platform:mid:1",
+      "competencyKey": "platform.internal-developer-platform",
+      "level": "mid",
+      "question": "Your platform has templates, but service ownership and documentation are still tracked in spreadsheets. Explain how you would model services in a software catalog so ownership stays current, and how templates and catalog entries connect.",
+      "modelAnswer": "Model each service, website, library, or pipeline as a catalog component whose metadata lives in YAML files in the same source control as the code. Define standard fields for name, owning team, system or domain, lifecycle, runbooks, and dashboards so the catalog becomes the discoverable view of what exists and who owns it. Teams update metadata through their normal Git workflow, and Backstage reflects merged changes shortly afterward. Software templates can create repositories with the required metadata file and register components automatically, removing manual spreadsheet entry. Add CI validation for required fields, monitor unprocessed entities, and use static catalog locations for existing or third-party software that templates did not create.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate puts ownership metadata in source control, connects template creation to automatic catalog registration, and adds validation for stale or incomplete metadata.",
+      "source": {
+        "title": "Backstage Software Catalog",
+        "publisher": "Backstage",
+        "url": "https://backstage.io/docs/features/software-catalog/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.internal-developer-platform:senior:1",
+      "competencyKey": "platform.internal-developer-platform",
+      "level": "senior",
+      "question": "Teams keep opening tickets to the platform team because designing a new service is slow and the platform team is a bottleneck. Design a self-service golden path and explain how you balance standardization with team autonomy, what you would ship first, and what pitfalls you would avoid.",
+      "modelAnswer": "Treat the platform as an internal product with developers as customers. Map critical user journeys such as spinning up a new service or debugging a production issue, then start with the golden path for the most common workflow and build just enough to make that journey demonstrably faster through self-service templates, APIs, and documentation. Standardize the paved road—CI, deployment, observability, and security defaults—as enabling constraints while keeping it extensible so other teams can contribute via clear APIs and a contribution model, and different teams can still use the tools they need instead of a rigid one-size-fits-all mandate. Shift complexity down into the platform so product teams do not need deep infrastructure expertise. Give clear, actionable feedback, logs, and diagnostics on task outcomes so developers self-serve and troubleshoot; measure software delivery performance, developer satisfaction (NPS/CSAT), adoption and retention, and task success, then iterate on the biggest friction; avoid the build-it-and-they-will-come trap and ivory-tower controls.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate frames the platform as a product, starts with one golden path, and balances self-service standards with an explicit extension and feedback model.",
+      "source": {
+        "title": "DORA | Capabilities: Platform engineering",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/platform-engineering/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.release-engineering:junior:1",
+      "competencyKey": "platform.release-engineering",
+      "level": "junior",
+      "question": "Describe how a code change should move from a commit to production through CI/CD. Why should the same immutable build artifact be promoted between environments and identified uniquely, and what makes rollback credible?",
+      "modelAnswer": "CI runs on every change: build from source-controlled inputs, run automated tests, scan the artifact, and give it a unique version or content digest rather than a mutable tag like latest. Builds should be hermetic and repeatable, with build-identification tags and controlled configuration so anyone can trace what is deployed back to a revision. The same tested artifact is promoted through staging and production; rebuilding between environments risks shipping different bits. Deployment then rolls out change through a controlled process with monitoring, and can pause or revert if health degrades. A credible rollback keeps the previous known-good artifact and compatible configuration ready to redeploy quickly, so recovery does not depend on rebuilding or reversing risky data changes under pressure.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate describes a clear build-test-promote flow and explains artifact identity, reproducible builds, and a prepared rollback path.",
+      "source": {
+        "title": "Release Engineering",
+        "publisher": "Google SRE Book",
+        "url": "https://sre.google/sre-book/release-engineering/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.release-engineering:mid:1",
+      "competencyKey": "platform.release-engineering",
+      "level": "mid",
+      "question": "A team deploys every release to all users at once and occasionally discovers a regression only after it has caused an outage. Design a canary rollout that limits exposure and gives you evidence to decide whether to continue or roll back.",
+      "modelAnswer": "Canarying sends a controlled portion of real production traffic to the new version before a broad rollout, because not all release defects appear until real traffic hits the service. Choose the canary population deliberately—by traffic percentage, region, or user cohort—and compare it against a control group or the previous version using error rate, latency percentiles, saturation, and business indicators. Size the canary and incubation period so a bad release is detectable without excessive false positives, automate analysis where practical, and define explicit promotion and abort criteria plus a rollback path. Separate components that change at different rates using feature flags or config to keep blast radius small. Ramp in stages from small canary to full rollout, documenting the decision at each gate.",
+      "rubricSignal": "Practical Application and Technical Accuracy: the candidate defines a bounded population, measurable success and failure signals, clear promotion and abort criteria, and a rollback path.",
+      "source": {
+        "title": "Canarying Releases",
+        "publisher": "Google SRE Workbook",
+        "url": "https://sre.google/workbook/canarying-releases/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.release-engineering:senior:1",
+      "competencyKey": "platform.release-engineering",
+      "level": "senior",
+      "question": "An audit asks who built and signed a production artifact, from which commit, workflow, and build inputs. Explain how you would design supply-chain provenance and verification across your delivery pipeline so that answer is machine-checkable.",
+      "modelAnswer": "Generate signed build provenance attestations that bind the artifact digest to its builder identity, build definition and external parameters, source inputs and resolved dependencies, and run details. In SLSA v1 provenance, the attestation states that a particular build platform produced the artifacts through execution of the buildDefinition, identifies the trusted builder, treats external parameters as untrusted inputs that must be verified downstream, and records dependency digests. Store attestations alongside the artifact in the registry or attestation store. At admission or deploy time, verify signatures and policy—expected builder, source repository and branch, and artifact digest—and reject artifacts without valid provenance or from untrusted builders. Raise assurance with an isolated hosted build platform and least-privilege builder credentials.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate connects artifact digests, builder identity, build inputs, and dependencies, and explains policy-based verification rather than treating provenance as self-asserted metadata.",
+      "source": {
+        "title": "SLSA • Build: Provenance",
+        "publisher": "SLSA (OpenSSF)",
+        "url": "https://slsa.dev/spec/v1.2/build-provenance"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.slo-error-budgets:junior:1",
+      "competencyKey": "platform.slo-error-budgets",
+      "level": "junior",
+      "question": "Define SLI, SLO, SLA, and error budget, and give a strong SLI for a checkout API. Why is a 100% SLO target usually the wrong goal?",
+      "modelAnswer": "An SLI is a carefully defined quantitative measure of service quality, usually a ratio such as the proportion of checkout requests that complete successfully within a latency threshold; good SLIs reflect user experience rather than only server health. An SLO sets a target range for that indicator over a window, for example 99.9% of requests successful over 30 days. An SLA is a contractual commitment to users, often with consequences if missed. The error budget is 1 minus the SLO—at 99.9%, 0.1% of requests may fail—which gives the team room to release changes and take risk. Targeting 100% is the wrong goal because it is unreasonably expensive, slows innovation, and leaves no budget for planned change even when users would not notice small imperfections.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate defines each term in user-centric terms, gives a ratio-based SLI, and justifies the error budget as a release-risk control.",
+      "source": {
+        "title": "Service Level Objectives",
+        "publisher": "Google SRE Book",
+        "url": "https://sre.google/sre-book/service-level-objectives/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.slo-error-budgets:mid:1",
+      "competencyKey": "platform.slo-error-budgets",
+      "level": "mid",
+      "question": "Checkout has missed its SLO and exceeded its 30-day error budget for several days. What should the agreed error-budget policy trigger, and what should it deliberately avoid being?",
+      "modelAnswer": "A good error-budget policy is agreed in advance and defines what happens when the budget is exhausted. For example, Google's sample policy halts all changes and releases other than P0 issues or security fixes when a service has exceeded its error budget for the preceding four-week window, and the team works on reliability until the service is back within its SLO. It can also require a postmortem when a single incident consumes more than 20% of the budget, with at least one P0 action item. The policy is not punishment for missing SLOs; it protects customers and gives the team explicit permission to prioritize reliability over feature work while data shows reliability matters more. Write down and review exceptions such as external dependencies or out-of-scope traffic.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate invokes a pre-agreed policy with concrete triggers, escalation, and ownership, and treats it as a reliability control rather than blame.",
+      "source": {
+        "title": "Example Error Budget Policy",
+        "publisher": "Google SRE Workbook",
+        "url": "https://sre.google/workbook/error-budget-policy/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.slo-error-budgets:senior:1",
+      "competencyKey": "platform.slo-error-budgets",
+      "level": "senior",
+      "question": "Alerts are firing constantly during every incident, and some real SLO burn goes unnoticed for hours. Explain how you would redesign SLO-based alerting using burn rate, multiple windows, and different paging thresholds.",
+      "modelAnswer": "Page on user-facing SLO burn rather than every raw error. Burn rate measures how fast the service consumes its error budget relative to the SLO: a rate of 1 exhausts the budget exactly over the window, and higher rates consume it faster. Combine a long window for precision with a short window for fast detection and quick reset; Google recommends a short window about one twelfth of the long window. As a starting point for a 99.9% SLO, page at 14.4x burn over a 1-hour long window and a 5-minute short window (2% of budget), or 6x over a 6-hour long window and 30-minute short window (5% of budget), and send tickets for slower burn such as 1x over a 3-day long window and 6-hour short window (10% of budget). Tune thresholds from observed incidents and page only for conditions needing immediate human action.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate applies burn rate with long and short windows, distinguishes page from ticket severity, and justifies thresholds by detection speed and precision.",
+      "source": {
+        "title": "Alerting on SLOs",
+        "publisher": "Google SRE Workbook",
+        "url": "https://sre.google/workbook/alerting-on-slos/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.observability-telemetry:junior:1",
+      "competencyKey": "platform.observability-telemetry",
+      "level": "junior",
+      "question": "A checkout request slows down across three microservices. Explain how a distributed trace represents that request and which trace fields let you find the slow step and correlate logs from each service.",
+      "modelAnswer": "A trace is a collection of spans representing the path of one request through the system. The root span covers the whole checkout and has a trace_id but no parent; each downstream operation creates a child span with the same trace_id and a parent_id equal to the caller's span_id. Spans record names, start and end times, attributes, and events, so a long span or a gap between parent and child exposes where latency sits. Context must be propagated across process and network boundaries—for example, the sender passes trace_id and span_id in request headers—so the next service creates a child span in the same trace. Emit trace_id and span_id in structured logs so you can query every log line for that request.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate explains trace and span linkage, latency localization, context propagation, and log correlation with the right identifiers.",
+      "source": {
+        "title": "Traces",
+        "publisher": "OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/concepts/signals/traces/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.observability-telemetry:mid:1",
+      "competencyKey": "platform.observability-telemetry",
+      "level": "mid",
+      "question": "A high-volume service produces too many traces to store. Explain how head sampling and tail sampling differ, and design a sampling strategy that keeps errors and slow requests without keeping everything.",
+      "modelAnswer": "Head sampling makes the keep-or-drop decision as early as possible, typically in the SDK, using a deterministic rule such as trace ID and a target percentage. It is cheap and easy to configure and ensures whole traces are sampled consistently, but it cannot know whether a trace will end in an error or high latency. Tail sampling buffers complete traces at a collector and decides after observing the outcome, so it can keep all error and slow traces plus a smaller percentage of normal traffic; the cost is collector memory and CPU, and all spans of a trace must reach the same collector. A practical hybrid uses modest consistent head sampling to cut volume, then tail sampling for errors, latency, and specific attributes, accepting that tail sampling adds compute and operational cost.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate contrasts early deterministic sampling with outcome-aware tail sampling, names their costs, and proposes a workable hybrid.",
+      "source": {
+        "title": "Sampling",
+        "publisher": "OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/concepts/sampling/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.observability-telemetry:senior:1",
+      "competencyKey": "platform.observability-telemetry",
+      "level": "senior",
+      "question": "Telemetry costs have doubled in a month. Design the OpenTelemetry collector architecture and processing strategy to cut volume while preserving the traces, metrics, and logs needed during incidents, and prevent collectors from becoming a bottleneck.",
+      "modelAnswer": "Send SDK traffic over OTLP to a two-tier collector topology. First-tier collectors near the workloads batch, compress, apply memory limits, and use a trace-ID and service-name-aware load-balancing exporter so all spans of a trace reach the same second-tier instance. Second-tier collectors perform tail sampling, attribute filtering and redaction, metric aggregation, and fan-out to backends. This gateway pattern isolates heavy processing from applications and makes tail sampling correct without an external load balancer scattering spans. Cut cost by dropping low-value high-cardinality attributes and debug logs, tail-sampling normal traffic while keeping all errors and slow traces, reducing metric label cardinality, and setting retention per signal. Monitor collector queue length, dropped data, memory, and export failures, scale horizontally, and buffer so backend slowdowns do not backpressure applications.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate selects a gateway topology aligned with tail sampling, names concrete volume and cost levers, and protects against collector overload with limits and observability.",
+      "source": {
+        "title": "Gateway deployment pattern",
+        "publisher": "OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/collector/deploy/gateway/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.incident-response-rca:junior:1",
+      "competencyKey": "platform.incident-response-rca",
+      "level": "junior",
+      "question": "A major outage starts and several engineers are debugging independently while stakeholders keep pinging for status. Explain the incident-command roles you would establish and what each is responsible for.",
+      "modelAnswer": "Use an incident command structure modeled on the Incident Command System that scales with the incident. The incident commander holds the high-level state, assigns roles, sets priorities, removes roadblocks, and owns any role not delegated. The operations lead coordinates the responders modifying the system and keeps them focused on mitigation, with operations as the only group changing production during the incident. The communications lead is the public face for periodic updates to responders and stakeholders, so debuggers are not constantly interrupted. The planning lead handles longer-term needs such as filing bugs, arranging handoffs, and tracking divergence from normal state so it can be restored. Roles can be combined on small incidents, but naming them reduces duplication and confusion. A shared incident document and log keep everyone aligned.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate names the command, operations, communications, and planning roles with clear responsibilities and explains why separation reduces chaos.",
+      "source": {
+        "title": "Managing Incidents",
+        "publisher": "Google SRE Book",
+        "url": "https://sre.google/sre-book/managing-incidents/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.incident-response-rca:mid:1",
+      "competencyKey": "platform.incident-response-rca",
+      "level": "mid",
+      "question": "A Sev-1 postmortem concludes 'the engineer fat-fingered a config change; retrain the team.' Rewrite that finding and its action items in a blameless, systemic way, and explain how you would ensure the actions happen.",
+      "modelAnswer": "Blameless does not mean outcomes do not matter; it assumes people acted with good intent and asks why the system allowed a mistake to cause an outage. Replace human error with the causal chain: a config change bypassed review because the schema was not validated, staging did not catch it, rollout lacked a canary, and rollback was slow. Then assign specific, prioritized actions with owners—automated validation in CI, progressive rollout with automatic abort, and a faster rollback runbook—and link them to tickets in the normal planning process. Review the postmortem draft for depth and action quality, share it broadly, and track completion. Define postmortem triggers in advance, such as user-visible downtime, data loss, or on-call intervention, rather than debating each time.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate converts individual blame into systemic causes and owned, tracked actions, and describes review and trigger criteria.",
+      "source": {
+        "title": "Postmortem Culture: Learning from Failure",
+        "publisher": "Google SRE Book",
+        "url": "https://sre.google/sre-book/postmortem-culture/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.incident-response-rca:senior:1",
+      "competencyKey": "platform.incident-response-rca",
+      "level": "senior",
+      "question": "On-call engineers are burning out: pages fire constantly, some are not actionable, runbooks are stale, and escalations get confused. Propose changes to the on-call program and how you would measure whether it improves.",
+      "modelAnswer": "Start with data: pager load per shift, share of alerts that are actionable, pages outside working hours, duplicate alerts per incident, and handoff quality. Reduce noise by tightening alert thresholds, deleting or downgrading non-actionable alerts, and using SLO-based paging so only significant events page. Require clear escalation paths and current playbooks that state an alert's severity, impact, debugging suggestions, and mitigation steps; use handoff emails or logs to carry open issues. Balance on-call with project work, protect recovery time, compensate out-of-hours work where appropriate, and build psychological safety so engineers escalate and ask for help. Train with exercises such as Wheel of Misfortune that role-play real incidents, and review the rotation after major incidents. Measure progress with pager-load and actionability trends plus on-call feedback, not incident count alone.",
+      "rubricSignal": "Practical Application and Depth of Knowledge: the candidate reduces pager load and improves playbooks and escalation, addresses sustainability and training, and measures on-call health rather than only incident counts.",
+      "source": {
+        "title": "On-Call",
+        "publisher": "Google SRE Workbook",
+        "url": "https://sre.google/workbook/on-call/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.automation-scripting:junior:1",
+      "competencyKey": "platform.automation-scripting",
+      "level": "junior",
+      "question": "You are writing a Python operations script that runs an external CLI tool to clean up old log files. How would you invoke the tool safely, capture its output, set a timeout, and make the script fail when the tool fails?",
+      "modelAnswer": "Use subprocess.run with an argument list rather than a shell string: subprocess.run(['logtool', '--older-than', '7d'], capture_output=True, text=True, timeout=60, check=True). The default shell=False passes arguments directly to the executable and avoids shell metacharacter injection; avoid shell=True with variable input. capture_output=True with text=True captures stdout and stderr as strings you can log or inspect. timeout raises subprocess.TimeoutExpired if the child runs too long, and check=True raises CalledProcessError on a non-zero exit status; the exception carries the return code and captured output. Catch those specific exceptions, log stdout and stderr, and exit non-zero so automation stops instead of continuing after a failed cleanup. Make the cleanup operation itself idempotent and dry-run first where possible.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate uses argument lists, capture_output with text, timeout, and check=True with specific exception handling, and keeps the operation idempotent.",
+      "source": {
+        "title": "subprocess — Subprocess management",
+        "publisher": "Python Software Foundation",
+        "url": "https://docs.python.org/3/library/subprocess.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.automation-scripting:mid:1",
+      "competencyKey": "platform.automation-scripting",
+      "level": "mid",
+      "question": "You are building a Go automation controller that calls several cloud APIs in sequence for one job. Explain how you would propagate deadlines and cancellation through the calls, and why skipping the cancel function is a bug.",
+      "modelAnswer": "Pass a context.Context as the first parameter through every function and into each SDK call. At the job boundary derive a bounded context such as context.WithTimeout(parent, 2*time.Minute) and immediately defer cancel() so resources are released even on early returns. Each cloud call should respect ctx.Done() and ctx.Err(), abandoning work and returning promptly when the deadline expires or the job is cancelled. WithTimeout and WithCancel return a CancelFunc; if you never call it, the child context and timer stay alive until the parent is cancelled, leaking resources and goroutines waiting on Done(). Context is for cancellation, deadlines, and request-scoped values rather than general parameters. With cancellation working, a timed-out step can be retried or compensated idempotently instead of partially running.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate propagates context through the call chain, explains timer and goroutine resource release, and connects cancellation to safe retry.",
+      "source": {
+        "title": "Go Concurrency Patterns: Context",
+        "publisher": "The Go Programming Language",
+        "url": "https://go.dev/blog/context"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.automation-scripting:senior:1",
+      "competencyKey": "platform.automation-scripting",
+      "level": "senior",
+      "question": "An operator still runs a manual monthly failover checklist from a wiki. Design an approach to automate it safely, including idempotency, testing, guardrails, and when a human must still approve.",
+      "modelAnswer": "Break the checklist into named steps with explicit preconditions and observable postconditions, then automate each step as an idempotent operation that converges toward a desired state and can be re-run safely. Follow Google's lesson from cluster turnup: pair checks with idempotent fixes so the system can repair inconsistencies repeatedly without drift or damage. Add dry-run and diff modes, bounded retries, structured logging, and an audit record; test the automation continuously because rarely executed automation bit-rots and becomes fragile. Roll out in stages: shadow mode, then non-prod drills, then production with a kill switch and checkpoint or rollback path. Keep humans approving the decision to fail over and any destructive step, with clear escalation. Measure toil hours removed and drill success, and keep checks and fixes independent of the core code when coupling would cause bit rot.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate designs idempotent, testable, observable automation with staged rollout and explicit human approval boundaries.",
+      "source": {
+        "title": "The Evolution of Automation at Google",
+        "publisher": "Google SRE Book",
+        "url": "https://sre.google/sre-book/automation-at-google/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.capacity-performance:junior:1",
+      "competencyKey": "platform.capacity-performance",
+      "level": "junior",
+      "question": "A service is slow during peak traffic. Using the USE method, walk through how you would check the CPU, memory, disk, and network on its host, naming one utilization, one saturation, and one error signal for each resource.",
+      "modelAnswer": "For each resource, ask three questions: utilization (how busy it is), saturation (extra work it cannot service, usually queued), and errors. For CPU, check utilization over short intervals, run-queue length or load average as saturation, and CPU errors or throttling. For memory, check capacity used as utilization, reclaim or swapping activity as saturation, and allocation or ECC errors. For disk I/O, check device busy percentage, queue length, and I/O errors. For network interfaces, check bandwidth utilization, dropped or retransmitted packets as saturation, and interface errors. Use short-enough measurement intervals: a resource can be saturated briefly and cause latency even while five-minute average utilization looks fine. Work through resources systematically and check errors even when utilization seems moderate, because recovered failures still degrade performance.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate applies utilization, saturation, and error to each resource with concrete signals and warns that long averages can hide saturation.",
+      "source": {
+        "title": "The USE Method",
+        "publisher": "Brendan Gregg",
+        "url": "https://www.brendangregg.com/usemethod.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.capacity-performance:mid:1",
+      "competencyKey": "platform.capacity-performance",
+      "level": "mid",
+      "question": "A team wants Kubernetes autoscaling for a seasonal service without flapping or missing spikes. Explain how the HorizontalPodAutoscaler computes desired replicas and what you would configure and verify.",
+      "modelAnswer": "The HPA controller periodically compares current metric values with targets. For a utilization target it uses the ratio currentMetricValue divided by desiredMetricValue multiplied by current replicas, rounded up—for example, 200m average CPU against a 100m target doubles replicas. It skips scaling if the ratio is within the tolerance of 0.1 by default, accounts for missing metrics and pods that are not Ready, and supports resource, custom, or external metrics. Resource metrics require requests set on containers and a metrics API such as metrics-server. Configure min and max replicas, behavior policies, and a scaleDown stabilization window to avoid flapping. Verify with load tests that pods become Ready quickly, scale-out tracks demand, and scaling does not exhaust node or cloud quotas.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate explains ratio and tolerance logic, names prerequisites like requests and metrics, and configures stabilization and bounds validated with load.",
+      "source": {
+        "title": "Horizontal Pod Autoscaling",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.capacity-performance:senior:1",
+      "competencyKey": "platform.capacity-performance",
+      "level": "senior",
+      "question": "A seasonal peak is expected to reach four times normal traffic across several dependent services. How would you forecast, validate, and plan capacity so the platform scales safely without overloading dependencies or running out of quota?",
+      "modelAnswer": "Forecast from historical traffic plus business drivers, and measure load as close to the client as possible so you predict requests per second rather than losing demand inside internal fan-out. Build a demand model for each tier and dependency, including database connections, third-party limits, and network capacity. Load-test and qualify each service and the full path well beyond the forecasted 4x peak to find saturation points, validate autoscaling, and fix backpressure and timeouts before the event. Raise cloud quotas and pre-scale baseline capacity ahead of predicted rises rather than relying only on reactive autoscaling, and cap maximum replicas so scaling does not overload backends. Include documented kill switches and manual overrides, monitor leading saturation signals, and rehearse failover and load-shedding before the season.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate connects demand forecasting, dependency capacity, load testing, quota and headroom planning, and autoscaling safeguards into one plan.",
+      "source": {
+        "title": "Managing Load",
+        "publisher": "Google SRE Workbook",
+        "url": "https://sre.google/workbook/managing-load/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.reliability-patterns:junior:1",
+      "competencyKey": "platform.reliability-patterns",
+      "level": "junior",
+      "question": "A service calls a payment provider that occasionally throttles requests or has transient network errors. How would you apply retry with backoff safely, and what conditions must be true before retrying?",
+      "modelAnswer": "Retry only transient failures—throttling responses or brief network and service unavailability—not validation errors or failures that will never succeed; fail fast or use a circuit breaker for those. The operation being retried should be idempotent so repeating it does not double-charge or corrupt state; use an idempotency key or another deduplication mechanism. Retry a bounded number of times with exponential backoff so wait times increase between attempts, and stop after the configured attempts. Account for backoff in the caller's overall timeout and user experience, because long waits consume threads and connections. Retries also load network bandwidth and can amplify contention, so monitor retry volume and combine with circuit breaking and load shedding when the dependency is unhealthy.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate limits retries to transient errors, requires idempotency, bounds attempts with exponential backoff, and connects retries to timeouts and overload.",
+      "source": {
+        "title": "Retry with backoff pattern",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/retry-backoff.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.reliability-patterns:mid:1",
+      "competencyKey": "platform.reliability-patterns",
+      "level": "mid",
+      "question": "A profile service is slow under load and calls to it start timing out, taking down the account page too. Design a circuit breaker and graceful degradation for this dependency.",
+      "modelAnswer": "Wrap calls to the profile service in a circuit breaker in front of the caller. While calls succeed, the circuit is closed. When timeouts or failures exceed a threshold, open the circuit so calls return immediate failures without waiting on the slow dependency; this stops caller threads and connections from piling up and gives the dependency room to recover. After an expiration period, allow a trial call; close the circuit on success or keep it open on failure. Make the breaker implementation shared and service-agnostic rather than copy-pasted, log failed calls while open, and give operators a force-open and force-close control during incidents. On the account page, degrade gracefully—serve cached or minimal profile data and hide non-essential sections—while monitoring open-circuit duration and fallback rate, and verify the breaker and fallback with failure injection before relying on them.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate explains breaker states and thresholds, pairs the breaker with a concrete fallback experience, and includes operator controls and observability.",
+      "source": {
+        "title": "Circuit breaker pattern",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.reliability-patterns:senior:1",
+      "competencyKey": "platform.reliability-patterns",
+      "level": "senior",
+      "question": "One downstream dependency has an outage and minutes later the whole product is down, with retry storms and thread pools exhausted everywhere. Analyze how the cascade happened and what architectural changes contain blast radius next time.",
+      "modelAnswer": "Cascading failure usually starts with resource exhaustion at one tier: slow or failing responses hold threads, connections, memory, or queue slots, so callers slow down, retry, and amplify load on an already struggling dependency. Synchronous chains spread the failure, and retries without budgets, unbounded queues, and shared thread pools remove isolation. To contain it, enforce deadlines end-to-end with shorter timeouts, cap retries with retry budgets or circuit breakers, use bulkheads and separate pools for critical versus non-critical dependencies, bound queues, and load-shed or degrade non-essential features when saturated. Protect recovery with client-side throttling and prioritize critical traffic. Test with failure injection and capacity drills, and design the product so secondary features fail independently instead of blocking checkout or login; monitor saturation per dependency rather than only error counts.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate explains the feedback loops and resource exhaustion, then designs timeouts, isolation, backpressure, and degradation with verification.",
+      "source": {
+        "title": "Addressing Cascading Failures",
+        "publisher": "Google SRE Book",
+        "url": "https://sre.google/sre-book/addressing-cascading-failures/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.platform-security:junior:1",
+      "competencyKey": "platform.platform-security",
+      "level": "junior",
+      "question": "A teammate stores a database password in a Kubernetes Secret and says it is secure because the value is base64-encoded. Explain what Secret handling does and does not protect, and the minimum controls you would add.",
+      "modelAnswer": "Base64 is encoding, not encryption; anyone who can read the Secret can decode it. Kubernetes Secrets are by default stored unencrypted in etcd, so anyone with API access to Secrets or access to etcd can retrieve or modify them, and anyone authorized to create Pods in a namespace can read Secrets there, including indirectly through a Deployment. Enable encryption at rest for Secrets in the API server configuration, configure least-privilege RBAC rules for Secrets so only the workloads and operators that need them can get or watch them, and restrict Secret access to the specific containers that require it. Consider an external secret store provider instead of keeping long-lived credentials in cluster objects, and remove Secret manifests from Git.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate corrects the base64 misconception, explains etcd and API exposure, and lists concrete encryption-at-rest and least-privilege controls.",
+      "source": {
+        "title": "Secrets",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/configuration/secret/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.platform-security:mid:1",
+      "competencyKey": "platform.platform-security",
+      "level": "mid",
+      "question": "A CI pipeline deploys to production using long-lived cloud access keys stored as repository secrets. Describe how you would replace them with short-lived OIDC credentials and what trust conditions you would enforce.",
+      "modelAnswer": "Enable GitHub Actions OIDC and configure a trust relationship between the cloud provider and the repository. Each workflow job requests an automatically generated OIDC token containing claims about the repository, branch or environment, workflow, and event; the cloud provider validates those claims against its trust policy and returns a short-lived cloud access token scoped to a role for the duration of the job. Remove the stored long-lived keys from GitHub and rotate or disable them in the cloud. Restrict the trust policy to the exact audience, repository, and protected branch or environment allowed to deploy, never a wildcard over all repositories or branches, and grant the role least privilege. This eliminates reusable secrets and gives finer-grained authorization per workflow, with claims customizable for organization-specific conditions.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate explains the OIDC token exchange and claims, removes long-lived keys, and narrows trust policy conditions to least privilege.",
+      "source": {
+        "title": "OpenID Connect",
+        "publisher": "GitHub Docs",
+        "url": "https://docs.github.com/en/actions/concepts/security/openid-connect"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.platform-security:senior:1",
+      "competencyKey": "platform.platform-security",
+      "level": "senior",
+      "question": "Two external customers will share a Kubernetes cluster for cost reasons. How would you choose the tenancy model and prove isolation of network, secrets, and compute between tenants?",
+      "modelAnswer": "Decide based on trust and compliance. Kubernetes multi-tenancy spans soft isolation for cooperating teams and hard multi-tenancy for untrusted tenants, and tenant isolation applies to both the control plane and the data plane. For truly untrusted or regulated customers, dedicated node pools and often separate clusters or control planes are the defensible boundary; namespaces alone are not a security boundary. In a shared cluster, isolate API access with RBAC and admission policies, isolate network with NetworkPolicies enforced by a capable CNI, isolate secrets with namespace-scoped RBAC, and isolate compute with resource quotas, priority classes, and node isolation so tenant pods do not co-mingle. Network policies require CNI support and default Kubernetes networking allows all pods to communicate, so verify enforcement with tests and audits rather than assuming isolation.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate matches isolation strength to tenant trust, separates control and data plane controls, and verifies isolation with tests rather than assuming namespaces suffice.",
+      "source": {
+        "title": "Multi-tenancy",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/security/multi-tenancy/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.cost-efficiency:junior:1",
+      "competencyKey": "platform.cost-efficiency",
+      "level": "junior",
+      "question": "The cloud bill keeps rising and nobody can say which product team owns which spend. Explain how a FinOps allocation and tagging strategy makes costs attributable, and what makes it trustworthy.",
+      "modelAnswer": "Allocation defines how costs are apportioned to the people responsible for each component, using account structures, projects, tags or labels, and metadata to map every cost line to a team, product, environment, or cost center. A complete strategy has three parts: an allocation taxonomy that maps accounts and shared services to organizational targets, a tagging strategy with required keys, allowed values, and enforcement at provisioning time, and a shared-cost strategy for items like networking, observability, and support that cannot be tagged to one team. Trustworthy showback requires high tag coverage, consistent naming, a regular close process that catches untagged spend, and agreed rules for splitting shared costs. Report both direct and allocated spend so product managers can see and influence their own usage.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate covers taxonomy, required tags with enforcement, shared-cost rules, and coverage checks that make allocation reports credible.",
+      "source": {
+        "title": "Allocation",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/capabilities/allocation/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.cost-efficiency:mid:1",
+      "competencyKey": "platform.cost-efficiency",
+      "level": "mid",
+      "question": "Non-production clusters and test environments cost almost as much as production. How would you reduce that spend with rightsizing, scheduling, autoscaling, and quotas, and how would you decide what to do first?",
+      "modelAnswer": "Start by measuring utilization over a representative period and separating idle, oversized, and genuinely used capacity. For non-production, schedule shutdowns outside working hours and tear down unused environments; give teams self-service to create environments on demand instead of keeping permanent copies. Rightsize workloads from observed CPU, memory, and GPU usage with performance headroom, and use autoscaling or managed services where usage varies. Put budgets, quotas, and alerts on namespaces and accounts so teams see and own their usage rather than routing everything through a central ticket queue. Prioritize opportunities by net savings versus engineering effort, risk, and performance or sustainability impact, and track realized savings after changes so you reverse anything that harms reliability.",
+      "rubricSignal": "Practical Application and Technical Accuracy: the candidate combines usage measurement, scheduling, rightsizing, quotas, and prioritization by net value rather than blanket cuts.",
+      "source": {
+        "title": "Usage Optimization",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/capabilities/usage-optimization/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.cost-efficiency:senior:1",
+      "competencyKey": "platform.cost-efficiency",
+      "level": "senior",
+      "question": "Showback shows one service accounts for 40% of platform spend. Leadership asks whether that is waste. How would you use unit economics, targets, and reliability constraints to decide what action to take?",
+      "modelAnswer": "Absolute spend alone cannot tell you whether cost is waste; tie it to units of value the service creates—cost per transaction, active customer, model token, or thousand requests—and track the trend as volume grows. Unit cost rising while volume is flat suggests structural inefficiency; falling unit cost with growth may reflect healthy scaling. Segment cost by workload and tenant to find idle or overprovisioned capacity, inefficient architecture, or noisy-neighbor usage, and compare against agreed targets or benchmarks. Publish unit-cost reporting and dashboards so product and engineering teams see the impact of their choices. Set improvement targets jointly across FinOps, product, and engineering, fund reliability and performance guardrails, and avoid cuts that shift cost into incidents or customer harm; report savings and service quality together.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate reframes spend as unit cost, separates growth from inefficiency, and sets joint targets that preserve reliability.",
+      "source": {
+        "title": "Unit Economics",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/capabilities/unit-economics/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.ai-infrastructure:junior:1",
+      "competencyKey": "platform.ai-infrastructure",
+      "level": "junior",
+      "question": "You need to run an inference container on a Kubernetes cluster that has GPU nodes. Explain how the GPU is advertised to Kubernetes and what the Pod manifest and node setup must provide.",
+      "modelAnswer": "Kubernetes accesses GPUs through device plugins. Administrators install the vendor GPU drivers on the nodes and run the vendor device plugin; the cluster then exposes a schedulable extended resource such as nvidia.com/gpu or amd.com/gpu, which the scheduler treats like CPU or memory. In the Pod spec, request the GPU in the limits section, for example limits: nvidia.com/gpu: 1. GPU limits without requests default requests to the same value, you may specify both only if they are equal, and you cannot request a GPU without a limit. If the cluster has different GPU types, label nodes and use node selectors or affinity; Node Feature Discovery can label GPU-enabled nodes automatically. After deployment, monitor latency, errors, GPU utilization, and memory.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate covers driver and device-plugin prerequisites, resource limit syntax, placement for mixed GPU types, and basic monitoring.",
+      "source": {
+        "title": "Schedule GPUs",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.ai-infrastructure:mid:1",
+      "competencyKey": "platform.ai-infrastructure",
+      "level": "mid",
+      "question": "Your Triton Inference Server hosts several models, and p95 latency for one model suddenly degrades. Which Triton and GPU metrics would you inspect to tell request queueing apart from slow model execution, and what would you alert on?",
+      "modelAnswer": "Triton exposes Prometheus metrics on its metrics port, by default :8002/metrics, with per-model request counts and timing. For the affected model, compare nv_inference_pending_request_count and nv_inference_queue_duration_us—requests waiting in the scheduling queue—with nv_inference_compute_infer_duration_us, which covers backend execution. If queue time rises while compute time is flat, the backend is saturated or underprovisioned; if compute time rises, the model, kernels, or inputs got slower. Watch nv_inference_request_success and nv_inference_request_failure for error rates, nv_gpu_utilization and GPU memory, and cache hit and miss counters if response caching is enabled. Alert on sustained pending-request growth, p95 end-to-end latency, GPU saturation, and failure-rate spikes, and track batch efficiency using inference count versus execution count.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate separates queue time from execution time with the right metrics, monitors GPU saturation and errors, and alerts on actionable symptoms.",
+      "source": {
+        "title": "Metrics — NVIDIA Triton Inference Server",
+        "publisher": "NVIDIA",
+        "url": "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/metrics.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.ai-infrastructure:senior:1",
+      "competencyKey": "platform.ai-infrastructure",
+      "level": "senior",
+      "question": "Design a shared GPU platform on Kubernetes for several ML teams. How would you provision and monitor GPU nodes, share GPUs across teams, and keep driver and capacity management reliable?",
+      "modelAnswer": "Use dedicated GPU node pools tainted for GPU workloads and run the NVIDIA GPU Operator, which uses Kubernetes operator primitives to automate the NVIDIA drivers, container toolkit, device plugin, node feature labeling, and DCGM-based monitoring. Expose GPU capacity through device-plugin resource requests, and give teams quotas, priority classes, and namespaces so interactive inference is not starved by batch training. Where sharing is needed, choose deliberately: Multi-Instance GPU partitions provide isolated slices on supported GPUs, while time-slicing increases utilization without full isolation and can cause noisy-neighbor latency. Export GPU and DCGM metrics with alerts on utilization, memory pressure, ECC or XID errors, and unschedulable pods. Plan capacity from demand and queue depth, set SLOs for scheduling/start latency and utilization, reserve headroom for failover, track GPU cost per team or workload so quotas drive accountability, and upgrade drivers and operator through a controlled node-pool rollout with rollback.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate automates the GPU stack, chooses an isolation model based on trust and workload, and covers quotas, observability, and safe upgrades.",
+      "source": {
+        "title": "About the NVIDIA GPU Operator — NVIDIA GPU Operator",
+        "publisher": "NVIDIA",
+        "url": "https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/index.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.developer-enablement:junior:1",
+      "competencyKey": "platform.developer-enablement",
+      "level": "junior",
+      "question": "You are writing the onboarding guide for your platform's golden path. What does DORA's research say makes internal documentation useful, and what would you include and check before publishing?",
+      "modelAnswer": "DORA treats internal documentation as technical work that pays off: documentation quality is linked to organizational performance and amplifies the impact of technical capabilities. Its research measures attributes such as clarity, findability, and reliability, and emphasizes that quality documentation must be actively created and maintained rather than assumed to exist. For a golden-path guide, include a short task-oriented tutorial that gets a developer to a first deployment, prerequisites and permissions, copy-paste commands, expected output, troubleshooting for common failures, and links to reference details and support. Before publishing, test it on a new engineer and watch where they get stuck, verify that terms match the platform and links work, make it discoverable from the developer portal, and assign an owner to keep it current.",
+      "rubricSignal": "Communication & Clarity and Practical Application: the candidate organizes task-focused documentation around the user journey, validates it with a newcomer, and assigns maintenance.",
+      "source": {
+        "title": "DORA | Capabilities: Documentation quality",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/documentation-quality/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.developer-enablement:mid:1",
+      "competencyKey": "platform.developer-enablement",
+      "level": "mid",
+      "question": "A new internal platform launched with templates and docs, but adoption is low and teams keep working around it. How would you run adoption enablement and gather feedback to improve the platform?",
+      "modelAnswer": "Treat the platform as an internal product and discover why teams avoid it through user interviews, hackathons, issue trackers, surveys, and direct observation of usage via observability. Pick the most painful common journey, make the golden path faster and clearer than the workaround, and provide self-service interfaces—portals, APIs, templates, docs, CLI tools, or IDEs—rather than relying on top-down mandates. Enable adoption by meeting users where they are: broad announcements, engaging demos, documentation and onboarding help, and regular feedback and communication sessions. Include product managers and users in roadmap conversations, track adoption and outcomes over time—active users and retention, NPS or other satisfaction surveys, productivity, and delivery measures—and revise the roadmap with users; avoid shipping features with no feedback and expecting teams to come.",
+      "rubricSignal": "Practical Application and Technical Accuracy: the candidate diagnoses adoption friction with real user research, improves the paved path rather than mandating it, and measures enablement.",
+      "source": {
+        "title": "CNCF Platforms White Paper",
+        "publisher": "CNCF TAG App Delivery",
+        "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.developer-enablement:senior:1",
+      "competencyKey": "platform.developer-enablement",
+      "level": "senior",
+      "question": "The platform team's dashboard highlights how many templates and features it shipped, but engineering leaders want to know whether the platform improves delivery. Propose how you would measure developer enablement and platform impact and win leadership support.",
+      "modelAnswer": "Measure outcomes rather than output. Use DORA's software delivery performance metrics for applications using the platform: change lead time, deployment frequency, failed deployment recovery time, change fail rate, and deployment rework rate. Track trends before and after adoption, interpret each application or service in its own context and avoid blending unrelated teams, and never use them punitively against individuals. Pair those outcomes with adoption of golden paths, developer satisfaction and friction from surveys, and onboarding or time-to-first-change measures so you can explain why numbers moved. Review the dashboard with engineering leaders on a regular cadence, agree targets, and fund fixes for the biggest bottlenecks. Report qualitative feedback alongside quantitative trends so investment decisions reflect both delivery speed and developer experience.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate uses DORA outcome metrics per service, adds adoption and qualitative evidence, and establishes a review cadence with leaders instead of reporting feature counts.",
+      "source": {
+        "title": "DORA's software delivery performance metrics",
+        "publisher": "DORA",
+        "url": "https://dora.dev/guides/dora-metrics/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.service-ownership:junior:1",
+      "competencyKey": "platform.service-ownership",
+      "level": "junior",
+      "question": "You are the owner and scribe for a postmortem after a production incident in your service. What should the postmortem process cover, and how do you make the timeline and action items useful?",
+      "modelAnswer": "Use a clear status flow: draft while the document is being written, in review when ready for the postmortem meeting, reviewed after the meeting agrees on content, and closed once the postmortem itself needs no further action, with outstanding issues tracked in the issue tracker. Schedule the meeting soon after the incident—for example, within three calendar days for a SEV-1 and five business days for a SEV-2. Make the timeline the main focus, capturing significant status and impact changes, detection, key responder actions, and mitigations from chat and monitoring rather than memory. Identify the incident commander, scribe, responders, and affected services. Review contributing factors and agree on follow-up actions with owners tracked in the normal issue tracker, plus any customer-facing message, before closing.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate follows a factual, timeline-first process with clear status and ownership and produces tracked actions.",
+      "source": {
+        "title": "Postmortem Process",
+        "publisher": "PagerDuty Docs",
+        "url": "https://docs.pagerduty.com/ops-guides/incident-response-guide/postmortem-process"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.service-ownership:mid:1",
+      "competencyKey": "platform.service-ownership",
+      "level": "mid",
+      "question": "On-call engineers in your team spend most of their time on repetitive manual work: restarting stuck jobs, checking the same dashboards, and fixing the same misconfigurations. Apply Google SRE's concept of toil: how would you define it, measure it, and decide what to automate?",
+      "modelAnswer": "Toil is work tied to running a production service that tends to be manual, repetitive, automatable, tactical, devoid of enduring value, and scales linearly with service growth. It is not simply work people dislike; overhead like meetings and HR paperwork is separate, and some grungy work has long-term value. Inventory on-call tickets and time logs to quantify recurring tasks in hours per engineer and estimate toil share; Google's SRE organization targets keeping operational or toil work below 50% of an SRE's time, with the rest on engineering projects. Automate the highest-volume, lowest-risk repetitive tasks with idempotent, tested tooling and clear rollback, then re-measure toil and reinvest saved time in reliability work. Do not automate judgment-heavy or creative debugging work.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate defines toil precisely, measures it with evidence, automates high-value repetitive tasks safely, and distinguishes it from valuable work.",
+      "source": {
+        "title": "Eliminating Toil",
+        "publisher": "Google SRE Book",
+        "url": "https://sre.google/sre-book/eliminating-toil/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.service-ownership:senior:1",
+      "competencyKey": "platform.service-ownership",
+      "level": "senior",
+      "question": "A shared service has no clear owner, so incidents bounce between teams and nobody updates its runbooks or SLOs. Describe how you would define service ownership at the organizational level and make it stick.",
+      "modelAnswer": "Full-service ownership means a team takes responsibility for the software it delivers across the entire lifecycle—design, build, security, deployment, on-call, versioning, and sunsetting—not just writing code. Start by clearly defining the service's boundary and customers, then name one owning team accountable for availability, documentation, runbooks, SLOs, capacity, and incident follow-through. Record the owner and escalation path in the service catalog and incident tooling, and escalate ownership ambiguity to leadership instead of letting incidents bounce. Give the owning team the autonomy and resources to operate it: on-call staffing, an error-budget policy, platform self-service, and time for reliability work. Provide organization-wide ownership standards, documentation, and review, and scale full-service ownership incrementally from early successful teams.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate defines lifecycle ownership, resolves ambiguity with accountable artifacts, and supplies the resources and standards needed to sustain it.",
+      "source": {
+        "title": "Service Ownership",
+        "publisher": "PagerDuty Docs",
+        "url": "https://docs.pagerduty.com/ops-guides/service-ownership"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.compliance-automation:junior:1",
+      "competencyKey": "platform.compliance-automation",
+      "level": "junior",
+      "question": "An auditor asks who changed a production security group last week. What would you use in AWS CloudTrail to answer that, and what is the difference between event history and a trail?",
+      "modelAnswer": "CloudTrail records actions taken by users, roles, or AWS services in your account as events, including actions from the console, CLI, SDKs, and APIs. Event history gives an immutable, searchable, downloadable record of the past 90 days of management events in a Region at no charge, so for last week you could search it for the security group modification event and inspect the caller identity, time, source IP, and request details. A trail continuously delivers events to an S3 bucket and optionally CloudWatch Logs for retention beyond 90 days, organization-wide coverage, and alerting; CloudTrail Lake stores events in event data stores for long-term retention and analysis, and trails can also log data events for high-volume resources. For production, enable an organization trail, protect its storage, and include relevant data events for audit.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate distinguishes event history from trails, explains what CloudTrail records, and describes how to search and retain evidence.",
+      "source": {
+        "title": "What Is AWS CloudTrail?",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.compliance-automation:mid:1",
+      "competencyKey": "platform.compliance-automation",
+      "level": "mid",
+      "question": "A regulated workload must be blocked from provisioning public storage buckets before deployment. How would you use policy as code with Open Policy Agent to enforce this across CI and infrastructure workflows without hard-coding checks in each pipeline?",
+      "modelAnswer": "Write the rule once as a Rego policy that takes structured input—for example, parsed Terraform plan JSON or a cloud API request describing bucket ACLs and public access settings—and returns a decision such as allow or deny with a reason. OPA decouples policy decision-making from enforcement: you can enforce the same policy in microservices, Kubernetes admission, CI/CD pipelines, and API gateways. Keep policies in version control with tests and sample inputs, and distribute them consistently. Evaluate them in pull-request plan checks, at deployment admission, and in periodic scans so violations are blocked early and drift is caught later. Handle exceptions as explicit, reviewed parameters rather than editing one pipeline, record decisions as evidence, and upgrade and test policies like code.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate expresses policy once in Rego, evaluates structured inputs such as Terraform plans, and enforces consistently across CI and runtime points with auditable decisions.",
+      "source": {
+        "title": "Open Policy Agent (OPA)",
+        "publisher": "Open Policy Agent",
+        "url": "https://www.openpolicyagent.org/docs"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.compliance-automation:senior:1",
+      "competencyKey": "platform.compliance-automation",
+      "level": "senior",
+      "question": "You must roll out a new compliance control across many Kubernetes clusters and IaC repositories without blocking teams abruptly. Explain how Gatekeeper enforcement points let you stage admission, shift-left, and audit, and how you would manage exceptions and produce evidence.",
+      "modelAnswer": "Define the control as a ConstraintTemplate and Constraint so it is portable across clusters. Gatekeeper exposes distinct enforcement points: the validation webhook for admission, gator-cli for shift-left enforcement in CI before merge, the audit process to scan existing on-cluster resources and report violations, and Validating Admission Policy for CEL-based checks. Use scoped enforcement actions to deny violations in CI while only warning or recording at admission during rollout, then tighten to deny once false positives are cleared. Audit catches pre-existing drift and produces evidence of compliance. Manage exceptions narrowly at the constraint or namespace level, document and time-bound them, and ensure exclusions apply only to the intended process. Export audit findings and metrics to a compliance dashboard, review exception expiry, and test constraint changes like code.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate stages enforcement through shift-left, admission, and audit, uses scoped actions for safe rollout, and governs exceptions with evidence.",
+      "source": {
+        "title": "Enforcement points in Gatekeeper",
+        "publisher": "Gatekeeper",
+        "url": "https://open-policy-agent.github.io/gatekeeper/website/docs/enforcement-points/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.ai-agent-operations:junior:1",
+      "competencyKey": "platform.ai-agent-operations",
+      "level": "junior",
+      "question": "A product team wants to launch an LLM agent that calls tools in a loop to complete customer requests. Explain why agents are riskier to operate than a single model call and what guardrails you would require before launch.",
+      "modelAnswer": "Anthropic describes agents as LLMs using tools based on environmental feedback in a loop, where the model directs its own process. That autonomy makes them harder to operate than a single completion: they raise costs and latency, and errors can compound across steps. Anthropic recommends starting with the simplest solution and only increasing complexity when needed, and including stopping conditions such as a maximum number of iterations to maintain control. Before launch I would require a hard iteration and token or cost budget, timeouts and circuit breakers around tools, clear tool documentation and error handling, evaluation in sandboxed tests, full tracing of prompts, tool calls, and results, human checkpoints for high-risk actions, a kill switch, and a defined fallback path.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate names autonomy-driven failure modes such as compounding errors and cost, and requires concrete budgets, guardrails, tracing, evaluation, and a kill switch.",
+      "source": {
+        "title": "Building effective AI agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.ai-agent-operations:mid:1",
+      "competencyKey": "platform.ai-agent-operations",
+      "level": "mid",
+      "question": "During peak hours your AI agent service keeps getting HTTP 429 responses from the model provider. Explain how provider rate limits work and how you would handle them in the client without causing a retry storm.",
+      "modelAnswer": "Anthropic's Messages API rate limits are measured in requests per minute (RPM), input tokens per minute (ITPM), and output tokens per minute (OTPM) for each model class. Exceeding any one returns a 429 error identifying which limit was exceeded. When the response carries a retry-after header, wait that many seconds before retrying, and honor it even if your own backoff would retry sooner. Use bounded exponential backoff with jitter, cap concurrent requests and queue depth, and put timeouts on calls so stalled streams do not hold capacity. Distinguish rate-limit 429s from the 429 returned at the tier's monthly spend cap: the spend-cap response uses the same rate_limit_error type with error_code enforced_spend_limit_reached, has no retry-after header, and retrying (including SDK automatic retries) fails until access resumes, so alert operators instead of looping; a user-set spend limit below the cap returns HTTP 400 invalid_request_error rather than a 429. Track 429 rate, token usage, queue latency, and provider errors, and shed or degrade non-critical work first.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate distinguishes RPM, ITPM, and OTPM, respects retry-after, separates spend-limit stops, and adds bounded retries, concurrency limits, and monitoring.",
+      "source": {
+        "title": "Rate limits",
+        "publisher": "Anthropic",
+        "url": "https://platform.claude.com/docs/en/api/rate-limits"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.ai-agent-operations:senior:1",
+      "competencyKey": "platform.ai-agent-operations",
+      "level": "senior",
+      "question": "Design the production operations standard for a shared agent and model-serving platform. What should it require for observability, failure handling, capacity and throughput, security and excessive agency, versioning, and cost, and what does the AWS Generative AI Lens emphasize?",
+      "modelAnswer": "The AWS Well-Architected Generative AI Lens extends the framework across its pillars. For operational excellence it calls for consistent model output quality, monitoring and managing operational health, traceability, automated lifecycle management, and criteria for model customization. For security: protect generative AI endpoints, mitigate harmful outputs and excessive agency, monitor and audit events, secure prompts, and address model poisoning. For reliability: handle throughput requirements, maintain reliable component communication, implement observability, handle failures gracefully, version artifacts, distribute inference, and verify completion of distributed tasks. Performance and cost pillars add model performance measurement, compute optimization, data retrieval, and cost management. I would translate that into shared SLOs across model and tool spans, per-tenant quotas and load shedding, bounded agent loops with approval for risky tools, versioned models, prompts, and policies with rollback, failure and red-team testing, and unit-cost tracking.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate translates the lens into concrete controls across observability, security and excessive agency, reliability and throughput, versioning, and cost.",
+      "source": {
+        "title": "Generative AI Lens - AWS Well-Architected Framework",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/generative-ai-lens.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.model-gateway-reliability:junior:1",
+      "competencyKey": "platform.model-gateway-reliability",
+      "level": "junior",
+      "question": "A product team is adding a second LLM provider and wants central visibility and control over model calls. Explain what an AI or model gateway does and how features like rate limiting and caching help protect shared capacity.",
+      "modelAnswer": "An AI gateway sits between your applications and one or more model providers. Instead of each app embedding provider-specific calls, it forwards requests to providers such as OpenAI, Anthropic, Google Gemini, or Workers AI and gives a central place to observe requests, tokens, latency, errors, and cost through analytics and logging. It can enforce rate limits on how many requests your application receives in a time window, so one app or tenant cannot exhaust shared provider capacity. Caching serves repeated requests from the gateway cache instead of the provider, cutting latency and cost. Retries, model fallback, and routing keep requests working when a provider errors or times out. For shared capacity I would also set request timeouts and per-tenant limits so slow calls do not tie up workers or starve other traffic.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate explains the gateway's role and gives concrete capacity protections like per-tenant rate limits, caching, timeouts, and fallback.",
+      "source": {
+        "title": "Overview · Cloudflare AI Gateway docs",
+        "publisher": "Cloudflare Docs",
+        "url": "https://developers.cloudflare.com/ai-gateway/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.model-gateway-reliability:mid:1",
+      "competencyKey": "platform.model-gateway-reliability",
+      "level": "mid",
+      "question": "You are configuring a LiteLLM Router in front of two deployments of the same model. Explain how you would combine routing strategy, per-deployment RPM and TPM limits, retries, fallbacks, and cooldowns so one failing or throttled deployment does not break requests.",
+      "modelAnswer": "Register both deployments under one model name with their RPM and TPM limits. Choose a routing strategy deliberately: simple-shuffle is the recommended fast default, while latency-based or least-busy strategies can fit deployments with different latency or load; LiteLLM warns usage-based routing adds Redis latency and is not recommended for production, though its async rate-limit-aware mode filters out deployments whose RPM or TPM limits are exceeded so traffic goes to one with headroom. Set num_retries for transient failures—LiteLLM applies exponential backoff for rate-limit errors—and configure fallbacks to a backup model group if retries still fail. When a deployment exceeds allowed_fails, the router puts it in cooldown for cooldown_time seconds and skips it, retrying after the cooldown expires. Use Redis in production to share cooldown state and usage counts across router instances, add call timeouts, and monitor errors, cooldown events, and latency.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate combines capacity-aware routing with retries, fallbacks, and shared cooldown state, and explains why each layer is needed.",
+      "source": {
+        "title": "Router - Load Balancing",
+        "publisher": "LiteLLM",
+        "url": "https://docs.litellm.ai/docs/routing"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.model-gateway-reliability:senior:1",
+      "competencyKey": "platform.model-gateway-reliability",
+      "level": "senior",
+      "question": "During peak, one tenant's batch traffic saturates your shared model gateway while a provider starts returning 503s. Design the gateway routing and control plane to keep interactive traffic working, cap spend, and degrade gracefully across providers.",
+      "modelAnswer": "Use a named, versioned gateway routing policy such as a dynamic route that evaluates request metadata—tenant, plan, workload class, and other keys your app attaches—before choosing a model; rules read metadata only, so keep routing facts there rather than in the body. Use conditional branches to separate interactive and batch routes: give interactive traffic priority to providers with fallbacks and protected quotas, while batch gets lower-priority or cheaper models and throttles or falls back when capacity tightens. Enforce per-key and per-tenant rate limits and budget limits with fallback branches, or policies that reject requests when quotas are exceeded, and use percentage nodes to ramp traffic to new models or providers gradually. Add timeouts and bounded retries and put a cooldown or circuit breaker around a provider returning 503s; log or trace which route version, step, and model served each request. Cap token budgets and concurrency, cache safe responses, monitor per-tenant usage, fallback rate, latency, and spend, and roll back policies by deploying the previous version.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate enforces priority and budgets inside routing, fails over with protection for the failing provider, and instruments spend and degradation.",
+      "source": {
+        "title": "Dynamic routes · Cloudflare AI Gateway docs",
+        "publisher": "Cloudflare Docs",
+        "url": "https://developers.cloudflare.com/ai-gateway/features/routing/dynamic-routing/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.multi-cloud-edge-resilience:junior:1",
+      "competencyKey": "platform.multi-cloud-edge-resilience",
+      "level": "junior",
+      "question": "A service runs in two AWS Regions. Compare Route 53 failover, latency, weighted, and geolocation routing policies, give a use case for each, and explain what active-passive failover means.",
+      "modelAnswer": "Route 53 routing policy determines how DNS answers queries. Failover routing configures active-passive failover, so the standby record is used only when the primary is unavailable. Latency routing is for resources in multiple Regions and sends users to the Region that provides the best latency, which suits active-active performance. Weighted routing sends traffic to multiple resources in proportions you specify, useful for gradual migrations or splitting traffic between fleets. Geolocation routing sends users based on where they are, for data residency or localized content. Remember that DNS answers are cached by resolvers and clients, so TTLs and retry behavior affect how quickly policy changes or failover take effect; test the failover path end to end and monitor users in each Region.",
+      "rubricSignal": "Technical Accuracy and Communication & Clarity: the candidate matches each policy to its use case, explains active-passive failover, and notes DNS caching and endpoint health monitoring.",
+      "source": {
+        "title": "Choosing a routing policy",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.multi-cloud-edge-resilience:mid:1",
+      "competencyKey": "platform.multi-cloud-edge-resilience",
+      "level": "mid",
+      "question": "After a deploy, users still receive stale configuration from your CDN edge cache even though the origin is updated. Explain how you would purge or invalidate the content, verify it worked, and prevent this next time.",
+      "modelAnswer": "Cloudflare offers purge and invalidation. Purge removes cached content so the next request goes to the origin; purging by URL is recommended for precision, with tag, hostname, prefix, or purge-everything alternatives. Invalidation marks content stale instead of removing it: Cloudflare revalidates on the next request and reuses content that has not changed. A successful purge API request returns HTTP 200 only to confirm receipt, not that the asset was cached or evicted, so verify by requesting the asset and checking that CF-Cache-Status is no longer HIT. Wire precise purges—by single-file URL (the recommended method) or cache tag—into the deploy pipeline instead of purging everything, account for per-account purge and invalidation rate limits, and version static asset URLs or cache keys so new deploys do not collide with old entries. Monitor cache status and purge failures.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate distinguishes purge from invalidation, verifies with cache-status evidence, and automates precise invalidation with rate limits in mind.",
+      "source": {
+        "title": "Purge cache · Cloudflare Cache (CDN) docs",
+        "publisher": "Cloudflare Docs",
+        "url": "https://developers.cloudflare.com/cache/how-to/purge-cache/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.multi-cloud-edge-resilience:senior:1",
+      "competencyKey": "platform.multi-cloud-edge-resilience",
+      "level": "senior",
+      "question": "Design connectivity and traffic management for a critical service that runs across two cloud providers and on-premises, so a single provider outage does not take it down and users are not hairpinned through another region. What connectivity, isolation, routing, and validation would you require?",
+      "modelAnswer": "Treat each provider and the data center as independent failure domains, with workloads and data replicated where the RPO allows and an explicit active-active or active-passive decision per service. For private connectivity, use redundant interconnects in different metros and edge availability domains to achieve high availability, Cross-Cloud Interconnect or equivalent for cloud-to-cloud paths instead of sending private traffic over the public internet, and a hub such as Network Connectivity Center so on-premises, other-cloud, and VPC spokes are managed centrally. Keep security appliances and firewalls in the path, and use zero-trust service mesh mTLS with SNI-based east-west gateways and workload identity federation for cross-cloud calls. At the edge, steer traffic with global load balancing or DNS health checks and keep data/session locality so requests do not hairpin. Validate with regular failover game days.",
+      "rubricSignal": "Confidence & Delivery and Practical Application: the candidate commits to a clear failure-domain and data-locality position, states RPO and RTO assumptions explicitly, and backs it with private connectivity and tested failover.",
+      "source": {
+        "title": "Networking for hybrid and multi-cloud workloads: Reference architectures",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/architecture/network-hybrid-multicloud"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.chaos-resilience-program:junior:1",
+      "competencyKey": "platform.chaos-resilience-program",
+      "level": "junior",
+      "question": "Explain what a chaos experiment is, why you start by defining steady state, and why blast-radius controls are mandatory before testing in production.",
+      "modelAnswer": "Chaos engineering is the discipline of experimenting on a system to build confidence that it can withstand turbulent conditions in production. Following the Principles of Chaos, an experiment starts by defining a measurable steady-state output—throughput, error rates, latency percentiles, or business metrics—and hypothesizing that steady state will hold in both a control group and an experimental group. You then introduce a realistic variable such as a crashed server, malformed response, network partition, or traffic spike and try to disprove the hypothesis by comparing the groups. Production traffic exposes behaviors test environments hide, so experiments must minimize blast radius: limit the affected percentage or targets, monitor, and include stop conditions. The harder it is to disrupt steady state, the more confidence you have, and any weakness found becomes a target for improvement.",
+      "rubricSignal": "Technical Accuracy and Depth of Knowledge: the candidate defines chaos engineering through a steady-state hypothesis and control group, explains production realism, and treats blast-radius minimization as a core principle.",
+      "source": {
+        "title": "Principles of Chaos Engineering",
+        "publisher": "Principles of Chaos Engineering",
+        "url": "https://principlesofchaos.org/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.chaos-resilience-program:mid:1",
+      "competencyKey": "platform.chaos-resilience-program",
+      "level": "mid",
+      "question": "Your team wants to verify a service survives an impaired backing dependency. Using AWS Fault Injection Service, design a bounded experiment: what are the template components, what safeguards do you configure, and what would you do first?",
+      "modelAnswer": "AWS FIS performs fault injection experiments based on the principles of chaos engineering, creating disruptive events so you can observe how a workload responds. An experiment template contains actions (what FIS does, for how long), targets (specific resources or a group selected by tags or state), and stop conditions. A stop condition is an Amazon CloudWatch alarm that stops the experiment automatically if it reaches a threshold you define; FIS also provides controls and guardrails and can roll back the experiment. Because FIS takes real actions on real resources, first complete a planning phase and run the experiment in a pre-production environment. Keep targets narrow to limit blast radius, restrict permissions with a dedicated role, notify stakeholders, monitor business and technical signals, and review results before expanding.",
+      "rubricSignal": "Technical Accuracy and Practical Application: the candidate names template components and stop conditions, starts in pre-production with narrow targets, and ties safeguards to a defined limit.",
+      "source": {
+        "title": "What is AWS Fault Injection Service?",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/fis/latest/userguide/what-is.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer:platform.chaos-resilience-program:senior:1",
+      "competencyKey": "platform.chaos-resilience-program",
+      "level": "senior",
+      "question": "Leadership wants fewer surprise outages and asks you to design a quarterly resilience-validation program using fault injection. How would you choose experiments, set safeguards, run them safely, and turn findings into tracked reliability improvements?",
+      "modelAnswer": "Run the program from risk and evidence, following AWS FIS planning guidance. Start by reviewing outage history and identifying services with the largest customer impact, then consult teams about what worries them and what they assume cannot fail; hypothesis testing can expose confirmation bias. Review application architecture, components, dependencies, and recovery procedures before injecting faults. Define steady-state technical and business metrics, write hypotheses with an expected impact threshold, and configure CloudWatch alarms as stop conditions that automatically stop experiments. Ensure monitoring and alerting are in place, start in test or pre-production environments, and begin with small actions before expanding blast radius; use experiment templates for repeatable game days. Record each result, convert weaknesses into owned remediation items in the reliability backlog, re-test after fixes, and report experiment coverage, recovery-time improvement, and outstanding risks to leadership each quarter.",
+      "rubricSignal": "Depth of Knowledge and Practical Application: the candidate builds a risk-based, hypothesis-driven program with stop conditions and staged blast radius, and closes the loop from findings to tracked remediation and reporting.",
+      "source": {
+        "title": "Planning your AWS FIS experiments",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/fis/latest/userguide/getting-started-planning.html"
+      }
+    }
+  ]
+}
