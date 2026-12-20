@@ -1,0 +1,446 @@
+{
+  "profileKey": "cloud-solutions-architect",
+  "profileVersion": 6,
+  "competencies": {
+    "cloud.reference-architecture": [
+      {
+        "kind": "knowledge",
+        "title": "Cloud design patterns - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/",
+        "notes": "Catalog of cloud design patterns for distributed systems, including CQRS, Saga, Strangler Fig, Retry, Circuit Breaker and Queue-Based Load Leveling, each with context, issues, solution and trade-offs. Use it to compare patterns and justify choices across availability, resilience, security and operational complexity."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Architecture styles - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/",
+        "notes": "Compares common application architecture styles, including N-tier, web-queue-worker, microservices, event-driven and big data, and explains when each style fits and what trade-offs it introduces. Useful for choosing between monolith, service-based and event-driven designs for a workload."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Design principles for Azure applications - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/design-principles/",
+        "notes": "Summarizes design principles for building reliable, secure, cost-effective and operable Azure applications, with links to detailed patterns and technology guidance. Use it as a review checklist when evaluating a proposed solution's quality attributes and trade-offs."
+      }
+    ],
+    "cloud.azure-platform-services": [
+      {
+        "kind": "knowledge",
+        "title": "Choose an Azure compute service - decision tree",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree",
+        "notes": "A decision tree and comparison guidance for selecting Azure compute services such as App Service, Azure Functions, containers, Azure Kubernetes Service and virtual machines. Helps justify hosting choices for a workload based on scaling, operational burden, control and cost."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Asynchronous messaging options in Azure - service comparison",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/messaging",
+        "notes": "Compares Azure messaging services such as Service Bus, Event Grid, Event Hubs and Azure Storage queues, and explains events versus messages, delivery guarantees and ordering. Useful for choosing a broker for fan-out, streaming and backend integration scenarios."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Introduction to Azure Service Bus messaging",
+        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-messaging-overview",
+        "notes": "Introduces Azure Service Bus concepts including queues, topics and subscriptions, message sessions, dead-lettering and delivery guarantees. Helps design reliable brokered messaging and decouple backend workloads."
+      }
+    ],
+    "cloud.resilience-dr": [
+      {
+        "kind": "knowledge",
+        "title": "Reliability design principles - Azure Well-Architected Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/reliability/principles",
+        "notes": "Azure Well-Architected reliability design principles covering how to design workloads for failure and recovery, set realistic targets, test resilience and monitor health. Good grounding for availability, recovery and graceful-degradation decisions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What are business continuity, high availability, and disaster recovery?",
+        "url": "https://learn.microsoft.com/en-us/azure/reliability/concept-business-continuity-high-availability-disaster-recovery",
+        "notes": "Defines business continuity, high availability and disaster recovery in Azure and explains concepts such as RTO, RPO, failure types and recovery strategies. Useful for setting recovery objectives and choosing backup, failover and multi-region approaches."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What are Azure availability zones?",
+        "url": "https://learn.microsoft.com/en-us/azure/reliability/availability-zones-overview",
+        "notes": "Explains Azure availability zones, how regions are structured, and how zonal and zone-redundant resources protect workloads from datacenter failures. Supports designing for zone and regional failure scenarios."
+      }
+    ],
+    "cloud.network-architecture": [
+      {
+        "kind": "knowledge",
+        "title": "Hub-spoke network topology in Azure - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/networking/architecture/hub-spoke",
+        "notes": "Describes the hub-spoke network topology in Azure for sharing gateways, security services and connectivity across virtual networks, including design considerations and traffic flows. Useful for hybrid connectivity, segmentation and multi-VNet designs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What is a private endpoint? - Azure Private Link",
+        "url": "https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview",
+        "notes": "Explains Azure Private Link private endpoints, which connect Azure PaaS services to a virtual network through a private IP address and remove exposure to the public internet. Supports designing private, segmented traffic paths to Azure services."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Azure Private DNS overview",
+        "url": "https://learn.microsoft.com/en-us/azure/dns/private-dns-overview",
+        "notes": "Explains Azure Private DNS zones and how private name resolution works for virtual networks and private endpoints. Useful when designing DNS for hub-spoke, hybrid and private endpoint architectures."
+      }
+    ],
+    "cloud.identity-governance": [
+      {
+        "kind": "knowledge",
+        "title": "What is an Azure landing zone? - Cloud Adoption Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/",
+        "notes": "Introduces Azure landing zones, the separation between platform and application landing zones, the design areas and reference architectures. Useful for designing subscription structure, identity, policy and governance guardrails across environments."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Azure identity and access management design area - Cloud Adoption Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/identity-access",
+        "notes": "Cloud Adoption Framework guidance for the identity and access management design area in Azure landing zones, covering Microsoft Entra ID, access management and related identity design decisions. Useful for planning least-privilege access and landing-zone identity governance."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Overview of Azure Policy",
+        "url": "https://learn.microsoft.com/en-us/azure/governance/policy/overview",
+        "notes": "Explains Azure Policy for enforcing organizational standards and assessing compliance at scale through policy definitions, initiatives and remediation. Core reading for policy-as-code guardrails and subscription governance."
+      }
+    ],
+    "cloud.zero-trust-security": [
+      {
+        "kind": "knowledge",
+        "title": "Zero Trust as a security foundation",
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/zero-trust-overview",
+        "notes": "Introduces the Zero Trust security model, its guiding principles and how the strategy maps to identity, endpoints, applications, data, infrastructure and networks. Useful for redesigning trust boundaries and removing implicit trust inside a network."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Azure encryption overview",
+        "url": "https://learn.microsoft.com/en-us/azure/security/fundamentals/encryption-overview",
+        "notes": "Describes how Azure encrypts data at rest and in transit, including encryption models, key management options and service-level encryption features. Good reference for choosing encryption controls for sensitive data."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Defender for Cloud overview",
+        "url": "https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-cloud-introduction",
+        "notes": "Introduces Microsoft Defender for Cloud, covering cloud security posture management, Secure Score, regulatory compliance and workload protection across Azure, multicloud and hybrid environments. Useful for designing continuous security posture controls."
+      }
+    ],
+    "cloud.data-architecture": [
+      {
+        "kind": "knowledge",
+        "title": "Get started with database architecture design - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/databases/database-get-started",
+        "notes": "Provides an overview of database architecture design on Azure, including technology choices, solution ideas and reference architectures for operational and analytical workloads. A starting point for selecting data stores and data architectures."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Understand data store models - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models",
+        "notes": "Compares data store models such as relational, document, key-value, column-family, graph, search, time-series and ledger stores, including use cases and trade-offs. Helps choose an operational data store based on data shape, consistency and access patterns."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Choose an analytical data store in Azure - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/analytical-data-stores",
+        "notes": "Evaluates analytical data store options for big data workloads and compares database models and capabilities using selection criteria and a capability matrix. Useful for separating analytical workloads from operational databases and choosing a warehouse or analytics store."
+      }
+    ],
+    "cloud.integration-api-architecture": [
+      {
+        "kind": "knowledge",
+        "title": "Web API design best practices - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design",
+        "notes": "Covers RESTful web API design best practices, including resource modeling, versioning, pagination, asynchronous operations and error handling. Useful for designing contracts that evolve without breaking consumers."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Event-driven architecture style - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven",
+        "notes": "Describes the event-driven architecture style, the difference between events and messages, and its benefits and challenges such as delivery guarantees and ordering. Supports designing asynchronous integration and service boundaries."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Asynchronous request-reply pattern - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+        "notes": "Describes the asynchronous request-reply pattern for decoupling long-running backend operations from clients by returning an immediate acknowledgement and exposing a status endpoint for polling. Useful for designing resilient synchronous-to-asynchronous boundaries."
+      }
+    ],
+    "cloud.ai-solution-architecture": [
+      {
+        "kind": "knowledge",
+        "title": "Design and develop a RAG solution on Azure - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide",
+        "notes": "End-to-end Azure Architecture Center guidance for designing and evaluating a retrieval-augmented generation solution, covering ingestion, chunking, embedding, retrieval, prompt flow and evaluation. Useful for architecting RAG assistants over private documents."
+      },
+      {
+        "kind": "knowledge",
+        "title": "AI agent orchestration patterns - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns",
+        "notes": "Describes AI agent orchestration patterns such as sequential, concurrent, group chat, handoff and magentic, with trade-offs for coordinating agents and tools. Useful for choosing an agent workflow design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Top 10 for LLM Applications",
+        "url": "https://genai.owasp.org/llm-top-10/",
+        "notes": "OWASP's Top 10 risk list for large language model applications, including prompt injection, sensitive information disclosure, excessive agency and supply chain risks. Useful for threat-modeling AI features and selecting guardrails and controls."
+      }
+    ],
+    "cloud.cost-finops": [
+      {
+        "kind": "knowledge",
+        "title": "FinOps Framework - FinOps Foundation",
+        "url": "https://www.finops.org/framework/",
+        "notes": "The FinOps Foundation's framework describing FinOps principles, personas, domains, capabilities and maturity model for managing cloud spend. Useful for structuring cost accountability, showback and unit economics across teams."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Cost Optimization design principles - Azure Well-Architected Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/cost-optimization/principles",
+        "notes": "Azure Well-Architected cost optimization design principles covering cost models and budgets, usage and rate optimization, cost guardrails, and monitoring and right-sizing over time. Useful for framing cost trade-offs and guardrails in workload design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Overview of Cost Management - Microsoft Cost Management",
+        "url": "https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/overview-cost-management",
+        "notes": "Explains Microsoft Cost Management capabilities for analyzing, monitoring and optimizing Azure costs, including cost analysis, budgets, alerts and allocations. Useful for designing tagging, showback and anomaly controls."
+      }
+    ],
+    "cloud.operability-slo": [
+      {
+        "kind": "knowledge",
+        "title": "Architecture strategies for designing a monitoring system - Azure Well-Architected Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability",
+        "notes": "Azure Well-Architected guidance for designing a monitoring stack, covering health and KPI models, structured telemetry, correlation IDs, traces, storage and retention, alerting on health states and scalable telemetry pipelines. Useful for designing observability and actionable alerting."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Service Level Objectives - Google SRE Book",
+        "url": "https://sre.google/sre-book/service-level-objectives/",
+        "notes": "Chapter from Google's Site Reliability Engineering book explaining service-level indicators, objectives and agreements, error budgets and how to choose and measure reliability targets. Useful for defining SLIs/SLOs and error-budget policy."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Observability primer - OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/concepts/observability-primer/",
+        "notes": "OpenTelemetry's primer on observability concepts, explaining logs, metrics, traces and baggage and why they help diagnose distributed systems. Useful for understanding telemetry signals and instrumentation foundations."
+      }
+    ],
+    "cloud.performance-scalability": [
+      {
+        "kind": "knowledge",
+        "title": "Architecture strategies for capacity planning - Azure Well-Architected Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/capacity-planning",
+        "notes": "Azure Well-Architected guidance on capacity planning: gathering utilization data, forecasting demand scenarios, determining resource requirements, understanding resource limits and scaling. Useful for sizing workloads for growth and peak load without over- or under-provisioning."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Caching guidance - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/caching",
+        "notes": "Azure Architecture Center guidance on caching, covering caching patterns, expiration and eviction, consistency considerations and when to use application, distributed or content caching. Useful for deciding what to cache and how to handle invalidation trade-offs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Rate Limiting pattern - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern",
+        "notes": "Describes the rate limiting pattern to control how much resources or services are consumed, protecting services from overload and abuse, with implementation approaches and trade-offs. Useful for designing throttling and fairness controls for APIs."
+      }
+    ],
+    "cloud.modernization-migration": [
+      {
+        "kind": "knowledge",
+        "title": "Migration strategies - Cloud Adoption Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/migration/rationalization-strategies",
+        "notes": "Cloud Adoption Framework guidance for selecting a migration strategy per workload, comparing options such as retire, rehost, replatform, refactor, rearchitect, rebuild and replace. Useful for rationalizing an application portfolio and justifying migration effort versus value."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Strangler Fig pattern - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/strangler-fig",
+        "notes": "Describes the Strangler Fig pattern for incrementally migrating a legacy system by routing traffic through a facade and gradually replacing pieces with new services. Useful for planning modernization sequencing, coexistence and safe cutovers."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Plan your cloud modernization - Cloud Adoption Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/modernize/plan-cloud-modernization",
+        "notes": "Cloud Adoption Framework guide to planning modernization, covering strategy selection (replatform, refactor, rearchitect), phased execution, governance, deployment approaches, risk mitigation and stakeholder approval. Useful for structuring a modernization roadmap and business case."
+      }
+    ],
+    "cloud.architecture-governance": [
+      {
+        "kind": "knowledge",
+        "title": "How to use the Azure Well-Architected Framework documentation",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/what-is-well-architected-framework",
+        "notes": "Explains the Azure Well-Architected Framework, its five pillars, the trade-off approach and how to use assessments and guidance to review workloads. Useful for running architecture reviews and tracking remediation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Architectural Decision Records (ADRs)",
+        "url": "https://adr.github.io/",
+        "notes": "Home of the ADR community, defining architectural decision records, why recording rationale and trade-offs matters, and linking to practices, templates and tooling. Useful for documenting architecture decisions and decision logs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "AWS Well-Architected Framework",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html",
+        "notes": "AWS's Well-Architected Framework whitepaper describing its pillars and approach for evaluating and improving cloud workloads. Useful as a cross-cloud reference for Well-Architected reviews and architecture governance."
+      }
+    ],
+    "cloud.stakeholder-leadership": [
+      {
+        "kind": "knowledge",
+        "title": "Strategy for Azure adoption - Cloud Adoption Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/strategy/azure-adoption-strategy",
+        "notes": "Cloud Adoption Framework guidance for establishing an Azure adoption strategy that defines the cloud's role, sets technology preferences and measures business outcomes. Useful for connecting architecture proposals to executive goals and business value."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Planning for Azure adoption - Cloud Adoption Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/plan/azure-adoption-planning",
+        "notes": "Guidance on planning Azure adoption by establishing a cloud operating model, assigning responsibilities, managing finances and developing organizational capabilities. Useful for aligning teams, roles and stakeholders around a delivery model."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Who Needs an Architect? - Martin Fowler (IEEE Software)",
+        "url": "https://martinfowler.com/ieeeSoftware/whoNeedsArchitect.pdf",
+        "notes": "Classic IEEE Software article by Martin Fowler examining what architecture and the architect's role actually mean, and arguing against architect-as-gatekeeper in favor of guiding teams and communicating intent. Useful for reflecting on technical leadership and coaching delivery teams."
+      }
+    ],
+    "cloud.delivery-engineering": [
+      {
+        "kind": "knowledge",
+        "title": "Architecture strategies for safe deployment practices - Azure Well-Architected Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments",
+        "notes": "Azure Well-Architected guidance on safe deployment practices that progressively expose changes and limit release risk, such as canary and ring-based deployments, feature flags and rollback strategies. Useful for designing CI/CD and release engineering approaches."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What is Bicep? - Azure Resource Manager",
+        "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview",
+        "notes": "Introduces Bicep, a declarative domain-specific language for deploying Azure resources, and explains its benefits over JSON ARM templates. Useful for infrastructure-as-code design choices and environment separation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What is OpenGitOps? - GitOps principles and standards",
+        "url": "https://opengitops.dev/",
+        "notes": "OpenGitOps defines the GitOps principles: declarative desired state, versioned and immutable state, state pulled automatically and continuously reconciled, plus community standards and education. Useful for designing GitOps-based delivery workflows."
+      }
+    ],
+    "cloud.quality-test-strategy": [
+      {
+        "kind": "knowledge",
+        "title": "The Practical Test Pyramid - Martin Fowler",
+        "url": "https://martinfowler.com/articles/practical-test-pyramid.html",
+        "notes": "Detailed guide to the test pyramid, explaining test sizes and layers such as unit, integration, contract, end-to-end and UI tests and how to balance the test suite. Useful for defining a test strategy and justifying test coverage investments."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Architecture strategies for testing - Azure Well-Architected Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/testing",
+        "notes": "Azure Well-Architected guidance on formalizing a test strategy and plan, using a layered test pyramid, applying test types such as integration, contract, load, stress and security testing, and managing test assets. Useful for defining quality gates and non-functional testing."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Pact Docs - Introduction to contract testing",
+        "url": "https://docs.pact.io/",
+        "notes": "Introduces Pact and consumer-driven contract testing for HTTP and message integrations, explaining how contracts catch breaking changes without brittle end-to-end tests. Useful for designing integration and contract test coverage across services."
+      }
+    ],
+    "cloud.ai-assisted-engineering": [
+      {
+        "kind": "knowledge",
+        "title": "Governance controls for GitHub Copilot",
+        "url": "https://docs.github.com/en/copilot/concepts/enterprise/governance-controls",
+        "notes": "Describes the controls enterprises and organizations use to govern GitHub Copilot, including seat assignment, network settings, policies, model settings, enterprise managed settings, budgets, rulesets and audit logs. Useful for setting guardrails and accountability for AI coding tools."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST AI Risk Management Framework (AI RMF 1.0)",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+        "notes": "NIST's voluntary AI Risk Management Framework, organized around the Govern, Map, Measure and Manage functions for building trustworthy AI into design, development, use and evaluation. Useful for structuring AI governance, risk controls and accountability."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Responsible AI in Azure workloads - Azure Well-Architected Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/ai/responsible-ai",
+        "notes": "Azure Well-Architected guidance on responsible AI in workloads, covering policy and governance, safe user experiences, agentic AI safeguards such as auditability and human oversight, content safety, and appropriate data handling. Useful for designing AI-assisted engineering controls and accountability."
+      }
+    ],
+    "cloud.ai-agent-landing-zone": [
+      {
+        "kind": "knowledge",
+        "title": "What is Microsoft Entra Agent ID?",
+        "url": "https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id",
+        "notes": "Introduces Microsoft Entra Agent ID, the identity and security framework for creating, discovering, governing and protecting AI agent identities at enterprise scale. Useful for designing agent identity, authentication and least-privilege access."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Architecture and governance for AI agents - Cloud Adoption Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ai-agents/architecture-governance",
+        "notes": "Cloud Adoption Framework guidance on extending Azure landing zones and governance to AI agents, covering platform and workload landing zones, Azure Policy, responsible AI, sovereignty, central agent inventory, data governance, agent identity and security. Useful for designing agent guardrails across subscriptions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Baseline Microsoft Foundry chat reference architecture in an Azure landing zone",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-landing-zone",
+        "notes": "Reference architecture for deploying Microsoft Foundry, Foundry Agent Service and a chat application in an Azure workload landing zone, covering hub-spoke networking, private endpoints and DNS, managed egress through Azure Firewall, Azure Policy and monitoring. Useful for designing isolated agent landing zones."
+      }
+    ],
+    "cloud.multi-region-ai-resilience": [
+      {
+        "kind": "knowledge",
+        "title": "High availability and resiliency for Microsoft Foundry projects and Agent Services",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/how-to/high-availability-resiliency",
+        "notes": "Microsoft Foundry guidance for planning multiregion deployments and failover for Foundry projects and Agent Service, including hot/hot, hot/warm and hot/cold strategies, RTO/RPO trade-offs, zone redundancy, state-store backup and model deployment resilience. Useful for designing AI failover and capacity plans."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Develop a disaster recovery plan for multi-region deployments - Azure Well-Architected Framework",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/design-guides/disaster-recovery",
+        "notes": "Azure Well-Architected design guide for building a disaster recovery plan for multi-region deployments, organized around reliability objectives, recovery steps, data integrity and testing. Useful for structuring recovery runbooks and drills."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Understanding deployment types in Microsoft Foundry Models",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types",
+        "notes": "Compares Microsoft Foundry model deployment types such as Global Standard, Data Zone, Standard (regional), Provisioned and Batch, and explains their data residency, pricing and capacity characteristics. Useful for choosing deployment topologies that balance residency, availability and cost."
+      }
+    ],
+    "cloud.sustainability-cost-design": [
+      {
+        "kind": "knowledge",
+        "title": "The Principles of Sustainable Software Engineering - Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/training/modules/sustainable-software-engineering-overview/",
+        "notes": "Microsoft Learn module introducing the principles of sustainable software engineering, including carbon efficiency, energy efficiency, carbon awareness and hardware efficiency. Useful for framing carbon-aware design trade-offs around cost, region and scheduling."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What is carbon optimization in Azure?",
+        "url": "https://learn.microsoft.com/en-us/azure/carbon-optimization/overview",
+        "notes": "Explains Azure Carbon Optimization, which helps organizations measure and reduce the carbon emissions associated with their Azure resources through emissions data, recommendations and exports. Useful for designing cost and carbon dashboards and reduction targets."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Green Software Patterns",
+        "url": "https://patterns.greensoftware.foundation/",
+        "notes": "Curated catalog of green software patterns organized by software lifecycle (requirements, architecture, design, development, operations) and role, including patterns for solution architects and infrastructure engineers. Useful for concrete techniques to reduce energy use and carbon across cloud workloads."
+      }
+    ],
+    "cloud.confidential-computing-sovereignty": [
+      {
+        "kind": "knowledge",
+        "title": "Azure confidential computing overview",
+        "url": "https://learn.microsoft.com/en-us/azure/confidential-computing/overview",
+        "notes": "Introduces Azure confidential computing for protecting data in use with hardware-based trusted execution environments, and describes confidential computing offerings and scenarios. Useful for selecting controls for sensitive workloads that must stay protected while being processed."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Overview of key management in Azure",
+        "url": "https://learn.microsoft.com/en-us/azure/security/fundamentals/key-management",
+        "notes": "Compares Azure key management options and the key hierarchy, covering platform-managed and customer-managed keys, Azure Key Vault, Managed HSM and key custody scenarios. Useful for deciding who controls encryption keys for sovereign and regulated workloads."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What is Microsoft Sovereign Cloud?",
+        "url": "https://learn.microsoft.com/en-us/azure/azure-sovereign-clouds/microsoft-sovereign-cloud",
+        "notes": "Explains Microsoft Sovereign Cloud (formerly Microsoft Cloud for Sovereignty), its Sovereign Public Cloud, Sovereign Private Cloud and National Partner Cloud models, and controls such as customer-managed keys, confidential computing, policy-as-code landing zones and operational transparency. Useful for designing data residency and sovereignty architectures."
+      }
+    ]
+  }
+}

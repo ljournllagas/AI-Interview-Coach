@@ -1,0 +1,398 @@
+{
+  "profileKey": "dotnet-backend-engineer",
+  "profileVersion": 3,
+  "competencies": {
+    "dotnet.csharp-type-system": [
+      {
+        "kind": "knowledge",
+        "title": "The C# type system",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/",
+        "notes": "Official C# guide to the type system covering built-in and custom types, generics, value versus reference semantics, and the class, struct, record class, and record struct comparison matrix. Useful for grounding type-choice trade-offs such as allocation, equality, and mutability."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Nullable reference types",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/null-safety/nullable-reference-types",
+        "notes": "Explains C# nullable reference types and the compiler's null-state analysis, including nullable annotations, warnings, and how the compiler tracks null safety. Useful for designing null-safe APIs and understanding nullable warnings in existing code."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Language Integrated Query (LINQ)",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/linq/",
+        "notes": "Introduces LINQ query expressions, standard query operators, and how querying works over in-memory IEnumerable data versus remote IQueryable providers. Explains the provider model behind query translation and deferred execution."
+      }
+    ],
+    "dotnet.memory-gc": [
+      {
+        "kind": "knowledge",
+        "title": "Fundamentals of garbage collection",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals",
+        "notes": "Describes how the .NET garbage collector manages the managed heap, including generations 0, 1, and 2, the large object heap, allocation, and collection phases. Foundation for reasoning about allocation pressure, GC pauses, and memory growth."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Memory<T> and Span<T> usage guidelines",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines",
+        "notes": "Explains the owner/consumer lifetime model for Memory<T> and Span<T> and gives rules for using Span<T> in synchronous APIs and Memory<T> across async boundaries. Covers ownership and disposal of IMemoryOwner<T> to avoid buffer reuse bugs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Implement a Dispose method",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-dispose",
+        "notes": "Shows how to implement the dispose pattern for managed and unmanaged resources, including IDisposable, IAsyncDisposable, the protected Dispose(bool) method, and finalizers. Supports writing safe using and await using code with deterministic cleanup."
+      }
+    ],
+    "dotnet.async-concurrency": [
+      {
+        "kind": "knowledge",
+        "title": "Asynchronous programming with async and await",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/",
+        "notes": "Official C# guide to async and await covering why not to block on tasks, starting tasks concurrently, composing tasks, handling exceptions in async code, and how async/await differs from ContinueWith. Good foundation for avoiding sync-over-async deadlocks."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Managed threading best practices",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/threading/managed-threading-best-practices",
+        "notes": "Guidance for multithreaded .NET code covering deadlocks and race conditions, static members and static constructors, processor-count effects, and general threading recommendations. Complements async/await study with thread-safety and shared-state reasoning."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Cancellation in managed threads",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/threading/cancellation-in-managed-threads",
+        "notes": "Explains cooperative cancellation in .NET: cancellation types such as CancellationTokenSource and CancellationToken, how to listen for and respond to cancellation requests, and cooperation between library and user code. Useful for passing cancellation end to end through async APIs."
+      }
+    ],
+    "dotnet.aspnet-pipeline-di": [
+      {
+        "kind": "knowledge",
+        "title": "ASP.NET Core middleware",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/",
+        "notes": "Explains the ASP.NET Core middleware pipeline, how to build and branch pipelines with Use, Run, and Map, and the required ordering of built-in middleware such as authentication and authorization. Useful for diagnosing pipeline ordering and short-circuiting bugs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Dependency injection in ASP.NET Core",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/dependency-injection",
+        "notes": "Covers dependency injection in ASP.NET Core: service lifetimes (transient, scoped, singleton), service registration, constructor injection, and framework-provided services. Helps diagnose lifetime mismatches such as scoped services captured by singletons."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Options pattern in ASP.NET Core",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/options",
+        "notes": "Describes the ASP.NET Core options pattern for binding configuration to strongly typed settings with IOptions, IOptionsSnapshot, and IOptionsMonitor, including named options and validation. Useful for environment-specific configuration and validating settings at startup."
+      }
+    ],
+    "dotnet.api-design-validation": [
+      {
+        "kind": "knowledge",
+        "title": "RFC 9110: HTTP Semantics",
+        "url": "https://www.rfc-editor.org/info/rfc9110/",
+        "notes": "IETF standard defining HTTP semantics: methods and their safety and idempotency, status code classes, headers, and representations. Essential reference for designing REST endpoints with correct verbs, status codes, and idempotent operations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Model validation in ASP.NET Core MVC and Razor Pages",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/mvc/models/validation",
+        "notes": "Documents ASP.NET Core model validation: DataAnnotations attributes, ModelState, built-in and custom validation attributes, IValidatableObject, and validation error messages. Helps validate untrusted input at the API boundary and return clear validation errors."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Handle errors in ASP.NET Core APIs",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling-api",
+        "notes": "Explains error handling in ASP.NET Core APIs, including exception handler middleware, IExceptionHandler, and generating RFC 9457 Problem Details responses with AddProblemDetails and IProblemDetailsService. Supports consistent HTTP error contracts for failures and binding errors."
+      },
+      {
+        "kind": "knowledge",
+        "title": "ASP.NET API Versioning documentation",
+        "url": "https://dotnet.github.io/aspnet-api-versioning/",
+        "notes": "Official documentation introduction for the ASP.NET API Versioning project, explaining why explicit API versioning matters, its alignment with Microsoft REST API guidelines, and the packages supporting ASP.NET Core, Minimal APIs, controllers, gRPC, and OData. Useful for planning versioned endpoints."
+      }
+    ],
+    "dotnet.authn-authz": [
+      {
+        "kind": "knowledge",
+        "title": "Configure JWT bearer authentication in ASP.NET Core",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication",
+        "notes": "Shows how to configure JWT bearer authentication in ASP.NET Core apps, including required packages, authentication setup, authority metadata, and token validation parameters. Foundation for protecting APIs with access tokens and validating issuer and audience."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Policy-based authorization in ASP.NET Core",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/security/authorization/policies",
+        "notes": "Explains policy-based authorization in ASP.NET Core: authorization requirements, handlers, policy registration, and evaluating claims against requirements. Supports designing fine-grained authorization beyond role checks."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OpenID Connect Core 1.0",
+        "url": "https://openid.net/specs/openid-connect-core-1_0.html",
+        "notes": "OpenID Connect Core 1.0 specification defining the identity layer on top of OAuth 2.0, including ID tokens, authentication requests and responses, scopes, claims, and UserInfo. Authoritative reference for reasoning about OIDC sign-in flows and token contents."
+      }
+    ],
+    "dotnet.relational-modeling": [
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Constraints",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+        "notes": "PostgreSQL documentation on table constraints: check, not-null, unique, primary key, and foreign key constraints including referential actions. Explains how constraints enforce data integrity in the schema instead of relying only on application code."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Primary and foreign key constraints - SQL Server",
+        "url": "https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints",
+        "notes": "SQL Server documentation explaining primary key and foreign key constraints, entity and referential integrity, and cascade behaviors. Useful for modeling relationships and choosing keys in relational schemas."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Migrations Overview - EF Core",
+        "url": "https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/",
+        "notes": "EF Core migrations overview describing how to create migrations from the model, apply them to a database, and generate SQL scripts for deployment. Connects relational schema design to safe, versioned schema evolution."
+      }
+    ],
+    "dotnet.sql-query-performance": [
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Using EXPLAIN",
+        "url": "https://www.postgresql.org/docs/current/using-explain.html",
+        "notes": "Guide to reading PostgreSQL query plans with EXPLAIN and EXPLAIN ANALYZE, interpreting plan nodes, cost estimates, actual row counts, and execution time. Supports diagnosing slow queries from plans instead of guessing."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Indexes",
+        "url": "https://www.postgresql.org/docs/current/indexes.html",
+        "notes": "PostgreSQL documentation chapter on indexes, including index types such as B-tree, hash, GIN, GiST, SP-GiST, and BRIN, multicolumn and partial indexes, and how indexes support queries. Useful for reasoning about index design and query performance trade-offs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Transaction Isolation",
+        "url": "https://www.postgresql.org/docs/current/transaction-iso.html",
+        "notes": "Explains PostgreSQL transaction isolation levels (Read Committed, Repeatable Read, and Serializable) and the phenomena each prevents, including dirty read, nonrepeatable read, phantom read, and serialization anomaly. Useful for reasoning about concurrent transactions and locking."
+      }
+    ],
+    "dotnet.efcore-data-access": [
+      {
+        "kind": "knowledge",
+        "title": "Efficient Querying - EF Core",
+        "url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying",
+        "notes": "Covers writing efficient EF Core queries: projecting only needed properties, limiting result sets, pagination, avoiding cartesian explosion, loading related entities eagerly, and choosing tracking versus no-tracking. Practical for reducing query overhead and latency."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Loading Related Data - EF Core",
+        "url": "https://learn.microsoft.com/en-us/ef/core/querying/related-data/",
+        "notes": "Explains EF Core strategies for loading related data: eager loading with Include and ThenInclude, explicit loading, lazy loading, filtered includes, and single versus split queries. Helps pick the right loading strategy for each query."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Handling Concurrency Conflicts - EF Core",
+        "url": "https://learn.microsoft.com/en-us/ef/core/saving/concurrency",
+        "notes": "Explains optimistic concurrency in EF Core using concurrency tokens, how DbUpdateConcurrencyException is detected, and strategies for resolving conflicts. Useful for preventing silent lost updates when multiple users edit the same row."
+      }
+    ],
+    "dotnet.messaging-async-workflows": [
+      {
+        "kind": "knowledge",
+        "title": "Introduction to Azure Service Bus Messaging",
+        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-messaging-overview",
+        "notes": "Overview of Azure Service Bus messaging: queues, topics and subscriptions, publish/subscribe patterns, message sessions, and delivery features such as dead-lettering and duplicate detection. Good starting point for asynchronous workflow and queue concepts."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Message Transfers, Locks, and Settlement - Azure Service Bus",
+        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement",
+        "notes": "Explains Service Bus receive modes (ReceiveAndDelete and PeekLock), message locks and renewal, settlement actions (complete, abandon, defer, dead-letter), and at-least-once versus at-most-once delivery. Core reading for retries, lock expiry, and duplicate processing."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Service Bus Dead-Letter Queues",
+        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues",
+        "notes": "Describes Service Bus dead-letter queues, why messages are moved there (such as max delivery count, TTL expiration, or application dead-lettering), and how to inspect and process them. Useful for designing poison-message handling and failure recovery."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Transactional Outbox pattern with Azure Cosmos DB - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-out-box-cosmos",
+        "notes": "Explains the Transactional Outbox pattern for reliably publishing domain events, committing events in the same transaction as business data and relaying them in a separate process. Uses an ordering example and an Azure Cosmos DB implementation with transactional batches, change feed, and Azure Service Bus."
+      }
+    ],
+    "dotnet.consistency-idempotency": [
+      {
+        "kind": "knowledge",
+        "title": "Idempotent Consumer Pattern - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/idempotent-consumer",
+        "notes": "Describes the Idempotent Consumer pattern for handling duplicate messages under at-least-once delivery by tracking a stable deduplication key in a persistent store and skipping messages already processed. Explains how committing the key atomically with side effects prevents duplicate records or charges."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Saga Design Pattern - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/saga",
+        "notes": "Explains the Saga design pattern for managing distributed transactions across microservices with a sequence of local transactions and compensating actions. Covers choreography versus orchestration and the eventual consistency trade-offs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Caching in .NET",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/caching",
+        "notes": "Official .NET caching guide covering IMemoryCache, IDistributedCache, and HybridCache, including expiration, provider setup, and HybridCache features such as stampede protection and configurable serialization. Useful for choosing in-memory versus distributed caching strategies."
+      }
+    ],
+    "dotnet.service-architecture": [
+      {
+        "kind": "knowledge",
+        "title": "Architectural principles - .NET",
+        "url": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles",
+        "notes": "Outlines common architectural principles for .NET web applications, such as separation of concerns, encapsulation, dependency inversion, explicit dependencies, and persistence ignorance. Useful for structuring layers and modules inside a service."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microservices Architecture Style - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "notes": "Azure Architecture Center overview of the microservices architecture style: what it is, its components, benefits, challenges, and best practices for building independently deployable services. Useful for reasoning about service boundaries, operational complexity, and trade-offs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Circuit Breaker Pattern - Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker",
+        "notes": "Explains the Circuit Breaker pattern: detecting failures in a remote dependency, tripping the circuit to fail fast, and probing recovery in a half-open state. Covers how circuit breakers differ from retries and prevent cascading failures."
+      }
+    ],
+    "dotnet.automated-testing": [
+      {
+        "kind": "knowledge",
+        "title": "Best practices for writing unit tests - .NET",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices",
+        "notes": "Microsoft guidance on writing effective .NET unit tests: characteristics of good tests, naming standards, arrange-act-assert structure, avoiding infrastructure dependencies, and keeping tests focused. Helpful for improving test reliability and clarity."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Integration tests in ASP.NET Core",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests",
+        "notes": "Shows how to write ASP.NET Core integration tests with WebApplicationFactory and HttpClient, including customizing the factory, overriding DI services, injecting mock services, and setting the environment. Supports testing the HTTP pipeline end to end."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Testcontainers for .NET",
+        "url": "https://dotnet.testcontainers.org/",
+        "notes": "Documentation for Testcontainers for .NET, a library that spins up disposable Docker containers for tests, such as real databases, message brokers, and other dependencies. Useful for writing reliable integration tests against real infrastructure."
+      }
+    ],
+    "dotnet.secure-coding": [
+      {
+        "kind": "knowledge",
+        "title": "OWASP Top 10:2025",
+        "url": "https://top10.owasp.org/2025/",
+        "notes": "OWASP Top 10:2025 lists the most critical web application security risks, including broken access control, security misconfiguration, supply chain failures, injection, and insecure design, with prevention guidance. Useful checklist for secure backend design and code review."
+      },
+      {
+        "kind": "knowledge",
+        "title": "SQL Injection Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+        "notes": "OWASP cheat sheet explaining SQL injection and its defenses: parameterized queries, prepared statements, allow-list input validation, and safe stored procedure patterns. Directly relevant to reviewing query code and preventing injection through string concatenation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Secrets Management Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+        "notes": "OWASP guidance on managing secrets throughout their lifecycle: secure storage, access control, rotation, transport security, and CI/CD and cloud considerations. Useful for designing secret handling and keeping credentials out of source control and configuration files."
+      }
+    ],
+    "dotnet.code-quality-review": [
+      {
+        "kind": "knowledge",
+        "title": "Common C# code conventions",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions",
+        "notes": "Official .NET coding conventions for C#, covering naming, layout, comments, language usage, and style guidelines. Supports writing readable, consistent code and giving objective style feedback during code review."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Code analysis in .NET",
+        "url": "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/overview",
+        "notes": "Overview of .NET code analysis, including code quality rules, code style rules, enabling analyzers on build, treating warnings as errors, and suppressing warnings. Useful for setting up automated quality gates and consistent review standards."
+      },
+      {
+        "kind": "knowledge",
+        "title": "How to do a code review",
+        "url": "https://google.github.io/eng-practices/review/reviewer/",
+        "notes": "Google's public engineering practices guide to code review: the standard of review, what to look for, navigating a change, review speed, writing comments, and handling pushback. Practical guidance for giving specific, constructive review feedback."
+      }
+    ],
+    "dotnet.cloud-deployment": [
+      {
+        "kind": "knowledge",
+        "title": "Containerize an app with Docker tutorial - .NET",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/docker/build-container",
+        "notes": "Step-by-step tutorial for containerizing a .NET app: publishing the app, writing a Dockerfile, building a container image, and running the container. Good practical grounding in containerization and image builds."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Build, test, and deploy .NET Core projects - Azure Pipelines",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/pipelines/ecosystems/dotnet-core",
+        "notes": "Microsoft Learn guide to building, testing, and deploying .NET projects with Azure Pipelines, including YAML pipeline examples, package restore, and publish steps. Useful for understanding CI/CD pipeline structure for .NET services."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Choose an Azure compute service",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree",
+        "notes": "Azure Architecture Center decision tree for choosing a compute option such as Azure App Service, Azure Functions, Container Apps, AKS, or virtual machines based on workload characteristics. Supports comparing hosting models and their operational trade-offs."
+      }
+    ],
+    "dotnet.observability-operations": [
+      {
+        "kind": "knowledge",
+        "title": ".NET observability with OpenTelemetry",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel",
+        "notes": "Explains .NET observability with OpenTelemetry, covering logs, metrics, and distributed traces, the framework's built-in instrumentation APIs, OpenTelemetry packages, and exporters. Good starting point for instrumenting a service and correlating telemetry."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Logging in C# and .NET",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/logging/overview",
+        "notes": "Guide to logging in .NET with ILogger: log levels, message templates and structured key-value logging, providers, configuration, and integration with dependency injection and hosting. Useful for writing searchable log events and filtering noise."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Monitoring Distributed Systems - Google SRE Book",
+        "url": "https://sre.google/sre-book/monitoring-distributed-systems/",
+        "notes": "Chapter from Google's Site Reliability Engineering book on monitoring and alerting: the four golden signals (latency, traffic, errors, saturation), symptom-based alerting, and keeping alerts simple and actionable. Foundation for SLO and alert-noise thinking."
+      }
+    ],
+    "dotnet.performance-reliability": [
+      {
+        "kind": "knowledge",
+        "title": "ASP.NET Core Best Practices",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices",
+        "notes": "Practical performance guidance for ASP.NET Core apps: caching, hot code paths, avoiding blocking calls, pooling HTTP connections with HttpClientFactory, minimizing large allocations, and moving long-running work outside requests. Useful checklist for tuning services."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Rate limiting middleware in ASP.NET Core",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit",
+        "notes": "Explains the built-in ASP.NET Core rate limiting middleware: fixed-window, sliding-window, token-bucket, and concurrency limiter algorithms, partitioning, rejection handling, and multi-instance considerations. Useful for protecting APIs from overload and abuse."
+      },
+      {
+        "kind": "knowledge",
+        "title": "dotnet-counters diagnostic tool - .NET",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters",
+        "notes": "Documents dotnet-counters, a performance monitoring tool for ad-hoc health monitoring and first-level performance investigation using EventCounter and Meter values such as CPU, GC, exceptions, and request rates. Useful before deeper profiling with dotnet-trace."
+      }
+    ],
+    "dotnet.azure-services": [
+      {
+        "kind": "knowledge",
+        "title": "Managed identities for Azure resources",
+        "url": "https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview",
+        "notes": "Explains managed identities in Microsoft Entra ID: how system-assigned and user-assigned identities work, and how Azure-hosted resources obtain tokens without storing credentials. Foundation for secretless authentication from ASP.NET Core apps to Azure services."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Azure Key Vault overview",
+        "url": "https://learn.microsoft.com/en-us/azure/key-vault/general/overview",
+        "notes": "Overview of Azure Key Vault for securely storing secrets, keys, and certificates, including vault concepts, access control, and integration with other Azure services. Useful for designing secrets management for Azure-hosted .NET workloads."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Choose an Azure compute service",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree",
+        "notes": "Decision tree from the Azure Architecture Center for choosing among Azure App Service, Functions, Container Apps, AKS, and virtual machines for a workload. Helps compare managed platform options, operational responsibility, and cost for .NET services."
+      }
+    ]
+  }
+}

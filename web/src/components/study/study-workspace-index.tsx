@@ -65,10 +65,15 @@ export function StudyWorkspaceIndex({
               workspace.competencyKey === validInitialCompetency),
         );
 
+  const competencySelected = profileKey !== "" && competencyKey !== "";
+  const selectedCompetency = competencies.find(
+    (competency) => competency.key === competencyKey,
+  );
+
   const create = async () => {
     if (creating) return;
-    if (!topic.trim()) {
-      setError("Enter a topic.");
+    if (!topic.trim() && !competencySelected) {
+      setError("Enter a topic or choose a competency.");
       return;
     }
 
@@ -83,8 +88,7 @@ export function StudyWorkspaceIndex({
           missionMarkdown: mission,
           notesMarkdown: notes,
           careerProfileKey: profileKey === "" ? null : profileKey,
-          competencyKey:
-            profileKey !== "" && competencyKey !== "" ? competencyKey : null,
+          competencyKey: competencySelected ? competencyKey : null,
         }),
       });
       router.push(`/study/${created.id}`);
@@ -229,9 +233,10 @@ export function StudyWorkspaceIndex({
           <CardHeader>
             <CardTitle>Create a study workspace</CardTitle>
             <p className="text-xs leading-relaxed text-text-muted">
-              Add a topic and at least one resource before generating a lesson. Resources, notes and
-              learning records work without a key; lessons, retrieval quizzes and references need a
-              Gemini key. Lessons stay grounded in the resources and learning records you add.
+              Choose a Career Profile and competency to start with curated resources already attached;
+              the topic defaults to the competency name. Without a competency, add a topic and at least
+              one resource before generating a lesson. Resources, notes and learning records work
+              without a key; lessons, retrieval quizzes and references need a Gemini key.
             </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -241,13 +246,23 @@ export function StudyWorkspaceIndex({
               </label>
               <input
                 id="study-topic"
+                aria-describedby="study-topic-hint"
                 value={topic}
                 maxLength={200}
                 disabled={creating}
                 onChange={(event) => setTopic(event.target.value)}
                 className="field-input"
-                placeholder="e.g. Distributed systems"
+                placeholder={
+                  competencySelected
+                    ? `${selectedCompetency?.displayName ?? "Selected competency"} (default)`
+                    : "e.g. Distributed systems"
+                }
               />
+              <p id="study-topic-hint" className="text-xs text-text-muted">
+                {competencySelected
+                  ? "Optional: leave blank to use the selected competency name."
+                  : "Required unless you choose a competency."}
+              </p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">

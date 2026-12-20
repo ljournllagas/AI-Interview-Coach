@@ -1,0 +1,446 @@
+{
+  "profileKey": "data-engineer",
+  "profileVersion": 6,
+  "competencies": {
+    "data.dimensional-modeling": [
+      {
+        "kind": "knowledge",
+        "title": "Kimball Group - Dimensional Modeling Techniques",
+        "url": "https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/",
+        "notes": "The Kimball Group's catalog of dimensional modeling techniques, covering grain, fact and dimension table types, slowly changing dimensions, conformed dimensions and the enterprise bus matrix. Useful as a checklist when designing a star schema and explaining modeling trade-offs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Learn - Understand star schema and its importance for Power BI",
+        "url": "https://learn.microsoft.com/en-us/power-bi/guidance/star-schema",
+        "notes": "Microsoft's guidance on star schema design for Power BI semantic models: fact and dimension tables, relationships, and why star schemas are preferred over snowflake designs for usability and query performance. Helps frame analytical model design choices."
+      },
+      {
+        "kind": "knowledge",
+        "title": "dbt - Add snapshots to your DAG",
+        "url": "https://docs.getdbt.com/docs/build/snapshots",
+        "notes": "dbt documentation on snapshots, which record changes to mutable tables over time and implement type 2 slowly changing dimensions. Explains timestamp and check strategies and the history columns dbt adds to snapshot tables."
+      }
+    ],
+    "data.lakehouse-storage": [
+      {
+        "kind": "knowledge",
+        "title": "Delta Lake - Welcome to the Delta Lake documentation",
+        "url": "https://docs.delta.io/latest/delta-intro.html",
+        "notes": "Overview of Delta Lake, an open-source storage framework that adds ACID transactions, scalable metadata handling, schema enforcement, time travel and upserts to data lakes while unifying batch and streaming tables. Good foundation for lakehouse table-format trade-offs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Apache Parquet - File Format",
+        "url": "https://parquet.apache.org/docs/file-format/",
+        "notes": "Official Apache Parquet file format documentation describing the column-oriented layout of row groups, column chunks and file metadata, with links to encodings, compression, page indexes and bloom filters. Helps explain why columnar storage accelerates analytical scans."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Apache Iceberg - Evolution",
+        "url": "https://iceberg.apache.org/docs/latest/evolution/",
+        "notes": "Explains Apache Iceberg table evolution: schema evolution, partition evolution and sort order evolution without rewriting existing data. Directly supports schema-change and partitioning design questions."
+      }
+    ],
+    "data.streaming-ingestion": [
+      {
+        "kind": "knowledge",
+        "title": "Apache Kafka - Introduction",
+        "url": "https://kafka.apache.org/intro",
+        "notes": "Apache Kafka's introduction to events, topics, partitions, producers, consumers and clusters, explaining how Kafka provides scalable and fault-tolerant event streaming. Gives the core mental model for streaming ingestion design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Debezium - Architecture",
+        "url": "https://debezium.io/documentation/reference/stable/architecture.html",
+        "notes": "Describes how Debezium captures row-level database changes through Kafka Connect connectors, produces change events, takes consistent snapshots and tracks offsets. Useful for explaining CDC mechanics, parallelism and failure recovery."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Learn - Change data capture in Azure Data Factory",
+        "url": "https://learn.microsoft.com/en-us/azure/data-factory/concepts-change-data-capture",
+        "notes": "Microsoft Learn overview of change data capture in Azure Data Factory and Synapse, including native CDC in mapping data flows that detects inserted, updated and deleted rows and incremental extraction from relational sources. Good for comparing managed CDC ingestion approaches."
+      }
+    ],
+    "data.pipeline-orchestration": [
+      {
+        "kind": "knowledge",
+        "title": "Apache Airflow - DAGs",
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html",
+        "notes": "Airflow's core concept documentation for DAGs, covering tasks, operators, dependencies, scheduling and the TaskFlow API. Explains how pipelines are expressed as dependency-aware workflows."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Apache Airflow - Backfill",
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/backfill.html",
+        "notes": "Explains Airflow backfills for re-running DAG runs across historical date ranges, including how backfill runs are created and controlled. Useful when designing reprocessing and backfill strategies."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Dagster - Assets",
+        "url": "https://docs.dagster.io/guides/build/assets",
+        "notes": "Dagster guide to software-defined assets, a declarative approach where code defines which data assets should exist and how they are computed, along with dependencies and materializations. Helps design asset-based orchestration and lineage."
+      }
+    ],
+    "data.batch-distributed-processing": [
+      {
+        "kind": "knowledge",
+        "title": "Apache Spark - SQL Performance Tuning",
+        "url": "https://spark.apache.org/docs/latest/sql-performance-tuning.html",
+        "notes": "The official Spark SQL performance tuning guide covering adaptive query execution, skew join handling, partitioning and bucketing, join strategy hints and caching. Core reading for diagnosing slow and skewed distributed jobs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Apache Spark - Tuning",
+        "url": "https://spark.apache.org/docs/latest/tuning.html",
+        "notes": "Explains Spark execution tuning topics such as memory management, data serialization, garbage collection, shuffle behavior and parallelism. Helps connect resource and shuffle symptoms to configuration choices."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Databricks - Optimization recommendations",
+        "url": "https://docs.databricks.com/aws/en/optimizations",
+        "notes": "Databricks' overview of optimizations including adaptive query execution, dynamic file pruning, low shuffle merge and predictive optimization, plus using the Spark UI to diagnose slow or expensive workloads."
+      }
+    ],
+    "data.transformation-semantics": [
+      {
+        "kind": "knowledge",
+        "title": "dbt - About dbt models",
+        "url": "https://docs.getdbt.com/docs/build/models",
+        "notes": "Introduces dbt models: how SQL models are organized into a DAG with ref and source dependencies, and the materializations available such as view, table, incremental and ephemeral. Foundation for writing and structuring transformations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "dbt - Model contracts",
+        "url": "https://docs.getdbt.com/docs/collaborate/govern/model-contracts",
+        "notes": "Explains dbt model contracts: declaring column names and data types in YAML so dbt verifies that a model's output matches the contract before building. Relevant to data contract design and handling upstream schema changes safely."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL Documentation - Using EXPLAIN",
+        "url": "https://www.postgresql.org/docs/current/using-explain.html",
+        "notes": "PostgreSQL's guide to reading query plans with EXPLAIN and EXPLAIN ANALYZE, covering plan nodes, costs, row estimates, join strategies and actual execution statistics. Builds query tuning and query plan interpretation skills."
+      }
+    ],
+    "data.data-quality": [
+      {
+        "kind": "knowledge",
+        "title": "Great Expectations - Introduction to GX Core",
+        "url": "https://docs.greatexpectations.io/docs/core/introduction/",
+        "notes": "Introduces GX Core and its components and workflows for expressing data expectations, running validations and documenting results, with an example walkthrough. Good starting point for automated data quality checks."
+      },
+      {
+        "kind": "knowledge",
+        "title": "dbt - Add data tests to your DAG",
+        "url": "https://docs.getdbt.com/docs/build/data-tests",
+        "notes": "Covers dbt data tests, including built-in generic tests such as unique, not_null, accepted_values and relationships, plus singular SQL tests for custom assertions. Shows how to encode quality checks in transformations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OpenLineage - About OpenLineage",
+        "url": "https://openlineage.io/docs/",
+        "notes": "Explains OpenLineage, an open standard for collecting lineage metadata built around dataset, job and run entities with extensible facets, and lists integrations for Airflow, Spark, dbt, Flink and more. Helps design lineage and observability for pipelines."
+      }
+    ],
+    "data.governance-catalog": [
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Learn - Data governance with Microsoft Purview",
+        "url": "https://learn.microsoft.com/en-us/purview/data-governance-overview",
+        "notes": "Overview of Microsoft Purview data governance solutions, Unified Catalog and Data Map, showing how metadata scanning, classification, cataloging and lineage support governance across a data estate. Useful as a map of governance capabilities."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Databricks - What is Unity Catalog?",
+        "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/",
+        "notes": "Explains Unity Catalog as Databricks' unified governance layer for data and AI assets, covering its object model, access control, lineage tracking and audit logging across workspaces. Useful for lakehouse governance design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST - Privacy Framework",
+        "url": "https://www.nist.gov/privacy-framework",
+        "notes": "NIST's Privacy Framework, a voluntary tool for managing privacy risk through enterprise risk management, including core functions for identifying, governing, controlling, communicating and protecting privacy risk. Supports reasoning about privacy controls and data protection policy."
+      }
+    ],
+    "data.security-access": [
+      {
+        "kind": "knowledge",
+        "title": "Databricks - Row filters and column masks",
+        "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks/",
+        "notes": "Describes Unity Catalog row filters and column masks: SQL functions that restrict visible rows or mask column values at query time, with guidance on ABAC policies, dynamic views and performance trade-offs. Directly covers row and column access controls and masking."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Learn - Row-Level Security in SQL Server",
+        "url": "https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security?view=sql-server-ver17",
+        "notes": "Explains SQL Server row-level security using predicate functions and security policies to filter or block rows based on user context, with implementation guidance and limitations. Useful for designing least-privilege row access."
+      },
+      {
+        "kind": "knowledge",
+        "title": "HashiCorp Vault - Secrets engines",
+        "url": "https://developer.hashicorp.com/vault/docs/secrets",
+        "notes": "Explains Vault's pluggable secrets engines, which store, generate or encrypt secrets such as key/value data, database credentials and PKI certificates. Supports secrets management and key-handling design."
+      }
+    ],
+    "data.analytics-serving": [
+      {
+        "kind": "knowledge",
+        "title": "dbt - dbt Semantic Layer",
+        "url": "https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl",
+        "notes": "Overview of the dbt Semantic Layer, powered by MetricFlow, which lets teams define metrics once on top of dbt models and serves consistent metric definitions to BI tools and other downstream consumers. Useful for reasoning about governed metrics and marts."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Snowflake - Overview of semantic views",
+        "url": "https://docs.snowflake.com/en/user-guide/views-semantic/overview",
+        "notes": "Explains Snowflake semantic views, schema-level objects that model business entities, dimensions, facts and metrics and their relationships, queried with SQL and used by Cortex Agents and listings for consistent business definitions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google Cloud - Introduction to BigQuery materialized views",
+        "url": "https://cloud.google.com/bigquery/docs/materialized-views-intro",
+        "notes": "Explains BigQuery materialized views, which precompute and cache query results to improve latency, reduce query costs and maintain data freshness. Relevant to pre-aggregation and efficient BI consumption."
+      }
+    ],
+    "data.ml-data-readiness": [
+      {
+        "kind": "knowledge",
+        "title": "Databricks - Databricks Feature Store",
+        "url": "https://docs.databricks.com/aws/en/machine-learning/feature-store/",
+        "notes": "Documentation for Databricks Feature Store, a central registry for model features with Unity Catalog governance, lineage, point-in-time joins and an online feature store, using Feature Views or feature tables. Helps explain feature platform design and training/serving consistency."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Feast - Point-in-time joins",
+        "url": "https://docs.feast.dev/getting-started/concepts/point-in-time-joins",
+        "notes": "Explains point-in-time joins in Feast, which join features from feature views onto an entity dataframe using values from the correct historical time to prevent label leakage. A core concept for training/serving consistency."
+      },
+      {
+        "kind": "knowledge",
+        "title": "pgvector - Vector similarity search for Postgres",
+        "url": "https://github.com/pgvector/pgvector",
+        "notes": "Documentation for pgvector, a Postgres extension adding vector types and similarity search operators with exact and approximate indexes such as IVFFlat and HNSW. Useful for designing embedding storage and retrieval pipelines."
+      }
+    ],
+    "data.realtime-analytics": [
+      {
+        "kind": "knowledge",
+        "title": "Apache Kafka - Kafka Streams",
+        "url": "https://kafka.apache.org/44/streams/",
+        "notes": "Entry point to the Kafka Streams documentation covering stream processing applications, topologies, time, state, windowing and processing guarantees, plus architecture and developer guides. Foundation for event stream processing on Kafka."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Apache Flink - Timely Stream Processing",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/",
+        "notes": "Explains Flink's handling of time in stream processing, including event time, processing time and ingestion time, watermarks and windows. Useful for reasoning about event-time aggregations in real-time analytics."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL Documentation - Materialized Views",
+        "url": "https://www.postgresql.org/docs/current/rules-materializedviews.html",
+        "notes": "Explains PostgreSQL materialized views, including storage, REFRESH behavior, REFRESH CONCURRENTLY requirements and query rewriting. Supports designing precomputed serving tables for operational dashboards."
+      }
+    ],
+    "data.pipeline-reliability": [
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Book - Service Level Objectives",
+        "url": "https://sre.google/sre-book/service-level-objectives/",
+        "notes": "Google SRE chapter defining SLIs, SLOs and SLAs, with guidance on choosing indicators and targets and using error budgets to balance reliability with change. Transfers directly to freshness, volume and availability SLIs for data pipelines."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Workbook - Error Budget Policy",
+        "url": "https://sre.google/workbook/error-budget-policy/",
+        "notes": "Describes how to write and apply an error budget policy, including an example policy structure and actions when SLOs are missed. Helps design reliability governance, escalation and incident thresholds."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Book - Postmortem Culture",
+        "url": "https://sre.google/sre-book/postmortem-culture/",
+        "notes": "Explains blameless postmortems, when to trigger them and how to write them so incidents lead to systemic fixes and shared learning. Applies to data incident reviews and root-cause analysis."
+      }
+    ],
+    "data.warehouse-performance-cost": [
+      {
+        "kind": "knowledge",
+        "title": "Google Cloud - Optimize BigQuery query performance",
+        "url": "https://cloud.google.com/bigquery/docs/best-practices-performance-overview",
+        "notes": "Overview of BigQuery query performance optimization techniques covering query design and data layout, with guidance that improves speed and reduces cost. A good checklist for warehouse tuning scenarios."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google Cloud - Estimate and control BigQuery costs",
+        "url": "https://cloud.google.com/bigquery/docs/best-practices-costs",
+        "notes": "Best practices for estimating and controlling BigQuery costs across compute, query processing and storage, including workload management and slot reservations. Useful for cost-aware warehouse design and spend forecasting."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Snowflake - Exploring compute cost",
+        "url": "https://docs.snowflake.com/en/user-guide/cost-exploring-compute",
+        "notes": "Explains how Snowflake compute costs come from virtual warehouses, serverless features and cloud services, and how to analyze historical compute costs in Snowsight or with ACCOUNT_USAGE and ORGANIZATION_USAGE views. Good for warehouse cost analysis."
+      }
+    ],
+    "data.dataops": [
+      {
+        "kind": "knowledge",
+        "title": "dbt - Continuous integration jobs in dbt",
+        "url": "https://docs.getdbt.com/docs/deploy/ci-jobs",
+        "notes": "Explains how to set up continuous integration jobs that run when a pull request is opened, building and testing only modified models to catch broken changes before merge. Practical reference for DataOps CI pipelines."
+      },
+      {
+        "kind": "knowledge",
+        "title": "dbt - Unit tests",
+        "url": "https://docs.getdbt.com/docs/build/unit-tests",
+        "notes": "Covers dbt unit tests, which validate SQL modeling logic against a small set of static inputs and expected outputs before materializing a full model. Complements data tests and supports test-driven development for transformations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "HashiCorp Terraform - Get started with Azure",
+        "url": "https://developer.hashicorp.com/terraform/tutorials/azure-get-started",
+        "notes": "Step-by-step Terraform tutorials for building, changing and destroying Azure infrastructure from the command line, introducing configuration, plans and applies. Good introduction to infrastructure as code for data platforms."
+      }
+    ],
+    "data.data-architecture": [
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Learn - Big Data Architectures",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/databases/guide/big-data-architectures",
+        "notes": "Azure Architecture Center guide to big data architecture components and patterns, including batch and real-time processing, analytical data stores, and Lambda, Kappa and lakehouse architectures. Useful for comparing data architecture options."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Enterprise Integration Patterns - Messaging Patterns",
+        "url": "https://www.enterpriseintegrationpatterns.com/patterns/messaging/",
+        "notes": "Technology-independent catalog of messaging integration patterns such as pipes and filters, message routers, channels and endpoints, collected from real integration projects. Helps explain batch, API and event-driven integration trade-offs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Learn - SQL Server Master Data Services overview",
+        "url": "https://learn.microsoft.com/en-us/sql/master-data-services/master-data-services-overview-mds?view=sql-server-ver16",
+        "notes": "Overview of SQL Server Master Data Services for building a master data management hub with models, entities, attributes, hierarchies, business rules and versioning. Supports master-data and customer-reconciliation design discussions."
+      }
+    ],
+    "data.ai-assisted-data-engineering": [
+      {
+        "kind": "knowledge",
+        "title": "OWASP - 2026 Top 10 Critical Security Risks for LLM Applications",
+        "url": "https://genai.owasp.org/top-10-for-llm-applications-2026/",
+        "notes": "OWASP's 2026 Top 10 risks for LLM applications, including prompt injection, sensitive information disclosure, excessive agency, improper output handling and vector and embedding weaknesses, with mitigations. Useful for setting guardrails on LLM-assisted pipelines and agents."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST - AI Risk Management Framework",
+        "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+        "notes": "NIST's AI Risk Management Framework resources, including the framework, Playbook and Generative AI Profile, for governing, mapping, measuring and managing AI risks. Good for designing evaluation, approval and human-oversight practices for AI-assisted data workflows."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Databricks - Transform unstructured data using AI Functions",
+        "url": "https://docs.databricks.com/aws/en/large-language-models/ai-functions",
+        "notes": "Explains Databricks AI Functions, built-in functions that apply LLMs and research techniques to data in Databricks SQL, notebooks, pipelines and workflows for classification, extraction and other transformations. Useful for designing governed LLM enrichment pipelines."
+      }
+    ],
+    "data.stakeholder-delivery": [
+      {
+        "kind": "knowledge",
+        "title": "Atlassian - What is Requirements Gathering?",
+        "url": "https://www.atlassian.com/work-management/project-management/requirements-gathering",
+        "notes": "Explains requirements gathering: identifying, documenting and aligning on what a project needs, and describes techniques such as stakeholder interviews, workshops, surveys, workflow mapping and prototypes. Useful for requirements discovery and clarifying vague data requests."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Harvard Business School Online - Data Storytelling",
+        "url": "https://online.hbs.edu/blog/post/data-storytelling",
+        "notes": "Explains data storytelling through the combination of data, narrative and visuals, with guidance on structuring a clear story for an audience. Helps present data trade-offs and incident narratives to non-technical stakeholders."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google for Developers - Technical Writing Courses",
+        "url": "https://developers.google.com/tech-writing",
+        "notes": "Free technical writing courses for engineers covering clear wording, audience awareness and document structure. Useful for improving design documents, runbooks and stakeholder-facing technical documentation."
+      }
+    ],
+    "data.data-contracts-mesh": [
+      {
+        "kind": "knowledge",
+        "title": "Martin Fowler - Data Mesh Principles and Logical Architecture",
+        "url": "https://martinfowler.com/articles/data-mesh-principles.html",
+        "notes": "Zhamak Dehghani's article defining data mesh principles: domain ownership, data as a product, self-serve data infrastructure and federated computational governance, with a logical architecture. Foundational reading for federated ownership design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "dbt - Model versions",
+        "url": "https://docs.getdbt.com/docs/collaborate/govern/model-versions",
+        "notes": "Explains dbt model versions, a dbt Mesh feature for managing changes to models over time so producers can evolve logic while consumers keep working against stable versions. Covers versioning, deprecation and migration patterns for producer/consumer evolution."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Bitol - Open Data Contract Standard (ODCS)",
+        "url": "https://bitol-io.github.io/open-data-contract-standard/latest/",
+        "notes": "Specification for the Open Data Contract Standard, covering fundamentals, datasets, schemas, data quality rules, stakeholders, roles and service-level agreements in a machine-readable contract. Useful for defining versioned producer/consumer agreements."
+      }
+    ],
+    "data.streaming-late-data-reconciliation": [
+      {
+        "kind": "knowledge",
+        "title": "Apache Spark - Structured Streaming Programming Guide",
+        "url": "https://spark.apache.org/docs/latest/structured-streaming-programming-guide.html",
+        "notes": "The official Structured Streaming guide covering event-time processing, windowing, watermarks, late data handling, output modes, checkpointing and fault-tolerance semantics. Core reference for designing late-data-tolerant streaming aggregations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Apache Flink - Generating Watermarks",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/event-time/generating_watermarks/",
+        "notes": "Explains how Flink assigns event-time timestamps and generates watermarks to bound out-of-order data and trigger event-time windows. Useful for reasoning precisely about lateness and watermark strategy."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Delta Lake - Table deletes, updates, and merges",
+        "url": "https://docs.delta.io/latest/delta-update.html",
+        "notes": "Documents DELETE, UPDATE and MERGE operations on Delta Lake tables, including the upsert pattern used to apply changed or late-arriving records and keep downstream tables correct. Supports idempotent writes, reconciliation jobs and backfills."
+      }
+    ],
+    "data.data-product-strategy": [
+      {
+        "kind": "knowledge",
+        "title": "DataHub - Data Products",
+        "url": "https://docs.datahub.com/docs/dataproducts",
+        "notes": "Explains what Data Products are in DataHub, how related tables, dashboards, pipelines and charts are grouped into a data product owned by a domain, and how this supports data mesh discovery and governance. Useful for defining and cataloging data products."
+      },
+      {
+        "kind": "knowledge",
+        "title": "AWS - What is a Data Mesh?",
+        "url": "https://aws.amazon.com/what-is/data-mesh",
+        "notes": "Explains data mesh architecture through domain ownership, data productization, self-service and federated governance, and discusses what a data product is and what operating models are needed. Good overview for data product strategy discussions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google Cloud - What is data as a product (DaaP)?",
+        "url": "https://cloud.google.com/discover/what-is-data-as-a-product",
+        "notes": "Explains data as a product, distinguishing product thinking and product ownership from data products as outputs, and why documentation, versioning, discoverability and ownership matter. Relevant to defining data products, SLAs and measuring adoption."
+      }
+    ],
+    "data.warehouse-finops-governance": [
+      {
+        "kind": "knowledge",
+        "title": "Snowflake - Working with resource monitors",
+        "url": "https://docs.snowflake.com/en/user-guide/resource-monitors",
+        "notes": "Explains Snowflake resource monitors for controlling costs by tracking warehouse credit usage against limits and triggering notifications or suspending warehouses at thresholds. Good for designing quotas and cost guardrails."
+      },
+      {
+        "kind": "knowledge",
+        "title": "FinOps Foundation - Invoicing & Chargeback",
+        "url": "https://www.finops.org/framework/capabilities/chargeback/",
+        "notes": "FinOps Framework capability for Invoicing and Chargeback, covering reconciling provider invoices, defining chargeback models and reporting technology costs with Finance to align cost data to budgets and accounting requirements. Supports chargeback and cost-allocation design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google Cloud - Understand BigQuery reservations",
+        "url": "https://cloud.google.com/bigquery/docs/reservations-workload-management",
+        "notes": "Explains BigQuery slot reservations and workload management for controlling capacity, isolating workloads and sharing or autoscaling slots across teams. Useful for combined performance and cost governance."
+      }
+    ]
+  }
+}

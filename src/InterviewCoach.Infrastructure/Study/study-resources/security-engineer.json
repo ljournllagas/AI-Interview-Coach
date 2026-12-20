@@ -1,0 +1,446 @@
+{
+  "profileKey": "security-engineer",
+  "profileVersion": 6,
+  "competencies": {
+    "security.threat-modeling": [
+      {
+        "kind": "community",
+        "title": "OWASP Threat Modeling",
+        "url": "https://community.owasp.org/Threat_Modeling",
+        "notes": "Explains what threat modeling is, how to apply it across the software lifecycle, and the four-question framework for scoping, identifying threats, choosing mitigations and validating the model. Useful for structuring threat models and abuse cases."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Threat Modeling Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html",
+        "notes": "Practical OWASP cheat sheet covering system modeling, cloud threat modeling, threat identification, mitigations, and review and validation with the development team. A good companion for running a structured threat-modeling session."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Security Development Lifecycle: Threat Modeling",
+        "url": "https://www.microsoft.com/en-us/securityengineering/sdl/threatmodeling",
+        "notes": "Microsoft's SDL guidance on threat modeling as a core secure-development practice, explaining how to identify threats and design mitigations early. Useful for embedding threat modeling into secure-design and SDLC processes."
+      }
+    ],
+    "security.risk-compliance": [
+      {
+        "kind": "knowledge",
+        "title": "NIST Cybersecurity Framework (CSF 2.0)",
+        "url": "https://www.nist.gov/cyberframework",
+        "notes": "NIST's Cybersecurity Framework resource center, covering the CSF 2.0 functions (Govern, Identify, Protect, Detect, Respond, Recover), profiles and quick-start guides. Helps map security activities and controls to a recognized risk-management framework."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-37 Rev. 2: Risk Management Framework",
+        "url": "https://csrc.nist.gov/pubs/sp/800/37/r2/final",
+        "notes": "NIST's Risk Management Framework for information systems and organizations, describing the lifecycle from categorization and control selection through assessment, authorization and continuous monitoring. Useful for structuring risk assessments and audit-ready control evidence."
+      },
+      {
+        "kind": "knowledge",
+        "title": "AICPA System and Organization Controls (SOC) Suite of Services",
+        "url": "https://www.aicpa-cima.com/resources/landing/system-and-organization-controls-soc-suite-of-services",
+        "notes": "AICPA overview of the SOC suite of services, including SOC 1, SOC 2 and SOC 3 engagements and the Trust Services Criteria. Helps explain how service organizations map controls and prepare audit evidence."
+      }
+    ],
+    "security.zero-trust": [
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-207: Zero Trust Architecture",
+        "url": "https://csrc.nist.gov/pubs/sp/800/207/final",
+        "notes": "Defines zero trust principles and reference architecture, including policy decision and enforcement points, identity-centric access and deployment models. Core reading for designing least-privilege access and reducing implicit trust in networks."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 1800-35: Implementing a Zero Trust Architecture",
+        "url": "https://csrc.nist.gov/pubs/sp/1800/35/final",
+        "notes": "NIST NCCoE practice guide presenting example zero trust architectures and implementation approaches across identity, devices, networks, applications and data. Useful for translating zero trust principles into concrete identity, device, network and workload controls."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Zero Trust Architecture Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Zero_Trust_Architecture_Cheat_Sheet.html",
+        "notes": "Summarizes core zero trust principles, architecture components, and how per-request authorization and continuous posture monitoring address modern threats. Useful as a quick review of zero trust design decisions and terminology."
+      }
+    ],
+    "security.cloud-posture": [
+      {
+        "kind": "knowledge",
+        "title": "AWS Foundational Security Best Practices Standard in Security Hub CSPM",
+        "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/fsbp-standard.html",
+        "notes": "Describes the AWS Foundational Security Best Practices standard and its security controls in AWS Security Hub CSPM for identifying and remediating misconfigured AWS resources. Good for studying cloud control baselines and CSPM findings triage."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google Cloud Security Command Center Overview",
+        "url": "https://docs.cloud.google.com/security-command-center/docs/security-command-center-overview",
+        "notes": "Overview of Google Cloud Security Command Center, describing how it aggregates vulnerability, threat and posture findings across cloud assets and compliance frameworks. Useful for understanding CSPM concepts and native cloud security tooling."
+      },
+      {
+        "kind": "knowledge",
+        "title": "CIS Benchmarks",
+        "url": "https://www.cisecurity.org/cis-benchmarks",
+        "notes": "CIS Benchmarks are consensus-based secure configuration guidelines for cloud providers, operating systems and applications. Useful for building hardened cloud baselines and mapping remediation guidance."
+      }
+    ],
+    "security.identity-access": [
+      {
+        "kind": "knowledge",
+        "title": "OpenID Connect Core 1.0",
+        "url": "https://openid.net/specs/openid-connect-core-1_0.html",
+        "notes": "Specification for OpenID Connect Core 1.0, defining the authentication layer built on OAuth 2.0, ID tokens and authorization flows. Essential for understanding federation, token validation and authentication design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Security Best Practices in AWS IAM",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html",
+        "notes": "AWS guidance on IAM security best practices, covering least privilege, root-user protection, MFA, roles instead of long-lived access keys, and credential management. Useful for designing cloud identity and privileged-access controls."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-63-4: Digital Identity Guidelines",
+        "url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+        "notes": "NIST Digital Identity Guidelines covering identity proofing, authentication and federation, with assurance levels used to select and validate identity controls. Helps ground identity and access architecture in recognized standards."
+      }
+    ],
+    "security.iac-container-security": [
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes Security Overview",
+        "url": "https://kubernetes.io/docs/concepts/security/",
+        "notes": "Official Kubernetes documentation on security across the cloud-native layers (code, container, cluster and cloud) and built-in security mechanisms such as RBAC, Pod Security Standards and secrets. Good starting point for Kubernetes hardening."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Infrastructure as Code Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Infrastructure_as_Code_Security_Cheat_Sheet.html",
+        "notes": "Covers IaC security practices across develop, distribute, deploy and runtime phases, including static analysis, secrets handling, container image scanning, artifact signing, tagging and monitoring. Directly useful for adding security checks to Terraform and pipeline workflows."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-190: Application Container Security Guide",
+        "url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+        "notes": "NIST guide to application container security threats and countermeasures spanning container images, registries, orchestrators, hosts and runtime. Useful for building a defensible container security model."
+      }
+    ],
+    "security.appsec-testing": [
+      {
+        "kind": "knowledge",
+        "title": "OWASP Application Security Verification Standard (ASVS)",
+        "url": "https://asvs.owasp.org/",
+        "notes": "OWASP ASVS provides a framework of verifiable security requirements for designing, developing and testing modern web applications and web services. Useful for scoping security testing, defining assurance levels and assessing coverage."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Web Security Testing Guide (WSTG)",
+        "url": "https://owasp.org/projects/web-security-testing-guide",
+        "notes": "OWASP project producing a comprehensive testing methodology and checklist for web application security professionals and developers. Useful for planning manual security tests and penetration-test coverage across authentication, authorization, injection and session flaws."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-115: Technical Guide to Information Security Testing and Assessment",
+        "url": "https://csrc.nist.gov/pubs/sp/800/115/final",
+        "notes": "NIST guidance on planning and conducting information security testing and assessments, including discovery, attack techniques, analysis and reporting. Useful for designing a repeatable testing and penetration-test program."
+      }
+    ],
+    "security.devsecops-pipeline": [
+      {
+        "kind": "knowledge",
+        "title": "SLSA v1.2: Threats and Mitigations",
+        "url": "https://slsa.dev/spec/v1.2/threats",
+        "notes": "SLSA's detailed supply-chain threat model covering source, build, artifact publication, distribution, dependency and usage threats with corresponding mitigations. Useful for threat-modeling CI/CD pipelines and selecting provenance controls."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-204D: Software Supply Chain Security in DevSecOps CI/CD Pipelines",
+        "url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+        "notes": "NIST publication on integrating software supply chain security into DevSecOps CI/CD pipelines, including build, artifact and deployment considerations. Useful for designing pipeline security controls and gate criteria."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP CI/CD Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html",
+        "notes": "Practical hardening guidance for CI/CD environments covering SCM configuration, pipeline execution, IAM, secrets management, least privilege, third-party code and dependency risks. Helps review pipelines and fix common DevSecOps weaknesses."
+      }
+    ],
+    "security.secure-coding": [
+      {
+        "kind": "knowledge",
+        "title": "OWASP Top 10",
+        "url": "https://top10.owasp.org/",
+        "notes": "OWASP Top 10 catalog of the most critical web application security risks with guidance on prevention and remediation. Useful as a framework for secure-code reviews and fixing common flaws such as broken access control and injection."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Injection Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Injection_Prevention_Cheat_Sheet.html",
+        "notes": "Explains common injection forms across query languages, scripting, OS commands and network protocols and provides rules such as input validation and safe APIs. Useful for reviewing and remediating SQL, command and related injection flaws."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP JSON Web Token Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html",
+        "notes": "Covers JWT structure, signature and claim validation pitfalls, unsecured JWTs, key-type confusion and trusting attacker-controlled header key material. Useful for reviewing token authentication and spotting JWT validation flaws."
+      }
+    ],
+    "security.detection-monitoring": [
+      {
+        "kind": "knowledge",
+        "title": "MITRE ATT&CK Enterprise Tactics",
+        "url": "https://attack.mitre.org/tactics/enterprise/",
+        "notes": "MITRE ATT&CK reference of enterprise adversary tactics and techniques, organizing attacker behavior from initial access through exfiltration and impact. Useful for mapping detection coverage and building threat-informed SIEM rules."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Logging Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+        "notes": "Guidance on designing application security logging, including which events to log, required event attributes, data to exclude, and log collection and verification. Useful for building telemetry that supports detection and incident investigations."
+      },
+      {
+        "kind": "community",
+        "title": "Sigma Detection Format: Getting Started",
+        "url": "https://sigmahq.io/docs/guide/getting-started.html",
+        "notes": "Introduction to Sigma, an open, shareable detection format for describing relevant log events and converting rules to SIEM queries. Useful for learning detection-as-code and building portable SIEM detections."
+      }
+    ],
+    "security.incident-response": [
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-61 Rev. 3: Incident Response Recommendations",
+        "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+        "notes": "NIST incident response guidance aligned to CSF 2.0, covering how to incorporate incident response throughout cybersecurity risk management, from preparation and detection to containment, recovery and improvement. Useful for designing playbooks and response governance."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-86: Guide to Integrating Forensic Techniques into Incident Response",
+        "url": "https://csrc.nist.gov/pubs/sp/800/86/final",
+        "notes": "NIST guide on performing computer forensics during incident response, covering data collection, examination, analysis and reporting across common evidence sources. Useful for evidence preservation and forensic investigation questions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "CISA Tabletop Exercise Packages",
+        "url": "https://www.cisa.gov/resources-tools/services/cisa-tabletop-exercise-packages",
+        "notes": "CISA's ready-to-use tabletop exercise packages with cybersecurity, physical security and cyber-physical scenarios and facilitation documents. Useful for planning and running tabletop exercises to test incident-response playbooks."
+      }
+    ],
+    "security.ai-security": [
+      {
+        "kind": "knowledge",
+        "title": "OWASP Top 10 for LLM Applications 2026",
+        "url": "https://genai.owasp.org/top-10-for-llm-applications-2026/",
+        "notes": "OWASP GenAI Security Project's 2026 list of critical security risks for LLM applications, including prompt injection, sensitive information disclosure, excessive agency, supply chain and data/model poisoning. Useful for assessing and mitigating LLM application risks."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST AI 100-2 E2025: Adversarial Machine Learning",
+        "url": "https://csrc.nist.gov/pubs/ai/100/2/e2025/final",
+        "notes": "NIST report providing a taxonomy and terminology for adversarial machine learning, covering attack stages, attacker goals and capabilities, mitigations and a glossary for AI system security. Useful for adversarial testing and AI red-team planning."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP LLM Prompt Injection Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html",
+        "notes": "Detailed guidance on direct and indirect prompt injection attack types, including encoding and multi-turn attacks, system-prompt extraction, RAG poisoning and agent-specific attacks, plus layered defenses and monitoring. Useful for threat-modeling and defending LLM and RAG features."
+      }
+    ],
+    "security.security-automation": [
+      {
+        "kind": "knowledge",
+        "title": "AWS Config: Remediating Noncompliant Resources",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/remediation.html",
+        "notes": "AWS Config documentation on automatic and manual remediation actions that correct noncompliant resources when rules detect drift. Useful for designing auditable, repeatable cloud compliance automation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Boto3 Documentation",
+        "url": "https://docs.aws.amazon.com/boto3/latest/",
+        "notes": "Official documentation for Boto3, the AWS SDK for Python, covering client and resource APIs, paginators, waiters and credentials configuration. Useful for writing auditable Python automation for key rotation, remediation and evidence collection."
+      },
+      {
+        "kind": "community",
+        "title": "Cloud Custodian Documentation",
+        "url": "https://cloudcustodian.io/docs/",
+        "notes": "Documentation for Cloud Custodian, an open-source policy engine for cloud governance, resource filtering and automated remediation across providers. Useful for learning policy-as-code automation and replacing one-off cleanup scripts."
+      }
+    ],
+    "security.vulnerability-exposure": [
+      {
+        "kind": "knowledge",
+        "title": "FIRST CVSS v4.0 Specification Document",
+        "url": "https://www.first.org/cvss/v4.0/specification-document",
+        "notes": "Official CVSS v4.0 specification defining base, threat and environmental metric groups and scoring for vulnerabilities. Useful for interpreting CVSS scores and explaining their limits for risk-based triage."
+      },
+      {
+        "kind": "knowledge",
+        "title": "CISA Known Exploited Vulnerabilities Catalog",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+        "notes": "CISA's authoritative catalog of vulnerabilities known to be exploited in the wild, with required actions and remediation timelines. Useful for prioritizing patching by real-world exploitation rather than severity alone."
+      },
+      {
+        "kind": "knowledge",
+        "title": "CISA Stakeholder-Specific Vulnerability Categorization (SSVC)",
+        "url": "https://www.cisa.gov/resources-tools/resources/stakeholder-specific-vulnerability-categorization-ssvc",
+        "notes": "CISA's SSVC decision-tree methodology for prioritizing vulnerability response based on exploitation status, technical impact and mission impact. Useful for building risk-based remediation SLAs beyond raw CVSS scores."
+      }
+    ],
+    "security.cryptography-data": [
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-57 Part 1 Rev. 5: Recommendation for Key Management",
+        "url": "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final",
+        "notes": "NIST's general key-management guidance covering keying material, key types, protection, cryptoperiods and lifecycle practices. Useful for designing key custody, rotation and cryptographic architecture."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Cryptographic Storage Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html",
+        "notes": "Guidance on protecting stored data with cryptography, covering architectural choices, approved algorithms and cipher modes, secure random generation, key management and post-quantum considerations. Useful for reviewing encryption-at-rest designs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Secrets Management Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+        "notes": "Covers the secrets-management lifecycle, including centralization, access control, automation, memory handling, auditing, rotation, TLS and break-glass procedures. Useful for removing hardcoded secrets and designing safe secret handling."
+      }
+    ],
+    "security.architecture-governance": [
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-39: Managing Information Security Risk",
+        "url": "https://csrc.nist.gov/pubs/sp/800/39/final",
+        "notes": "NIST guidance for an integrated organization-wide program for managing information security risk across organization, mission and information-system views. Useful for understanding risk framing, assessment, response and monitoring governance."
+      },
+      {
+        "kind": "knowledge",
+        "title": "The 18 CIS Critical Security Controls",
+        "url": "https://www.cisecurity.org/controls/cis-controls-list",
+        "notes": "CIS Critical Security Controls list of 18 prioritized safeguard groups for strengthening enterprise security. Useful for structuring control baselines, security architecture reviews and remediation tracking."
+      },
+      {
+        "kind": "knowledge",
+        "title": "AWS Well-Architected Framework: Security Pillar",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/security.html",
+        "notes": "AWS Well-Architected Security Pillar describing design principles and best practices for authentication, authorization, detection, infrastructure protection and data protection. Useful for evaluating security architecture trade-offs and documenting review criteria."
+      }
+    ],
+    "security.third-party-risk": [
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-161 Rev. 1: Cybersecurity Supply Chain Risk Management",
+        "url": "https://csrc.nist.gov/pubs/sp/800/161/r1/upd1/final",
+        "notes": "NIST practices for cybersecurity supply chain risk management across systems and organizations, covering supplier, product and service risk and control overlays. Useful for structuring third-party due diligence, contract requirements and ongoing monitoring."
+      },
+      {
+        "kind": "community",
+        "title": "OWASP Software Component Verification Standard (SCVS)",
+        "url": "https://owasp.org/projects/software-component-verification-standard",
+        "notes": "OWASP project page for SCVS, a framework for reducing software supply chain risk by verifying software components and assembly processes. Useful for assessing third-party and open-source component assurance."
+      },
+      {
+        "kind": "community",
+        "title": "OpenSSF Scorecard Checks",
+        "url": "https://github.com/ossf/scorecard/blob/main/docs/checks.md",
+        "notes": "Documentation of OpenSSF Scorecard checks that assess open-source project security practices such as code review, branch protection, pinned dependencies, token permissions and vulnerability disclosure. Useful for evaluating open-source dependency and maintainer risk."
+      }
+    ],
+    "security.culture-enablement": [
+      {
+        "kind": "community",
+        "title": "OWASP Security Champions Guide",
+        "url": "https://securitychampions.owasp.org/",
+        "notes": "Vendor-neutral guidebook for AppSec professionals to help build and improve a Security Champions program. Useful for designing champions networks and embedding security ownership in engineering teams."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-50 Rev. 1: Building a Cybersecurity and Privacy Learning Program",
+        "url": "https://csrc.nist.gov/pubs/sp/800/50/r1/final",
+        "notes": "NIST guidance for developing and managing a life-cycle Cybersecurity and Privacy Learning Program covering training needs, content, delivery and evaluation. Useful for designing security awareness and secure-coding education programs."
+      },
+      {
+        "kind": "community",
+        "title": "OWASP Juice Shop",
+        "url": "https://owasp.org/projects/juice-shop",
+        "notes": "OWASP project page for Juice Shop, an intentionally insecure web application containing OWASP Top 10 vulnerabilities for training, awareness demos and CTFs. Useful for hands-on secure-coding training and exercises."
+      }
+    ],
+    "security.ai-agent-supply-chain": [
+      {
+        "kind": "knowledge",
+        "title": "OWASP Agentic AI – Threats and Mitigations",
+        "url": "https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/",
+        "notes": "OWASP Agentic Security Initiative report providing a threat-model-based reference of emerging threats in agentic AI systems and corresponding mitigations. Useful for threat-modeling agent identity, tool use, permissions and supply-chain risks."
+      },
+      {
+        "kind": "knowledge",
+        "title": "MCP Security Best Practices",
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices",
+        "notes": "Official Model Context Protocol guidance on MCP threats and mitigations, including confused deputy, token passthrough, SSRF, local MCP server compromise, scope minimization and authorization URL validation. Useful for assessing third-party MCP tool servers and agent tool trust."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP MCP (Model Context Protocol) Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html",
+        "notes": "Covers MCP risks such as tool poisoning, rug pulls, tool shadowing, excessive permissions and sandbox escapes, with controls for least privilege, sandboxing, supply-chain verification and logging. Useful for reviewing agent tool integrations and third-party tool servers."
+      }
+    ],
+    "security.ai-model-integrity": [
+      {
+        "kind": "knowledge",
+        "title": "NIST SP 800-218A: Secure Software Development Practices for Generative AI",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/a/final",
+        "notes": "SSDF community profile that augments secure software development practices for generative AI and dual-use foundation models. Useful for defining secure development, provenance and supply-chain requirements across AI model lifecycles."
+      },
+      {
+        "kind": "community",
+        "title": "Sigstore Model Transparency",
+        "url": "https://github.com/sigstore/model-transparency",
+        "notes": "Sigstore project for verifiable ML supply chain integrity, providing a model_signing CLI and API to sign and verify model files with Sigstore, keys or certificates and transparency logs. Useful for designing artifact signing and tamper-detection gates."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Secure AI/ML Model Ops Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.html",
+        "notes": "Practical guidance for securing the AI/ML model lifecycle, including model storage and artifact signing, access control, inference API security, runtime isolation, monitoring and incident response. Useful for operationalizing model integrity and verification controls."
+      }
+    ],
+    "security.post-quantum-migration": [
+      {
+        "kind": "knowledge",
+        "title": "NIST IR 8547: Transition to Post-Quantum Cryptography Standards",
+        "url": "https://csrc.nist.gov/pubs/ir/8547/final",
+        "notes": "NIST report describing its approach to transitioning from quantum-vulnerable algorithms to post-quantum signature and key-establishment standards, and identifying which standards need to be replaced. Useful for building a migration roadmap and rationale."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Post-Quantum Cryptography Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Post_Quantum_Cryptography_Cheat_Sheet.html",
+        "notes": "Developer-focused PQC guidance covering affected primitives, standardized KEM and signature algorithms, hybrid deployment, and a five-stage migration plan from cryptographic inventory through testing and rollout. Useful for planning crypto-agility and staged migrations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST Post-Quantum Cryptography Project",
+        "url": "https://csrc.nist.gov/projects/post-quantum-cryptography",
+        "notes": "NIST's central PQC project page linking standardization efforts, FIPS 203/204/205, FAQs and migration resources. Useful for studying the algorithm standards and rationale behind them."
+      }
+    ],
+    "security.board-risk-investment": [
+      {
+        "kind": "knowledge",
+        "title": "NCSC Cyber Security Toolkit for Boards",
+        "url": "https://www.ncsc.gov.uk/collection/board-toolkit",
+        "notes": "NCSC toolkit helping boards implement the Cyber Governance Code of Practice, with modules and questions boards should ask about cyber risk. Useful for framing governance, oversight and board-level security discussions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "CISA Cross-Sector Cybersecurity Performance Goals",
+        "url": "https://www.cisa.gov/cross-sector-cybersecurity-performance-goals",
+        "notes": "CISA's Cross-Sector Cybersecurity Performance Goals 2.0 set out prioritized, high-impact practices aligned to NIST CSF 2.0, with benchmarking and cost/impact/ease ratings. Useful for prioritizing security investments and measuring maturity."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST CSF 2.0 Quick-Start Guides",
+        "url": "https://www.nist.gov/cyberframework/quick-start-guides",
+        "notes": "Collection of CSF 2.0 quick-start guides, including guides for organizational profiles, tiers, enterprise risk management and supply chain risk management. Useful for aligning security metrics and reporting with enterprise risk governance."
+      }
+    ]
+  }
+}

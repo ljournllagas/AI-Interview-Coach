@@ -104,6 +104,16 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.False(string.IsNullOrWhiteSpace(workspace.GetProperty("careerProfileDisplayName").GetString()));
         Assert.Equal(competencyKey, workspace.GetProperty("competencyKey").GetString());
         Assert.False(string.IsNullOrWhiteSpace(workspace.GetProperty("competencyDisplayName").GetString()));
+        var seededResources = workspace.GetProperty("resources").EnumerateArray().ToList();
+        Assert.NotEmpty(seededResources);
+        Assert.All(seededResources, seeded =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(seeded.GetProperty("title").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(seeded.GetProperty("url").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(seeded.GetProperty("notes").GetString()));
+            Assert.Contains(seeded.GetProperty("kind").GetString(), new[] { "knowledge", "community" });
+        });
+        var seededResourceCount = seededResources.Count;
         var createdResource = await ApiClient.SendAsync(
             client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/resources", token,
             new { kind = "knowledge", title = "  Queue patterns  ", url = "https://example.com/queues", notes = "**At-least-once** delivery." });
@@ -147,14 +157,14 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         var updated = await ApiClient.ReadJson(update);
         Assert.Equal("Reliable messaging", updated.GetProperty("topic").GetString());
         Assert.Equal("Mission v2", updated.GetProperty("missionMarkdown").GetString());
-        Assert.Single(updated.GetProperty("resources").EnumerateArray());
+        Assert.Equal(seededResourceCount + 1, updated.GetProperty("resources").GetArrayLength());
         Assert.Single(updated.GetProperty("learningRecords").EnumerateArray());
 
         var list = await client.GetAsync("/api/v1/study-workspaces", Ct);
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
         var listBody = await ApiClient.ReadJson(list);
         var summary = Assert.Single(listBody.EnumerateArray());
-        Assert.Equal(1, summary.GetProperty("resourceCount").GetInt32());
+        Assert.Equal(seededResourceCount + 1, summary.GetProperty("resourceCount").GetInt32());
         Assert.Equal(1, summary.GetProperty("learningRecordCount").GetInt32());
 
         var wrongWorkspace = await ApiClient.SendAsync(
@@ -173,6 +183,18 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             Ct);
         Assert.Equal(HttpStatusCode.NoContent, deleteResource.StatusCode);
 
+        var seededResourceId = seededResources[0].GetProperty("id").GetGuid();
+        var deleteSeededResource = await client.SendAsync(
+            NewRequest(
+                HttpMethod.Delete,
+                $"/api/v1/study-workspaces/{workspaceId}/resources/{seededResourceId}",
+                token),
+            Ct);
+        Assert.Equal(HttpStatusCode.NoContent, deleteSeededResource.StatusCode);
+        var afterSeededDelete = await ApiClient.ReadJson(
+            await client.GetAsync($"/api/v1/study-workspaces/{workspaceId}", Ct));
+        Assert.Equal(seededResourceCount - 1, afterSeededDelete.GetProperty("resources").GetArrayLength());
+
         var deleteWorkspace = await client.SendAsync(
             NewRequest(HttpMethod.Delete, $"/api/v1/study-workspaces/{workspaceId}", token),
             Ct);
@@ -184,6 +206,93 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.False(await check.StudyWorkspaces.AnyAsync(Ct));
         Assert.False(await check.StudyResources.AnyAsync(Ct));
         Assert.False(await check.StudyLearningRecords.AnyAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Zero_input_workspace_defaults_topic_and_seeds_resources_for_generation()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage(), recordLedger: true);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        string competencyKey;
+        string competencyDisplayName;
+        await using (var db = factory.CreateDbContext())
+        {
+            var profile = await db.CareerProfiles.AsNoTracking()
+                .SingleAsync(row => row.ProfileKey == "dotnet-backend-engineer", Ct);
+            var versionId = await db.CareerProfileVersions.AsNoTracking()
+                .Where(row => row.CareerProfileId == profile.Id
+                    && row.VersionNumber == profile.CurrentVersionNumber)
+                .Select(row => row.Id)
+                .SingleAsync(Ct);
+            var competency = await db.ProfileCompetencies.AsNoTracking()
+                .Include(row => row.Competency)
+                .Where(row => row.CareerProfileVersionId == versionId)
+                .OrderBy(row => row.SortOrder)
+                .FirstAsync(Ct);
+            competencyKey = competency.Competency.CompetencyKey;
+            competencyDisplayName = competency.Competency.DisplayName;
+        }
+
+        var create = await ApiClient.SendAsync(
+            client, HttpMethod.Post, "/api/v1/study-workspaces", token,
+            new { careerProfileKey = "dotnet-backend-engineer", competencyKey });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var workspace = await ApiClient.ReadJson(create);
+        var workspaceId = workspace.GetProperty("id").GetGuid();
+        Assert.Equal(competencyDisplayName, workspace.GetProperty("topic").GetString());
+        Assert.Equal(string.Empty, workspace.GetProperty("missionMarkdown").GetString());
+        Assert.Equal(string.Empty, workspace.GetProperty("notesMarkdown").GetString());
+        var resources = workspace.GetProperty("resources").EnumerateArray().ToList();
+        Assert.NotEmpty(resources);
+        var primaryResource = resources[0];
+        var primaryResourceId = primaryResource.GetProperty("id").GetGuid();
+        var primaryResourceTitle = primaryResource.GetProperty("title").GetString()!;
+        var primaryResourceNotes = primaryResource.GetProperty("notes").GetString()!;
+
+        ai.Respond = request =>
+        {
+            if (request.OperationId.StartsWith("study-lesson:", StringComparison.Ordinal))
+            {
+                return new StudyLessonModel(
+                    "Competency lesson",
+                    "Ties the lesson to the selected competency.",
+                    "Explain one core idea.",
+                    "## Lesson\nGrounded in the seeded resources.",
+                    primaryResourceId.ToString("D"),
+                    [new StudyCitationModel(primaryResourceId.ToString("D"))],
+                    "Review tomorrow.",
+                    [
+                        new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
+                        new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+                    ]);
+            }
+
+            return new StudyReferenceModel(
+                "Competency reference",
+                "## Reference\nSeeded source summary.",
+                [new StudyCitationModel(primaryResourceId.ToString("D"))]);
+        };
+
+        var lessonResponse = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
+        Assert.Equal(HttpStatusCode.Created, lessonResponse.StatusCode);
+        var lesson = await ApiClient.ReadJson(lessonResponse);
+        Assert.Equal(primaryResourceId, lesson.GetProperty("primaryResourceId").GetGuid());
+        Assert.Equal(primaryResourceTitle, lesson.GetProperty("primaryResourceTitle").GetString());
+        Assert.Contains("study-lesson", ai.Calls[0].ResponseJsonSchema);
+        Assert.Contains(competencyKey, ai.Calls[0].UserContent);
+        Assert.Contains(primaryResourceTitle, ai.Calls[0].UserContent);
+        Assert.Contains(primaryResourceNotes, ai.Calls[0].UserContent);
+
+        var referenceResponse = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/reference-docs/generate", token, null);
+        Assert.Equal(HttpStatusCode.Created, referenceResponse.StatusCode);
+        var reference = await ApiClient.ReadJson(referenceResponse);
+        Assert.Equal("Competency reference", reference.GetProperty("title").GetString());
+        Assert.Contains("study-reference", ai.Calls[1].ResponseJsonSchema);
+        Assert.Contains(primaryResourceTitle, ai.Calls[1].UserContent);
     }
 
     [Fact]

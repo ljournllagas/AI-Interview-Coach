@@ -60,7 +60,12 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
         }
 
         var errors = new Dictionary<string, string[]>();
-        var topic = ValidateRequired(input.Topic, "topic", "Enter a topic.", MaxTopicCharacters, errors);
+        var topic = (input.Topic ?? string.Empty).Trim();
+        if (topic.Length > MaxTopicCharacters)
+        {
+            errors["topic"] = [$"Keep this to {MaxTopicCharacters:N0} characters or fewer."];
+        }
+
         var mission = ValidateMarkdown(input.MissionMarkdown, "missionMarkdown", MaxMarkdownCharacters, errors);
         var notes = ValidateMarkdown(input.NotesMarkdown, "notesMarkdown", MaxMarkdownCharacters, errors);
         var profileKey = input.CareerProfileKey?.Trim();
@@ -78,12 +83,18 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             }
         }
 
+        if (topic.Length == 0 && string.IsNullOrEmpty(competencyKey))
+        {
+            errors["topic"] = ["Enter a topic."];
+        }
+
         if (errors.Count > 0)
         {
             return Invalid<StudyWorkspaceView>(errors);
         }
 
         ProgressProfileContext? profile = null;
+        string? competencyDisplayName = null;
         if (!string.IsNullOrEmpty(profileKey))
         {
             profile = await ProgressProfileContext.LoadAsync(db, profileKey, ct);
@@ -92,18 +103,26 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
                 return Failed<StudyWorkspaceView>(ProgressErrors.CareerProfileNotFound);
             }
 
-            if (!string.IsNullOrEmpty(competencyKey)
-                && !await db.ProfileCompetencies
-                    .AsNoTracking()
-                    .AnyAsync(
-                        row => row.CareerProfileVersionId == profile.VersionId
-                            && row.Competency.CompetencyKey == competencyKey,
-                        ct))
+            if (!string.IsNullOrEmpty(competencyKey))
             {
-                return Invalid<StudyWorkspaceView>(
-                    "competencyKey",
-                    "Choose a competency from the selected Career Profile.");
+                competencyDisplayName = await db.ProfileCompetencies
+                    .AsNoTracking()
+                    .Where(row => row.CareerProfileVersionId == profile.VersionId
+                        && row.Competency.CompetencyKey == competencyKey)
+                    .Select(row => row.Competency.DisplayName)
+                    .FirstOrDefaultAsync(ct);
+                if (competencyDisplayName is null)
+                {
+                    return Invalid<StudyWorkspaceView>(
+                        "competencyKey",
+                        "Choose a competency from the selected Career Profile.");
+                }
             }
+        }
+
+        if (topic.Length == 0)
+        {
+            topic = competencyDisplayName!;
         }
 
         var now = clock.GetUtcNow();
@@ -119,6 +138,24 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             UpdatedAt = now,
         };
         db.StudyWorkspaces.Add(workspace);
+        if (profile is not null && !string.IsNullOrEmpty(competencyKey))
+        {
+            foreach (var seed in StudyResourceCatalog.ForCompetency(profile.ProfileKey, competencyKey))
+            {
+                db.StudyResources.Add(new StudyResource
+                {
+                    Id = Guid.NewGuid(),
+                    StudyWorkspaceId = workspace.Id,
+                    Kind = seed.Kind,
+                    Title = seed.Title,
+                    Url = seed.Url,
+                    Notes = seed.Notes,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                });
+            }
+        }
+
         await db.SaveChangesAsync(ct);
 
         return Ok(await BuildWorkspaceViewAsync(workspace, ct));

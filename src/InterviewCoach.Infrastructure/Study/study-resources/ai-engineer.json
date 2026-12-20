@@ -1,0 +1,446 @@
+{
+  "profileKey": "ai-engineer",
+  "profileVersion": 2,
+  "competencies": {
+    "ai.llm-mechanics": [
+      {
+        "kind": "knowledge",
+        "title": "The Illustrated Transformer (Jay Alammar)",
+        "url": "https://jalammar.github.io/illustrated-transformer/",
+        "notes": "Visual, example-driven walkthrough of the Transformer architecture: self-attention, multi-head attention, positional encoding and the encoder-decoder stack. Useful for explaining how attention lets LLMs model token relationships."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Tokenization algorithms - Hugging Face Transformers",
+        "url": "https://huggingface.co/docs/transformers/en/tokenizer_summary",
+        "notes": "Explains how tokenizers split text into subword units using BPE, WordPiece, Unigram and SentencePiece, and why tokenization affects vocabulary size and sequence length. Helps explain token counting and tokenization quirks."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Long context - Gemini API",
+        "url": "https://ai.google.dev/gemini-api/docs/long-context",
+        "notes": "Shows how to work with Gemini's long context window, including sending large inputs and handling long-context tasks. Useful for studying context-window trade-offs and limits."
+      }
+    ],
+    "ai.model-selection-cost": [
+      {
+        "kind": "knowledge",
+        "title": "Model selection - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/model-selection",
+        "notes": "OpenAI's guide to selecting a model for a use case based on quality, latency, cost and capability requirements. Helps structure model comparison and evaluation-driven choices."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Models overview - Claude Platform Docs",
+        "url": "https://platform.claude.com/docs/en/models/overview",
+        "notes": "Introduces Anthropic's Claude model families and compares their capabilities and performance. Useful for reasoning about model tiers, cost and capability trade-offs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Supervised fine-tuning - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/supervised-fine-tuning",
+        "notes": "OpenAI's supervised fine-tuning guide covering when fine-tuning is appropriate, how to prepare training data and how to evaluate a fine-tuned model. Helps compare prompting with fine-tuning."
+      }
+    ],
+    "ai.ml-foundations": [
+      {
+        "kind": "knowledge",
+        "title": "Classification: Accuracy, recall, precision, and related metrics",
+        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall",
+        "notes": "Explains accuracy, precision, recall and related classification metrics, and how to choose an appropriate metric, including why accuracy misleads on imbalanced data."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Overfitting - Google Machine Learning Crash Course",
+        "url": "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting",
+        "notes": "Covers overfitting and underfitting, what causes each, and how model complexity and data affect generalization to unseen examples."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Metrics and scoring - scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/model_evaluation.html",
+        "notes": "Reference guide to evaluation metrics and scoring in scikit-learn for classification, regression, clustering and ranking, with guidance on choosing metrics."
+      }
+    ],
+    "ai.rag-ingestion-chunking": [
+      {
+        "kind": "knowledge",
+        "title": "Ingestion Pipeline - LlamaIndex",
+        "url": "https://developers.llamaindex.ai/python/framework/module_guides/loading/ingestion_pipeline/",
+        "notes": "Documents LlamaIndex's ingestion pipeline for transforming documents into chunks/nodes with embeddings, plus caching, deduplication and incremental updates to keep an index fresh."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Chunking Strategies for LLM Applications - Pinecone",
+        "url": "https://www.pinecone.io/learn/chunking-strategies/",
+        "notes": "Explains why documents are chunked for retrieval and compares chunking strategies and trade-offs for chunk size, overlap and context preservation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Vector embeddings - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/embeddings",
+        "notes": "Explains what vector embeddings are, how they represent text for search and clustering, and how to use embedding models and choose dimensions."
+      }
+    ],
+    "ai.retrieval-search": [
+      {
+        "kind": "knowledge",
+        "title": "Hybrid search - Weaviate Documentation",
+        "url": "https://docs.weaviate.io/weaviate/search/hybrid",
+        "notes": "Documents Weaviate's hybrid search, which combines BM25 keyword matching and vector similarity in a single query, including weighting, fusion and filtering options."
+      },
+      {
+        "kind": "knowledge",
+        "title": "An Overview of Cohere's Rerank Model",
+        "url": "https://docs.cohere.com/docs/rerank-overview",
+        "notes": "Explains what reranking does: a rerank model rescores an initial candidate set for relevance to the query so the best passages rise to the top."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Context Precision - Ragas",
+        "url": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/",
+        "notes": "Defines Ragas' context precision metric for retrieval evaluation, measuring whether relevant retrieved items are ranked highly, and explains how the metric is computed."
+      }
+    ],
+    "ai.grounding-citations": [
+      {
+        "kind": "knowledge",
+        "title": "Citations - Claude Platform Docs",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/citations",
+        "notes": "Shows how to enable citations so Claude grounds responses in supplied source documents and returns the exact passages supporting each claim."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Grounding overview - Gemini platform",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/tools/grounding",
+        "notes": "Overview of grounding model output in verifiable sources such as RAG data, Google Search and Google Maps to reduce hallucinations and improve answer trust."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Faithfulness - Ragas",
+        "url": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/",
+        "notes": "Defines the faithfulness metric for RAG evaluation, measuring how well claims in a generated answer are supported by the retrieved context."
+      }
+    ],
+    "ai.structured-output-tools": [
+      {
+        "kind": "knowledge",
+        "title": "Structured model outputs - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/structured-outputs",
+        "notes": "Explains structured model outputs that constrain responses to a JSON Schema you define, and how to use schemas to get reliably parseable results."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Function calling - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/function-calling",
+        "notes": "Explains function calling: define tools with schemas, let models emit calls with arguments, and return results so the model can complete the task."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Tool use with Claude",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+        "notes": "Overview of tool use with Claude, covering how tools are defined, when the model calls them and how tool calls and results flow through the API."
+      }
+    ],
+    "ai.agent-patterns": [
+      {
+        "kind": "knowledge",
+        "title": "Building effective AI agents - Anthropic",
+        "url": "https://www.anthropic.com/research/building-effective-agents",
+        "notes": "Anthropic's practical guide contrasting fixed workflows (chaining, routing, parallelization) with autonomous agents, with guidance on when to use each pattern and how to keep systems simple."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Agents - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/agents",
+        "notes": "Compares OpenAI's Agents API, Agents SDK and Responses API and helps choose an approach for building agent applications."
+      },
+      {
+        "kind": "knowledge",
+        "title": "How we built our multi-agent research system - Anthropic",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system",
+        "notes": "Engineering case study of Anthropic's multi-agent Research system, covering orchestrator-worker architecture, agent evaluation, cost/token trade-offs and lessons learned."
+      }
+    ],
+    "ai.workflow-orchestration": [
+      {
+        "kind": "knowledge",
+        "title": "Persistence - LangGraph",
+        "url": "https://docs.langchain.com/oss/python/langgraph/persistence",
+        "notes": "Explains LangGraph's persistence layer, including checkpointers for saving graph state and stores for long-term memory, which enable resumable and fault-tolerant workflows."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Interrupts - LangGraph",
+        "url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+        "notes": "Shows how LangGraph interrupts pause graph execution and wait for external input, enabling human-in-the-loop review, approval or state edits before resuming."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Temporal use cases and design patterns",
+        "url": "https://docs.temporal.io/evaluate/use-cases-design-patterns",
+        "notes": "Groups common durable-execution application shapes and design patterns, such as multi-step processes that must not half-complete, wait for human input or fan out across workers. Helpful for judging durable workflow orchestration."
+      }
+    ],
+    "ai.python-engineering": [
+      {
+        "kind": "knowledge",
+        "title": "typing - Support for type hints (Python docs)",
+        "url": "https://docs.python.org/3/library/typing.html",
+        "notes": "Official Python reference for type hints and the typing module, covering annotations, generics, protocols and other constructs used to type Python code."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Models - Pydantic",
+        "url": "https://pydantic.dev/docs/validation/latest/concepts/models/",
+        "notes": "Pydantic documentation on defining models with type hints, validating input data, applying field constraints and serializing data, useful for AI service contracts."
+      },
+      {
+        "kind": "knowledge",
+        "title": "asyncio - Asynchronous I/O (Python docs)",
+        "url": "https://docs.python.org/3/library/asyncio.html",
+        "notes": "Official documentation for Python's asyncio library, covering async/await, tasks and concurrency primitives for writing asynchronous I/O-bound code."
+      }
+    ],
+    "ai.ai-api-services": [
+      {
+        "kind": "knowledge",
+        "title": "Streaming API responses - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/streaming-responses",
+        "notes": "Explains how to stream model responses from the OpenAI API using server-sent events, including how incremental output improves perceived latency."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Error codes - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/error-codes",
+        "notes": "Reference for OpenAI API and Python library error codes, with causes and guidance on handling errors such as authentication failures, rate limits and server errors."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Rate limits - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/rate-limits",
+        "notes": "Explains how OpenAI API rate limits work and how to handle them, including usage tiers, rate limit headers and retry/backoff strategies."
+      }
+    ],
+    "ai.data-handling-testing": [
+      {
+        "kind": "knowledge",
+        "title": "Validators - Pydantic",
+        "url": "https://pydantic.dev/docs/validation/latest/concepts/validators/",
+        "notes": "Shows how to define custom validators in Pydantic to enforce field and model validation rules, helping validate and clean input data at boundaries."
+      },
+      {
+        "kind": "knowledge",
+        "title": "How to monkeypatch/mock modules and environments - pytest",
+        "url": "https://docs.pytest.org/en/stable/how-to/monkeypatch.html",
+        "notes": "Explains how to use pytest's monkeypatch fixture to replace functions, attributes and environment variables in tests, useful for isolating code from external model APIs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Extract Text from a PDF - pypdf",
+        "url": "https://pypdf.readthedocs.io/en/stable/user/extract-text.html",
+        "notes": "Shows how to extract text from PDF pages with pypdf, including practical notes on password-protected or scanned PDFs that lack a text layer."
+      }
+    ],
+    "ai.offline-online-evaluation": [
+      {
+        "kind": "knowledge",
+        "title": "Define success criteria and build evaluations - Claude Platform Docs",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+        "notes": "Guides defining measurable success criteria and building evaluations for an LLM application, from exact-match checks to LLM-based grading."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Evaluation best practices - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/evaluation-best-practices",
+        "notes": "Outlines best practices for designing evals to test and improve model performance in production, including practical guidance for iterative evaluation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Evaluation concepts - LangSmith",
+        "url": "https://docs.langchain.com/langsmith/evaluation-concepts",
+        "notes": "Explains LangSmith evaluation concepts, covering offline and online evaluation, datasets and examples, experiments, runs, threads and evaluators."
+      }
+    ],
+    "ai.hallucination-guardrails": [
+      {
+        "kind": "knowledge",
+        "title": "Reduce hallucinations - Claude Platform Docs",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
+        "notes": "Practical techniques for reducing hallucinations, including allowing the model to express uncertainty, grounding answers in direct quotes and verifying claims with citations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Groundedness detection in Azure AI Content Safety",
+        "url": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/groundedness",
+        "notes": "Explains groundedness in LLM responses and how Azure AI Content Safety detects outputs that deviate from the provided source material."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Amazon Bedrock Guardrails",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+        "notes": "Overview of Amazon Bedrock Guardrails' configurable safeguards for filtering harmful content and applying checks such as denied topics, sensitive information filters and contextual grounding checks."
+      }
+    ],
+    "ai.prompt-injection-privacy": [
+      {
+        "kind": "knowledge",
+        "title": "LLM01:2025 Prompt Injection - OWASP",
+        "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+        "notes": "OWASP entry on prompt injection in LLM applications, covering direct and indirect injection risks and mitigation strategies such as privilege control, input/output filtering and human approval."
+      },
+      {
+        "kind": "knowledge",
+        "title": "LLM02:2025 Sensitive Information Disclosure - OWASP",
+        "url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/",
+        "notes": "OWASP entry on sensitive information disclosure in LLM applications, covering risks such as PII leakage and mitigations including data sanitization, access control and monitoring."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Prompt Shields in Azure AI Content Safety",
+        "url": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection",
+        "notes": "Explains Azure AI Content Safety Prompt Shields, which detect user prompt attacks and indirect document attacks designed to manipulate LLM behaviour."
+      }
+    ],
+    "ai.llmops-deployment": [
+      {
+        "kind": "knowledge",
+        "title": "MLOps: Continuous delivery and automation pipelines in machine learning",
+        "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+        "notes": "Describes MLOps maturity levels and CI/CD/CT pipelines for machine learning, including validation, model registry and monitoring practices for automating deployment and operation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Continuous Delivery for Machine Learning (CD4ML)",
+        "url": "https://martinfowler.com/articles/cd4ml.html",
+        "notes": "Explains continuous delivery for machine learning, covering versioning of data, models and code, testing and deployment practices for reliable ML releases."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Introduction to Model Registry - Google Cloud",
+        "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/model-registry/introduction",
+        "notes": "Introduces the Gemini Enterprise Agent Platform Model Registry, a central repository for managing ML model lifecycle, versions and deployment."
+      }
+    ],
+    "ai.ai-observability": [
+      {
+        "kind": "knowledge",
+        "title": "LLM Observability and Application Tracing - Langfuse",
+        "url": "https://langfuse.com/docs/observability/overview",
+        "notes": "Overview of LLM observability and application tracing with Langfuse, including capturing traces, monitoring latency, tracking costs and debugging LLM applications."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Observability concepts - LangSmith",
+        "url": "https://docs.langchain.com/langsmith/observability-concepts",
+        "notes": "Explains how LangSmith models observability data as runs, traces, threads and trajectories, and how to send traces from applications."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Managing Incidents - Google SRE Book",
+        "url": "https://sre.google/sre-book/managing-incidents/",
+        "notes": "Chapter from Google's Site Reliability Engineering book on incident management, covering roles, communication, handoffs and restoring service during outages."
+      }
+    ],
+    "ai.latency-cost-scaling": [
+      {
+        "kind": "knowledge",
+        "title": "Latency optimization - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/latency-optimization",
+        "notes": "Strategies for reducing time to first token and end-to-end latency, including model selection, reasoning effort, prompt caching, streaming and fewer round trips."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Cost optimization - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/cost-optimization",
+        "notes": "Guide to lowering model costs through tools and strategies such as model choice, prompt design, caching, batching and usage monitoring."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Prompt caching - Claude Platform Docs",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+        "notes": "Explains prompt caching with cache_control and automatic caching, using 5-minute or 1-hour TTLs to reduce cost and latency for repeated prompt prefixes."
+      }
+    ],
+    "ai.mcp-agent-protocols": [
+      {
+        "kind": "knowledge",
+        "title": "Architecture overview - Model Context Protocol",
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture",
+        "notes": "Describes MCP's client-host-server architecture, how clients and servers exchange JSON-RPC messages, and how servers expose tools, resources and prompts with capability negotiation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Authorization - Model Context Protocol specification",
+        "url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization",
+        "notes": "Normative MCP specification for authorization, covering OAuth 2.1-based flows, protected resource metadata, resource indicators and token requirements for HTTP servers."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Security Best Practices - Model Context Protocol",
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices",
+        "notes": "Security guidance for MCP implementations covering attack vectors such as confused deputy problems, token passthrough, SSRF, state handle hijacking and local server compromise, with mitigations and scope minimization."
+      }
+    ],
+    "ai.agent-evaluation": [
+      {
+        "kind": "knowledge",
+        "title": "Evaluate agent workflows - OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/agent-evals",
+        "notes": "Guide to evaluating agent workflows by inspecting agent traces and turning observed failures into repeatable evaluation cases."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Agentic or Tool use - Ragas",
+        "url": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/agents/",
+        "notes": "Documents Ragas metrics for evaluating agents and tool use, including topic adherence, tool call accuracy, tool call F1 and agent goal accuracy."
+      },
+      {
+        "kind": "knowledge",
+        "title": "τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+        "url": "https://arxiv.org/abs/2406.12045",
+        "notes": "Research paper introducing τ-bench, a benchmark for tool-agent-user interaction in real-world domains, evaluating whether agents complete tasks through multi-turn tool calls with a simulated user."
+      }
+    ],
+    "ai.multimodal-systems": [
+      {
+        "kind": "knowledge",
+        "title": "Document understanding - Gemini API",
+        "url": "https://ai.google.dev/gemini-api/docs/document-processing",
+        "notes": "Shows how to send PDFs, Office documents, presentations and spreadsheets to the Gemini API for text extraction, understanding and analysis, including document size considerations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PDF support - Claude Platform Docs",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/pdf-support",
+        "notes": "Explains how Claude processes PDFs: extracting text, analyzing charts and understanding visual content from documents sent through the API."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Document AI overview - Google Cloud",
+        "url": "https://docs.cloud.google.com/document-ai/docs/overview",
+        "notes": "Overview of Google Cloud Document AI for extracting insights from documents, including OCR, classification, and structured extraction from scans and forms."
+      }
+    ],
+    "ai.cloud-ai-platforms": [
+      {
+        "kind": "knowledge",
+        "title": "AI gateway capabilities in Azure API Management",
+        "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities",
+        "notes": "Explains Azure API Management's AI gateway capabilities for governing LLM, MCP and agent APIs, including managed identity authentication, token limit policies and quotas, load balancing, circuit breakers, semantic caching and monitoring."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Use interface VPC endpoints (AWS PrivateLink) with Amazon Bedrock",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html",
+        "notes": "Describes using AWS PrivateLink interface VPC endpoints to connect a VPC privately to Amazon Bedrock, keeping model API traffic off the public internet."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Generative AI on the Gemini quotas and system limits",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/quotas",
+        "notes": "Explains quotas and system limits for generative AI on the Gemini platform, including configuring pay-as-you-go and provisioned throughput for capacity planning."
+      }
+    ]
+  }
+}

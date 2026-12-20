@@ -1,0 +1,446 @@
+{
+  "profileKey": "platform-sre-engineer",
+  "profileVersion": 6,
+  "competencies": {
+    "platform.iac-terraform": [
+      {
+        "kind": "knowledge",
+        "title": "Terraform State Documentation",
+        "url": "https://developer.hashicorp.com/terraform/language/state",
+        "notes": "Official introduction to Terraform state: why Terraform needs state, how it maps configuration to real resources, and what metadata it tracks. Useful for understanding state storage, locking, drift, and recovery planning."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Creating Terraform Modules",
+        "url": "https://developer.hashicorp.com/terraform/language/modules/develop",
+        "notes": "HashiCorp's guide to building reusable Terraform modules, covering when to create modules, module structure, inputs, outputs, and nested modules. Useful for designing consistent dev/staging/prod modules without copy-paste drift."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Open Policy Agent Documentation",
+        "url": "https://www.openpolicyagent.org/docs",
+        "notes": "Open Policy Agent documentation for the general-purpose policy engine and its policy language, used for policy-as-code guardrails across APIs, Kubernetes, and CI/CD. Useful for planning pre-deploy checks such as blocking public storage buckets."
+      }
+    ],
+    "platform.cloud-networking": [
+      {
+        "kind": "knowledge",
+        "title": "What is Amazon VPC?",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html",
+        "notes": "Amazon VPC user guide overview explaining logically isolated cloud networks, subnets, routing, gateways, and network security controls. Useful for reasoning about segmentation, routing, and connectivity troubleshooting."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What is Elastic Load Balancing?",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html",
+        "notes": "Official Elastic Load Balancing overview covering how load balancers distribute incoming traffic across targets and the available load balancer types. Useful for evaluating health-check and traffic-distribution failure modes."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes Network Policies",
+        "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+        "notes": "Kubernetes documentation on NetworkPolicies, which control traffic flow at the IP address or port level within a cluster and between Pods and the outside world. Covers pod and namespace selectors, ingress and egress rules, and default-deny segmentation."
+      }
+    ],
+    "platform.cloud-platform-services": [
+      {
+        "kind": "knowledge",
+        "title": "Overview of AWS Compute Services",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html",
+        "notes": "Official AWS overview of its compute services, spanning virtual machines, containers, and serverless options such as AWS Lambda. Useful for comparing compute models and selecting services for bursty, containerized, or managed workloads."
+      },
+      {
+        "kind": "knowledge",
+        "title": "About Workload Identity Federation for GKE",
+        "url": "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/workload-identity",
+        "notes": "Google Cloud documentation explaining Workload Identity Federation for GKE, which lets Kubernetes workloads authenticate to Google Cloud APIs with short-lived federated credentials. Useful for designing least-privilege workload identity without long-lived keys."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Overview of AWS Storage Services",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html",
+        "notes": "Official AWS overview of its storage services across object, block, file, and hybrid offerings. Useful for matching workload durability, access-pattern, and cost needs to the right managed storage service."
+      }
+    ],
+    "platform.kubernetes": [
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes Pods",
+        "url": "https://kubernetes.io/docs/concepts/workloads/pods/",
+        "notes": "Kubernetes documentation on Pods, the smallest deployable units, covering shared network and storage resources, lifecycle, and related patterns. Builds the mental model needed for scheduling and failure diagnosis."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Resource Management for Pods and Containers",
+        "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+        "notes": "Kubernetes guide to CPU and memory requests and limits, quality-of-service classes, and how kubelet enforces limits and handles resource pressure. Directly relevant to diagnosing pod evictions and capacity issues."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Liveness, Readiness, and Startup Probes",
+        "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+        "notes": "Kubernetes documentation on liveness, readiness, and startup probes, including probe mechanisms, parameters, and appropriate use cases. Explains how probe configuration affects traffic routing and rollout stability."
+      }
+    ],
+    "platform.internal-developer-platform": [
+      {
+        "kind": "knowledge",
+        "title": "CNCF Platforms White Paper",
+        "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/",
+        "notes": "CNCF TAG App Delivery white paper defining internal platforms, their personas, capabilities, and operating model, including platform-as-a-product and adoption guidance. A strong framing resource for designing self-service golden paths."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Backstage Software Catalog",
+        "url": "https://backstage.io/docs/features/software-catalog/",
+        "notes": "Official Backstage documentation for the software catalog, which models components, APIs, systems, and ownership metadata in a centralized catalog. Useful for studying service catalogs, discoverability, and ownership."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Team Topologies Key Concepts",
+        "url": "https://teamtopologies.com/key-concepts",
+        "notes": "Overview of Team Topologies concepts: team types such as stream-aligned, enabling, and platform teams, interaction modes, and platform-as-a-product thinking. Helps reason about platform team boundaries, cognitive load, and adoption."
+      }
+    ],
+    "platform.release-engineering": [
+      {
+        "kind": "knowledge",
+        "title": "Argo Rollouts Documentation",
+        "url": "https://argo-rollouts.readthedocs.io/en/stable/",
+        "notes": "Official Argo Rollouts documentation for the Kubernetes progressive delivery controller, covering canary and blue-green strategies, analysis, experiments, and rollback. Useful for designing safe rollout and promotion workflows."
+      },
+      {
+        "kind": "knowledge",
+        "title": "SLSA Specification v1.0",
+        "url": "https://slsa.dev/spec/v1.0/",
+        "notes": "SLSA specification v1.0, an industry-consensus framework for supply-chain security defining levels, build provenance, and requirements for artifact integrity. Useful for designing signed builds and auditable artifact provenance."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Sigstore Documentation",
+        "url": "https://docs.sigstore.dev/",
+        "notes": "Sigstore documentation covering signing and verifying software artifacts, transparency logging, and related tooling such as Cosign. Useful for adding artifact signing and provenance verification to release pipelines."
+      }
+    ],
+    "platform.slo-error-budgets": [
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Book: Service Level Objectives",
+        "url": "https://sre.google/sre-book/service-level-objectives/",
+        "notes": "Google SRE Book chapter on service level objectives, explaining SLIs, SLOs, SLAs, error budgets, and how to choose user-centric indicators. The foundational reading for defining reliability targets."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Workbook: Alerting on SLOs",
+        "url": "https://sre.google/workbook/alerting-on-slos/",
+        "notes": "Google SRE Workbook chapter on alerting on SLOs, covering burn-rate alerting, precision and recall trade-offs, and turning SLOs into actionable alerts. Useful for redesigning noisy alerting around error-budget consumption."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Workbook: Error Budget Policy",
+        "url": "https://sre.google/workbook/error-budget-policy/",
+        "notes": "Example error budget policy from the Google SRE Workbook showing how teams define triggers and consequences when SLOs are missed or budgets are exhausted. Useful for drafting an agreed reliability-versus-velocity policy."
+      }
+    ],
+    "platform.observability-telemetry": [
+      {
+        "kind": "knowledge",
+        "title": "OpenTelemetry Signals",
+        "url": "https://opentelemetry.io/docs/concepts/signals/",
+        "notes": "OpenTelemetry documentation explaining the categories of telemetry it supports, including traces, metrics, logs, and baggage, and how they relate. A good starting point for standardizing instrumentation across services."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OpenTelemetry Sampling Concepts",
+        "url": "https://opentelemetry.io/docs/concepts/sampling/",
+        "notes": "OpenTelemetry concept page on sampling, explaining why sampling matters and the sampling options available across telemetry pipelines. Useful for designing consistent, cost-aware trace collection."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OpenTelemetry Collector",
+        "url": "https://opentelemetry.io/docs/collector/",
+        "notes": "OpenTelemetry Collector documentation describing the vendor-agnostic agent and gateway architecture with receivers, processors, exporters, and pipelines. Useful for designing telemetry pipelines and controlling telemetry cost."
+      }
+    ],
+    "platform.incident-response-rca": [
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Book: Managing Incidents",
+        "url": "https://sre.google/sre-book/managing-incidents/",
+        "notes": "Google SRE Book chapter on managing incidents, covering incident roles such as incident commander, declarative incident handling, and coordination across teams. Useful for structuring major-incident response and escalation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Book: Postmortem Culture",
+        "url": "https://sre.google/sre-book/postmortem-culture/",
+        "notes": "Google SRE Book chapter on postmortem culture, explaining blameless postmortems, building timelines, and tracking corrective actions so incidents produce systemic learning."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PagerDuty Incident Response Guide",
+        "url": "https://docs.pagerduty.com/ops-guides/incident-response-guide",
+        "notes": "PagerDuty's public incident response guide documenting practical processes for declaring, coordinating, communicating during, and reviewing incidents. Useful for severity models, responder roles, and on-call escalation design."
+      }
+    ],
+    "platform.automation-scripting": [
+      {
+        "kind": "knowledge",
+        "title": "Google Shell Style Guide",
+        "url": "https://google.github.io/styleguide/shellguide.html",
+        "notes": "Google's style guide for Bash scripts, covering script structure, naming, quoting, error handling, functions, and testing practices. Useful for writing safe, maintainable operational shell automation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Python subprocess Documentation",
+        "url": "https://docs.python.org/3/library/subprocess.html",
+        "notes": "Python standard library documentation for the subprocess module: spawning processes, capturing output, piping, timeouts, and return codes. A core reference for wrapping CLI tools safely in operational automation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes Controllers",
+        "url": "https://kubernetes.io/docs/concepts/architecture/controller/",
+        "notes": "Kubernetes documentation on controllers and control loops, explaining how desired state is repeatedly reconciled toward observed state. Helps design idempotent controllers and safe self-healing automation."
+      }
+    ],
+    "platform.capacity-performance": [
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Book: Handling Overload",
+        "url": "https://sre.google/sre-book/handling-overload/",
+        "notes": "Google SRE Book chapter on handling overload, covering client-side throttling, criticality levels, load shedding, and keeping services responsive when demand exceeds capacity. Directly applicable to capacity and degradation scenarios."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Workbook: Managing Load",
+        "url": "https://sre.google/workbook/managing-load/",
+        "notes": "Google SRE Workbook chapter 11 on managing load, describing Google's approach to traffic management and load balancing to keep services reliable under changing demand. Pairs with overload handling for capacity and scaling decisions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes Autoscaling Workloads",
+        "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/",
+        "notes": "Kubernetes documentation on autoscaling workloads, covering horizontal and vertical pod autoscaling and related autoscaling concepts. Useful for understanding scale-out triggers and resource capacity trade-offs."
+      }
+    ],
+    "platform.reliability-patterns": [
+      {
+        "kind": "knowledge",
+        "title": "Timeouts, Retries, and Backoff with Jitter",
+        "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+        "notes": "Amazon's Builders' Library article on timeouts, retries, and exponential backoff with jitter, explaining how to handle transient failures without overwhelming struggling dependencies. Useful for designing resilient service calls."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Book: Addressing Cascading Failures",
+        "url": "https://sre.google/sre-book/addressing-cascading-failures/",
+        "notes": "Google SRE Book chapter on addressing cascading failures, covering overload causes, retry amplification, resource exhaustion, and patterns to contain failures. Useful for reasoning about blast radius and graceful degradation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Caching Challenges and Strategies",
+        "url": "https://aws.amazon.com/builders-library/caching-challenges-and-strategies/",
+        "notes": "Amazon's Builders' Library article on caching strategies and the failure modes that come with caching and dependency problems. Useful for designing cache TTLs, fallback paths, and graceful degradation."
+      }
+    ],
+    "platform.platform-security": [
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes Multi-tenancy",
+        "url": "https://kubernetes.io/docs/concepts/security/multi-tenancy/",
+        "notes": "Kubernetes documentation on cluster multi-tenancy: sharing considerations, isolation models, namespaces, and security trade-offs. Useful for designing tenant isolation across network, secrets, and compute."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Good Practices for Kubernetes Secrets",
+        "url": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+        "notes": "Kubernetes guidance for managing Secrets securely, covering encryption at rest, access control, minimizing secret exposure, and rotation practices. Useful for hardening secret handling for administrators and developers."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes Pod Security Standards",
+        "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
+        "notes": "Kubernetes documentation defining the Privileged, Baseline, and Restricted Pod Security Standards and the controls each enforces. Useful for hardening workloads and enforcing least-privilege pod settings."
+      }
+    ],
+    "platform.cost-efficiency": [
+      {
+        "kind": "knowledge",
+        "title": "FinOps Framework Overview",
+        "url": "https://www.finops.org/framework/",
+        "notes": "FinOps Foundation's framework overview defining FinOps principles, personas, domains, and capabilities for cloud cost management and accountability. Useful for framing showback, governance, and cost-optimization practice."
+      },
+      {
+        "kind": "knowledge",
+        "title": "FinOps Capability: Usage Optimization",
+        "url": "https://www.finops.org/framework/capabilities/usage-optimization/",
+        "notes": "FinOps Framework capability on usage optimization: analyzing and optimizing resources to match usage patterns while keeping workloads efficient and aligned to business value. Useful for rightsizing, scheduling, and idle-resource reduction."
+      },
+      {
+        "kind": "knowledge",
+        "title": "AWS Well-Architected: Cost Optimization Pillar",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/cost-optimization.html",
+        "notes": "AWS Well-Architected Framework cost optimization pillar covering design principles and best practices for cloud financial management, expenditure awareness, and cost-effective resource use. Useful for structuring cost-efficiency reviews."
+      }
+    ],
+    "platform.ai-infrastructure": [
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes: Schedule GPUs",
+        "url": "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/",
+        "notes": "Kubernetes documentation on configuring and scheduling GPUs for cluster workloads, including device plugin setup and requesting GPU resources in Pods. Useful for GPU capacity planning and scheduling design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "About the NVIDIA GPU Operator",
+        "url": "https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/index.html",
+        "notes": "Official NVIDIA GPU Operator documentation covering how Kubernetes clusters automate management of GPU drivers, container runtime, device plugins, and monitoring components. Useful for operating GPU-enabled clusters."
+      },
+      {
+        "kind": "knowledge",
+        "title": "vLLM Documentation",
+        "url": "https://docs.vllm.ai/en/stable/",
+        "notes": "Official vLLM documentation for the high-throughput LLM inference and serving engine, covering serving, deployment, features such as automatic prefix caching, and benchmarking. Useful for understanding model serving and latency-cost optimization."
+      }
+    ],
+    "platform.developer-enablement": [
+      {
+        "kind": "knowledge",
+        "title": "DORA Capability: Platform Engineering",
+        "url": "https://dora.dev/capabilities/platform-engineering/",
+        "notes": "DORA research capability page on platform engineering, describing internal developer platforms, self-service, and golden paths as a sociotechnical practice that improves delivery performance. Useful for framing platform adoption and product investment."
+      },
+      {
+        "kind": "knowledge",
+        "title": "DORA Capability: Documentation Quality",
+        "url": "https://dora.dev/capabilities/documentation-quality/",
+        "notes": "DORA research capability page on documentation quality, explaining its link to organizational performance and metrics such as clarity, findability, and reliability. Useful for measuring and improving internal documentation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google Technical Writing Courses",
+        "url": "https://developers.google.com/tech-writing",
+        "notes": "Google's free technical writing courses for engineers, covering audience, structure, concision, and editing of technical documents. Useful for writing clear runbooks, golden-path docs, and platform guides."
+      }
+    ],
+    "platform.service-ownership": [
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Book: Eliminating Toil",
+        "url": "https://sre.google/sre-book/eliminating-toil/",
+        "notes": "Google SRE Book chapter on eliminating toil, defining toil, explaining how to measure it, and describing strategies to reduce repetitive operational work. Useful for building a toil-reduction case in on-call and platform work."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Workbook: On-Call",
+        "url": "https://sre.google/workbook/on-call/",
+        "notes": "Google SRE Workbook chapter on on-call, covering rotation design, operational load, escalation, and balancing on-call responsibilities across teams. Useful for designing sustainable on-call and ownership practices."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Workbook: Postmortem Culture",
+        "url": "https://sre.google/workbook/postmortem-culture/",
+        "notes": "Google SRE Workbook chapter on postmortem culture, covering blameless postmortem writing, review practices, and tracking action items for learning. Useful for embedding reliability accountability after incidents."
+      }
+    ],
+    "platform.compliance-automation": [
+      {
+        "kind": "knowledge",
+        "title": "HashiCorp Sentinel Documentation",
+        "url": "https://developer.hashicorp.com/sentinel/docs",
+        "notes": "HashiCorp Sentinel documentation for its policy language and framework, built to embed fine-grained, logic-based policy decisions into infrastructure workflows. Useful for enforcing policy-as-code guardrails such as blocking public buckets before deployment."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What Is AWS Config?",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html",
+        "notes": "AWS Config documentation explaining how to record resource configurations over time, analyze their relationships, and see how they change. Useful for automated compliance checks and evidence collection."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What Is AWS CloudTrail?",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html",
+        "notes": "AWS CloudTrail user guide introducing audit logging of AWS API activity, including event history, trails, and Lake event data stores. Useful for designing audit trails and proving who changed production infrastructure."
+      }
+    ],
+    "platform.ai-agent-operations": [
+      {
+        "kind": "knowledge",
+        "title": "OpenTelemetry GenAI Semantic Conventions",
+        "url": "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/README.md",
+        "notes": "OpenTelemetry GenAI semantic conventions overview defining spans, metrics, and events for generative AI clients, models, agents, and tools, including token usage guidance. Useful for standardizing instrumentation of AI workloads."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OpenTelemetry Semantics for Agent Invocations",
+        "url": "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/invoke-agent.md",
+        "notes": "OpenTelemetry GenAI semantic conventions for agent invocations, specifying spans, duration metrics, and events for in-process GenAI agents, workflows, and framework entrypoints. Useful for tracing and alerting on agent execution and failures."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OpenTelemetry Semantics for Client Inference",
+        "url": "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/client-inference.md",
+        "notes": "OpenTelemetry GenAI semantic conventions for client inference, specifying inference spans and metrics for request duration and token usage, including cached and reasoning tokens. Useful for SLOs and token-cost monitoring of model calls."
+      }
+    ],
+    "platform.model-gateway-reliability": [
+      {
+        "kind": "knowledge",
+        "title": "LiteLLM Router: Load Balancing",
+        "url": "https://docs.litellm.ai/docs/routing",
+        "notes": "LiteLLM Router documentation covering load balancing across deployments, retries, cooldowns, and fallbacks for failover across LLM providers. Useful for designing routing, failover, and provider degradation behavior in a model gateway."
+      },
+      {
+        "kind": "knowledge",
+        "title": "LiteLLM Proxy: Budgets and Spend Limits",
+        "url": "https://docs.litellm.ai/docs/proxy/budgets",
+        "notes": "LiteLLM proxy documentation on budgets and spend limits across keys, users, teams, organizations, projects, and tags, including enforcement, alerts, and budget fallbacks. Useful for per-tenant quotas and cost controls."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Quotas for Amazon Bedrock",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/quotas.html",
+        "notes": "Amazon Bedrock quotas documentation listing service quotas and limits for resources, API operations, and model usage. Useful for capacity planning and handling provider throttling and rate limits."
+      }
+    ],
+    "platform.multi-cloud-edge-resilience": [
+      {
+        "kind": "knowledge",
+        "title": "Amazon Route 53: Choosing a Routing Policy",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html",
+        "notes": "AWS Route 53 documentation explaining routing policies such as failover, latency, geolocation, geoproximity, weighted, multivalue, and simple routing. Useful for designing DNS-based failover and traffic steering across regions or providers."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google Cloud Disaster Recovery Planning Guide",
+        "url": "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide",
+        "notes": "Google Cloud's disaster recovery planning guide covering the DR planning process, recovery objectives, and design inputs for multi-region or cross-cloud recovery. Useful for structuring resilience and failover requirements."
+      },
+      {
+        "kind": "knowledge",
+        "title": "RFC 9111: HTTP Caching",
+        "url": "https://www.rfc-editor.org/rfc/rfc9111.html",
+        "notes": "IETF RFC 9111, the HTTP caching standard, defining cache behavior, freshness, validation, stale responses, and cache-related header fields such as Cache-Control. Useful for reasoning about edge cache staleness, TTLs, and revalidation after deploys."
+      }
+    ],
+    "platform.chaos-resilience-program": [
+      {
+        "kind": "community",
+        "title": "Principles of Chaos Engineering",
+        "url": "https://principlesofchaos.org/",
+        "notes": "The Principles of Chaos Engineering manifesto defining chaos engineering and its practices, including steady-state hypotheses, realistic experiments, minimizing blast radius, and continuous automation. A good foundation for designing a responsible chaos program."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Chaos Mesh Documentation",
+        "url": "https://chaos-mesh.org/docs/",
+        "notes": "Official Chaos Mesh documentation for the Kubernetes chaos engineering platform, covering installation, chaos experiment types, workflows, and schedules. Useful for running bounded fault-injection experiments and game days."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What is AWS Fault Injection Service?",
+        "url": "https://docs.aws.amazon.com/fis/latest/userguide/what-is.html",
+        "notes": "AWS Fault Injection Service user guide explaining how to run fault injection experiments on AWS workloads using experiment templates, targets, and actions. Useful for planning controlled resilience validation."
+      }
+    ]
+  }
+}

@@ -1,0 +1,472 @@
+{
+  "profileKey": "engineering-manager",
+  "profileVersion": 6,
+  "competencies": {
+    "engineering.people-management": [
+      {
+        "kind": "knowledge",
+        "title": "Google re:Work: Hold effective 1:1 meetings",
+        "url": "https://rework.withgoogle.com/intl/en/guides/hold-effective-one-on-one-meetings",
+        "notes": "Google re:Work guide on running regular one-on-one meetings, covering shared agendas, feedback questions, coaching and career development topics, and following up on action items."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google re:Work: Coach using the GROW model",
+        "url": "https://rework.withgoogle.com/intl/en/guides/coach-using-the-grow-model",
+        "notes": "Explains how managers use the GROW model (Goal, Reality, Options, Will) to structure coaching conversations, with tips on active listening, open questions and specific feedback."
+      },
+      {
+        "kind": "knowledge",
+        "title": "The Feedback Fallacy (Harvard Business Review)",
+        "url": "https://hbr.org/2019/03/the-feedback-fallacy",
+        "notes": "Challenges conventional feedback practices and argues that focusing on strengths and learning, rather than correcting weaknesses, leads to better performance and development conversations."
+      }
+    ],
+    "engineering.hiring-team-building": [
+      {
+        "kind": "knowledge",
+        "title": "Structured Interviews (U.S. Office of Personnel Management)",
+        "url": "https://www.opm.gov/policy-data-oversight/assessment-and-selection/structured-interviews",
+        "notes": "Explains structured interviews as a job-related assessment method in which all candidates receive the same questions and rating scale, and links to OPM guidance and examples for developing and scoring them."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Build Consistent Hiring Decisions with Job Interview Rating Scales (SHRM)",
+        "url": "https://www.shrm.org/topics-tools/news/talent-acquisition/build-consistent-hiring-decisions-with-job-interview-rating-scal",
+        "notes": "SHRM briefing on designing anchored interview rating scales, training interviewers and calibrating evaluations to make candidate assessment more consistent and less biased."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Onboarding Process - Complete Guide (SHRM)",
+        "url": "https://www.shrm.org/topics-tools/topics/onboarding/process",
+        "notes": "SHRM guide to designing an onboarding program, covering preboarding, orientation, foundation building, and mentoring or buddy systems to help new hires succeed."
+      }
+    ],
+    "engineering.team-health-culture": [
+      {
+        "kind": "knowledge",
+        "title": "Team Health Monitor (Atlassian Team Playbook)",
+        "url": "https://www.atlassian.com/team-playbook/health-monitor",
+        "notes": "A structured team self-assessment against eight attributes of healthy teams, such as trust, communication and work-life balance, with a process to choose focus areas and create an improvement plan."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Proven Tactics for Improving Teams' Psychological Safety (MIT Sloan Management Review)",
+        "url": "https://sloanreview.mit.edu/article/proven-tactics-for-improving-teams-psychological-safety",
+        "notes": "Reports a large randomized experiment at Sandoz showing how managers' one-on-one behaviors, especially treating team members as individuals and removing blockers, improved psychological safety."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Mental health at work (World Health Organization)",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/mental-health-at-work",
+        "notes": "WHO fact sheet on workplace mental health, covering psychosocial risks such as excessive workload and low job control, plus manager training and organizational actions to prevent burnout and support workers."
+      }
+    ],
+    "engineering.technical-direction": [
+      {
+        "kind": "knowledge",
+        "title": "Architectural Decision Records (ADRs)",
+        "url": "https://adr.github.io/",
+        "notes": "Community collection of ADR guidance, templates, tooling and examples for recording architecture decisions, their context and trade-offs in a lightweight, version-controlled format."
+      },
+      {
+        "kind": "knowledge",
+        "title": "TechnicalDebt (Martin Fowler)",
+        "url": "https://martinfowler.com/bliki/TechnicalDebt.html",
+        "notes": "Explains technical debt as a metaphor for the trade-off between short-term delivery and long-term maintainability, including how debt accrues and when it is worth paying down."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Technology Radar (Thoughtworks)",
+        "url": "https://www.thoughtworks.com/radar",
+        "notes": "Thoughtworks' periodic guide to technologies and practices organized into Adopt, Trial, Assess and Hold rings, useful for evidence-informed evaluation of architecture and technology choices."
+      }
+    ],
+    "engineering.engineering-standards": [
+      {
+        "kind": "knowledge",
+        "title": "How to do a code review (Google Engineering Practices)",
+        "url": "https://google.github.io/eng-practices/review/reviewer/",
+        "notes": "Google's code review guidance for reviewers, covering the standard of review, what to look for, navigating a change, review speed and writing clear, constructive comments."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Testing - Engineering Fundamentals Playbook (Microsoft)",
+        "url": "https://microsoft.github.io/code-with-engineering-playbook/automated-testing/",
+        "notes": "Microsoft's playbook covers testing fundamentals such as unit, integration, end-to-end and performance testing, and maps desired outcomes to testing techniques for building a practical test strategy."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Launch Coordination Checklist (Google SRE Book, Appendix E)",
+        "url": "https://sre.google/sre-book/launch-checklist/",
+        "notes": "A detailed pre-launch readiness checklist covering architecture, capacity, reliability and failover, monitoring, security, rollout planning and external dependencies."
+      }
+    ],
+    "engineering.ai-native-engineering": [
+      {
+        "kind": "knowledge",
+        "title": "Download the DORA AI Capabilities Model report (DORA)",
+        "url": "https://dora.dev/ai/capabilities-model/report/",
+        "notes": "Companion guide to DORA's 2025 research that details seven capabilities, such as a clear AI stance, small batches, healthy data and strong version control, which amplify the benefits of AI-assisted development."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Artificial Intelligence Risk Management Framework (NIST)",
+        "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+        "notes": "NIST's voluntary AI Risk Management Framework, organized around Govern, Map, Measure and Manage, for building AI governance and risk practices into adoption."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Top 10 for Large Language Model Applications",
+        "url": "https://owasp.org/projects/top-10-for-large-language-model-applications",
+        "notes": "OWASP's awareness list of the most critical security risks in LLM applications, such as prompt injection and sensitive information disclosure, useful for setting security review expectations for AI tools and code."
+      }
+    ],
+    "engineering.delivery-planning": [
+      {
+        "kind": "knowledge",
+        "title": "Agile roadmaps: Build, share, use, and evolve (Atlassian)",
+        "url": "https://www.atlassian.com/agile/product-management/roadmaps",
+        "notes": "Explains how to build, share and evolve agile roadmaps, including prioritizing initiatives, considering dependencies and team capacity, and reviewing plans as priorities change."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Prioritizing ideas for effective product development (Atlassian)",
+        "url": "https://www.atlassian.com/software/jira/product-discovery/resources/handbook/prioritization",
+        "notes": "Covers outcome-focused, continuous prioritization and the three-bucket planning model for balancing metric movers, customer requests and new bets when negotiating scope."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What are story points in Agile and how do you estimate them? (Atlassian)",
+        "url": "https://www.atlassian.com/agile/project-management/estimation",
+        "notes": "Explains relative estimation with story points and how agile teams use them to plan, estimate effort and forecast delivery."
+      }
+    ],
+    "engineering.agile-operations": [
+      {
+        "kind": "knowledge",
+        "title": "The Scrum Guide",
+        "url": "https://scrumguides.org/scrum-guide.html",
+        "notes": "The official Scrum Guide defining Scrum roles, events, artifacts and commitments, including Sprint Planning, Daily Scrum, Sprint Review and Retrospective, for running agile delivery with clear accountabilities."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What are agile retrospectives? (Atlassian)",
+        "url": "https://www.atlassian.com/agile/scrum/retrospectives",
+        "notes": "Explains agile retrospectives, how to run them and common formats and facilitation tips for turning team reflections into concrete improvements."
+      },
+      {
+        "kind": "knowledge",
+        "title": "The Kanban Guide (May 2025)",
+        "url": "https://kanbanguides.org/the-kanban-guide/",
+        "notes": "A concise, official definition of Kanban practices and flow metrics, useful for managing work in progress, visualizing flow and improving cycle time and throughput."
+      }
+    ],
+    "engineering.delivery-risk": [
+      {
+        "kind": "knowledge",
+        "title": "What is Project Risk Management? (Atlassian)",
+        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management",
+        "notes": "Walks through project risk management steps: identifying risks, assessing and prioritizing them, planning responses with owners, and monitoring risks throughout delivery."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Incident Response Guide (PagerDuty)",
+        "url": "https://docs.pagerduty.com/ops-guides/incident-response-guide",
+        "notes": "PagerDuty's operational guide to preparing for, responding to and learning from major incidents, including on-call readiness, incident roles and lifecycle practices."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Canarying Releases (Google SRE Workbook)",
+        "url": "https://sre.google/workbook/canarying-releases/",
+        "notes": "Explains how canary releases and progressive rollouts limit deployment risk, including how to define canary populations and metrics to evaluate before full rollout."
+      }
+    ],
+    "engineering.product-partnership": [
+      {
+        "kind": "knowledge",
+        "title": "What is a Product Strategy? (Atlassian)",
+        "url": "https://www.atlassian.com/agile/product-management/product-strategy",
+        "notes": "Explains product strategy as vision, goals and prioritized initiatives, and how to align teams and stakeholders, monitor outcomes and adapt the strategy."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Product discovery (Atlassian)",
+        "url": "https://www.atlassian.com/agile/product-management/discovery",
+        "notes": "Introduces product discovery and four key questions on customer value, usability, feasibility and business viability, with an emphasis on continuous, collaborative discovery."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Outcomes vs Outputs: Driving Value in Product Development (Atlassian)",
+        "url": "https://www.atlassian.com/software/jira/product-discovery/resources/handbook/outcomes",
+        "notes": "Distinguishes business outcomes from outputs and shows how teams define measurable outcomes, goal metrics and success measures to focus on value rather than shipped features."
+      }
+    ],
+    "engineering.stakeholder-communication": [
+      {
+        "kind": "knowledge",
+        "title": "The ultimate guide to stakeholder management (Atlassian)",
+        "url": "https://www.atlassian.com/teams/marketing/guide/stakeholder-management",
+        "notes": "Covers identifying, analyzing and engaging stakeholders using tools such as stakeholder maps, RACI or DACI roles, communication plans and conflict-resolution practices."
+      },
+      {
+        "kind": "knowledge",
+        "title": "A Guide for Getting Stakeholder Buy-In for Your Agenda (Harvard Business Review)",
+        "url": "https://hbr.org/2024/01/a-guide-for-getting-stakeholder-buy-in-for-your-agenda",
+        "notes": "Offers practical guidance for advancing an agenda across an organization by building stakeholder buy-in and navigating different interests and sources of influence."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Stakeholder Project Communication (Atlassian Team Playbook)",
+        "url": "https://www.atlassian.com/team-playbook/plays/stakeholder-communications-plan",
+        "notes": "A team play for planning stakeholder project communication by defining who needs to hear what, when and how, so updates are timely and aligned."
+      }
+    ],
+    "engineering.budget-cost-leadership": [
+      {
+        "kind": "knowledge",
+        "title": "Budgeting FinOps Framework Capability (FinOps Foundation)",
+        "url": "https://www.finops.org/framework/capabilities/budgeting/",
+        "notes": "Defines FinOps budgeting: setting approved funding, tracking spend against budgets, managing variance thresholds and holdbacks, and assigning accountability to budget owners."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Forecasting FinOps Framework Capability (FinOps Foundation)",
+        "url": "https://www.finops.org/framework/capabilities/forecasting/",
+        "notes": "Explains how to build technology cost forecasts from historical spending and planned changes, and how forecasts feed budgeting and stakeholder expectations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Licensing & SaaS FinOps Framework Capability (FinOps Foundation)",
+        "url": "https://www.finops.org/framework/capabilities/licensing-saas/",
+        "notes": "Covers managing software licenses and SaaS investments, including vendor terms, BYOL and marketplace choices, utilization KPIs, renewal planning and pre-signature checks."
+      }
+    ],
+    "engineering.service-operations-ownership": [
+      {
+        "kind": "knowledge",
+        "title": "Service Ownership (PagerDuty)",
+        "url": "https://docs.pagerduty.com/ops-guides/service-ownership",
+        "notes": "A step-by-step guide to full-service ownership, covering defining a service, ownership functions, service lifecycle, escalation policies and on-call practices."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Service Level Objectives (Google SRE Book)",
+        "url": "https://sre.google/sre-book/service-level-objectives/",
+        "notes": "Explains service level indicators, objectives and agreements, and how error budgets help teams balance reliability with release velocity."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Postmortem Culture: Learning from Failure (Google SRE Book)",
+        "url": "https://sre.google/sre-book/postmortem-culture/",
+        "notes": "Describes blameless postmortem culture, what a good postmortem contains, and how teams turn incident findings into tracked actions and organizational learning."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Incident Commander (PagerDuty Incident Response Guide)",
+        "url": "https://docs.pagerduty.com/ops-guides/incident-response-guide/incident-commander",
+        "notes": "Describes the Incident Commander role during major incidents, including sizing up, stabilizing, delegating time-boxed tasks, communicating status updates and verifying resolution."
+      }
+    ],
+    "engineering.metrics-okrs": [
+      {
+        "kind": "knowledge",
+        "title": "Set goals with OKRs (Google re:Work)",
+        "url": "https://rework.withgoogle.com/intl/en/guides/set-goals-with-okrs",
+        "notes": "Google's guide to setting goals with OKRs, covering writing objectives and key results, aligning goals across teams, tracking progress and grading outcomes."
+      },
+      {
+        "kind": "knowledge",
+        "title": "DORA's software delivery performance metrics (DORA)",
+        "url": "https://dora.dev/guides/dora-metrics/",
+        "notes": "Defines DORA's five software delivery metrics (change lead time, deployment frequency, failed deployment recovery time, change fail rate and deployment rework rate) and cautions against pitfalls such as gaming metrics."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Accelerate State of DevOps Report 2024 (DORA)",
+        "url": "https://dora.dev/research/2024/dora-report/",
+        "notes": "DORA's 2024 research report on software delivery performance, AI adoption and organizational practices, providing evidence for using delivery metrics to guide improvement."
+      }
+    ],
+    "engineering.security-compliance-leadership": [
+      {
+        "kind": "knowledge",
+        "title": "Cybersecurity Framework (NIST)",
+        "url": "https://www.nist.gov/cyberframework",
+        "notes": "NIST's voluntary Cybersecurity Framework for managing cybersecurity risk, organized around governing, identifying, protecting, detecting, responding and recovering."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Privacy Framework (NIST)",
+        "url": "https://www.nist.gov/privacy-framework",
+        "notes": "NIST's voluntary Privacy Framework for identifying and managing privacy risk and protecting individuals' privacy in products, services and operations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Security Development Lifecycle Practices (Microsoft)",
+        "url": "https://www.microsoft.com/en-us/securityengineering/sdl/practices",
+        "notes": "Ten SDL security practices across design, code, build and deploy, run and Zero Trust governance, including threat modeling, secure supply chain, security testing and monitoring."
+      }
+    ],
+    "engineering.cross-org-influence": [
+      {
+        "kind": "knowledge",
+        "title": "Exerting Influence Without Authority (Harvard Business Review)",
+        "url": "https://hbr.org/2008/02/exerting-influence-without-aut",
+        "notes": "Explores how to lead a change initiative when success depends on cooperating with people across the organization over whom you have no formal authority."
+      },
+      {
+        "kind": "knowledge",
+        "title": "5 Ways to Wield Influence When You Lack Authority (Harvard Business Review)",
+        "url": "https://hbr.org/2026/09/5-ways-to-wield-influence-when-you-lack-authority",
+        "notes": "Argues that formal authority is increasingly ineffective and outlines five ways leaders can mobilize people and outcomes without direct control."
+      },
+      {
+        "kind": "knowledge",
+        "title": "How to Increase Your Influence at Work (Harvard Business Review)",
+        "url": "https://hbr.org/2018/02/how-to-increase-your-influence-at-work",
+        "notes": "Practical advice on building influence as an informal leader, including mapping decision makers, crafting a concise message, cultivating allies, developing expertise and listening before persuading."
+      }
+    ],
+    "engineering.org-change": [
+      {
+        "kind": "knowledge",
+        "title": "Key concepts and practices for applying a Team Topologies approach (Team Topologies)",
+        "url": "https://teamtopologies.com/key-concepts",
+        "notes": "Introduces Team Topologies' four team types (stream-aligned, platform, enabling and complicated-subsystem) and three interaction modes for designing teams around fast flow and cognitive load."
+      },
+      {
+        "kind": "knowledge",
+        "title": "The 8-Step Process for Leading Change (Kotter)",
+        "url": "https://www.kotterinc.com/methodology/8-steps/",
+        "notes": "Kotter's eight-step change model, from creating urgency and building a guiding coalition through generating short-term wins and anchoring change in culture."
+      },
+      {
+        "kind": "knowledge",
+        "title": "The Prosci ADKAR Model (Prosci)",
+        "url": "https://www.prosci.com/methodology/adkar",
+        "notes": "Presents ADKAR as five building blocks of individual change - Awareness, Desire, Knowledge, Ability and Reinforcement - for planning and communicating transitions."
+      }
+    ],
+    "engineering.manager-growth": [
+      {
+        "kind": "knowledge",
+        "title": "Building manager capability at scale: an integrated approach (Google re:Work)",
+        "url": "https://rework.withgoogle.com/intl/en/guides/building-manager-capability-at-scale-an-integrated-approach",
+        "notes": "Describes Google's integrated manager development approach: clarifying manager expectations, aligning accountability and rewards, offering development opportunities and communicating at key manager moments."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What Great Managers Do (Harvard Business Review)",
+        "url": "https://hbr.org/2005/03/what-great-managers-do",
+        "notes": "Marcus Buckingham's classic article on how great managers play to each person's strengths and tailor their approach rather than managing everyone the same way."
+      },
+      {
+        "kind": "knowledge",
+        "title": "4 Sure-Fire Ways To Boost Your Self-Awareness (Center for Creative Leadership)",
+        "url": "https://www.ccl.org/articles/leading-effectively-articles/4-ways-boost-self-awareness/",
+        "notes": "Center for Creative Leadership guide to building self-awareness with the Johari Window and four facets of leader self-awareness: leadership wisdom, identity, reputation and brand."
+      }
+    ],
+    "engineering.ai-augmented-org-design": [
+      {
+        "kind": "knowledge",
+        "title": "2025: The year the Frontier Firm is born (Microsoft Work Trend Index)",
+        "url": "https://www.microsoft.com/en-us/worklab/work-trend-index/2025-the-year-the-frontier-firm-is-born",
+        "notes": "Microsoft's 2025 Work Trend Index examines emerging 'Frontier Firms' and survey findings on AI skilling, digital labor, evolving team capacity and workforce strategies such as headcount tradeoffs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "2026 Work Trend Index report: Agents, human agency, and opportunity (Microsoft)",
+        "url": "https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization",
+        "notes": "Microsoft's 2026 Work Trend Index reports that culture, manager support and talent practices shape AI impact, and argues organizations must rearchitect work and become learning systems to capture AI's value."
+      },
+      {
+        "kind": "knowledge",
+        "title": "State of AI-assisted Software Development 2025 (DORA)",
+        "url": "https://dora.dev/research/2025/dora-report/",
+        "notes": "DORA's 2025 research finds AI acts as an amplifier of existing organizational strengths and weaknesses, spanning AI adoption, trust, code quality, delivery stability, team profiles and platform engineering."
+      }
+    ],
+    "engineering.ai-portfolio-investment": [
+      {
+        "kind": "knowledge",
+        "title": "ROI of AI-assisted Software Development report (DORA)",
+        "url": "https://dora.dev/ai/roi/report/",
+        "notes": "DORA's report gives a framework for building the business case for AI investments, including navigating an initial productivity dip, quantifying costs and returns, and mapping an AI investment roadmap."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Building a foundation for AI success: Business strategy (Microsoft Cloud Blog)",
+        "url": "https://www.microsoft.com/en-us/microsoft-cloud/blog/2023/11/01/building-a-foundation-for-ai-success-business-strategy/",
+        "notes": "Covers prioritizing AI use cases with criteria such as business impact, feasibility, time and risk, measuring value, and using a portfolio management plan to guide AI investments."
+      },
+      {
+        "kind": "knowledge",
+        "title": "AI FinOps: Managing AI Cost and Usage (FinOps Foundation)",
+        "url": "https://www.finops.org/topic/ai-finops/",
+        "notes": "Explains AI FinOps as applying FinOps practices to AI spend so engineering, finance and business teams can allocate and forecast AI cost and usage, optimize model choices and track unit economics."
+      }
+    ],
+    "engineering.human-ai-collaboration": [
+      {
+        "kind": "knowledge",
+        "title": "People + AI Guidebook (Google PAIR)",
+        "url": "https://pair.withgoogle.com/guidebook",
+        "notes": "Google's practical guide to human-centered AI product design, covering user needs, data collection, mental models, explanations and feedback to support effective collaboration between people and AI."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Guidelines for Human-AI Interaction (Microsoft HAX Toolkit)",
+        "url": "https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/",
+        "notes": "Presents 18 evidence-based guidelines for how AI systems should behave during initial interaction, ongoing use and when errors occur, with a design library and workbook for team planning."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Embrace Mistakes to Build a Learning Culture (MIT Sloan Management Review)",
+        "url": "https://sloanreview.mit.edu/article/embrace-mistakes-to-build-a-learning-culture/",
+        "notes": "Argues that blameless responses to mistakes and incidents build psychological safety and learning, with practical ways to turn failures and post-incident reviews into improvement."
+      }
+    ],
+    "engineering.crisis-communication-board": [
+      {
+        "kind": "knowledge",
+        "title": "Stakeholder Comms Guide (PagerDuty)",
+        "url": "https://docs.pagerduty.com/ops-guides/stakeholder-comms-guide",
+        "notes": "Operational guide for internal stakeholder communications during incidents, covering the internal liaison role, channels, templates, update frequency and messaging by incident phase."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Delivering Bad News to Your Board (Harvard Business Review)",
+        "url": "https://hbr.org/2025/05/delivering-bad-news-to-your-board",
+        "notes": "An HBR Executive Playbook on when and how to share negative updates with boards and directors, useful for framing bad news clearly and responsibly."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Crisis Communications Plans (Ready.gov)",
+        "url": "https://www.ready.gov/business/emergency-plans/crisis-communications-plans",
+        "notes": "U.S. Ready.gov guidance on building a crisis communications plan, covering audiences, contact information, media handling, message development and information centers."
+      }
+    ],
+    "engineering.delivery-forecasting-risk": [
+      {
+        "kind": "knowledge",
+        "title": "Green Book supplementary guidance: optimism bias (HM Treasury)",
+        "url": "https://www.gov.uk/government/publications/green-book-supplementary-guidance-optimism-bias",
+        "notes": "UK HM Treasury guidance on correcting optimism bias in estimates of project costs, benefits and duration using data from past or similar projects, with uplift percentages for generic project categories."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Delusions of Success: How Optimism Undermines Executives' Decisions (Harvard Business Review)",
+        "url": "https://hbr.org/2003/07/delusions-of-success-how-optimism-undermines-executives-decisions",
+        "notes": "Explains how optimism bias and strategic misrepresentation distort project forecasts and introduces reference class forecasting, which bases estimates on actual outcomes of comparable projects."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Sprint Velocity in Scrum (Atlassian)",
+        "url": "https://www.atlassian.com/agile/project-management/velocity-scrum",
+        "notes": "Explains sprint velocity in Scrum, how it is calculated from completed work per sprint, and how teams use it to forecast future delivery capacity."
+      }
+    ]
+  }
+}

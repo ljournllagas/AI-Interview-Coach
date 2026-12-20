@@ -1,0 +1,446 @@
+{
+  "profileKey": "ml-platform-engineer",
+  "profileVersion": 6,
+  "competencies": {
+    "ml.ml-fundamentals": [
+      {
+        "kind": "knowledge",
+        "title": "scikit-learn: Metrics and scoring — quantifying the quality of predictions",
+        "url": "https://scikit-learn.org/stable/modules/model_evaluation.html",
+        "notes": "Reference guide to classification, regression, clustering and ranking metrics in scikit-learn, including precision, recall, F1, ROC-AUC and threshold-driven trade-offs. Useful for choosing metrics that match class imbalance and business costs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "scikit-learn: Cross-validation — evaluating estimator performance",
+        "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+        "notes": "Explains K-fold, stratified, grouped and time-series cross-validation splitters and when each is appropriate. Helps design validation splits that expose overfitting and prevent leakage during model evaluation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google for Developers: Rules of Machine Learning",
+        "url": "https://developers.google.com/machine-learning/guides/rules-of-ml",
+        "notes": "Google's 43 Rules of Machine Learning covering baselines, metrics, training-serving skew, reproducibility and iteration strategy. Useful for grounding answers on problem framing and disciplined experiment design."
+      }
+    ],
+    "ml.deep-learning": [
+      {
+        "kind": "knowledge",
+        "title": "The Illustrated Transformer (Jay Alammar)",
+        "url": "https://jalammar.github.io/illustrated-transformer/",
+        "notes": "Visual walkthrough of the transformer architecture, including tokenization, self-attention, multi-head attention, positional encoding and encoder-decoder structure. Good for building intuition about tokens, attention, context limits and why attention scales quadratically."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PyTorch Tutorials: Learn the Basics",
+        "url": "https://docs.pytorch.org/tutorials/beginner/basics/intro.html",
+        "notes": "Official PyTorch tutorial sequence on tensors, automatic differentiation, model building, training loops, and saving or loading models. Hands-on foundation for implementing and debugging deep-learning models."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Hugging Face PEFT: LoRA conceptual guide",
+        "url": "https://huggingface.co/docs/peft/main/en/conceptual_guides/lora",
+        "notes": "Hugging Face PEFT conceptual guide to Low-Rank Adaptation (LoRA), explaining how low-rank adapter matrices reduce trainable parameters during fine-tuning. Useful for discussing parameter-efficient fine-tuning trade-offs versus full fine-tuning and prompting."
+      }
+    ],
+    "ml.train-evaluate": [
+      {
+        "kind": "knowledge",
+        "title": "Hugging Face TRL: SFT Trainer",
+        "url": "https://huggingface.co/docs/trl/sft_trainer",
+        "notes": "Hugging Face TRL documentation for SFTTrainer, which runs supervised fine-tuning of language models and integrates with PEFT/LoRA adapters and dataset packing. Helps in designing and running reproducible fine-tuning experiments."
+      },
+      {
+        "kind": "knowledge",
+        "title": "EleutherAI: Language Model Evaluation Harness",
+        "url": "https://github.com/EleutherAI/lm-evaluation-harness",
+        "notes": "EleutherAI's framework for few-shot, benchmark-driven evaluation of language models across many academic tasks. Useful for studying standardized benchmarks, evaluation harness design and reproducible model comparisons."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Foundry: Rubric evaluators",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rubric-evaluators",
+        "notes": "Microsoft Foundry documentation on rubric evaluators, which score agent or model responses against custom weighted quality, safety or task-level criteria using an LLM judge. Explains rubric dimensions and version management, supporting eval dataset and judge-rubric design."
+      }
+    ],
+    "ml.mlops-lifecycle": [
+      {
+        "kind": "knowledge",
+        "title": "MLflow: ML Model Registry",
+        "url": "https://mlflow.org/docs/latest/ml/model-registry/",
+        "notes": "Official MLflow Model Registry documentation covering registered models, model versions, aliases, tags and how registered models are served and archived. Core reference for model registry, versioning and promotion design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "MLflow: ML Experiment Tracking",
+        "url": "https://mlflow.org/docs/latest/ml/tracking/",
+        "notes": "Official MLflow Tracking guide describing experiments, runs, logged parameters, metrics, artifacts and the tracking server. Useful for experiment tracking, reproducibility and comparing training runs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google Cloud: MLOps — Continuous delivery and automation pipelines in machine learning",
+        "url": "https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+        "notes": "Google Cloud's MLOps architecture guide covering CI/CD/CT pipelines for ML, feature stores, metadata tracking and maturity levels from manual to automated. Useful for end-to-end MLOps lifecycle and rollout design."
+      }
+    ],
+    "ml.training-pipelines": [
+      {
+        "kind": "knowledge",
+        "title": "Feast: Architecture overview",
+        "url": "https://docs.feast.dev/getting-started/architecture/overview",
+        "notes": "Explains Feast's architecture for online and offline feature serving, including the registry, offline store, online store and feature servers. Helps reason about feature platforms and training-serving consistency."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Kubeflow Pipelines",
+        "url": "https://www.kubeflow.org/docs/components/pipelines/",
+        "notes": "Kubeflow documentation introducing Pipelines, a Kubernetes-based platform for building and orchestrating reproducible ML pipelines from reusable components. Good reference for pipeline orchestration and containerized pipeline steps."
+      },
+      {
+        "kind": "knowledge",
+        "title": "DVC: Versioning Data and Models",
+        "url": "https://doc.dvc.org/example-scenarios/versioning-data-and-models",
+        "notes": "DVC example scenario on versioning datasets and models with Git plus DVC pointers, including tracking changes across commits and collaborators. Useful for designing reproducible data and model versioning for training pipelines."
+      }
+    ],
+    "ml.serving-inference": [
+      {
+        "kind": "knowledge",
+        "title": "vLLM: Online Serving",
+        "url": "https://docs.vllm.ai/en/latest/serving/online_serving.html",
+        "notes": "vLLM documentation for its online serving stack, including the OpenAI-compatible HTTP server for chat, completions, embeddings and tool-calling interfaces. Good reference for deploying and operating LLM serving engines."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NVIDIA Triton Inference Server: Optimization",
+        "url": "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/optimization.html",
+        "notes": "NVIDIA Triton Inference Server optimization guide covering dynamic batching, concurrent model execution, model analyzer and framework-specific acceleration. Useful for reasoning about inference latency and throughput tuning."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Hugging Face Transformers: Bitsandbytes quantization",
+        "url": "https://huggingface.co/docs/transformers/quantization/bitsandbytes",
+        "notes": "Hugging Face Transformers guide to bitsandbytes quantization, including 8-bit LLM.int8() and 4-bit loading for large language models. Relevant for quantization trade-offs in memory use, latency and quality."
+      }
+    ],
+    "ml.ai-platform-architecture": [
+      {
+        "kind": "knowledge",
+        "title": "Azure API Management: AI gateway capabilities",
+        "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities",
+        "notes": "Describes Azure API Management's AI gateway policies and features for managing, securing, scaling, monitoring and governing LLM APIs and MCP servers. Covers gateway concerns such as token limits, caching, load balancing and observability."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Azure AI Search: Vector search overview",
+        "url": "https://learn.microsoft.com/en-us/azure/search/vector-search-overview",
+        "notes": "Overview of vector search in Azure AI Search, explaining embeddings, vector indexes and similarity matching across text, images and multilingual content. Relevant to designing retrieval services and vector stores for RAG on a shared platform."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Open Policy Agent: Policy Language",
+        "url": "https://www.openpolicyagent.org/docs/policy-language",
+        "notes": "Open Policy Agent's Policy Language documentation for Rego, covering rules, queries, iteration and testing patterns for policy-as-code. Useful for designing platform guardrails and admission-time policy controls."
+      }
+    ],
+    "ml.kubernetes-gpu-ops": [
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes: Schedule GPUs",
+        "url": "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/",
+        "notes": "Kubernetes task guide for scheduling GPU workloads, covering the NVIDIA device plugin, requesting nvidia.com/gpu resources and multi-GPU container constraints. Core reference for deploying GPU pods and diagnosing scheduling failures."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes: Taints and Tolerations",
+        "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "notes": "Kubernetes concepts page on taints and tolerations, explaining how nodes repel pods and how tolerations and effects control placement. Useful for isolating GPU node pools and diagnosing pending AI pods."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Kubernetes: Resource Quotas",
+        "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
+        "notes": "Kubernetes documentation on ResourceQuota objects that cap aggregate CPU, memory, extended resources such as GPUs, and object counts per namespace. Relevant for multi-tenant quota design and noisy-neighbor controls on shared GPU clusters."
+      }
+    ],
+    "ml.ai-observability": [
+      {
+        "kind": "knowledge",
+        "title": "OpenTelemetry: GenAI semantic conventions (docs README)",
+        "url": "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/README.md",
+        "notes": "Official documentation for OpenTelemetry's GenAI semantic conventions, defining common spans, metrics and attributes for model inference, agent, tool and retrieval operations. Useful for instrumenting consistent LLM traces and correlating telemetry across services."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Langfuse: LLM Observability & Application Tracing",
+        "url": "https://langfuse.com/docs/observability/overview",
+        "notes": "Langfuse documentation on LLM observability and application tracing: capturing traces, latency, token costs and debugging issues across model providers and frameworks. Good for understanding LLM tracing and feedback instrumentation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Foundry: Observability in Generative AI",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability",
+        "notes": "Microsoft Foundry guide to observability for generative AI, covering tracing, evaluation, continuous monitoring and automated quality gates in CI/CD pipelines. Useful for designing end-to-end AI observability and release monitoring."
+      }
+    ],
+    "ml.eval-driven-development": [
+      {
+        "kind": "knowledge",
+        "title": "Promptfoo: Intro",
+        "url": "https://www.promptfoo.dev/docs/intro/",
+        "notes": "Promptfoo documentation introducing its LLM evaluation and red-teaming tooling: automated test suites, assertions, model comparisons and vulnerability scanning across providers. Good starting point for eval pipelines and regression or red-team suites."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Ragas: List of available metrics",
+        "url": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/",
+        "notes": "Ragas reference listing evaluation metrics for RAG and LLM applications, such as faithfulness, answer relevancy and context precision and recall. Useful for selecting and implementing automated evaluation metrics and judge-based scores."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Claude Platform Docs: Define success criteria and build evaluations",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+        "notes": "Anthropic's guide to defining measurable success criteria and building evaluations for LLM applications, from exact-match checks to code-based and LLM-based grading. Useful for designing offline evaluation datasets and judge rubrics."
+      }
+    ],
+    "ml.ai-safety-security": [
+      {
+        "kind": "knowledge",
+        "title": "OWASP Top 10 for LLM Applications 2025",
+        "url": "https://genai.owasp.org/resource/owasp-top-10-for-llm-applications-2025/",
+        "notes": "OWASP's 2025 Top 10 risk and mitigation list for LLM and generative AI applications, covering prompt injection, sensitive information disclosure, supply chain and excessive agency. Core threat-modeling reference for AI security."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Azure AI Content Safety: Overview",
+        "url": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview",
+        "notes": "Overview of Azure AI Content Safety capabilities for detecting, flagging, assessing and filtering harmful or inappropriate content. Good for understanding content-safety guardrails and moderation controls in an AI platform."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Presidio: Supported entities",
+        "url": "https://presidio.dataprivacystack.org/supported_entities/",
+        "notes": "Presidio's catalog of supported PII entities and recognizers used to detect sensitive data in text and images. Useful for designing PII detection and redaction controls for AI workloads."
+      }
+    ],
+    "ml.ai-governance": [
+      {
+        "kind": "knowledge",
+        "title": "NIST: AI Risk Management Framework",
+        "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+        "notes": "NIST's AI Risk Management Framework page, providing the AI RMF 1.0 framework and related resources organized around the Govern, Map, Measure and Manage functions. Foundational reference for AI risk classification, controls and governance program design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Model Cards for Model Reporting (arXiv)",
+        "url": "https://arxiv.org/abs/1810.03993",
+        "notes": "Seminal arXiv paper introducing model cards: short documentation reporting a model's intended use, evaluation factors, metrics and ethical considerations. Useful for model documentation and transparency requirements."
+      },
+      {
+        "kind": "knowledge",
+        "title": "European Commission: AI Act",
+        "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai",
+        "notes": "European Commission overview of the EU AI Act, explaining its risk-based approach, prohibited practices, high-risk obligations and governance timeline. Good for regulatory risk classification and compliance planning."
+      }
+    ],
+    "ml.python-engineering": [
+      {
+        "kind": "knowledge",
+        "title": "Python Packaging User Guide: Packaging Python Projects",
+        "url": "https://packaging.python.org/en/latest/tutorials/packaging-projects/",
+        "notes": "Official Python Packaging User Guide tutorial for creating pyproject.toml, packaging a project, building distributions and publishing to PyPI. Useful for turning notebook code into an installable, reproducible ML package."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Pydantic Docs: Models",
+        "url": "https://docs.pydantic.dev/latest/concepts/models/",
+        "notes": "Pydantic documentation on defining data models, field types, validation and serialization. Relevant for enforcing typed contracts at API and pipeline boundaries in Python ML services."
+      },
+      {
+        "kind": "knowledge",
+        "title": "pytest: Get Started",
+        "url": "https://docs.pytest.org/en/stable/getting-started.html",
+        "notes": "Official pytest getting-started guide covering test discovery, assertions, fixtures and running test suites. Foundation for writing maintainable unit tests around data validation and model code."
+      }
+    ],
+    "ml.data-pipelines-ml": [
+      {
+        "kind": "knowledge",
+        "title": "TensorFlow Data Validation: Get started",
+        "url": "https://www.tensorflow.org/tfx/data_validation/get_started",
+        "notes": "TensorFlow Data Validation tutorial covering computing dataset statistics, inferring schemas and validating new data for anomalies. Useful for building data validation and quality checks into ML pipelines."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Feast: Point-in-time joins",
+        "url": "https://docs.feast.dev/getting-started/concepts/point-in-time-joins",
+        "notes": "Feast documentation explaining point-in-time joins and how they produce historically correct feature values for training datasets. Key to preventing label leakage and training-serving skew."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Great Expectations: Introduction to GX Core",
+        "url": "https://docs.greatexpectations.io/docs/core/introduction/",
+        "notes": "Introduction to Great Expectations (GX Core), explaining its core components and workflows for expressing data quality expectations and running validations. Useful for designing data quality checks and pipeline gates."
+      }
+    ],
+    "ml.llm-platform-services": [
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Foundry: How to use structured outputs with Azure OpenAI",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs",
+        "notes": "How-to guide for using structured outputs with Azure OpenAI in Microsoft Foundry Models, constraining responses to JSON schemas for reliable parsing. Useful for designing validated structured-output contracts for product teams."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Foundry: How to use function calling with Foundry Models",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling",
+        "notes": "How-to guide for function calling with Foundry Models on the Chat Completions API, describing tool definitions, tool calls and returning results. Useful for building shared tool-calling integrations and schemas."
+      },
+      {
+        "kind": "knowledge",
+        "title": "LiteLLM: Virtual Keys",
+        "url": "https://docs.litellm.ai/docs/proxy/virtual_keys",
+        "notes": "LiteLLM proxy documentation for virtual keys, which let platform teams issue scoped API keys with budgets, rate limits, model access and team assignments. Relevant for quotas, tenant controls and shared model gateway governance."
+      }
+    ],
+    "ml.inference-cost-latency": [
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Foundry: Prompt caching with Azure OpenAI",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching",
+        "notes": "Microsoft Foundry documentation on prompt caching with Azure OpenAI, explaining how repeated prompt prefixes are cached to reduce cost and latency. Useful for analyzing caching strategies and their limits."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NVIDIA Technical Blog: Mastering LLM Techniques — Inference Optimization",
+        "url": "https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/",
+        "notes": "NVIDIA technical blog surveying LLM inference optimization techniques such as quantization, pruning, distillation, speculative decoding, continuous batching and paged attention. Good conceptual map of levers for latency, throughput and cost."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Foundry: Provisioned throughput for Foundry Models",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput",
+        "notes": "Microsoft Foundry documentation on provisioned throughput, which provides dedicated model capacity with predictable latency, covering PTU sizing, quota and billing trade-offs. Useful for capacity planning and reserved-versus-pay-as-you-go decisions."
+      }
+    ],
+    "ml.ml-platform-reliability": [
+      {
+        "kind": "knowledge",
+        "title": "Google SRE Book: Embracing Risk",
+        "url": "https://sre.google/sre-book/embracing-risk/",
+        "notes": "Chapter from Google's Site Reliability Engineering book on balancing reliability against release velocity using error budgets. Useful for defining SLOs, error budgets and acceptable risk in AI platforms."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Foundry: High availability and resiliency for Foundry projects and Agent Services",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/how-to/high-availability-resiliency",
+        "notes": "Microsoft Foundry guidance for planning high availability and resiliency for Foundry projects and Agent Services, including architecture and recovery considerations. Relevant for designing multi-region fallback and recovery for AI workloads."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Azure Architecture Center: Circuit Breaker pattern",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker",
+        "notes": "Azure Architecture Center article on the Circuit Breaker pattern for handling faults in remote service calls, preventing cascading failures and enabling graceful degradation. Useful for designing retry, fallback and degradation behavior in model gateways."
+      }
+    ],
+    "ml.platform-enablement": [
+      {
+        "kind": "knowledge",
+        "title": "CNCF Platforms White Paper",
+        "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/",
+        "notes": "CNCF TAG App Delivery white paper on platform engineering, defining platforms, platform-as-a-product principles, capabilities and adoption metrics. Useful for framing an internal AI platform as a product and measuring adoption."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Diátaxis",
+        "url": "https://diataxis.fr/",
+        "notes": "Diátaxis documentation framework that organizes technical documentation into tutorials, how-to guides, reference and explanation. Useful for structuring platform guides, templates and onboarding docs around user needs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "GitHub Docs: Agent capabilities",
+        "url": "https://docs.github.com/en/copilot/concepts/agent-capabilities",
+        "notes": "GitHub documentation explaining what Copilot agents can do, how to delegate work to them and how they operate in automated workflows. Useful for discussing AI coding tools and safe delegation in ML engineering workflows."
+      }
+    ],
+    "ml.agent-runtime-platform": [
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Agent Framework: Overview",
+        "url": "https://learn.microsoft.com/en-us/agent-framework/overview/",
+        "notes": "Microsoft Agent Framework overview covering how to build AI agents and multi-agent workflows in .NET, Python and Go. Good starting point for understanding agent loops, orchestration and tool use on a governed runtime."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Model Context Protocol specification: Server Tools",
+        "url": "https://modelcontextprotocol.io/specification/2025-06-18/server/tools",
+        "notes": "Model Context Protocol specification for server-side tools, defining tool discovery, JSON input and output schemas, structured results and error handling. Core reference for versioned, interoperable tool contracts in an agent platform."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Azure Container Apps: Use session pools",
+        "url": "https://learn.microsoft.com/en-us/azure/container-apps/session-pool",
+        "notes": "Azure Container Apps documentation on session pools, which allocate isolated sandboxed code interpreter or custom container sessions and manage their lifecycle. Relevant for providing bounded, sandboxed tool execution for agents."
+      }
+    ],
+    "ml.eval-driven-release-gates": [
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Foundry: How to run an evaluation in GitHub Action",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
+        "notes": "Microsoft Foundry how-to for running evaluations in GitHub Actions, integrating offline model and agent evaluation into CI/CD pipelines before deployment. Useful for implementing automated eval gates in release workflows."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Promptfoo: CI/CD Integration for LLM Eval and Security",
+        "url": "https://www.promptfoo.dev/docs/integrations/ci-cd/",
+        "notes": "Promptfoo documentation on CI/CD integration for automated LLM evaluation and security checks in GitHub Actions, GitLab CI and Jenkins. Useful for gating prompt and model changes on regression tests."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Argo Rollouts: Analysis overview",
+        "url": "https://argo-rollouts.readthedocs.io/en/stable/features/analysis/",
+        "notes": "Argo Rollouts documentation on AnalysisTemplates and automated metric analysis during canary and blue-green rollouts, used to promote or abort a rollout. Relevant for metric-driven progressive delivery and rollback criteria."
+      }
+    ],
+    "ml.inference-finops": [
+      {
+        "kind": "knowledge",
+        "title": "FinOps Foundation: AI FinOps Overview",
+        "url": "https://www.finops.org/wg/finops-for-ai-overview/",
+        "notes": "FinOps Foundation's AI FinOps overview covering AI cost drivers such as tokens, provisioned capacity and GPU hours, plus allocation, unit economics, forecasting, optimization and quotas. Strong end-to-end reference for inference FinOps and chargeback design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "FinOps Foundation: Unit Economics capability",
+        "url": "https://www.finops.org/framework/capabilities/unit-economics/",
+        "notes": "FinOps Framework capability describing how to define and track unit economics metrics that connect technology spend to business value. Useful for designing cost-per-request or cost-per-outcome accountability."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Foundry: Cost and FinOps overview",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/manage-costs",
+        "notes": "Microsoft Foundry's cost and FinOps overview explaining where AI cost figures come from, and how to plan, track, control and optimize costs across roles and tools. Useful for grounding token and deployment cost management on Azure."
+      }
+    ],
+    "ml.ai-regulatory-compliance-audit": [
+      {
+        "kind": "knowledge",
+        "title": "EUR-Lex: Regulation (EU) 2024/1689 (AI Act)",
+        "url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+        "notes": "Official text of Regulation (EU) 2024/1689 (AI Act), including risk classification, high-risk system obligations, documentation and record-keeping requirements. Primary source for AI regulatory compliance and audit-readiness design."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST: AI RMF 1.0 Playbook",
+        "url": "https://www.nist.gov/itl/si-risk-management-framework/nist-ai-rmf-10-playbook",
+        "notes": "NIST AI RMF Playbook with suggested actions and documentation for each Govern, Map, Measure and Manage subcategory. Useful for building evidence, controls and testable governance activities for audits."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microsoft Purview: Learn about auditing solutions",
+        "url": "https://learn.microsoft.com/en-us/purview/audit-solutions-overview",
+        "notes": "Overview of Microsoft Purview auditing solutions and the unified audit log for monitoring user and admin operations across Microsoft services. Relevant for designing audit logging, retention and evidence collection for AI platforms."
+      }
+    ]
+  }
+}
