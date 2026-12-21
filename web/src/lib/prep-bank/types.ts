@@ -1,4 +1,4 @@
-// Shapes for /api/v1/interview-prep/{profileKey}, matching camelCase JSON.
+// Shapes for /api/v1/interview-prep/{profileKey} and /api/v1/prep-bank-progress, matching camelCase JSON.
 
 export type PrepBankLevel = "junior" | "mid" | "senior";
 
@@ -24,3 +24,60 @@ export type PrepBank = {
   profileVersion: number;
   items: PrepBankItem[];
 };
+
+export type PrepBankRating = "needs-practice" | "got-it";
+
+export type PrepBankStatus = "not-practiced" | "needs-review" | "strong";
+
+export type PrepBankProgressRow = {
+  profileKey: string;
+  profileVersion: number;
+  questionId: string;
+  competencyKey: string;
+  rating: PrepBankRating | null;
+  answerDraft: string | null;
+  saved: boolean;
+  updatedAt: string;
+};
+
+export type PrepBankProgressEntry = {
+  rating: PrepBankRating | null;
+  answerDraft: string | null;
+  saved: boolean;
+  updatedAt: string | null;
+};
+
+export const EMPTY_PREP_BANK_PROGRESS_ENTRY: PrepBankProgressEntry = {
+  rating: null,
+  answerDraft: null,
+  saved: false,
+  updatedAt: null,
+};
+
+export type PrepBankProgress = Record<string, Record<string, PrepBankProgressEntry>>;
+
+export type PrepBankProgressInput = {
+  rating: PrepBankRating | null;
+  answerDraft: string | null;
+  saved: boolean;
+};
+
+export const PrepBankDraftMaxLength = 2000;
+
+export function prepBankStatus(rating: PrepBankRating | null): PrepBankStatus {
+  if (rating === "needs-practice") return "needs-review";
+  if (rating === "got-it") return "strong";
+  return "not-practiced";
+}
+
+export function prepBankStatusLabel(rating: PrepBankRating | null): string {
+  if (rating === "needs-practice") return "Needs review";
+  if (rating === "got-it") return "Strong";
+  return "Not practiced";
+}
+
+export function prepBankStatusTone(rating: PrepBankRating | null): "neutral" | "warning" | "success" {
+  if (rating === "needs-practice") return "warning";
+  if (rating === "got-it") return "success";
+  return "neutral";
+}
