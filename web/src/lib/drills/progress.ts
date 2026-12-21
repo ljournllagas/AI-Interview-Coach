@@ -1,3 +1,5 @@
+import { apiFetch } from "@/lib/api/client";
+
 import { drillRatingOptions, type DrillRating } from "./interview-drills";
 
 const drillsStoragePrefix = "interview-drills-v1";
@@ -9,12 +11,15 @@ export type DrillProgressEntry = {
 
 export type DrillProgress = Record<string, Record<string, DrillProgressEntry>>;
 
-const validRatings = new Set<string>(drillRatingOptions.map((option) => option.value));
+type DrillProgressRow = {
+  profileKey: string;
+  drillId: string;
+  competencyKey?: string;
+  rating: string;
+  updatedAt: string;
+};
 
-/** Per-account localStorage key; the account key is a non-PII hash from the server. */
-export function drillsStorageKey(accountKey: string): string {
-  return `${drillsStoragePrefix}:${accountKey}`;
-}
+const validRatings = new Set<string>(drillRatingOptions.map((option) => option.value));
 
 /** Removes every saved drill-progress key on this device, including the legacy unscoped key. */
 export function clearAllDrillProgress(): void {
@@ -34,69 +39,53 @@ export function clearAllDrillProgress(): void {
   }
 }
 
-/** Reads saved ratings defensively; a corrupt or unavailable store starts empty. */
-export function readDrillProgress(accountKey: string): DrillProgress {
-  if (typeof window === "undefined") return {};
+/** Loads the current user's ratings defensively; unknown or malformed rows are skipped. */
+export async function loadDrillProgress(): Promise<DrillProgress> {
+  const response = await apiFetch<unknown>("/api/v1/interview-drill-progress");
+  if (!Array.isArray(response)) return {};
 
-  try {
-    const raw = window.localStorage.getItem(drillsStorageKey(accountKey));
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-
-    const result: DrillProgress = {};
-    for (const [profileKey, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!value || typeof value !== "object" || Array.isArray(value)) continue;
-      const entries: Record<string, DrillProgressEntry> = {};
-      for (const [drillId, entry] of Object.entries(value as Record<string, unknown>)) {
-        if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
-        const record = entry as Record<string, unknown>;
-        if (typeof record.rating !== "string" || !validRatings.has(record.rating)) continue;
-        entries[drillId] = {
-          rating: record.rating as DrillRating,
-          updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : "",
-        };
-      }
-      if (Object.keys(entries).length > 0) result[profileKey] = entries;
+  const progress: DrillProgress = {};
+  for (const entry of response) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const row = entry as Partial<DrillProgressRow>;
+    if (
+      typeof row.profileKey !== "string" ||
+      typeof row.drillId !== "string" ||
+      typeof row.updatedAt !== "string" ||
+      typeof row.rating !== "string" ||
+      !validRatings.has(row.rating)
+    ) {
+      continue;
     }
 
-    return result;
-  } catch {
-    return {};
+    const profileProgress = (progress[row.profileKey] ??= {});
+    profileProgress[row.drillId] = {
+      rating: row.rating as DrillRating,
+      updatedAt: row.updatedAt,
+    };
   }
+
+  return progress;
 }
 
-export function writeDrillProgress(accountKey: string, progress: DrillProgress): void {
-  if (typeof window === "undefined") return;
-
-  try {
-    window.localStorage.setItem(drillsStorageKey(accountKey), JSON.stringify(progress));
-  } catch {
-    // Private browsing or full storage: keep the ratings for this session.
-  }
-}
-
-export function recordDrillRating(
-  progress: DrillProgress,
+export async function saveDrillRating(
   profileKey: string,
   drillId: string,
   rating: DrillRating,
-  updatedAt = new Date().toISOString(),
-): DrillProgress {
-  return {
-    ...progress,
-    [profileKey]: {
-      ...(progress[profileKey] ?? {}),
-      [drillId]: { rating, updatedAt },
+): Promise<DrillProgressEntry> {
+  const response = await apiFetch<DrillProgressRow>(
+    `/api/v1/interview-drill-progress/${encodeURIComponent(profileKey)}/${encodeURIComponent(drillId)}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating }),
     },
-  };
+  );
+  return { rating: response.rating as DrillRating, updatedAt: response.updatedAt };
 }
 
-export function resetProfileDrillProgress(
-  progress: DrillProgress,
-  profileKey: string,
-): DrillProgress {
-  const next = { ...progress };
-  delete next[profileKey];
-  return next;
+export async function resetDrillProfileProgress(profileKey: string): Promise<void> {
+  await apiFetch<void>(`/api/v1/interview-drill-progress/${encodeURIComponent(profileKey)}`, {
+    method: "DELETE",
+  });
 }

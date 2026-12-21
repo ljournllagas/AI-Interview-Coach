@@ -37,10 +37,30 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await page.getByRole("radio", { name: "Solid" }).check();
   await expect(page.getByRole("region", { name: "Coaching feedback" })).toBeVisible();
   await expect(page.getByText("1 of 3 drilled")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Saved rating: Solid.");
+  await expect(page.getByRole("radio", { name: "Solid" })).toBeEnabled();
 
-  // Progress survives a reload (localStorage).
+  // Progress survives a reload from the server even with no browser storage.
+  await page.evaluate(() => window.localStorage.clear());
   await page.reload();
   await expect(page.getByText("1 of 3 drilled")).toBeVisible();
+
+  // Reset progress clears the server rows and stays cleared after reload.
+  await page.getByRole("button", { name: /Reset progress/ }).click();
+  const confirmGroup = page.getByRole("group", { name: "Confirm reset progress" });
+  await expect(confirmGroup).toContainText("Reset 1 saved rating for .NET Backend Engineer?");
+  await confirmGroup.getByRole("button", { name: "Reset progress" }).click();
+  await expect(page.getByText("0 of 3 drilled")).toBeVisible();
+  await expect(confirmGroup).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText("0 of 3 drilled")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        Object.keys(window.localStorage).filter((key) => key.startsWith("interview-drills-v1"))
+          .length,
+    ),
+  ).toBe(0);
 
   // All eight career profiles remain reachable; Engineering Manager has its own deck.
   await page.getByRole("navigation", { name: "Career Profile" }).getByRole("button", { name: /Engineering Manager/ }).click();
@@ -52,6 +72,27 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await expect(page.getByRole("heading", { name: "Drills for AI Engineer" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" })).toBeVisible();
   await expect(page.getByText(/66 questions across 22 competencies/)).toBeVisible();
+
+  // Rate a drill on a different profile, then sign out and back in.
+  await page.getByRole("button", { name: "Reveal key points" }).click();
+  await page.getByRole("radio", { name: "Solid" }).check();
+  await expect(page.getByText("1 of 3 drilled")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Saved rating: Solid.");
+  await expect(page.getByRole("radio", { name: "Solid" })).toBeEnabled();
+
+  await page.getByRole("banner").getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/signin$/);
+  await signIn(page);
+  await page.goto("/drills");
+  await expect(page.getByText("0 of 3 drilled")).toBeVisible();
+  await page.getByRole("navigation", { name: "Career Profile" }).getByRole("button", { name: /AI Engineer/ }).click();
+  await expect(page.getByRole("heading", { name: "Drills for AI Engineer" })).toBeVisible();
+  await expect(page.getByText("1 of 3 drilled")).toBeVisible();
+  const drillList = page.getByRole("complementary", { name: "Drill list" });
+  await expect(drillList.getByText("Rated: Solid")).toBeVisible();
+  await drillList.getByRole("button").first().click();
+  await page.getByRole("button", { name: "Reveal key points" }).click();
+  await expect(page.getByRole("radio", { name: "Solid" })).toBeChecked();
 
   expect(errors).toEqual([]);
 });

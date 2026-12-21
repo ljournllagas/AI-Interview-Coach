@@ -1,17 +1,22 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { apiFetch } from "@/lib/api/client";
+
 import {
   clearAllDrillProgress,
-  drillsStorageKey,
-  readDrillProgress,
-  recordDrillRating,
-  resetProfileDrillProgress,
-  writeDrillProgress,
+  loadDrillProgress,
+  resetDrillProfileProgress,
+  saveDrillRating,
 } from "./progress";
+
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
 
 beforeEach(() => {
   window.localStorage.clear();
+  apiFetchMock.mockReset();
 });
 
 afterEach(() => {
@@ -19,62 +24,126 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe("interview drill progress storage", () => {
-  it("starts empty, records ratings and round-trips through the account-scoped key", () => {
-    const accountKey = "account-a";
-    expect(readDrillProgress(accountKey)).toEqual({});
+describe("interview drill progress client", () => {
+  it("loads progress rows into a nested record keyed by profile and drill", async () => {
+    apiFetchMock.mockResolvedValue([
+      {
+        profileKey: "ai-engineer",
+        drillId: "ai-rag-retrieval-quality",
+        competencyKey: "ai.retrieval-search",
+        rating: "solid",
+        updatedAt: "2026-12-19T10:00:00.000Z",
+      },
+      {
+        profileKey: "engineering-manager",
+        drillId: "em-delivery-risk",
+        competencyKey: "engineering.delivery-risk",
+        rating: "needs-practice",
+        updatedAt: "2026-12-19T10:05:00.000Z",
+      },
+    ]);
 
-    let progress = recordDrillRating({}, "ai-engineer", "ai-rag-retrieval-quality", "solid", "2026-12-19T10:00:00.000Z");
-    progress = recordDrillRating(progress, "ai-engineer", "ai-eval-release-decision", "strong", "2026-12-19T10:05:00.000Z");
-    progress = recordDrillRating(progress, "engineering-manager", "em-delivery-risk", "needs-practice", "2026-12-19T10:06:00.000Z");
-    writeDrillProgress(accountKey, progress);
-
-    expect(drillsStorageKey(accountKey)).toBe("interview-drills-v1:account-a");
-    const raw = window.localStorage.getItem(drillsStorageKey(accountKey));
-    expect(raw).toBeTruthy();
-    expect(JSON.parse(raw ?? "{}")).toEqual(progress);
-    expect(window.localStorage.getItem("interview-drills-v1")).toBeNull();
-    expect(readDrillProgress(accountKey)).toEqual({
+    await expect(loadDrillProgress()).resolves.toEqual({
       "ai-engineer": {
-        "ai-rag-retrieval-quality": { rating: "solid", updatedAt: "2026-12-19T10:00:00.000Z" },
-        "ai-eval-release-decision": { rating: "strong", updatedAt: "2026-12-19T10:05:00.000Z" },
+        "ai-rag-retrieval-quality": {
+          rating: "solid",
+          updatedAt: "2026-12-19T10:00:00.000Z",
+        },
       },
       "engineering-manager": {
-        "em-delivery-risk": { rating: "needs-practice", updatedAt: "2026-12-19T10:06:00.000Z" },
+        "em-delivery-risk": {
+          rating: "needs-practice",
+          updatedAt: "2026-12-19T10:05:00.000Z",
+        },
+      },
+    });
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interview-drill-progress");
+  });
+
+  it("returns empty progress for non-array or malformed responses and skips invalid rows", async () => {
+    apiFetchMock.mockResolvedValueOnce({ not: "an array" });
+    await expect(loadDrillProgress()).resolves.toEqual({});
+
+    apiFetchMock.mockResolvedValueOnce(null);
+    await expect(loadDrillProgress()).resolves.toEqual({});
+
+    apiFetchMock.mockResolvedValueOnce([
+      null,
+      "nope",
+      [],
+      { profileKey: 1, drillId: "drill", rating: "solid", updatedAt: "now" },
+      { profileKey: "ai-engineer", drillId: 2, rating: "solid", updatedAt: "now" },
+      { profileKey: "ai-engineer", drillId: "missing-updated", rating: "solid" },
+      { profileKey: "ai-engineer", drillId: "bad-rating", rating: "amazing", updatedAt: "now" },
+      {
+        profileKey: "ai-engineer",
+        drillId: "good",
+        rating: "strong",
+        updatedAt: "2026-12-19T10:00:00.000Z",
+        extra: "ignored",
+      },
+      { profileKey: "empty-profile", drillId: "bad", rating: "nope", updatedAt: "now" },
+    ]);
+
+    await expect(loadDrillProgress()).resolves.toEqual({
+      "ai-engineer": {
+        good: { rating: "strong", updatedAt: "2026-12-19T10:00:00.000Z" },
       },
     });
   });
 
-  it("isolates accounts on a shared browser so ratings never bleed between them", () => {
-    writeDrillProgress(
-      "account-a",
-      recordDrillRating({}, "ai-engineer", "ai-rag-retrieval-quality", "solid", "2026-12-19T10:00:00.000Z"),
+  it("saves a rating with an encoded PUT path, JSON body and returns the saved entry", async () => {
+    apiFetchMock.mockResolvedValue({
+      profileKey: "ai-engineer",
+      drillId: "ai-rag-retrieval-quality",
+      competencyKey: "ai.retrieval-search",
+      rating: "solid",
+      updatedAt: "2026-12-19T10:00:00.000Z",
+    });
+
+    await expect(saveDrillRating("ai-engineer", "ai-rag-retrieval-quality", "solid")).resolves.toEqual({
+      rating: "solid",
+      updatedAt: "2026-12-19T10:00:00.000Z",
+    });
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/interview-drill-progress/ai-engineer/ai-rag-retrieval-quality",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating: "solid" }),
+      },
     );
 
-    expect(readDrillProgress("account-b")).toEqual({});
-
-    writeDrillProgress(
-      "account-b",
-      recordDrillRating({}, "ai-engineer", "ai-rag-retrieval-quality", "strong", "2026-12-19T11:00:00.000Z"),
-    );
-
-    expect(readDrillProgress("account-a")["ai-engineer"]["ai-rag-retrieval-quality"].rating).toBe("solid");
-    expect(readDrillProgress("account-b")["ai-engineer"]["ai-rag-retrieval-quality"].rating).toBe("strong");
+    apiFetchMock.mockClear();
+    apiFetchMock.mockResolvedValue({
+      profileKey: "a/b",
+      drillId: "c d",
+      competencyKey: "x",
+      rating: "strong",
+      updatedAt: "2026-12-19T11:00:00.000Z",
+    });
+    await saveDrillRating("a/b", "c d", "strong");
+    expect(apiFetchMock.mock.calls[0][0]).toBe("/api/v1/interview-drill-progress/a%2Fb/c%20d");
   });
 
-  it("ignores the legacy unscoped key and clears every drill key without touching other storage", () => {
-    window.localStorage.setItem("interview-drills-v1", JSON.stringify({ "ai-engineer": {} }));
-    window.localStorage.setItem(
-      "interview-drills-v1:account-a",
-      JSON.stringify({ "ai-engineer": { drill: { rating: "solid", updatedAt: "now" } } }),
-    );
-    window.localStorage.setItem(
-      "interview-drills-v1:account-b",
-      JSON.stringify({ "engineering-manager": { drill: { rating: "strong", updatedAt: "now" } } }),
-    );
-    window.localStorage.setItem("theme", "dark");
+  it("resets one profile with an encoded DELETE path", async () => {
+    apiFetchMock.mockResolvedValue(undefined);
 
-    expect(readDrillProgress("account-a")["ai-engineer"].drill.rating).toBe("solid");
+    await expect(resetDrillProfileProgress("ai-engineer")).resolves.toBeUndefined();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interview-drill-progress/ai-engineer", {
+      method: "DELETE",
+    });
+
+    apiFetchMock.mockClear();
+    await resetDrillProfileProgress("a/b");
+    expect(apiFetchMock.mock.calls[0][0]).toBe("/api/v1/interview-drill-progress/a%2Fb");
+  });
+
+  it("clears every legacy drill progress key without touching other storage", () => {
+    window.localStorage.setItem("interview-drills-v1", "{}");
+    window.localStorage.setItem("interview-drills-v1:account-a", "{}");
+    window.localStorage.setItem("interview-drills-v1:account-b", "{}");
+    window.localStorage.setItem("theme", "dark");
 
     clearAllDrillProgress();
 
@@ -82,66 +151,5 @@ describe("interview drill progress storage", () => {
     expect(window.localStorage.getItem("interview-drills-v1:account-a")).toBeNull();
     expect(window.localStorage.getItem("interview-drills-v1:account-b")).toBeNull();
     expect(window.localStorage.getItem("theme")).toBe("dark");
-  });
-
-  it("overwrites an earlier rating for the same drill", () => {
-    const first = recordDrillRating({}, "ai-engineer", "ai-rag-retrieval-quality", "solid", "2026-12-19T10:00:00.000Z");
-    const second = recordDrillRating(first, "ai-engineer", "ai-rag-retrieval-quality", "strong", "2026-12-19T11:00:00.000Z");
-
-    expect(second["ai-engineer"]["ai-rag-retrieval-quality"]).toEqual({
-      rating: "strong",
-      updatedAt: "2026-12-19T11:00:00.000Z",
-    });
-    expect(first["ai-engineer"]["ai-rag-retrieval-quality"].rating).toBe("solid");
-  });
-
-  it("resets one profile without touching the others", () => {
-    const progress = {
-      "ai-engineer": {
-        "ai-rag-retrieval-quality": { rating: "solid" as const, updatedAt: "2026-12-19T10:00:00.000Z" },
-      },
-      "engineering-manager": {
-        "em-delivery-risk": { rating: "strong" as const, updatedAt: "2026-12-19T10:05:00.000Z" },
-      },
-    };
-
-    expect(resetProfileDrillProgress(progress, "ai-engineer")).toEqual({
-      "engineering-manager": progress["engineering-manager"],
-    });
-  });
-
-  it("ignores corrupt, malformed or unknown-rating stored data", () => {
-    const key = drillsStorageKey("account-a");
-    window.localStorage.setItem(key, "{not json");
-    expect(readDrillProgress("account-a")).toEqual({});
-
-    window.localStorage.setItem(key, "[]");
-    expect(readDrillProgress("account-a")).toEqual({});
-
-    window.localStorage.setItem(
-      key,
-      JSON.stringify({
-        "ai-engineer": {
-          good: { rating: "solid", updatedAt: "2026-12-19T10:00:00.000Z" },
-          badRating: { rating: "amazing", updatedAt: "2026-12-19T10:00:00.000Z" },
-          badEntry: "nope",
-        },
-        "engineering-manager": "nope",
-        "empty-profile": {},
-      }),
-    );
-    expect(readDrillProgress("account-a")).toEqual({
-      "ai-engineer": {
-        good: { rating: "solid", updatedAt: "2026-12-19T10:00:00.000Z" },
-      },
-    });
-  });
-
-  it("keeps working in memory when localStorage writes fail", () => {
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("quota exceeded");
-    });
-
-    expect(() => writeDrillProgress("account-a", {})).not.toThrow();
   });
 });

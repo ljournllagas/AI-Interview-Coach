@@ -1,5 +1,4 @@
 import { Dumbbell } from "lucide-react";
-import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -23,22 +22,16 @@ export default async function DrillsPage(props?: {
 
   let profiles: CareerProfileSummary[] = [];
   let bootstrap: Bootstrap | null = null;
-  let accountKey = "";
   let selected: CareerProfileSummary | null = null;
   let initialPrepBank: PrepBank | null = null;
 
   try {
-    const [loadedProfiles, loadedBootstrap, me] = await Promise.all([
+    const [loadedProfiles, loadedBootstrap] = await Promise.all([
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles"),
       serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
-      serverApiJson<{ email: string }>("/auth/me"),
     ]);
     profiles = Array.isArray(loadedProfiles) ? loadedProfiles : [];
     bootstrap = loadedBootstrap;
-    accountKey = createHash("sha256")
-      .update((me.email ?? "").trim().toLowerCase())
-      .digest("hex")
-      .slice(0, 24);
     selected =
       resolveCareerProfile(
         profiles,
@@ -87,7 +80,6 @@ export default async function DrillsPage(props?: {
             displayName: profile.displayName,
           }))}
           initialProfileKey={selected.key}
-          accountKey={accountKey}
           initialPrepBank={initialPrepBank}
         />
       )}

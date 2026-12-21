@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { drillsStorageKey } from "@/lib/drills/progress";
-import { interviewDrills } from "@/lib/drills/interview-drills";
+import { apiFetch } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 
@@ -21,8 +19,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
+const apiFetchMock = vi.mocked(apiFetch);
 
 const profiles = [
   {
@@ -69,7 +69,6 @@ function mockApi(primaryCareerProfileKey: string | null, profileList = profiles)
     if (path === "/api/v1/bootstrap") {
       return { primaryCareerProfileKey } as never;
     }
-    if (path === "/auth/me") return { email: "Ada@Example.test" } as never;
     if (path.startsWith("/api/v1/interview-prep/")) {
       return prepBankFor(decodeURIComponent(path.split("/").pop() ?? "")) as never;
     }
@@ -79,6 +78,14 @@ function mockApi(primaryCareerProfileKey: string | null, profileList = profiles)
 
 beforeEach(() => {
   serverApiJsonMock.mockReset();
+  apiFetchMock.mockReset();
+  apiFetchMock.mockImplementation(async (path: string) => {
+    if (path === "/api/v1/interview-drill-progress") return [] as never;
+    if (path.startsWith("/api/v1/interview-prep/")) {
+      return prepBankFor(decodeURIComponent(path.split("/").pop() ?? "")) as never;
+    }
+    throw new Error(`unexpected api path: ${path}`);
+  });
   window.localStorage.clear();
 });
 
@@ -98,6 +105,7 @@ describe("DrillsPage", () => {
       screen.getByText(/Practice role-specific interview answers.*No Gemini API key needed\./),
     ).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Drills for Engineering Manager" })).toBeTruthy();
+    expect(await screen.findByText("0 of 4 drilled")).toBeTruthy();
     expect(
       screen.getByRole("navigation", { name: "Career Profile" })
         .querySelector("[aria-pressed='true']")
@@ -105,6 +113,7 @@ describe("DrillsPage", () => {
     ).toContain("Engineering Manager");
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/career-profiles");
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/bootstrap");
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interview-drill-progress");
   });
 
   it("selects the requested profile from the query string", async () => {
@@ -113,7 +122,7 @@ describe("DrillsPage", () => {
     render(await DrillsPage({ searchParams: Promise.resolve({ profile: "ai-engineer" }) }));
 
     expect(screen.getByRole("heading", { level: 2, name: "Drills for AI Engineer" })).toBeTruthy();
-    expect(screen.getByText("0 of 3 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 3 drilled")).toBeTruthy();
     expect(
       screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
     ).toBeTruthy();
@@ -129,6 +138,7 @@ describe("DrillsPage", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Drills for .NET Backend Engineer" }),
     ).toBeTruthy();
+    expect(await screen.findByText("0 of 3 drilled")).toBeTruthy();
   });
 
   it("shows an empty state when no Career Profiles are published", async () => {
@@ -147,29 +157,6 @@ describe("DrillsPage", () => {
     serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
 
     await expect(DrillsPage()).rejects.toThrow("redirect:/signin?returnUrl=%2Fdrills");
-  });
-
-  it("scopes saved drill progress to a hashed account key without exposing the email", async () => {
-    mockApi("ai-engineer");
-    const accountKey = createHash("sha256")
-      .update("ada@example.test")
-      .digest("hex")
-      .slice(0, 24);
-    const drillId = interviewDrills["ai-engineer"][0].id;
-    window.localStorage.setItem(
-      drillsStorageKey(accountKey),
-      JSON.stringify({
-        "ai-engineer": { [drillId]: { rating: "solid", updatedAt: "2026-12-19T10:00:00.000Z" } },
-      }),
-    );
-
-    const { container } = render(await DrillsPage());
-
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
-    expect(serverApiJsonMock).toHaveBeenCalledWith("/auth/me");
-    expect(container.innerHTML).not.toContain("ada@example.test");
-    expect(container.innerHTML).not.toContain(accountKey);
-    expect(drillsStorageKey(accountKey)).toBe(`interview-drills-v1:${accountKey}`);
   });
 
   it("renders the connecting shell while the API is not ready", async () => {

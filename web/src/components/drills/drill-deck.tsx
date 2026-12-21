@@ -16,10 +16,9 @@ import {
   type DrillRating,
 } from "@/lib/drills/interview-drills";
 import {
-  readDrillProgress,
-  recordDrillRating,
-  resetProfileDrillProgress,
-  writeDrillProgress,
+  loadDrillProgress,
+  resetDrillProfileProgress,
+  saveDrillRating,
   type DrillProgress,
 } from "@/lib/drills/progress";
 import type { PrepBank } from "@/lib/prep-bank/types";
@@ -28,19 +27,26 @@ import { cn } from "@/lib/utils";
 export function DrillDeck({
   profiles,
   initialProfileKey,
-  accountKey,
   initialPrepBank = null,
 }: {
   profiles: { key: string; displayName: string }[];
   initialProfileKey: string;
-  accountKey: string;
   initialPrepBank?: PrepBank | null;
 }) {
   const startingProfileKey = profiles.some((profile) => profile.key === initialProfileKey)
     ? initialProfileKey
     : (profiles[0]?.key ?? "");
   const [activeProfileKey, setActiveProfileKey] = useState(startingProfileKey);
+  const activeProfileKeyRef = useRef(startingProfileKey);
   const [progress, setProgress] = useState<DrillProgress>({});
+  const [progressState, setProgressState] = useState<"loading" | "ready" | "error">("loading");
+  const [progressReloadToken, setProgressReloadToken] = useState(0);
+  const [savingKeys, setSavingKeys] = useState<Set<string>>(() => new Set());
+  const [resetting, setResetting] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [resetError, setResetError] = useState(false);
+  const [resetCount, setResetCount] = useState(0);
+  const resettingRef = useRef(false);
   const prepCacheRef = useRef<Record<string, PrepBank>>(
     initialPrepBank ? { [initialPrepBank.profileKey]: initialPrepBank } : {},
   );
@@ -64,13 +70,27 @@ export function DrillDeck({
   const [announcement, setAnnouncement] = useState("");
   const keepProgressRef = useRef<HTMLButtonElement>(null);
   const resetTriggerRef = useRef<HTMLButtonElement>(null);
+  const confirmResetButtonRef = useRef<HTMLButtonElement>(null);
   const progressStatusRef = useRef<HTMLParagraphElement>(null);
-  const pendingResetFocus = useRef<"trigger" | "progress" | null>(null);
+  const pendingResetFocus = useRef<"keep" | "confirm" | "trigger" | "progress" | null>(null);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- saved progress lives in browser storage.
-    setProgress(readDrillProgress(accountKey));
-  }, [accountKey]);
+    let cancelled = false;
+    void loadDrillProgress()
+      .then((loaded) => {
+        if (cancelled) return;
+        setProgress(loaded);
+        setProgressState("ready");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setProgressState("error");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [progressReloadToken]);
 
   useEffect(() => {
     const cached = prepCacheRef.current[activeProfileKey];
@@ -103,15 +123,22 @@ export function DrillDeck({
   }, [activeProfileKey, prepReloadToken]);
 
   useEffect(() => {
-    if (confirmingReset) {
+    if (resetting) return;
+    const target = pendingResetFocus.current;
+    if (target === "keep" && confirmingReset) {
+      pendingResetFocus.current = null;
       keepProgressRef.current?.focus();
       return;
     }
-    const target = pendingResetFocus.current;
+    if (target === "confirm" && confirmingReset) {
+      pendingResetFocus.current = null;
+      confirmResetButtonRef.current?.focus();
+      return;
+    }
     pendingResetFocus.current = null;
     if (target === "trigger") resetTriggerRef.current?.focus();
     if (target === "progress") progressStatusRef.current?.focus();
-  }, [confirmingReset]);
+  }, [confirmingReset, resetting]);
 
   const profile = profiles.find((entry) => entry.key === activeProfileKey) ?? profiles[0];
   const profileName = profile?.displayName ?? "Career Profile";
@@ -130,17 +157,23 @@ export function DrillDeck({
   const nextDrill =
     currentDrill && drills.length > 1 ? drills[(currentIndex + 1) % drills.length] : null;
   const ratingCopy = storedRating ? drillRatingOption(storedRating) : null;
+  const currentSaving = savingKeys.has(currentKey);
+  const ratingsDisabled =
+    progressState !== "ready" || resetting || confirmingReset || currentSaving;
 
   const switchProfile = (key: string) => {
-    if (key === activeProfileKey) return;
+    if (resettingRef.current || key === activeProfileKey) return;
     const nextProfile = profiles.find((entry) => entry.key === key);
     const nextProgress = progress[key] ?? {};
     const nextDrills = drillsForProfile(key);
     const nextDrill = nextDrills.find((drill) => !nextProgress[drill.id]) ?? nextDrills[0];
+    activeProfileKeyRef.current = key;
     setActiveProfileKey(key);
     setActiveDrillId(nextDrill?.id ?? null);
     setRevealedFor(null);
     setConfirmingReset(false);
+    setSaveError(false);
+    setResetError(false);
     setAnnouncement(`Switched to ${nextProfile?.displayName ?? key} drills.`);
   };
 
@@ -164,37 +197,137 @@ export function DrillDeck({
   };
 
   const rate = (drillId: string, rating: DrillRating) => {
-    const next = recordDrillRating(progress, activeProfileKey, drillId, rating);
-    setProgress(next);
-    writeDrillProgress(accountKey, next);
-    const option = drillRatingOption(rating);
-    setAnnouncement(`Saved rating: ${option.label}. ${option.coaching}`);
+    const profileKey = activeProfileKey;
+    const key = `${profileKey}:${drillId}`;
+    if (
+      progressState !== "ready" ||
+      resettingRef.current ||
+      confirmingReset ||
+      savingKeys.has(key)
+    ) {
+      return;
+    }
+
+    const previousEntry = progress[profileKey]?.[drillId];
+    const optimisticEntry = {
+      rating,
+      updatedAt: previousEntry?.updatedAt ?? new Date().toISOString(),
+    };
+    setProgress((previous) => ({
+      ...previous,
+      [profileKey]: {
+        ...(previous[profileKey] ?? {}),
+        [drillId]: optimisticEntry,
+      },
+    }));
+    setSavingKeys((previous) => new Set(previous).add(key));
+    setSaveError(false);
+
+    void saveDrillRating(profileKey, drillId, rating)
+      .then((response) => {
+        setProgress((previous) => ({
+          ...previous,
+          [profileKey]: {
+            ...(previous[profileKey] ?? {}),
+            [drillId]: { rating: response.rating, updatedAt: response.updatedAt },
+          },
+        }));
+        setSavingKeys((previous) => {
+          const next = new Set(previous);
+          next.delete(key);
+          return next;
+        });
+        if (activeProfileKeyRef.current === profileKey) {
+          setSaveError(false);
+          const option = drillRatingOption(response.rating);
+          setAnnouncement(`Saved rating: ${option.label}. ${option.coaching}`);
+        }
+      })
+      .catch(() => {
+        setProgress((previous) => {
+          const next = { ...previous };
+          const group = { ...(previous[profileKey] ?? {}) };
+          if (previousEntry) {
+            group[drillId] = previousEntry;
+          } else {
+            delete group[drillId];
+          }
+          if (Object.keys(group).length === 0) {
+            delete next[profileKey];
+          } else {
+            next[profileKey] = group;
+          }
+          return next;
+        });
+        setSavingKeys((previous) => {
+          const next = new Set(previous);
+          next.delete(key);
+          return next;
+        });
+        if (activeProfileKeyRef.current === profileKey) {
+          setSaveError(true);
+        }
+      });
   };
 
   const openResetConfirm = () => {
+    if (savingKeys.size > 0) return;
+    const count = drilledCount;
+    setResetCount(count);
     setConfirmingReset(true);
+    setSaveError(false);
+    pendingResetFocus.current = "keep";
     setAnnouncement(
-      `Reset ${drilledCount} saved ${drilledCount === 1 ? "rating" : "ratings"} for ${profileName}? Choose Keep progress to cancel or Reset progress to confirm.`,
+      `Reset ${count} saved ${count === 1 ? "rating" : "ratings"} for ${profileName}? Choose Keep progress to cancel or Reset progress to confirm.`,
     );
   };
 
   const cancelReset = () => {
+    if (resettingRef.current) return;
     pendingResetFocus.current = "trigger";
     setConfirmingReset(false);
+    setResetError(false);
+    setSaveError(false);
     setAnnouncement("Reset cancelled. Saved progress kept.");
   };
 
   const resetProgress = () => {
-    pendingResetFocus.current = "progress";
-    const next = resetProfileDrillProgress(progress, activeProfileKey);
-    setProgress(next);
-    writeDrillProgress(accountKey, next);
-    setConfirmingReset(false);
-    setRevealedFor(null);
-    setActiveDrillId(drillsForProfile(activeProfileKey)[0]?.id ?? null);
-    setAnnouncement(
-      `Reset ${drilledCount} saved ${drilledCount === 1 ? "rating" : "ratings"} for ${profileName}.`,
-    );
+    if (resettingRef.current) return;
+    const profileKey = activeProfileKey;
+    const count = resetCount;
+    const profileNameSnapshot = profileName;
+    resettingRef.current = true;
+    setResetError(false);
+    setResetting(true);
+    void resetDrillProfileProgress(profileKey)
+      .then(() => {
+        resettingRef.current = false;
+        setProgress((previous) => {
+          if (!(profileKey in previous)) return previous;
+          const next = { ...previous };
+          delete next[profileKey];
+          return next;
+        });
+        setResetting(false);
+        setConfirmingReset(false);
+        setRevealedFor(null);
+        setActiveDrillId(drillsForProfile(profileKey)[0]?.id ?? null);
+        pendingResetFocus.current = "progress";
+        setAnnouncement(
+          `Reset ${count} saved ${count === 1 ? "rating" : "ratings"} for ${profileNameSnapshot}.`,
+        );
+      })
+      .catch(() => {
+        resettingRef.current = false;
+        setResetting(false);
+        pendingResetFocus.current = "confirm";
+        setResetError(true);
+      });
+  };
+
+  const retryProgress = () => {
+    setProgressState("loading");
+    setProgressReloadToken((token) => token + 1);
   };
 
   const retryPrepBank = () => {
@@ -219,6 +352,7 @@ export function DrillDeck({
                 key={entry.key}
                 type="button"
                 aria-pressed={current}
+                disabled={resetting}
                 data-profile-accent={entryPresentation.accent}
                 onClick={() => switchProfile(entry.key)}
                 className={cn(
@@ -244,13 +378,38 @@ export function DrillDeck({
               tabIndex={-1}
               className="text-sm text-text-secondary outline-none"
             >
-              <span className="font-medium text-text-primary">
-                {drilledCount} of {drills.length} drilled
-              </span>{" "}
-              for {profileName}
-              {drilledCount === drills.length ? " · all drills rated" : ""}
+              {progressState === "ready" ? (
+                <>
+                  <span className="font-medium text-text-primary">
+                    {drilledCount} of {drills.length} drilled
+                  </span>{" "}
+                  for {profileName}
+                  {drilledCount === drills.length ? " · all drills rated" : ""}
+                </>
+              ) : progressState === "loading" ? (
+                "Loading saved drill progress."
+              ) : (
+                "Saved drill progress unavailable."
+              )}
             </p>
-            {drilledCount > 0 &&
+            {progressState === "error" && (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <p role="alert" className="text-sm text-danger">
+                  Couldn&apos;t load saved drill progress. Try again.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={retryProgress}
+                >
+                  Retry progress
+                </Button>
+              </div>
+            )}
+            {progressState === "ready" &&
+              drilledCount > 0 &&
               (confirmingReset ? (
                 <div
                   role="group"
@@ -264,7 +423,7 @@ export function DrillDeck({
                   className="flex flex-wrap items-center justify-end gap-2"
                 >
                   <span className="text-xs text-text-secondary">
-                    Reset {drilledCount} saved {drilledCount === 1 ? "rating" : "ratings"} for{" "}
+                    Reset {resetCount} saved {resetCount === 1 ? "rating" : "ratings"} for{" "}
                     {profileName}?
                   </span>
                   <Button
@@ -273,14 +432,17 @@ export function DrillDeck({
                     variant="outline"
                     size="sm"
                     onClick={cancelReset}
+                    disabled={resetting}
                   >
                     Keep progress
                   </Button>
                   <Button
+                    ref={confirmResetButtonRef}
                     type="button"
                     variant="destructiveOutline"
                     size="sm"
                     onClick={resetProgress}
+                    disabled={resetting || savingKeys.size > 0}
                   >
                     Reset progress
                   </Button>
@@ -292,12 +454,23 @@ export function DrillDeck({
                   variant="outline"
                   size="sm"
                   onClick={openResetConfirm}
+                  disabled={savingKeys.size > 0}
                 >
                   <RotateCcw aria-hidden className="size-4" />
                   Reset progress
                 </Button>
               ))}
           </div>
+        )}
+        {saveError && (
+          <p role="alert" className="text-sm text-danger">
+            Couldn&apos;t save your rating. Try again.
+          </p>
+        )}
+        {resetError && (
+          <p role="alert" className="text-sm text-danger">
+            Couldn&apos;t reset progress. Try again.
+          </p>
         )}
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}
@@ -359,16 +532,18 @@ export function DrillDeck({
                       <span className="text-xs leading-relaxed text-text-secondary">
                         {drill.competencyName}
                       </span>
-                      <span
-                        className={cn(
-                          "text-xs",
-                          entry && entry.rating !== "needs-practice"
-                            ? "text-success"
-                            : "text-text-muted",
-                        )}
-                      >
-                        {statusText}
-                      </span>
+                      {progressState === "ready" && (
+                        <span
+                          className={cn(
+                            "text-xs",
+                            entry && entry.rating !== "needs-practice"
+                              ? "text-success"
+                              : "text-text-muted",
+                          )}
+                        >
+                          {statusText}
+                        </span>
+                      )}
                     </button>
                   </li>
                 );
@@ -469,7 +644,11 @@ export function DrillDeck({
                     </section>
                   )}
 
-                  <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
+                  <fieldset
+                    className="flex flex-col gap-2 border-t border-border pt-4"
+                    disabled={ratingsDisabled}
+                    aria-busy={currentSaving ? "true" : undefined}
+                  >
                     <legend className="font-heading text-lg font-semibold tracking-[-0.02em] text-text-primary">
                       How did that answer compare?
                     </legend>
@@ -499,6 +678,7 @@ export function DrillDeck({
                               aria-label={option.label}
                               aria-describedby={descriptionId}
                               checked={checked}
+                              disabled={ratingsDisabled}
                               onChange={() => rate(currentDrill.id, option.value)}
                             />
                             <span className="flex min-w-0 flex-col gap-0.5">
