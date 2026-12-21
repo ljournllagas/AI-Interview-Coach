@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/errors";
 
+import { GlossaryProvider } from "@/components/glossary/glossary-provider";
+import type { GlossaryEntryView } from "@/lib/glossary/types";
+
 import { MarkdownEditor } from "./markdown-editor";
 import { MarkdownView } from "./markdown-view";
 
@@ -292,3 +295,118 @@ describe("MarkdownEditor", () => {
     expect(cleanEvent.defaultPrevented).toBe(false);
   });
 });
+
+function glossaryEntry(
+  id: string,
+  term: string,
+  aliases: string[] = [],
+): GlossaryEntryView {
+  return {
+    id,
+    term,
+    aliases,
+    definition: "A short definition for the term.",
+    example: null,
+    relatedTermIds: [],
+    relatedCompetencies: [],
+    relatedQuestions: [],
+  };
+}
+
+describe("MarkdownView glossary explainers", () => {
+  it("renders a real glossary term button for the first occurrence only", () => {
+    const { container } = render(
+      <GlossaryProvider entries={[glossaryEntry("idempotency", "Idempotency", ["idempotent"])]}>
+        <MarkdownView markdown={"Use Idempotency today. Idempotency again and idempotent once."} />
+      </GlossaryProvider>,
+    );
+
+    const buttons = container.querySelectorAll('button[data-glossary-term="idempotency"]');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].tagName).toBe("BUTTON");
+    expect(buttons[0].textContent).toBe("Idempotency");
+    expect(buttons[0].getAttribute("type")).toBe("button");
+    expect(container.querySelector("div[data-glossary-term]")).toBeNull();
+    expect(container.querySelector("span[data-glossary-term]")).toBeNull();
+    expect(container.textContent).toContain("Idempotency again and idempotent once.");
+  });
+
+  it("matches aliases case-insensitively and prefers the longest surface", () => {
+    const { container } = render(
+      <GlossaryProvider
+        entries={[
+          glossaryEntry("language-model", "language model"),
+          glossaryEntry("model", "model", ["MODEL"]),
+        ]}
+      >
+        <MarkdownView markdown={"A LANGUAGE MODEL beats a model."} />
+      </GlossaryProvider>,
+    );
+
+    const buttons = [...container.querySelectorAll("button[data-glossary-term]")];
+    expect(buttons.map((button) => [button.getAttribute("data-glossary-term"), button.textContent])).toEqual([
+      ["language-model", "LANGUAGE MODEL"],
+      ["model", "model"],
+    ]);
+  });
+
+  it("skips headings, links, code, tables and raw HTML while matching prose, emphasis, lists and quotes", () => {
+    const markdown = [
+      "# alpha heading",
+      "",
+      "Normal alpha prose with **beta** and [alpha link](https://example.com).",
+      "",
+      "- alpha list item",
+      "",
+      "> alpha quote",
+      "",
+      "`alpha` inline",
+      "",
+      "```csharp",
+      "var alpha = 1;",
+      "```",
+      "",
+      "| alpha |",
+      "| --- |",
+      "| alpha |",
+      "",
+      "<script>alpha</script>",
+    ].join("\n");
+    const { container } = render(
+      <GlossaryProvider entries={[glossaryEntry("alpha", "alpha", ["beta"])]}>
+        <MarkdownView markdown={markdown} />
+      </GlossaryProvider>,
+    );
+
+    const buttons = [...container.querySelectorAll("button[data-glossary-term]")];
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].closest("p")?.textContent).toContain("Normal alpha prose");
+    expect(container.querySelector("h1 button")).toBeNull();
+    expect(container.querySelector("a button")).toBeNull();
+    expect(container.querySelector("pre button")).toBeNull();
+    expect(container.querySelector("code button")).toBeNull();
+    expect(container.querySelector("table button")).toBeNull();
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("h1")?.textContent).toBe("alpha heading");
+    expect(container.querySelector("a")?.textContent).toBe("alpha link");
+    expect(container.querySelector("table")?.textContent).toContain("alpha");
+  });
+
+  it("renders identically without a provider or with empty entries", () => {
+    const markdown = "Plain alpha text stays unchanged.";
+    const without = render(<MarkdownView markdown={markdown} />);
+    const withoutHtml = without.container.innerHTML;
+    without.unmount();
+
+    const empty = render(
+      <GlossaryProvider entries={[]}>
+        <MarkdownView markdown={markdown} />
+      </GlossaryProvider>,
+    );
+
+    expect(empty.container.innerHTML).toBe(withoutHtml);
+    expect(empty.container.querySelector("button")).toBeNull();
+    expect(empty.container.textContent).toContain(markdown);
+  });
+});
+

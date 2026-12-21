@@ -1,7 +1,13 @@
+"use client";
+
 import type { ReactNode } from "react";
 import ReactMarkdown, { type Components, type UrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { GlossaryTerm } from "@/components/glossary/glossary-term";
+import { useGlossaryEntries } from "@/components/glossary/glossary-provider";
+import { remarkGlossaryTerms } from "@/lib/glossary/remark-glossary";
+import type { GlossaryEntryView } from "@/lib/glossary/types";
 import { cn } from "@/lib/utils";
 
 import { MermaidDiagram } from "./mermaid-diagram";
@@ -24,6 +30,19 @@ function safeUrl(url: string): string {
 }
 
 const urlTransform: UrlTransform = (url) => safeUrl(url);
+
+function glossaryEntryFor(
+  node: unknown,
+  props: Record<string, unknown>,
+  entriesById: ReadonlyMap<string, GlossaryEntryView>,
+): GlossaryEntryView | undefined {
+  const properties =
+    typeof node === "object" && node !== null && "properties" in node
+      ? (node as { properties?: Record<string, unknown> }).properties
+      : undefined;
+  const id = properties?.["data-glossary-term"] ?? props["data-glossary-term"];
+  return typeof id === "string" ? entriesById.get(id) : undefined;
+}
 
 function codeLanguage(className: string | undefined): string {
   const match = /(?:^|\s)language-([\w-]+)/.exec(className ?? "");
@@ -75,6 +94,9 @@ export function MarkdownView({
   headingOffset?: number;
 }) {
   const lesson = size === "lesson";
+  const entries = useGlossaryEntries();
+  const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
+  const remarkPlugins = entries.length > 0 ? [remarkGfm, remarkGlossaryTerms(entries)] : [remarkGfm];
 
   return (
     <div
@@ -103,10 +125,17 @@ export function MarkdownView({
       )}
     >
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={remarkPlugins}
         urlTransform={urlTransform}
         components={{
           ...(headingOffset !== 0 ? shiftedHeadings(headingOffset) : {}),
+          span({ node, children, ...props }) {
+            const entry = glossaryEntryFor(node, props as Record<string, unknown>, entriesById);
+            if (entry) {
+              return <GlossaryTerm entry={entry}>{children}</GlossaryTerm>;
+            }
+            return <span {...props}>{children}</span>;
+          },
           pre({ children }) {
             return <>{children}</>;
           },

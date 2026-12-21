@@ -7,9 +7,11 @@ import { Sidebar } from "@/components/app-shell/sidebar";
 import { TabletRail } from "@/components/app-shell/tablet-rail";
 import { UnsavedChangesGuard } from "@/components/app-shell/unsaved-changes-guard";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { GlossaryProvider } from "@/components/glossary/glossary-provider";
 import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { normalizeGlossaryEntries } from "@/lib/glossary/types";
 import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
 import {
   sidebarCollapsedCookie,
@@ -27,15 +29,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let openInterviewId: string | null = null;
   let bootstrap: Bootstrap | null = null;
   let searchProfiles: { key: string; displayName: string }[] = [];
+  let glossaryEntries: ReturnType<typeof normalizeGlossaryEntries> = [];
 
   try {
-    const [me, bootstrapValue, interviews, profiles] = await Promise.all([
+    const [me, bootstrapValue, interviews, profiles, glossary] = await Promise.all([
       serverApiJson<{ email: string }>("/auth/me"),
       serverApiJson<Bootstrap>("/api/v1/bootstrap"),
       // A failed list still renders the shell; the nav falls back to the New Interview route.
       serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews").catch(() => []),
       // Missing profile options still leave the search palette usable with All profiles.
       serverApiJson<{ key: string; displayName: string }[]>("/api/v1/career-profiles").catch(() => []),
+      // A missing glossary leaves Markdown output identical without error UI.
+      serverApiJson<unknown>("/api/v1/glossary").catch(() => []),
     ]);
     bootstrap = bootstrapValue;
     email = me.email;
@@ -44,6 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     searchProfiles = Array.isArray(profiles)
       ? profiles.map((profile) => ({ key: profile.key, displayName: profile.displayName }))
       : [];
+    glossaryEntries = normalizeGlossaryEntries(glossary);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
@@ -63,6 +69,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       initialAiAccess={bootstrap?.aiAccess}
       initialAiConsentState={bootstrap?.aiConsentState}
     >
+    <GlossaryProvider entries={glossaryEntries}>
     <div className="flex min-h-screen">
       <a
         href="#main-content"
@@ -84,6 +91,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
       </div>
     </div>
+    </GlossaryProvider>
     </AiAccessProvider>
   );
 }

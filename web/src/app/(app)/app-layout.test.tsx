@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { useGlossaryEntries } from "@/components/glossary/glossary-provider";
 
 import AppLayout from "./layout";
 
@@ -145,5 +146,51 @@ describe("AppLayout", () => {
     expect([...((screen.getByLabelText("Career Profile") as HTMLSelectElement).options)].map(
       (option) => option.textContent,
     )).toEqual(["All profiles"]);
+  });
+
+  function GlossaryProbe() {
+    const entries = useGlossaryEntries();
+    return <div data-testid="glossary-probe">{entries.map((entry) => entry.id).join(",")}</div>;
+  }
+
+  it("fetches glossary entries in parallel and provides normalized entries to children", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada@example.com" };
+      if (path === "/api/v1/bootstrap") return { appVersion: "dev" };
+      if (path === "/api/v1/glossary") {
+        return [{ id: "idempotency", term: "Idempotency", definition: "Repeats safely.", extra: 1 }];
+      }
+      return [];
+    });
+
+    render(await AppLayout({ children: <GlossaryProbe /> }));
+
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/glossary");
+    expect(screen.getByTestId("glossary-probe").textContent).toBe("idempotency");
+  });
+
+  it("falls back to empty glossary entries when the glossary request fails or is malformed", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada@example.com" };
+      if (path === "/api/v1/bootstrap") return { appVersion: "dev" };
+      if (path === "/api/v1/glossary") throw new Error("unavailable");
+      return [];
+    });
+
+    render(await AppLayout({ children: <GlossaryProbe /> }));
+    expect(screen.getByRole("main")).toBeTruthy();
+    expect(screen.getByTestId("glossary-probe").textContent).toBe("");
+    cleanup();
+
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada@example.com" };
+      if (path === "/api/v1/bootstrap") return { appVersion: "dev" };
+      if (path === "/api/v1/glossary") return { not: "an array" };
+      return [];
+    });
+
+    render(await AppLayout({ children: <GlossaryProbe /> }));
+    expect(screen.getByRole("main")).toBeTruthy();
+    expect(screen.getByTestId("glossary-probe").textContent).toBe("");
   });
 });
