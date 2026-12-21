@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { AnswerDiffView } from "./answer-diff";
+
+afterEach(cleanup);
+
+describe("AnswerDiffView", () => {
+  it("renders_the_default_heading_added_points_and_labelled_changes", () => {
+    const { container } = render(<AnswerDiffView original="Keep. Old." stronger="Keep. New." />);
+
+    const section = screen.getByRole("region", { name: "What the stronger answer adds" });
+    expect(section.tagName).toBe("SECTION");
+    expect(section.getAttribute("aria-label")).toBe("What the stronger answer adds");
+    expect(screen.getByRole("heading", { level: 4, name: "What the stronger answer adds" })).toBeTruthy();
+    expect(section.className).toContain("bg-background/60");
+    expect(section.className).not.toContain("print:hidden");
+
+    const points = screen.getByRole("list", { name: "Added points" });
+    expect(within(points).getByText("New.")).toBeTruthy();
+
+    const changes = screen.getByRole("list", { name: "Answer changes" });
+    const items = within(changes).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    const changedItem = screen.getByText("Changed").closest("li");
+    expect(changedItem).toBeTruthy();
+    expect(changedItem?.textContent).toContain("Before:");
+    expect(changedItem?.textContent).toContain("Old.");
+    expect(changedItem?.textContent).toContain("After:");
+    expect(changedItem?.textContent).toContain("New.");
+    expect(changedItem?.className).toContain("border-warning/30");
+    expect(changedItem?.className).toContain("bg-warning/5");
+    expect(changedItem?.querySelector("del")?.textContent).toBe("Old.");
+    expect(changedItem?.querySelector("ins")?.textContent).toBe("New.");
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+    expect(container.querySelectorAll("a")).toHaveLength(0);
+  });
+
+  it("renders_a_custom_heading", () => {
+    render(
+      <AnswerDiffView
+        original="Keep. Old."
+        stronger="Keep. New."
+        heading="What the new answer adds"
+      />,
+    );
+
+    const section = screen.getByRole("region", { name: "What the new answer adds" });
+    expect(section.getAttribute("aria-label")).toBe("What the new answer adds");
+    expect(screen.getByRole("heading", { level: 4, name: "What the new answer adds" })).toBeTruthy();
+  });
+
+  it("renders_an_added_item_with_success_tint", () => {
+    render(<AnswerDiffView original="Keep." stronger="Keep. Extra." />);
+
+    const label = screen.getByText("Added");
+    expect(label).toBeTruthy();
+    const points = screen.getByRole("list", { name: "Added points" });
+    expect(within(points).getByText("Extra.")).toBeTruthy();
+    const item = label.closest("li");
+    expect(item?.className).toContain("border-success/30");
+    expect(item?.className).toContain("bg-success/5");
+  });
+
+  it("renders_removals_only_with_heading_and_changes_but_no_added_points", () => {
+    render(<AnswerDiffView original="Keep. Drop." stronger="Keep." />);
+
+    expect(screen.getByRole("heading", { level: 4, name: "What the stronger answer adds" })).toBeTruthy();
+    const changes = screen.getByRole("list", { name: "Answer changes" });
+    expect(within(changes).getByText("Removed")).toBeTruthy();
+    expect(within(changes).getByText("Drop.")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Added points" })).toBeNull();
+    const item = screen.getByText("Removed").closest("li");
+    expect(item?.className).toContain("border-danger/30");
+    expect(item?.className).toContain("bg-danger/5");
+  });
+
+  it("renders_nothing_for_identical_blank_missing_or_over_limit_answers", () => {
+    const cases = [
+      <AnswerDiffView key="same" original="Same." stronger="Same." />,
+      <AnswerDiffView key="blank" original="   " stronger="Text." />,
+      <AnswerDiffView key="missing" original={null} stronger={undefined} />,
+      <AnswerDiffView key="long" original={"a".repeat(12001)} stronger="Text." />,
+    ];
+
+    for (const element of cases) {
+      const { container, unmount } = render(element);
+      expect(container.firstChild).toBeNull();
+      unmount();
+    }
+  });
+
+  it("renders_literal_markup_as_text_without_injecting_elements", () => {
+    const { container } = render(
+      <AnswerDiffView
+        original="<script>alert(1)</script>."
+        stronger="<img src=x onerror=alert(1)>."
+      />,
+    );
+
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+    const changes = screen.getByRole("list", { name: "Answer changes" });
+    expect(within(changes).getByText("<script>alert(1)</script>.")).toBeTruthy();
+    expect(within(changes).getByText("<img src=x onerror=alert(1)>.")).toBeTruthy();
+  });
+});
