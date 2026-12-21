@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Lightbulb, RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PrepBankPanel } from "@/components/drills/prep-bank-panel";
 import { MarkdownView } from "@/components/markdown/markdown-view";
@@ -52,6 +52,7 @@ export function DrillDeck({
       ? { competencyKey: initialCompetencyKey, questionId: initialQuestionId }
       : null,
   );
+  const clearPendingPrepFocus = useCallback(() => setPendingPrepFocus(null), []);
   const [progress, setProgress] = useState<DrillProgress>({});
   const [progressState, setProgressState] = useState<"loading" | "ready" | "error">("loading");
   const [progressReloadToken, setProgressReloadToken] = useState(0);
@@ -771,7 +772,7 @@ export function DrillDeck({
         }
         onInitialPrefillApplied={
           activeProfileKey === startingProfileKey && pendingPrepFocus
-            ? () => setPendingPrepFocus(null)
+            ? clearPendingPrepFocus
             : undefined
         }
       />

@@ -21,6 +21,21 @@ function levelLabel(level: string): string {
   return level;
 }
 
+function resolveInitialPrefill(
+  bank: PrepBank,
+  competencyKey: string | null,
+  questionId: string | null,
+): { competency: string; selectedId: string | null } {
+  const competencyKeys = bank.items.map((item) => item.competencyKey);
+  const competency = competencyKey && competencyKeys.includes(competencyKey) ? competencyKey : "all";
+  const matching = bank.items.filter(
+    (item) => competency === "all" || item.competencyKey === competency,
+  );
+  const selectedId =
+    questionId && matching.some((item) => item.id === questionId) ? questionId : null;
+  return { competency, selectedId };
+}
+
 export function PrepBankPanel({
   profileName,
   bank,
@@ -40,49 +55,54 @@ export function PrepBankPanel({
   initialQuestionId?: string | null;
   onInitialPrefillApplied?: () => void;
 }) {
-  const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
-  const [competencyFilter, setCompetencyFilter] = useState("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [revealedId, setRevealedId] = useState<string | null>(null);
-  const pendingPrefillRef = useRef<{ competencyKey: string | null; questionId: string | null } | null>(
+  const initialPending =
     initialCompetencyKey || initialQuestionId
       ? { competencyKey: initialCompetencyKey, questionId: initialQuestionId }
-      : null,
+      : null;
+  const initialResolved =
+    bank && initialPending
+      ? resolveInitialPrefill(bank, initialPending.competencyKey, initialPending.questionId)
+      : null;
+  const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
+  const [competencyFilter, setCompetencyFilter] = useState(initialResolved?.competency ?? "all");
+  const [selectedId, setSelectedId] = useState<string | null>(initialResolved?.selectedId ?? null);
+  const [revealedId, setRevealedId] = useState<string | null>(null);
+  const [pendingPrefill, setPendingPrefill] = useState(
+    initialResolved || !initialPending ? null : initialPending,
   );
-  const [prefillPending, setPrefillPending] = useState(() => pendingPrefillRef.current !== null);
+  const [mountPrefillResolved] = useState(initialResolved !== null);
+  const notifiedMountPrefill = useRef(false);
 
   const items = bank?.items ?? [];
 
   useEffect(() => {
-    if (!prefillPending || !bank) return;
-    const pending = pendingPrefillRef.current;
-    pendingPrefillRef.current = null;
-    setPrefillPending(false);
-    if (!pending) return;
-
-    const options = bank.items.reduce<{ key: string }[]>((result, item) => {
-      if (!result.some((option) => option.key === item.competencyKey)) {
-        result.push({ key: item.competencyKey });
-      }
-      return result;
-    }, []);
-    const nextCompetency =
-      pending.competencyKey && options.some((option) => option.key === pending.competencyKey)
-        ? pending.competencyKey
-        : "all";
-    const matching = bank.items.filter(
-      (item) => nextCompetency === "all" || item.competencyKey === nextCompetency,
-    );
-    setLevelFilter("all");
-    setCompetencyFilter(nextCompetency);
-    setSelectedId(
-      pending.questionId && matching.some((item) => item.id === pending.questionId)
-        ? pending.questionId
-        : null,
-    );
-    setRevealedId(null);
+    if (!mountPrefillResolved || notifiedMountPrefill.current) return;
+    notifiedMountPrefill.current = true;
     onInitialPrefillApplied?.();
-  }, [bank, prefillPending, onInitialPrefillApplied]);
+  }, [mountPrefillResolved, onInitialPrefillApplied]);
+
+  useEffect(() => {
+    if (!pendingPrefill || !bank) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const resolved = resolveInitialPrefill(
+        bank,
+        pendingPrefill.competencyKey,
+        pendingPrefill.questionId,
+      );
+      setLevelFilter("all");
+      setCompetencyFilter(resolved.competency);
+      setSelectedId(resolved.selectedId);
+      setRevealedId(null);
+      setPendingPrefill(null);
+      onInitialPrefillApplied?.();
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [bank, pendingPrefill, onInitialPrefillApplied]);
   const competencyOptions = items.reduce<{ key: string; displayName: string }[]>((options, item) => {
     if (!options.some((option) => option.key === item.competencyKey)) {
       options.push({

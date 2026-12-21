@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PrepBank } from "@/lib/prep-bank/types";
@@ -328,7 +328,7 @@ describe("PrepBankPanel", () => {
     expect(applied).toHaveBeenCalledTimes(1);
   });
 
-  it("applies a pending initial prefill when a null bank later loads and never reapplies", () => {
+  it("applies a pending initial prefill when a null bank later loads and never reapplies", async () => {
     const applied = vi.fn();
     const { rerender } = render(
       <PrepBankPanel
@@ -357,15 +357,17 @@ describe("PrepBankPanel", () => {
         onInitialPrefillApplied={applied}
       />,
     );
-    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
-      "ai.llm-mechanics",
-    );
     expect(
-      screen.getByRole("heading", {
+      await screen.findByRole("heading", {
         level: 3,
         name: "Debug a request that overflows the context window.",
       }),
     ).toBeTruthy();
+    await waitFor(() =>
+      expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+        "ai.llm-mechanics",
+      ),
+    );
     expect(applied).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Senior (1)" }));
