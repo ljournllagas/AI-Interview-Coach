@@ -266,4 +266,127 @@ describe("PrepBankPanel", () => {
     );
     expect(screen.getByText("No prep questions are available for this Career Profile yet.")).toBeTruthy();
   });
+
+  it("applies valid initial competency and question once and exposes the anchor", () => {
+    const applied = vi.fn();
+    render(
+      <PrepBankPanel
+        profileName="AI Engineer"
+        bank={bank}
+        loading={false}
+        error={null}
+        onRetry={() => undefined}
+        initialCompetencyKey="ai.rag-ingestion-chunking"
+        initialQuestionId="ai-engineer:ai.rag-ingestion-chunking:senior:1"
+        onInitialPrefillApplied={applied}
+      />,
+    );
+
+    expect(screen.getByRole("region", { name: "Interview Prep Bank" }).id).toBe("prep-bank");
+    expect(screen.getByRole("region", { name: "Interview Prep Bank" }).className).toContain(
+      "scroll-mt-32",
+    );
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "ai.rag-ingestion-chunking",
+    );
+    expect(screen.getByText("Showing 1 of 3 questions for AI Engineer.")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Design a chunking evaluation for a production RAG pipeline.",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "All levels (3)" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(applied).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
+  });
+
+  it("falls back to all competencies and the first question for unknown initial values", () => {
+    const applied = vi.fn();
+    render(
+      <PrepBankPanel
+        profileName="AI Engineer"
+        bank={bank}
+        loading={false}
+        error={null}
+        onRetry={() => undefined}
+        initialCompetencyKey="missing.competency"
+        initialQuestionId="missing-question"
+        onInitialPrefillApplied={applied}
+      />,
+    );
+
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Explain how tokens shape model behaviour.",
+      }),
+    ).toBeTruthy();
+    expect(applied).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies a pending initial prefill when a null bank later loads and never reapplies", () => {
+    const applied = vi.fn();
+    const { rerender } = render(
+      <PrepBankPanel
+        profileName="AI Engineer"
+        bank={null}
+        loading={true}
+        error={null}
+        onRetry={() => undefined}
+        initialCompetencyKey="ai.llm-mechanics"
+        initialQuestionId="ai-engineer:ai.llm-mechanics:mid:1"
+        onInitialPrefillApplied={applied}
+      />,
+    );
+    expect(screen.getByText("Loading prep questions...")).toBeTruthy();
+    expect(applied).not.toHaveBeenCalled();
+
+    rerender(
+      <PrepBankPanel
+        profileName="AI Engineer"
+        bank={bank}
+        loading={false}
+        error={null}
+        onRetry={() => undefined}
+        initialCompetencyKey="ai.llm-mechanics"
+        initialQuestionId="ai-engineer:ai.llm-mechanics:mid:1"
+        onInitialPrefillApplied={applied}
+      />,
+    );
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "ai.llm-mechanics",
+    );
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Debug a request that overflows the context window.",
+      }),
+    ).toBeTruthy();
+    expect(applied).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Senior (1)" }));
+    expect(screen.getByRole("button", { name: "Senior (1)" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    rerender(
+      <PrepBankPanel
+        profileName="AI Engineer"
+        bank={bank}
+        loading={false}
+        error={null}
+        onRetry={() => undefined}
+        initialCompetencyKey="ai.llm-mechanics"
+        initialQuestionId="ai-engineer:ai.llm-mechanics:mid:1"
+        onInitialPrefillApplied={applied}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Senior (1)" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(applied).toHaveBeenCalledTimes(1);
+  });
 });

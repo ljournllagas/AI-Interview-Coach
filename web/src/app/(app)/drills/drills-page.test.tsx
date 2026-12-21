@@ -60,6 +60,34 @@ function prepBankFor(profileKey: string) {
           url: "https://example.org/source",
         },
       },
+      {
+        id: `${profileKey}:sample.competency:mid:1`,
+        competencyKey: "sample.competency",
+        competencyDisplayName: "Sample competency",
+        level: "mid",
+        question: "Sample mid prep question?",
+        modelAnswer: "Sample model answer.",
+        rubricSignal: "Technical Accuracy: sample signal.",
+        source: {
+          title: "Sample source",
+          publisher: "Example Docs",
+          url: "https://example.org/source",
+        },
+      },
+      {
+        id: `${profileKey}:other.competency:senior:1`,
+        competencyKey: "other.competency",
+        competencyDisplayName: "Other competency",
+        level: "senior",
+        question: "Other competency question?",
+        modelAnswer: "Ordered model answer.",
+        rubricSignal: "Technical Accuracy: sample signal.",
+        source: {
+          title: "Sample source",
+          publisher: "Example Docs",
+          url: "https://example.org/source",
+        },
+      },
     ],
   };
 }
@@ -129,6 +157,66 @@ describe("DrillsPage", () => {
     ).toBeTruthy();
     expect(screen.getByText("Sample prep question?")).toBeTruthy();
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interview-prep/ai-engineer");
+  });
+
+  it("prefills the prep bank from the competency and question query values", async () => {
+    mockApi("engineering-manager");
+
+    render(
+      await DrillsPage({
+        searchParams: Promise.resolve({
+          profile: "ai-engineer",
+          competency: "sample.competency",
+          question: "ai-engineer:sample.competency:mid:1",
+        }),
+      }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Interview Prep Bank" }).id).toBe("prep-bank");
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "sample.competency",
+    );
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Sample mid prep question?" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
+  });
+
+  it("trims repeated competency and question query values and ignores blanks", async () => {
+    mockApi("engineering-manager");
+    const { unmount } = render(
+      await DrillsPage({
+        searchParams: Promise.resolve({
+          profile: "ai-engineer",
+          competency: [" sample.competency ", "other.competency"],
+          question: [" ai-engineer:sample.competency:mid:1 ", "ai-engineer:sample.competency:junior:1"],
+        }),
+      }),
+    );
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "sample.competency",
+    );
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Sample mid prep question?" }),
+    ).toBeTruthy();
+    unmount();
+
+    render(
+      await DrillsPage({
+        searchParams: Promise.resolve({
+          profile: "ai-engineer",
+          competency: "  ",
+          question: "  ",
+        }),
+      }),
+    );
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Sample prep question?" }),
+    ).toBeTruthy();
   });
 
   it("falls back to the first profile for unknown query values", async () => {

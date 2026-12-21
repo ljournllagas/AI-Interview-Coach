@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, Lightbulb } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
@@ -27,19 +27,62 @@ export function PrepBankPanel({
   loading,
   error,
   onRetry,
+  initialCompetencyKey = null,
+  initialQuestionId = null,
+  onInitialPrefillApplied,
 }: {
   profileName: string;
   bank: PrepBank | null;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
+  initialCompetencyKey?: string | null;
+  initialQuestionId?: string | null;
+  onInitialPrefillApplied?: () => void;
 }) {
   const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
   const [competencyFilter, setCompetencyFilter] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [revealedId, setRevealedId] = useState<string | null>(null);
+  const pendingPrefillRef = useRef<{ competencyKey: string | null; questionId: string | null } | null>(
+    initialCompetencyKey || initialQuestionId
+      ? { competencyKey: initialCompetencyKey, questionId: initialQuestionId }
+      : null,
+  );
+  const [prefillPending, setPrefillPending] = useState(() => pendingPrefillRef.current !== null);
 
   const items = bank?.items ?? [];
+
+  useEffect(() => {
+    if (!prefillPending || !bank) return;
+    const pending = pendingPrefillRef.current;
+    pendingPrefillRef.current = null;
+    setPrefillPending(false);
+    if (!pending) return;
+
+    const options = bank.items.reduce<{ key: string }[]>((result, item) => {
+      if (!result.some((option) => option.key === item.competencyKey)) {
+        result.push({ key: item.competencyKey });
+      }
+      return result;
+    }, []);
+    const nextCompetency =
+      pending.competencyKey && options.some((option) => option.key === pending.competencyKey)
+        ? pending.competencyKey
+        : "all";
+    const matching = bank.items.filter(
+      (item) => nextCompetency === "all" || item.competencyKey === nextCompetency,
+    );
+    setLevelFilter("all");
+    setCompetencyFilter(nextCompetency);
+    setSelectedId(
+      pending.questionId && matching.some((item) => item.id === pending.questionId)
+        ? pending.questionId
+        : null,
+    );
+    setRevealedId(null);
+    onInitialPrefillApplied?.();
+  }, [bank, prefillPending, onInitialPrefillApplied]);
   const competencyOptions = items.reduce<{ key: string; displayName: string }[]>((options, item) => {
     if (!options.some((option) => option.key === item.competencyKey)) {
       options.push({
@@ -59,7 +102,11 @@ export function PrepBankPanel({
   const revealed = selected !== null && revealedId === selected.id;
 
   return (
-    <section aria-label="Interview Prep Bank" className="flex flex-col gap-4 border-t border-border pt-5">
+    <section
+      id="prep-bank"
+      aria-label="Interview Prep Bank"
+      className="flex scroll-mt-32 flex-col gap-4 border-t border-border pt-5"
+    >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">

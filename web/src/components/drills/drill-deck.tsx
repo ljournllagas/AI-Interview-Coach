@@ -29,17 +29,29 @@ export function DrillDeck({
   initialProfileKey,
   initialPrepBank = null,
   initialDrillId = null,
+  initialCompetencyKey = null,
+  initialQuestionId = null,
 }: {
   profiles: { key: string; displayName: string }[];
   initialProfileKey: string;
   initialPrepBank?: PrepBank | null;
   initialDrillId?: string | null;
+  initialCompetencyKey?: string | null;
+  initialQuestionId?: string | null;
 }) {
   const startingProfileKey = profiles.some((profile) => profile.key === initialProfileKey)
     ? initialProfileKey
     : (profiles[0]?.key ?? "");
   const [activeProfileKey, setActiveProfileKey] = useState(startingProfileKey);
   const activeProfileKeyRef = useRef(startingProfileKey);
+  const [pendingPrepFocus, setPendingPrepFocus] = useState<{
+    competencyKey: string | null;
+    questionId: string | null;
+  } | null>(() =>
+    initialCompetencyKey || initialQuestionId
+      ? { competencyKey: initialCompetencyKey, questionId: initialQuestionId }
+      : null,
+  );
   const [progress, setProgress] = useState<DrillProgress>({});
   const [progressState, setProgressState] = useState<"loading" | "ready" | "error">("loading");
   const [progressReloadToken, setProgressReloadToken] = useState(0);
@@ -174,6 +186,7 @@ export function DrillDeck({
     const nextDrill = nextDrills.find((drill) => !nextProgress[drill.id]) ?? nextDrills[0];
     activeProfileKeyRef.current = key;
     setActiveProfileKey(key);
+    if (key !== startingProfileKey) setPendingPrepFocus(null);
     setActiveDrillId(nextDrill?.id ?? null);
     setRevealedFor(null);
     setConfirmingReset(false);
@@ -746,6 +759,21 @@ export function DrillDeck({
         loading={prepState.profileKey === activeProfileKey ? prepState.loading : true}
         error={prepState.profileKey === activeProfileKey ? prepState.error : null}
         onRetry={retryPrepBank}
+        initialCompetencyKey={
+          activeProfileKey === startingProfileKey && pendingPrepFocus
+            ? pendingPrepFocus.competencyKey
+            : null
+        }
+        initialQuestionId={
+          activeProfileKey === startingProfileKey && pendingPrepFocus
+            ? pendingPrepFocus.questionId
+            : null
+        }
+        onInitialPrefillApplied={
+          activeProfileKey === startingProfileKey && pendingPrepFocus
+            ? () => setPendingPrepFocus(null)
+            : undefined
+        }
       />
     </div>
   );

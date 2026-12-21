@@ -59,6 +59,34 @@ function prepBankFor(profileKey: string): PrepBank {
           url: "https://example.org/source",
         },
       },
+      {
+        id: `${profileKey}:sample.competency:mid:1`,
+        competencyKey: "sample.competency",
+        competencyDisplayName: "Sample competency",
+        level: "mid",
+        question: `Sample mid prep question for ${profileKey}?`,
+        modelAnswer: "Sample model answer.",
+        rubricSignal: "Technical Accuracy: sample signal.",
+        source: {
+          title: "Sample source",
+          publisher: "Example Docs",
+          url: "https://example.org/source",
+        },
+      },
+      {
+        id: `${profileKey}:other.competency:senior:1`,
+        competencyKey: "other.competency",
+        competencyDisplayName: "Other competency",
+        level: "senior",
+        question: `Other competency question for ${profileKey}?`,
+        modelAnswer: "Ordered model answer.",
+        rubricSignal: "Technical Accuracy: sample signal.",
+        source: {
+          title: "Sample source",
+          publisher: "Example Docs",
+          url: "https://example.org/source",
+        },
+      },
     ],
   };
 }
@@ -142,13 +170,21 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-function renderDeck(initialProfileKey = "ai-engineer", initialDrillId?: string | null) {
+function renderDeck(
+  initialProfileKey = "ai-engineer",
+  initialDrillId?: string | null,
+  initialPrepBank: PrepBank | null = prepBankFor(initialProfileKey),
+  initialCompetencyKey: string | null = null,
+  initialQuestionId: string | null = null,
+) {
   return render(
     <DrillDeck
       profiles={profiles}
       initialProfileKey={initialProfileKey}
-      initialPrepBank={prepBankFor(initialProfileKey)}
+      initialPrepBank={initialPrepBank}
       initialDrillId={initialDrillId}
+      initialCompetencyKey={initialCompetencyKey}
+      initialQuestionId={initialQuestionId}
     />,
   );
 }
@@ -375,6 +411,85 @@ describe("DrillDeck", () => {
     ).toBeTruthy();
     expect(screen.getByText("Sample prep question for data-engineer?")).toBeTruthy();
     expect(prepCalls().map(([path]) => path)).toContain("/api/v1/interview-prep/data-engineer");
+  });
+
+  it("applies a prep bank deep link once for the starting profile", async () => {
+    renderDeck(
+      "ai-engineer",
+      null,
+      prepBankFor("ai-engineer"),
+      "sample.competency",
+      "ai-engineer:sample.competency:mid:1",
+    );
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "sample.competency",
+    );
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Sample mid prep question for ai-engineer?",
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
+  });
+
+  it("applies a pending prefill when the initial bank is null and arrives from the client", async () => {
+    renderDeck(
+      "ai-engineer",
+      null,
+      null,
+      "other.competency",
+      "ai-engineer:other.competency:senior:1",
+    );
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Other competency question for ai-engineer?",
+      }),
+    ).toBeTruthy();
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "other.competency",
+    );
+  });
+
+  it("resets the prep bank deep link after switching profiles and back", async () => {
+    renderDeck(
+      "ai-engineer",
+      null,
+      prepBankFor("ai-engineer"),
+      "other.competency",
+      "ai-engineer:other.competency:senior:1",
+    );
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "other.competency",
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+    fireEvent.click(within(nav).getByRole("button", { name: /Data Engineer/ }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Interview Prep Bank for Data Engineer",
+      }),
+    ).toBeTruthy();
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
+
+    fireEvent.click(within(nav).getByRole("button", { name: /AI Engineer/ }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Interview Prep Bank for AI Engineer",
+      }),
+    ).toBeTruthy();
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Sample prep question for ai-engineer?" }),
+    ).toBeTruthy();
   });
 
   it("shows loading while fetching a profile prep bank, caches it and skips refetching cache hits", async () => {
