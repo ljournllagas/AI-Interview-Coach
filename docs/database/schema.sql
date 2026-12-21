@@ -698,6 +698,21 @@ CREATE TABLE practice_drills (
 );
 
 
+CREATE TABLE interview_drill_progress (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    profile_key character varying(80) NOT NULL,
+    drill_id character varying(80) NOT NULL,
+    competency_key character varying(120) NOT NULL,
+    rating character varying(20) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_interview_drill_progress PRIMARY KEY (id),
+    CONSTRAINT ck_interview_drill_progress_rating CHECK (rating IN ('needs-practice','solid','strong')),
+    CONSTRAINT fk_interview_drill_progress_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE skill_assessments (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -793,6 +808,12 @@ CREATE INDEX ix_document_analysis_cache_user_id ON document_analysis_cache (user
 
 
 CREATE UNIQUE INDEX ux_document_analysis_cache_key ON document_analysis_cache (user_id, kind, text_hash, parser_version, prompt_version, model_id);
+
+
+CREATE INDEX ix_interview_drill_progress_user_id ON interview_drill_progress (user_id);
+
+
+CREATE UNIQUE INDEX ux_interview_drill_progress_user_profile_drill ON interview_drill_progress (user_id, profile_key, drill_id);
 
 
 CREATE UNIQUE INDEX ix_interview_reports_interview_id_version ON interview_reports (interview_id, version);

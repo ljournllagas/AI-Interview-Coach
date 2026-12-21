@@ -1,7 +1,7 @@
 export type DrillRating = "needs-practice" | "solid" | "strong";
 
 export type InterviewDrill = {
-  /** Stable id used to persist progress under interview-drills-v1. */
+  /** Stable id used as the server drill-progress key. */
   id: string;
   title: string;
   competencyKey: string;

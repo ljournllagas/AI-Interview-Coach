@@ -9,6 +9,7 @@ using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.DeveloperProfiles;
 using InterviewCoach.Domain.Documents;
+using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Domain.Progress;
@@ -128,6 +129,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<InterviewReport> InterviewReports => Set<InterviewReport>();
 
     public DbSet<PracticeDrill> PracticeDrills => Set<PracticeDrill>();
+
+    public DbSet<InterviewDrillProgress> InterviewDrillProgress => Set<InterviewDrillProgress>();
 
     public DbSet<PrepBrief> PrepBriefs => Set<PrepBrief>();
 

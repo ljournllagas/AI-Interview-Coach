@@ -6,6 +6,8 @@ internal static class RepoPaths
 
     public static string InterviewPrepContent => Find("content/interview-prep");
 
+    public static string InterviewDrillsSource => FindFile("web/src/lib/drills/interview-drills.ts");
+
     private static string Find(string relativePath)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
@@ -18,5 +20,19 @@ internal static class RepoPaths
         }
 
         throw new DirectoryNotFoundException($"Could not find '{relativePath}' above '{AppContext.BaseDirectory}'.");
+    }
+
+    private static string FindFile(string relativePath)
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            var candidate = Path.Combine(directory.FullName, relativePath);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        throw new FileNotFoundException($"Could not find '{relativePath}' above '{AppContext.BaseDirectory}'.");
     }
 }

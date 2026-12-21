@@ -1166,6 +1166,66 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Drills.InterviewDrillProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("CompetencyKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("competency_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DrillId")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("drill_id");
+
+                    b.Property<string>("ProfileKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("profile_key");
+
+                    b.Property<string>("Rating")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("rating");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_drill_progress");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_interview_drill_progress_user_id");
+
+                    b.HasIndex("UserId", "ProfileKey", "DrillId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_interview_drill_progress_user_profile_drill");
+
+                    b.ToTable("interview_drill_progress", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_interview_drill_progress_rating", "rating IN ('needs-practice','solid','strong')");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.AnswerEvaluation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3038,6 +3098,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_resume_versions_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Drills.InterviewDrillProgress", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interview_drill_progress_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.AnswerEvaluation", b =>
