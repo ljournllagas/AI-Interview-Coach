@@ -9,6 +9,14 @@ import type { StudyWorkspaceView } from "@/lib/study/types";
 
 import { StudyWorkspace } from "./study-workspace";
 
+const { pushMock, refreshMock } = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  refreshMock: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock, refresh: refreshMock }),
+}));
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
 
 const apiFetchMock = vi.mocked(apiFetch);
@@ -91,6 +99,8 @@ function workspace(overrides: Partial<StudyWorkspaceView> = {}): StudyWorkspaceV
 
 beforeEach(() => {
   apiFetchMock.mockReset();
+  pushMock.mockReset();
+  refreshMock.mockReset();
 });
 
 afterEach(cleanup);
@@ -797,5 +807,155 @@ describe("StudyWorkspace", () => {
     );
     expect(styleSelect.value).toBe("shorter");
     expect(focusInput.value).toBe("retries");
+  });
+
+  it("renames the workspace inline, restores focus and sends the new topic with later saves", async () => {
+    apiFetchMock.mockResolvedValueOnce(workspace({ topic: "Reliable systems" }));
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Rename workspace" });
+    fireEvent.click(trigger);
+    const input = screen.getByLabelText("Workspace topic") as HTMLInputElement;
+    expect(input.value).toBe("Distributed systems");
+    expect(input.getAttribute("maxlength")).toBe("200");
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(input, { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save topic" }));
+    expect(screen.getByRole("alert").textContent).toBe("Enter a topic.");
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "  Reliable systems  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save topic" }));
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/study-workspaces/ws-1", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: "Reliable systems",
+          missionMarkdown: "Lead reliable services.",
+          notesMarkdown: "Review queues.",
+        }),
+      }),
+    );
+    await waitFor(() => expect(screen.queryByLabelText("Workspace topic")).toBeNull());
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rename workspace" })),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Rename workspace" }));
+    expect((screen.getByLabelText("Workspace topic") as HTMLInputElement).value).toBe(
+      "Reliable systems",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByLabelText("Workspace topic")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rename workspace" })),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Rename workspace" }));
+    fireEvent.keyDown(screen.getByLabelText("Workspace topic"), { key: "Escape" });
+    expect(screen.queryByLabelText("Workspace topic")).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rename workspace" })),
+    );
+
+    apiFetchMock.mockResolvedValueOnce(
+      workspace({ topic: "Reliable systems", missionMarkdown: "New mission markdown." }),
+    );
+    const mission = within(screen.getByRole("region", { name: "Mission" }));
+    fireEvent.click(mission.getByRole("button", { name: "Edit mission" }));
+    fireEvent.change(mission.getByLabelText("Mission"), {
+      target: { value: "New mission markdown." },
+    });
+    fireEvent.click(mission.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/study-workspaces/ws-1", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: "Reliable systems",
+          missionMarkdown: "New mission markdown.",
+          notesMarkdown: "Review queues.",
+        }),
+      }),
+    );
+  });
+
+  it("keeps the rename form open with an alert when saving fails", async () => {
+    apiFetchMock.mockRejectedValueOnce(new Error("network down"));
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Rename workspace" }));
+    const input = screen.getByLabelText("Workspace topic") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "Reliable systems" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save topic" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Couldn't rename the workspace. Try again.");
+    expect(screen.getByLabelText("Workspace topic")).toBe(input);
+    expect(input.value).toBe("Reliable systems");
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it("opens the shared delete dialog, cancels with focus restore and deletes to the study list", async () => {
+    apiFetchMock.mockResolvedValueOnce(undefined);
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Delete this workspace" });
+    expect(trigger.className).toContain("border-danger/40");
+    expect(trigger.className.split(/\s+/)).toContain("bg-surface");
+    expect(trigger.className.split(/\s+/)).not.toContain("bg-danger");
+
+    trigger.focus();
+    fireEvent.click(trigger);
+    let dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText('Delete "Distributed systems"?')).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        "This deletes the workspace and its resources, lessons, references, learning records and quiz attempts. This cannot be undone.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+
+    fireEvent.click(trigger);
+    dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete workspace" }));
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/study-workspaces/ws-1", {
+        method: "DELETE",
+      }),
+    );
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/study"));
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the delete dialog open with an alert when deletion fails", async () => {
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(409, "This workspace cannot be deleted right now.", "STUDY_WORKSPACE_BUSY"),
+    );
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete this workspace" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete workspace" }));
+
+    expect((await within(dialog).findByRole("alert")).textContent).toContain(
+      "This workspace cannot be deleted right now.",
+    );
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 });

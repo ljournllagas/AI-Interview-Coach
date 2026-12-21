@@ -2,10 +2,12 @@
 
 import { ArrowLeft, ChevronRight, Dumbbell, Pencil } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
+import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { MarkdownEditor } from "@/components/markdown/markdown-editor";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { StudyQuiz } from "@/components/study/study-quiz";
@@ -207,6 +209,7 @@ export function StudyWorkspace({
   budgetExhausted: boolean;
 }) {
   const [workspace, setWorkspace] = useState(initial);
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [addingResource, setAddingResource] = useState(false);
   const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
@@ -222,6 +225,13 @@ export function StudyWorkspace({
   const [deletingRecordId, setDeletingRecordId] = useState<string | null>(null);
   const [editingMission, setEditingMission] = useState(false);
   const [editingNotes, setEditingNotes] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [renameTopic, setRenameTopic] = useState("");
+  const [savingRename, setSavingRename] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const renameTriggerRef = useRef<HTMLButtonElement>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
+  const renameFocusTarget = useRef<"input" | "trigger" | null>(null);
   const [activeSection, setActiveSection] = useState("study-lessons");
   const { aiAccess, refreshAiAccess } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
@@ -252,6 +262,19 @@ export function StudyWorkspace({
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const target = renameFocusTarget.current;
+    if (target === "input" && renaming) {
+      renameFocusTarget.current = null;
+      renameInputRef.current?.focus();
+      return;
+    }
+    if (target === "trigger" && !renaming) {
+      renameFocusTarget.current = null;
+      renameTriggerRef.current?.focus();
+    }
+  }, [renaming]);
+
   const reload = async () => {
     const fresh = await apiFetch<StudyWorkspaceView>(`/api/v1/study-workspaces/${workspace.id}`);
     setWorkspace(fresh);
@@ -272,6 +295,51 @@ export function StudyWorkspace({
       },
     );
     setWorkspace(updated);
+  };
+
+  const openRename = () => {
+    setRenameTopic(workspace.topic);
+    setRenameError(null);
+    renameFocusTarget.current = "input";
+    setRenaming(true);
+  };
+
+  const closeRename = () => {
+    renameFocusTarget.current = "trigger";
+    setRenameError(null);
+    setRenaming(false);
+  };
+
+  const saveRename = async () => {
+    if (savingRename) return;
+    setRenameError(null);
+    const topic = renameTopic.trim();
+    if (topic === "") {
+      setRenameError("Enter a topic.");
+      return;
+    }
+    setSavingRename(true);
+    try {
+      const updated = await apiFetch<StudyWorkspaceView>(
+        `/api/v1/study-workspaces/${workspace.id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            topic,
+            missionMarkdown: workspace.missionMarkdown,
+            notesMarkdown: workspace.notesMarkdown,
+          }),
+        },
+      );
+      setWorkspace(updated);
+      closeRename();
+      router.refresh();
+    } catch (caught) {
+      setRenameError(userMessage(caught, "Couldn't rename the workspace. Try again."));
+    } finally {
+      setSavingRename(false);
+    }
   };
 
   const addResource = async (input: {
@@ -501,13 +569,94 @@ export function StudyWorkspace({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
-        <Link
-          href="/study"
-          className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
-        >
-          <ArrowLeft aria-hidden className="size-4" />
-          Back to Study
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href="/study"
+            className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
+          >
+            <ArrowLeft aria-hidden className="size-4" />
+            Back to Study
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {!renaming && (
+              <Button
+                ref={renameTriggerRef}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={openRename}
+              >
+                Rename workspace
+              </Button>
+            )}
+            <DeleteDialog
+              path={`/api/v1/study-workspaces/${workspace.id}`}
+              title={`Delete "${workspace.topic}"?`}
+              body="This deletes the workspace and its resources, lessons, references, learning records and quiz attempts. This cannot be undone."
+              triggerLabel="Delete this workspace"
+              confirmLabel="Delete workspace"
+              onDeleted={() => router.push("/study")}
+            />
+          </div>
+        </div>
+        {renaming && (
+          <form
+            className="flex flex-wrap items-end gap-2 rounded-tile border border-border p-3"
+            aria-busy={savingRename || undefined}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void saveRename();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && !savingRename) {
+                event.preventDefault();
+                closeRename();
+              }
+            }}
+          >
+            <div className="flex min-w-[16rem] flex-1 flex-col gap-1">
+              <label
+                htmlFor="workspace-topic"
+                className="text-sm font-medium text-text-primary"
+              >
+                Workspace topic
+              </label>
+              <input
+                ref={renameInputRef}
+                id="workspace-topic"
+                value={renameTopic}
+                maxLength={200}
+                disabled={savingRename}
+                onChange={(event) => setRenameTopic(event.target.value)}
+                className="field-input"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={savingRename}
+                aria-busy={savingRename || undefined}
+              >
+                Save topic
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={savingRename}
+                onClick={closeRename}
+              >
+                Cancel
+              </Button>
+            </div>
+            {renameError && (
+              <p role="alert" className="w-full text-sm text-danger">
+                {renameError}
+              </p>
+            )}
+          </form>
+        )}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
           {profile && ProfileIcon ? (
             <span
