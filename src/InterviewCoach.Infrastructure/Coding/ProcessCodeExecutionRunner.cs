@@ -38,6 +38,24 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
         return await ExecuteAsync(entry, request.Code, _options.TimeoutSeconds, cancellationToken);
     }
 
+    internal Task<CodeExecutionResult> RunHarnessForTestAsync(
+        CatalogEntry entry,
+        string harnessSource,
+        IReadOnlyList<string> testNames,
+        string code,
+        CancellationToken cancellationToken)
+    {
+        var synthetic = new CatalogEntry(
+            entry.Challenge,
+            new CodingChallengeHarness(
+                entry.Harness.FileName,
+                entry.Harness.EntryPoint,
+                testNames,
+                harnessSource,
+                ReferenceSolution: code));
+        return ExecuteAsync(synthetic, code, _options.TimeoutSeconds, cancellationToken);
+    }
+
     private async Task<string> EnsureToolAsync(string language, CancellationToken cancellationToken)
     {
         if (language == "csharp")
