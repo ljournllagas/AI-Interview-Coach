@@ -182,6 +182,14 @@
 - [x] Added Glossary after Study in the shared nav (12 destinations, active/title matching) and compact-height vertical scrolling for the tablet rail and collapsed/expanded sidebar nav so Settings stays reachable at 768x650 and 1280x650 collapsed.
 - [x] Added unit/integration/web/e2e coverage (content rules/loader/coverage, endpoint contract/read-only/defensive omission, libs/markdown/popover/page/shell, `/glossary` accessibility baseline + compact-height tablet/sidebar and key-free glossary flow) and updated docs (`API_SPEC` §12 Glossary with Health/Error codes renumbered, `CONTENT_VALIDATION`, `PRODUCT_SPEC`, `DESIGN_SYSTEM`, `TECHNICAL_ARCHITECTURE`, `SECURITY_PRIVACY`, `DECISION_LOG` D-107/2.17.0, `ROADMAP`, `GLOSSARY`, handoff row 10) with no schema/migration/new persisted data/AI/consent/package change, subject to REQUIRES-HUMAN content/accessibility/rendering-safety review.
 
+## Phase 20 - Rubric-band score explainer (Done)
+
+- [x] Added optional `?version={n}` to `GET /api/v1/career-profiles/{profileKey}/rubric` through one shared published-version resolver also used by `/competencies`, keeping omitted/current behavior, response shape and tolerant anchor parsing unchanged while unknown/unpublished/inactive versions return 404 `CAREER_PROFILE_NOT_FOUND` and non-integer text returns 400.
+- [x] Added additive `PracticeDrillView.ProfileVersionNumber` (`profileVersionNumber`) resolved from the drill's profile version row so historical practice drill anchors can be requested for the exact version.
+- [x] Added shared pure `explainRubricBand` helper and presentational `RubricBandExplainer` (`Band {band}: {description}` / `To reach band {band}: {description}`), boundary-safe band mapping and malformed-anchor tolerance with no interactivity or new links.
+- [x] Wired exact-version rubric guidance into the report page (technical dimensions, both responsive language cells and per-question dimensions), Practice Drill comparison/standalone scores, and Progress dimension breakdown gated to matching `rubricVersion === latest.rubricVersion`; missing or failed rubric fetches hide guidance without affecting scores, mastery, Proficiency, scheduling, AI or persistence.
+- [x] Added unit/integration/web coverage and updated docs (`API_SPEC`, `DESIGN_SYSTEM`, `DECISION_LOG` D-108/2.18.0, handoff delivery row) with no schema/migration/new persisted data/AI/consent/package change, subject to REQUIRES-HUMAN review of rubric presentation and version semantics.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).

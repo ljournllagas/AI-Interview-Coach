@@ -192,6 +192,10 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Separate technical feedback from grammar/communication feedback.
 - Voice delivery observations only when measurable.
 - Recommended learning actions. Completed reports show a per-question `Study this gap` link (accessible name `Study this gap: {competencyName}` with raw-key fallback) inside the completed-only action row beside `Re-answer this question`, only when the evaluation's competency exists in the current published profile; missed-coverage chips become hub links with the same accessible name when current, while covered chips, free-text weaknesses, recurring gaps and rubric dimensions keep their existing presentation.
+- Rubric band guidance: every scored report dimension card, per-question dimension row and both responsive language-table evidence cells show the exact band anchor `Band {band}: {description}` and next-band anchor `To reach band {band}: {description}` in muted small text (`text-xs text-text-secondary`) inside a plain `<section aria-label="Rubric guidance for {dimension}">` with no links or buttons. It uses the rubric for the interview's exact profile version, is print-visible, shows nothing for unassessed dimensions, missing anchors or a failed/absent rubric fetch, and never replaces evidence, scores, score bands, disclosures or existing links.
+
+### Practice Drills
+- Before-and-after comparison rows explain each assessed new dimension with the same rubric-band guidance beneath its new score, and standalone evaluated drills show it beneath each assessed row in the `Dimension scores` list; unassessed or original-only dimensions show none. The page best-effort loads the rubric for the drill's exact profile version; scores, deltas, answers and evaluation text stay unchanged when rubric data is missing or fails.
 
 ### Interview history
 - Chronological list; no chart-heavy timeline.
@@ -211,6 +215,7 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Do not combine scores or proficiency levels across different career profiles.
 - Confidence and evidence are separate from proficiency label.
 - Show recurring strengths/gaps and recommendations. Active learning recommendations show a `Study this gap` link (accessible name `Study this gap: {title}`) beside `Mark complete` and learning-plan items show one (accessible name `Study this gap: {competencyDisplayName}`), only when the competency exists in the current published profile; the Progress page loads current competencies best-effort and omits links when the fetch fails without failing the page (auth/not-ready still redirect or show Connecting). Free-text recurring gaps keep `See evidence`.
+- Dimension breakdown rows show the same rubric-band guidance inside a plain `<section aria-label="Rubric guidance for {dimension}">` beneath each score bar only when the best-effort versioned rubric fetch succeeds and its rubric version matches the latest comparable report's rubric version; failures, missing latest data or a version mismatch hide guidance without affecting scores, gaps or links.
 - Avoid implying that a score predicts hiring outcomes.
 
 ### Review

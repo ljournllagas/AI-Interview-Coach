@@ -572,3 +572,14 @@ Effort is relative: **S** = 1–2 days, **M** = several days to a week, **L** = 
 - Effort estimates are rough, assume one experienced developer familiar with the codebase, and exclude spec/plan/review rounds.
 - All new user-authored data (glossary progress, standalone AI answer feedback, persisted path progress, answer history, goals) must be added to account export, deletion, test reset, backup replay and privacy/schema docs before shipping.
 - If `main` has moved since `f29715a`, re-check whether round-1 files (especially review, study, practice-drill, consent and rubric code) changed before turning these proposals into specs.
+
+---
+
+## 9. Delivery status (Round 2)
+
+Delivery branch: `feat/learning-top-10-round-2` (from `main`). Each feature follows spec -> spec review -> plan -> plan review -> implementer -> code review, with full gates per feature.
+
+| Order | # | Feature | Status | Spec / Plan | Commits | Review + gates |
+|---|---|---|---|---|---|---|
+| 1 | 1 | Rubric-band score explainer | Done | `docs/superpowers/specs/2026-12-22-rubric-band-explainer-design.md` (2 rounds, 0/0) · `docs/superpowers/plans/2026-12-22-rubric-band-explainer.md` (2 rounds, 0/0) | `2a196cc`, `b85b1f3`, `3b90311`, `68a0367`, `5b410e1`, `44a9581`, docs commit recorded in follow-up | Code review not run in this implementation pass (pending reviewer). Implementation gates: `dotnet test -v:q`: 1843 total, 1839 passed, 4 pre-existing skipped, 0 failed. `npm test`: 125 files, 1134 passed. `npx tsc --noEmit`, `npm run lint`, `npm run build` pass. No schema/migration/new package/write change. REQUIRES-HUMAN: rubric version resolution and presentation files listed in spec/D-108. |
+
