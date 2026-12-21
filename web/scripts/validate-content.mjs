@@ -573,6 +573,7 @@ async function validateGlossary() {
   const requiredKeys = entryKeys.filter((key) => key !== "example");
   const ids = new Set();
   const surfaces = new Map();
+  const coveredPairs = new Set();
   const entries = document.entries;
   for (const [index, entry] of entries.entries()) {
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
@@ -661,6 +662,7 @@ async function validateGlossary() {
         if (seenPairs.has(pairKey)) errors.push(`${label}: duplicate related competency ${related.profileKey}/${related.competencyKey}`);
         seenPairs.add(pairKey);
         pairs.push(pairKey);
+        coveredPairs.add(pairKey);
         const profile = profiles.get(related.profileKey);
         if (!profile) {
           errors.push(`${label}: unknown profile '${related.profileKey}'`);
@@ -697,7 +699,20 @@ async function validateGlossary() {
       }
     }
   }
-  return { count: entries.length, errors, warnings };
+  let competencyCount = 0;
+  for (const [profileKey, profile] of [...profiles.entries()].sort(([left], [right]) => left.localeCompare(right))) {
+    const competencyKeys = profile.competencies ?? [];
+    competencyCount += competencyKeys.length;
+    if (!competencyKeys.some((competency) => coveredPairs.has(`${profileKey}\u0000${competency.key}`))) {
+      errors.push(`glossary coverage: profile '${profileKey}' has no related competency entry`);
+    }
+    for (const competency of competencyKeys) {
+      if (!coveredPairs.has(`${profileKey}\u0000${competency.key}`)) {
+        errors.push(`glossary coverage: competency '${profileKey}/${competency.key}' has no entry`);
+      }
+    }
+  }
+  return { count: entries.length, profileCount: profiles.size, competencyCount, errors, warnings };
 }
 
 function addGlossarySurface(surfaces, surface, label, errors) {
@@ -823,7 +838,7 @@ if (validateGlossaryFile) {
   for (const message of glossary.warnings) console.warn(`WARN ${message}`);
   errorCount += glossary.errors.length;
   warningCount += glossary.warnings.length;
-  console.log(`glossary: ${glossary.count} entries, ${glossary.errors.length} errors, ${glossary.warnings.length} warnings`);
+  console.log(`glossary: ${glossary.count} entries, ${glossary.profileCount} profiles, ${glossary.competencyCount} competencies, ${glossary.errors.length} errors, ${glossary.warnings.length} warnings`);
 }
 
 console.log(`Total: ${files.length} files, ${itemCount} items, ${drillCount} drills, ${glossaryCount} glossary entries, ${codeItems} with code pairs, ${diagramItems} with diagrams, ${errorCount} errors, ${warningCount} warnings`);

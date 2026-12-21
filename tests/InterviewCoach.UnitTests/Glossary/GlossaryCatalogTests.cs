@@ -13,15 +13,6 @@ namespace InterviewCoach.UnitTests.Glossary;
 public sealed partial class GlossaryCatalogTests
 {
     private const string ResourcePrefix = "InterviewCoach.Infrastructure.Glossary.GlossarySeeds.";
-    private static readonly string[] AuthoredProfileKeys =
-    [
-        "ai-engineer",
-        "cloud-solutions-architect",
-        "data-engineer",
-        "dotnet-backend-engineer",
-        "engineering-manager",
-        "ml-platform-engineer",
-    ];
     private static readonly string[] DelimiterChars = ["*", "_", "~", "`", "[", "]", "(", ")", "<", ">", "|", "#", "\\"];
     private static readonly string[] PlaceholderTokens = ["TBD", "TODO", "FIXME", "TBA", "placeholder", "lorem", "ipsum"];
     private static readonly string[] PlaceholderPatterns = ["{{", "}}", "${", "<%", "%>", "example.com"];
@@ -633,19 +624,27 @@ public sealed partial class GlossaryCatalogTests
     }
 
     [Fact]
-    public void Authored_profiles_cover_every_latest_published_competency()
+    public void Catalog_covers_every_latest_published_profile_and_competency()
     {
         var latest = LatestProfiles();
+        Assert.Equal(8, latest.Count);
+        Assert.Equal(174, latest.Values.Sum(profile => profile.Competencies.Count));
         var entries = ReadRawEntries();
+        Assert.All(entries, entry =>
+        {
+            Assert.True(entry.GetProperty("relatedCompetencies").GetArrayLength() >= 1);
+            Assert.True(entry.GetProperty("sourceQuestionIds").GetArrayLength() >= 1);
+        });
+
         var covered = entries
             .SelectMany(entry => entry.GetProperty("relatedCompetencies").EnumerateArray()
-                .Select(item => (item.GetProperty("profileKey").GetString()!, item.GetProperty("competencyKey").GetString()!)))
+                .Select(item => (profileKey: item.GetProperty("profileKey").GetString()!, competencyKey: item.GetProperty("competencyKey").GetString()!)))
             .ToHashSet();
 
-        foreach (var profileKey in AuthoredProfileKeys)
+        foreach (var (profileKey, profile) in latest)
         {
-            Assert.True(latest.ContainsKey(profileKey), $"Missing profile {profileKey}");
-            var competencyKeys = latest[profileKey].Competencies.Select(competency => competency.Key).ToList();
+            Assert.Contains(covered, pair => pair.profileKey == profileKey);
+            var competencyKeys = profile.Competencies.Select(competency => competency.Key).ToList();
             var missing = competencyKeys.Where(key => !covered.Contains((profileKey, key))).ToList();
             Assert.True(missing.Count == 0, $"{profileKey} uncovered competencies: {string.Join(", ", missing)}");
         }

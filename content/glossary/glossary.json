@@ -2241,6 +2241,757 @@
       "sourceQuestionIds": [
         "ml-platform-engineer:ml.ai-regulatory-compliance-audit:junior:1"
       ]
+    },
+    {
+      "id": "platform-iac-terraform",
+      "term": "Infrastructure as code",
+      "aliases": [],
+      "definition": "Provisioning cloud infrastructure repeatably with Terraform, GitOps, configuration management and policy checks.",
+      "example": "A pull request shows the planned network change before an engineer applies it.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.iac-terraform"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.iac-terraform:junior:1"
+      ]
+    },
+    {
+      "id": "platform-cloud-networking",
+      "term": "Cloud networking and load balancing",
+      "aliases": [],
+      "definition": "Designing cloud connectivity, segmentation, DNS, load balancing and Linux network troubleshooting for reliable services.",
+      "example": "A health check removes a failed backend from the load balancer pool.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.cloud-networking"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.cloud-networking:junior:1"
+      ]
+    },
+    {
+      "id": "platform-cloud-platform-services",
+      "term": "Cloud platform services and compute",
+      "aliases": [],
+      "definition": "Selecting compute, storage, managed data services and workload identity for secure and cost-effective platform workloads.",
+      "example": "A worker uses its workload identity to read a queue without a stored key.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.cloud-platform-services"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.cloud-platform-services:junior:1"
+      ]
+    },
+    {
+      "id": "platform-kubernetes",
+      "term": "Kubernetes and container orchestration",
+      "aliases": [],
+      "definition": "Running and troubleshooting workloads with containers, packaging, networking, probes and security controls.",
+      "example": "A readiness probe holds traffic until the new pod passes its startup check.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.kubernetes"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.kubernetes:junior:1"
+      ]
+    },
+    {
+      "id": "platform-internal-developer-platform",
+      "term": "Internal developer platform and golden paths",
+      "aliases": [],
+      "definition": "Treating the platform as a product with self-service paths, service catalogs and developer experience measures.",
+      "example": "A new service template creates its repo, pipeline and monitoring in one step.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.internal-developer-platform"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.internal-developer-platform:junior:1"
+      ]
+    },
+    {
+      "id": "platform-release-engineering",
+      "term": "Deployment and release engineering",
+      "aliases": [],
+      "definition": "Building pipelines, GitOps, progressive delivery and supply-chain controls for safe, auditable releases.",
+      "example": "A canary release moves five percent of traffic before a full rollout.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.release-engineering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.release-engineering:junior:1"
+      ]
+    },
+    {
+      "id": "platform-slo-error-budgets",
+      "term": "SLIs, SLOs, and error budgets",
+      "aliases": [],
+      "definition": "Defining service indicators, targets and error-budget policies that connect experience, alerts and reliability decisions.",
+      "example": "The team pauses new features when the error budget runs out for the month.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.slo-error-budgets"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.slo-error-budgets:junior:1"
+      ]
+    },
+    {
+      "id": "platform-observability-telemetry",
+      "term": "Observability and telemetry engineering",
+      "aliases": [],
+      "definition": "Instrumenting services with OpenTelemetry, traces, structured logs, metrics and cost-aware telemetry pipelines.",
+      "example": "A trace connects the gateway timeout to a slow database dependency.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.observability-telemetry"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.observability-telemetry:junior:1"
+      ]
+    },
+    {
+      "id": "platform-incident-response-rca",
+      "term": "Incident response, on-call, and root cause analysis",
+      "aliases": [],
+      "definition": "Running sustainable on-call, incident command, blameless postmortems, root-cause analysis and runbooks.",
+      "example": "A blameless postmortem records the trigger, the detection gap and two follow-up fixes.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.incident-response-rca"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.incident-response-rca:junior:1"
+      ]
+    },
+    {
+      "id": "platform-automation-scripting",
+      "term": "Automation and scripting for operations",
+      "aliases": [],
+      "definition": "Automating operational work with Python, Go, Bash and PowerShell while controlling change risk.",
+      "example": "A script rotates expired certificates and opens a pull request with the change.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.automation-scripting"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.automation-scripting:junior:1"
+      ]
+    },
+    {
+      "id": "platform-capacity-performance",
+      "term": "Capacity planning and performance engineering",
+      "aliases": [],
+      "definition": "Forecasting demand, load testing, profiling and planning CPU, memory and GPU capacity with sustainable scaling.",
+      "example": "A load test predicts the next quarter node count before traffic doubles.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.capacity-performance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.capacity-performance:junior:1"
+      ]
+    },
+    {
+      "id": "platform-reliability-patterns",
+      "term": "Reliability and failure-mode engineering",
+      "aliases": [],
+      "definition": "Applying resilience patterns, graceful degradation, caching and chaos tests to contain failure and verify recovery.",
+      "example": "A fault injection test stops one pod and verifies traffic moves to healthy peers.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.reliability-patterns"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.reliability-patterns:junior:1"
+      ]
+    },
+    {
+      "id": "platform-platform-security",
+      "term": "Platform security and multi-tenancy",
+      "aliases": [],
+      "definition": "Securing workloads with Kubernetes controls, secret management, supply-chain checks and tenant isolation.",
+      "example": "A policy rejects a container image that lacks a signed digest.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.platform-security"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.platform-security:junior:1"
+      ]
+    },
+    {
+      "id": "platform-cost-efficiency",
+      "term": "Cloud cost and resource efficiency",
+      "aliases": [],
+      "definition": "Controlling cloud spend through cost modeling, right-sizing, autoscaling, tagging, showback and quotas.",
+      "example": "A tag report finds idle test clusters and the team deletes them.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.cost-efficiency"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.cost-efficiency:junior:1"
+      ]
+    },
+    {
+      "id": "platform-ai-infrastructure",
+      "term": "AI/GPU workload operations",
+      "aliases": [],
+      "definition": "Operating inference and GPU workloads with observability, scheduling, model serving and latency-cost optimization.",
+      "example": "A GPU pool scales down when queue depth stays low for an hour.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.ai-infrastructure"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.ai-infrastructure:junior:1"
+      ]
+    },
+    {
+      "id": "platform-developer-enablement",
+      "term": "Developer enablement and platform adoption",
+      "aliases": [],
+      "definition": "Driving adoption through documentation, enablement, developer experience metrics, catalogs and feedback loops.",
+      "example": "A short onboarding lab gets a new team from commit to deploy in one hour.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.developer-enablement"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.developer-enablement:junior:1"
+      ]
+    },
+    {
+      "id": "platform-service-ownership",
+      "term": "Service ownership and reliability culture",
+      "aliases": [],
+      "definition": "Embedding clear ownership, toil reduction, blameless postmortems, runbooks and cross-team reliability communication.",
+      "example": "An ownership map lists one accountable team for every production service.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.service-ownership"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.service-ownership:junior:1"
+      ]
+    },
+    {
+      "id": "platform-compliance-automation",
+      "term": "Compliance, audit, and governance automation",
+      "aliases": [],
+      "definition": "Automating policy checks, audit logging, compliance evidence and guardrails without slowing delivery.",
+      "example": "A policy check collects access evidence each week for the audit packet.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.compliance-automation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.compliance-automation:junior:1"
+      ]
+    },
+    {
+      "id": "platform-ai-agent-operations",
+      "term": "Operating AI agents and model workloads",
+      "aliases": [],
+      "definition": "Running agents and model serving in production with service targets, observability, incident response, capacity and isolation.",
+      "example": "An agent outage pages the owner and falls back to a static help page.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.ai-agent-operations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.ai-agent-operations:junior:1"
+      ]
+    },
+    {
+      "id": "platform-model-gateway-reliability",
+      "term": "Model gateway reliability and capacity",
+      "aliases": [],
+      "definition": "Operating model gateways with routing, quotas, capacity, failover, cost controls and graceful degradation.",
+      "example": "The gateway sends traffic to a backup provider when the primary hits its quota.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.model-gateway-reliability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.model-gateway-reliability:junior:1"
+      ]
+    },
+    {
+      "id": "platform-multi-cloud-edge-resilience",
+      "term": "Multi-cloud networking and edge resilience",
+      "aliases": [],
+      "definition": "Designing resilient links across clouds and edge with routing, failover, consistency, observability and provider isolation.",
+      "example": "Edge routing sends users to a healthy region during a provider outage.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.multi-cloud-edge-resilience"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.multi-cloud-edge-resilience:junior:1"
+      ]
+    },
+    {
+      "id": "platform-chaos-resilience-program",
+      "term": "Chaos engineering and resilience validation",
+      "aliases": [],
+      "definition": "Building a chaos program with hypotheses, blast-radius limits, game days, observability and learning from controlled failure.",
+      "example": "A game day injects latency in one zone and records how the service recovers.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.chaos-resilience-program"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.chaos-resilience-program:junior:1"
+      ]
+    },
+    {
+      "id": "security-threat-modeling",
+      "term": "Threat modeling and secure design",
+      "aliases": [],
+      "definition": "Threat-modeling systems and reviewing designs to find trust boundaries, abuse cases and proportionate controls.",
+      "example": "A threat model flags an unauthenticated webhook and adds signature checks.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.threat-modeling"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.threat-modeling:junior:1"
+      ]
+    },
+    {
+      "id": "security-risk-compliance",
+      "term": "Risk, compliance, and frameworks",
+      "aliases": [],
+      "definition": "Assessing security risk and mapping controls to compliance frameworks, privacy regulation and auditable evidence.",
+      "example": "A control matrix shows which audit evidence covers each privacy requirement.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.risk-compliance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.risk-compliance:junior:1"
+      ]
+    },
+    {
+      "id": "security-zero-trust",
+      "term": "Zero trust and defense in depth",
+      "aliases": [
+        "ZTNA",
+        "zero trust"
+      ],
+      "definition": "Applying zero-trust identity, segmentation, encryption and defense-in-depth controls across cloud and service boundaries.",
+      "example": "A user session gets a new token after the device posture check fails.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.zero-trust"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.zero-trust:junior:1"
+      ]
+    },
+    {
+      "id": "security-cloud-posture",
+      "term": "Cloud security posture and CSPM",
+      "aliases": [],
+      "definition": "Finding and fixing cloud misconfigurations with posture tools, secure baselines, multi-cloud controls and native tooling.",
+      "example": "A posture scan reports a public bucket and opens a ticket with the fix.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.cloud-posture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.cloud-posture:junior:1"
+      ]
+    },
+    {
+      "id": "security-identity-access",
+      "term": "Identity and access security",
+      "aliases": [],
+      "definition": "Designing federation, authentication, authorization, role and attribute policies and privileged access management.",
+      "example": "Just-in-time access grants an admin role for one hour with approval.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.identity-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.identity-access:junior:1"
+      ]
+    },
+    {
+      "id": "security-iac-container-security",
+      "term": "IaC and container security",
+      "aliases": [],
+      "definition": "Embedding security into infrastructure as code, Kubernetes, images, policy checks and the software supply chain.",
+      "example": "A build fails when a container image uses an outdated base layer.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.iac-container-security"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.iac-container-security:junior:1"
+      ]
+    },
+    {
+      "id": "security-appsec-testing",
+      "term": "Application security testing",
+      "aliases": [],
+      "definition": "Running static and dynamic scans, penetration tests and secure review, then driving findings to closure.",
+      "example": "A static scan finds a tainted query and the team adds a regression test.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.appsec-testing"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.appsec-testing:junior:1"
+      ]
+    },
+    {
+      "id": "security-devsecops-pipeline",
+      "term": "DevSecOps and pipeline security",
+      "aliases": [],
+      "definition": "Securing pipelines, secrets, dependencies and artifacts so checks run automatically without blocking safe delivery.",
+      "example": "A pipeline blocks a dependency with a known critical flaw before deployment.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.devsecops-pipeline"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.devsecops-pipeline:junior:1"
+      ]
+    },
+    {
+      "id": "security-secure-coding",
+      "term": "Secure coding and vulnerability remediation",
+      "aliases": [],
+      "definition": "Finding and fixing authentication, authorization, injection and session flaws and verifying each fix.",
+      "example": "A patch adds server-side ownership checks and a test for the attack path.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.secure-coding"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.secure-coding:junior:1"
+      ]
+    },
+    {
+      "id": "security-detection-monitoring",
+      "term": "Security monitoring and detection engineering",
+      "aliases": [],
+      "definition": "Building security logs, detection rules, threat enrichment and tuned alerts that surface real incidents.",
+      "example": "A detection rule alerts on a sudden burst of failed admin logins.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.detection-monitoring"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.detection-monitoring:junior:1"
+      ]
+    },
+    {
+      "id": "security-incident-response",
+      "term": "Security incident response",
+      "aliases": [],
+      "definition": "Preparing for and leading incidents through containment, eradication, forensics, recovery and tabletop exercises.",
+      "example": "A tabletop exercise tests who isolates a compromised host and informs legal.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.incident-response"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.incident-response:junior:1"
+      ]
+    },
+    {
+      "id": "security-ai-security",
+      "term": "AI and agent security",
+      "aliases": [],
+      "definition": "Securing model, retrieval and agent systems against injection, data leaks, excessive agency and adversarial inputs.",
+      "example": "An agent tool refuses a request that asks it to send private files outside.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.ai-security"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.ai-security:junior:1"
+      ]
+    },
+    {
+      "id": "security-security-automation",
+      "term": "Security automation and tooling",
+      "aliases": [],
+      "definition": "Automating security operations and cloud controls with code, infrastructure as code and auditable, idempotent workflows.",
+      "example": "A playbook quarantines a host and records the action in the audit log.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.security-automation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.security-automation:junior:1"
+      ]
+    },
+    {
+      "id": "security-vulnerability-exposure",
+      "term": "Vulnerability and exposure management",
+      "aliases": [],
+      "definition": "Prioritizing vulnerabilities by real exposure and risk, managing patches and triaging advisories beyond raw severity.",
+      "example": "A critical score sits on an isolated test host while an exposed medium flaw waits.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.vulnerability-exposure"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.vulnerability-exposure:junior:1"
+      ]
+    },
+    {
+      "id": "security-cryptography-data",
+      "term": "Cryptography and data protection",
+      "aliases": [],
+      "definition": "Protecting data with suitable cryptography, key management, secret handling, TLS, public key infrastructure and classification.",
+      "example": "A service encrypts backups with a customer-managed key and rotates it yearly.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.cryptography-data"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.cryptography-data:junior:1"
+      ]
+    },
+    {
+      "id": "security-architecture-governance",
+      "term": "Security architecture governance",
+      "aliases": [],
+      "definition": "Governing security architecture reviews, metrics, documentation and compliance automation without blocking delivery.",
+      "example": "A design review approves a new vendor only after a data-flow diagram arrives.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.architecture-governance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.architecture-governance:junior:1"
+      ]
+    },
+    {
+      "id": "security-third-party-risk",
+      "term": "Third-party and supply-chain risk",
+      "aliases": [],
+      "definition": "Assessing vendor, third-party and open-source supply-chain risk with due diligence, contracts and monitoring.",
+      "example": "A vendor review checks breach history, data access and exit terms.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.third-party-risk"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.third-party-risk:junior:1"
+      ]
+    },
+    {
+      "id": "security-culture-enablement",
+      "term": "Security education and stakeholder partnership",
+      "aliases": [],
+      "definition": "Building security champions, secure-coding training and clear communication that helps teams own security outcomes.",
+      "example": "A monthly security clinic helps developers spot risky defaults in code.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.culture-enablement"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.culture-enablement:junior:1"
+      ]
+    },
+    {
+      "id": "security-ai-agent-supply-chain",
+      "term": "AI agent and model supply-chain security",
+      "aliases": [],
+      "definition": "Securing agents, tools and models across the supply chain with provenance, permissions, due diligence, red teaming and monitoring.",
+      "example": "A model artifact fails signature verification and never reaches production.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.ai-agent-supply-chain"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.ai-agent-supply-chain:junior:1"
+      ]
+    },
+    {
+      "id": "security-ai-model-integrity",
+      "term": "AI model integrity and artifact verification",
+      "aliases": [],
+      "definition": "Verifying model and artifact integrity with provenance, signing, scanning, access controls and monitoring.",
+      "example": "A signed model digest matches the record before the serving cluster loads it.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.ai-model-integrity"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.ai-model-integrity:junior:1"
+      ]
+    },
+    {
+      "id": "security-post-quantum-migration",
+      "term": "Post-quantum cryptography migration",
+      "aliases": [],
+      "definition": "Planning migration to quantum-resistant cryptography with inventory, agility, key management, hybrid modes and staged rollout.",
+      "example": "An inventory lists long-lived certificates that need a hybrid key exchange first.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.post-quantum-migration"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.post-quantum-migration:junior:1"
+      ]
+    },
+    {
+      "id": "security-board-risk-investment",
+      "term": "Board risk reporting and security investment",
+      "aliases": [],
+      "definition": "Translating security risk into board metrics, investment cases, tolerances and measurable program outcomes.",
+      "example": "A board slide ties security spend to reduced breach exposure for top services.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.board-risk-investment"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.board-risk-investment:junior:1"
+      ]
     }
   ]
 }
