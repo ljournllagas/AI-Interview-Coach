@@ -7,16 +7,22 @@ public static class CodingChallengeCatalog
     public static IReadOnlyList<CodingChallengeView> PublicViews => Entries
         .OrderBy(entry => entry.Challenge.CareerProfileKey, StringComparer.Ordinal)
         .ThenBy(entry => entry.Challenge.Key, StringComparer.Ordinal)
-        .Select(entry => new CodingChallengeView(
-            entry.Challenge.Key,
-            entry.Challenge.Title,
-            entry.Challenge.Language,
-            entry.Challenge.CareerProfileKey,
-            entry.Challenge.CareerProfileDisplayName,
-            entry.Challenge.Description,
-            entry.Challenge.StarterCode,
-            entry.Challenge.Difficulty,
-            entry.Challenge.CompetencyKeys))
+        .Select(entry =>
+        {
+            var learning = CodingLearningCatalog.Get(entry.Challenge.Key);
+            return new CodingChallengeView(
+                entry.Challenge.Key,
+                entry.Challenge.Title,
+                entry.Challenge.Language,
+                entry.Challenge.CareerProfileKey,
+                entry.Challenge.CareerProfileDisplayName,
+                entry.Challenge.Description,
+                entry.Challenge.StarterCode,
+                entry.Challenge.Difficulty,
+                entry.Challenge.CompetencyKeys,
+                learning.Examples,
+                learning.Hints);
+        })
         .ToList();
 
     public static CatalogEntry? Find(string key) =>
@@ -58,6 +64,8 @@ public static class CodingChallengeCatalog
         {
             ValidateEntry(entry);
         }
+
+        CodingLearningCatalog.ValidateCatalog(CodingLearningCatalog.Entries, entries);
     }
 
     public static void ValidateEntry(CatalogEntry entry)

@@ -260,6 +260,68 @@ public sealed class CodingChallengeCatalogTests
     }
 
     [Fact]
+    public void Public_views_expose_examples_and_hints_for_every_challenge()
+    {
+        Assert.All(CodingChallengeCatalog.PublicViews, view =>
+        {
+            Assert.NotEmpty(view.Examples);
+            Assert.Equal(3, view.Hints.Count);
+        });
+
+        var distinct = CodingChallengeCatalog.PublicViews.Single(view => view.Key == "distinct-in-order");
+        Assert.Contains(distinct.Examples, example => example.Output == "[3,1,2]");
+    }
+
+    [Fact]
+    public void Normalize_compacts_spaced_example_output()
+    {
+        var learning = CodingLearningCatalog.Get("distinct-in-order");
+        var spaced = learning with
+        {
+            Examples = [learning.Examples[0] with { Output = "[ 3, 1, 2 ]" }, learning.Examples[1]],
+        };
+
+        var normalized = CodingLearningCatalog.Normalize(spaced);
+
+        Assert.Equal("[3,1,2]", normalized.Examples[0].Output);
+        Assert.Equal("[3,1,2]", learning.Examples[0].Output);
+    }
+
+    [Fact]
+    public void ValidateCatalog_rejects_entries_with_missing_or_mismatched_learning_content()
+    {
+        var validEntries = CodingChallengeCatalog.PublicViews
+            .Select(view => CodingChallengeCatalog.Get(view.Key))
+            .ToList();
+
+        var unknownKeyEntries = validEntries.ToList();
+        var original = unknownKeyEntries[0];
+        var originalKey = original.Challenge.Key;
+        unknownKeyEntries[0] = new CatalogEntry(original.Challenge with { Key = "unknown-challenge" }, original.Harness);
+        var keyMismatch = Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateCatalog(unknownKeyEntries));
+        Assert.Contains(originalKey, keyMismatch.Message);
+
+        var mismatchedEntryPointEntries = validEntries.ToList();
+        var target = mismatchedEntryPointEntries[0];
+        mismatchedEntryPointEntries[0] = new CatalogEntry(
+            target.Challenge with { EntryPoint = target.Challenge.EntryPoint + "Renamed" },
+            target.Harness);
+        var entryPointMismatch = Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateCatalog(mismatchedEntryPointEntries));
+        Assert.Contains(target.Challenge.Key, entryPointMismatch.Message);
+
+        var missing = Assert.Throws<InvalidOperationException>(() => CodingLearningCatalog.ValidateCatalog(
+            CodingLearningCatalog.Entries.Where(learning => learning.ChallengeKey != "distinct-in-order").ToList(),
+            validEntries));
+        Assert.Contains("distinct-in-order", missing.Message);
+
+        var unknownLearning = CodingChallengeCatalog.Get("distinct-in-order");
+        var unknown = Assert.Throws<InvalidOperationException>(() => CodingLearningCatalog.ValidateCatalog(
+            [CodingLearningCatalog.Get("distinct-in-order") with { ChallengeKey = "unknown-challenge" }],
+            [unknownLearning]));
+        Assert.Contains("unknown-challenge", unknown.Message);
+    }
+
+    [Fact]
     public void ValidateCatalog_rejects_supplied_list_with_invalid_or_extra_entry()
     {
         var entries = CodingChallengeCatalog.PublicViews

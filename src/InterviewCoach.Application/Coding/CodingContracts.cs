@@ -37,7 +37,9 @@ public sealed record CodingChallengeView(
     string Description,
     string StarterCode,
     string Difficulty,
-    IReadOnlyList<string> CompetencyKeys);
+    IReadOnlyList<string> CompetencyKeys,
+    IReadOnlyList<CodingExample> Examples,
+    IReadOnlyList<string> Hints);
 
 public sealed record CodeExecutionRequest(string ChallengeKey, string Code);
 

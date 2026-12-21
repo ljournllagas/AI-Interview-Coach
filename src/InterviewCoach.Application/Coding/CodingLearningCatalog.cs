@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace InterviewCoach.Application.Coding;
@@ -103,6 +104,22 @@ public static class CodingLearningCatalog
             "O(n) time",
             "O(n) space"),
         new(
+            "error-budget-minutes",
+            [
+                new("error_budget_minutes(100, 43200)", "0.0", "A hundred percent target leaves no allowed downtime."),
+                new("error_budget_minutes(99.9, 43200)", "43.2", "A fractional target converts the window into a small allowance."),
+                new("error_budget_minutes(99.5, 1000)", "5.0", "Half a percent of a thousand-minute window is five minutes."),
+                new("error_budget_minutes(0, 1000)", "throws ValueError", "A zero target throws a value error."),
+            ],
+            [
+                "Turn the SLO target into the percentage of time that may fail, then apply it to the window.",
+                "Reject targets outside the allowed range and non-positive windows, subtract the target from one hundred, multiply by the window, divide by one hundred, and return a float.",
+                "The target must be greater than zero and at most one hundred, so zero is invalid while exactly one hundred gives a zero budget, and fractional targets like 99.9 must stay precise.",
+            ],
+            "The allowed failure fraction is one hundred minus the target percentage, divided by one hundred. Multiplying that fraction by the window length in minutes gives the error budget, so a tighter target leaves less downtime. Validation rejects non-positive windows and targets outside zero to one hundred, and the arithmetic is constant time.",
+            "O(1) time",
+            "O(1) space"),
+        new(
             "eval-pass-at-k",
             [
                 new("pass_at_k([[True, False]], 1)", "0.5", "With one passing sample out of two, the estimate is one half."),
@@ -165,6 +182,38 @@ public static class CodingLearningCatalog
             ],
             "Sorting the intervals by start position puts any overlapping or touching ranges next to each other. A single sweep then extends the current merged interval whenever the next start is at most its end, otherwise starts a new one. Sorting dominates the work, and the output keeps one tuple per merged range.",
             "O(n log n) time",
+            "O(n) space"),
+        new(
+            "merged-downtime-minutes",
+            [
+                new("merged_downtime_minutes([(0, 120000), (60000, 180000)], 0, 600000)", "3.0", "Overlapping outages merge into one three-minute span."),
+                new("merged_downtime_minutes([(0, 60000), (60000, 120000)], 0, 600000)", "2.0", "Intervals that touch at an endpoint count as one outage."),
+                new("merged_downtime_minutes([(-60000, 60000), (540000, 660000)], 0, 600000)", "2.0", "Intervals are clipped to the window and disjoint spans are added together."),
+                new("merged_downtime_minutes([(100, 100)], 0, 600000)", "throws ValueError", "An interval whose end is not after its start throws a value error."),
+            ],
+            [
+                "Clip every outage to the reporting window, drop pieces that fall outside, and combine what remains.",
+                "Validate the window, intervals, and integer bounds, clip each interval to the window, sort the clipped ranges by start, merge when the next start is within the current end, sum the merged lengths, and divide by sixty thousand.",
+                "Intervals touching at an endpoint merge, intervals fully outside vanish, boolean bounds are rejected, equal ends raise ValueError, and disjoint pieces add separately while overlapping pieces are never counted twice.",
+            ],
+            "Clipping trims each outage to the reporting window so only time inside the window counts. Sorting the clipped ranges and extending the current range whenever the next start overlaps or touches it avoids double-counting shared time. The summed milliseconds divided by sixty thousand gives minutes; sorting dominates the work.",
+            "O(n log n) time",
+            "O(n) space"),
+        new(
+            "normalize-features",
+            [
+                new("normalize_features([0, 5, 10])", "[0.0,0.5,1.0]", "The smallest value maps to zero and the largest to one."),
+                new("normalize_features([4, 4, 4])", "[0.0,0.0,0.0]", "A constant list produces all zeros."),
+                new("normalize_features([])", "[]", "No values produce an empty list."),
+                new("normalize_features(None)", "throws ValueError", "A missing list throws a value error."),
+            ],
+            [
+                "Find the smallest and largest values, then rescale each value into a zero-to-one range.",
+                "Reject missing input, return an empty list for no values, compute the minimum and maximum, return zeros when they match, and otherwise divide each shifted value by the range.",
+                "Watch the constant case to avoid dividing by zero, keep results as floats, and remember the input list already at the extremes maps to zero and one.",
+            ],
+            "Min-max scaling subtracts the minimum and divides by the span between maximum and minimum, so the smallest value becomes zero and the largest becomes one. When every value is equal the span is zero, so the result is a list of zeros instead of a division error. Two passes over the values take linear time.",
+            "O(n) time",
             "O(n) space"),
         new(
             "outbox-dispatch-plan",
@@ -231,6 +280,38 @@ public static class CodingLearningCatalog
             "O(v * (v + e) + v log v) time",
             "O(v + e) space"),
         new(
+            "probability-log-loss",
+            [
+                new("log_loss([0.9, 0.1], [1, 0])", "0.1053605156578263", "A confident correct prediction has a small average loss."),
+                new("log_loss([0.9, 0.9], [1, 0])", "1.2039728043259361", "A confident wrong prediction carries a much larger penalty."),
+                new("log_loss([], [])", "0.0", "No samples produce a zero mean loss."),
+                new("log_loss([1.5], [1])", "throws ValueError", "A probability above one throws a value error."),
+            ],
+            [
+                "Score each prediction by how much probability it assigned to the true label, then average the penalties.",
+                "Validate lengths, ranges, labels, and epsilon, clamp each probability between epsilon and one minus epsilon, compute the negative log likelihood per sample using the true label, and return the mean.",
+                "Guard empty inputs before dividing by the count, clamp to avoid logarithms of zero, keep labels restricted to zero or one and reject booleans there, and check epsilon is strictly between zero and one.",
+            ],
+            "For each sample the loss is the negative log of the probability assigned to the true label, formed as y ln p plus one minus y ln one minus p. Clamping p between epsilon and one minus epsilon avoids infinite loss at zero or one. Averaging over all samples gives the mean loss; the work is linear in the number of samples.",
+            "O(n) time",
+            "O(1) space"),
+        new(
+            "prune-stale-versions",
+            [
+                new("prune_stale_versions([(\"v1\", 10, False), (\"v2\", 30, False), (\"v3\", 20, False)], 2)", "[\"v2\",\"v3\"]", "The newest non-production versions are kept up to the limit."),
+                new("prune_stale_versions([(\"prod\", 1, True), (\"old\", 2, False)], 0)", "[\"prod\"]", "A production version stays regardless of age or limit."),
+                new("prune_stale_versions([(\"b\", 5, False), (\"a\", 5, False)], 1)", "[\"a\"]", "Equal creation times break the tie by name."),
+                new("prune_stale_versions([], 1)", "[]", "No versions produce an empty list."),
+            ],
+            [
+                "Separate production versions from the rest, because production always survives.",
+                "Validate entries and the limit, collect production names, sort the remaining versions by creation time descending then name ascending, keep the first few, and return all chosen names sorted.",
+                "A limit of zero still keeps every production version, ties on creation time favor the alphabetically earlier name, and nesting or malformed tuples should raise ValueError.",
+            ],
+            "Production versions bypass the limit and always appear in the result. The remaining versions are ordered by newest creation time first with names breaking ties, so keeping the first keep_latest entries selects the freshest candidates. Sorting the final names gives stable output; work is dominated by sorting the non-production versions.",
+            "O(n log n) time",
+            "O(n) space"),
+        new(
             "rate-limit-window",
             [
                 new("Solution.AllowedRequests(new[] { 0, 100, 200 }, 2, 1000)", "[true,true,false]", "Two requests fit inside the window and the third is denied."),
@@ -263,6 +344,54 @@ public static class CodingLearningCatalog
             "O(e + u log u) time",
             "O(u) space"),
         new(
+            "redact-query-secrets",
+            [
+                new("redact_query_secrets(\"https://example.com/search?q=books&token=abc123\")", "\"https://example.com/search?q=books&token=[REDACTED]\"", "A token value is replaced while the query term is kept."),
+                new("redact_query_secrets(\"https://example.com/callback?API_KEY=xyz&page=2#section\")", "\"https://example.com/callback?API_KEY=[REDACTED]&page=2#section\"", "Secret names match regardless of case and the fragment stays attached."),
+                new("redact_query_secrets(\"https://example.com/profile#bio\")", "\"https://example.com/profile#bio\"", "A URL without a query string is returned as-is."),
+                new("redact_query_secrets(\"https://example.com/api?flag&secret=\")", "\"https://example.com/api?flag&secret=[REDACTED]\"", "Flag parameters stay intact while an empty secret value is still redacted."),
+            ],
+            [
+                "Split the URL into its path, query parameters, and fragment, and rewrite only the sensitive values.",
+                "Preserve the fragment first, split query parameters on ampersands and separate each name from its value, replace the value with the marker when the lowercased name is in the sensitive set, and reassemble.",
+                "Secret names match case-insensitively and include password, token, secret, key, and api_key; keep parameters without equals signs intact, redact empty values too, and return URLs lacking a question mark unchanged.",
+            ],
+            "Splitting the fragment off before handling the query keeps it intact, and splitting each parameter at its first equals sign preserves the original name casing. A parameter is redacted when its lowercased name is one of the sensitive keys, including empty values and flags. The work is linear in the URL length, and URLs without a query string are returned unchanged.",
+            "O(n) time",
+            "O(n) space"),
+        new(
+            "reliability-calibration-error",
+            [
+                new("expected_calibration_error([0.9, 0.9], [True, True])", "0.1", "Each confident bin is off by the gap between confidence and accuracy."),
+                new("expected_calibration_error([0.8, 0.2], [True, False])", "0.2", "Samples land in bins by confidence and contribute proportional to their share."),
+                new("expected_calibration_error([1.0, 0.0], [True, False], 1)", "0.0", "One bin groups every sample and perfect average calibration scores zero."),
+                new("expected_calibration_error([0.5], [1])", "throws ValueError", "A numeric outcome instead of a boolean throws a value error."),
+            ],
+            [
+                "Group predictions into confidence buckets and compare average confidence with average accuracy per bucket.",
+                "Validate sequences, lengths, bin count, confidence ranges, and boolean outcomes; assign each sample to a bucket by multiplying confidence by bins and capping the index; weight each bucket's confidence-accuracy gap by its share of samples and sum.",
+                "Handle no samples as zero error, a confidence of one belongs in the last bin, bins equal to one lumps everything together, and non-boolean outcomes or booleans as confidences should raise ValueError.",
+            ],
+            "Each sample falls into a confidence bin determined by its confidence times the bin count, capped at the last bin. A bin contributes the absolute difference between its average confidence and its average outcome, weighted by the fraction of samples in that bin. Summing those weighted gaps gives the expected calibration error, computed in linear time over samples and bins.",
+            "O(n + b) time",
+            "O(b) space"),
+        new(
+            "required-scope-gaps",
+            [
+                new("missing_scopes([\" read \", \"write\"], [\"read\", \"admin\"])", "[\"write\"]", "Surrounding spaces are stripped before scopes are compared."),
+                new("missing_scopes([\"write\", \"read\", \"write\"], [\"read\"])", "[\"write\"]", "Repeated required scopes collapse to one missing entry."),
+                new("missing_scopes([\"read\"], [\"read\", \"extra\"])", "[]", "All required scopes present leaves no gaps."),
+                new("missing_scopes(None, [\"read\"])", "throws ValueError", "A missing scope list throws a value error."),
+            ],
+            [
+                "Compare the required scope names with the granted ones after cleaning up whitespace.",
+                "Validate that both inputs are collections of non-blank strings, strip each scope, build a set of granted scopes, collect required scopes absent from that set, deduplicate, and sort.",
+                "Comparison is case-sensitive, so read and Read differ; repeated scopes count once, strings themselves must be rejected as inputs, and an empty required collection needs no work.",
+            ],
+            "Stripping whitespace normalizes both lists while preserving case sensitivity for scope names. A set of granted scopes allows each required scope to be checked in constant time, and collecting missing names into a set removes duplicates before sorting. The work is linear in the number of scopes plus sorting the gaps.",
+            "O(n + m + g log g) time",
+            "O(n + m) space"),
+        new(
             "retry-delays",
             [
                 new("Solution.RetryDelays(4, 100, 1000)", "[100,200,400,800]", "Each attempt doubles the previous delay until the cap."),
@@ -277,6 +406,38 @@ public static class CodingLearningCatalog
             ],
             "Each entry takes the smaller of the current delay and the cap, so the schedule doubles until it reaches the ceiling and then repeats that ceiling. Keeping the running value in a 64-bit integer avoids overflow when doubling large delays. Time is proportional to the number of attempts and the result stores one number per entry.",
             "O(n) time",
+            "O(n) space"),
+        new(
+            "rollout-canary-decision",
+            [
+                new("canary_decision(1000, 10, 500, 5, 0.0)", "true", "The canary matches the baseline failure rate and is allowed."),
+                new("canary_decision(1000, 10, 500, 20, 0.01)", "false", "A failure-rate increase beyond the tolerance blocks the rollout."),
+                new("canary_decision(1000, 10, 500, 7, 0.005)", "true", "A small increase within the tolerance still passes."),
+                new("canary_decision(0, 0, 10, 0, 0.01)", "throws ValueError", "A non-positive baseline total throws a value error."),
+            ],
+            [
+                "Compare the canary failure rate with the baseline failure rate relative to the allowed increase.",
+                "Validate totals, failure counts, and the tolerance, compute both failure rates by division, and return whether the canary rate minus the baseline rate is within the tolerance.",
+                "Totals must be positive, failures must sit between zero and their total, a difference exactly equal to the tolerance passes, and negative tolerances raise ValueError.",
+            ],
+            "The decision compares the difference between the canary failure rate and the baseline failure rate against the allowed tolerance. Rates come from failures divided by totals, so different sample sizes still compare fairly. The check is a single subtraction and comparison, constant time and constant space.",
+            "O(1) time",
+            "O(1) space"),
+        new(
+            "rotate-due-keys",
+            [
+                new("due_for_rotation([(\"k1\", 10), (\"k2\", 70)], 100, 30)", "[\"k1\",\"k2\"]", "Keys at or past the maximum age are due."),
+                new("due_for_rotation([(\"z\", 0), (\"a\", 0), (\"fresh\", 80)], 100, 30)", "[\"a\",\"z\"]", "Due key names come back sorted while fresh keys are left out."),
+                new("due_for_rotation([], 100, 30)", "[]", "No keys produce an empty list."),
+                new("due_for_rotation([(\"k1\", 10)], 100, 0)", "throws ValueError", "A maximum age below one day throws a value error."),
+            ],
+            [
+                "For each key, subtract its creation day from today and compare that age with the rotation limit.",
+                "Validate the arguments and every entry, compute each age, collect names whose age reaches the limit, and sort the collected names.",
+                "An age exactly equal to the limit is due, now_day and created days must be non-negative integers without booleans, max age must be at least one, and the output is alphabetically ordered.",
+            ],
+            "A key is due when the current day minus its creation day is at least the maximum age, so the boundary counts as due. Validating every entry first keeps malformed data from producing partial results. A single pass collects due names and a final sort orders them; the work is linear in the number of keys plus sorting the due ones.",
+            "O(n + d log d) time",
             "O(n) space"),
         new(
             "schema-drift-fields",
@@ -309,6 +470,22 @@ public static class CodingLearningCatalog
             ],
             "A single scan in input order returns the first healthy region whose replication lag fits the limit, which keeps selection deterministic. Validation walks the entries before selection so malformed input fails before any result is chosen. The work is linear in the number of regions and uses constant extra space.",
             "O(n) time",
+            "O(1) space"),
+        new(
+            "slo-window-burn",
+            [
+                new("burn_rate(0, 60, 99.9)", "0.0", "No error minutes gives a zero rate."),
+                new("burn_rate(0.06, 60, 99.9)", "1.0", "An error rate equal to the allowed budget has a burn rate of one."),
+                new("burn_rate(1.0, 60, 99.0)", "1.6666666666666667", "A full minute of errors in a sixty-minute window burns much faster than the target allows."),
+                new("burn_rate(-1, 60, 99.9)", "throws ValueError", "Negative error minutes throw a value error."),
+            ],
+            [
+                "Measure actual error consumption against the error fraction the target allows.",
+                "Validate the inputs so the target is strictly between zero and one hundred, divide error minutes by window minutes, divide again by the allowed error fraction, and return a float.",
+                "The target must exclude both zero and one hundred, error minutes may be zero but not negative, equal actual and allowed error fractions give a rate of one, and window minutes must be positive.",
+            ],
+            "The actual error ratio is error minutes divided by window minutes, and the allowed ratio is one hundred minus the target percentage over one hundred. Dividing the actual ratio by the allowed ratio expresses consumption as a multiple of the budget, where one means the budget is exactly used up. The computation is constant time and constant space.",
+            "O(1) time",
             "O(1) space"),
         new(
             "streaming-window-totals",
@@ -422,6 +599,22 @@ public static class CodingLearningCatalog
             "A dictionary keyed by the row key stores the latest timestamp and value seen so far; replacing on greater or equal timestamps makes the later row win ties. Sorting the keys at the end gives deterministic output. A single pass reads every row, and the final sort costs the number of distinct keys times its logarithm.",
             "O(n + u log u) time",
             "O(u) space"),
+        new(
+            "verify-audit-chain",
+            [
+                new("verify_hash_chain([(1, \"\", \"created\", \"542c4f334e22b093128eaf3f9444c28b6eb004095fe9d522eb38cfbabd847754\"), (2, \"542c4f334e22b093128eaf3f9444c28b6eb004095fe9d522eb38cfbabd847754\", \"updated\", \"3edfc008d8766c73178ca297f6bce595259aa3fafcf7f314043194a8e3b70cb9\")])", "[true,null]", "A chain with matching links and hashes verifies."),
+                new("verify_hash_chain([(1, \"\", \"created\", \"542c4f334e22b093128eaf3f9444c28b6eb004095fe9d522eb38cfbabd847754\"), (2, \"542c4f334e22b093128eaf3f9444c28b6eb004095fe9d522eb38cfbabd847754\", \"tampered\", \"3edfc008d8766c73178ca297f6bce595259aa3fafcf7f314043194a8e3b70cb9\")])", "[false,2]", "A mismatch between payload and recorded hash fails at that entry."),
+                new("verify_hash_chain([(2, \"\", \"created\", \"542c4f334e22b093128eaf3f9444c28b6eb004095fe9d522eb38cfbabd847754\")])", "[false,1]", "A sequence that skips ahead reports the expected position."),
+                new("verify_hash_chain(None)", "throws ValueError", "A missing record list throws a value error."),
+            ],
+            [
+                "Walk the records in order, checking the sequence position, the link to the previous hash, and the recomputed hash.",
+                "Validate the records first, start with sequence one and an empty previous hash, compute each entry hash from sequence, previous hash, and payload separated by vertical bars joined with a UTF-8 SHA-256 hex digest, and report the expected sequence on the first mismatch.",
+                "Return true with a null position for a complete chain, return false with the expected one-based sequence for a sequence gap, wrong link, or hash mismatch, handle an empty chain as valid, and reject malformed records before walking.",
+            ],
+            "Each record is checked against the expected one-based position and the previous record's entry hash before recomputing its own hash from the sequence, previous hash, and payload. Any mismatch stops the walk and reports the expected sequence number, which localizes where the chain breaks. Verification is linear in the chain length and hashes each payload once.",
+            "O(n) time",
+            "O(1) space"),
     ];
 
     public static CodingChallengeLearning? Find(string key)
@@ -457,7 +650,7 @@ public static class CodingLearningCatalog
         {
             using var document = JsonDocument.Parse(output);
             using var stream = new MemoryStream();
-            using (var writer = new Utf8JsonWriter(stream))
+            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
             {
                 document.RootElement.WriteTo(writer);
             }

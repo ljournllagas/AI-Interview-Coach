@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Infrastructure.Coding;
@@ -564,6 +565,18 @@ public sealed class CodingLearningContentTests
     [InlineData("schema-drift-fields")]
     [InlineData("streaming-window-totals")]
     [InlineData("upsert-latest-rows")]
+    [InlineData("normalize-features")]
+    [InlineData("probability-log-loss")]
+    [InlineData("prune-stale-versions")]
+    [InlineData("reliability-calibration-error")]
+    [InlineData("error-budget-minutes")]
+    [InlineData("rollout-canary-decision")]
+    [InlineData("slo-window-burn")]
+    [InlineData("merged-downtime-minutes")]
+    [InlineData("redact-query-secrets")]
+    [InlineData("required-scope-gaps")]
+    [InlineData("rotate-due-keys")]
+    [InlineData("verify-audit-chain")]
     public async Task Shipped_entries_for_profile_pass_examples_and_validation(string key)
     {
         var entry = CodingChallengeCatalog.Get(key);
@@ -578,6 +591,77 @@ public sealed class CodingLearningContentTests
         Assert.Equal(learning.Examples.Count, result.PassedTests);
         Assert.All(result.Tests, test => Assert.True(test.Passed));
         Assert.All(result.Tests, test => Assert.Equal(string.Empty, test.Message));
+    }
+
+    [Fact]
+    public void Catalog_covers_all_challenges_with_compact_learning_content_and_leak_free_views()
+    {
+        CodingChallengeCatalog.ValidateCatalog();
+        Assert.Equal(36, CodingLearningCatalog.Entries.Count);
+        Assert.Equal(
+            CodingChallengeCatalog.Challenges.Select(challenge => challenge.Key).OrderBy(key => key, StringComparer.Ordinal).ToArray(),
+            CodingLearningCatalog.Entries.Select(learning => learning.ChallengeKey).ToArray());
+        Assert.Equal(
+            CodingChallengeCatalog.Challenges.Select(challenge => challenge.Key).OrderBy(key => key, StringComparer.Ordinal).Distinct(StringComparer.Ordinal).Count(),
+            CodingLearningCatalog.Entries.Count);
+
+        var views = CodingChallengeCatalog.PublicViews;
+        Assert.Equal(36, views.Count);
+        var compactOptions = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+        foreach (var view in views)
+        {
+            var entry = CodingChallengeCatalog.Get(view.Key);
+            var learning = CodingLearningCatalog.Get(view.Key);
+            CodingLearningCatalog.ValidateLearning(learning, entry);
+            Assert.NotEmpty(view.Examples);
+            Assert.Equal(3, view.Hints.Count);
+            Assert.Equal(learning.Examples.Select(example => example.Output), view.Examples.Select(example => example.Output));
+            Assert.Equal(learning.Hints, view.Hints);
+
+            foreach (var example in view.Examples)
+            {
+                if (example.Output.StartsWith("throws ", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                using var document = JsonDocument.Parse(example.Output);
+                Assert.Equal(JsonSerializer.Serialize(document.RootElement, compactOptions), example.Output);
+            }
+
+            var publicTexts = view.Examples
+                .SelectMany(example => new[] { example.Input, example.Output, example.Explanation })
+                .Concat(view.Hints)
+                .Concat([learning.Explanation, learning.TimeComplexity, learning.SpaceComplexity])
+                .ToList();
+            var hiddenLines = entry.Harness.Source.Split('\n')
+                .Select(line => line.Trim())
+                .Where(line => line.Length >= 24)
+                .ToList();
+            foreach (var text in publicTexts)
+            {
+                foreach (var token in new[] { "harness", "referenceSolution", "entryPoint" })
+                {
+                    Assert.DoesNotContain(token, text, StringComparison.OrdinalIgnoreCase);
+                }
+
+                foreach (var testName in entry.Harness.TestNames)
+                {
+                    Assert.DoesNotContain(testName, text, StringComparison.OrdinalIgnoreCase);
+                }
+
+                foreach (var hiddenLine in hiddenLines)
+                {
+                    Assert.DoesNotContain(hiddenLine, text, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+        }
+
+        var json = JsonSerializer.Serialize(views, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        foreach (var token in new[] { "referenceSolution", "harness", "entryPoint" })
+        {
+            Assert.DoesNotContain(token, json, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]
