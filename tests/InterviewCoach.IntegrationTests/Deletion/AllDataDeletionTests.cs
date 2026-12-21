@@ -3,6 +3,7 @@ using System.Text.Json;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.Coding;
+using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Study;
@@ -154,6 +155,16 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
                 CreatedAt = DateTimeOffset.UtcNow,
             });
             db.DataProtectionKeys.Add(new DataProtectionKey { FriendlyName = "test", Xml = "<key/>" });
+            db.InterviewDrillProgress.Add(new InterviewDrillProgress
+            {
+                Id = Guid.NewGuid(),
+                ProfileKey = "ai-engineer",
+                DrillId = "ai-rag-retrieval-quality",
+                CompetencyKey = "ai.retrieval-search",
+                Rating = InterviewDrillRatings.Solid,
+                CreatedAt = progressNow,
+                UpdatedAt = progressNow,
+            });
 
             var profile = await db.DeveloperProfiles.SingleAsync(Ct);
             profile.DisplayName = "Ada";
@@ -194,6 +205,7 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.False(await check.StudyResources.AnyAsync(Ct));
         Assert.False(await check.LearningRecommendationSources.AnyAsync(Ct));
         Assert.False(await check.CodingAttempts.AnyAsync(Ct));
+        Assert.False(await check.InterviewDrillProgress.AnyAsync(Ct));
         Assert.False(await check.JobDescriptions.AnyAsync(Ct));
         Assert.False(await check.JobDescriptionVersions.AnyAsync(Ct));
         Assert.False(await check.Resumes.AnyAsync(row => row.Id == resumeId, Ct));

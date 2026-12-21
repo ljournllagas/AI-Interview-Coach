@@ -5,6 +5,7 @@ using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.Documents;
+using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Domain.Progress;
@@ -31,6 +32,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             $"""
             DELETE FROM practice_drills;
             DELETE FROM study_workspaces;
+            DELETE FROM interview_drill_progress;
             DELETE FROM prep_briefs;
             DELETE FROM skill_assessments;
             DELETE FROM coding_attempts;
@@ -213,6 +215,16 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 Result = "{}",
                 CreatedAt = seededAt,
             });
+            db.InterviewDrillProgress.Add(new InterviewDrillProgress
+            {
+                Id = Guid.NewGuid(),
+                ProfileKey = "ai-engineer",
+                DrillId = "ai-rag-retrieval-quality",
+                CompetencyKey = "ai.retrieval-search",
+                Rating = InterviewDrillRatings.Solid,
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            });
 
             var recommendationId = Guid.NewGuid();
             db.LearningRecommendations.Add(new LearningRecommendation
@@ -355,6 +367,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.PrepBriefs.AnyAsync(Ct));
             Assert.False(await db.SkillAssessments.AnyAsync(Ct));
             Assert.False(await db.CodingAttempts.AnyAsync(Ct));
+            Assert.False(await db.InterviewDrillProgress.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendationSources.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendations.AnyAsync(Ct));
             Assert.False(await db.LearningPlanItems.AnyAsync(Ct));

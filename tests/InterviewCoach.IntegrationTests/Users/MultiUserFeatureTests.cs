@@ -177,6 +177,18 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
             new { text = "Private job description for user A." });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var id = (await ApiClient.ReadJson(created)).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await ApiClient.SendAsync(
+            clientA,
+            HttpMethod.Put,
+            "/api/v1/interview-drill-progress/ai-engineer/ai-rag-retrieval-quality",
+            tokenA,
+            new { rating = "solid" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ApiClient.SendAsync(
+            clientB,
+            HttpMethod.Put,
+            "/api/v1/interview-drill-progress/engineering-manager/em-delivery-risk",
+            tokenB,
+            new { rating = "strong" })).StatusCode);
 
         var listA = await ApiClient.ReadJson(await clientA.GetAsync("/api/v1/job-descriptions", TestContext.Current.CancellationToken));
         Assert.Equal(1, listA.GetArrayLength());
@@ -193,8 +205,22 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
         Assert.Contains("interview-coach-export.json", export.Content.Headers.ContentDisposition?.FileName ?? string.Empty);
         var exportText = await export.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("Private job description for user A.", exportText, StringComparison.Ordinal);
+        Assert.Contains("interviewDrillProgress", exportText, StringComparison.Ordinal);
+        Assert.Contains("ai-rag-retrieval-quality", exportText, StringComparison.Ordinal);
+        Assert.DoesNotContain("em-delivery-risk", exportText, StringComparison.Ordinal);
         var exportB = await clientB.GetAsync("/api/v1/account/export", TestContext.Current.CancellationToken);
-        Assert.DoesNotContain("Private job description for user A.", await exportB.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        var exportBText = await exportB.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("Private job description for user A.", exportBText, StringComparison.Ordinal);
+        Assert.Contains("em-delivery-risk", exportBText, StringComparison.Ordinal);
+        Assert.DoesNotContain("ai-rag-retrieval-quality", exportBText, StringComparison.Ordinal);
+
+        Guid userAId;
+        Guid userBId;
+        await using (var lookup = factory.CreateDbContext())
+        {
+            userAId = await lookup.Users.Where(row => row.Email == "iso-a@example.test").Select(row => row.Id).SingleAsync(TestContext.Current.CancellationToken);
+            userBId = await lookup.Users.Where(row => row.Email == "iso-b@example.test").Select(row => row.Id).SingleAsync(TestContext.Current.CancellationToken);
+        }
 
         var wrongConfirm = await ApiClient.SendAsync(clientB, HttpMethod.Delete, "/api/v1/account", tokenB, new { confirm = "delete" });
         Assert.Equal(HttpStatusCode.BadRequest, wrongConfirm.StatusCode);
@@ -206,8 +232,55 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await clientA.GetAsync($"/api/v1/job-descriptions/{id}", TestContext.Current.CancellationToken)).StatusCode);
         Assert.DoesNotContain(logs.Messages, message => message.Contains("Private job description for user A.", StringComparison.Ordinal));
 
+        using (ApiFactory.UserScope(userAId))
+        await using (var dbA = factory.CreateDbContextForUser(userAId))
+        {
+            Assert.Equal(1, await dbA.InterviewDrillProgress.CountAsync(TestContext.Current.CancellationToken));
+        }
+
+        using (ApiFactory.UserScope(userBId))
+        await using (var dbB = factory.CreateDbContextForUser(userBId))
+        {
+            Assert.Equal(0, await dbB.InterviewDrillProgress.CountAsync(TestContext.Current.CancellationToken));
+        }
+
         await using var verify = factory.CreateDbContext();
         Assert.False(await verify.Users.AnyAsync(row => row.Email == "iso-b@example.test", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Fresh_user_account_deletion_cascades_drill_progress()
+    {
+        using var host = factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage());
+        var email = $"drills-account-{Guid.NewGuid():N}@example.test";
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        Assert.Equal(HttpStatusCode.OK, (await ApiClient.SendAsync(
+            client,
+            HttpMethod.Put,
+            "/api/v1/interview-drill-progress/ai-engineer/ai-rag-retrieval-quality",
+            token,
+            new { rating = "solid" })).StatusCode);
+
+        Guid userId;
+        await using (var db = factory.CreateDbContext())
+        {
+            userId = await db.Users.Where(row => row.Email == email).Select(row => row.Id).SingleAsync(TestContext.Current.CancellationToken);
+        }
+
+        using (ApiFactory.UserScope(userId))
+        await using (var seeded = factory.CreateDbContextForUser(userId))
+        {
+            Assert.Equal(1, await seeded.InterviewDrillProgress.CountAsync(TestContext.Current.CancellationToken));
+        }
+
+        var deleted = await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/account", token, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        using (ApiFactory.UserScope(userId))
+        await using (var check = factory.CreateDbContextForUser(userId))
+        {
+            Assert.Equal(0, await check.InterviewDrillProgress.CountAsync(TestContext.Current.CancellationToken));
+        }
     }
 
     [Fact]
