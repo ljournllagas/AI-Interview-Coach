@@ -1,0 +1,574 @@
+# Handoff: Top 10 Learning & Comprehension Enhancements — Round 2
+
+**Created:** 2026-12-22
+**Baseline:** `main` at `f29715a2377fa1721b33338eab7b39f67cb8fd94` (`docs: update glossary full web test count`)
+**Status:** Assessment and recommendations only. No code, schema, content, prompt or config was changed.
+**Purpose:** Give a separate session enough context to turn these proposals into specs, plans and implementation tasks without redoing the app assessment.
+
+> **Important:** The previous round of 10 learning features is already merged on `main`. Do not re-implement those. See `docs/HANDOFF_TOP_10_LEARNING_FEATURES.md` for delivery status and notes. This document covers the **next** layer of learning and comprehension improvements.
+
+---
+
+## 1. How to use this handoff in a new session
+
+1. Confirm the working tree and baseline:
+   - `git status --short --branch` should show clean `main` synced with `origin/main`.
+   - Record the current `HEAD`; if it has moved past `f29715a`, check whether any listed files or rules changed before writing specs.
+2. Read the existing product and engineering context:
+   - `AGENTS.md` and root `GLOSSARY.md` (canonical domain language; avoid introducing conflicting terms).
+   - `docs/DECISION_LOG.md` (especially AI, scope, mastery, consent, review and schema decisions).
+   - `docs/HANDOFF_TOP_10_LEARNING_FEATURES.md` (round 1 delivery status, resolved open questions and known NITs).
+   - `docs/TECHNICAL_ARCHITECTURE.md`, `docs/API_SPEC.md`, `docs/DATABASE_SCHEMA.md` as needed.
+3. Pick one feature and follow the repository's spec → review → plan → review → implementation → verification flow. Do not bundle unrelated features into one spec.
+4. Before implementation, decide the open questions in section 9 with the product owner.
+5. Use `REQUIRES-HUMAN` flags for any change touching consent, prompts, migrations, new persisted user data, business rules (mastery/Proficiency/review scheduling), security or PII.
+
+---
+
+## 2. App snapshot at baseline
+
+AI Interview Coach is a multi-user .NET 10 + Next.js practice app covering eight published Career Profiles.
+
+**Existing domain/content assets**
+
+- Eight published, versioned Career Profiles with competencies, level expectations, rubric dimensions/weights/anchors, skills and scenario seeds (`content/career-profiles/`, `src/InterviewCoach.Infrastructure/CareerProfiles/`).
+- Curated study resources for every latest-published competency (`StudyResourceCatalog.cs`).
+- Source-validated Interview Prep Bank: 522 questions across 8 profiles and junior/mid/senior levels (`content/interview-prep/*.json`, `PrepBankCatalog.cs`, `PrepBankQueries.cs`, `PrepBankEndpoints.cs`). Each item has a prompt, markdown model answer, rubric signal, level and citation.
+- Curated glossary: 174 entries with definitions, examples, aliases and related competency/question links (`content/glossary/glossary.json`, `GlossaryCatalog.cs`, `GlossaryQueries.cs`, `GlossaryEndpoints.cs`).
+- 25 curated Interview Drills with self-ratings (`web/src/lib/drills/interview-drills.ts`, `InterviewDrillProgressService.cs`).
+- 36 executable Coding Lab challenges with examples, hints, attempt-gated reference solutions, attempt history and optional key-gated AI feedback (`CodingChallengeCatalog.cs`, `CodingLearningCatalog.cs`, `coding-lab.tsx`).
+
+**Learning features delivered in round 1 (already on `main`)**
+
+1. Quiz upgrade: per-question checks, retry missed, attempt history (`study-quiz.tsx`, `StudyEndpoints.cs`).
+2. Server-persisted Interview Drill progress (`interview_drill_progress`, feature ratings).
+3. Study workspace syllabus, focused lesson generation and cleanup (prompt `study-lesson-3`, AI consent `2026-12-21-study-focus`).
+4. Spaced-review queue — Today's Review (`review_completions`, `ReviewQueueService.cs`, `ReviewQueueRules.cs`; sources: `learning_plan`, `quiz_miss`, `drill`, `prep_bank`).
+5. Text Learning Mode hints and explanations (`interview_turn_hints`, `LearningHintService.cs`, prompts `interview-hint-1`, `answer-eval-6`).
+6. Competency Learning Hub and “Study this gap” links (`CompetencyHubService.cs`, `competency-hub.tsx`, `CompetencyHubContracts.cs`).
+7. Prep Bank active practice: optional draft, post-reveal self-rating and bookmark (`prep_bank_progress`, `PrepBankProgressService.cs`, `prep-bank-panel.tsx`).
+8. Coding Lab learning layer: examples, progressive hints, attempt-gated reference solution, attempt history and static failure guidance (`CodingLearningCatalog.cs`, `coding-lab.tsx`).
+9. Global search / command palette (`SearchEndpoints.cs`, `global-search.tsx`).
+10. Inline glossary and term explainers (`/glossary`, `GlossaryProvider`, `remark-glossary.ts`, `glossary-term.tsx`).
+
+**Current constraints to respect**
+
+- Keep per-user data isolation. All new persistence must be user-scoped and covered by account export, deletion, test reset and backup replay/tombstone tests.
+- Schema changes need EF migrations, updated `docs/DATABASE_SCHEMA.md` / `docs/database/schema.sql` where applicable, and deletion/reset coverage; flag `REQUIRES-HUMAN`.
+- AI calls must stay behind backend application services (`IGenerativeAIProvider`), with versioned prompts in code/config, explicit user consent, budget reservation/usage ledger and bounded, fenced/marker-escaped untrusted inputs. Never log transcripts, answers, code, keys or PII.
+- Current AI consent version at baseline: `2026-12-21-study-focus` (voice consent `2026-12-19-user-keys`). Check `web/src/lib/consent/notices.ts` and the server consent constant before changing any notice; a new data category or prompt input requires a consent version bump and human review.
+- A general chat tutor and large course library are deliberately out of scope today. Feature 2 is a scoped explainer and needs an explicit decision-log entry if pursued.
+- Study, curated resources, Prep Bank, Interview Drills, glossary and Coding Lab tests never change mastery, Proficiency, Learning Plan evidence, assessments or Prep Briefs. Only interviews/Practice Drills/Coding Lab attempts contribute to mastery evidence. Do not blur that boundary.
+- Today's Review is in-app only, key-free, and never mastery/Proficiency evidence. Review completions are timing data only.
+- Existing prompt versions at baseline include `study-lesson-3`, `study-reference-1`, `answer-eval-6`, `report-4`, `prep-brief-6`, `coding-review-2`, `interview-hint-1`, `interview-turn-6`, `voice-live-2`. Confirm exact values in code before editing.
+- Follow `.editorconfig` / analyzer rules and existing component/accessibility/test patterns. Do not weaken tests or suppress warnings.
+
+---
+
+## 3. Feature summary
+
+| # | Feature | Effort | Primary payoff | Key existing pieces | AI key | New persistence |
+|---|---|---|---|---|---|---|
+| 1 | Rubric-band score explainer (“Why this score?”) | S–M | Understand scoring and the next level | Report evidence, rubric anchors, Progress dimensions, Practice Drill scores | No | No |
+| 2 | Grounded “Ask about this” explainer | L | Unblock comprehension on demand | Lessons, Prep Bank answers, reports, glossary; AI provider/budget/consent | Yes | Possibly bounded thread/eval records; decide |
+| 3 | AI answer coach for Prep Bank & Interview Drill answers | M–L | Feedback on your own answer | Prep Bank drafts, `practice_drills`, `answer-eval-6` evaluation pipeline | Yes | Yes (new source/table or equivalent) |
+| 4 | “Explain it back” short-answer recall in lessons | M | Stronger retrieval and self-explanation | Study lesson generation/validation/quiz/schema | Optional | Configurable (attempts); MVP can avoid |
+| 5 | Active-recall cards inside Today's Review | M | Review becomes practice, not navigation | `ReviewItemView`, `quiz-checks` endpoint, Prep Bank/drill endpoints | No | No (details/read API only) |
+| 6 | Glossary recall mode and saved terms | M | Durable terminology understanding | 174 glossary entries, `/glossary`, `review_completions` | No | Yes (`glossary_*` table + review source) |
+| 7 | Guided competency learning path / session | S–M | Coherent start-to-finish path | Competency Hub data, Prep Bank, drills, coding, resources | No | Session-local first; optional migration |
+| 8 | “What the stronger answer adds” diff | S–M | Makes model answers teach explicitly | Report `improvedAnswer`, Practice Drill before/after | No | No |
+| 9 | Personal answer library and attempt history | M | Revisit, revise and compare own answers | Prep Bank drafts, practice-drill answers, interview answers, coding attempts | No | No for read-only MVP; yes for Prep Bank history |
+| 10 | Learning activity timeline and weekly goals | S–M | Visibility, habit, spaced-review follow-through | Existing review/study/drill/prep-bank/coding timestamps | No | No for derived timeline; yes for goals/streak |
+
+Effort is relative: **S** = 1–2 days, **M** = several days to a week, **L** = more than a week plus review/content work.
+
+---
+
+## 4. Detailed recommendations
+
+### 1. Rubric-band score explainer — “Why this score, and what earns the next band?”
+
+**Problem / evidence**
+- Report dimensions show score, weight, target and evidence, but not what the rubric band means. `report-view.tsx` shows `Weight`, score vs target and `evidence`; it does not load rubric anchors.
+- `GET /api/v1/career-profiles/{key}/rubric` returns `evidenceRequirement` and band `anchors` (`1-2` … `9-10`), but only the Career Profiles explorer renders them, inside a `<details>` disclosure.
+- Progress dimension breakdown and Practice Drill dimension scores also show numbers without band definitions.
+- Historical reports are tied to a frozen profile/rubric version; the current rubric endpoint resolves the current active published version only (D-084). A historical report can show a different rubric than the profile's current one.
+
+**Proposed feature**
+- For each dimension on the report, show:
+  - the rubric band matching the score (e.g. score 6.5 → `5-6` or exact defined band), its anchor description and the user's `evidence`;
+  - “To reach the next band” guidance from the next anchor (when one exists), with a concise link to relevant study content (Competency Hub / related Prep Bank questions / skill guidance).
+- Surface the same explanation on Progress dimension breakdown and Practice Drill evaluation scores without changing any score or recomputing mastery.
+- Resolve the rubric for the exact interview/profile version for reports. Either add a version-aware read (for example `?version=`) or load the frozen rubric snapshot attached to the interview. Keep the current endpoint backward compatible.
+- Keep missing/malformed anchors tolerant: show only available data, never fail the whole report.
+
+**Where it plugs in**
+- `web/src/components/interviews/report-view.tsx` (dimension cards and per-question dimension list)
+- `web/src/components/practice/practice-drill-room.tsx`
+- `web/src/app/(app)/progress/page.tsx` and Progress services/contracts
+- `src/InterviewCoach.Api/Endpoints/CareerProfileEndpoints.cs` / `CareerProfileQueries.cs` / rubric view contracts
+- `src/InterviewCoach.Infrastructure/Interviews/RubricSnapshot.cs`, `ReportService.cs`, `InterviewProfileSnapshot.cs` for exact-version snapshots
+- `web/src/lib/progress/types.ts`, `web/src/lib/practice/types.ts`
+
+**Dependencies / risks**
+- No new persistence, AI call, consent change or schema change for the client-side/read-only version.
+- For historical accuracy, verify what the report/interview detail already exposes for profile version/rubric snapshot; avoid silently mapping old scores to the current rubric.
+- Treat anchors as guidance, not a promise of a score or hiring prediction.
+- REQUIRES-HUMAN for any change to report/rubric-scoring presentation semantics and version resolution.
+
+**Acceptance checks**
+- A report dimension with score 7.0 displays the exact band for that profile version, evidence and next-band guidance.
+- Historical reports use their frozen profile/rubric version, not the latest published version.
+- Missing/unknown anchors render gracefully; no report 500s.
+- Progress/Practice Drill explainers use the same mapping helper and styling.
+- Keyboard, screen-reader and print layouts remain valid; no existing report/dimension assertions break.
+
+**Effort:** S–M.
+
+---
+
+### 2. Grounded “Ask about this” explainer on lessons, Prep Bank answers and reports
+
+**Problem / evidence**
+- Generated lessons, reference docs, Prep Bank model answers and reports are static; when a sentence does not click, users must reread or leave the app.
+- A general tutor is explicitly out of scope today (see prior handoff open questions and `GLOSSARY.md` Guided Study Workspace/Terminology exclusions).
+- The app has strong AI infrastructure to keep this safe and bounded: backend `IGenerativeAIProvider`, budget reservation/ledger, fenced untrusted input prompts, prompt versioning, consent state and Prose plain-language rules.
+
+**Proposed feature**
+- A scoped explainer action attached to a specific piece of content, not a general chat:
+  - on a lesson section or reference doc: “Explain this simply”, “Give another example”, “Why does this matter?”;
+  - on a Prep Bank model answer or rubric signal: explain a highlighted concept or ask for a concrete example;
+  - optionally on a report item: explain a rubric term or weakness without revealing hidden plan/instructions.
+- Every response must be grounded only in the selected content plus its supplied resource context; include citations/source anchors back to the lesson resource, Prep Bank item or report section.
+- Keep the interaction bounded: a small number of short exchanges per piece of content (or a bounded single-response explainer), no free-form persistent chat history visible across unrelated content, no outside knowledge/browsing, no chain-of-thought.
+- Key/consent/budget gated; show the existing key/consent unlock paths; limited-mode users can still read all static content.
+- Add a decision-log entry explicitly narrowing the tutor exclusion to “grounded per-content explainer”, and review whether the existing AI consent notice covers the new input/output category. If not, bump the consent version and update notice/privacy/onboarding/e2e copy.
+
+**Where it plugs in**
+- New application/infrastructure explainer service and prompt/schema/validation (for example `ExplainPrompts.cs`, `ExplainValidation.cs`, contracts)
+- `src/InterviewCoach.Api/Endpoints/` — new endpoint(s) or additions to existing Study/PrepBank/Interview endpoints
+- Budget/ledger/consent: existing AI service abstractions, `IGenerativeAIProvider`, reservation/usage code, `SettingsService`
+- `web/src/components/study/lesson` rendering / `MarkdownView` action hooks, `prep-bank-panel.tsx`, `report-view.tsx`
+- `web/src/lib/consent/notices.ts`, privacy/AI notice copy and tests
+
+**Dependencies / risks**
+- Largest scope item: model choice, cost caps, rate limits, abuse, prompt-injection handling and citations need a spec before code.
+- REQUIRES-HUMAN: AI consent notice/version, prompt construction, user-authored content sent to Gemini, PII, budget and logging rules.
+- Do not let the feature become a general chat tutor or expose hidden interview plan/rubric/directive prompt data.
+- No raw lesson/answer content in logs; bound request/response lengths and number of calls.
+
+**Acceptance checks**
+- Explainer action is available only on supported content and only when key + current consent exist; blockers show accurate settings links.
+- Output is validated/normalized (bounded length, required response shape), cites the supplied source(s) and rejects unusable output without persisting a broken row.
+- Budget reservation/ledger row is recorded and released/reconciled per existing patterns; no other Progress/Proficiency/report records are written.
+- Prompt-injection attempts inside lesson/Prep Bank text cannot change the task; hidden plan/rubric data never enters the prompt.
+- Consent notice, privacy page, onboarding copy and e2e tests match the new behavior if consent changes.
+
+**Effort:** L.
+
+---
+
+### 3. AI answer coach for Prep Bank and Interview Drill answers
+
+**Problem / evidence**
+- Prep Bank active practice supports a saved draft, bookmark and post-reveal self-rating only; there is no AI feedback or comparison against a rubric.
+- Interview Drills have reveal, key points, model outline and self-rating, but no answer draft at all.
+- Practice Drills evaluate a user's answer and show before/after, but creation is limited to:
+  - a turn from an ended Interview, or
+  - a likely question from a saved Prep Brief.
+  `practice_drills` has a check constraint allowing only those two source shapes (`PracticeDrillConfiguration.cs`).
+- The existing `answer-eval-6` evaluation pipeline, `PracticeDrillService`, budget handling and per-user practice-drill pages already implement much of the needed behavior.
+
+**Proposed feature**
+- Add “Get AI feedback on my answer” to:
+  - a saved Prep Bank draft (optional draft already exists, max 2000 chars), and
+  - an optional answer draft on an Interview Drill card.
+- Reuse the Practice Drill evaluation path where possible: snapshot question, competency, target/judged level, rubric and answer; return normalized strengths, weaknesses, improved/stronger answer and dimension evidence against the profile rubric.
+- Keep these evaluations separate from Interview reports, comparable trends, mastery/Proficiency, Learning Plan evidence and Prep Briefs (matching existing Practice Drill isolation). If later the owner wants them as mastery evidence, treat that as a separate business-rule decision.
+- Key/consent/budget gated; key-free Prep Bank/Interview Drill practice remains unchanged and fully usable.
+- Store the snapshot/evaluation under the user so it survives reloads and can be revisited (see feature 9); deleting all data/account must remove it.
+
+**Where it plugs in**
+- `src/InterviewCoach.Infrastructure/Interviews/PracticeDrillService.cs` and `PracticeDrillContracts.cs`
+- `src/InterviewCoach.Infrastructure/Persistence/Configurations/PracticeDrillConfiguration.cs` and `AppDbContext.cs` (if extending `practice_drills` sources)
+- `src/InterviewCoach.Api/Endpoints/PracticeDrillEndpoints.cs`, `PrepBankEndpoints.cs`, `PrepBankProgressEndpoints.cs`, `InterviewDrillProgressEndpoints.cs` (or a dedicated evaluation endpoint)
+- `web/src/components/drills/prep-bank-panel.tsx`, `drill-deck.tsx`, `web/src/components/practice/practice-drill-room.tsx`
+- `web/src/lib/practice/types.ts`, `web/src/lib/prep-bank/types.ts`
+- `EvaluationPrompts.cs` / `EvaluationValidation.cs` if prompt or normalization changes
+- Export/deletion/test-reset/backup replay coverage in `AccountExportService.cs`, `DeletionService.cs`, `TestResetEndpoints.cs`, scripts/tests.
+
+**Dependencies / risks**
+- Likely needs an EF migration (new source shape/check constraint and/or new table) and updated schema/snapshot docs; flag REQUIRES-HUMAN.
+- Confirm current AI consent covers answer text + question/competency context sent on explicit request; bump/notice review if not.
+- Rate/cost: consider requiring an explicit click per answer, using the existing reasoning/economy model aliases, and showing budget impact; no automatic calls on typing.
+- Prep Bank draft is bounded at 2000 chars; Interview Drill answers need the same validation bounds, idempotency and canonical text normalization as Practice Drills.
+- Do not overwrite existing Prep Bank draft/rating when saving an evaluation unless the user explicitly does so.
+
+**Acceptance checks**
+- A user can write/save a Prep Bank draft or Interview Drill answer, request feedback, see strengths/weaknesses/stronger answer and reload the saved result for the same user.
+- Another user cannot read or request feedback for it; account export, deletion, test reset and backup replay remove it.
+- No mastery, Proficiency, Learning Plan, report, comparable trend or Prep Brief rows are written; no Prep Bank rating changes automatically.
+- Missing key/consent/budget, unusable AI output and deleted source content each produce clear, non-destructive error states.
+- Prompt version/model id are stored with the evaluation; legacy Practice Drill behavior and tests remain intact.
+
+**Effort:** M–L.
+
+---
+
+### 4. “Explain it back” short-answer retrieval mode in lessons
+
+**Problem / evidence**
+- Generated lessons include 2–4 retrieval multiple-choice questions with explanations; attempt history and retry-missed exist, but all retrieval is recognition-based.
+- Study learning records are freeform notes with no prompt or self-check.
+- Education research supports short-answer recall and self-explanation over recognition alone; this is the natural next step after the round-1 quiz upgrade.
+
+**Proposed feature**
+- Extend lesson generation to include 1–2 short-answer “Explain it back” prompts with:
+  - a learner-facing prompt tied to the lesson's one-win/mission;
+  - key points to mention (a concise checklist);
+  - a short model explanation or reference answer, grounded in the lesson's supplied resources;
+  - optional citations to resources/app evidence.
+- In the lesson UI, show the prompt before/alongside the quiz: learner writes 2–3 sentences from memory, submits/toggles reveal, compares against key points, and self-marks each key point or rates confidence.
+- Keep the first release key-free once a lesson exists (the prompts are generated with the lesson). Optionally add a later key-gated AI critique of the learner's short answer, with its own prompt version, consent review and budget handling.
+- Decide whether short-answer attempts are persisted:
+  - **Recommended MVP:** client-side/component state only; no schema change; allow “Copy to learning record” or “Save as learning record” if the learner wants to keep it.
+  - **Later:** persist attempts and feed missed key points into Today's Review (requires a new table and review source logic).
+- Legacy lessons generated with `study-lesson-3` (and earlier) must render normally without short-answer prompts.
+
+**Where it plugs in**
+- `src/InterviewCoach.Infrastructure/Study/StudyPrompts.cs` (bump lesson prompt version, e.g. `study-lesson-4`)
+- `StudyLesson.schema.json`, `StudyValidation.cs`, `StudyGenerationService.cs`, lesson domain/entity JSON shape
+- `src/InterviewCoach.Api/Endpoints/StudyEndpoints.cs` and study contracts
+- `web/src/components/study/study-workspace.tsx`, `web/src/lib/study/types.ts` and tests
+- A new prompt/validation path only if optional AI critique is added.
+
+**Dependencies / risks**
+- Prompt change requires version bump and validation/normalization tests; check AI consent/notice impact (lesson generation already sends resources/records, but confirm whether any new input/output category is introduced).
+- Normalize/bound number of prompts, key points and answer lengths; reject malformed generated output without losing the whole lesson if possible, or follow existing validation/fail-closed behavior.
+- Do not auto-create learning records or change mastery/Proficiency; no existing quiz attempt/result semantics change.
+- REQUIRES-HUMAN for prompt change, any new persisted learner text, and optional AI critique behavior.
+
+**Acceptance checks**
+- New lessons include 1–2 validated short-answer prompts with key points and grounded explanation; generated lesson schema tests cover valid/invalid cases and balanced quiz behavior stays intact.
+- Learners can answer, reveal, self-check and optionally save to a learning record; legacy lessons render unchanged.
+- Existing quiz checks, retry missed, attempt history and lesson completion continue to pass.
+- Prompt version and model id are stored with new lessons; old lessons keep their original versions.
+- No mastery/Proficiency/report side effects.
+
+**Effort:** M.
+
+---
+
+### 5. Active-recall cards inside Today's Review
+
+**Problem / evidence**
+- `ReviewItemView` exposes source/item key/IDs/title/description/due date and source-specific IDs (`DrillId`, `StudyWorkspaceId`, `StudyLessonId`, `QuizQuestionId`), but the `/review` page and Dashboard card only navigate away to the lesson/drill/Prep Bank question.
+- A `quiz_miss` review item links to the lesson (`Open lesson`) even though the missed question, options and explanation already exist server-side and the per-question `POST /api/v1/study-lessons/{id}/quiz-checks` endpoint exists.
+- Review actions are only `Mark reviewed`; users leave the queue to actually retrieve the answer.
+
+**Proposed feature**
+- Add an in-place recall interaction per review item (progressive enhancement; deep links remain):
+  - **Quiz miss:** show the missed question prompt and options in the review item (never expose `correctOptionIndex` before submission), submit the choice through the existing quiz-check endpoint, reveal correct answer and explanation, offer “Try again” and reflect result; `Mark reviewed` remains timing-only.
+  - **Prep Bank:** show the question prompt in place; let the learner reveal the model answer/rubric signal/source after an optional recall attempt, then rate/bookmark via existing progress endpoints; show saved state if present.
+  - **Interview Drill:** show the drill prompt and key points/model outline progressively after reveal; reuse existing reading/rating controls or link to the full drill when the full deck experience is needed.
+  - **Learning plan:** keep the existing practice/study links; optionally show target-level expectation/next action context.
+- Load details lazily per expanded item or in the queue read model; keep request payloads bounded and user-scoped.
+- Do not change the review scheduling rules, max-5 session selection, or `Mark reviewed` contract in this feature; only enrichment/interaction.
+
+**Where it plugs in**
+- `src/InterviewCoach.Application/Progress/ReviewQueueContracts.cs` (`ReviewItemView` currently lacks question prompt/options or Prep Bank/drill model content)
+- `src/InterviewCoach.Infrastructure/Progress/ReviewQueueService.cs` and new read queries/contracts if adding item details
+- `src/InterviewCoach.Api/Endpoints/ReviewEndpoints.cs`, `StudyEndpoints.cs` (`quiz-checks`), `PrepBankEndpoints.cs`, `PrepBankProgressEndpoints.cs`, `InterviewDrillProgressEndpoints.cs`
+- `web/src/components/review/review-queue-board.tsx`, `review-queue-card.tsx`, `web/src/lib/review/types.ts`
+- Existing `StudyQuiz`/Prep Bank/drill UI pieces should be reused rather than duplicating logic.
+
+**Dependencies / risks**
+- No schema/migration if detail data can be derived/loaded via existing endpoints; adding quiz prompt/options to the queue read model is a contract change only (keep no answer key in GET).
+- Never expose the correct option index before a check/submit; do not let GET responses leak quiz answer keys.
+- Prep Bank/drill content is static/versioned; keep question IDs/profile keys stable.
+- Preserve keyboard/focus/ARIA status behavior and avoid a much heavier dashboard card; consider keeping the full interactive experience on `/review` and a concise count/summary card on the Dashboard.
+- REQUIRES-HUMAN for review-scheduling semantics only if timing rules change; otherwise none for read/UI enrichment, still verify user isolation and no-logging posture.
+
+**Acceptance checks**
+- Expanding a quiz-miss item shows prompt/options, can check one answer, reveals correct answer + explanation, and never leaks the answer in the initial payload.
+- Prep Bank/Interview Drill items reveal content and persist rating/bookmark through existing endpoints; `Mark reviewed` still updates only review completion timing.
+- All item interactions remain scoped to the signed-in user; another user cannot fetch details by tampering with IDs.
+- Dashboard card remains compact and accessible; `/review` handles loading, error, empty and keyboard states.
+- Existing review API tests, Manila date rules, drill/prep-bank progress tests and e2e flows pass.
+
+**Effort:** M.
+
+---
+
+### 6. Glossary recall mode and saved terms
+
+**Problem / evidence**
+- The glossary is read-only: `/glossary` supports search, letter/profile/competency filters and links to terms, competencies and Prep Bank questions; inline term popovers show definitions/examples.
+- There is no bookmark/save feature, no self-testing, and no review scheduling for glossary terms.
+- `content/glossary/glossary.json` has 174 entries with `term`, `aliases`, `definition`, `example`, `relatedTermIds`, `relatedCompetencies`, `sourceQuestionIds` — enough for a key-free recall deck.
+- `review_completions` supports only `learning_plan`, `quiz_miss`, `drill`, `prep_bank` (extended by migration `AddPrepBankProgress`); adding a glossary source needs a check-constraint change.
+
+**Proposed feature**
+- Add per-user glossary progress:
+  - save/bookmark a term;
+  - self-rating after revealing a definition (`needs-practice` / `got-it`, optional confidence or simply binary), with `rated_at` timestamps;
+  - optional “last practiced” metadata.
+- Add a “Practice terms” mode on `/glossary` (or a focused sub-route) with:
+  - term card showing term + aliases, definition/example hidden;
+  - reveal, then self-rate;
+  - filters by profile/competency/letter/saved status, and a short mixed session (e.g. 5–10 terms) similar to Today's Review.
+- Feed `Needs practice` glossary terms into Today's Review as a new review source (`glossary`), using a fixed weak-item interval (2 days, matching quiz/drill/prep-bank pattern pending owner confirmation). Bookmark alone or `Got it` is never due. Mark reviewed from Today's Review should not alter the term rating; consider a direct “Practice” deep-link to the glossary term.
+- Show term progress/saved status inline on the glossary page; optionally add save/explain actions in inline term popovers without breaking raw Markdown/a11y behavior.
+
+**Where it plugs in**
+- New domain entity/configuration/migration, e.g. `glossary_term_progress` with unique `(user_id, term_id)`, nullable rating + paired rating date, bookmark flag, cascade user FK; no content FK because the glossary is embedded/versioned content.
+- New endpoints under `GlossaryEndpoints.cs` or a new `GlossaryProgressEndpoints.cs`; reuse `GlossaryCatalog`/`GlossaryQueries` validation for term IDs.
+- `ReviewQueueRules.cs` (new source constant/canonicalization/2-day interval), `ReviewQueueContracts.cs` (`ReviewSourceCounts`), `ReviewQueueService.cs`, review migration check constraint.
+- `AccountExportService.cs`, `DeletionService.cs`, `TestResetEndpoints.cs`, backup replay/tombstone script/tests, `docs/DATABASE_SCHEMA.md`, `docs/API_SPEC.md`.
+- `web/src/components/glossary/glossary-browser.tsx`, `glossary-term.tsx`, `glossary-provider.tsx` if adding save/test actions; new practice component/tests; `web/src/lib/glossary/client.ts`/`types.ts`.
+
+**Dependencies / risks**
+- New persisted user-authored data + migration + altered check constraint: REQUIRES-HUMAN. Must cover export/deletion/reset/backup replay and privacy/schema docs.
+- Ratings are not mastery/Proficiency/Prep Brief evidence, consistent with Prep Bank/Interview Drill ratings.
+- Review scheduling uses Asia/Manila dates and existing 2-day weak-item rules; do not feed glossary terms into interview mastery.
+- Term count is static; validate term IDs against catalog and tolerate removed/renamed entries defensively.
+- Inline popovers must keep keyboard/touch/screen-reader behavior and must not wrap code blocks, links or headings (existing `remark-glossary` rules).
+
+**Acceptance checks**
+- Saved terms and ratings persist across reloads/devices for the signed-in user and are invisible to other users.
+- Practice mode hides definitions until reveal, rates correctly, and filters by saved/profile/competency.
+- `Needs practice` terms appear in Today's Review as `glossary` items only when due in Manila date; bookmark/`Got it` are never due; `Mark reviewed` schedules next timing without changing the rating.
+- Reset progress/delete all data/account deletion/test reset/backup replay remove glossary progress; export includes it.
+- Glossary page and inline explainers remain accessible and existing tests pass.
+
+**Effort:** M.
+
+---
+
+### 7. Guided competency learning path / “Start here” session
+
+**Problem / evidence**
+- The Competency Hub (`CompetencyHubService.cs`, `competency-hub.tsx`) is a strong read-only hub, but presents parallel cards: profile link, title, target-level expectation, mastery, study workspaces, Practice/Study/Review actions, curated resources, Prep Bank previews, Interview Drills and Coding Lab links.
+- Key-free users cannot generate lessons/references (`study-lesson-*` / `study-reference-*` require a Gemini key and resources); they must link-hop across resources, Prep Bank answers, drills and coding.
+- Dashboard gives a “next step” but not a structured sequence for working through one competency; the Learning Map has suggested order and priority but no per-topic path progress.
+
+**Proposed feature**
+- Add a “Start here” / “Learn this competency” guided path on the Competency Hub (and deep-link from Dashboard/Progress/Learning Map):
+  1. **Know the target:** read the selected-level expectation and, if present, “what good looks like” (can borrow rubric/primer context from feature 1 when available).
+  2. **Learn:** curated study resources + progressively reveal key Prep Bank model answers (filter by selected level/competency; inline glossary works in markdown).
+  3. **Check terms:** related glossary terms (link/filter to `/glossary`).
+  4. **Recall/practice:** answer a Prep Bank question with draft/reveal/rating, or open the linked Interview Drill; run a tagged Coding Lab challenge when available.
+  5. **Prove it:** optional AI-key-gated learning interview (“Practice”) and/or study workspace creation.
+- Offer a compact 10/20/30-minute “Start a session” mode that shows the ordered steps with checkboxes/step state and keeps the learner on one page (or clear deep links); show “Next step” when returning.
+- Keep step completion honest: self-marked reading steps are not mastery/Proficiency/Prep Brief evidence; if persisted for cross-device checklist, store only path-step completion metadata, not scores, and include in export/deletion/reset.
+- **Recommended MVP:** session-local/client checklist or derived progress from existing activity (e.g. prep-bank rated, drill rated, coding attempted exists); avoid a new table unless owner wants persistent checkmarks.
+
+**Where it plugs in**
+- `src/InterviewCoach.Infrastructure/CareerProfiles/CompetencyHubService.cs`, `CompetencyHubContracts.cs`, `CareerProfileEndpoints.cs`
+- `web/src/app/(app)/career-profiles/[profileKey]/competencies/[competencyKey]/page.tsx` and `web/src/components/career-profiles/competency-hub.tsx`
+- `web/src/components/drills/prep-bank-panel.tsx` (progressive reveal/prefill already supported via query params), `drill-deck.tsx`, `coding-lab.tsx`, `glossary`
+- Dashboard/Progress links (`web/src/app/(app)/page.tsx`, `progress/page.tsx`, `career-profile-explorer.tsx`)
+- If persisted: new user-scoped table/migration/endpoints + export/deletion/test-reset/replay/docs.
+
+**Dependencies / risks**
+- Hub currently is read-only and writes no new persisted data; keep the expectation that reading/hub actions never change mastery/Proficiency/evidence.
+- No new AI calls or consent changes for the key-free path; optional learning interview stays key/consent gated with the existing blocker UI.
+- Prep Bank questions are read-only and filterable by profile/competency/level; make sure deep-link prefill and reveal behavior stay intact.
+- If persisting step completion, treat it as new user data with privacy/deletion coverage; do not call it mastery.
+- Required content tags for coding challenges already exist (`competencyKeys` in `CodingChallengeCatalog`/`CodingLearningCatalog`); some competencies may have no drill or coding challenge — show honest empty states and fall back to Prep Bank/study.
+
+**Acceptance checks**
+- From any competency hub, a key-free user can follow the ordered path end-to-end using existing curated resources, Prep Bank answers, drills/glossary and, where available, coding challenges.
+- Every step link resolves to the correct profile/competency and preserves filters/accessibility; unknown/archived competency keys degrade safely.
+- Session step state does not claim mastery or write evidence; limited mode shows accurate key-free copy and unlock path for AI practice.
+- Existing hub read-only/no-writes guarantees and tests remain valid; responsive, keyboard and screen-reader behavior pass.
+
+**Effort:** S–M (session-local/derived MVP); M if persisted.
+
+---
+
+### 8. “What the stronger answer adds” diff
+
+**Problem / evidence**
+- Report per-question review shows `Your answer` and `Stronger answer` in separate columns/blocks, with `What worked` / `What to improve` elsewhere. There is no diff or explicit mapping between weaknesses and the stronger answer.
+- Practice Drill “Before and after” shows original/new answers side by side and dimension deltas, but no sentence-level difference; users must manually infer what changed.
+- Report and practice-drill data already contain the original answer, improved answer and weaknesses; no AI change is required for a useful MVP.
+
+**Proposed feature**
+- In report per-question review and Practice Drill before/after cards, render:
+  - a sentence/paragraph-level diff of original vs stronger/new answer, visually marking added, removed and changed text with text labels (not colour alone);
+  - a short “What the stronger answer adds” list derived from the diff and mapped to the evaluation's weaknesses where possible (e.g. added tradeoff, concrete example, quantified impact, failure mode, validation step). Keep sourcing deterministic/client-side for MVP; if adding AI-generated annotations later, treat as prompt/schema/business-rule change with review.
+- Keep the full original and stronger answers accessible (diff toggle / expand) and print-friendly for reports.
+- Handle empty/very long answers safely, avoid HTML injection and preserve code blocks/inline formatting as text where needed.
+
+**Where it plugs in**
+- `web/src/components/interviews/report-view.tsx` (per-question review: `answer`, `evaluation.improvedAnswer`, `evaluation.weaknesses`)
+- `web/src/components/practice/practice-drill-room.tsx` (original/new answer sections and dimension comparison)
+- New shared web helper/component for text diff/annotations and tests
+- Optional `EvaluationPrompts.cs` / `Evaluation.schema.json` / report prompts only if AI-structured change notes are later desired.
+
+**Dependencies / risks**
+- No backend/schema/AI/consent change for the client-side diff; keep performance reasonable on long answers (bounded answer sizes already exist).
+- Accessibility: do not rely on colour alone; provide accessible labels/summary; maintain mobile stacking.
+- Avoid misleading diffs from whitespace/reflow; normalize line endings/whitespace and cap rendering cost for very long text.
+- If adding AI "what changed" notes, REQUIRES-HUMAN for prompt/evaluation schema and potential report regeneration/versioning.
+
+**Acceptance checks**
+- Report and Practice Drill show a diff with clearly labelled additions/removals/changes and a readable summary; original and stronger answers remain readable and copyable.
+- Empty/malformed/missing improved answers fall back cleanly to existing display.
+- Print layout of report remains legible; keyboard and screen readers can understand the comparison.
+- Existing report-view and practice-drill-room tests keep passing with new assertions.
+
+**Effort:** S–M.
+
+---
+
+### 9. Personal answer library and attempt history
+
+**Problem / evidence**
+- User-authored answers are siloed:
+  - Prep Bank progress stores one current draft/rating/bookmark per question (no history),
+  - Practice Drills store answers/evaluations per drill,
+  - Interviews store turn answers and evaluations,
+  - Coding Lab stores attempt code/results/history.
+- There is no single place to revisit “what I wrote”, compare earlier and later answers for the same question/competency, or practice again from saved answers.
+- Global search allows finding content/reports but is not an answer library.
+
+**Proposed feature**
+- Add a “My Answers” view (e.g. `/answers` or a section under Progress/Study) with tabs/filters for:
+  - **Prep Bank:** saved drafts, ratings, bookmarks by profile/competency/status, with “Open question” / “Practice again”;
+  - **Practice Drills:** attempts with source question, before/after delta, stronger answer, link to report/Prep Brief;
+  - **Interviews:** per-question answers with report links (avoid duplicating full transcripts);
+  - **Coding Lab:** existing attempt history links (or reuse Coding Lab history rather than duplicating code by default).
+- Allow sorting by recently updated and filtering by competency; show a bounded preview and link to the full source.
+- **Recommended MVP:** read-only aggregation using existing APIs/tables, no schema change. Do not store raw interview transcripts in a new copy; fetch from existing user-scoped endpoints. Prep Bank draft revision history can be a later follow-up if owner wants it (new table/retention/export coverage).
+- Reuse existing search/user-ownership patterns; never log answer text or include other users' content; snippets bounded.
+
+**Where it plugs in**
+- New web route/page + nav entry if approved (`web/src/app/(app)/...`, app shell nav/sidebar/mobile drawer)
+- New read-only endpoint(s) or query service under `src/InterviewCoach.Api/Endpoints/` and `Application`/`Infrastructure` (user-scoped EF queries; reuse `IUserOwned` filters)
+- Existing contracts/endpoints for `prep-bank-progress`, `practice-drills`, interviews/turns, coding attempts
+- If adding Prep Bank draft history: schema/migration + export/deletion/test-reset/backup replay docs and tests.
+
+**Dependencies / risks**
+- Read-only MVP avoids new persisted data/consent/schema, but query performance/privacy/user isolation must be tested; avoid returning hidden or irrelevant fields (e.g. full transcript/evaluation payloads beyond what the view needs).
+- Prep Bank drafts are bounded user free text; account export already covers them. Do not send answer text to AI in this view.
+- If history is added later, REQUIRES-HUMAN for migration, user data retention, export/deletion and potential PII.
+- Navigation changes affect the 11-destination rail/drawer and mobile a11y tests; consider linking from an existing surface first (e.g. Progress or Study) if nav space is tight.
+
+**Acceptance checks**
+- Signed-in user sees only their own answers; filters/search work and distinguishing empty/loading/error states are present.
+- Links open the exact Prep Bank question/practice drill/report/coding attempt; no hidden answer keys or other users' rows leak.
+- Practice Drill before/after and report links remain accurate; no mastery/Proficiency/report records are modified.
+- Keyboard/screen-reader/mobile navigation and existing shell tests pass; no answer text is logged.
+
+**Effort:** M (read-only MVP); more with history persistence.
+
+---
+
+### 10. Learning activity timeline, weekly goals and review nudges
+
+**Problem / evidence**
+- Progress is interview-centric: latest comparable score, dimension breakdown, recurring gaps, recent reports, Learning recommendations and skill catalogue. Non-interview learning activity is not summarized.
+- Activity data already exists with timestamps across:
+  - `review_completions` (completed_at, next_review_at, source),
+  - study lessons (`completed_at`), quiz attempts (`created_at`), study workspaces (`updated_at`),
+  - Interview Drill progress (`rated_at`), Prep Bank progress (`rated_at`, updated),
+  - coding attempts (`created_at`),
+  - practice drills (`created_at`), ended interviews (`closed_at`).
+- Today's Review shows due items but is in-app only; there is no weekly summary, streak or goal, and no reminder outside visiting the page.
+- Progress empty states for key-free users point to drills/study/coding but don't show what they have done there.
+
+**Proposed feature**
+- Add a **Learning activity** section (Progress page, optionally a Dashboard summary card) with:
+  - this week's summary in Asia/Manila: reviews completed, lessons completed, quizzes taken (with attempts/misses), drills/prep-bank questions rated, coding attempts, study workspace updates; avoid double-counting where a single event appears in multiple stores;
+  - a lightweight chronological activity timeline (last N events) with links to the source item;
+  - optional lightweight weekly goal or streak based on learning actions (not scores), clearly framed positively and not shame-based.
+- Read-only derived queries on existing timestamps for MVP; no schema change. Persisted goals/streaks only if owner wants them (new user-scoped table/migration + export/deletion/test-reset coverage).
+- Optional in-app “review due tomorrow” nudge near Today's Review; **do not** add email/push delivery unless a notification provider and privacy/deployment design are explicitly approved.
+- Make clear that activity summary is not mastery/Proficiency evidence and does not change review scheduling.
+
+**Where it plugs in**
+- `web/src/app/(app)/progress/page.tsx`, possibly Dashboard `page.tsx` and `web/src/components/progress/...`
+- New read-only progress activity query/endpoint or service in `src/InterviewCoach.Infrastructure/Progress/` / `ProgressEndpoints.cs` / contracts
+- Existing timestamp tables in `AppDbContext` and user-scoped query patterns
+- If persisted: migration/config/entities, `AccountExportService.cs`, `DeletionService.cs`, `TestResetEndpoints.cs`, replay scripts/tests, schema/API docs.
+- `web/src/lib/progress/types.ts`, Manila date helpers (`web/src/lib/dates.ts`), tests.
+
+**Dependencies / risks**
+- Derived data can be computed on demand; verify query counts/indexes and avoid loading large transcripts/code in the summary query.
+- Asia/Manila week boundary must be explicit and tested around UTC day boundaries.
+- Do not imply that activity count equals learning quality or mastery; do not create a readiness/hiring score (D-049).
+- Goals/streak persistence or notifications are scope expansions requiring user data/deletion or new infra; flag REQUIRES-HUMAN if pursued.
+- If adding a nav/dashboard element, keep the shell's accessibility and responsive tests passing.
+
+**Acceptance checks**
+- Summary counts match underlying user-scoped records (including timezone boundary tests) and exclude other users.
+- Timeline items link to the exact source and handle deleted/missing sources gracefully.
+- No AI calls, no writes, no mastery/Proficiency changes; no sensitive content logged.
+- Empty/loading/error states work for new and key-free users; progress tests, tsc/lint/build and a11y checks pass.
+- If goals persist, export/delete/reset/tombstone replay and schema docs cover them.
+
+**Effort:** S–M (derived MVP); M+ with persisted goals/reminders.
+
+---
+
+## 5. Suggested delivery order
+
+**Wave 1 — low-risk comprehension wins (1–2 sprints)**
+1. **#1 Rubric-band score explainer** — read-only, no AI/schema, immediately explains reports.
+2. **#8 Stronger-answer diff** — client-side, no backend risk, visibly improves every report/practice drill.
+3. **#5 Active-recall cards in Today's Review** — reuses quiz-check/progress APIs; makes the round-1 review feature effective.
+4. **#7 Guided competency path** — mostly frontend/read-only composition; key-free learners benefit immediately.
+
+**Wave 2 — core learning upgrades**
+5. **#4 “Explain it back”** — prompt/schema/validation change; key-free once generated.
+6. **#6 Glossary recall mode** — first new persistence/migration in this round; extends Today's Review.
+7. **#3 AI answer coach** — extends Practice Drill evaluation to Prep Bank/Interview Drills; needs migration/consent/business-rule review.
+
+**Wave 3 — discovery, scope and insight**
+8. **#9 Personal answer library** — read-only first, mostly composition of existing data.
+9. **#10 Learning activity timeline** — derived queries, optional goals later.
+10. **#2 Grounded “Ask about this” explainer** — largest scope/consent/cost item; only after explicit decision-log approval.
+
+**Sequencing dependencies**
+- #1 should land before #7 if the guided path wants to show “what good looks like”; not strictly blocking.
+- #5 and #6 both extend Today's Review; #5 first avoids changing the review schema until UI patterns are proven.
+- #3 and #9 share saved-answer feedback data; decide storage source in the #3 spec so #9 can read it.
+- #4 and #6 can both feed future review sources; do not add them ad hoc without extending `ReviewQueueRules`/check constraints deliberately.
+- #2 should reuse the AI safety/consent/budget patterns established in #3 and existing Study/Coding AI endpoints.
+
+---
+
+## 6. Verification expectations for each implementation task
+
+- **Tests first / alongside code:** unit/integration tests for new endpoints, validation, user isolation, deletion/export/reset coverage, and any new React components; bug fixes include regression tests.
+- **Schema changes:** EF migration, updated `docs/DATABASE_SCHEMA.md` and `docs/database/schema.sql`, updated snapshot, deletion/reset/export/backup-replay tests, migration up/down review; `REQUIRES-HUMAN` flag naming every affected file.
+- **AI / prompt changes:** versioned prompt/schema, validation/normalization tests, consent notice/version check, budget reservation/ledger tests, fenced untrusted input/cap tests, no content logging; `REQUIRES-HUMAN` for prompt, consent/PII and business-rule semantics.
+- **Web changes:** component tests, `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`; verify keyboard, screen reader labels, focus restore, responsive layouts, print where relevant; update Playwright e2e for changed critical flows. Note: full Playwright runs may hit the pre-existing 600/min fallback rate limiter in unrelated sign-in tests unless `RateLimiting__Fallback__PermitLimit=100000` is supplied to `e2e-up.ps1` (documented in prior handoff).
+- **Content changes:** extend validation (`node web/scripts/validate-content.mjs`, `verify-snippets.mjs` where relevant), update counts/coverage tests.
+- **Business rules:** never silently change mastery/Proficiency/review scheduling semantics; any change requires explicit spec approval and `REQUIRES-HUMAN` review.
+- **No weakening tests, no suppressed analyzer warnings without justification, no AI attribution in commits/code, no workflow/spec references inside code comments/test names.**
+
+---
+
+## 7. Open questions for product/owner before implementation
+
+1. **Scoped explainer scope:** Is a grounded per-content explainer approved as a narrow exception to the “no general chat tutor” boundary? What per-content call cap, model alias and budget ceiling are acceptable? (Recommended: bounded single/multi-turn explainer tied to a lesson/answer/report item, citations mandatory, no free-form tutor.)
+2. **AI answer coach evidence boundary:** Should Prep Bank/Interview Drill AI feedback remain isolated like Practice Drills (recommended), or count toward mastery/Proficiency? If isolated, should it still appear in Prep Brief evidence later?
+3. **Glossary review scheduling:** Should `Needs practice` glossary terms use the same fixed 2-day weak-item interval as quiz misses/drills/Prep Bank, and do saved/bookmarked terms ever become due? (Recommended: 2-day weak-item interval; bookmark alone never due.)
+4. **Guided path persistence:** Session-local/derived step checklist for MVP, or cross-device persisted step completion? (Recommended: session-local/derived first; persist only if users need it.)
+5. **Short-answer persistence:** Keep “Explain it back” attempts client-side/learning-record only, or persist them and feed missed key points into Today's Review? (Recommended: client-side/self-check first; optional future table.)
+6. **Answer library history:** Read-only aggregation of current answers for MVP, or add Prep Bank draft revision history? (Recommended: read-only first.)
+7. **Activity goals/reminders:** Derived weekly summary only, persisted weekly goal/streak, or email/push reminders? (Recommended: derived summary first; no notification infrastructure without a separate design.)
+8. **Rubric version surface:** Should the version-aware rubric endpoint be public under `/career-profiles/{key}/rubric?version=` or embedded in report detail? (Recommended: additive optional version query with existing default behavior unchanged.)
+
+---
+
+## 8. Assessment caveats
+
+- Based on repository code, docs, content and existing delivery records on `main@f29715a`; live Gemini-dependent and live voice flows were not re-run during this assessment.
+- Counts (8 profiles, 522 Prep Bank items, 174 glossary entries, 25 Interview Drills, 36 Coding Lab challenges) and round-1 delivery details come from the current content/catalog and `docs/HANDOFF_TOP_10_LEARNING_FEATURES.md`; re-verify with catalog tests/scripts if content changed since baseline.
+- Effort estimates are rough, assume one experienced developer familiar with the codebase, and exclude spec/plan/review rounds.
+- All new user-authored data (glossary progress, standalone AI answer feedback, persisted path progress, answer history, goals) must be added to account export, deletion, test reset, backup replay and privacy/schema docs before shipping.
+- If `main` has moved since `f29715a`, re-check whether round-1 files (especially review, study, practice-drill, consent and rubric code) changed before turning these proposals into specs.
