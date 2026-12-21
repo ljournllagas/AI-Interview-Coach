@@ -84,10 +84,18 @@ public sealed class TenantIsolationTests(ApiFactory factory)
             new { topic = "A private study workspace" });
         Assert.Equal(HttpStatusCode.Created, study.StatusCode);
         var studyId = (await ApiClient.ReadJson(study)).GetProperty("id").GetGuid();
+        var studyBefore = await ApiClient.ReadJson(await clientA.GetAsync($"/api/v1/study-workspaces/{studyId}", Ct));
         Assert.Equal(HttpStatusCode.NotFound, (await clientB.GetAsync($"/api/v1/study-workspaces/{studyId}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ApiClient.SendAsync(clientB, HttpMethod.Put, $"/api/v1/study-workspaces/{studyId}", tokenB,
             new { topic = "Hijacked" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ApiClient.SendAsync(clientB, HttpMethod.Post, $"/api/v1/study-workspaces/{studyId}/lessons/generate", tokenB, null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ApiClient.SendAsync(clientB, HttpMethod.Delete, $"/api/v1/study-workspaces/{studyId}", tokenB, null)).StatusCode);
+        var studyAfterResponse = await clientA.GetAsync($"/api/v1/study-workspaces/{studyId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, studyAfterResponse.StatusCode);
+        var studyAfter = await ApiClient.ReadJson(studyAfterResponse);
+        Assert.Equal(studyBefore.GetProperty("topic").GetString(), studyAfter.GetProperty("topic").GetString());
+        Assert.Equal(studyBefore.GetProperty("resources").GetArrayLength(), studyAfter.GetProperty("resources").GetArrayLength());
+        Assert.Equal(studyBefore.GetProperty("lessons").GetArrayLength(), studyAfter.GetProperty("lessons").GetArrayLength());
         Assert.Equal(0, (await ApiClient.ReadJson(await clientB.GetAsync("/api/v1/study-workspaces", Ct))).GetArrayLength());
 
         var skillsA = await ApiClient.ReadJson(await clientA.GetAsync(

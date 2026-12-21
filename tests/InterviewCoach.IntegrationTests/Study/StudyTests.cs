@@ -1577,6 +1577,424 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task Workspace_rename_trims_topic_preserves_children_and_validates_input()
+    {
+        using var host = factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var seededAt = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        var (workspaceId, resourceId, _) = await SeedGenerationWorkspaceAsync(seededAt);
+        Guid lessonId;
+        Guid referenceId;
+        Guid recordId;
+        await using (var db = factory.CreateDbContext())
+        {
+            var lesson = new StudyLesson
+            {
+                Id = Guid.NewGuid(),
+                StudyWorkspaceId = workspaceId,
+                LessonNumber = 1,
+                Title = "Existing lesson",
+                MissionTie = "Existing tie",
+                OneWin = "Existing win",
+                BodyMarkdown = "Existing body.",
+                PrimaryResourceId = resourceId,
+                Citations = "[]",
+                FollowUpReminder = "Existing reminder.",
+                Quiz = "[]",
+                PromptVersion = "study-lesson-3",
+                ModelId = "test-reasoning",
+                InputHash = new string('a', 64),
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            };
+            var reference = new StudyReferenceDoc
+            {
+                Id = Guid.NewGuid(),
+                StudyWorkspaceId = workspaceId,
+                Title = "Existing reference",
+                BodyMarkdown = "Existing reference body.",
+                Citations = "[]",
+                PromptVersion = "study-reference-2",
+                ModelId = "test-reasoning",
+                InputHash = new string('b', 64),
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            };
+            var record = new StudyLearningRecord
+            {
+                Id = Guid.NewGuid(),
+                StudyWorkspaceId = workspaceId,
+                Title = "Existing record",
+                BodyMarkdown = "Existing record body.",
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            };
+            db.StudyLessons.Add(lesson);
+            db.StudyReferenceDocs.Add(reference);
+            db.StudyLearningRecords.Add(record);
+            await db.SaveChangesAsync(Ct);
+            lessonId = lesson.Id;
+            referenceId = reference.Id;
+            recordId = record.Id;
+        }
+
+        var renamePath = $"/api/v1/study-workspaces/{workspaceId}";
+        var rename = await ApiClient.SendAsync(
+            client, HttpMethod.Put, renamePath, token,
+            new
+            {
+                topic = "  Reliable messaging  ",
+                missionMarkdown = "Mission v2",
+                notesMarkdown = "Notes v2",
+            });
+        Assert.Equal(HttpStatusCode.OK, rename.StatusCode);
+        var renamed = await ApiClient.ReadJson(rename);
+        Assert.Equal("Reliable messaging", renamed.GetProperty("topic").GetString());
+        Assert.Equal("Mission v2", renamed.GetProperty("missionMarkdown").GetString());
+        Assert.Equal("Notes v2", renamed.GetProperty("notesMarkdown").GetString());
+        Assert.Equal(1, renamed.GetProperty("resources").GetArrayLength());
+        Assert.Equal(1, renamed.GetProperty("lessons").GetArrayLength());
+        Assert.Equal(1, renamed.GetProperty("referenceDocs").GetArrayLength());
+        Assert.Equal(1, renamed.GetProperty("learningRecords").GetArrayLength());
+        Assert.True(renamed.GetProperty("updatedAt").GetDateTimeOffset() > seededAt);
+
+        DateTimeOffset storedUpdatedAt;
+        await using (var db = factory.CreateDbContext())
+        {
+            var stored = await db.StudyWorkspaces.AsNoTracking().SingleAsync(row => row.Id == workspaceId, Ct);
+            Assert.Equal("Reliable messaging", stored.Topic);
+            Assert.Equal("Mission v2", stored.MissionMarkdown);
+            Assert.Equal("Notes v2", stored.NotesMarkdown);
+            storedUpdatedAt = stored.UpdatedAt;
+            Assert.True(storedUpdatedAt > seededAt);
+            Assert.True(await db.StudyResources.AnyAsync(
+                row => row.Id == resourceId && row.StudyWorkspaceId == workspaceId, Ct));
+            Assert.True(await db.StudyLessons.AnyAsync(
+                row => row.Id == lessonId && row.StudyWorkspaceId == workspaceId && row.Title == "Existing lesson", Ct));
+            Assert.True(await db.StudyReferenceDocs.AnyAsync(
+                row => row.Id == referenceId && row.StudyWorkspaceId == workspaceId && row.Title == "Existing reference", Ct));
+            Assert.True(await db.StudyLearningRecords.AnyAsync(
+                row => row.Id == recordId && row.StudyWorkspaceId == workspaceId && row.Title == "Existing record", Ct));
+        }
+
+        var blank = await ApiClient.SendAsync(
+            client, HttpMethod.Put, renamePath, token,
+            new { topic = "   ", missionMarkdown = "Should not persist", notesMarkdown = "Should not persist" });
+        Assert.Equal(HttpStatusCode.BadRequest, blank.StatusCode);
+        Assert.Equal(
+            "Enter a topic.",
+            (await ApiClient.ReadJson(blank)).GetProperty("errors").GetProperty("topic")[0].GetString());
+
+        var longTopic = await ApiClient.SendAsync(
+            client, HttpMethod.Put, renamePath, token,
+            new
+            {
+                topic = new string('t', 201),
+                missionMarkdown = "Should not persist",
+                notesMarkdown = "Should not persist",
+            });
+        Assert.Equal(HttpStatusCode.BadRequest, longTopic.StatusCode);
+        Assert.Equal(
+            "Keep this to 200 characters or fewer.",
+            (await ApiClient.ReadJson(longTopic)).GetProperty("errors").GetProperty("topic")[0].GetString());
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var stored = await db.StudyWorkspaces.AsNoTracking().SingleAsync(row => row.Id == workspaceId, Ct);
+            Assert.Equal("Reliable messaging", stored.Topic);
+            Assert.Equal("Mission v2", stored.MissionMarkdown);
+            Assert.Equal("Notes v2", stored.NotesMarkdown);
+            Assert.Equal(storedUpdatedAt, stored.UpdatedAt);
+            Assert.Equal(1, await db.StudyResources.CountAsync(row => row.StudyWorkspaceId == workspaceId, Ct));
+            Assert.Equal(1, await db.StudyLessons.CountAsync(row => row.StudyWorkspaceId == workspaceId, Ct));
+            Assert.Equal(1, await db.StudyReferenceDocs.CountAsync(row => row.StudyWorkspaceId == workspaceId, Ct));
+            Assert.Equal(1, await db.StudyLearningRecords.CountAsync(row => row.StudyWorkspaceId == workspaceId, Ct));
+        }
+
+        var unknown = await ApiClient.SendAsync(
+            client, HttpMethod.Put, $"/api/v1/study-workspaces/{Guid.NewGuid()}", token,
+            new { topic = "Nope", missionMarkdown = "", notesMarkdown = "" });
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(
+            "STUDY_WORKSPACE_NOT_FOUND",
+            (await ApiClient.ReadJson(unknown)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Workspace_delete_cascades_every_study_child_table()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var create = await ApiClient.SendAsync(
+            client, HttpMethod.Post, "/api/v1/study-workspaces", token,
+            new { topic = "Cascade workspace" });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var workspaceId = (await ApiClient.ReadJson(create)).GetProperty("id").GetGuid();
+
+        var addResource = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/resources", token,
+            new
+            {
+                kind = "knowledge",
+                title = "Queue guide",
+                url = "https://example.com/queues",
+                notes = "At-least-once delivery.",
+            });
+        Assert.Equal(HttpStatusCode.Created, addResource.StatusCode);
+        var resourceId = (await ApiClient.ReadJson(addResource)).GetProperty("id").GetGuid();
+
+        RespondWithValidLesson(ai, resourceId);
+        var lessonResponse = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
+        Assert.Equal(HttpStatusCode.Created, lessonResponse.StatusCode);
+        var lessonBody = await ApiClient.ReadJson(lessonResponse);
+        var lessonId = lessonBody.GetProperty("id").GetGuid();
+        var answers = lessonBody.GetProperty("quiz").EnumerateArray()
+            .Select(question => new { questionId = question.GetProperty("id").GetString()!, selectedOptionIndex = 0 })
+            .ToArray();
+
+        var referenceResponse = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/reference-docs/generate", token, null);
+        Assert.Equal(HttpStatusCode.Created, referenceResponse.StatusCode);
+        var referenceId = (await ApiClient.ReadJson(referenceResponse)).GetProperty("id").GetGuid();
+
+        var recordResponse = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/learning-records", token,
+            new { title = "Takeaway", bodyMarkdown = "Idempotency matters." });
+        Assert.Equal(HttpStatusCode.Created, recordResponse.StatusCode);
+        var recordId = (await ApiClient.ReadJson(recordResponse)).GetProperty("id").GetGuid();
+
+        var attemptResponse = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-attempts", token,
+            new { answers });
+        Assert.Equal(HttpStatusCode.Created, attemptResponse.StatusCode);
+
+        int skillAssessmentsBefore;
+        int learningPlanBefore;
+        List<Guid> workspaceLessonIds;
+        await using (var db = factory.CreateDbContext())
+        {
+            skillAssessmentsBefore = await db.SkillAssessments.CountAsync(Ct);
+            learningPlanBefore = await db.LearningPlanItems.CountAsync(Ct);
+            Assert.Equal(1, await db.StudyWorkspaces.CountAsync(row => row.Id == workspaceId, Ct));
+            Assert.Equal(1, await db.StudyResources.CountAsync(row => row.Id == resourceId, Ct));
+            Assert.Equal(1, await db.StudyLessons.CountAsync(row => row.Id == lessonId, Ct));
+            Assert.Equal(1, await db.StudyReferenceDocs.CountAsync(row => row.Id == referenceId, Ct));
+            Assert.Equal(1, await db.StudyLearningRecords.CountAsync(row => row.Id == recordId, Ct));
+            workspaceLessonIds = await db.StudyLessons.AsNoTracking()
+                .Where(row => row.StudyWorkspaceId == workspaceId)
+                .Select(row => row.Id)
+                .ToListAsync(Ct);
+            Assert.Equal([lessonId], workspaceLessonIds);
+            Assert.Equal(
+                1,
+                await db.StudyQuizAttempts.CountAsync(
+                    row => workspaceLessonIds.Contains(row.StudyLessonId), Ct));
+        }
+
+        var delete = await client.SendAsync(
+            NewRequest(HttpMethod.Delete, $"/api/v1/study-workspaces/{workspaceId}", token), Ct);
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            Assert.False(await db.StudyWorkspaces.AnyAsync(row => row.Id == workspaceId, Ct));
+            Assert.Equal(0, await db.StudyResources.CountAsync(row => row.StudyWorkspaceId == workspaceId, Ct));
+            Assert.Equal(0, await db.StudyLessons.CountAsync(row => row.StudyWorkspaceId == workspaceId, Ct));
+            Assert.Equal(0, await db.StudyReferenceDocs.CountAsync(row => row.StudyWorkspaceId == workspaceId, Ct));
+            Assert.Equal(0, await db.StudyLearningRecords.CountAsync(row => row.StudyWorkspaceId == workspaceId, Ct));
+            Assert.Equal(
+                0,
+                await db.StudyQuizAttempts.CountAsync(
+                    row => workspaceLessonIds.Contains(row.StudyLessonId), Ct));
+            Assert.Equal(skillAssessmentsBefore, await db.SkillAssessments.CountAsync(Ct));
+            Assert.Equal(learningPlanBefore, await db.LearningPlanItems.CountAsync(Ct));
+        }
+
+        var deleteAgain = await client.SendAsync(
+            NewRequest(HttpMethod.Delete, $"/api/v1/study-workspaces/{workspaceId}", token), Ct);
+        Assert.Equal(HttpStatusCode.NotFound, deleteAgain.StatusCode);
+        Assert.Equal(
+            "STUDY_WORKSPACE_NOT_FOUND",
+            (await ApiClient.ReadJson(deleteAgain)).GetProperty("code").GetString());
+        var deleteUnknown = await client.SendAsync(
+            NewRequest(HttpMethod.Delete, $"/api/v1/study-workspaces/{Guid.NewGuid()}", token), Ct);
+        Assert.Equal(HttpStatusCode.NotFound, deleteUnknown.StatusCode);
+        Assert.Equal(
+            "STUDY_WORKSPACE_NOT_FOUND",
+            (await ApiClient.ReadJson(deleteUnknown)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Study_workspace_generation_rename_delete_are_isolated_between_users()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: $"study-{Guid.NewGuid():N}-a@example.test");
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: $"study-{Guid.NewGuid():N}-b@example.test");
+        var consentA = await ApiClient.SendAsync(
+            clientA, HttpMethod.Post, "/api/v1/settings/consent", tokenA,
+            new { version = "2026-12-19-user-keys" });
+        Assert.Equal(HttpStatusCode.NoContent, consentA.StatusCode);
+
+        var createA = await ApiClient.SendAsync(
+            clientA, HttpMethod.Post, "/api/v1/study-workspaces", tokenA,
+            new { topic = "A private workspace", missionMarkdown = "A mission", notesMarkdown = "A notes" });
+        Assert.Equal(HttpStatusCode.Created, createA.StatusCode);
+        var workspaceA = (await ApiClient.ReadJson(createA)).GetProperty("id").GetGuid();
+
+        var addResourceA = await ApiClient.SendAsync(
+            clientA, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceA}/resources", tokenA,
+            new { kind = "knowledge", title = "A queue guide", url = "https://example.com/a", notes = "A notes." });
+        Assert.Equal(HttpStatusCode.Created, addResourceA.StatusCode);
+        var resourceA = (await ApiClient.ReadJson(addResourceA)).GetProperty("id").GetGuid();
+
+        RespondWithValidLesson(ai, resourceA);
+        var lessonA = await ApiClient.SendAsync(
+            clientA, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceA}/lessons/generate", tokenA, null);
+        Assert.Equal(HttpStatusCode.Created, lessonA.StatusCode);
+        var lessonAId = (await ApiClient.ReadJson(lessonA)).GetProperty("id").GetGuid();
+        var referenceA = await ApiClient.SendAsync(
+            clientA, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceA}/reference-docs/generate", tokenA, null);
+        Assert.Equal(HttpStatusCode.Created, referenceA.StatusCode);
+        var recordA = await ApiClient.SendAsync(
+            clientA, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceA}/learning-records", tokenA,
+            new { title = "A record", bodyMarkdown = "A takeaway." });
+        Assert.Equal(HttpStatusCode.Created, recordA.StatusCode);
+
+        var callsAfterASetup = ai.CallCount;
+        var aBeforeResponse = await clientA.GetAsync($"/api/v1/study-workspaces/{workspaceA}", Ct);
+        Assert.Equal(HttpStatusCode.OK, aBeforeResponse.StatusCode);
+        var aBefore = await ApiClient.ReadJson(aBeforeResponse);
+
+        var getB = await clientB.GetAsync($"/api/v1/study-workspaces/{workspaceA}", Ct);
+        Assert.Equal(HttpStatusCode.NotFound, getB.StatusCode);
+        Assert.Equal(
+            "STUDY_WORKSPACE_NOT_FOUND",
+            (await ApiClient.ReadJson(getB)).GetProperty("code").GetString());
+
+        var renameB = await ApiClient.SendAsync(
+            clientB, HttpMethod.Put, $"/api/v1/study-workspaces/{workspaceA}", tokenB,
+            new { topic = "Hijacked", missionMarkdown = "Hijacked", notesMarkdown = "Hijacked" });
+        Assert.Equal(HttpStatusCode.NotFound, renameB.StatusCode);
+        Assert.Equal(
+            "STUDY_WORKSPACE_NOT_FOUND",
+            (await ApiClient.ReadJson(renameB)).GetProperty("code").GetString());
+
+        var generateB = await ApiClient.SendAsync(
+            clientB, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceA}/lessons/generate", tokenB, null);
+        Assert.Equal(HttpStatusCode.NotFound, generateB.StatusCode);
+        Assert.Equal(
+            "STUDY_WORKSPACE_NOT_FOUND",
+            (await ApiClient.ReadJson(generateB)).GetProperty("code").GetString());
+
+        var deleteB = await ApiClient.SendAsync(
+            clientB, HttpMethod.Delete, $"/api/v1/study-workspaces/{workspaceA}", tokenB, null);
+        Assert.Equal(HttpStatusCode.NotFound, deleteB.StatusCode);
+        Assert.Equal(
+            "STUDY_WORKSPACE_NOT_FOUND",
+            (await ApiClient.ReadJson(deleteB)).GetProperty("code").GetString());
+        Assert.Equal(callsAfterASetup, ai.CallCount);
+
+        var aAfter = await ApiClient.ReadJson(
+            await clientA.GetAsync($"/api/v1/study-workspaces/{workspaceA}", Ct));
+        Assert.Equal(aBefore.GetProperty("topic").GetString(), aAfter.GetProperty("topic").GetString());
+        Assert.Equal(aBefore.GetProperty("missionMarkdown").GetString(), aAfter.GetProperty("missionMarkdown").GetString());
+        Assert.Equal(aBefore.GetProperty("notesMarkdown").GetString(), aAfter.GetProperty("notesMarkdown").GetString());
+        Assert.Equal(
+            aBefore.GetProperty("resources").GetArrayLength(),
+            aAfter.GetProperty("resources").GetArrayLength());
+        Assert.Equal(
+            aBefore.GetProperty("lessons").GetArrayLength(),
+            aAfter.GetProperty("lessons").GetArrayLength());
+        Assert.Equal(
+            aBefore.GetProperty("referenceDocs").GetArrayLength(),
+            aAfter.GetProperty("referenceDocs").GetArrayLength());
+        Assert.Equal(
+            aBefore.GetProperty("learningRecords").GetArrayLength(),
+            aAfter.GetProperty("learningRecords").GetArrayLength());
+        Assert.Equal(
+            aBefore.GetProperty("updatedAt").GetDateTimeOffset(),
+            aAfter.GetProperty("updatedAt").GetDateTimeOffset());
+
+        var createB = await ApiClient.SendAsync(
+            clientB, HttpMethod.Post, "/api/v1/study-workspaces", tokenB,
+            new { topic = "B workspace" });
+        Assert.Equal(HttpStatusCode.Created, createB.StatusCode);
+        var workspaceB = (await ApiClient.ReadJson(createB)).GetProperty("id").GetGuid();
+        var renameOwnB = await ApiClient.SendAsync(
+            clientB, HttpMethod.Put, $"/api/v1/study-workspaces/{workspaceB}", tokenB,
+            new { topic = "B renamed", missionMarkdown = "B mission", notesMarkdown = "B notes" });
+        Assert.Equal(HttpStatusCode.OK, renameOwnB.StatusCode);
+        Assert.Equal("B renamed", (await ApiClient.ReadJson(renameOwnB)).GetProperty("topic").GetString());
+        var deleteOwnB = await clientB.SendAsync(
+            NewRequest(HttpMethod.Delete, $"/api/v1/study-workspaces/{workspaceB}", tokenB), Ct);
+        Assert.Equal(HttpStatusCode.NoContent, deleteOwnB.StatusCode);
+
+        Assert.Equal(0, (await ApiClient.ReadJson(await clientB.GetAsync("/api/v1/study-workspaces", Ct))).GetArrayLength());
+        var listA = await ApiClient.ReadJson(await clientA.GetAsync("/api/v1/study-workspaces", Ct));
+        var summarizedA = Assert.Single(listA.EnumerateArray());
+        Assert.Equal(workspaceA, summarizedA.GetProperty("id").GetGuid());
+
+        var aFinalResponse = await clientA.GetAsync($"/api/v1/study-workspaces/{workspaceA}", Ct);
+        Assert.Equal(HttpStatusCode.OK, aFinalResponse.StatusCode);
+        var aFinal = await ApiClient.ReadJson(aFinalResponse);
+        Assert.Equal("A private workspace", aFinal.GetProperty("topic").GetString());
+        Assert.Equal(1, aFinal.GetProperty("resources").GetArrayLength());
+        Assert.Equal(1, aFinal.GetProperty("lessons").GetArrayLength());
+        Assert.Equal(1, aFinal.GetProperty("referenceDocs").GetArrayLength());
+        Assert.Equal(1, aFinal.GetProperty("learningRecords").GetArrayLength());
+        Assert.Contains(
+            aFinal.GetProperty("lessons").EnumerateArray(),
+            lesson => lesson.GetProperty("id").GetGuid() == lessonAId);
+    }
+
+    [Fact]
+    public async Task Study_write_endpoints_require_authentication_and_antiforgery()
+    {
+        using var host = factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var create = await ApiClient.SendAsync(
+            client, HttpMethod.Post, "/api/v1/study-workspaces", token,
+            new { topic = "Auth workspace" });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var workspaceId = (await ApiClient.ReadJson(create)).GetProperty("id").GetGuid();
+        var generatePath = $"/api/v1/study-workspaces/{workspaceId}/lessons/generate";
+        var renamePath = $"/api/v1/study-workspaces/{workspaceId}";
+
+        using (var anonymous = host.CreateClient())
+        {
+            Assert.Equal(
+                HttpStatusCode.Unauthorized,
+                (await ApiClient.SendAsync(anonymous, HttpMethod.Post, generatePath, null, null)).StatusCode);
+            Assert.Equal(
+                HttpStatusCode.Unauthorized,
+                (await ApiClient.SendAsync(
+                    anonymous, HttpMethod.Put, renamePath, null,
+                    new { topic = "Hijacked", missionMarkdown = "", notesMarkdown = "" })).StatusCode);
+            Assert.Equal(
+                HttpStatusCode.Unauthorized,
+                (await ApiClient.SendAsync(anonymous, HttpMethod.Delete, renamePath, null, null)).StatusCode);
+        }
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await ApiClient.SendAsync(client, HttpMethod.Post, generatePath, null, null)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await ApiClient.SendAsync(
+                client, HttpMethod.Put, renamePath, null,
+                new { topic = "Hijacked", missionMarkdown = "", notesMarkdown = "" })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await ApiClient.SendAsync(client, HttpMethod.Delete, renamePath, null, null)).StatusCode);
+
+        var after = await ApiClient.ReadJson(await client.GetAsync(renamePath, Ct));
+        Assert.Equal("Auth workspace", after.GetProperty("topic").GetString());
+    }
+
     private async Task<(Guid WorkspaceId, Guid ResourceId, DateTimeOffset UpdatedAt)> SeedGenerationWorkspaceAsync(
         DateTimeOffset? updatedAt = null)
     {
