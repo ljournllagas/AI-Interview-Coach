@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10-round-2 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10-round-2 (from main)
 
 **Goal:** Add a key-free "Start here" guided path on the Competency Learning Hub that walks a learner through five ordered steps for one competency (know the target, learn via resources/Prep Bank, check terms via a competency-filtered glossary, recall/practice via Prep Bank/Interview Drill/Coding Lab, and prove it via optional AI learning interview or study workspace), with a compact 10/20/30-minute session selector, checkboxes/step state and a dynamic "Next step" indicator kept in component memory only, while preserving the hub's read-only/no-writes/no-mastery-change behavior and existing links.
 
