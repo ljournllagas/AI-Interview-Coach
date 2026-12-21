@@ -37,7 +37,8 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await page.getByRole("radio", { name: "Solid" }).check();
   await expect(page.getByRole("region", { name: "Coaching feedback" })).toBeVisible();
   await expect(page.getByText("1 of 3 drilled")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Saved rating: Solid.");
+  const announcement = page.locator('p[role="status"].sr-only');
+  await expect(announcement).toContainText("Saved rating: Solid.");
   await expect(page.getByRole("radio", { name: "Solid" })).toBeEnabled();
 
   // Progress survives a reload from the server even with no browser storage.
@@ -77,7 +78,7 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await page.getByRole("button", { name: "Reveal key points" }).click();
   await page.getByRole("radio", { name: "Solid" }).check();
   await expect(page.getByText("1 of 3 drilled")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Saved rating: Solid.");
+  await expect(announcement).toContainText("Saved rating: Solid.");
   await expect(page.getByRole("radio", { name: "Solid" })).toBeEnabled();
 
   await page.getByRole("banner").getByRole("button", { name: "Sign out" }).click();
