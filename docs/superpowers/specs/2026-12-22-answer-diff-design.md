@@ -13,7 +13,7 @@ Product and domain context: `docs/HANDOFF_TOP_10_LEARNING_FEATURES_ROUND_2.md` Â
 ## 1. Requirements
 
 **R1 - Deterministic diff helper.** Add `web/src/lib/interviews/answer-diff.ts` exporting:
-- `export type AnswerDiffPart = { kind: "same"; text: string } | { kind: "added"; text: string } | { kind: "removed"; text: string } | { kind: "changed"; before: string; after: string };
+- `export type AnswerDiffPart = { kind: "same"; text: string } | { kind: "added"; text: string } | { kind: "removed"; text: string } | { kind: "changed"; before: string; after: string };`
 - `export type AnswerDiff = { parts: AnswerDiffPart[]; additions: string[]; counts: { added: number; removed: number; changed: number } };`
 - `export const MAX_DIFF_INPUT_CHARS = 12000;` and `export const MAX_DIFF_SEGMENTS = 160;` and `export const MAX_DIFF_ADDITIONS = 4;` and `export const MAX_DIFF_ADDITION_CHARS = 160;`.
 - `export function diffAnswer(original: string | null | undefined, stronger: string | null | undefined): AnswerDiff | null`.
