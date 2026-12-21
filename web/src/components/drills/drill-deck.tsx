@@ -178,6 +178,7 @@ export function DrillDeck({
   };
 
   const openDrill = (drillId: string, title?: string) => {
+    if (resettingRef.current) return;
     setActiveDrillId(drillId);
     setRevealedFor(null);
     setConfirmingReset(false);

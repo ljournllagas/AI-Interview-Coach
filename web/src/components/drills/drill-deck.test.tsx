@@ -846,6 +846,48 @@ describe("DrillDeck", () => {
     expect(screen.queryByRole("group", { name: "Confirm reset progress" })).toBeNull();
   });
 
+  it("ignores drill and next-drill clicks while a reset DELETE is pending and keeps failure focus", async () => {
+    progressRows = [progressRow("ai-engineer", aiDrills[0].id, "solid")];
+    const reset = deferred<undefined>();
+    overrideApiFetch((path, init) => {
+      if (init?.method === "DELETE") return reset.promise;
+      return undefined;
+    });
+    await renderReadyDeck("ai-engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    fireEvent.click(screen.getByRole("button", { name: /Reset progress/ }));
+    const confirmGroup = screen.getByRole("group", { name: "Confirm reset progress" });
+    const confirmButton = within(confirmGroup).getByRole("button", {
+      name: "Reset progress",
+    }) as HTMLButtonElement;
+
+    fireEvent.click(confirmButton);
+    await waitFor(() => expect(resetCalls()).toHaveLength(1));
+
+    const drillList = screen.getByRole("complementary", { name: "Drill list" });
+    fireEvent.click(within(drillList).getAllByRole("button")[1]);
+    fireEvent.click(screen.getByRole("button", { name: /Next drill/ }));
+
+    expect(screen.getByRole("group", { name: "Confirm reset progress" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: aiDrills[0].title })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2, name: aiDrills[1].title })).toBeNull();
+    expect(screen.getByRole("heading", { level: 3, name: "Key points" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reveal key points" })).toBeNull();
+    expect(screen.getByRole("status").textContent).not.toContain("Opened drill:");
+    expect(resetCalls()).toHaveLength(1);
+    expect(saveCalls()).toHaveLength(0);
+
+    await act(async () => {
+      reset.reject(new Error("offline"));
+    });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Couldn't reset progress. Try again.");
+    expect(screen.getByRole("group", { name: "Confirm reset progress" })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(confirmButton));
+    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+  });
+
   it("merges a late save success after a profile switch without announcing it", async () => {
     const save = deferred<ProgressRow>();
     overrideApiFetch((path, init) => {
