@@ -5,8 +5,10 @@ import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
+import { GlobalSearch } from "@/components/search/global-search";
 import { apiFetch } from "@/lib/api/client";
 import { useNavPending } from "@/lib/nav-pending";
+import type { SearchProfileOption } from "@/lib/search/types";
 import { applyThemePreference, themeChangeEvent, type Theme } from "@/lib/theme-preference";
 
 import { MobileDrawer } from "./mobile-drawer";
@@ -85,9 +87,11 @@ export function ThemeToggle({ localOnly = false }: { localOnly?: boolean }) {
 export function Header({
   email,
   openInterviewId,
+  searchProfiles = [],
 }: {
   email: string;
   openInterviewId?: string | null;
+  searchProfiles?: readonly SearchProfileOption[];
 }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -138,6 +142,7 @@ export function Header({
             </>
           )}
         </span>
+        <GlobalSearch profiles={searchProfiles} />
         <ThemeToggle />
         <span className="hidden max-w-56 truncate text-sm text-text-secondary xl:inline">{email}</span>
         <span

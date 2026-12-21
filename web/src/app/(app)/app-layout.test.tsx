@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
@@ -31,6 +31,8 @@ beforeEach(() => {
     vi.fn(async () => ({ ok: false, status: 503 }) as Response),
   );
 });
+
+afterEach(cleanup);
 
 describe("AppLayout", () => {
   it("unauthorized_redirects_to_signin_with_return_url", async () => {
@@ -84,5 +86,64 @@ describe("AppLayout", () => {
     render(await AppLayout({ children: null }));
 
     expect(screen.getByRole("main").getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("passes_mapped_career_profiles_to_the_header_search_palette", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada@example.com" };
+      if (path === "/api/v1/bootstrap") return { appVersion: "dev" };
+      if (path === "/api/v1/career-profiles") {
+        return [
+          { key: "ai-engineer", displayName: "AI Engineer", description: "", currentVersion: 2 },
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "",
+            currentVersion: 3,
+          },
+        ];
+      }
+      return [];
+    });
+
+    render(await AppLayout({ children: null }));
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+
+    const select = screen.getByLabelText("Career Profile") as HTMLSelectElement;
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      "All profiles",
+      "AI Engineer",
+      ".NET Backend Engineer",
+    ]);
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/career-profiles");
+  });
+
+  it("falls_back_to_empty_profile_options_when_the_profile_fetch_fails_or_is_not_an_array", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada@example.com" };
+      if (path === "/api/v1/bootstrap") return { appVersion: "dev" };
+      if (path === "/api/v1/career-profiles") throw new Error("unavailable");
+      return [];
+    });
+
+    render(await AppLayout({ children: null }));
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect([...((screen.getByLabelText("Career Profile") as HTMLSelectElement).options)].map(
+      (option) => option.textContent,
+    )).toEqual(["All profiles"]);
+    cleanup();
+
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada@example.com" };
+      if (path === "/api/v1/bootstrap") return { appVersion: "dev" };
+      if (path === "/api/v1/career-profiles") return { not: "an array" };
+      return [];
+    });
+
+    render(await AppLayout({ children: null }));
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect([...((screen.getByLabelText("Career Profile") as HTMLSelectElement).options)].map(
+      (option) => option.textContent,
+    )).toEqual(["All profiles"]);
   });
 });

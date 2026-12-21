@@ -26,18 +26,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let email: string;
   let openInterviewId: string | null = null;
   let bootstrap: Bootstrap | null = null;
+  let searchProfiles: { key: string; displayName: string }[] = [];
 
   try {
-    const [me, bootstrapValue, interviews] = await Promise.all([
+    const [me, bootstrapValue, interviews, profiles] = await Promise.all([
       serverApiJson<{ email: string }>("/auth/me"),
       serverApiJson<Bootstrap>("/api/v1/bootstrap"),
       // A failed list still renders the shell; the nav falls back to the New Interview route.
       serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews").catch(() => []),
+      // Missing profile options still leave the search palette usable with All profiles.
+      serverApiJson<{ key: string; displayName: string }[]>("/api/v1/career-profiles").catch(() => []),
     ]);
     bootstrap = bootstrapValue;
     email = me.email;
     openInterviewId =
       interviews.find((interview) => openInterviewStatuses.includes(interview.status))?.id ?? null;
+    searchProfiles = Array.isArray(profiles)
+      ? profiles.map((profile) => ({ key: profile.key, displayName: profile.displayName }))
+      : [];
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
@@ -68,7 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <TabletRail openInterviewId={openInterviewId} />
       <Sidebar openInterviewId={openInterviewId} initialCollapsed={sidebarCollapsed} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header email={email} openInterviewId={openInterviewId} />
+        <Header email={email} openInterviewId={openInterviewId} searchProfiles={searchProfiles} />
         <main
           id="main-content"
           tabIndex={-1}
