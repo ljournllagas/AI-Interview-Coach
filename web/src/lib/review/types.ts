@@ -32,6 +32,25 @@ export type ReviewItemView = {
   studyWorkspaceId: string | null;
   studyLessonId: string | null;
   quizQuestionId: string | null;
+  quizQuestion?: ReviewQuizQuestion | null;
+  prepBankContent?: ReviewPrepBankContent | null;
+};
+
+export type ReviewQuizQuestion = {
+  prompt: string;
+  options: string[];
+};
+
+export type ReviewPrepBankSource = {
+  title: string;
+  publisher: string;
+  url: string;
+};
+
+export type ReviewPrepBankContent = {
+  modelAnswer: string;
+  rubricSignal: string;
+  source: ReviewPrepBankSource;
 };
 
 export type ReviewCompletionView = {
@@ -72,6 +91,43 @@ function isReviewItem(value: unknown): value is ReviewItemView {
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function trimmedString(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function normalizeQuizQuestion(value: unknown): ReviewQuizQuestion | null {
+  if (!isRecord(value)) return null;
+  const prompt = trimmedString(value.prompt);
+  if (!prompt) return null;
+  if (!Array.isArray(value.options) || value.options.length < 2) return null;
+  const options: string[] = [];
+  for (const option of value.options) {
+    const trimmed = trimmedString(option);
+    if (!trimmed) return null;
+    options.push(trimmed);
+  }
+  return { prompt, options };
+}
+
+function normalizePrepBankContent(value: unknown): ReviewPrepBankContent | null {
+  if (!isRecord(value)) return null;
+  const modelAnswer = trimmedString(value.modelAnswer);
+  const rubricSignal = trimmedString(value.rubricSignal);
+  if (!modelAnswer || !rubricSignal) return null;
+  if (!isRecord(value.source)) return null;
+  const title = trimmedString(value.source.title);
+  const publisher = trimmedString(value.source.publisher);
+  const url = trimmedString(value.source.url);
+  if (!title || !publisher || !url) return null;
+  return { modelAnswer, rubricSignal, source: { title, publisher, url } };
+}
+
 /** Treats malformed payloads as an empty queue instead of breaking the card or board. */
 export function normalizeReviewQueue(value: unknown): ReviewQueueView {
   if (!value || typeof value !== "object" || Array.isArray(value)) return emptyQueue();
@@ -82,7 +138,14 @@ export function normalizeReviewQueue(value: unknown): ReviewQueueView {
       ? record.nextReviewAt
       : null;
   if (!Array.isArray(record.items)) return emptyQueue(today, nextReviewAt);
-  const items = record.items.filter(isReviewItem);
+  const items = record.items.filter(isReviewItem).map((item) => {
+    const raw = item as Record<string, unknown>;
+    return {
+      ...item,
+      quizQuestion: normalizeQuizQuestion(raw.quizQuestion),
+      prepBankContent: normalizePrepBankContent(raw.prepBankContent),
+    };
+  });
   if (items.length === 0) return emptyQueue(today, nextReviewAt);
   const rawCounts =
     record.counts && typeof record.counts === "object" && !Array.isArray(record.counts)
