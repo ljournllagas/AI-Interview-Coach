@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10-round-2 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10-round-2 (from main)
 
 **Goal:** Extend new Guided Study lesson generation (`study-lesson-4`) with 1–2 validated "Explain it back" short-answer prompts (learner prompt tied to the lesson mission/one-win, 2–5 key points, a short resource-grounded reference answer and optional allowed citations), persist and expose them only as lesson content (`study_lessons.explain_back jsonb` default `[]` so legacy lessons render unchanged), and add a key-free client-side `StudyExplainBack` UI where learners write a short explanation, reveal/self-mark key points, compare the reference answer, and optionally save their answer as a Learning Record via the existing endpoint. Attempts stay client-side; no new AI calls, consent change, quiz attempts, mastery/Proficiency/review-scheduling writes or attempt tables.
 
