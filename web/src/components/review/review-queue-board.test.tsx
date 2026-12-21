@@ -1,0 +1,445 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import { formatManilaDate } from "@/lib/dates";
+import type {
+  ReviewCompletionView,
+  ReviewItemView,
+  ReviewPracticeAccess,
+  ReviewQueueView,
+} from "@/lib/review/types";
+
+import { ReviewQueueBoard } from "./review-queue-board";
+
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+function item(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
+  return {
+    source: "learning_plan",
+    itemKey: "key-1",
+    profileKey: "dotnet-backend-engineer",
+    profileDisplayName: ".NET Backend Engineer",
+    competencyKey: "dotnet.async-concurrency",
+    competencyDisplayName: "Async and concurrency",
+    title: "Async and concurrency",
+    description: "Review due — practice this competency again.",
+    dueAt: "2026-12-20T04:00:00Z",
+    drillId: null,
+    studyWorkspaceId: null,
+    studyLessonId: null,
+    quizQuestionId: null,
+    ...overrides,
+  };
+}
+
+function quizItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
+  return item({
+    source: "quiz_miss",
+    itemKey: "lesson-1:q1",
+    profileKey: "dotnet-backend-engineer",
+    profileDisplayName: ".NET Backend Engineer",
+    competencyKey: "dotnet.async-concurrency",
+    competencyDisplayName: "Async and concurrency",
+    title: "Lesson A",
+    description: "Missed in the latest quiz attempt.",
+    dueAt: "2026-12-20T05:00:00Z",
+    studyWorkspaceId: "ws-1",
+    studyLessonId: "lesson-1",
+    quizQuestionId: "q1",
+    ...overrides,
+  });
+}
+
+function drillItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
+  return item({
+    source: "drill",
+    itemKey: "ai-engineer:ai-rag-retrieval-quality",
+    profileKey: "ai-engineer",
+    profileDisplayName: "AI Engineer",
+    competencyKey: "ai.retrieval-search",
+    competencyDisplayName: "Retrieval and search",
+    title: "A confidently wrong RAG answer",
+    description: "Rated Needs more practice.",
+    dueAt: "2026-12-20T06:00:00Z",
+    drillId: "ai-rag-retrieval-quality",
+    ...overrides,
+  });
+}
+
+function queue(overrides: Partial<ReviewQueueView> = {}): ReviewQueueView {
+  return {
+    today: "2026-12-21",
+    totalCount: 1,
+    counts: { learningPlan: 1, quizMiss: 0, drill: 0, total: 1 },
+    nextReviewAt: null,
+    items: [item()],
+    ...overrides,
+  };
+}
+
+function renderBoard(
+  initialQueue: ReviewQueueView | null,
+  extras: {
+    loadFailed?: boolean;
+    learningLevel?: "junior" | "mid" | "senior" | "architect";
+    practiceAccess?: ReviewPracticeAccess;
+  } = {},
+) {
+  return render(
+    <ReviewQueueBoard
+      initialQueue={initialQueue}
+      loadFailed={extras.loadFailed ?? initialQueue === null}
+      learningLevel={extras.learningLevel ?? "mid"}
+      practiceAccess={extras.practiceAccess ?? { available: true }}
+    />,
+  );
+}
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("ReviewQueueBoard", () => {
+  it("renders source labels, titles, descriptions, meta and capped summary", () => {
+    const learning = item();
+    const quiz = quizItem();
+    const drill = drillItem();
+    renderBoard(
+      queue({
+        totalCount: 7,
+        counts: { learningPlan: 2, quizMiss: 3, drill: 2, total: 7 },
+        items: [learning, quiz, drill],
+      }),
+    );
+
+    expect(screen.getByText("3 of 7 due items shown")).toBeTruthy();
+    expect(screen.getByText("2 learning plans · 3 quiz misses · 2 drills")).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Due review items" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(list).getByText("Learning plan")).toBeTruthy();
+    expect(within(list).getByText("Quiz question")).toBeTruthy();
+    expect(within(list).getByText("Interview drill")).toBeTruthy();
+    expect(within(list).getByRole("heading", { level: 2, name: learning.title })).toBeTruthy();
+    expect(within(list).getByText(learning.description)).toBeTruthy();
+    expect(
+      within(list).getByText(`.NET Backend Engineer · Due ${formatManilaDate(learning.dueAt)}`),
+    ).toBeTruthy();
+    expect(
+      within(list).getByText(
+        `.NET Backend Engineer · Async and concurrency · Missed ${formatManilaDate(quiz.dueAt)}`,
+      ),
+    ).toBeTruthy();
+    expect(
+      within(list).getByText(
+        `AI Engineer · Retrieval and search · Rated ${formatManilaDate(drill.dueAt)}`,
+      ),
+    ).toBeTruthy();
+    expect(
+      within(list).getByRole("button", { name: "Mark reviewed Lesson A q1" }),
+    ).toBeTruthy();
+  });
+
+  it("shows the uncapped count when all due items are shown", () => {
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: { learningPlan: 2, quizMiss: 0, drill: 0, total: 2 },
+        items: [item(), item({ itemKey: "key-2", title: "Second item" })],
+      }),
+    );
+
+    expect(screen.getByText("2 due today")).toBeTruthy();
+    expect(screen.getByText("2 learning plans")).toBeTruthy();
+  });
+
+  it("links learning plan practice and study with the requested level", () => {
+    renderBoard(queue(), { learningLevel: "senior" });
+
+    expect(
+      screen
+        .getByRole("link", { name: "Practice Async and concurrency" })
+        .getAttribute("href"),
+    ).toBe(
+      "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=dotnet.async-concurrency",
+    );
+    expect(screen.getByRole("link", { name: "Study Async and concurrency" }).getAttribute("href")).toBe(
+      "/study?profile=dotnet-backend-engineer&competency=dotnet.async-concurrency",
+    );
+  });
+
+  it("links quiz lessons and drills without exposing answer content", () => {
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: { learningPlan: 0, quizMiss: 1, drill: 1, total: 2 },
+        items: [quizItem(), drillItem()],
+      }),
+    );
+
+    expect(screen.getByRole("link", { name: "Open lesson Lesson A q1" }).getAttribute("href")).toBe(
+      "/study/ws-1#study-lesson-lesson-1",
+    );
+    expect(screen.getByText("Missed in the latest quiz attempt.")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Open drill A confidently wrong RAG answer" })
+        .getAttribute("href"),
+    ).toBe("/drills?profile=ai-engineer&drill=ai-rag-retrieval-quality");
+    expect(document.body.textContent).not.toContain("Explanation");
+    expect(document.body.textContent).not.toContain("options");
+  });
+
+  it("replaces Practice with the AI settings link while keeping Study and Mark reviewed", () => {
+    const { rerender } = renderBoard(queue(), {
+      practiceAccess: { available: false, label: "Add Gemini API key", href: "/settings#gemini-key" },
+    });
+
+    expect(screen.queryByRole("link", { name: /^Practice/ })).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: "Add Gemini API key for Async and concurrency" })
+        .getAttribute("href"),
+    ).toBe("/settings#gemini-key");
+    expect(screen.getByRole("link", { name: "Study Async and concurrency" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mark reviewed Async and concurrency" })).toBeTruthy();
+
+    rerender(
+      <ReviewQueueBoard
+        initialQueue={queue()}
+        loadFailed={false}
+        learningLevel="mid"
+        practiceAccess={{
+          available: false,
+          label: "Review AI consent",
+          href: "/settings#privacy",
+        }}
+      />,
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "Review AI consent for Async and concurrency" })
+        .getAttribute("href"),
+    ).toBe("/settings#privacy");
+  });
+
+  it("renders the empty copy with and without a next review date", () => {
+    const nextReviewAt = "2026-12-24T04:00:00Z";
+    renderBoard(
+      queue({
+        totalCount: 0,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+        nextReviewAt,
+        items: [],
+      }),
+    );
+    expect(
+      screen.getByText(`Nothing due today; next review on ${formatManilaDate(nextReviewAt)}.`),
+    ).toBeTruthy();
+
+    cleanup();
+    renderBoard(
+      queue({
+        totalCount: 0,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+        nextReviewAt: null,
+        items: [],
+      }),
+    );
+    expect(screen.getByText("Nothing due today.")).toBeTruthy();
+  });
+
+  it("shows a load error, retries through loading to success, and restores the alert on failure", async () => {
+    renderBoard(null, { loadFailed: true });
+    expect(screen.getByText("Couldn't load today's review. Try again.")).toBeTruthy();
+    let resolveQueue: (value: ReviewQueueView) => void = () => undefined;
+    apiFetchMock.mockReturnValue(
+      new Promise<ReviewQueueView>((resolve) => {
+        resolveQueue = resolve;
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Loading today's review…")).toBeTruthy();
+    resolveQueue(queue());
+    expect(await screen.findByText("1 due today")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/review");
+
+    cleanup();
+    renderBoard(null, { loadFailed: true });
+    apiFetchMock.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Couldn't load today's review. Try again.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("marks reviewed with JSON, disables all buttons, announces from the completion before refetch", async () => {
+    const completion: ReviewCompletionView = {
+      source: "learning_plan",
+      itemKey: "key-1",
+      completedAt: "2026-12-21T09:00:00Z",
+      nextReviewAt: "2026-12-22T09:00:00Z",
+    };
+    const first = item();
+    const second = item({
+      itemKey: "key-2",
+      competencyKey: "dotnet.csharp-type-system",
+      competencyDisplayName: "C# type system and language features",
+      title: "C# type system and language features",
+    });
+    let resolveRefetch: (value: ReviewQueueView) => void = () => undefined;
+    const pendingRefetch = new Promise<ReviewQueueView>((resolve) => {
+      resolveRefetch = resolve;
+    });
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/review/complete") return completion;
+      return pendingRefetch;
+    });
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: { learningPlan: 2, quizMiss: 0, drill: 0, total: 2 },
+        items: [first, second],
+      }),
+    );
+
+    const markButton = screen.getByRole("button", { name: `Mark reviewed ${first.title}` });
+    fireEvent.click(markButton);
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/review/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: "learning_plan", itemKey: first.itemKey }),
+      }),
+    );
+    const buttons = screen.getAllByRole("button", { name: /Mark reviewed|Saving/ });
+    expect(buttons).toHaveLength(2);
+    expect(buttons.every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+    expect(screen.getByText("Saving…")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        `Marked reviewed. Next review on ${formatManilaDate(completion.nextReviewAt)}.`,
+      ),
+    ).toBeTruthy();
+
+    resolveRefetch(
+      queue({
+        totalCount: 0,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+        nextReviewAt: null,
+        items: [],
+      }),
+    );
+    expect(await screen.findByText("Nothing due today.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        `Marked reviewed. Next review on ${formatManilaDate(completion.nextReviewAt)}.`,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("refills the queue after a successful refetch", async () => {
+    const completion: ReviewCompletionView = {
+      source: "learning_plan",
+      itemKey: "key-1",
+      completedAt: "2026-12-21T09:00:00Z",
+      nextReviewAt: "2026-12-22T09:00:00Z",
+    };
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/review/complete") return completion;
+      return queue({
+        items: [item({ itemKey: "key-2", title: "Refilled item" })],
+      });
+    });
+    renderBoard(queue());
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark reviewed Async and concurrency" }));
+
+    expect(await screen.findByText("Refilled item")).toBeTruthy();
+    expect(screen.queryByText("Async and concurrency")).toBeNull();
+  });
+
+  it("keeps the item, re-enables buttons and clears the action error on the next attempt", async () => {
+    const completion: ReviewCompletionView = {
+      source: "learning_plan",
+      itemKey: "key-1",
+      completedAt: "2026-12-21T09:00:00Z",
+      nextReviewAt: "2026-12-22T09:00:00Z",
+    };
+    apiFetchMock.mockRejectedValueOnce(new Error("offline"));
+    renderBoard(queue());
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark reviewed Async and concurrency" }));
+    expect(await screen.findByText("Couldn't update this review item. Try again.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Async and concurrency" })).toBeTruthy();
+    const retryButton = screen.getByRole("button", { name: "Mark reviewed Async and concurrency" });
+    expect((retryButton as HTMLButtonElement).disabled).toBe(false);
+
+    let resolveRetry: (value: ReviewCompletionView) => void = () => undefined;
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/review/complete") {
+        return new Promise<ReviewCompletionView>((resolve) => {
+          resolveRetry = resolve;
+        });
+      }
+      return queue({
+        totalCount: 0,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+        items: [],
+      });
+    });
+    fireEvent.click(retryButton);
+    await waitFor(() =>
+      expect(screen.queryByText("Couldn't update this review item. Try again.")).toBeNull(),
+    );
+    resolveRetry(completion);
+    expect(await screen.findByText("Nothing due today.")).toBeTruthy();
+  });
+
+  it("shows the load error with Retry when the refetch after completion fails", async () => {
+    const completion: ReviewCompletionView = {
+      source: "learning_plan",
+      itemKey: "key-1",
+      completedAt: "2026-12-21T09:00:00Z",
+      nextReviewAt: "2026-12-22T09:00:00Z",
+    };
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/review/complete") return completion;
+      throw new Error("offline");
+    });
+    renderBoard(queue());
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark reviewed Async and concurrency" }));
+
+    expect(await screen.findByText("Couldn't load today's review. Try again.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        `Marked reviewed. Next review on ${formatManilaDate(completion.nextReviewAt)}.`,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("ignores a retry response that resolves after unmount", async () => {
+    let resolveQueue: (value: ReviewQueueView) => void = () => undefined;
+    apiFetchMock.mockReturnValue(
+      new Promise<ReviewQueueView>((resolve) => {
+        resolveQueue = resolve;
+      }),
+    );
+    const { unmount } = renderBoard(null, { loadFailed: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
+    unmount();
+    resolveQueue(queue());
+    await Promise.resolve();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+});

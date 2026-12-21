@@ -1,0 +1,277 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { Button, LinkButton } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api/client";
+import type { LearningLevel } from "@/lib/career-profiles/types";
+import { formatManilaDate } from "@/lib/dates";
+import {
+  formatReviewBreakdown,
+  formatReviewDueLabel,
+  formatReviewEmptyCopy,
+  normalizeReviewQueue,
+  reviewSourceLabel,
+  type ReviewCompletionView,
+  type ReviewItemView,
+  type ReviewPracticeAccess,
+  type ReviewQueueView,
+} from "@/lib/review/types";
+
+function itemId(item: ReviewItemView): string {
+  return `${item.source}:${item.itemKey}`;
+}
+
+function itemAriaSuffix(item: ReviewItemView): string {
+  return item.quizQuestionId ? `${item.title} ${item.quizQuestionId}` : item.title;
+}
+
+function itemMeta(item: ReviewItemView): string {
+  return [
+    item.profileDisplayName,
+    item.competencyDisplayName && item.competencyDisplayName !== item.title
+      ? item.competencyDisplayName
+      : null,
+    formatReviewDueLabel(item),
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(" · ");
+}
+
+export function ReviewQueueBoard({
+  initialQueue,
+  loadFailed,
+  learningLevel,
+  practiceAccess,
+}: {
+  initialQueue: ReviewQueueView | null;
+  loadFailed: boolean;
+  learningLevel: LearningLevel;
+  practiceAccess: ReviewPracticeAccess;
+}) {
+  const [queue, setQueue] = useState<ReviewQueueView | null>(() =>
+    loadFailed || !initialQueue ? null : normalizeReviewQueue(initialQueue),
+  );
+  const [loading, setLoading] = useState(false);
+  const [completingKey, setCompletingKey] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const loadRequestRef = useRef(0);
+  const completionRequestRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      loadRequestRef.current += 1;
+      completionRequestRef.current += 1;
+    };
+  }, []);
+
+  const retry = async () => {
+    const requestId = ++loadRequestRef.current;
+    setLoading(true);
+    setActionError(null);
+    try {
+      const next = await apiFetch<ReviewQueueView>("/api/v1/review");
+      if (!mountedRef.current || loadRequestRef.current !== requestId) return;
+      setQueue(normalizeReviewQueue(next));
+    } catch {
+      if (!mountedRef.current || loadRequestRef.current !== requestId) return;
+      setQueue(null);
+    } finally {
+      if (mountedRef.current && loadRequestRef.current === requestId) setLoading(false);
+    }
+  };
+
+  const markReviewed = async (item: ReviewItemView) => {
+    const key = itemId(item);
+    const completionId = ++completionRequestRef.current;
+    setCompletingKey(key);
+    setActionError(null);
+    try {
+      const completion = await apiFetch<ReviewCompletionView>("/api/v1/review/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: item.source, itemKey: item.itemKey }),
+      });
+      if (!mountedRef.current || completionRequestRef.current !== completionId) return;
+      setAnnouncement(
+        `Marked reviewed. Next review on ${formatManilaDate(completion.nextReviewAt)}.`,
+      );
+      const loadId = ++loadRequestRef.current;
+      try {
+        const next = await apiFetch<ReviewQueueView>("/api/v1/review");
+        if (
+          !mountedRef.current ||
+          loadRequestRef.current !== loadId ||
+          completionRequestRef.current !== completionId
+        ) {
+          return;
+        }
+        setQueue(normalizeReviewQueue(next));
+      } catch {
+        if (
+          !mountedRef.current ||
+          loadRequestRef.current !== loadId ||
+          completionRequestRef.current !== completionId
+        ) {
+          return;
+        }
+        setQueue(null);
+      }
+    } catch {
+      if (!mountedRef.current || completionRequestRef.current !== completionId) return;
+      setActionError("Couldn't update this review item. Try again.");
+    } finally {
+      if (mountedRef.current && completionRequestRef.current === completionId) {
+        setCompletingKey(null);
+      }
+    }
+  };
+
+  const items = queue?.items ?? [];
+
+  return (
+    <div className="flex flex-col gap-5">
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+      {loading ? (
+        <p role="status" className="text-sm text-text-secondary">
+          {"Loading today's review…"}
+        </p>
+      ) : queue === null ? (
+        <div role="alert" className="flex flex-col items-start gap-3">
+          <p className="text-sm text-text-secondary">
+            {"Couldn't load today's review. Try again."}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            onClick={retry}
+          >
+            Retry
+          </Button>
+        </div>
+      ) : items.length === 0 ? (
+        <p className="text-sm leading-relaxed text-text-secondary">
+          {formatReviewEmptyCopy(queue.nextReviewAt)}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <p className="font-medium text-text-primary">
+              {items.length < queue.totalCount
+                ? `${items.length} of ${queue.totalCount} due items shown`
+                : `${queue.totalCount} due today`}
+            </p>
+            <p className="text-sm text-text-secondary">{formatReviewBreakdown(queue.counts)}</p>
+          </div>
+          {actionError && (
+            <p role="alert" className="text-sm font-medium text-danger">
+              {actionError}
+            </p>
+          )}
+          <ul aria-label="Due review items" className="flex flex-col gap-3">
+            {items.map((item) => {
+              const key = itemId(item);
+              const saving = completingKey === key;
+              const suffix = itemAriaSuffix(item);
+              return (
+                <li
+                  key={key}
+                  className="flex flex-col gap-3 rounded-tile border border-border bg-surface p-4"
+                >
+                  <div className="flex flex-col gap-1">
+                    <p className="eyebrow text-text-muted">{reviewSourceLabel(item.source)}</p>
+                    <h2 className="font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary">
+                      {item.title}
+                    </h2>
+                    <p className="text-sm leading-relaxed text-text-secondary">
+                      {item.description}
+                    </p>
+                    <p className="text-xs text-text-muted">{itemMeta(item)}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {item.source === "learning_plan" && item.profileKey && item.competencyKey && (
+                      <>
+                        {practiceAccess.available ? (
+                          <LinkButton
+                            href={`/interviews/new?profile=${encodeURIComponent(item.profileKey)}&level=${learningLevel}&mode=learning&competency=${encodeURIComponent(item.competencyKey)}`}
+                            size="sm"
+                            className="min-h-11 w-full justify-center sm:w-auto"
+                            aria-label={`Practice ${suffix}`}
+                          >
+                            Practice
+                          </LinkButton>
+                        ) : (
+                          <LinkButton
+                            href={practiceAccess.href}
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11 w-full justify-center sm:w-auto"
+                            aria-label={`${practiceAccess.label} for ${suffix}`}
+                          >
+                            {practiceAccess.label}
+                          </LinkButton>
+                        )}
+                        <LinkButton
+                          href={`/study?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
+                          variant="outline"
+                          size="sm"
+                          className="min-h-11 w-full justify-center sm:w-auto"
+                          aria-label={`Study ${suffix}`}
+                        >
+                          Study
+                        </LinkButton>
+                      </>
+                    )}
+                    {item.source === "quiz_miss" &&
+                      item.studyWorkspaceId &&
+                      item.studyLessonId && (
+                        <LinkButton
+                          href={`/study/${item.studyWorkspaceId}#study-lesson-${item.studyLessonId}`}
+                          variant="outline"
+                          size="sm"
+                          className="min-h-11 w-full justify-center sm:w-auto"
+                          aria-label={`Open lesson ${suffix}`}
+                        >
+                          Open lesson
+                        </LinkButton>
+                      )}
+                    {item.source === "drill" && item.profileKey && item.drillId && (
+                      <LinkButton
+                        href={`/drills?profile=${encodeURIComponent(item.profileKey)}&drill=${encodeURIComponent(item.drillId)}`}
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 w-full justify-center sm:w-auto"
+                        aria-label={`Open drill ${suffix}`}
+                      >
+                        Open drill
+                      </LinkButton>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11 w-full justify-center sm:w-auto"
+                      disabled={completingKey !== null}
+                      onClick={() => markReviewed(item)}
+                      aria-label={`Mark reviewed ${suffix}`}
+                    >
+                      {saving ? "Saving…" : "Mark reviewed"}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

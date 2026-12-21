@@ -1,0 +1,190 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import { formatManilaDate } from "@/lib/dates";
+import type { ReviewItemView, ReviewQueueView } from "@/lib/review/types";
+
+import { ReviewQueueCard } from "./review-queue-card";
+
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+function item(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
+  return {
+    source: "learning_plan",
+    itemKey: "key-1",
+    profileKey: "dotnet-backend-engineer",
+    profileDisplayName: ".NET Backend Engineer",
+    competencyKey: "dotnet.async-concurrency",
+    competencyDisplayName: "Async and concurrency",
+    title: "Async and concurrency",
+    description: "Review due — practice this competency again.",
+    dueAt: "2026-12-20T04:00:00Z",
+    drillId: null,
+    studyWorkspaceId: null,
+    studyLessonId: null,
+    quizQuestionId: null,
+    ...overrides,
+  };
+}
+
+function queue(overrides: Partial<ReviewQueueView> = {}): ReviewQueueView {
+  return {
+    today: "2026-12-21",
+    totalCount: 4,
+    counts: { learningPlan: 1, quizMiss: 1, drill: 2, total: 4 },
+    nextReviewAt: null,
+    items: [
+      item(),
+      item({ source: "quiz_miss", itemKey: "quiz-1", title: "Async quiz" }),
+      item({ source: "drill", itemKey: "drill-1", title: "Drill one" }),
+      item({ source: "drill", itemKey: "drill-2", title: "Drill two" }),
+    ],
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("ReviewQueueCard", () => {
+  it("renders due counts, breakdown, up to three previews and the review link", () => {
+    render(<ReviewQueueCard initialQueue={queue()} />);
+
+    expect(screen.getByRole("heading", { name: "Due for review" })).toBeTruthy();
+    expect(screen.getByText("4 due today")).toBeTruthy();
+    expect(screen.getByText("1 learning plan · 1 quiz miss · 2 drills")).toBeTruthy();
+    expect(screen.getByText("Async and concurrency")).toBeTruthy();
+    expect(screen.getByText("Async quiz")).toBeTruthy();
+    expect(screen.getByText("Drill one")).toBeTruthy();
+    expect(screen.queryByText("Drill two")).toBeNull();
+    expect(screen.getByText("Learning plan")).toBeTruthy();
+    expect(screen.getByText("Quiz question")).toBeTruthy();
+    expect(screen.getByText("Interview drill")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Open today's review/ }).getAttribute("href"),
+    ).toBe("/review");
+  });
+
+  it("omits zero-count sources from the breakdown", () => {
+    render(
+      <ReviewQueueCard
+        initialQueue={queue({
+          totalCount: 3,
+          counts: { learningPlan: 0, quizMiss: 2, drill: 1, total: 3 },
+          items: [
+            item({ source: "quiz_miss", itemKey: "quiz-1" }),
+            item({ source: "quiz_miss", itemKey: "quiz-2" }),
+            item({ source: "drill", itemKey: "drill-1" }),
+          ],
+        })}
+      />,
+    );
+
+    const breakdown = screen.getByText("2 quiz misses · 1 drill");
+    expect(breakdown.textContent).not.toContain("learning plan");
+  });
+
+  it("renders the empty copy with and without a next review date", () => {
+    const nextReviewAt = "2026-12-24T04:00:00Z";
+    render(
+      <ReviewQueueCard
+        initialQueue={queue({
+          totalCount: 0,
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+          nextReviewAt,
+          items: [],
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(`Nothing due today; next review on ${formatManilaDate(nextReviewAt)}.`),
+    ).toBeTruthy();
+
+    cleanup();
+    render(
+      <ReviewQueueCard
+        initialQueue={queue({
+          totalCount: 0,
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+          nextReviewAt: null,
+          items: [],
+        })}
+      />,
+    );
+    expect(screen.getByText("Nothing due today.")).toBeTruthy();
+  });
+
+  it("shows an alert and retries from loading to success", async () => {
+    render(<ReviewQueueCard initialQueue={null} />);
+
+    expect(screen.getByText("Couldn't load today's review. Try again.")).toBeTruthy();
+    let resolveQueue: (value: ReviewQueueView) => void = () => undefined;
+    const pending = new Promise<ReviewQueueView>((resolve) => {
+      resolveQueue = resolve;
+    });
+    apiFetchMock.mockReturnValue(pending);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Loading today's review…")).toBeTruthy();
+
+    resolveQueue(queue());
+    expect(await screen.findByText("4 due today")).toBeTruthy();
+    expect(screen.queryByText("Loading today's review…")).toBeNull();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/review");
+  });
+
+  it("restores the alert when retry fails", async () => {
+    render(<ReviewQueueCard initialQueue={null} />);
+    apiFetchMock.mockRejectedValueOnce(new Error("offline"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Couldn't load today's review. Try again.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("treats malformed non-array items and missing counts as an empty queue", () => {
+    render(
+      <ReviewQueueCard
+        initialQueue={
+          { today: "", totalCount: 5, counts: null, nextReviewAt: null, items: "nope" } as unknown as ReviewQueueView
+        }
+      />,
+    );
+    expect(screen.getByText("Nothing due today.")).toBeTruthy();
+
+    cleanup();
+    render(
+      <ReviewQueueCard
+        initialQueue={
+          { today: "", totalCount: 3, counts: undefined, nextReviewAt: null, items: [] } as unknown as ReviewQueueView
+        }
+      />,
+    );
+    expect(screen.getByText("Nothing due today.")).toBeTruthy();
+  });
+
+  it("ignores a retry response that resolves after unmount", async () => {
+    const { unmount } = render(<ReviewQueueCard initialQueue={null} />);
+    let resolveQueue: (value: ReviewQueueView) => void = () => undefined;
+    apiFetchMock.mockReturnValue(
+      new Promise<ReviewQueueView>((resolve) => {
+        resolveQueue = resolve;
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
+    unmount();
+    resolveQueue(queue());
+    await Promise.resolve();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+});
