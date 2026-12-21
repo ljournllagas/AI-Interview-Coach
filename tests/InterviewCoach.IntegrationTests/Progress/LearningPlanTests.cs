@@ -508,6 +508,93 @@ public sealed class LearningPlanTests(ApiFactory factory) : InterviewTestBase(fa
         Assert.Equal(Base.AddHours(5).AddDays(1), reliabilityItem.GetProperty("nextReviewAt").GetDateTimeOffset());
     }
 
+    [Fact]
+    public async Task Review_completion_timing_moves_next_review_without_changing_mastery()
+    {
+        using var host = Factory.WithConfig();
+        var email = $"learning-plan-completion-{Guid.NewGuid():N}@example.test";
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        using var lookup = Factory.CreateDbContext();
+        var userId = await lookup.Users.Where(row => row.Email == email).Select(row => row.Id).SingleAsync(Ct);
+        var itemId = Guid.NewGuid();
+        var nowTicks = DateTimeOffset.UtcNow.Ticks;
+        var completedAt = new DateTimeOffset(nowTicks - (nowTicks % TimeSpan.TicksPerMicrosecond), TimeSpan.Zero);
+        using (ApiFactory.UserScope(userId))
+        {
+            await using var db = Factory.CreateDbContextForUser(userId);
+            var (profile, version) = await ProfileAsync(db, Dotnet);
+            var (interviewId1, turnId1) = await SeedSourceInterviewAsync(db, Dotnet, "dotnet.async-concurrency", Base);
+            var (interviewId2, turnId2) = await SeedSourceInterviewAsync(db, Dotnet, "dotnet.async-concurrency", Base.AddHours(1));
+            db.LearningPlanItems.Add(new LearningPlanItem
+            {
+                Id = itemId,
+                CareerProfileId = profile.Id,
+                CompetencyKey = "dotnet.async-concurrency",
+                Status = "active",
+                CreatedAt = Base,
+                UpdatedAt = Base,
+            });
+            db.AnswerEvaluations.AddRange(
+                new AnswerEvaluation
+                {
+                    Id = Guid.NewGuid(),
+                    InterviewId = interviewId1,
+                    TurnId = turnId1,
+                    JudgedLevel = "mid",
+                    RubricVersion = version.RubricVersion,
+                    Scores = EvaluationJson(8),
+                    ModelId = "test-reasoning",
+                    PromptVersion = "answer-eval-5",
+                    CreatedAt = Base,
+                    UpdatedAt = Base,
+                },
+                new AnswerEvaluation
+                {
+                    Id = Guid.NewGuid(),
+                    InterviewId = interviewId2,
+                    TurnId = turnId2,
+                    JudgedLevel = "mid",
+                    RubricVersion = version.RubricVersion,
+                    Scores = EvaluationJson(8),
+                    ModelId = "test-reasoning",
+                    PromptVersion = "answer-eval-5",
+                    CreatedAt = Base.AddHours(1),
+                    UpdatedAt = Base.AddHours(1),
+                });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var baseline = (await GetPlanAsync(client, Dotnet)).GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == itemId).Clone();
+        Assert.True(baseline.GetProperty("reviewDue").GetBoolean());
+        Assert.Equal(Base.AddHours(1).AddDays(7), baseline.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        using (ApiFactory.UserScope(userId))
+        {
+            await using var db = Factory.CreateDbContextForUser(userId);
+            db.ReviewCompletions.Add(new ReviewCompletion
+            {
+                Id = Guid.NewGuid(),
+                Source = "learning_plan",
+                ItemKey = itemId.ToString("D").ToLowerInvariant(),
+                CompletedAt = completedAt,
+                NextReviewAt = completedAt.AddDays(7),
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var afterCompletion = (await GetPlanAsync(client, Dotnet)).GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == itemId).Clone();
+        Assert.Equal(completedAt.AddDays(7), afterCompletion.GetProperty("nextReviewAt").GetDateTimeOffset());
+        Assert.False(afterCompletion.GetProperty("reviewDue").GetBoolean());
+        Assert.Equal(baseline.GetProperty("mastery").GetString(), afterCompletion.GetProperty("mastery").GetString());
+        Assert.Equal(baseline.GetProperty("masteryScore").GetInt32(), afterCompletion.GetProperty("masteryScore").GetInt32());
+        Assert.Equal(baseline.GetProperty("evidenceCount").GetInt32(), afterCompletion.GetProperty("evidenceCount").GetInt32());
+        Assert.Equal(
+            baseline.GetProperty("lastPracticedAt").GetDateTimeOffset(),
+            afterCompletion.GetProperty("lastPracticedAt").GetDateTimeOffset());
+    }
+
     private static async Task<(CareerProfile Profile, CareerProfileVersion Version)> ProfileAsync(
         AppDbContext db,
         string profileKey)

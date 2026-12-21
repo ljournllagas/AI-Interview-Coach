@@ -146,6 +146,23 @@ public sealed class LearningPlanService(
             .AsNoTracking()
             .Where(item => item.CareerProfileId == profile.ProfileId)
             .ToListAsync(cancellationToken);
+        var activePlanKeys = planRows
+            .Where(item => item.Status == "active")
+            .Select(item => ReviewQueueRules.LearningPlanKey(item.Id))
+            .ToList();
+        List<ReviewCompletion> completions = activePlanKeys.Count == 0
+            ? []
+            : await db.ReviewCompletions
+                .AsNoTracking()
+                .Where(completion => completion.Source == ReviewQueueRules.SourceLearningPlan
+                    && activePlanKeys.Contains(completion.ItemKey))
+                .ToListAsync(cancellationToken);
+        var completedAtByKey = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+        foreach (var completion in completions)
+        {
+            completedAtByKey[completion.ItemKey] = completion.CompletedAt;
+        }
+
         var excludedCompleted = planRows
             .Where(item => item.Status == "completed")
             .Select(item => item.CompetencyKey)
@@ -164,9 +181,15 @@ public sealed class LearningPlanService(
             .Select(item =>
             {
                 var meta = metadata[item.CompetencyKey];
+                DateTimeOffset? lastReviewedAt = completedAtByKey.TryGetValue(
+                    ReviewQueueRules.LearningPlanKey(item.Id),
+                    out var completedAt)
+                    ? completedAt
+                    : null;
                 var mastery = LearningPlanRules.ComputeMastery(
                     evidence.GetValueOrDefault(item.CompetencyKey) ?? [],
-                    now);
+                    now,
+                    lastReviewedAt);
                 return new OrderedItem(
                     new LearningPlanItemView(
                         item.Id,
@@ -216,7 +239,7 @@ public sealed class LearningPlanService(
             suggested);
     }
 
-    private async Task<List<CompetencyRow>> LoadCompetenciesAsync(
+    internal async Task<List<CompetencyRow>> LoadCompetenciesAsync(
         ProgressProfileContext profile,
         CancellationToken cancellationToken)
     {
@@ -323,7 +346,7 @@ public sealed class LearningPlanService(
         return LearningPlanRules.RankSuggestions(sources, ranks, excludedCompleted, 3);
     }
 
-    private async Task<Dictionary<string, List<LearningEvidence>>> LoadEvidenceAsync(
+    internal async Task<Dictionary<string, List<LearningEvidence>>> LoadEvidenceAsync(
         ProgressProfileContext profile,
         IReadOnlyDictionary<string, CompetencyRow> metadata,
         IReadOnlyList<CompetencyRow> competencies,
@@ -491,7 +514,7 @@ public sealed class LearningPlanService(
     private static DocumentOutcome<LearningPlanView> Ok(LearningPlanView view) =>
         new DocumentOutcome<LearningPlanView>.Ok(view);
 
-    private sealed record CompetencyRow(
+    internal sealed record CompetencyRow(
         string CompetencyKey,
         string DisplayName,
         string Category,

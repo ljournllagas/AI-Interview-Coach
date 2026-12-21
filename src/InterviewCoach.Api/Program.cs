@@ -109,6 +109,7 @@ builder.Services.AddScoped<DeletionService>();
 builder.Services.AddScoped<ProgressService>();
 builder.Services.AddScoped<LearningRecommendationService>();
 builder.Services.AddScoped<LearningPlanService>();
+builder.Services.AddScoped<ReviewQueueService>();
 builder.Services.AddScoped<StudyService>();
 builder.Services.AddScoped<StudyGenerationService>();
 
@@ -159,6 +160,7 @@ PrepBriefEndpoints.Map(app);
 StudyEndpoints.Map(app);
 CodingEndpoints.Map(app);
 ProgressEndpoints.Map(app);
+ReviewEndpoints.Map(app);
 VoiceDiagnosticsEndpoints.Map(app);
 SettingsEndpoints.Map(app);
 GeminiKeyEndpoints.Map(app);

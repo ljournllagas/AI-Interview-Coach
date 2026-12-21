@@ -1,0 +1,1388 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using InterviewCoach.Domain.CareerProfiles;
+using InterviewCoach.Domain.Drills;
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.Progress;
+using InterviewCoach.Domain.Study;
+using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.IntegrationTests.Drills;
+using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace InterviewCoach.IntegrationTests.Progress;
+
+[Collection("api")]
+public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
+{
+    private const string Dotnet = "dotnet-backend-engineer";
+    private const string DotnetDisplay = ".NET Backend Engineer";
+    private const string Ai = "ai-engineer";
+    private const string AiDisplay = "AI Engineer";
+
+    private const string DefaultQuizJson = """
+        [{"id":"q1","prompt":"Prompt one","options":["A","B"],"correctOptionIndex":0,"explanation":"Explanation one"},{"id":"q2","prompt":"Prompt two","options":["A","B"],"correctOptionIndex":0,"explanation":"Explanation two"},{"id":"q3","prompt":"Prompt three","options":["A","B"],"correctOptionIndex":0,"explanation":"Explanation three"},{"id":"q4","prompt":"Prompt four","options":["A","B"],"correctOptionIndex":0,"explanation":"Explanation four"}]
+        """;
+
+    private static readonly DateTimeOffset Base = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        await using var db = factory.CreateDbContext();
+        await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await using var db = factory.CreateDbContext();
+        await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
+    }
+
+    [Fact]
+    public async Task Empty_queue_shape_and_manila_today_boundary()
+    {
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 21, 15, 59, 59, TimeSpan.Zero));
+        using var host = HostWithClock(clock);
+        var (client, _) = await ApiClient.SignedInAsync(host, email: UniqueEmail("review-empty"));
+
+        var empty = await GetReviewAsync(client);
+        Assert.Equal("2026-12-21", empty.GetProperty("today").GetString());
+        Assert.Equal(0, empty.GetProperty("totalCount").GetInt32());
+        var counts = empty.GetProperty("counts");
+        Assert.Equal(0, counts.GetProperty("learningPlan").GetInt32());
+        Assert.Equal(0, counts.GetProperty("quizMiss").GetInt32());
+        Assert.Equal(0, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(0, counts.GetProperty("total").GetInt32());
+        Assert.Equal(JsonValueKind.Null, empty.GetProperty("nextReviewAt").ValueKind);
+        Assert.Empty(empty.GetProperty("items").EnumerateArray());
+
+        clock.Now = new DateTimeOffset(2026, 12, 21, 16, 0, 0, TimeSpan.Zero);
+        var afterManilaMidnight = await GetReviewAsync(client);
+        Assert.Equal("2026-12-22", afterManilaMidnight.GetProperty("today").GetString());
+        Assert.Equal(0, afterManilaMidnight.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Key_free_no_consent_user_can_read_and_complete_a_review_item()
+    {
+        using var host = factory.WithConfig();
+        var email = UniqueEmail("review-noconsent");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        await SeedDrillRowAsync(
+            userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, DateTimeOffset.UtcNow.AddHours(-1));
+
+        var consent = await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/settings/consent", token, null);
+        Assert.Equal(HttpStatusCode.NoContent, consent.StatusCode);
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(1, queue.GetProperty("totalCount").GetInt32());
+        var item = Assert.Single(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal("drill", item.GetProperty("source").GetString());
+
+        var completed = await CompleteAsync(client, token, "drill", "ai-engineer:ai-rag-retrieval-quality");
+        Assert.Equal("drill", completed.GetProperty("source").GetString());
+        Assert.Equal("ai-engineer:ai-rag-retrieval-quality", completed.GetProperty("itemKey").GetString());
+    }
+
+    [Fact]
+    public async Task Learning_plan_item_due_completion_idempotency_progress_and_boundary()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-plan");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var planItemId = await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 8, Base.AddDays(-2));
+        var canonicalKey = planItemId.ToString("D").ToLowerInvariant();
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal("2026-12-21", queue.GetProperty("today").GetString());
+        Assert.Equal(1, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(1, counts.GetProperty("learningPlan").GetInt32());
+        Assert.Equal(0, counts.GetProperty("quizMiss").GetInt32());
+        Assert.Equal(0, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(1, counts.GetProperty("total").GetInt32());
+        Assert.Equal(JsonValueKind.Null, queue.GetProperty("nextReviewAt").ValueKind);
+        var item = Assert.Single(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal("learning_plan", item.GetProperty("source").GetString());
+        Assert.Equal(canonicalKey, item.GetProperty("itemKey").GetString());
+        Assert.Equal(Dotnet, item.GetProperty("profileKey").GetString());
+        Assert.Equal(DotnetDisplay, item.GetProperty("profileDisplayName").GetString());
+        Assert.Equal("dotnet.async-concurrency", item.GetProperty("competencyKey").GetString());
+        Assert.Equal("Async and concurrency", item.GetProperty("competencyDisplayName").GetString());
+        Assert.Equal("Async and concurrency", item.GetProperty("title").GetString());
+        Assert.Equal("Review due — practice this competency again.", item.GetProperty("description").GetString());
+        Assert.Equal(Base.AddDays(-1), item.GetProperty("dueAt").GetDateTimeOffset());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("drillId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("studyWorkspaceId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("studyLessonId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("quizQuestionId").ValueKind);
+
+        var progress = await GetPlanItemAsync(client, Dotnet, planItemId);
+        Assert.Equal(Base.AddDays(-1), progress.GetProperty("nextReviewAt").GetDateTimeOffset());
+        Assert.True(progress.GetProperty("reviewDue").GetBoolean());
+        Assert.Equal("developing", progress.GetProperty("mastery").GetString());
+        Assert.Equal(80, progress.GetProperty("masteryScore").GetInt32());
+        Assert.Equal(1, progress.GetProperty("evidenceCount").GetInt32());
+
+        var completed = await CompleteAsync(client, token, "learning_plan", canonicalKey.ToUpperInvariant());
+        Assert.Equal("learning_plan", completed.GetProperty("source").GetString());
+        Assert.Equal(canonicalKey, completed.GetProperty("itemKey").GetString());
+        Assert.Equal(Base, completed.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(1), completed.GetProperty("nextReviewAt").GetDateTimeOffset());
+        var completionId = Guid.Empty;
+        await WithUserDbAsync(userId, async db =>
+        {
+            var row = await db.ReviewCompletions.SingleAsync(Ct);
+            completionId = row.Id;
+            Assert.Equal("learning_plan", row.Source);
+            Assert.Equal(canonicalKey, row.ItemKey);
+            Assert.Equal(Base, row.CompletedAt);
+            Assert.Equal(Base.AddDays(1), row.NextReviewAt);
+            return true;
+        });
+
+        var suppressed = await GetReviewAsync(client);
+        Assert.Equal(0, suppressed.GetProperty("totalCount").GetInt32());
+        Assert.Empty(suppressed.GetProperty("items").EnumerateArray());
+        Assert.Equal(Base.AddDays(1), suppressed.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        var progressAfter = await GetPlanItemAsync(client, Dotnet, planItemId);
+        Assert.Equal(Base.AddDays(1), progressAfter.GetProperty("nextReviewAt").GetDateTimeOffset());
+        Assert.False(progressAfter.GetProperty("reviewDue").GetBoolean());
+        Assert.Equal("developing", progressAfter.GetProperty("mastery").GetString());
+        Assert.Equal(80, progressAfter.GetProperty("masteryScore").GetInt32());
+        Assert.Equal(1, progressAfter.GetProperty("evidenceCount").GetInt32());
+
+        var replay = await CompleteAsync(client, token, "learning_plan", canonicalKey);
+        Assert.Equal(Base, replay.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(1), replay.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddDays(1).AddTicks(-1);
+        Assert.Equal(0, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+        var stillActive = await CompleteAsync(client, token, "learning_plan", canonicalKey);
+        Assert.Equal(Base, stillActive.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.False((await GetPlanItemAsync(client, Dotnet, planItemId)).GetProperty("reviewDue").GetBoolean());
+
+        clock.Now = Base.AddDays(1);
+        var dueAtBoundary = await GetReviewAsync(client);
+        Assert.Equal(1, dueAtBoundary.GetProperty("totalCount").GetInt32());
+        Assert.Equal(JsonValueKind.Null, dueAtBoundary.GetProperty("nextReviewAt").ValueKind);
+        var boundaryItem = Assert.Single(dueAtBoundary.GetProperty("items").EnumerateArray());
+        Assert.Equal(Base.AddDays(1), boundaryItem.GetProperty("dueAt").GetDateTimeOffset());
+        Assert.True((await GetPlanItemAsync(client, Dotnet, planItemId)).GetProperty("reviewDue").GetBoolean());
+
+        var rescheduled = await CompleteAsync(client, token, "learning_plan", canonicalKey);
+        Assert.Equal(Base.AddDays(1), rescheduled.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), rescheduled.GetProperty("nextReviewAt").GetDateTimeOffset());
+        await WithUserDbAsync(userId, async db =>
+        {
+            var row = await db.ReviewCompletions.SingleAsync(Ct);
+            Assert.Equal(completionId, row.Id);
+            Assert.Equal(Base.AddDays(1), row.CompletedAt);
+            Assert.Equal(Base.AddDays(2), row.NextReviewAt);
+            Assert.Equal(0, await db.SkillAssessments.CountAsync(Ct));
+            return true;
+        });
+    }
+
+    [Theory]
+    [InlineData(new[] { 6, 6 }, 2, "developing", 60)]
+    [InlineData(new[] { 7, 7 }, 7, "proficient", 70)]
+    public async Task Learning_plan_completion_uses_two_or_seven_day_interval(
+        int[] evaluationScores,
+        int expectedDays,
+        string expectedMastery,
+        int expectedScore)
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-plan-interval");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var planItemId = await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        for (var index = 0; index < evaluationScores.Length; index++)
+        {
+            await SeedInterviewEvidenceAsync(
+                userId,
+                Dotnet,
+                "dotnet.async-concurrency",
+                evaluationScores[index],
+                Base.AddDays(-10 - index));
+        }
+
+        var queue = await GetReviewAsync(client);
+        var item = Assert.Single(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal("learning_plan", item.GetProperty("source").GetString());
+
+        var completed = await CompleteAsync(client, token, "learning_plan", planItemId.ToString("D"));
+        Assert.Equal(Base, completed.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(expectedDays), completed.GetProperty("nextReviewAt").GetDateTimeOffset());
+        var progress = await GetPlanItemAsync(client, Dotnet, planItemId);
+        Assert.Equal(expectedMastery, progress.GetProperty("mastery").GetString());
+        Assert.Equal(expectedScore, progress.GetProperty("masteryScore").GetInt32());
+        Assert.False(progress.GetProperty("reviewDue").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Learning_plan_items_order_hide_future_not_started_and_stale_and_report_next_review()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-plan-order");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 8, Base.AddDays(-5));
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.performance-reliability");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.performance-reliability", 8, Base.AddDays(-2));
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.csharp-type-system");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.csharp-type-system", 8, Base.AddDays(-2));
+        await SeedPlanItemAsync(userId, Ai, "ai.retrieval-search");
+        await SeedInterviewEvidenceAsync(userId, Ai, "ai.retrieval-search", 8, Base.AddDays(-2));
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.memory-gc");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.memory-gc", 8, Base);
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.authn-authz");
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.removed-key");
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(4, queue.GetProperty("totalCount").GetInt32());
+        Assert.Equal(4, queue.GetProperty("counts").GetProperty("learningPlan").GetInt32());
+        Assert.Equal(Base.AddDays(1), queue.GetProperty("nextReviewAt").GetDateTimeOffset());
+        var keys = queue.GetProperty("items").EnumerateArray()
+            .Select(item => $"{item.GetProperty("profileKey").GetString()}|{item.GetProperty("competencyKey").GetString()}")
+            .ToList();
+        Assert.Equal(
+            [
+                "dotnet-backend-engineer|dotnet.async-concurrency",
+                "ai-engineer|ai.retrieval-search",
+                "dotnet-backend-engineer|dotnet.csharp-type-system",
+                "dotnet-backend-engineer|dotnet.performance-reliability",
+            ],
+            keys);
+    }
+
+    [Fact]
+    public async Task Evidence_deletion_shortens_learning_plan_interval_and_reschedules_stale_completion()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-plan-shortening");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var planItemId = await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        var canonicalKey = planItemId.ToString("D");
+        var firstInterviewId = await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 7, Base.AddDays(-10));
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 7, Base.AddDays(-10).AddHours(1));
+
+        var initial = await GetReviewAsync(client);
+        Assert.Equal(1, initial.GetProperty("totalCount").GetInt32());
+        var completed = await CompleteAsync(client, token, "learning_plan", canonicalKey);
+        Assert.Equal(Base.AddDays(7), completed.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            await db.Interviews.Where(interview => interview.Id == firstInterviewId).ExecuteDeleteAsync(Ct);
+        });
+        await WithUserDbAsync(userId, async db =>
+        {
+            var row = await db.ReviewCompletions.SingleAsync(Ct);
+            Assert.Equal(Base.AddDays(7), row.NextReviewAt);
+            return true;
+        });
+
+        clock.Now = Base.AddDays(2);
+        var recomputedDue = await GetReviewAsync(client);
+        Assert.Equal(1, recomputedDue.GetProperty("totalCount").GetInt32());
+        var item = Assert.Single(recomputedDue.GetProperty("items").EnumerateArray());
+        Assert.Equal("learning_plan", item.GetProperty("source").GetString());
+        Assert.Equal(Base.AddDays(1), item.GetProperty("dueAt").GetDateTimeOffset());
+        var progress = await GetPlanItemAsync(client, Dotnet, planItemId);
+        Assert.Equal(Base.AddDays(1), progress.GetProperty("nextReviewAt").GetDateTimeOffset());
+        Assert.True(progress.GetProperty("reviewDue").GetBoolean());
+        Assert.Equal(1, progress.GetProperty("evidenceCount").GetInt32());
+
+        var rescheduled = await CompleteAsync(client, token, "learning_plan", canonicalKey);
+        Assert.Equal(Base.AddDays(2), rescheduled.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(3), rescheduled.GetProperty("nextReviewAt").GetDateTimeOffset());
+        await WithUserDbAsync(userId, async db =>
+        {
+            var row = await db.ReviewCompletions.SingleAsync(Ct);
+            Assert.Equal(Base.AddDays(2), row.CompletedAt);
+            Assert.Equal(Base.AddDays(3), row.NextReviewAt);
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Orphan_learning_plan_completion_after_item_completion_is_ignored_and_not_found()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-plan-orphan");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var planItemId = await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 8, Base.AddDays(-2));
+        var canonicalKey = planItemId.ToString("D");
+        await CompleteAsync(client, token, "learning_plan", canonicalKey);
+
+        var completed = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/learning-plan/items/{planItemId}/complete?careerProfileKey={Dotnet}",
+            token,
+            null);
+        Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(0, queue.GetProperty("totalCount").GetInt32());
+        await AssertReviewNotFoundAsync(
+            await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                "/api/v1/review/complete",
+                token,
+                new { source = "learning_plan", itemKey = canonicalKey }));
+        await WithUserDbAsync(userId, async db =>
+        {
+            Assert.Equal(1, await db.ReviewCompletions.CountAsync(Ct));
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Quiz_misses_come_from_latest_attempt_only_and_omit_answers()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-quiz");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (workspaceId, lessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, Dotnet, "dotnet.async-concurrency", "Lesson A");
+        await SeedAttemptAsync(userId, lessonId, Base.AddHours(-2), AnswersJson("q3"));
+        await SeedAttemptAsync(userId, lessonId, Base.AddHours(-1), AnswersJson("q1", "q2"));
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(2, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(0, counts.GetProperty("learningPlan").GetInt32());
+        Assert.Equal(2, counts.GetProperty("quizMiss").GetInt32());
+        Assert.Equal(0, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(2, counts.GetProperty("total").GetInt32());
+        Assert.Equal(JsonValueKind.Null, queue.GetProperty("nextReviewAt").ValueKind);
+        var items = queue.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(["q1", "q2"], items.Select(item => item.GetProperty("quizQuestionId").GetString()).ToList());
+        var expectedKeys = new[]
+        {
+            $"{lessonId:D}:q1",
+            $"{lessonId:D}:q2",
+        };
+        for (var index = 0; index < items.Count; index++)
+        {
+            var item = items[index];
+            Assert.Equal("quiz_miss", item.GetProperty("source").GetString());
+            Assert.Equal(expectedKeys[index], item.GetProperty("itemKey").GetString());
+            Assert.Equal(Dotnet, item.GetProperty("profileKey").GetString());
+            Assert.Equal(DotnetDisplay, item.GetProperty("profileDisplayName").GetString());
+            Assert.Equal("dotnet.async-concurrency", item.GetProperty("competencyKey").GetString());
+            Assert.Equal("Async and concurrency", item.GetProperty("competencyDisplayName").GetString());
+            Assert.Equal("Lesson A", item.GetProperty("title").GetString());
+            Assert.Equal("Missed in the latest quiz attempt.", item.GetProperty("description").GetString());
+            Assert.Equal(Base.AddHours(-1), item.GetProperty("dueAt").GetDateTimeOffset());
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("drillId").ValueKind);
+            Assert.Equal(workspaceId, item.GetProperty("studyWorkspaceId").GetGuid());
+            Assert.Equal(lessonId, item.GetProperty("studyLessonId").GetGuid());
+        }
+
+        var raw = await (await client.GetAsync("/api/v1/review", Ct)).Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain("Prompt one", raw, StringComparison.Ordinal);
+        Assert.DoesNotContain("Explanation one", raw, StringComparison.Ordinal);
+        Assert.DoesNotContain("prompt", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("options", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("correct", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("explanation", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(email, raw, StringComparison.Ordinal);
+
+        foreach (var key in expectedKeys)
+        {
+            var completed = await CompleteAsync(client, token, "quiz_miss", key);
+            Assert.Equal("quiz_miss", completed.GetProperty("source").GetString());
+            Assert.Equal(key, completed.GetProperty("itemKey").GetString());
+            Assert.Equal(Base, completed.GetProperty("completedAt").GetDateTimeOffset());
+            Assert.Equal(Base.AddDays(2), completed.GetProperty("nextReviewAt").GetDateTimeOffset());
+        }
+
+        var suppressed = await GetReviewAsync(client);
+        Assert.Equal(0, suppressed.GetProperty("totalCount").GetInt32());
+
+        clock.Now = Base.AddMinutes(5);
+        var replay = await CompleteAsync(client, token, "quiz_miss", expectedKeys[0]);
+        Assert.Equal(Base, replay.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), replay.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddHours(1);
+        await SeedAttemptAsync(userId, lessonId, Base.AddHours(1), AnswersJson("q1"));
+        var reMissed = await GetReviewAsync(client);
+        Assert.Equal(1, reMissed.GetProperty("totalCount").GetInt32());
+        var reMissedItem = Assert.Single(reMissed.GetProperty("items").EnumerateArray());
+        Assert.Equal("q1", reMissedItem.GetProperty("quizQuestionId").GetString());
+        Assert.Equal(Base.AddHours(1), reMissedItem.GetProperty("dueAt").GetDateTimeOffset());
+
+        var recompleted = await CompleteAsync(client, token, "quiz_miss", expectedKeys[0]);
+        Assert.Equal(Base.AddHours(1), recompleted.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddHours(1).AddDays(2), recompleted.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddHours(2);
+        await SeedAttemptAsync(userId, lessonId, Base.AddHours(2), AnswersJson());
+        var clean = await GetReviewAsync(client);
+        Assert.Equal(0, clean.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Quiz_misses_filter_legacy_corrupt_and_absent_ids_and_corrupt_answers()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-quiz-filter");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (_, filteredLessonId) = await SeedWorkspaceAndLessonAsync(userId, Dotnet, "dotnet.async-concurrency", "Filtered");
+        await SeedAttemptAsync(
+            userId,
+            filteredLessonId,
+            Base.AddHours(-1),
+            AnswersJson("question-1", "q0", "Q1", "q5", "q1"),
+            totalCount: 9,
+            correctCount: 3);
+        var (_, corruptLessonId) = await SeedWorkspaceAndLessonAsync(userId, Dotnet, "dotnet.async-concurrency", "Corrupt");
+        await SeedAttemptAsync(userId, corruptLessonId, Base.AddHours(-1), "{}");
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(1, queue.GetProperty("totalCount").GetInt32());
+        var item = Assert.Single(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal($"{filteredLessonId:D}:q1", item.GetProperty("itemKey").GetString());
+        Assert.Equal("q1", item.GetProperty("quizQuestionId").GetString());
+        Assert.Equal("Filtered", item.GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Quiz_miss_display_fallbacks_follow_study_link_resolution()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-quiz-display");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (staleWorkspaceId, staleLessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, Dotnet, "dotnet.removed-key", "Stale competency");
+        await SeedAttemptAsync(userId, staleLessonId, Base.AddHours(-3), AnswersJson("q1"));
+        var (topicWorkspaceId, topicLessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, null, "dotnet.async-concurrency", "Topic only");
+        await SeedAttemptAsync(userId, topicLessonId, Base.AddHours(-2), AnswersJson("q1"));
+        var (missingWorkspaceId, missingLessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, "missing-profile", "dotnet.async-concurrency", "Missing profile");
+        await SeedAttemptAsync(userId, missingLessonId, Base.AddHours(-1), AnswersJson("q1"));
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(3, queue.GetProperty("totalCount").GetInt32());
+        var items = queue.GetProperty("items").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("studyWorkspaceId").GetGuid(), item => item.Clone());
+
+        var stale = items[staleWorkspaceId];
+        Assert.Equal(Dotnet, stale.GetProperty("profileKey").GetString());
+        Assert.Equal(DotnetDisplay, stale.GetProperty("profileDisplayName").GetString());
+        Assert.Equal("dotnet.removed-key", stale.GetProperty("competencyKey").GetString());
+        Assert.Equal(JsonValueKind.Null, stale.GetProperty("competencyDisplayName").ValueKind);
+
+        var topic = items[topicWorkspaceId];
+        Assert.Equal(JsonValueKind.Null, topic.GetProperty("profileKey").ValueKind);
+        Assert.Equal(JsonValueKind.Null, topic.GetProperty("profileDisplayName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, topic.GetProperty("competencyKey").ValueKind);
+        Assert.Equal(JsonValueKind.Null, topic.GetProperty("competencyDisplayName").ValueKind);
+
+        var missing = items[missingWorkspaceId];
+        Assert.Equal(JsonValueKind.Null, missing.GetProperty("profileKey").ValueKind);
+        Assert.Equal(JsonValueKind.Null, missing.GetProperty("profileDisplayName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, missing.GetProperty("competencyKey").ValueKind);
+        Assert.Equal(JsonValueKind.Null, missing.GetProperty("competencyDisplayName").ValueKind);
+    }
+
+    [Fact]
+    public async Task Quiz_miss_completion_suppresses_re_dues_and_respects_isolation_and_cascade_delete()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var emailA = UniqueEmail("review-quiz-a");
+        var emailB = UniqueEmail("review-quiz-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var (workspaceId, lessonId) = await SeedWorkspaceAndLessonAsync(userIdA, Dotnet, "dotnet.async-concurrency", "Lesson A");
+        await SeedAttemptAsync(userIdA, lessonId, Base.AddHours(-1), AnswersJson("q1"));
+        var key = $"{lessonId:D}:q1";
+
+        Assert.Equal(0, (await GetReviewAsync(clientB)).GetProperty("totalCount").GetInt32());
+        await AssertReviewNotFoundAsync(
+            await ApiClient.SendAsync(
+                clientB,
+                HttpMethod.Post,
+                "/api/v1/review/complete",
+                tokenB,
+                new { source = "quiz_miss", itemKey = key }));
+
+        var completed = await CompleteAsync(clientA, tokenA, "quiz_miss", key);
+        Assert.Equal(Base.AddDays(2), completed.GetProperty("nextReviewAt").GetDateTimeOffset());
+        Assert.Equal(0, (await GetReviewAsync(clientA)).GetProperty("totalCount").GetInt32());
+
+        await ExecuteUserDbAsync(userIdA, async db =>
+        {
+            await db.StudyWorkspaces.Where(workspace => workspace.Id == workspaceId).ExecuteDeleteAsync(Ct);
+        });
+        Assert.Equal(0, (await GetReviewAsync(clientA)).GetProperty("totalCount").GetInt32());
+        await AssertReviewNotFoundAsync(
+            await ApiClient.SendAsync(
+                clientA,
+                HttpMethod.Post,
+                "/api/v1/review/complete",
+                tokenA,
+                new { source = "quiz_miss", itemKey = key }));
+        await WithUserDbAsync(userIdA, async db =>
+        {
+            Assert.Equal(1, await db.ReviewCompletions.CountAsync(Ct));
+            Assert.Equal(0, await db.StudyLessons.CountAsync(Ct));
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Drill_items_use_catalog_and_completion_redue_clear_and_profile_reset()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-drill");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        await SeedDrillRowAsync(userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-2));
+        await SeedDrillRowAsync(userId, Ai, "ai-eval-release-decision", "ai.offline-online-evaluation", InterviewDrillRatings.Solid, Base.AddHours(-1));
+        await SeedDrillRowAsync(userId, Dotnet, "dotnet-async-threadpool", "dotnet.async-concurrency", InterviewDrillRatings.Strong, Base.AddHours(-1));
+        await SeedDrillRowAsync(userId, Ai, "unknown-drill", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-1));
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(1, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(1, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(1, counts.GetProperty("total").GetInt32());
+        var item = Assert.Single(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal("drill", item.GetProperty("source").GetString());
+        Assert.Equal("ai-engineer:ai-rag-retrieval-quality", item.GetProperty("itemKey").GetString());
+        Assert.Equal(Ai, item.GetProperty("profileKey").GetString());
+        Assert.Equal(AiDisplay, item.GetProperty("profileDisplayName").GetString());
+        Assert.Equal("ai.retrieval-search", item.GetProperty("competencyKey").GetString());
+        Assert.Equal("Retrieval and search", item.GetProperty("competencyDisplayName").GetString());
+        Assert.Equal("A confidently wrong RAG answer", item.GetProperty("title").GetString());
+        Assert.Equal("Rated Needs more practice.", item.GetProperty("description").GetString());
+        Assert.Equal(Base.AddHours(-2), item.GetProperty("dueAt").GetDateTimeOffset());
+        Assert.Equal("ai-rag-retrieval-quality", item.GetProperty("drillId").GetString());
+
+        const string key = "ai-engineer:ai-rag-retrieval-quality";
+        var completed = await CompleteAsync(client, token, "drill", key);
+        Assert.Equal(Base, completed.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), completed.GetProperty("nextReviewAt").GetDateTimeOffset());
+        Assert.Equal(0, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+
+        clock.Now = Base.AddHours(1);
+        var replay = await CompleteAsync(client, token, "drill", key);
+        Assert.Equal(Base, replay.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), replay.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        var needsPractice = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Put,
+            $"/api/v1/interview-drill-progress/{Ai}/ai-rag-retrieval-quality",
+            token,
+            new { rating = "needs-practice" });
+        Assert.Equal(HttpStatusCode.OK, needsPractice.StatusCode);
+        var reDue = await GetReviewAsync(client);
+        Assert.Equal(1, reDue.GetProperty("totalCount").GetInt32());
+        var reDueItem = Assert.Single(reDue.GetProperty("items").EnumerateArray());
+        Assert.Equal(Base.AddHours(1), reDueItem.GetProperty("dueAt").GetDateTimeOffset());
+
+        var recompleted = await CompleteAsync(client, token, "drill", key);
+        Assert.Equal(Base.AddHours(1), recompleted.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddHours(1).AddDays(2), recompleted.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddHours(2);
+        var solid = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Put,
+            $"/api/v1/interview-drill-progress/{Ai}/ai-rag-retrieval-quality",
+            token,
+            new { rating = "solid" });
+        Assert.Equal(HttpStatusCode.OK, solid.StatusCode);
+        Assert.Equal(0, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+
+        var needsPracticeAgain = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Put,
+            $"/api/v1/interview-drill-progress/{Ai}/ai-rag-retrieval-quality",
+            token,
+            new { rating = "needs-practice" });
+        Assert.Equal(HttpStatusCode.OK, needsPracticeAgain.StatusCode);
+        Assert.Equal(1, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+
+        var reset = await ApiClient.SendAsync(client, HttpMethod.Delete, $"/api/v1/interview-drill-progress/{Ai}", token, null);
+        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+        Assert.Equal(0, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+        await WithUserDbAsync(userId, async db =>
+        {
+            Assert.Equal(1, await db.ReviewCompletions.CountAsync(Ct));
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Drill_falls_back_to_stored_keys_when_profile_is_not_current_and_is_user_scoped()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var emailA = UniqueEmail("review-drill-fallback-a");
+        var emailB = UniqueEmail("review-drill-fallback-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+
+        await SetProfileLifecycleAsync("engineering-manager", "retired");
+        try
+        {
+            await SeedDrillRowAsync(
+                userIdA,
+                "engineering-manager",
+                "em-delivery-risk",
+                "engineering.delivery-risk",
+                InterviewDrillRatings.NeedsPractice,
+                Base.AddHours(-2));
+
+            var queue = await GetReviewAsync(clientA);
+            Assert.Equal(1, queue.GetProperty("totalCount").GetInt32());
+            var item = Assert.Single(queue.GetProperty("items").EnumerateArray());
+            Assert.Equal("engineering-manager", item.GetProperty("profileKey").GetString());
+            Assert.Equal("engineering-manager", item.GetProperty("profileDisplayName").GetString());
+            Assert.Equal("engineering.delivery-risk", item.GetProperty("competencyKey").GetString());
+            Assert.Equal("engineering.delivery-risk", item.GetProperty("competencyDisplayName").GetString());
+            Assert.Equal("Two weeks from launch, the core feature slips", item.GetProperty("title").GetString());
+
+            Assert.Equal(0, (await GetReviewAsync(clientB)).GetProperty("totalCount").GetInt32());
+            await AssertReviewNotFoundAsync(
+                await ApiClient.SendAsync(
+                    clientB,
+                    HttpMethod.Post,
+                    "/api/v1/review/complete",
+                    tokenB,
+                    new { source = "drill", itemKey = "engineering-manager:em-delivery-risk" }));
+            var completed = await CompleteAsync(clientA, tokenA, "drill", "engineering-manager:em-delivery-risk");
+            Assert.Equal("drill", completed.GetProperty("source").GetString());
+        }
+        finally
+        {
+            await SetProfileLifecycleAsync("engineering-manager", "active");
+        }
+    }
+
+    private async Task SetProfileLifecycleAsync(string profileKey, string status)
+    {
+        await using var db = factory.CreateDbContext();
+        var profile = await db.CareerProfiles.SingleAsync(row => row.ProfileKey == profileKey, Ct);
+        profile.LifecycleStatus = status;
+        await db.SaveChangesAsync(Ct);
+    }
+
+    [Fact]
+    public async Task Session_round_robin_caps_at_five_with_full_counts_and_is_stable()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-session");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 8, Base.AddDays(-5));
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.performance-reliability");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.performance-reliability", 8, Base.AddDays(-4));
+
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(userId, Dotnet, "dotnet.async-concurrency", "Lesson A");
+        await SeedAttemptAsync(userId, lessonId, Base.AddHours(-1), AnswersJson("q1", "q2", "q3"));
+
+        await SeedDrillRowAsync(userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-3));
+        await SeedDrillRowAsync(userId, Ai, "ai-prompt-injection-support-agent", "ai.prompt-injection-privacy", InterviewDrillRatings.NeedsPractice, Base.AddHours(-2));
+        await SeedDrillRowAsync(userId, Ai, "ai-eval-release-decision", "ai.offline-online-evaluation", InterviewDrillRatings.NeedsPractice, Base.AddHours(-1));
+
+        var first = await GetReviewAsync(client);
+        Assert.Equal("2026-12-21", first.GetProperty("today").GetString());
+        Assert.Equal(8, first.GetProperty("totalCount").GetInt32());
+        var counts = first.GetProperty("counts");
+        Assert.Equal(2, counts.GetProperty("learningPlan").GetInt32());
+        Assert.Equal(3, counts.GetProperty("quizMiss").GetInt32());
+        Assert.Equal(3, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(8, counts.GetProperty("total").GetInt32());
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("nextReviewAt").ValueKind);
+        var items = first.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(5, items.Count);
+        Assert.Equal(
+            ["learning_plan", "quiz_miss", "drill", "learning_plan", "quiz_miss"],
+            items.Select(item => item.GetProperty("source").GetString()).ToList());
+        Assert.Equal("dotnet.async-concurrency", items[0].GetProperty("competencyKey").GetString());
+        Assert.Equal("q1", items[1].GetProperty("quizQuestionId").GetString());
+        Assert.Equal("ai-rag-retrieval-quality", items[2].GetProperty("drillId").GetString());
+        Assert.Equal("dotnet.performance-reliability", items[3].GetProperty("competencyKey").GetString());
+        Assert.Equal("q2", items[4].GetProperty("quizQuestionId").GetString());
+
+        var second = await GetReviewAsync(client);
+        Assert.Equal(first.GetRawText(), second.GetRawText());
+    }
+
+    [Fact]
+    public async Task Post_complete_validation_collects_errors_and_validates_shape()
+    {
+        using var host = factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host, email: UniqueEmail("review-validate"));
+
+        await AssertValidationErrorsAsync(
+            await PostRawAsync(client, token, "null"),
+            ("source", "Choose a review item source."),
+            ("itemKey", "Choose a review item."));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostRawAsync(client, token, "{not-json")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostRawAsync(client, token, "")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostRawAsync(client, token, "{\"source\": 5, \"itemKey\": 5}")).StatusCode);
+
+        foreach (var source in new[] { "", "  ", "other", "Drill", "Learning_Plan" })
+        {
+            await AssertValidationErrorsAsync(
+                await ApiClient.SendAsync(
+                    client,
+                    HttpMethod.Post,
+                    "/api/v1/review/complete",
+                    token,
+                    new { source, itemKey = Guid.NewGuid().ToString("D") }),
+                ("source", "Choose a review item source."));
+        }
+
+        await AssertValidationErrorsAsync(
+            await ApiClient.SendAsync(
+                client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "drill", itemKey = "  " }),
+            ("itemKey", "Choose a review item."));
+        await AssertValidationErrorsAsync(
+            await ApiClient.SendAsync(
+                client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "drill", itemKey = new string('a', 201) }),
+            ("itemKey", "Choose a review item."));
+
+        foreach (var (source, itemKey) in new[]
+                 {
+                     ("drill", "a"),
+                     ("drill", "a:b:c"),
+                     ("learning_plan", "a:b"),
+                     ("quiz_miss", "a:b"),
+                     ("quiz_miss", "123"),
+                 })
+        {
+            await AssertValidationErrorsAsync(
+                await ApiClient.SendAsync(
+                    client, HttpMethod.Post, "/api/v1/review/complete", token, new { source, itemKey }),
+                ("itemKey", "Choose a review item."));
+        }
+
+        foreach (var malformed in new[] { "???", "a:b:c", "a:", "a b:c", "a:b c" })
+        {
+            await AssertValidationErrorsAsync(
+                await ApiClient.SendAsync(
+                    client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "other", itemKey = malformed }),
+                ("source", "Choose a review item source."),
+                ("itemKey", "Choose a review item."));
+        }
+
+        foreach (var validKey in new[] { "a:b", Guid.NewGuid().ToString("D") })
+        {
+            await AssertValidationErrorsAsync(
+                await ApiClient.SendAsync(
+                    client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "other", itemKey = validKey }),
+                ("source", "Choose a review item source."));
+        }
+    }
+
+    [Fact]
+    public async Task Post_complete_accepts_canonical_forms_trims_whitespace_and_echoes_canonical_key()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-canonical");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var planItemId = await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 8, Base.AddDays(-2));
+        await SeedDrillRowAsync(userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-1));
+        var canonicalPlanKey = planItemId.ToString("D").ToLowerInvariant();
+
+        var bracedUppercase = $"  {{{planItemId.ToString("D").ToUpperInvariant()}}}  ";
+        var planCompleted = await CompleteAsync(client, token, "learning_plan", bracedUppercase);
+        Assert.Equal(canonicalPlanKey, planCompleted.GetProperty("itemKey").GetString());
+        Assert.Equal(Base, planCompleted.GetProperty("completedAt").GetDateTimeOffset());
+
+        var drillCompleted = await CompleteAsync(client, token, "drill", " ai-engineer:ai-rag-retrieval-quality ");
+        Assert.Equal("ai-engineer:ai-rag-retrieval-quality", drillCompleted.GetProperty("itemKey").GetString());
+
+        await WithUserDbAsync(userId, async db =>
+        {
+            var rows = await db.ReviewCompletions.AsNoTracking().ToListAsync(Ct);
+            Assert.Contains(rows, row => row.Source == "learning_plan" && row.ItemKey == canonicalPlanKey);
+            Assert.Contains(rows, row => row.Source == "drill" && row.ItemKey == "ai-engineer:ai-rag-retrieval-quality");
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Post_complete_returns_not_found_for_unknown_not_due_completed_other_profile_and_other_user_items()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var emailA = UniqueEmail("review-404-a");
+        var emailB = UniqueEmail("review-404-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+
+        await AssertNotFoundAsync(clientA, tokenA, "learning_plan", Guid.NewGuid().ToString("D"));
+
+        var futureItemId = await SeedPlanItemAsync(userIdA, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userIdA, Dotnet, "dotnet.async-concurrency", 8, Base);
+        await AssertNotFoundAsync(clientA, tokenA, "learning_plan", futureItemId.ToString("D"));
+
+        var notStartedId = await SeedPlanItemAsync(userIdA, Dotnet, "dotnet.csharp-type-system");
+        await AssertNotFoundAsync(clientA, tokenA, "learning_plan", notStartedId.ToString("D"));
+
+        var staleItemId = await SeedPlanItemAsync(userIdA, Dotnet, "dotnet.removed-key");
+        await AssertNotFoundAsync(clientA, tokenA, "learning_plan", staleItemId.ToString("D"));
+
+        var completedItemId = await SeedPlanItemAsync(userIdA, Dotnet, "dotnet.performance-reliability", status: "completed");
+        await AssertNotFoundAsync(clientA, tokenA, "learning_plan", completedItemId.ToString("D"));
+
+        var retiredItemId = await SeedPlanItemAsync(userIdA, Ai, "ai.retrieval-search");
+        await SeedInterviewEvidenceAsync(userIdA, Ai, "ai.retrieval-search", 8, Base.AddDays(-2));
+        await SetProfileLifecycleAsync(Ai, "retired");
+        try
+        {
+            await AssertNotFoundAsync(clientA, tokenA, "learning_plan", retiredItemId.ToString("D"));
+        }
+        finally
+        {
+            await SetProfileLifecycleAsync(Ai, "active");
+        }
+
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(userIdA, Dotnet, "dotnet.async-concurrency", "Lesson");
+        await SeedAttemptAsync(userIdA, lessonId, Base.AddHours(-1), AnswersJson("q1", "q5"));
+        await AssertNotFoundAsync(clientA, tokenA, "quiz_miss", $"{lessonId:D}:q2");
+        await AssertNotFoundAsync(clientA, tokenA, "quiz_miss", $"{lessonId:D}:q5");
+        var (_, noAttemptLessonId) = await SeedWorkspaceAndLessonAsync(userIdA, Dotnet, "dotnet.async-concurrency", "No attempt");
+        await AssertNotFoundAsync(clientA, tokenA, "quiz_miss", $"{noAttemptLessonId:D}:q1");
+
+        await AssertNotFoundAsync(clientA, tokenA, "drill", "ai-engineer:unknown-drill");
+        await AssertNotFoundAsync(clientA, tokenA, "drill", "ai-engineer:ai-prompt-injection-support-agent");
+        await SeedDrillRowAsync(userIdA, Ai, "ai-eval-release-decision", "ai.offline-online-evaluation", InterviewDrillRatings.Solid, Base.AddHours(-1));
+        await AssertNotFoundAsync(clientA, tokenA, "drill", "ai-engineer:ai-eval-release-decision");
+
+        await SeedDrillRowAsync(userIdA, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-1));
+        await AssertNotFoundAsync(clientB, tokenB, "drill", "ai-engineer:ai-rag-retrieval-quality");
+        await AssertNotFoundAsync(clientB, tokenB, "learning_plan", futureItemId.ToString("D"));
+    }
+
+    [Fact]
+    public async Task Auth_antiforgery_and_onboarding_gate_apply_to_review_routes()
+    {
+        using var host = factory.WithConfig();
+        using var anonymous = host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/v1/review", Ct)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await ApiClient.SendAsync(
+                anonymous,
+                HttpMethod.Post,
+                "/api/v1/review/complete",
+                null,
+                new { source = "drill", itemKey = "ai-engineer:ai-rag-retrieval-quality" })).StatusCode);
+
+        var (client, token) = await ApiClient.SignedInAsync(host, email: UniqueEmail("review-auth"));
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/review", Ct)).StatusCode);
+        var withoutToken = await PostRawAsync(client, null, "{\"source\":\"drill\",\"itemKey\":\"ai-engineer:ai-rag-retrieval-quality\"}");
+        Assert.Equal(HttpStatusCode.BadRequest, withoutToken.StatusCode);
+        Assert.Equal("application/problem+json", withoutToken.Content.Headers.ContentType?.MediaType);
+        Assert.NotEqual(0, token.Length);
+
+        var (onboardingClient, _) = await ApiClient.SignedInAsync(
+            host,
+            email: UniqueEmail("review-onboarding"),
+            completeOnboarding: false);
+        var blockedGet = await onboardingClient.GetAsync("/api/v1/review", Ct);
+        Assert.Equal(HttpStatusCode.Forbidden, blockedGet.StatusCode);
+        Assert.Equal("ONBOARDING_REQUIRED", (await ApiClient.ReadJson(blockedGet)).GetProperty("code").GetString());
+        var blockedPost = await ApiClient.SendAsync(
+            onboardingClient,
+            HttpMethod.Post,
+            "/api/v1/review/complete",
+            null,
+            new { source = "drill", itemKey = "ai-engineer:ai-rag-retrieval-quality" });
+        Assert.Equal(HttpStatusCode.Forbidden, blockedPost.StatusCode);
+        Assert.Equal("ONBOARDING_REQUIRED", (await ApiClient.ReadJson(blockedPost)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Concurrent_duplicate_completions_both_return_ok_and_leave_one_row()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-race");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        await SeedDrillRowAsync(userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-1));
+        const string key = "ai-engineer:ai-rag-retrieval-quality";
+
+        var responses = await Task.WhenAll(
+            ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "drill", itemKey = key }),
+            ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "drill", itemKey = key }));
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await ApiClient.ReadJson(response);
+            Assert.Equal("drill", body.GetProperty("source").GetString());
+            Assert.Equal(key, body.GetProperty("itemKey").GetString());
+        }
+
+        await WithUserDbAsync(userId, async db =>
+        {
+            var row = await db.ReviewCompletions.SingleAsync(Ct);
+            Assert.Equal("drill", row.Source);
+            Assert.Equal(key, row.ItemKey);
+            Assert.Equal(Base, row.CompletedAt);
+            Assert.Equal(Base.AddDays(2), row.NextReviewAt);
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Review_completion_writes_nothing_outside_review_completions()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-writes");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+
+        var planItemId = await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 8, Base.AddDays(-2));
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(userId, Dotnet, "dotnet.async-concurrency", "Lesson");
+        await SeedAttemptAsync(userId, lessonId, Base.AddHours(-1), AnswersJson("q1"));
+        await SeedDrillRowAsync(userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-1));
+
+        var before = await SnapshotCountsAsync(userId);
+        await CompleteAsync(client, token, "learning_plan", planItemId.ToString("D"));
+        await CompleteAsync(client, token, "quiz_miss", $"{lessonId:D}:q1");
+        await CompleteAsync(client, token, "drill", "ai-engineer:ai-rag-retrieval-quality");
+        var after = await SnapshotCountsAsync(userId);
+
+        Assert.Equal(before, after);
+        await WithUserDbAsync(userId, async db =>
+        {
+            Assert.Equal(3, await db.ReviewCompletions.CountAsync(Ct));
+            var planRow = await db.LearningPlanItems.AsNoTracking().SingleAsync(row => row.Id == planItemId, Ct);
+            Assert.Equal("active", planRow.Status);
+            Assert.Null(planRow.CompletedAt);
+            var drillRow = await db.InterviewDrillProgress.AsNoTracking().SingleAsync(Ct);
+            Assert.Equal(InterviewDrillRatings.NeedsPractice, drillRow.Rating);
+            Assert.Equal(Base.AddHours(-1), drillRow.UpdatedAt);
+            return true;
+        });
+    }
+
+    private sealed record TableCounts(
+        int SkillAssessments,
+        int LearningPlanItems,
+        int InterviewDrillProgress,
+        int StudyWorkspaces,
+        int StudyLessons,
+        int StudyQuizAttempts,
+        int Interviews,
+        int AnswerEvaluations,
+        int AiUsageLedger,
+        int AppSettings);
+
+    private async Task<TableCounts> SnapshotCountsAsync(Guid userId) =>
+        await WithUserDbAsync(userId, async db => new TableCounts(
+            await db.SkillAssessments.CountAsync(Ct),
+            await db.LearningPlanItems.CountAsync(Ct),
+            await db.InterviewDrillProgress.CountAsync(Ct),
+            await db.StudyWorkspaces.CountAsync(Ct),
+            await db.StudyLessons.CountAsync(Ct),
+            await db.StudyQuizAttempts.CountAsync(Ct),
+            await db.Interviews.CountAsync(Ct),
+            await db.AnswerEvaluations.CountAsync(Ct),
+            await db.AiUsageLedger.CountAsync(Ct),
+            await db.AppSettings.CountAsync(Ct)));
+
+    private static async Task AssertNotFoundAsync(HttpClient client, string token, string source, string itemKey)
+    {
+        await AssertReviewNotFoundAsync(
+            await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                "/api/v1/review/complete",
+                token,
+                new { source, itemKey }));
+    }
+
+    private static async Task AssertReviewNotFoundAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        Assert.Equal("REVIEW_ITEM_NOT_FOUND", body.GetProperty("code").GetString());
+        Assert.Equal("Review item not found.", body.GetProperty("detail").GetString());
+    }
+
+    private static async Task AssertValidationErrorsAsync(
+        HttpResponseMessage response,
+        params (string Field, string Message)[] expected)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        var errors = body.GetProperty("errors");
+        var fields = errors.EnumerateObject()
+            .Select(property => property.Name)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        Assert.Equal(
+            expected.Select(item => item.Field).Order(StringComparer.Ordinal).ToList(),
+            fields);
+        foreach (var (field, message) in expected)
+        {
+            Assert.Equal(message, errors.GetProperty(field).EnumerateArray().Single().GetString());
+        }
+    }
+
+    private async Task<HttpResponseMessage> PostRawAsync(HttpClient client, string? token, string body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/review/complete")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+        if (token is not null)
+        {
+            request.Headers.Add("X-CSRF-TOKEN", token);
+        }
+
+        return await client.SendAsync(request, Ct);
+    }
+
+    private static async Task<JsonElement> GetReviewAsync(HttpClient client)
+    {
+        var response = await client.GetAsync("/api/v1/review", Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ApiClient.ReadJson(response);
+    }
+
+    private static async Task<JsonElement> CompleteAsync(HttpClient client, string token, string source, string itemKey)
+    {
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/api/v1/review/complete",
+            token,
+            new { source, itemKey });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ApiClient.ReadJson(response);
+    }
+
+    private static async Task<JsonElement> GetPlanItemAsync(HttpClient client, string profileKey, Guid itemId)
+    {
+        var response = await client.GetAsync(
+            $"/api/v1/learning-plan?careerProfileKey={Uri.EscapeDataString(profileKey)}",
+            Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        return body.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == itemId)
+            .Clone();
+    }
+
+    private WebApplicationFactory<Program> HostWithClock(TimeProvider clock) =>
+        factory.WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton(clock)));
+
+    private static string UniqueEmail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@example.test";
+
+    private async Task<Guid> UserIdAsync(string email)
+    {
+        await using var db = factory.CreateDbContext();
+        return await db.Users
+            .Where(row => row.Email == email)
+            .Select(row => row.Id)
+            .SingleAsync(Ct);
+    }
+
+    private async Task<T> WithUserDbAsync<T>(Guid userId, Func<AppDbContext, Task<T>> action)
+    {
+        using var scope = ApiFactory.UserScope(userId);
+        await using var db = factory.CreateDbContextForUser(userId);
+        return await action(db);
+    }
+
+    private async Task ExecuteUserDbAsync(Guid userId, Func<AppDbContext, Task> action) =>
+        await WithUserDbAsync(userId, async db =>
+        {
+            await action(db);
+            return true;
+        });
+
+    private async Task<Guid> SeedPlanItemAsync(
+        Guid userId,
+        string profileKey,
+        string competencyKey,
+        string status = "active")
+    {
+        var itemId = Guid.NewGuid();
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            var profileId = await db.CareerProfiles
+                .Where(profile => profile.ProfileKey == profileKey)
+                .Select(profile => profile.Id)
+                .SingleAsync(Ct);
+            db.LearningPlanItems.Add(new LearningPlanItem
+            {
+                Id = itemId,
+                CareerProfileId = profileId,
+                CompetencyKey = competencyKey,
+                Status = status,
+                CreatedAt = Base,
+                UpdatedAt = Base,
+                CompletedAt = status == "completed" ? Base : null,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+        return itemId;
+    }
+
+    private async Task<Guid> SeedInterviewEvidenceAsync(
+        Guid userId,
+        string profileKey,
+        string competencyKey,
+        int evaluationScore,
+        DateTimeOffset at)
+    {
+        var interviewId = Guid.NewGuid();
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            var (profile, version) = await ProfileAsync(db, profileKey);
+            db.Interviews.Add(new Interview
+            {
+                Id = interviewId,
+                Status = InterviewStatuses.Ended,
+                CareerProfileKey = profile.ProfileKey,
+                CareerProfileId = profile.Id,
+                CareerProfileVersionId = version.Id,
+                ProfileVersionNumber = version.VersionNumber,
+                RubricVersion = version.RubricVersion,
+                Mode = InterviewModes.Interview,
+                Channel = InterviewChannels.Text,
+                TargetLevel = InterviewTargetLevels.Mid,
+                StartingLevel = InterviewTargetLevels.Mid,
+                TargetRoleTitle = "Engineer",
+                DurationLimitMinutes = 30,
+                Plan = "{}",
+                EndedAt = at,
+                LastCheckpointAt = at,
+                CreatedAt = at,
+                UpdatedAt = at,
+            });
+            var turnId = Guid.NewGuid();
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                Id = turnId,
+                InterviewId = interviewId,
+                Sequence = 1,
+                Question = "Question?",
+                Answer = "Answer.",
+                CompetencyKey = competencyKey,
+                QuestionType = "concept",
+                CreatedAt = at,
+                AnsweredAt = at,
+            });
+            await db.SaveChangesAsync(Ct);
+            db.AnswerEvaluations.Add(new AnswerEvaluation
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interviewId,
+                TurnId = turnId,
+                JudgedLevel = "mid",
+                RubricVersion = version.RubricVersion,
+                Scores = EvaluationJson(evaluationScore),
+                ModelId = "test-reasoning",
+                PromptVersion = "answer-eval-5",
+                CreatedAt = at,
+                UpdatedAt = at,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+        return interviewId;
+    }
+
+    private static async Task<(CareerProfile Profile, CareerProfileVersion Version)> ProfileAsync(
+        AppDbContext db,
+        string profileKey)
+    {
+        var profile = await db.CareerProfiles.AsNoTracking().SingleAsync(row => row.ProfileKey == profileKey, Ct);
+        var version = await db.CareerProfileVersions.AsNoTracking().SingleAsync(
+            row => row.CareerProfileId == profile.Id
+                && row.VersionNumber == profile.CurrentVersionNumber
+                && row.Status == "published",
+            Ct);
+        return (profile, version);
+    }
+
+    private static string EvaluationJson(int score) =>
+        $$"""{"dimensions":[{"key":"technical_accuracy","displayName":"Technical Accuracy","score":{{score}},"assessed":true,"evidence":"Evidence."}],"strengths":[],"weaknesses":[],"improvedAnswer":""}""";
+
+    private async Task<(Guid WorkspaceId, Guid LessonId)> SeedWorkspaceAndLessonAsync(
+        Guid userId,
+        string? profileKey,
+        string? competencyKey,
+        string title,
+        string quizJson = DefaultQuizJson)
+    {
+        var workspaceId = Guid.NewGuid();
+        var lessonId = Guid.NewGuid();
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            Guid? profileId = null;
+            if (profileKey is not null)
+            {
+                profileId = await db.CareerProfiles
+                    .Where(profile => profile.ProfileKey == profileKey)
+                    .Select(profile => (Guid?)profile.Id)
+                    .FirstOrDefaultAsync(Ct);
+            }
+
+            db.StudyWorkspaces.Add(new StudyWorkspace
+            {
+                Id = workspaceId,
+                Topic = "Topic",
+                CareerProfileId = profileId,
+                CompetencyKey = competencyKey,
+                CreatedAt = Base,
+                UpdatedAt = Base,
+            });
+            db.StudyLessons.Add(new StudyLesson
+            {
+                Id = lessonId,
+                StudyWorkspaceId = workspaceId,
+                LessonNumber = 1,
+                Title = title,
+                Quiz = quizJson,
+                CreatedAt = Base,
+                UpdatedAt = Base,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+        return (workspaceId, lessonId);
+    }
+
+    private async Task SeedAttemptAsync(
+        Guid userId,
+        Guid lessonId,
+        DateTimeOffset createdAt,
+        string answersJson,
+        int totalCount = 4,
+        int correctCount = 0)
+    {
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.StudyQuizAttempts.Add(new StudyQuizAttempt
+            {
+                Id = Guid.NewGuid(),
+                StudyLessonId = lessonId,
+                Answers = answersJson,
+                CorrectCount = correctCount,
+                TotalCount = totalCount,
+                CreatedAt = createdAt,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+    }
+
+    private static string AnswersJson(params string[] missedQuestionIds)
+    {
+        var missed = missedQuestionIds.ToHashSet(StringComparer.Ordinal);
+        var results = new List<object>();
+        foreach (var questionId in new[] { "q1", "q2", "q3", "q4" })
+        {
+            results.Add(new
+            {
+                questionId,
+                selectedOptionIndex = missed.Contains(questionId) ? 1 : 0,
+                correctOptionIndex = 0,
+                correct = !missed.Contains(questionId),
+                explanation = "Explanation",
+            });
+        }
+
+        foreach (var extra in missedQuestionIds.Where(id => id is not ("q1" or "q2" or "q3" or "q4")))
+        {
+            results.Add(new
+            {
+                questionId = extra,
+                selectedOptionIndex = 1,
+                correctOptionIndex = 0,
+                correct = false,
+                explanation = "Explanation",
+            });
+        }
+
+        return JsonSerializer.Serialize(results);
+    }
+
+    private async Task SeedDrillRowAsync(
+        Guid userId,
+        string profileKey,
+        string drillId,
+        string competencyKey,
+        string rating,
+        DateTimeOffset updatedAt)
+    {
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.InterviewDrillProgress.Add(new InterviewDrillProgress
+            {
+                Id = Guid.NewGuid(),
+                ProfileKey = profileKey,
+                DrillId = drillId,
+                CompetencyKey = competencyKey,
+                Rating = rating,
+                CreatedAt = updatedAt,
+                UpdatedAt = updatedAt,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+    }
+}
