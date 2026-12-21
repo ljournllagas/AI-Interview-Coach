@@ -1,9 +1,11 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Study;
 using InterviewCoach.Infrastructure.Persistence;
@@ -36,12 +38,14 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
     {
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM prep_bank_progress;", Ct);
     }
 
     public async ValueTask DisposeAsync()
     {
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM prep_bank_progress;", Ct);
     }
 
     [Fact]
@@ -58,6 +62,7 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(0, counts.GetProperty("learningPlan").GetInt32());
         Assert.Equal(0, counts.GetProperty("quizMiss").GetInt32());
         Assert.Equal(0, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(0, counts.GetProperty("prepBank").GetInt32());
         Assert.Equal(0, counts.GetProperty("total").GetInt32());
         Assert.Equal(JsonValueKind.Null, empty.GetProperty("nextReviewAt").ValueKind);
         Assert.Empty(empty.GetProperty("items").EnumerateArray());
@@ -754,6 +759,254 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Prep_bank_round_robin_mixes_four_sources_and_counts_prep_bank()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-four");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 8, Base.AddDays(-5));
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(userId, Dotnet, "dotnet.async-concurrency", "Lesson");
+        await SeedAttemptAsync(userId, lessonId, Base.AddHours(-1), AnswersJson("q1"));
+        await SeedDrillRowAsync(userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-3));
+        const string firstKey = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1";
+        const string secondKey = "dotnet-backend-engineer:dotnet.csharp-type-system:mid:1";
+        await SeedPrepBankRowAsync(userId, Dotnet, firstKey, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-3));
+        await SeedPrepBankRowAsync(userId, Dotnet, secondKey, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-2));
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(5, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(1, counts.GetProperty("learningPlan").GetInt32());
+        Assert.Equal(1, counts.GetProperty("quizMiss").GetInt32());
+        Assert.Equal(1, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(2, counts.GetProperty("prepBank").GetInt32());
+        Assert.Equal(5, counts.GetProperty("total").GetInt32());
+        var items = queue.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(5, items.Count);
+        Assert.Equal(
+            ["learning_plan", "quiz_miss", "drill", "prep_bank", "prep_bank"],
+            items.Select(item => item.GetProperty("source").GetString()).ToList());
+        Assert.Equal(firstKey, items[3].GetProperty("itemKey").GetString());
+        Assert.Equal(secondKey, items[4].GetProperty("itemKey").GetString());
+        Assert.Equal(queue.GetRawText(), (await GetReviewAsync(client)).GetRawText());
+    }
+
+    [Fact]
+    public async Task Prep_bank_due_items_derive_only_from_needs_practice_and_resolve_current_bank()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-prep-due");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+
+        const string dotnetJunior = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1";
+        const string dotnetSenior = "dotnet-backend-engineer:dotnet.csharp-type-system:senior:1";
+        const string dotnetMid = "dotnet-backend-engineer:dotnet.csharp-type-system:mid:1";
+        const string dotnetGc = "dotnet-backend-engineer:dotnet.memory-gc:junior:1";
+        const string aiJunior = "ai-engineer:ai.llm-mechanics:junior:1";
+        var expectedDotnet = await PrepBankItemAsync(client, Dotnet, dotnetJunior);
+        var expectedSenior = await PrepBankItemAsync(client, Dotnet, dotnetSenior);
+        var expectedAi = await PrepBankItemAsync(client, Ai, aiJunior);
+
+        await SeedPrepBankRowAsync(userId, Dotnet, dotnetJunior, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-3), saved: true, draft: "private draft");
+        await SeedPrepBankRowAsync(userId, Dotnet, dotnetSenior, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-2));
+        await SeedPrepBankRowAsync(userId, Dotnet, dotnetMid, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-2));
+        await SeedPrepBankRowAsync(userId, Dotnet, dotnetGc, "dotnet.memory-gc", PrepBankRatings.NeedsPractice, Base.AddHours(-2));
+        await SeedPrepBankRowAsync(userId, Ai, aiJunior, "ai.llm-mechanics", PrepBankRatings.NeedsPractice, Base.AddHours(-2));
+        await SeedPrepBankRowAsync(userId, Dotnet, "dotnet-backend-engineer:dotnet.csharp-type-system:mid:2", "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-2));
+        await SeedPrepBankRowAsync(userId, "missing-profile", "missing-profile:foo.bar:junior:1", "foo.bar", PrepBankRatings.NeedsPractice, Base.AddHours(-2));
+        await SeedPrepBankRowAsync(userId, Dotnet, "dotnet-backend-engineer:dotnet.csharp-type-system:senior:2", "dotnet.csharp-type-system", PrepBankRatings.GotIt, Base.AddHours(-2));
+        await SeedPrepBankRowAsync(userId, Dotnet, "dotnet-backend-engineer:dotnet.memory-gc:mid:1", "dotnet.memory-gc", null, null, saved: true, draft: "bookmark only");
+        await SeedPrepBankCompletionAsync(userId, dotnetMid, Base.AddHours(-3), Base.AddHours(20));
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(5, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(5, counts.GetProperty("prepBank").GetInt32());
+        Assert.Equal(0, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(5, counts.GetProperty("total").GetInt32());
+        var items = queue.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(
+            [dotnetJunior, aiJunior, dotnetMid, dotnetSenior, dotnetGc],
+            items.Select(item => item.GetProperty("itemKey").GetString()).ToList());
+
+        var first = items[0];
+        Assert.Equal("prep_bank", first.GetProperty("source").GetString());
+        Assert.Equal(dotnetJunior, first.GetProperty("itemKey").GetString());
+        Assert.Equal(Dotnet, first.GetProperty("profileKey").GetString());
+        Assert.Equal(DotnetDisplay, first.GetProperty("profileDisplayName").GetString());
+        Assert.Equal("dotnet.csharp-type-system", first.GetProperty("competencyKey").GetString());
+        Assert.Equal(expectedDotnet.CompetencyDisplayName, first.GetProperty("competencyDisplayName").GetString());
+        Assert.Equal(expectedDotnet.Question, first.GetProperty("title").GetString());
+        Assert.Equal("Rated Needs practice.", first.GetProperty("description").GetString());
+        Assert.Equal(Base.AddHours(-3), first.GetProperty("dueAt").GetDateTimeOffset());
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("drillId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("studyWorkspaceId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("studyLessonId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("quizQuestionId").ValueKind);
+        Assert.Equal(expectedSenior.Question, items[3].GetProperty("title").GetString());
+        Assert.Equal(expectedAi.Question, items[1].GetProperty("title").GetString());
+        Assert.DoesNotContain("private draft", queue.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("bookmark only", queue.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"answerDraft\"", queue.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"saved\"", queue.GetRawText(), StringComparison.Ordinal);
+
+        // A completion older than the latest rating does not suppress the item.
+        Assert.Equal(dotnetMid, items[2].GetProperty("itemKey").GetString());
+        Assert.Contains(items, item => item.GetProperty("itemKey").GetString() == dotnetGc);
+        var completed = await CompleteAsync(client, token, "prep_bank", dotnetJunior);
+        Assert.Equal("prep_bank", completed.GetProperty("source").GetString());
+        Assert.Equal(dotnetJunior, completed.GetProperty("itemKey").GetString());
+        Assert.Equal(Base, completed.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), completed.GetProperty("nextReviewAt").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task Prep_bank_completion_suppression_replay_redue_clear_404_and_concurrency()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-prep-complete");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        const string key = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1";
+        const string secondKey = "dotnet-backend-engineer:dotnet.csharp-type-system:senior:1";
+        await SeedPrepBankRowAsync(userId, Dotnet, key, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-1));
+        await SeedPrepBankRowAsync(userId, Dotnet, secondKey, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-1));
+
+        var consent = await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/settings/consent", token, null);
+        Assert.Equal(HttpStatusCode.NoContent, consent.StatusCode);
+
+        Assert.Equal(2, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+        var completed = await CompleteAsync(client, token, "prep_bank", $" {key} ");
+        Assert.Equal(key, completed.GetProperty("itemKey").GetString());
+        Assert.Equal(Base, completed.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), completed.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        var concurrent = await Task.WhenAll(
+            ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "prep_bank", itemKey = secondKey }),
+            ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "prep_bank", itemKey = secondKey }));
+        foreach (var response in concurrent)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(secondKey, (await ApiClient.ReadJson(response)).GetProperty("itemKey").GetString());
+        }
+
+        Assert.Equal(0, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+        await WithUserDbAsync(userId, async db =>
+        {
+            Assert.Equal(2, await db.ReviewCompletions.CountAsync(Ct));
+            return true;
+        });
+
+        clock.Now = Base.AddHours(1);
+        var replay = await CompleteAsync(client, token, "prep_bank", key);
+        Assert.Equal(Base, replay.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), replay.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddDays(2);
+        Assert.Equal(2, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+        var rescheduled = await CompleteAsync(client, token, "prep_bank", key);
+        Assert.Equal(Base.AddDays(2), rescheduled.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(4), rescheduled.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddDays(2).AddHours(1);
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            var row = await db.PrepBankProgress.SingleAsync(item => item.QuestionId == key, Ct);
+            row.RatedAt = clock.Now;
+            row.UpdatedAt = clock.Now;
+            await db.SaveChangesAsync(Ct);
+        });
+        var reDued = await GetReviewAsync(client);
+        Assert.Equal(2, reDued.GetProperty("totalCount").GetInt32());
+        var reDuedItem = reDued.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("itemKey").GetString() == key);
+        Assert.Equal(clock.Now, reDuedItem.GetProperty("dueAt").GetDateTimeOffset());
+        var recompleted = await CompleteAsync(client, token, "prep_bank", key);
+        Assert.Equal(clock.Now, recompleted.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(clock.Now.AddDays(2), recompleted.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            var row = await db.PrepBankProgress.SingleAsync(item => item.QuestionId == key, Ct);
+            row.Rating = PrepBankRatings.GotIt;
+            await db.SaveChangesAsync(Ct);
+        });
+        var afterGotIt = await GetReviewAsync(client);
+        Assert.Equal(1, afterGotIt.GetProperty("totalCount").GetInt32());
+        await AssertNotFoundAsync(client, token, "prep_bank", key);
+
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            var row = await db.PrepBankProgress.SingleAsync(item => item.QuestionId == secondKey, Ct);
+            row.Rating = null;
+            row.RatedAt = null;
+            await db.SaveChangesAsync(Ct);
+        });
+        Assert.Equal(0, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+        await AssertNotFoundAsync(client, token, "prep_bank", secondKey);
+        await AssertNotFoundAsync(client, token, "prep_bank", "dotnet-backend-engineer:dotnet.csharp-type-system:mid:1");
+        await WithUserDbAsync(userId, async db =>
+        {
+            Assert.Equal(2, await db.ReviewCompletions.CountAsync(Ct));
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Prep_bank_stale_rows_unknown_ids_cross_user_and_orphans_are_ignored()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var emailA = UniqueEmail("review-prep-stale-a");
+        var emailB = UniqueEmail("review-prep-stale-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var userIdB = await UserIdAsync(emailB);
+
+        const string validKey = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1";
+        const string unknownId = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:9";
+        const string retiredProfileId = "engineering-manager:engineering.people-management:junior:1";
+        await SeedPrepBankRowAsync(userIdA, Dotnet, validKey, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-1));
+        await SeedPrepBankRowAsync(userIdA, Dotnet, unknownId, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-1));
+        await SeedPrepBankRowAsync(userIdA, "engineering-manager", retiredProfileId, "engineering.people-management", PrepBankRatings.NeedsPractice, Base.AddHours(-1));
+        await SeedPrepBankCompletionAsync(userIdA, "ai-engineer:ai.llm-mechanics:junior:1", Base, Base.AddDays(2));
+
+        Assert.Equal(0, (await GetReviewAsync(clientB)).GetProperty("totalCount").GetInt32());
+        await AssertNotFoundAsync(clientB, tokenB, "prep_bank", validKey);
+
+        await SetProfileLifecycleAsync("engineering-manager", "retired");
+        try
+        {
+            var queueA = await GetReviewAsync(clientA);
+            Assert.Equal(1, queueA.GetProperty("totalCount").GetInt32());
+            var item = Assert.Single(queueA.GetProperty("items").EnumerateArray());
+            Assert.Equal(validKey, item.GetProperty("itemKey").GetString());
+            await AssertNotFoundAsync(clientA, tokenA, "prep_bank", unknownId);
+            await AssertNotFoundAsync(clientA, tokenA, "prep_bank", retiredProfileId);
+            await AssertNotFoundAsync(clientA, tokenA, "prep_bank", "ai-engineer:ai.llm-mechanics:junior:1");
+            await AssertNotFoundAsync(clientA, tokenA, "prep_bank", "unknown:profile:junior:1");
+        }
+        finally
+        {
+            await SetProfileLifecycleAsync("engineering-manager", "active");
+        }
+
+        await WithUserDbAsync(userIdA, async db =>
+        {
+            Assert.Equal(1, await db.ReviewCompletions.CountAsync(Ct));
+            return true;
+        });
+    }
+
+    [Fact]
     public async Task Post_complete_validation_collects_errors_and_validates_shape()
     {
         using var host = factory.WithConfig();
@@ -793,6 +1046,12 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
                  {
                      ("drill", "a"),
                      ("drill", "a:b:c"),
+                     ("prep_bank", "a:b:c"),
+                     ("prep_bank", "a:b:Junior:1"),
+                     ("prep_bank", "a:b:junior:0"),
+                     ("prep_bank", "a:b:junior:1:extra"),
+                     ("prep_bank", "a:b:junior:01"),
+                     ("prep_bank", "a b:c:junior:1"),
                      ("learning_plan", "a:b"),
                      ("quiz_miss", "a:b"),
                      ("quiz_miss", "123"),
@@ -804,7 +1063,7 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
                 ("itemKey", "Choose a review item."));
         }
 
-        foreach (var malformed in new[] { "???", "a:b:c", "a:", "a b:c", "a:b c" })
+        foreach (var malformed in new[] { "???", "a:b:c", "a:", "a b:c", "a:b c", "a:b:Junior:1" })
         {
             await AssertValidationErrorsAsync(
                 await ApiClient.SendAsync(
@@ -813,7 +1072,12 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
                 ("itemKey", "Choose a review item."));
         }
 
-        foreach (var validKey in new[] { "a:b", Guid.NewGuid().ToString("D") })
+        foreach (var validKey in new[]
+                 {
+                     "a:b",
+                     Guid.NewGuid().ToString("D"),
+                     "dotnet-backend-engineer:dotnet.async-concurrency:junior:1",
+                 })
         {
             await AssertValidationErrorsAsync(
                 await ApiClient.SendAsync(
@@ -997,23 +1261,35 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         var (_, lessonId) = await SeedWorkspaceAndLessonAsync(userId, Dotnet, "dotnet.async-concurrency", "Lesson");
         await SeedAttemptAsync(userId, lessonId, Base.AddHours(-1), AnswersJson("q1"));
         await SeedDrillRowAsync(userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-1));
+        await SeedPrepBankRowAsync(
+            userId,
+            Dotnet,
+            "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1",
+            "dotnet.csharp-type-system",
+            PrepBankRatings.NeedsPractice,
+            Base.AddHours(-1));
 
         var before = await SnapshotCountsAsync(userId);
         await CompleteAsync(client, token, "learning_plan", planItemId.ToString("D"));
         await CompleteAsync(client, token, "quiz_miss", $"{lessonId:D}:q1");
         await CompleteAsync(client, token, "drill", "ai-engineer:ai-rag-retrieval-quality");
+        await CompleteAsync(client, token, "prep_bank", "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1");
         var after = await SnapshotCountsAsync(userId);
 
         Assert.Equal(before, after);
         await WithUserDbAsync(userId, async db =>
         {
-            Assert.Equal(3, await db.ReviewCompletions.CountAsync(Ct));
+            Assert.Equal(4, await db.ReviewCompletions.CountAsync(Ct));
             var planRow = await db.LearningPlanItems.AsNoTracking().SingleAsync(row => row.Id == planItemId, Ct);
             Assert.Equal("active", planRow.Status);
             Assert.Null(planRow.CompletedAt);
             var drillRow = await db.InterviewDrillProgress.AsNoTracking().SingleAsync(Ct);
             Assert.Equal(InterviewDrillRatings.NeedsPractice, drillRow.Rating);
             Assert.Equal(Base.AddHours(-1), drillRow.UpdatedAt);
+            var prepRow = await db.PrepBankProgress.AsNoTracking().SingleAsync(Ct);
+            Assert.Equal(PrepBankRatings.NeedsPractice, prepRow.Rating);
+            Assert.Equal(Base.AddHours(-1), prepRow.RatedAt);
+            Assert.Equal(Base.AddHours(-1), prepRow.UpdatedAt);
             return true;
         });
     }
@@ -1134,6 +1410,7 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         int SkillAssessments,
         int LearningPlanItems,
         int InterviewDrillProgress,
+        int PrepBankProgress,
         int StudyWorkspaces,
         int StudyLessons,
         int StudyQuizAttempts,
@@ -1147,6 +1424,7 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
             await db.SkillAssessments.CountAsync(Ct),
             await db.LearningPlanItems.CountAsync(Ct),
             await db.InterviewDrillProgress.CountAsync(Ct),
+            await db.PrepBankProgress.CountAsync(Ct),
             await db.StudyWorkspaces.CountAsync(Ct),
             await db.StudyLessons.CountAsync(Ct),
             await db.StudyQuizAttempts.CountAsync(Ct),
@@ -1472,6 +1750,72 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         }
 
         return JsonSerializer.Serialize(results);
+    }
+
+    private static async Task<(string Question, string CompetencyDisplayName, int ProfileVersion)> PrepBankItemAsync(
+        HttpClient client,
+        string profileKey,
+        string itemId)
+    {
+        var response = await client.GetAsync($"/api/v1/interview-prep/{profileKey}", Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        var item = body.GetProperty("items").EnumerateArray()
+            .Single(row => row.GetProperty("id").GetString() == itemId);
+        return (
+            item.GetProperty("question").GetString()!,
+            item.GetProperty("competencyDisplayName").GetString()!,
+            body.GetProperty("profileVersion").GetInt32());
+    }
+
+    private async Task SeedPrepBankRowAsync(
+        Guid userId,
+        string profileKey,
+        string questionId,
+        string competencyKey,
+        string? rating,
+        DateTimeOffset? ratedAt,
+        bool saved = false,
+        string? draft = null)
+    {
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.PrepBankProgress.Add(new PrepBankProgress
+            {
+                Id = Guid.NewGuid(),
+                ProfileKey = profileKey,
+                ProfileVersion = 1,
+                QuestionId = questionId,
+                CompetencyKey = competencyKey,
+                Rating = rating,
+                AnswerDraft = draft,
+                Saved = saved,
+                RatedAt = ratedAt,
+                CreatedAt = ratedAt ?? Base,
+                UpdatedAt = ratedAt ?? Base,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+    }
+
+    private async Task SeedPrepBankCompletionAsync(
+        Guid userId,
+        string itemKey,
+        DateTimeOffset completedAt,
+        DateTimeOffset nextReviewAt)
+    {
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.ReviewCompletions.Add(new ReviewCompletion
+            {
+                Id = Guid.NewGuid(),
+                Source = ReviewQueueRules.SourcePrepBank,
+                ItemKey = itemKey,
+                CompletedAt = completedAt,
+                NextReviewAt = nextReviewAt,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
     }
 
     private async Task SeedDrillRowAsync(

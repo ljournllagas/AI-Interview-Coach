@@ -10,6 +10,8 @@ public static class ReviewQueueRules
 
     public const string SourceDrill = "drill";
 
+    public const string SourcePrepBank = "prep_bank";
+
     public const int MaxSessionItems = 5;
 
     public static TimeSpan WeakReviewInterval => LearningPlanRules.ReviewInterval(2, null);
@@ -46,7 +48,28 @@ public static class ReviewQueueRules
     public static string? CanonicalizeSource(string? source)
     {
         var trimmed = source?.Trim();
-        return trimmed is SourceLearningPlan or SourceQuizMiss or SourceDrill ? trimmed : null;
+        return trimmed is SourceLearningPlan or SourceQuizMiss or SourceDrill or SourcePrepBank
+            ? trimmed
+            : null;
+    }
+
+    public static bool IsPrepBankKeySyntax(string? itemKey)
+    {
+        var trimmed = itemKey?.Trim();
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Length > 200)
+        {
+            return false;
+        }
+
+        var segments = trimmed.Split(':');
+        if (segments.Length != 4
+            || segments.Any(segment => !IsSegmentToken(segment))
+            || segments[2] is not ("junior" or "mid" or "senior"))
+        {
+            return false;
+        }
+
+        return IsPositiveIntegerSegment(segments[3]);
     }
 
     public static bool IsCanonicalQuestionId(string? questionId)
@@ -80,7 +103,7 @@ public static class ReviewQueueRules
             return true;
         }
 
-        return TrySplitTwoSegments(trimmed, out var first, out var second);
+        return TrySplitTwoSegments(trimmed, out _, out _) || IsPrepBankKeySyntax(trimmed);
     }
 
     public static bool TryCanonicalizeItemKey(string? source, string? itemKey, out string canonicalKey)
@@ -124,6 +147,15 @@ public static class ReviewQueueRules
                 canonicalKey = DrillKey(profileKey, drillId);
                 return true;
 
+            case SourcePrepBank:
+                if (!IsPrepBankKeySyntax(trimmedKey))
+                {
+                    return false;
+                }
+
+                canonicalKey = trimmedKey;
+                return true;
+
             default:
                 return false;
         }
@@ -133,9 +165,10 @@ public static class ReviewQueueRules
         IReadOnlyList<T> learningPlan,
         IReadOnlyList<T> quizMiss,
         IReadOnlyList<T> drill,
+        IReadOnlyList<T> prepBank,
         int maxItems = MaxSessionItems)
     {
-        IReadOnlyList<T>[] sources = [learningPlan, quizMiss, drill];
+        IReadOnlyList<T>[] sources = [learningPlan, quizMiss, drill, prepBank];
         var indices = new int[sources.Length];
         var selected = new List<T>(maxItems);
         var progressed = true;
@@ -173,6 +206,24 @@ public static class ReviewQueueRules
 
     private static bool IsSegmentToken(string value) =>
         value.Length > 0 && !value.Any(character => char.IsWhiteSpace(character) || character == ':');
+
+    private static bool IsPositiveIntegerSegment(string value)
+    {
+        if (value.Length == 0 || value[0] is < '1' or > '9')
+        {
+            return false;
+        }
+
+        for (var index = 1; index < value.Length; index++)
+        {
+            if (value[index] is < '0' or > '9')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static bool TryParseGuidSegment(string segment, out Guid id)
     {

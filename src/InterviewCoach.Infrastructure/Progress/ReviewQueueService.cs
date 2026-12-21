@@ -1,9 +1,12 @@
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.PrepBank;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Drills;
+using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Infrastructure.Drills;
 using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.PrepBank;
 using InterviewCoach.Infrastructure.Study;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -13,13 +16,16 @@ namespace InterviewCoach.Infrastructure.Progress;
 public sealed class ReviewQueueService(
     AppDbContext db,
     TimeProvider clock,
-    LearningPlanService learningPlans)
+    LearningPlanService learningPlans,
+    PrepBankQueries prepBanks)
 {
     private const string LearningPlanDescription = "Review due — practice this competency again.";
 
     private const string QuizMissDescription = "Missed in the latest quiz attempt.";
 
     private const string DrillDescription = "Rated Needs more practice.";
+
+    private const string PrepBankDescription = "Rated Needs practice.";
 
     public async Task<DocumentOutcome<ReviewQueueView>> GetAsync(CancellationToken ct)
     {
@@ -28,12 +34,14 @@ public sealed class ReviewQueueService(
         var (learningPlanItems, nextReviewAt) = await BuildLearningPlanItemsAsync(now, completions, ct);
         var quizItems = await BuildQuizMissItemsAsync(now, completions, ct);
         var drillItems = await BuildDrillItemsAsync(now, completions, ct);
-        var items = ReviewQueueRules.SelectSession(learningPlanItems, quizItems, drillItems);
+        var prepBankItems = await BuildPrepBankItemsAsync(now, completions, ct);
+        var items = ReviewQueueRules.SelectSession(learningPlanItems, quizItems, drillItems, prepBankItems);
         var counts = new ReviewSourceCounts(
             learningPlanItems.Count,
             quizItems.Count,
             drillItems.Count,
-            learningPlanItems.Count + quizItems.Count + drillItems.Count);
+            prepBankItems.Count,
+            learningPlanItems.Count + quizItems.Count + drillItems.Count + prepBankItems.Count);
         return new DocumentOutcome<ReviewQueueView>.Ok(
             new ReviewQueueView(ReviewQueueRules.ManilaToday(now), counts.Total, items, counts, nextReviewAt));
     }
@@ -77,7 +85,8 @@ public sealed class ReviewQueueService(
         {
             ReviewQueueRules.SourceLearningPlan => await CompleteLearningPlanAsync(canonicalKey, now, ct),
             ReviewQueueRules.SourceQuizMiss => await CompleteQuizMissAsync(canonicalKey, now, ct),
-            _ => await CompleteDrillAsync(canonicalKey, now, ct),
+            ReviewQueueRules.SourceDrill => await CompleteDrillAsync(canonicalKey, now, ct),
+            _ => await CompletePrepBankAsync(canonicalKey, now, ct),
         };
     }
 
@@ -432,6 +441,95 @@ public sealed class ReviewQueueService(
             .ToList();
     }
 
+    private async Task<IReadOnlyList<ReviewItemView>> BuildPrepBankItemsAsync(
+        DateTimeOffset now,
+        IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        CancellationToken ct)
+    {
+        var progressRows = await db.PrepBankProgress
+            .AsNoTracking()
+            .Where(row => row.Rating == PrepBankRatings.NeedsPractice)
+            .ToListAsync(ct);
+        if (progressRows.Count == 0)
+        {
+            return [];
+        }
+
+        var profileContexts = new Dictionary<string, ProgressProfileContext?>(StringComparer.Ordinal);
+        var banks = new Dictionary<string, PrepBankView?>(StringComparer.Ordinal);
+        var candidates = new List<PrepBankCandidate>();
+        foreach (var row in progressRows)
+        {
+            if (row.RatedAt is not { } ratedAt)
+            {
+                continue;
+            }
+
+            if (!banks.TryGetValue(row.ProfileKey, out var bank))
+            {
+                bank = await prepBanks.GetAsync(row.ProfileKey, ct);
+                banks[row.ProfileKey] = bank;
+            }
+
+            if (bank is null)
+            {
+                continue;
+            }
+
+            var item = bank.Items.FirstOrDefault(
+                candidate => string.Equals(candidate.Id, row.QuestionId, StringComparison.Ordinal));
+            if (item is null)
+            {
+                continue;
+            }
+
+            if (!profileContexts.TryGetValue(row.ProfileKey, out var context))
+            {
+                context = await ProgressProfileContext.LoadAsync(db, row.ProfileKey, ct);
+                profileContexts[row.ProfileKey] = context;
+            }
+
+            completions.TryGetValue((ReviewQueueRules.SourcePrepBank, row.QuestionId), out var completion);
+            if (completion is not null
+                && ReviewQueueRules.IsFixedIntervalSuppressed(
+                    completion.CompletedAt,
+                    ratedAt,
+                    completion.NextReviewAt,
+                    now))
+            {
+                continue;
+            }
+
+            candidates.Add(new PrepBankCandidate(
+                ratedAt,
+                row.ProfileKey,
+                item.CompetencyKey,
+                row.QuestionId,
+                new ReviewItemView(
+                    ReviewQueueRules.SourcePrepBank,
+                    row.QuestionId,
+                    row.ProfileKey,
+                    context?.DisplayName ?? row.ProfileKey,
+                    item.CompetencyKey,
+                    item.CompetencyDisplayName,
+                    item.Question,
+                    PrepBankDescription,
+                    ratedAt,
+                    null,
+                    null,
+                    null,
+                    null)));
+        }
+
+        return candidates
+            .OrderBy(candidate => candidate.DueAt)
+            .ThenBy(candidate => candidate.ProfileKey, StringComparer.Ordinal)
+            .ThenBy(candidate => candidate.CompetencyKey, StringComparer.Ordinal)
+            .ThenBy(candidate => candidate.ItemKey, StringComparer.Ordinal)
+            .Select(candidate => candidate.Item)
+            .ToList();
+    }
+
     private async Task<DocumentOutcome<ReviewCompletionView>> CompleteLearningPlanAsync(
         string canonicalKey,
         DateTimeOffset now,
@@ -611,6 +709,63 @@ public sealed class ReviewQueueService(
             ct);
     }
 
+    private async Task<DocumentOutcome<ReviewCompletionView>> CompletePrepBankAsync(
+        string canonicalKey,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var progressRows = await db.PrepBankProgress
+            .AsNoTracking()
+            .Where(item => item.QuestionId == canonicalKey
+                && item.Rating == PrepBankRatings.NeedsPractice)
+            .ToListAsync(ct);
+        if (progressRows.Count == 0)
+        {
+            return NotFound();
+        }
+
+        DateTimeOffset? ratedAt = null;
+        foreach (var row in progressRows)
+        {
+            if (row.RatedAt is not { } candidateRatedAt)
+            {
+                continue;
+            }
+
+            var bank = await prepBanks.GetAsync(row.ProfileKey, ct);
+            if (bank is not null
+                && bank.Items.Any(item => string.Equals(item.Id, canonicalKey, StringComparison.Ordinal)))
+            {
+                ratedAt = candidateRatedAt;
+                break;
+            }
+        }
+
+        if (ratedAt is not { } matchedRatedAt)
+        {
+            return NotFound();
+        }
+
+        var completion = await FindCompletionAsync(ReviewQueueRules.SourcePrepBank, canonicalKey, ct);
+        if (completion is not null
+            && ReviewQueueRules.IsFixedIntervalSuppressed(
+                completion.CompletedAt,
+                matchedRatedAt,
+                completion.NextReviewAt,
+                now))
+        {
+            return Ok(completion);
+        }
+
+        return await UpsertAsync(
+            completion,
+            ReviewQueueRules.SourcePrepBank,
+            canonicalKey,
+            now,
+            now + ReviewQueueRules.WeakReviewInterval,
+            ct);
+    }
+
     private Task<ReviewCompletion?> FindCompletionAsync(string source, string canonicalKey, CancellationToken ct) =>
         db.ReviewCompletions.FirstOrDefaultAsync(
             completion => completion.Source == source && completion.ItemKey == canonicalKey,
@@ -705,5 +860,12 @@ public sealed class ReviewQueueService(
         DateTimeOffset DueAt,
         string ProfileKey,
         string DrillId,
+        ReviewItemView Item);
+
+    private sealed record PrepBankCandidate(
+        DateTimeOffset DueAt,
+        string ProfileKey,
+        string CompetencyKey,
+        string ItemKey,
         ReviewItemView Item);
 }

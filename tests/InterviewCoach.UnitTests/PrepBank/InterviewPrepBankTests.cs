@@ -1,4 +1,5 @@
 using System.Text.Json;
+using InterviewCoach.Application.Progress;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.PrepBank;
 using InterviewCoach.UnitTests.CareerProfiles;
@@ -41,6 +42,42 @@ public sealed class InterviewPrepBankTests
         }
 
         Assert.Null(PrepBankCatalog.Get("missing-profile"));
+    }
+
+    [Fact]
+    public void Every_embedded_item_id_is_a_stable_canonical_review_key()
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var count = 0;
+        foreach (var bank in PrepBankCatalog.All)
+        {
+            foreach (var item in bank.Items)
+            {
+                count++;
+                Assert.True(ids.Add(item.Id), item.Id);
+                Assert.StartsWith(bank.ProfileKey + ":", item.Id, StringComparison.Ordinal);
+                Assert.True(item.Id.Length <= 200, item.Id);
+                var segments = item.Id.Split(':');
+                Assert.Equal(4, segments.Length);
+                Assert.All(segments, segment =>
+                {
+                    Assert.False(string.IsNullOrEmpty(segment), item.Id);
+                    Assert.DoesNotContain(segment, char.IsWhiteSpace);
+                });
+                Assert.Contains(segments[2], Levels);
+                Assert.Matches("^[1-9][0-9]*$", segments[3]);
+                Assert.True(ReviewQueueRules.IsPrepBankKeySyntax(item.Id), item.Id);
+                Assert.True(
+                    ReviewQueueRules.TryCanonicalizeItemKey(
+                        ReviewQueueRules.SourcePrepBank,
+                        item.Id,
+                        out var canonical),
+                    item.Id);
+                Assert.Equal(item.Id, canonical);
+            }
+        }
+
+        Assert.Equal(522, count);
     }
 
     [Fact]

@@ -16,6 +16,7 @@ public sealed class ReviewQueueRulesTests
         Assert.Equal("learning_plan", ReviewQueueRules.SourceLearningPlan);
         Assert.Equal("quiz_miss", ReviewQueueRules.SourceQuizMiss);
         Assert.Equal("drill", ReviewQueueRules.SourceDrill);
+        Assert.Equal("prep_bank", ReviewQueueRules.SourcePrepBank);
         Assert.Equal(5, ReviewQueueRules.MaxSessionItems);
         Assert.Equal(TimeSpan.FromDays(2), ReviewQueueRules.WeakReviewInterval);
         Assert.Equal(LearningPlanRules.ReviewInterval(2, null), ReviewQueueRules.WeakReviewInterval);
@@ -36,6 +37,8 @@ public sealed class ReviewQueueRulesTests
         Assert.Equal("learning_plan", ReviewQueueRules.CanonicalizeSource(" learning_plan "));
         Assert.Equal("quiz_miss", ReviewQueueRules.CanonicalizeSource("quiz_miss"));
         Assert.Equal("drill", ReviewQueueRules.CanonicalizeSource("drill"));
+        Assert.Equal("prep_bank", ReviewQueueRules.CanonicalizeSource(" prep_bank "));
+        Assert.Null(ReviewQueueRules.CanonicalizeSource("Prep_Bank"));
         Assert.Null(ReviewQueueRules.CanonicalizeSource("Learning_Plan"));
         Assert.Null(ReviewQueueRules.CanonicalizeSource("DRILL"));
         Assert.Null(ReviewQueueRules.CanonicalizeSource("other"));
@@ -138,9 +141,88 @@ public sealed class ReviewQueueRulesTests
         var selected = ReviewQueueRules.SelectSession(
             ["lp1", "lp2", "lp3"],
             ["qm1", "qm2", "qm3"],
-            ["dr1", "dr2", "dr3"]);
-
+            ["dr1", "dr2", "dr3"],
+            []);
         Assert.Equal(["lp1", "qm1", "dr1", "lp2", "qm2"], selected);
+    }
+
+    [Fact]
+    public void SelectSession_round_robins_four_sources_and_keeps_order_when_prep_bank_is_empty()
+    {
+        var fourSources = ReviewQueueRules.SelectSession(
+            ["lp1", "lp2"],
+            ["qm1", "qm2"],
+            ["dr1", "dr2"],
+            ["pb1", "pb2"]);
+        Assert.Equal(["lp1", "qm1", "dr1", "pb1", "lp2"], fourSources);
+
+        var withoutPrepBank = ReviewQueueRules.SelectSession(
+            ["lp1", "lp2"],
+            ["qm1", "qm2"],
+            ["dr1", "dr2"],
+            []);
+        Assert.Equal(["lp1", "qm1", "dr1", "lp2", "qm2"], withoutPrepBank);
+
+        var prepBankOnly = ReviewQueueRules.SelectSession<string>(
+            [], [], [], ["pb1", "pb2", "pb3", "pb4", "pb5", "pb6"]);
+        Assert.Equal(["pb1", "pb2", "pb3", "pb4", "pb5"], prepBankOnly);
+    }
+
+    [Fact]
+    public void Prep_bank_key_syntax_accepts_four_canonical_segments_only()
+    {
+        Assert.True(ReviewQueueRules.IsPrepBankKeySyntax(
+            "dotnet-backend-engineer:dotnet.async-concurrency:junior:1"));
+        Assert.True(ReviewQueueRules.IsPrepBankKeySyntax(
+            "ai-engineer:ai.llm-mechanics:mid:1"));
+        Assert.True(ReviewQueueRules.IsPrepBankKeySyntax(
+            " ai-engineer:ai.llm-mechanics:senior:23 "));
+        var atLimit = $"p:c:junior:{new string('1', 200 - 11)}";
+        Assert.Equal(200, atLimit.Length);
+        Assert.True(ReviewQueueRules.IsPrepBankKeySyntax(atLimit));
+
+        foreach (var malformed in new[]
+                 {
+                     null,
+                     "",
+                     "   ",
+                     "a:b:junior",
+                     "a:b:junior:1:extra",
+                     "a:b::1",
+                     ":b:junior:1",
+                     "a:b:junior:",
+                     "a b:c:junior:1",
+                     "a:b :junior:1",
+                     "a:b:Junior:1",
+                     "a:b:architect:1",
+                     "a:b:junior:0",
+                     "a:b:junior:-1",
+                     "a:b:junior:01",
+                     "a:b:junior:1a",
+                     "a:b:junior:1\n2",
+                     $"p:c:junior:{new string('1', 200 - 10)}",
+                 })
+        {
+            Assert.False(ReviewQueueRules.IsPrepBankKeySyntax(malformed), malformed ?? "<null>");
+        }
+    }
+
+    [Fact]
+    public void Prep_bank_canonical_key_echoes_trimmed_key_and_union_accepts_its_shape()
+    {
+        const string key = "dotnet-backend-engineer:dotnet.async-concurrency:junior:1";
+        Assert.True(ReviewQueueRules.TryCanonicalizeItemKey("prep_bank", $" {key} ", out var canonical));
+        Assert.Equal(key, canonical);
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("prep_bank", "a:b:c", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("prep_bank", "a:b:junior:1\nx", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("drill", key, out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("prep_bank", "a:b:Junior:1", out _));
+
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax(key));
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax($" {key} "));
+        Assert.False(ReviewQueueRules.IsValidItemKeySyntax("a:b:junior:0"));
+        Assert.False(ReviewQueueRules.IsValidItemKeySyntax("a:b:Junior:1"));
+        Assert.False(ReviewQueueRules.IsValidItemKeySyntax("a:b:junior:1:extra"));
     }
 
     [Fact]
@@ -149,13 +231,14 @@ public sealed class ReviewQueueRulesTests
         var skewed = ReviewQueueRules.SelectSession(
             ["lp1"],
             [],
-            ["dr1", "dr2", "dr3", "dr4", "dr5"]);
+            ["dr1", "dr2", "dr3", "dr4", "dr5"],
+            []);
         Assert.Equal(["lp1", "dr1", "dr2", "dr3", "dr4"], skewed);
 
-        var fewer = ReviewQueueRules.SelectSession(["lp1"], ["qm1"], []);
+        var fewer = ReviewQueueRules.SelectSession(["lp1"], ["qm1"], [], []);
         Assert.Equal(["lp1", "qm1"], fewer);
 
-        Assert.Empty(ReviewQueueRules.SelectSession<string>([], [], []));
+        Assert.Empty(ReviewQueueRules.SelectSession<string>([], [], [], []));
     }
 
     [Fact]
