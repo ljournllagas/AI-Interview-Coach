@@ -54,6 +54,7 @@ public sealed class ReviewCompletionMigrationTests(ApiFactory factory) : IAsyncL
         Assert.Contains("'learning_plan'", check);
         Assert.Contains("'quiz_miss'", check);
         Assert.Contains("'drill'", check);
+        Assert.Contains("'prep_bank'", check);
 
         var indexes = await db.Database.SqlQuery<string>($"""
             SELECT indexname || ':' || indexdef FROM pg_indexes
@@ -107,13 +108,44 @@ public sealed class ReviewCompletionMigrationTests(ApiFactory factory) : IAsyncL
     }
 
     [Fact]
+    public async Task Prep_bank_source_is_accepted_and_round_trips()
+    {
+        var id = Guid.NewGuid();
+        var completedAt = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var nextReviewAt = completedAt.AddDays(2);
+        const string itemKey = "dotnet-backend-engineer:dotnet.async-concurrency:junior:1";
+        await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId))
+        {
+            db.ReviewCompletions.Add(new ReviewCompletion
+            {
+                Id = id,
+                Source = "prep_bank",
+                ItemKey = itemKey,
+                CompletedAt = completedAt,
+                NextReviewAt = nextReviewAt,
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId))
+        {
+            var row = await db.ReviewCompletions.SingleAsync(Ct);
+            Assert.Equal(id, row.Id);
+            Assert.Equal("prep_bank", row.Source);
+            Assert.Equal(itemKey, row.ItemKey);
+            Assert.Equal(completedAt, row.CompletedAt);
+            Assert.Equal(nextReviewAt, row.NextReviewAt);
+        }
+    }
+
+    [Fact]
     public async Task Check_constraint_rejects_an_unknown_source()
     {
         await using var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId);
         db.ReviewCompletions.Add(new ReviewCompletion
         {
             Id = Guid.NewGuid(),
-            Source = "prep_bank",
+            Source = "study_miss",
             ItemKey = "a:b",
             CompletedAt = DateTimeOffset.UtcNow,
             NextReviewAt = DateTimeOffset.UtcNow.AddDays(2),

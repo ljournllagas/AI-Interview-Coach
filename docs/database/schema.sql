@@ -732,6 +732,26 @@ CREATE TABLE interview_drill_progress (
 );
 
 
+CREATE TABLE prep_bank_progress (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    profile_key character varying(80) NOT NULL,
+    profile_version integer NOT NULL,
+    question_id character varying(200) NOT NULL,
+    competency_key character varying(120) NOT NULL,
+    rating character varying(20),
+    answer_draft character varying(2000),
+    saved boolean NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    rated_at timestamp with time zone,
+    CONSTRAINT pk_prep_bank_progress PRIMARY KEY (id),
+    CONSTRAINT ck_prep_bank_progress_rating CHECK (rating IS NULL OR rating IN ('needs-practice','got-it')),
+    CONSTRAINT ck_prep_bank_progress_rating_timestamp CHECK ((rating IS NULL AND rated_at IS NULL) OR (rating IS NOT NULL AND rated_at IS NOT NULL)),
+    CONSTRAINT fk_prep_bank_progress_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE review_completions (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -740,7 +760,7 @@ CREATE TABLE review_completions (
     completed_at timestamp with time zone NOT NULL,
     next_review_at timestamp with time zone NOT NULL,
     CONSTRAINT pk_review_completions PRIMARY KEY (id),
-    CONSTRAINT ck_review_completions_source CHECK (source IN ('learning_plan','quiz_miss','drill')),
+    CONSTRAINT ck_review_completions_source CHECK (source IN ('learning_plan','quiz_miss','drill','prep_bank')),
     CONSTRAINT fk_review_completions_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
@@ -954,6 +974,12 @@ CREATE INDEX ix_practice_drills_source_turn_id ON practice_drills (source_turn_i
 
 
 CREATE INDEX ix_practice_drills_user_id ON practice_drills (user_id);
+
+
+CREATE INDEX ix_prep_bank_progress_user_id ON prep_bank_progress (user_id);
+
+
+CREATE UNIQUE INDEX ux_prep_bank_progress_user_profile_question ON prep_bank_progress (user_id, profile_key, question_id);
 
 
 CREATE INDEX ix_prep_briefs_career_profile_id ON prep_briefs (career_profile_id);

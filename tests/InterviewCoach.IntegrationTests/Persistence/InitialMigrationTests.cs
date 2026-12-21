@@ -41,6 +41,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "learning_recommendation_sources",
                 "learning_recommendations",
                 "practice_drills",
+                "prep_bank_progress",
                 "prep_briefs",
                 "profile_competencies",
                 "profile_competency_skills",

@@ -1953,6 +1953,84 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.PrepBank.PrepBankProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("AnswerDraft")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("answer_draft");
+
+                    b.Property<string>("CompetencyKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("competency_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ProfileKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("profile_key");
+
+                    b.Property<int>("ProfileVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("profile_version");
+
+                    b.Property<string>("QuestionId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("question_id");
+
+                    b.Property<DateTimeOffset?>("RatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rated_at");
+
+                    b.Property<string>("Rating")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("rating");
+
+                    b.Property<bool>("Saved")
+                        .HasColumnType("boolean")
+                        .HasColumnName("saved");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prep_bank_progress");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_prep_bank_progress_user_id");
+
+                    b.HasIndex("UserId", "ProfileKey", "QuestionId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_prep_bank_progress_user_profile_question");
+
+                    b.ToTable("prep_bank_progress", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_prep_bank_progress_rating", "rating IS NULL OR rating IN ('needs-practice','got-it')");
+
+                            t.HasCheckConstraint("ck_prep_bank_progress_rating_timestamp", "(rating IS NULL AND rated_at IS NULL) OR (rating IS NOT NULL AND rated_at IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.PrepBriefs.PrepBrief", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2279,7 +2357,7 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.ToTable("review_completions", null, t =>
                         {
-                            t.HasCheckConstraint("ck_review_completions_source", "source IN ('learning_plan','quiz_miss','drill')");
+                            t.HasCheckConstraint("ck_review_completions_source", "source IN ('learning_plan','quiz_miss','drill','prep_bank')");
                         });
                 });
 
@@ -3400,6 +3478,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_interview_transcript_segments_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.PrepBank.PrepBankProgress", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_prep_bank_progress_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.PrepBriefs.PrepBrief", b =>

@@ -11,6 +11,7 @@ using InterviewCoach.Domain.DeveloperProfiles;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Settings;
@@ -133,6 +134,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<PracticeDrill> PracticeDrills => Set<PracticeDrill>();
 
     public DbSet<InterviewDrillProgress> InterviewDrillProgress => Set<InterviewDrillProgress>();
+
+    public DbSet<PrepBankProgress> PrepBankProgress => Set<PrepBankProgress>();
 
     public DbSet<PrepBrief> PrepBriefs => Set<PrepBrief>();
 
