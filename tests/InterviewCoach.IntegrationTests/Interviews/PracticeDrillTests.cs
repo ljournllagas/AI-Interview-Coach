@@ -402,7 +402,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         var row = await checkDb.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
         Assert.Contains("New evidence.", row.Evaluation);
         Assert.Equal("test-economy", row.ModelId);
-        Assert.Equal("answer-eval-5", row.PromptVersion);
+        Assert.Equal("answer-eval-6", row.PromptVersion);
         Assert.Equal(0, await checkDb.SkillAssessments.CountAsync(Ct));
         Assert.Equal(1, await checkDb.AnswerEvaluations.CountAsync(Ct));
         Assert.Equal(1, await checkDb.Interviews.CountAsync(Ct));
@@ -418,6 +418,8 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
             row.JudgedLevel);
         Assert.Contains($"Competency description: {competency.Competency.Description.Trim()}", call.UserContent);
         Assert.Contains($"Expected at {row.JudgedLevel}: {expectation}", call.UserContent);
+        Assert.DoesNotContain("Hints provided before this answer:", call.UserContent);
+        Assert.DoesNotContain("The candidate received the hints above", call.UserContent);
     }
 
     [Fact]
@@ -477,7 +479,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
             Assert.DoesNotContain("Expected at ", call.UserContent);
             await using var check = Factory.CreateDbContext();
             var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
-            Assert.Equal("answer-eval-5", row.PromptVersion);
+            Assert.Equal("answer-eval-6", row.PromptVersion);
         }
         finally
         {

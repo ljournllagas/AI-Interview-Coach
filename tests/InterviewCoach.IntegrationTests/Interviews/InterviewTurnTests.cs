@@ -757,6 +757,11 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(new[] { 1, 2 }, turns.Select(turn => turn.GetProperty("sequence").GetInt32()));
         Assert.Equal(answerId, turns[0].GetProperty("answerId").GetGuid());
         Assert.Equal(JsonValueKind.Null, turns[1].GetProperty("answerId").ValueKind);
+        Assert.All(turns, turn =>
+        {
+            Assert.Empty(turn.GetProperty("hints").EnumerateArray());
+            Assert.False(turn.GetProperty("isHinted").GetBoolean());
+        });
     }
 
     [Fact]

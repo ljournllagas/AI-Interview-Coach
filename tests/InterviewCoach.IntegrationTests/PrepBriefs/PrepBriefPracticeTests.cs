@@ -413,7 +413,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         Assert.DoesNotContain("Expected at ", call.UserContent);
         await using var check = factory.CreateDbContext();
         var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
-        Assert.Equal("answer-eval-5", row.PromptVersion);
+        Assert.Equal("answer-eval-6", row.PromptVersion);
         Assert.Null(row.SourceInterviewId);
         Assert.Null(row.SourceTurnId);
         Assert.Equal(0, await check.SkillAssessments.CountAsync(Ct));

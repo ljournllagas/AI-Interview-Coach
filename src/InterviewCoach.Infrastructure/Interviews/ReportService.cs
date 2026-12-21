@@ -517,9 +517,21 @@ public sealed class ReportService(
                 turn.Question,
                 turn.CompetencyKey,
             }).ToListAsync(ct);
+        var hintedTurnIds = await db.InterviewTurnHints
+            .AsNoTracking()
+            .Where(hint => hint.InterviewId == interviewId)
+            .Select(hint => hint.TurnId)
+            .Distinct()
+            .ToListAsync(ct);
+        var hinted = hintedTurnIds.ToHashSet();
 
         return rows
-            .Select(row => Map(row.Evaluation, row.Sequence, row.Question, row.CompetencyKey))
+            .Select(row => Map(
+                row.Evaluation,
+                row.Sequence,
+                row.Question,
+                row.CompetencyKey,
+                hinted.Contains(row.Evaluation.TurnId)))
             .Where(view => view is not null)
             .Select(view => view!)
             .ToList();
@@ -554,7 +566,8 @@ public sealed class ReportService(
         AnswerEvaluation evaluation,
         int sequence,
         string question,
-        string competencyKey)
+        string competencyKey,
+        bool isHinted)
     {
         var view = EvaluationView(evaluation, competencyKey);
         return view is null
@@ -569,7 +582,8 @@ public sealed class ReportService(
                 view.Strengths,
                 view.Weaknesses,
                 view.ImprovedAnswer,
-                view.Directive);
+                view.Directive,
+                isHinted);
     }
 
     private static EvaluationView? EvaluationView(AnswerEvaluation evaluation, string competencyKey)

@@ -975,6 +975,124 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         Assert.Empty(voiceTurn.GetProperty("hints").EnumerateArray());
     }
 
+    [Fact]
+    public async Task Answer_after_hints_evaluates_with_same_turn_hints_and_assisted_instruction()
+    {
+        var ai = DefaultAi();
+        ai.RespondByOperation["hint"] = _ => new HintModel("Hint one for turn one.");
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var started = await StartLearningAsync(host, ai);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PostHintAsync(
+                started.Client,
+                started.Token,
+                started.InterviewId,
+                started.TurnId,
+                new { hintId = Guid.NewGuid() })).StatusCode);
+
+        var answered = await AnswerAsync(
+            started.Client,
+            started.Token,
+            started.InterviewId,
+            Guid.NewGuid(),
+            "My answer.");
+
+        Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+        var answerBody = await ApiClient.ReadJson(answered);
+        Assert.Empty(answerBody.GetProperty("latestTurn").GetProperty("hints").EnumerateArray());
+        Assert.False(answerBody.GetProperty("latestTurn").GetProperty("isHinted").GetBoolean());
+        var evaluationCall = Assert.Single(ai.Calls, call => call.OperationId.Contains(":eval:", StringComparison.Ordinal));
+        Assert.Contains("Hints provided before this answer:", evaluationCall.UserContent);
+        Assert.Contains("Tier 1 (Nudge): Hint one for turn one.", evaluationCall.UserContent);
+        Assert.Contains(
+            "The candidate received the hints above before answering. Evaluate only the evidence in the candidate's answer; "
+            + "do not credit hint content as the candidate's own knowledge; keep the same rubric and scoring rules.",
+            evaluationCall.UserContent);
+        Assert.DoesNotContain("NUDGE-FIRST-TURN-MARKER", evaluationCall.UserContent);
+        await using var db = Factory.CreateDbContext();
+        var evaluation = await db.AnswerEvaluations.AsNoTracking()
+            .SingleAsync(row => row.TurnId == started.TurnId, Ct);
+        Assert.Equal("answer-eval-6", evaluation.PromptVersion);
+        Assert.Equal(1, await CountHintsAsync(started.InterviewId));
+    }
+
+    [Fact]
+    public async Task Re_evaluation_includes_the_same_turn_hints_without_writing_hint_rows()
+    {
+        var ai = DefaultAi();
+        ai.RespondByOperation["hint"] = _ => new HintModel("Hint one for turn one.");
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var started = await StartLearningAsync(host, ai);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PostHintAsync(
+                started.Client,
+                started.Token,
+                started.InterviewId,
+                started.TurnId,
+                new { hintId = Guid.NewGuid() })).StatusCode);
+        var answered = await AnswerAsync(
+            started.Client,
+            started.Token,
+            started.InterviewId,
+            Guid.NewGuid(),
+            "My answer.");
+        Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+        await ExecuteAsync(
+            $"UPDATE interviews SET status = {InterviewStatuses.Ended}, ended_at = now(), updated_at = now() WHERE id = {started.InterviewId}");
+
+        var reEvaluated = await ApiClient.SendAsync(
+            started.Client,
+            HttpMethod.Post,
+            $"/api/v1/interviews/{started.InterviewId}/turns/{started.TurnId}/evaluate",
+            started.Token,
+            null);
+
+        Assert.Equal(HttpStatusCode.OK, reEvaluated.StatusCode);
+        var evalCalls = ai.Calls.Where(call => call.OperationId.Contains(":eval:", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, evalCalls.Count);
+        Assert.Contains("Tier 1 (Nudge): Hint one for turn one.", evalCalls[^1].UserContent);
+        Assert.Equal(1, await CountHintsAsync(started.InterviewId));
+        await using var db = Factory.CreateDbContext();
+        var evaluation = await db.AnswerEvaluations.AsNoTracking()
+            .SingleAsync(row => row.TurnId == started.TurnId, Ct);
+        Assert.Equal("answer-eval-6", evaluation.PromptVersion);
+    }
+
+    [Fact]
+    public async Task Hinted_learning_interview_completes_with_a_report_and_no_comparables()
+    {
+        var ai = DefaultAi();
+        ai.RespondByOperation["hint"] = _ => new HintModel("Hint one for turn one.");
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var started = await StartLearningAsync(host, ai);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PostHintAsync(
+                started.Client,
+                started.Token,
+                started.InterviewId,
+                started.TurnId,
+                new { hintId = Guid.NewGuid() })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await AnswerAsync(started.Client, started.Token, started.InterviewId, Guid.NewGuid(), "My answer.")).StatusCode);
+
+        var completed = await PostAsync(started.Client, started.Token, started.InterviewId, "complete");
+        Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
+        Assert.Equal("completed", (await ApiClient.ReadJson(completed)).GetProperty("reportStatus").GetString());
+        var report = await ApiClient.ReadJson(
+            await started.Client.GetAsync($"/api/v1/interviews/{started.InterviewId}/report", Ct));
+        var evaluations = report.GetProperty("evaluations").EnumerateArray().ToList();
+        Assert.True(Assert.Single(evaluations).GetProperty("isHinted").GetBoolean());
+        Assert.Empty(report.GetProperty("comparable").EnumerateArray());
+        await using var db = Factory.CreateDbContext();
+        var reportRow = await db.InterviewReports.AsNoTracking().SingleAsync(Ct);
+        Assert.Equal("report-4", reportRow.PromptVersion);
+        Assert.Equal(1, await CountHintsAsync(started.InterviewId));
+    }
+
     private static FakeAiProvider DefaultAi()
     {
         var ai = new FakeAiProvider { ModelId = "test-reasoning" };

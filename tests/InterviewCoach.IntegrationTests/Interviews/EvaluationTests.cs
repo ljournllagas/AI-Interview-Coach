@@ -31,7 +31,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.Equal(interviewId, row.InterviewId);
         Assert.Equal("mid", row.JudgedLevel);
         Assert.Equal(interview.RubricVersion, row.RubricVersion);
-        Assert.Equal("answer-eval-5", row.PromptVersion);
+        Assert.Equal("answer-eval-6", row.PromptVersion);
         Assert.Equal("test-economy", row.ModelId);
 
         using var directive = JsonDocument.Parse(row.Directive!);
@@ -74,6 +74,8 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
             var call = Assert.Single(ai.Calls, item => item.OperationId.Contains(":eval:", StringComparison.Ordinal));
             Assert.Contains($"Competency description: {competency.Competency.Description.Trim()}", call.UserContent);
             Assert.Contains($"Expected at mid: {expectation}", call.UserContent);
+            Assert.DoesNotContain("Hints provided before this answer:", call.UserContent);
+            Assert.DoesNotContain("The candidate received the hints above", call.UserContent);
         }
     }
 
@@ -119,7 +121,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
             Assert.DoesNotContain("Expected at mid:", call.UserContent);
             await using var checkDb = Factory.CreateDbContext();
             var row = await checkDb.AnswerEvaluations.AsNoTracking().SingleAsync(item => item.TurnId == turnId, Ct);
-            Assert.Equal("answer-eval-5", row.PromptVersion);
+            Assert.Equal("answer-eval-6", row.PromptVersion);
         }
         finally
         {

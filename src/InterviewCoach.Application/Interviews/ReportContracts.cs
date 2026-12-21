@@ -12,7 +12,8 @@ public sealed record ReportEvaluationView(
     string[] Strengths,
     string[] Weaknesses,
     string ImprovedAnswer,
-    EvaluationDirective Directive);
+    EvaluationDirective Directive,
+    bool IsHinted);
 
 public sealed record ReportView(
     Guid Id,

@@ -497,6 +497,34 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
     }
 
     [Fact]
+    public async Task Report_evaluations_flag_hinted_turns_only()
+    {
+        var ai = new FakeAiProvider();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateAsync(client, token);
+        await SetStatusAsync(id, InterviewStatuses.Ended);
+        var first = await SeedTurnAsync(id, 1, "First question?", answer: "First answer.");
+        var second = await SeedTurnAsync(
+            id,
+            2,
+            "Second question?",
+            answer: "Second answer.",
+            competencyKey: "dotnet.csharp-type-system");
+        await InsertEvaluationAsync(id, first, "Better first.");
+        await InsertEvaluationAsync(id, second, "Better second.");
+        await InsertHintAsync(id, first, 1, "Hint for first.");
+        await InsertReportAsync(id, 1, ReportStatuses.Completed, DateTimeOffset.UtcNow, Json("1"));
+
+        var body = await ApiClient.ReadJson(await client.GetAsync($"/api/v1/interviews/{id}/report", Ct));
+
+        var evaluations = body.GetProperty("evaluations").EnumerateArray().ToList();
+        Assert.Equal(new[] { 1, 2 }, evaluations.Select(item => item.GetProperty("sequence").GetInt32()));
+        Assert.True(evaluations[0].GetProperty("isHinted").GetBoolean());
+        Assert.False(evaluations[1].GetProperty("isHinted").GetBoolean());
+    }
+
+    [Fact]
     public async Task Ai_assessed_target_stores_the_model_assessed_level()
     {
         var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
@@ -1451,6 +1479,24 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
             PromptVersion = "answer-eval-1",
             CreatedAt = now,
             UpdatedAt = now,
+        });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task InsertHintAsync(Guid interviewId, Guid turnId, int level, string text)
+    {
+        await using var db = Factory.CreateDbContext();
+        db.InterviewTurnHints.Add(new InterviewTurnHint
+        {
+            Id = Guid.NewGuid(),
+            InterviewId = interviewId,
+            TurnId = turnId,
+            HintId = Guid.NewGuid(),
+            Level = level,
+            Text = text,
+            PromptVersion = "interview-hint-1",
+            ModelId = "test-economy",
+            CreatedAt = DateTimeOffset.UtcNow,
         });
         await db.SaveChangesAsync(Ct);
     }

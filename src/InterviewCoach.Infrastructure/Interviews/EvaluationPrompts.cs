@@ -4,6 +4,8 @@ using InterviewCoach.Application.Interviews;
 
 namespace InterviewCoach.Infrastructure.Interviews;
 
+public sealed record EvaluationPromptHint(int Level, string Text);
+
 public sealed record EvaluationPromptInput(
     string Question,
     string Answer,
@@ -14,12 +16,13 @@ public sealed record EvaluationPromptInput(
     RubricSnapshot Rubric,
     IReadOnlyList<MappedSkill> MappedSkills,
     string CompetencyDescription = "",
-    string LevelExpectation = "");
+    string LevelExpectation = "",
+    IReadOnlyList<EvaluationPromptHint>? Hints = null);
 
 // Builds the one evaluation prompt; the question and answer are untrusted data and never logged (R2, R12).
 public static class EvaluationPrompts
 {
-    public const string PromptVersion = "answer-eval-5";
+    public const string PromptVersion = "answer-eval-6";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -118,8 +121,25 @@ public static class EvaluationPrompts
         builder.AppendLine(BeginData);
         builder.AppendLine($"Question: {Safe(input.Question)}");
         builder.AppendLine($"Answer: {Safe(input.Answer)}");
+        if (input.Hints is { Count: > 0 })
+        {
+            builder.AppendLine("Hints provided before this answer:");
+            foreach (var hint in input.Hints)
+            {
+                builder.AppendLine(
+                    $"Tier {hint.Level} ({HintPrompts.LevelLabel(hint.Level)}): {Safe(Truncate(hint.Text, HintPrompts.MaxHintCharacters))}");
+            }
+        }
+
         builder.AppendLine(EndData);
         builder.AppendLine();
+        if (input.Hints is { Count: > 0 })
+        {
+            builder.AppendLine(
+                "The candidate received the hints above before answering. Evaluate only the evidence in the candidate's answer; "
+                + "do not credit hint content as the candidate's own knowledge; keep the same rubric and scoring rules.");
+        }
+
         builder.AppendLine("Score only dimensions this answer has evidence for; leave the rest out.");
         builder.AppendLine(
             "Add a directive with type topic, difficulty or none, an optional competencyKey and an optional private note.");

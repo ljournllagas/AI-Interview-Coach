@@ -129,6 +129,18 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
             ProfileCompetencyGuidance.ParseLevelExpectations(competencyGuidance?.LevelExpectations),
             judgedLevel);
 
+        var hintRows = await db.InterviewTurnHints
+            .AsNoTracking()
+            .Where(hint => hint.TurnId == turn.Id)
+            .OrderBy(hint => hint.Level)
+            .ThenBy(hint => hint.CreatedAt)
+            .ThenBy(hint => hint.Id)
+            .Select(hint => new { hint.Level, hint.Text })
+            .ToListAsync(ct);
+        var hints = hintRows
+            .Select(hint => new EvaluationPromptHint(hint.Level, hint.Text))
+            .ToList();
+
         EvaluationModel model;
         string modelId;
         try
@@ -148,7 +160,8 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
                         rubric,
                         mappedSkills,
                         competencyDescription,
-                        levelExpectation)),
+                        levelExpectation,
+                        hints)),
                     EvaluationPrompts.SchemaJson,
                     interview.Id),
                 ct);
