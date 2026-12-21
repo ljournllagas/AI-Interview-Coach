@@ -29,6 +29,7 @@ export type StudyAttemptSummaryView = {
   correctCount: number;
   totalCount: number;
   createdAt: string;
+  missedQuestionIds: string[];
 };
 
 export type StudyLessonView = {
@@ -119,6 +120,7 @@ export type StudyQuizAttemptView = {
   correctCount: number;
   totalCount: number;
   results: StudyQuizAnswerResultView[];
+  missedQuestionIds: string[];
   createdAt: string;
 };
 
