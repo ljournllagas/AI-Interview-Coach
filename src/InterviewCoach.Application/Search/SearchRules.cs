@@ -116,6 +116,13 @@ public static class SearchRules
         return validation;
     }
 
+    public static string? ReadRawValue(string? rawQueryString, string key)
+    {
+        var validation = new SearchValidation();
+        var values = ParseRawQuery(rawQueryString, validation);
+        return values.TryGetValue(key, out var value) ? value : null;
+    }
+
     public static string EscapeLikePattern(string value) =>
         value
             .Replace("\\", "\\\\", StringComparison.Ordinal)

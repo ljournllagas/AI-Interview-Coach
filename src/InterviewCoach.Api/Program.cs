@@ -23,6 +23,7 @@ using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.PrepBriefs;
 using InterviewCoach.Infrastructure.PrepBank;
 using InterviewCoach.Infrastructure.Progress;
+using InterviewCoach.Infrastructure.Search;
 using InterviewCoach.Infrastructure.Settings;
 using InterviewCoach.Infrastructure.Study;
 
@@ -115,6 +116,7 @@ builder.Services.AddScoped<CompetencyHubService>();
 builder.Services.AddScoped<ReviewQueueService>();
 builder.Services.AddScoped<StudyService>();
 builder.Services.AddScoped<StudyGenerationService>();
+builder.Services.AddScoped<SearchService>();
 
 builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
     client => client.Timeout = TimeSpan.FromSeconds(60));
@@ -165,6 +167,7 @@ StudyEndpoints.Map(app);
 CodingEndpoints.Map(app);
 ProgressEndpoints.Map(app);
 ReviewEndpoints.Map(app);
+SearchEndpoints.Map(app);
 VoiceDiagnosticsEndpoints.Map(app);
 SettingsEndpoints.Map(app);
 GeminiKeyEndpoints.Map(app);
