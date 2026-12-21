@@ -55,17 +55,7 @@ public sealed class CareerProfileQueries(AppDbContext db)
         int? versionNumber,
         CancellationToken cancellationToken)
     {
-        var version = versionNumber is null
-            ? await CurrentVersionAsync(key, cancellationToken)
-            : await db.CareerProfileVersions
-                .AsNoTracking()
-                .Include(row => row.CareerProfile)
-                .FirstOrDefaultAsync(
-                    row => row.CareerProfile.ProfileKey == key
-                        && row.CareerProfile.LifecycleStatus == "active"
-                        && row.VersionNumber == versionNumber.Value
-                        && row.Status == "published",
-                    cancellationToken);
+        var version = await ResolvePublishedVersionAsync(key, versionNumber, cancellationToken);
         if (version is null)
         {
             return null;
@@ -106,9 +96,10 @@ public sealed class CareerProfileQueries(AppDbContext db)
 
     public async Task<CareerProfileRubricStudy?> GetRubricAsync(
         string key,
+        int? versionNumber,
         CancellationToken cancellationToken)
     {
-        var version = await CurrentVersionAsync(key, cancellationToken);
+        var version = await ResolvePublishedVersionAsync(key, versionNumber, cancellationToken);
         if (version is null)
         {
             return null;
@@ -195,6 +186,22 @@ public sealed class CareerProfileQueries(AppDbContext db)
         db.CareerProfiles.AnyAsync(
             profile => profile.ProfileKey == key && profile.LifecycleStatus == "active",
             cancellationToken);
+
+    private async Task<CareerProfileVersion?> ResolvePublishedVersionAsync(
+        string key,
+        int? versionNumber,
+        CancellationToken cancellationToken) =>
+        versionNumber is null
+            ? await CurrentVersionAsync(key, cancellationToken)
+            : await db.CareerProfileVersions
+                .AsNoTracking()
+                .Include(row => row.CareerProfile)
+                .FirstOrDefaultAsync(
+                    row => row.CareerProfile.ProfileKey == key
+                        && row.CareerProfile.LifecycleStatus == "active"
+                        && row.VersionNumber == versionNumber.Value
+                        && row.Status == "published",
+                    cancellationToken);
 
     private Task<CareerProfileVersion?> CurrentVersionAsync(string key, CancellationToken cancellationToken) =>
         db.CareerProfileVersions

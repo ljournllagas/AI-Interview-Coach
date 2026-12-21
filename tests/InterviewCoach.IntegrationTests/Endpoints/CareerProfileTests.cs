@@ -292,6 +292,120 @@ public sealed class CareerProfileTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Rubric_supports_optional_published_version_and_reports_missing_versions()
+    {
+        var loaded = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
+        var current = LatestByProfile(loaded)["dotnet-backend-engineer"];
+        var v1 = loaded.Files.Single(file =>
+            file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 1).Content;
+        using var host = factory.WithConfig();
+        using var signedOut = Client(host);
+        var signedOutVersioned = await signedOut.GetAsync(
+            "/api/v1/career-profiles/dotnet-backend-engineer/rubric?version=1",
+            Ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, signedOutVersioned.StatusCode);
+
+        using var client = Client(host);
+        await SignInAsync(client);
+
+        var historical = await client.GetAsync(
+            "/api/v1/career-profiles/dotnet-backend-engineer/rubric?version=1",
+            Ct);
+        Assert.Equal(HttpStatusCode.OK, historical.StatusCode);
+        var historicalBody = await ReadJson(historical);
+        Assert.Equal(1, historicalBody.GetProperty("version").GetInt32());
+        Assert.Equal(v1.Rubric.RubricVersion, historicalBody.GetProperty("rubricVersion").GetString());
+        var historicalDimensions = historicalBody.GetProperty("dimensions").EnumerateArray().ToList();
+        Assert.Equal(v1.Rubric.Dimensions.Count, historicalDimensions.Count);
+        for (var index = 0; index < v1.Rubric.Dimensions.Count; index++)
+        {
+            Assert.Equal(
+                v1.Rubric.Dimensions[index].Key,
+                historicalDimensions[index].GetProperty("key").GetString());
+            Assert.Equal(
+                v1.Rubric.Dimensions[index].Weight,
+                historicalDimensions[index].GetProperty("weight").GetDecimal());
+        }
+
+        var latest = await client.GetAsync("/api/v1/career-profiles/dotnet-backend-engineer/rubric", Ct);
+        Assert.Equal(HttpStatusCode.OK, latest.StatusCode);
+        var latestBody = await ReadJson(latest);
+        Assert.Equal(current.Version, latestBody.GetProperty("version").GetInt32());
+        Assert.Equal(current.Rubric.RubricVersion, latestBody.GetProperty("rubricVersion").GetString());
+
+        var unknownVersion = await client.GetAsync(
+            "/api/v1/career-profiles/dotnet-backend-engineer/rubric?version=999",
+            Ct);
+        Assert.Equal(HttpStatusCode.NotFound, unknownVersion.StatusCode);
+        var unknownBody = await ReadJson(unknownVersion);
+        Assert.Equal("CAREER_PROFILE_NOT_FOUND", unknownBody.GetProperty("code").GetString());
+        Assert.Equal("Career Profile not found.", unknownBody.GetProperty("detail").GetString());
+
+        var unknownProfile = await client.GetAsync(
+            "/api/v1/career-profiles/no-such-profile/rubric?version=1",
+            Ct);
+        Assert.Equal(HttpStatusCode.NotFound, unknownProfile.StatusCode);
+        Assert.Equal(
+            "CAREER_PROFILE_NOT_FOUND",
+            (await ReadJson(unknownProfile)).GetProperty("code").GetString());
+
+        var nonInteger = await client.GetAsync(
+            "/api/v1/career-profiles/dotnet-backend-engineer/rubric?version=abc",
+            Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, nonInteger.StatusCode);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var version = await db.CareerProfileVersions
+                .Include(row => row.CareerProfile)
+                .SingleAsync(
+                    row => row.CareerProfile.ProfileKey == "dotnet-backend-engineer"
+                        && row.VersionNumber == 2,
+                    Ct);
+            version.Status = "retired";
+            await db.SaveChangesAsync(Ct);
+        }
+        try
+        {
+            var retired = await client.GetAsync(
+                "/api/v1/career-profiles/dotnet-backend-engineer/rubric?version=2",
+                Ct);
+            Assert.Equal(HttpStatusCode.NotFound, retired.StatusCode);
+            Assert.Equal(
+                "CAREER_PROFILE_NOT_FOUND",
+                (await ReadJson(retired)).GetProperty("code").GetString());
+        }
+        finally
+        {
+            await using var db = factory.CreateDbContext();
+            var version = await db.CareerProfileVersions
+                .Include(row => row.CareerProfile)
+                .SingleAsync(
+                    row => row.CareerProfile.ProfileKey == "dotnet-backend-engineer"
+                        && row.VersionNumber == 2,
+                    Ct);
+            version.Status = "published";
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await SetLifecycleStatusAsync("ai-engineer", "retired");
+        try
+        {
+            var inactive = await client.GetAsync(
+                "/api/v1/career-profiles/ai-engineer/rubric?version=1",
+                Ct);
+            Assert.Equal(HttpStatusCode.NotFound, inactive.StatusCode);
+            Assert.Equal(
+                "CAREER_PROFILE_NOT_FOUND",
+                (await ReadJson(inactive)).GetProperty("code").GetString());
+        }
+        finally
+        {
+            await SetLifecycleStatusAsync("ai-engineer", "active");
+        }
+    }
+
+    [Fact]
     public async Task Unknown_key_is_404()
     {
         using var host = factory.WithConfig();

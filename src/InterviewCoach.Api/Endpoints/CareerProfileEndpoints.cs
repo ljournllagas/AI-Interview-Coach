@@ -31,9 +31,10 @@ public static class CareerProfileEndpoints
 
         group.MapGet("/{key}/rubric", async (
                 string key,
+                int? version,
                 CareerProfileQueries queries,
                 CancellationToken cancellationToken) =>
-            await queries.GetRubricAsync(key, cancellationToken) is { } rubric
+            await queries.GetRubricAsync(key, version, cancellationToken) is { } rubric
                 ? Results.Ok(rubric)
                 : NotFound());
 
