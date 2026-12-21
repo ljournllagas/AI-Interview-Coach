@@ -1,10 +1,27 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { SEARCH_NAVIGATE_EVENT } from "@/lib/search/navigation";
 
 import { ReportNav, ReportRailNav } from "./report-nav";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState({}, "", "/");
+  Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  vi.restoreAllMocks();
+});
+
+function stubScrollIntoView() {
+  const scroll = vi.fn();
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    value: scroll,
+    configurable: true,
+    writable: true,
+  });
+  return scroll;
+}
 
 describe("ReportNav", () => {
   it("lists_every_section_and_marks_the_first_current", () => {
@@ -66,6 +83,153 @@ describe("ReportNav", () => {
 
     const disclosure = document.querySelector<HTMLDetailsElement>("#review-turn-3 details");
     expect(disclosure?.open).toBe(true);
+  });
+
+  it("focuses_the_score_on_a_fresh_load_with_the_report_score_hash", () => {
+    window.history.replaceState({}, "", "/interviews/interview-1#report-score");
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    const scroll = stubScrollIntoView();
+    render(
+      <>
+        <ReportNav />
+        <ReportRailNav questions={[]} />
+        <div id="report-score" tabIndex={-1} />
+      </>,
+    );
+
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(focus.mock.contexts[0]).toBe(document.getElementById("report-score"));
+    expect(scroll).toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.getElementById("report-score"));
+  });
+
+  it("focuses_the_score_on_hashchange_popstate_and_search_navigation", () => {
+    window.history.replaceState({}, "", "/interviews/interview-1");
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    stubScrollIntoView();
+    render(
+      <>
+        <ReportNav />
+        <div id="report-score" tabIndex={-1} />
+      </>,
+    );
+    expect(focus).not.toHaveBeenCalled();
+
+    window.history.replaceState({}, "", "/interviews/interview-1#report-score");
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(focus).toHaveBeenCalledTimes(1);
+
+    focus.mockClear();
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+
+    focus.mockClear();
+    fireEvent(
+      window,
+      new CustomEvent(SEARCH_NAVIGATE_EVENT, {
+        detail: "/interviews/interview-1#report-score",
+      }),
+    );
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores_mismatched_paths_and_hashes_and_missing_targets", () => {
+    window.history.replaceState({}, "", "/interviews/interview-1");
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    render(<ReportNav />);
+    expect(focus).not.toHaveBeenCalled();
+
+    fireEvent(
+      window,
+      new CustomEvent(SEARCH_NAVIGATE_EVENT, {
+        detail: "/interviews/other#report-score",
+      }),
+    );
+    window.history.replaceState({}, "", "/interviews/interview-1#report-dimensions");
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(focus).not.toHaveBeenCalled();
+
+    cleanup();
+    focus.mockClear();
+    window.history.replaceState({}, "", "/interviews/interview-1#report-score");
+    render(
+      <>
+        <ReportNav />
+        <div id="report-score" tabIndex={-1} />
+      </>,
+    );
+    expect(focus).toHaveBeenCalledTimes(1);
+
+    focus.mockClear();
+    fireEvent(
+      window,
+      new CustomEvent(SEARCH_NAVIGATE_EVENT, {
+        detail: "/interviews/interview-1#report-dimensions",
+      }),
+    );
+    expect(focus).not.toHaveBeenCalled();
+    cleanup();
+    focus.mockClear();
+    render(<ReportNav />);
+    expect(() => {
+      fireEvent(
+        window,
+        new CustomEvent(SEARCH_NAVIGATE_EVENT, {
+          detail: "/interviews/interview-1#report-score",
+        }),
+      );
+    }).not.toThrow();
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it("removes_report_score_focus_listeners_on_unmount", () => {
+    window.history.replaceState({}, "", "/interviews/interview-1");
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    stubScrollIntoView();
+    const { unmount } = render(
+      <>
+        <ReportNav />
+        <div id="report-score" tabIndex={-1} />
+      </>,
+    );
+    unmount();
+
+    window.history.replaceState({}, "", "/interviews/interview-1#report-score");
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    fireEvent(window, new PopStateEvent("popstate"));
+    fireEvent(
+      window,
+      new CustomEvent(SEARCH_NAVIGATE_EVENT, {
+        detail: "/interviews/interview-1#report-score",
+      }),
+    );
+
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it("never_focuses_the_score_from_report_rail_nav_alone", () => {
+    window.history.replaceState({}, "", "/interviews/interview-1#report-score");
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    stubScrollIntoView();
+    render(
+      <>
+        <ReportRailNav questions={[]} />
+        <div id="report-score" tabIndex={-1} />
+      </>,
+    );
+
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    fireEvent(window, new PopStateEvent("popstate"));
+    fireEvent(
+      window,
+      new CustomEvent(SEARCH_NAVIGATE_EVENT, {
+        detail: "/interviews/interview-1#report-score",
+      }),
+    );
+
+    expect(focus).not.toHaveBeenCalled();
   });
 
   it("re-opens_a_disclosure_for_a_hash_only_jump", () => {

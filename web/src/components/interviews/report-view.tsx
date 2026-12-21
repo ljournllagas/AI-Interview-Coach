@@ -329,7 +329,11 @@ export function ReportView({
 
       {reportDocument !== null && (
         <>
-          <div id="report-score" className="grid scroll-mt-32 gap-4 lg:grid-cols-[1.15fr_1fr] xl:scroll-mt-24">
+          <div
+            id="report-score"
+            tabIndex={-1}
+            className="grid scroll-mt-32 gap-4 lg:grid-cols-[1.15fr_1fr] xl:scroll-mt-24 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
             <Card className="studio-panel border-signal/25">
               <CardContent className="flex flex-col gap-4 pt-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { SEARCH_NAVIGATE_EVENT } from "@/lib/search/navigation";
 import { cn } from "@/lib/utils";
 
 export const reportSections = [
@@ -27,6 +28,44 @@ export function revealSection(id: string): HTMLElement | null {
   if (details) details.open = true;
 
   return target;
+}
+
+export function focusReportScoreWhenRequested(href?: string): void {
+  let url: URL;
+  try {
+    url = new URL(href ?? window.location.href, window.location.origin);
+  } catch {
+    return;
+  }
+  if (url.pathname !== window.location.pathname || url.hash !== "#report-score") return;
+
+  const target = document.getElementById("report-score");
+  if (!target) return;
+  target.scrollIntoView?.({ block: "start" });
+  target.focus({ preventScroll: true });
+}
+
+function useReportScoreFocus() {
+  useEffect(() => {
+    focusReportScoreWhenRequested();
+    const onHashChange = () => focusReportScoreWhenRequested();
+    const onPopState = () => focusReportScoreWhenRequested();
+    const onSearchNavigate = (event: Event) => {
+      const detail =
+        event instanceof CustomEvent && typeof event.detail === "string"
+          ? event.detail
+          : undefined;
+      focusReportScoreWhenRequested(detail);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    window.addEventListener("popstate", onPopState);
+    window.addEventListener(SEARCH_NAVIGATE_EVENT, onSearchNavigate);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener("popstate", onPopState);
+      window.removeEventListener(SEARCH_NAVIGATE_EVENT, onSearchNavigate);
+    };
+  }, []);
 }
 
 function useActiveSection() {
@@ -66,6 +105,7 @@ function useActiveSection() {
 /** The section picker: a select on phones and a horizontal bar on tablet, both sticky. */
 export function ReportNav() {
   const active = useActiveSection();
+  useReportScoreFocus();
 
   return (
     <>

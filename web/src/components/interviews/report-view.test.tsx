@@ -257,6 +257,20 @@ describe("ReportView", () => {
     expect(answers[1].open).toBe(true);
   });
 
+  it("makes_the_score_section_programmatically_focusable_with_a_visible_focus_style", () => {
+    renderReport(report());
+
+    const score = globalThis.document.getElementById("report-score");
+
+    expect(score).toBeTruthy();
+    expect(score?.getAttribute("tabindex")).toBe("-1");
+    expect(score?.className).toContain(
+      "grid scroll-mt-32 gap-4 lg:grid-cols-[1.15fr_1fr] xl:scroll-mt-24",
+    );
+    expect(score?.className).toContain("focus-visible:ring-2");
+    expect(score?.className).toContain("focus-visible:ring-[var(--color-focus-ring)]");
+  });
+
   it("gives_the_reader_a_way_back_from_the_bottom_of_a_long_report", () => {
     renderReport(report());
 
