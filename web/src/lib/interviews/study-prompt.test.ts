@@ -96,6 +96,8 @@ function turn(overrides: Partial<TurnView> = {}): TurnView {
     questionType: "primary",
     createdAt: "2026-12-12T00:01:00Z",
     answeredAt: "2026-12-12T00:02:00Z",
+    hints: [],
+    isHinted: false,
     ...overrides,
   };
 }

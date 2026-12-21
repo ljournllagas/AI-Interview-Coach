@@ -2,7 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
+import { apiFetch, invalidateBootstrap, type AiAccess } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type {
   CompleteInterviewResponse,
@@ -11,18 +12,20 @@ import type {
   InterviewReportView,
   InterviewStatus,
   TranscriptView,
+  TurnHint,
   TurnView,
 } from "@/lib/interviews/types";
 
 import { InterviewRoom } from "./interview-room";
 
 const push = vi.fn();
+const getBootstrapMock = vi.hoisted(() => vi.fn(async () => ({ consentVersion: "2026-12-10" })));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 vi.mock("@/lib/api/client", () => ({
   apiFetch: vi.fn(),
   invalidateBootstrap: vi.fn(),
-  getBootstrap: vi.fn(async () => ({ consentVersion: "2026-12-10" })),
+  getBootstrap: getBootstrapMock,
 }));
 
 vi.mock("@/components/interviews/voice/voice-room", () => ({
@@ -109,8 +112,27 @@ function turn(overrides: Partial<TurnView> = {}): TurnView {
     questionType: "system_design",
     createdAt: "2026-12-12T00:01:00Z",
     answeredAt: null,
+    hints: [],
+    isHinted: false,
     ...overrides,
   };
+}
+
+function hint(overrides: Partial<TurnHint> = {}): TurnHint {
+  return {
+    id: "hint-1",
+    hintId: "request-1",
+    level: 1,
+    text: "Consider what happens when a retry runs twice.",
+    createdAt: "2026-12-12T00:02:00Z",
+    ...overrides,
+  };
+}
+
+function hintRequestBodies(path: string) {
+  return apiFetchMock.mock.calls
+    .filter(([called]) => called === path)
+    .map(([, init]) => JSON.parse(String(init?.body)) as { hintId: string });
 }
 
 function envelope(
@@ -1043,4 +1065,352 @@ describe("InterviewRoom", () => {
     expect(screen.getByLabelText("Your answer")).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Your code" })).toBeNull();
   });
+
+  it("shows_the_learning_hint_panel_only_for_active_text_learning_unanswered_turns", () => {
+    mockApi({ [`GET ${interviewPath}/report`]: noReport });
+
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning" }));
+    expect(screen.getByRole("region", { name: "Learning hints" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Give me a hint" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Learning hints" })).toBeNull();
+
+    cleanup();
+    renderRoom(transcriptOf("active", [turn()], { mode: "interview" }));
+    expect(screen.queryByRole("region", { name: "Learning hints" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Give me a hint" })).toBeNull();
+
+    cleanup();
+    renderRoom(
+      transcriptOf("active", [turn({ answer: "An answer.", answerId: "answer-1" })], {
+        mode: "learning",
+      }),
+    );
+    expect(screen.queryByRole("region", { name: "Learning hints" })).toBeNull();
+
+    cleanup();
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning", channel: "voice" }));
+    expect(screen.getByText("Voice room")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Learning hints" })).toBeNull();
+
+    for (const status of ["ready", "paused", "interrupted", "expired", "ended", "abandoned"] as const) {
+      cleanup();
+      renderRoom(transcriptOf(status, [turn()], { mode: "learning" }));
+      expect(screen.queryByRole("region", { name: "Learning hints" })).toBeNull();
+    }
+  });
+
+  it("posts_a_generated_hint_id_and_updates_tiers_cap_and_focus", async () => {
+    const hintsByStep = [
+      [hint({ id: "hint-1", level: 1, text: "Nudge text." })],
+      [
+        hint({ id: "hint-1", level: 1, text: "Nudge text." }),
+        hint({ id: "hint-2", level: 2, text: "Concept text." }),
+      ],
+      [
+        hint({ id: "hint-1", level: 1, text: "Nudge text." }),
+        hint({ id: "hint-2", level: 2, text: "Concept text." }),
+        hint({ id: "hint-3", level: 3, text: "Example text." }),
+      ],
+    ];
+    let step = 0;
+    const path = `${interviewPath}/turns/turn-1/hints`;
+    mockApi({
+      [`POST ${path}`]: () => {
+        const hints = hintsByStep[step++];
+        return envelope("active", turn({ hints, isHinted: true }), { mode: "learning" });
+      },
+    });
+
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning" }));
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "My draft answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Give me a hint" }));
+
+    expect(await screen.findByText("Nudge text.")).toBeTruthy();
+    expect(screen.getByText("Nudge")).toBeTruthy();
+    expect(screen.getByText("1 of 3 hints used")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Explain the concept" })).toBeTruthy();
+    expect(invalidateBootstrapMock).toHaveBeenCalled();
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      path,
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const firstBodies = hintRequestBodies(path);
+    expect(firstBodies).toHaveLength(1);
+    expect(Object.keys(firstBodies[0])).toEqual(["hintId"]);
+    expect(firstBodies[0].hintId).toMatch(/^[0-9a-f-]{36}$/);
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe(
+      "My draft answer.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Explain the concept" }));
+    expect(await screen.findByText("Concept text.")).toBeTruthy();
+    expect(screen.getByText("2 of 3 hints used")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show a worked example" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show a worked example" }));
+    expect(await screen.findByText("Example text.")).toBeTruthy();
+    expect(screen.getByText("3 of 3 hints used")).toBeTruthy();
+    expect(screen.getByText("All 3 hints used for this question.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Give me a hint" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Explain the concept" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show a worked example" })).toBeNull();
+    expect(document.activeElement?.textContent).toBe("All 3 hints used for this question.");
+
+    const bodies = hintRequestBodies(path);
+    expect(bodies).toHaveLength(3);
+    expect(new Set(bodies.map((body) => body.hintId)).size).toBe(3);
+    expect(screen.queryByText(/rubric/i)).toBeNull();
+    expect(screen.queryByText(/dimension/i)).toBeNull();
+  });
+
+  it("shows_hint_loading_disables_answer_controls_and_keeps_the_draft", async () => {
+    const path = `${interviewPath}/turns/turn-1/hints`;
+    let resolveHint!: (value: InterviewEnvelope) => void;
+    mockApi({
+      [`POST ${path}`]: () =>
+        new Promise<InterviewEnvelope>((resolve) => {
+          resolveHint = resolve;
+        }),
+    });
+
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning" }));
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "My draft answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Give me a hint" }));
+
+    const loadingTrigger = screen.getByRole("button", { name: "Getting a hint…" });
+    expect(loadingTrigger.hasAttribute("disabled")).toBe(true);
+    expect(loadingTrigger.getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByText("Getting a hint…").getAttribute("aria-busy")).toBe("true");
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Send answer" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect((screen.getByRole("button", { name: "Pause" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "End" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe(
+      "My draft answer.",
+    );
+
+    await act(async () => {
+      resolveHint(envelope("active", turn({ hints: [hint()], isHinted: true }), { mode: "learning" }));
+    });
+
+    expect(await screen.findByText("Nudge")).toBeTruthy();
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe(
+      "My draft answer.",
+    );
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).disabled).toBe(false);
+  });
+
+  it("consent_acceptance_for_a_hint_reuses_the_same_generated_hint_id", async () => {
+    const path = `${interviewPath}/turns/turn-1/hints`;
+    let attempts = 0;
+    mockApi({
+      [`POST ${path}`]: () => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED");
+        }
+        return envelope("active", turn({ hints: [hint()], isHinted: true }), { mode: "learning" });
+      },
+      [`POST /api/v1/settings/consent`]: () => ({}),
+    });
+
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning" }));
+    fireEvent.click(screen.getByRole("button", { name: "Give me a hint" }));
+
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
+
+    expect(await screen.findByText("Nudge")).toBeTruthy();
+    const bodies = hintRequestBodies(path);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1].hintId).toBe(bodies[0].hintId);
+  });
+
+  it("consent_cancel_for_a_hint_leaves_state_and_draft_unchanged_without_an_error", async () => {
+    const path = `${interviewPath}/turns/turn-1/hints`;
+    mockApi({
+      [`POST ${path}`]: () => {
+        throw new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED");
+      },
+    });
+
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning" }));
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "My draft answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Give me a hint" }));
+
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("Nudge")).toBeNull();
+    expect(
+      screen.getByText(
+        "You can ask for up to 3 hints per question. Scores stay hidden until the report.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Give me a hint" })).toBeTruthy();
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe(
+      "My draft answer.",
+    );
+    expect(hintRequestBodies(path)).toHaveLength(1);
+  });
+
+  it("shows_a_hint_error_alert_and_retry_reuses_the_same_hint_id", async () => {
+    const path = `${interviewPath}/turns/turn-1/hints`;
+    let attempts = 0;
+    mockApi({
+      [`POST ${path}`]: () => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw new ApiError(502, "The AI provider returned an error.", "AI_PROVIDER_ERROR");
+        }
+        return envelope("active", turn({ hints: [hint()], isHinted: true }), { mode: "learning" });
+      },
+    });
+
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning" }));
+    fireEvent.click(screen.getByRole("button", { name: "Give me a hint" }));
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("The AI provider returned an error.");
+    expect(
+      (screen.getByRole("button", { name: "Give me a hint" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Nudge")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    const bodies = hintRequestBodies(path);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1].hintId).toBe(bodies[0].hintId);
+  });
+
+  it("a_key_state_hint_error_refreshes_ai_access", async () => {
+    getBootstrapMock.mockClear();
+    const path = `${interviewPath}/turns/turn-1/hints`;
+    mockApi({
+      [`POST ${path}`]: () => {
+        throw new ApiError(
+          409,
+          "Your Gemini API key was rejected by Google. Replace it in Settings.",
+          "GEMINI_KEY_INVALID",
+        );
+      },
+    });
+    const access: AiAccess = {
+      keyState: "active",
+      keySource: "personal",
+      maskedKey: "••••••••1234",
+      tier: "unknown",
+      limitedMode: false,
+      aiAvailable: true,
+    };
+
+    render(
+      <AiAccessProvider initialAiAccess={access} initialAiConsentState="current">
+        <InterviewRoom transcript={transcriptOf("active", [turn()], { mode: "learning" })} />
+      </AiAccessProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Give me a hint" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Gemini API key");
+    await waitFor(() => expect(getBootstrapMock).toHaveBeenCalled());
+  });
+
+  it("an_ai_blocked_room_disables_hint_actions_with_a_linked_reason_and_keeps_the_notice", () => {
+    mockApi({});
+    const access: AiAccess = {
+      keyState: "missing",
+      keySource: "none",
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+
+    const { container } = render(
+      <AiAccessProvider initialAiAccess={access} initialAiConsentState="current">
+        <InterviewRoom transcript={transcriptOf("active", [turn()], { mode: "learning" })} />
+      </AiAccessProvider>,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Give me a hint" });
+    expect(trigger.hasAttribute("disabled")).toBe(true);
+    const reasonId = trigger.getAttribute("aria-describedby");
+    expect(reasonId).toBeTruthy();
+    expect(document.getElementById(reasonId!)?.textContent).toBe(
+      "Add a Gemini API key or review AI consent to get hints.",
+    );
+    expect(container.querySelector('[data-feature="interview"]')).toBeTruthy();
+    expect(screen.queryByText(/rubric/i)).toBeNull();
+  });
+
+  it("a_paused_hint_envelope_hides_the_panel_and_shows_the_budget_copy", async () => {
+    const path = `${interviewPath}/turns/turn-1/hints`;
+    let resolveHint!: (value: InterviewEnvelope) => void;
+    mockApi({
+      [`POST ${path}`]: () =>
+        new Promise<InterviewEnvelope>((resolve) => {
+          resolveHint = resolve;
+        }),
+    });
+
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning" }));
+    fireEvent.click(screen.getByRole("button", { name: "Give me a hint" }));
+
+    await act(async () => {
+      resolveHint(
+        envelope(
+          "paused",
+          turn({ hints: [hint()], isHinted: true }),
+          { pausedReason: "budget", mode: "learning" },
+        ),
+      );
+    });
+
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Learning hints" })).toBeNull(),
+    );
+    expect(screen.getByText("The AI budget for this interview ran out. It is paused.")).toBeTruthy();
+  });
+
+  it("previous_and_ended_transcripts_show_hinted_answer_and_exchange", () => {
+    mockApi({ [`GET ${interviewPath}/report`]: noReport });
+    const hinted = turn({
+      id: "turn-1",
+      answer: "My answer.",
+      answerId: "answer-1",
+      answeredAt: "2026-12-12T00:03:00Z",
+      hints: [hint({ text: "Previous hint text." })],
+      isHinted: true,
+    });
+    const current = turn({ id: "turn-2", sequence: 2, question: "Current question?" });
+
+    renderRoom(transcriptOf("active", [hinted, current], { mode: "learning" }));
+
+    expect(screen.getByText("Hinted answer")).toBeTruthy();
+    expect(screen.getByText("Previous hint text.")).toBeTruthy();
+    expect(screen.getByText("Nudge")).toBeTruthy();
+
+    cleanup();
+    renderRoom(transcriptOf("ended", [hinted], { mode: "learning" }));
+
+    expect(screen.getByText("Hinted answer")).toBeTruthy();
+    expect(screen.getByText("Previous hint text.")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Learning hints" })).toBeNull();
+  });
 });
+

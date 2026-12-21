@@ -357,6 +357,8 @@ describe("ReportView", () => {
           questionType: "primary",
           createdAt: "2026-12-12T00:02:00Z",
           answeredAt: "2026-12-12T00:03:00Z",
+          hints: [],
+          isHinted: false,
         },
       ],
     });

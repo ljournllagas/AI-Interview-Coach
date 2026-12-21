@@ -37,6 +37,7 @@ import type {
 
 import { AnswerForm } from "./answer-form";
 import { CodeAnswerForm } from "./code-answer-form";
+import { HintExchange, LearningHintPanel } from "./learning-hints";
 import { VoiceRoom } from "./voice/voice-room";
 import { useConsentGate } from "./consent-gate";
 import { startHeartbeat } from "./heartbeat";
@@ -44,7 +45,7 @@ import { ReportRailNav } from "./report-nav";
 import { ReportView } from "./report-view";
 
 type Action = "pause" | "resume" | "complete" | "abandon";
-type Busy = "answer" | Action | null;
+type Busy = "answer" | "hint" | Action | null;
 
 const statusCopy: Record<InterviewStatus, string | null> = {
   ready: null,
@@ -112,6 +113,9 @@ export function InterviewRoom({
   const [pendingAnswerId, setPendingAnswerId] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
+  const [hintError, setHintError] = useState<string | null>(null);
+  const [hintStatus, setHintStatus] = useState<string | null>(null);
+  const [failedHint, setFailedHint] = useState<{ hintId: string; turnId: string } | null>(null);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   // undefined until the ended room's first read settles; null means the API has no row.
   const [report, setReport] = useState<InterviewReportView | null | undefined>(undefined);
@@ -296,6 +300,42 @@ export function InterviewRoom({
     }
   };
 
+  const requestHint = async (turnId: string, hintId: string) => {
+    if (aiBlocked) return;
+    setHintError(null);
+    setHintStatus(null);
+
+    try {
+      const envelope = await run(async () => {
+        setBusy("hint");
+        try {
+          return await apiFetch<InterviewEnvelope>(
+            `/api/v1/interviews/${id}/turns/${turnId}/hints`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ hintId }),
+            },
+          );
+        } finally {
+          setBusy(null);
+        }
+      });
+
+      if (!envelope) return;
+
+      invalidateBootstrap();
+      setFailedHint(null);
+      setHintError(null);
+      setHintStatus("Hint added.");
+      applyResponse(envelope);
+    } catch (caught) {
+      if (isKeyStateError(caught)) void refreshAiAccess();
+      setHintError(aiErrorMessage(caught, "Couldn't get a hint. Try again."));
+      setFailedHint({ hintId, turnId });
+    }
+  };
+
   const act = async (action: Action) => {
     setBusy(action);
     setError(null);
@@ -367,6 +407,14 @@ export function InterviewRoom({
     (interview.status === "active" || interview.status === "paused" || interview.status === "interrupted");
   const priorTurns = answering && newest !== null ? turns.slice(0, -1) : turns;
   const shares = planShares(interview.coverage);
+  const showHints =
+    active &&
+    interview.channel === "text" &&
+    interview.mode === "learning" &&
+    newest !== null &&
+    newest.answer === null &&
+    !voiceActive;
+  const visibleHintError = newest !== null && failedHint?.turnId === newest.id ? hintError : null;
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -537,6 +585,12 @@ export function InterviewRoom({
                       Unanswered — the session ended before this question was answered.
                     </p>
                   )}
+                  {turn.hints.length > 0 && (
+                    <div className="flex flex-col gap-2 border-l-2 border-border-strong pl-3">
+                      <p className="text-xs font-medium text-text-secondary">Hinted answer</p>
+                      <HintExchange hints={turn.hints} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ol>
@@ -563,6 +617,12 @@ export function InterviewRoom({
                     </p>
                   ) : (
                     <p className="text-xs font-medium text-text-muted">No answer was recorded.</p>
+                  )}
+                  {turn.hints.length > 0 && (
+                    <div className="flex flex-col gap-2 border-l-2 border-border-strong pl-3">
+                      <p className="text-xs font-medium text-text-secondary">Hinted answer</p>
+                      <HintExchange hints={turn.hints} />
+                    </div>
                   )}
                 </li>
               ))}
@@ -628,13 +688,31 @@ export function InterviewRoom({
           </p>
         )}
 
+        {showHints && newest !== null && (
+          <LearningHintPanel
+            hints={newest.hints}
+            busy={busy === "hint"}
+            error={visibleHintError}
+            disabled={busy !== null || pendingAnswerId !== null || failedHint !== null}
+            aiBlocked={aiBlocked}
+            statusMessage={hintStatus}
+            onRequest={() => {
+              const hintId = crypto.randomUUID();
+              void requestHint(newest.id, hintId);
+            }}
+            onRetry={() => {
+              if (failedHint) void requestHint(failedHint.turnId, failedHint.hintId);
+            }}
+          />
+        )}
+
         {answering && !voiceActive && newest !== null && (
           <div className="rounded-panel border border-border bg-surface p-4">
             {newest.questionType === "codeWriting" ? (
               <CodeAnswerForm
                 value={draft}
                 onChange={setDraft}
-                locked={pendingAnswerId !== null || aiBlocked}
+                locked={pendingAnswerId !== null || aiBlocked || busy !== null}
                 onSubmit={() => {
                   const text = draft.trim();
                   if (text !== "") void send(crypto.randomUUID(), text);
@@ -647,7 +725,7 @@ export function InterviewRoom({
               <AnswerForm
                 value={draft}
                 onChange={setDraft}
-                locked={pendingAnswerId !== null || aiBlocked}
+                locked={pendingAnswerId !== null || aiBlocked || busy !== null}
                 onSubmit={() => {
                   const text = draft.trim();
                   if (text !== "") void send(crypto.randomUUID(), text);

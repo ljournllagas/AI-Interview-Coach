@@ -106,6 +106,8 @@ function transcript(overrides: Partial<TranscriptView["interview"]> = {}): Trans
         questionType: "live_voice",
         createdAt: "2026-12-13T00:01:00Z",
         answeredAt: "2026-12-13T00:02:00Z",
+        hints: [],
+        isHinted: false,
       },
     ],
   };

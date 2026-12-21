@@ -99,6 +99,14 @@ export type ComparableInterview = {
   overall: number;
 };
 
+export type TurnHint = {
+  id: string;
+  hintId: string;
+  level: 1 | 2 | 3;
+  text: string;
+  createdAt: string;
+};
+
 export type TurnView = {
   id: string;
   sequence: number;
@@ -110,6 +118,8 @@ export type TurnView = {
   questionType: string;
   createdAt: string;
   answeredAt: string | null;
+  hints: TurnHint[];
+  isHinted: boolean;
 };
 
 export type TranscriptView = {

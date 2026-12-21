@@ -396,6 +396,8 @@ describe("InterviewPage", () => {
               questionType: "system_design",
               createdAt: "2026-12-12T00:01:00Z",
               answeredAt: null,
+              hints: [],
+              isHinted: false,
             },
           ],
         } as never;
