@@ -374,6 +374,56 @@ describe("ReportView", () => {
     expect(screen.queryByRole("heading", { name: "Stronger answer" })).toBeNull();
   });
 
+  it("renders_stronger_answer_diff_when_original_answer_differs", () => {
+    renderReport(report(), {
+      turns: [turn({ answer: "I chose a read replica for reporting reads." })],
+    });
+
+    expect(
+      screen.getByRole("region", { name: "What the stronger answer adds" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Added points" })).toBeTruthy();
+    const changes = screen.getByRole("list", { name: "Answer changes" });
+    expect(within(changes).getByText("Changed")).toBeTruthy();
+    expect(within(changes).getByText("I chose a read replica for reporting reads.")).toBeTruthy();
+    expect(within(changes).getByText("Mention the read replica lag.")).toBeTruthy();
+    expect(within(changes).getByText("I chose a read replica for reporting reads.").tagName).toBe("DEL");
+    expect(within(changes).getByText("Mention the read replica lag.").tagName).toBe("INS");
+    expect(screen.getByRole("heading", { name: "Stronger answer" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What worked" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What to improve" })).toBeTruthy();
+  });
+
+  it("omits_answer_diff_for_punctuation_only_missing_or_identical_improved_answers", () => {
+    const punctuation = renderReport(
+      report({ evaluations: [evaluation({ improvedAnswer: "…" })] }),
+      { turns: [turn({ answer: "I chose a read replica for reporting reads." })] },
+    );
+    expect(
+      screen.queryByRole("region", { name: "What the stronger answer adds" }),
+    ).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What the stronger answer adds" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Added points" })).toBeNull();
+    punctuation.unmount();
+
+    const identical = renderReport(report(), {
+      turns: [turn({ answer: "Mention the read replica lag." })],
+    });
+    expect(
+      screen.queryByRole("region", { name: "What the stronger answer adds" }),
+    ).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What the stronger answer adds" })).toBeNull();
+    identical.unmount();
+
+    renderReport(report({ evaluations: [evaluation({ improvedAnswer: "" })] }), {
+      turns: [turn()],
+    });
+    expect(
+      screen.queryByRole("region", { name: "What the stronger answer adds" }),
+    ).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What the stronger answer adds" })).toBeNull();
+  });
+
   it("formats_the_judged_level_and_dimension_scores_in_the_question_header", () => {
     renderReport(report({ evaluations: [evaluation({ judgedLevel: "mid" })] }));
 
@@ -436,7 +486,9 @@ describe("ReportView", () => {
       ],
     });
 
-    const quote = screen.getByText("I chose a read replica for reporting reads.").closest("blockquote");
+    const quote = screen
+      .getByText("I chose a read replica for reporting reads.", { selector: "p" })
+      .closest("blockquote");
     expect(quote).toBeTruthy();
     expect(quote?.textContent).toContain("Your answer");
   });

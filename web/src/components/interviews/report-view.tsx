@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { ScoreRing } from "@/components/ui/score-ring";
 
+import { AnswerDiffView } from "./answer-diff";
 import { HintExchange } from "./learning-hints";
 import { ReportNav, revealSection } from "./report-nav";
 import { Fragment, useEffect, useState } from "react";
@@ -911,14 +912,22 @@ export function ReportView({
                                 </section>
                               )}
                               {hasSubstance(evaluation.improvedAnswer) && (
-                                <section className="flex flex-col gap-1.5 rounded-tile border border-primary/25 bg-primary-subtle px-3 py-2.5">
-                                  <h3 className="font-heading text-sm font-semibold text-primary">
-                                    Stronger answer
-                                  </h3>
-                                  <p className="text-sm leading-relaxed text-pretty text-text-primary">
-                                    {evaluation.improvedAnswer}
-                                  </p>
-                                </section>
+                                <>
+                                  <section className="flex flex-col gap-1.5 rounded-tile border border-primary/25 bg-primary-subtle px-3 py-2.5">
+                                    <h3 className="font-heading text-sm font-semibold text-primary">
+                                      Stronger answer
+                                    </h3>
+                                    <p className="text-sm leading-relaxed text-pretty text-text-primary">
+                                      {evaluation.improvedAnswer}
+                                    </p>
+                                  </section>
+                                  {hasSubstance(answer) && (
+                                    <AnswerDiffView
+                                      original={answer}
+                                      stronger={evaluation.improvedAnswer}
+                                    />
+                                  )}
+                                </>
                               )}
                             </div>
                           </div>
