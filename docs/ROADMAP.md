@@ -190,6 +190,13 @@
 - [x] Wired exact-version rubric guidance into the report page (technical dimensions, both responsive language cells and per-question dimensions), Practice Drill comparison/standalone scores, and Progress dimension breakdown gated to matching `rubricVersion === latest.rubricVersion`; missing or failed rubric fetches hide guidance without affecting scores, mastery, Proficiency, scheduling, AI or persistence.
 - [x] Added unit/integration/web coverage and updated docs (`API_SPEC`, `DESIGN_SYSTEM`, `DECISION_LOG` D-108/2.18.0, handoff delivery row) with no schema/migration/new persisted data/AI/consent/package change, subject to REQUIRES-HUMAN review of rubric presentation and version semantics.
 
+## Phase 21 - "What the stronger answer adds" diff (Done)
+
+- [x] Added pure client-side `diffAnswer` (`web/src/lib/interviews/answer-diff.ts`) with whitespace/line-ending normalization, sentence/line segmentation, bounded 12,000-character/160-segment LCS diff with deterministic removal ties, gap pairing into `changed` items, exact counts and up to 4 part-ordered additions clipped to 160 Unicode code points.
+- [x] Added presentational `AnswerDiffView` (`web/src/components/interviews/answer-diff.tsx`) rendering plain React text with visible `Added`/`Removed`/`Changed`/`Before:`/`After:` labels, `del`/`ins` changed pairs, `Added points` and `Answer changes` lists, muted token tints and print-visible layout without links, buttons or HTML injection.
+- [x] Wired the diff into per-question report feedback immediately after `Stronger answer` as a gated sibling, Practice Drill before-and-after under `What the new answer adds` after the two-answer grid, and the standalone evaluated drill immediately after `Stronger answer`, leaving existing answers, scores, evidence, buttons and print behavior unchanged.
+- [x] Added helper, component, report and practice tests and updated `DESIGN_SYSTEM`, `DECISION_LOG` D-109/2.19.0 and the round-2 handoff row; full gates (`npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`) pass with no backend/schema/API/AI/consent/persistence/package change.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
