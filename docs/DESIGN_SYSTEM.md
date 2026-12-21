@@ -51,18 +51,18 @@ The one signature motif is the **signal**: a waveform that breathes while the co
 
 Primary navigation (all twelve destinations appear in the ink studio rail and the mobile drawer):
 
-1. **Dashboard** - quick start, learning track next step, recent interviews, current progress, recommendations.
-2. **Career Profiles** - explore the eight published Career Profiles, learning map, competencies, rubric dimensions and hands-on practice.
-3. **Study** - Guided Study workspace index and workspaces (mission, resources, lessons, retrieval quiz, learning records, reference, notes).
-4. **Glossary** - curated key-free plain-language glossary with search, Career Profile and Competency filters, related term/competency/Prep Bank links and inline term explainers in Markdown content.
-5. **New Interview** - configure and launch a session.
-6. **Interview History** - chronological completed/interrupted sessions and reports.
-7. **Job Descriptions** - create, edit, archive, reuse.
-8. **Resume** - upload, version, inspect extracted text.
-9. **Coding Lab** - C# and Python challenges with real test execution, attempt history and optional AI coaching.
-10. **Interview Drills** - key-free, per-Career-Profile interview questions with hidden key points, model answer outlines, follow-up probes and self-rating; works without a Gemini key for every profile including Engineering Manager.
-11. **Progress & Insights** - skill proficiency, trends, recurring gaps, learning plan, recommendations per Career Profile.
-12. **Settings** - appearance, Developer Profile, Career Profiles, Gemini API key, AI budget, privacy/consent, data deletion, account export/deletion.
+1. **Dashboard** — quick start, learning track next step, recent interviews, current progress, recommendations.
+2. **Career Profiles** — explore the eight published Career Profiles, learning map, competencies, rubric dimensions and hands-on practice.
+3. **Study** — Guided Study workspace index and workspaces (mission, resources, lessons, retrieval quiz, learning records, reference, notes).
+4. **Glossary** — curated key-free plain-language glossary with search, Career Profile and Competency filters, related term/competency/Prep Bank links and inline term explainers in Markdown content.
+5. **New Interview** — configure and launch a session.
+6. **Interview History** — chronological completed/interrupted sessions and reports.
+7. **Job Descriptions** — create, edit, archive, reuse.
+8. **Resume** — upload, version, inspect extracted text.
+9. **Coding Lab** — C# and Python challenges with real test execution, attempt history and optional AI coaching.
+10. **Interview Drills** — key-free, per-Career-Profile interview questions with hidden key points, model answer outlines, follow-up probes and self-rating; works without a Gemini key for every profile including Engineering Manager.
+11. **Progress & Insights** — skill proficiency, trends, recurring gaps, learning plan, recommendations per Career Profile.
+12. **Settings** — appearance, Developer Profile, Career Profiles, Gemini API key, AI budget, privacy/consent, data deletion, account export/deletion.
 
 **Mandatory onboarding** sits outside the main shell and gates the app until complete: Profile basics → Career Profiles (with primary) → Gemini API key or limited mode → Privacy & AI consent. Signed-out entry is `/signin`; `/privacy` is public.
 
