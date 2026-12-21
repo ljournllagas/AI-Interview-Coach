@@ -539,6 +539,31 @@ public sealed class CodingLearningContentTests
         Assert.Contains(CSharpKey, invalid.Message);
     }
 
+    [Theory]
+    [InlineData("distinct-in-order")]
+    [InlineData("chunk-by-size")]
+    [InlineData("paginate-window")]
+    [InlineData("retry-delays")]
+    [InlineData("group-totals")]
+    [InlineData("rate-limit-window")]
+    [InlineData("keyset-page-filter")]
+    [InlineData("outbox-dispatch-plan")]
+    public async Task Shipped_entries_for_profile_pass_examples_and_validation(string key)
+    {
+        var entry = CodingChallengeCatalog.Get(key);
+        var learning = CodingLearningCatalog.Get(key);
+
+        CodingLearningCatalog.ValidateLearning(learning, entry);
+
+        var result = await RunExamplesAsync(entry, learning.Examples, entry.Harness.ReferenceSolution);
+
+        Assert.Equal(CodeExecutionStatus.Passed, result.Status);
+        Assert.Equal(learning.Examples.Count, result.TotalTests);
+        Assert.Equal(learning.Examples.Count, result.PassedTests);
+        Assert.All(result.Tests, test => Assert.True(test.Passed));
+        Assert.All(result.Tests, test => Assert.Equal(string.Empty, test.Message));
+    }
+
     [Fact]
     public void Entries_are_strictly_ordered_by_challenge_key()
     {
