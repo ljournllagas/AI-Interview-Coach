@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { serverApiJson } from "@/lib/api/server-fetch";
+
+import GlossaryPage from "./page";
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-pathname": "/glossary" }),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`redirect:${url}`);
+  },
+  usePathname: () => "/glossary",
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
+}));
+
+vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+
+const serverApiJsonMock = vi.mocked(serverApiJson);
+
+function validEntry(id = "alpha-source") {
+  return {
+    id,
+    term: "Alpha Source",
+    aliases: ["shared"],
+    definition: "A shared definition for the source term.",
+    example: null,
+    relatedTermIds: [],
+    relatedCompetencies: [],
+    relatedQuestions: [],
+  };
+}
+
+beforeEach(() => {
+  serverApiJsonMock.mockReset();
+  window.history.replaceState(null, "", "/glossary");
+});
+
+afterEach(cleanup);
+
+describe("GlossaryPage", () => {
+  it("redirects unauthorized sessions to sign-in with the return URL", async () => {
+    serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
+
+    await expect(GlossaryPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      "redirect:/signin?returnUrl=%2Fglossary",
+    );
+  });
+
+  it("renders the connecting shell while the API is not ready", async () => {
+    serverApiJsonMock.mockRejectedValue(new NotReadyError());
+
+    render(await GlossaryPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+
+  it("shows the load failure state for other API errors", async () => {
+    serverApiJsonMock.mockRejectedValue(new ApiError(500, "boom"));
+
+    render(await GlossaryPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load the glossary. Try again.");
+  });
+
+  it("renders the page header, description and normalized entries", async () => {
+    serverApiJsonMock.mockResolvedValue([
+      validEntry(),
+      {
+        id: "valid-but-incomplete",
+        term: "Missing definition",
+        definition: "",
+      },
+      { ...validEntry("alpha-source"), term: "Duplicate ignored" },
+    ]);
+
+    render(
+      await GlossaryPage({
+        searchParams: Promise.resolve({ q: "  Alpha  " }),
+      }),
+    );
+
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/glossary");
+    expect(screen.getByRole("heading", { level: 1, name: "Glossary" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Plain-language definitions for technical terms in lessons, Prep Bank answers and drills. No Gemini API key needed.",
+      ),
+    ).toBeTruthy();
+    expect((screen.getByLabelText("Search glossary") as HTMLInputElement).value).toBe("Alpha");
+    expect(screen.getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 3, name: "Missing definition" })).toBeNull();
+  });
+
+  it("normalizes malformed payloads to the empty catalog state", async () => {
+    serverApiJsonMock.mockResolvedValue({ not: "an array" });
+
+    render(await GlossaryPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText("No glossary terms are available yet.")).toBeTruthy();
+  });
+
+  it("uses the first query value, trims blank values and caps query length at 100", async () => {
+    serverApiJsonMock.mockResolvedValue([validEntry()]);
+
+    render(
+      await GlossaryPage({
+        searchParams: Promise.resolve({ q: ["  first  ", "second"] }),
+      }),
+    );
+    expect((screen.getByLabelText("Search glossary") as HTMLInputElement).value).toBe("first");
+    cleanup();
+
+    render(await GlossaryPage({ searchParams: Promise.resolve({ q: "   " }) }));
+    expect((screen.getByLabelText("Search glossary") as HTMLInputElement).value).toBe("");
+    cleanup();
+
+    const long = "x".repeat(140);
+    render(await GlossaryPage({ searchParams: Promise.resolve({ q: long }) }));
+    expect((screen.getByLabelText("Search glossary") as HTMLInputElement).value).toBe("x".repeat(100));
+  });
+});
