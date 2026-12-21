@@ -8,6 +8,7 @@ import { ConnectingShell } from "@/components/connecting-shell";
 import { LearningPlanPanel } from "@/components/progress/learning-plan-panel";
 import { LearningRecommendations } from "@/components/progress/learning-recommendations";
 import { SkillCatalogue } from "@/components/progress/skill-catalogue";
+import { RubricBandExplainer } from "@/components/rubric/rubric-band-explainer";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,6 +25,7 @@ import { profilePresentation } from "@/lib/career-profiles/presentation";
 import {
   isLearningLevel,
   type CareerProfileCompetencies,
+  type CareerProfileRubricStudy,
   type LearningLevel,
 } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
@@ -77,6 +79,7 @@ export default async function ProgressPage(
   let defaultProfileKey: string | null = null;
   let defaultTargetLevel: string | null = null;
   let bootstrap: Bootstrap | null = null;
+  let rubric: CareerProfileRubricStudy | null = null;
 
   try {
     profiles = await serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles");
@@ -114,6 +117,11 @@ export default async function ProgressPage(
         validCompetencyKeys = loadedCompetencies
           ? loadedCompetencies.competencies.map((competency) => competency.key)
           : null;
+        if (overview) {
+          rubric = await serverApiJson<CareerProfileRubricStudy>(
+            `/api/v1/career-profiles/${encodeURIComponent(selected.key)}/rubric?version=${overview.profileVersionNumber}`,
+          ).catch(() => null);
+        }
       }
     }
   } catch (error) {
@@ -169,6 +177,10 @@ export default async function ProgressPage(
   const dimensions = [...overview.dimensions].sort(
     (left, right) => left.score - right.score || left.key.localeCompare(right.key),
   );
+  const showRubric =
+    rubric !== null &&
+    overview.latest !== null &&
+    rubric.rubricVersion === overview.latest.rubricVersion;
   const practiceQuery = new URLSearchParams({ profile: selected.key });
   const latestLevel =
     overview.latest?.targetLevel ?? overview.recentReports[0]?.targetLevel ?? null;
@@ -518,6 +530,12 @@ export default async function ProgressPage(
                               </span>
                             </div>
                             <ScoreBar value={dimension.score} />
+                            <RubricBandExplainer
+                              rubric={showRubric ? rubric : null}
+                              dimensionKey={dimension.key}
+                              displayName={dimension.displayName}
+                              score={dimension.score}
+                            />
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
                               <span>
                                 Assessed in {dimension.assessedCount}{" "}

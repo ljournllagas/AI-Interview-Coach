@@ -6,6 +6,7 @@ import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch, type AiAccess } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson, serverApiJsonOrNull } from "@/lib/api/server-fetch";
+import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import type {
   CareerProfileSummary,
@@ -157,11 +158,37 @@ function recommendation(
   };
 }
 
+function rubricFor(
+  dimensions: Array<{ key: string; displayName: string }>,
+  rubricVersion = "1",
+): CareerProfileRubricStudy {
+  return {
+    key: dotnet.key,
+    version: 2,
+    rubricVersion,
+    dimensions: dimensions.map(({ key, displayName }) => ({
+      key,
+      displayName,
+      weight: 0.25,
+      evidenceRequirement: "",
+      anchors: [
+        { band: "1-2", description: "Basic." },
+        { band: "3-4", description: "Developing." },
+        { band: "5-6", description: "Solid." },
+        { band: "7-8", description: "Strong." },
+        { band: "9-10", description: "Exceptional." },
+      ],
+    })),
+  };
+}
+
 type ProfileData = {
   overview: ProgressOverviewView;
   skills: SkillsProgressView;
   recommendations: LearningRecommendationView[];
   plan?: LearningPlanView | null;
+  rubric?: CareerProfileRubricStudy | null;
+  failRubric?: boolean;
 };
 
 function learningPlan(overrides: Partial<LearningPlanView> = {}): LearningPlanView {
@@ -211,6 +238,13 @@ function setupApi(
       return [{ careerProfileKey: dotnet.key }] as never;
     }
     const url = new URL(path, "http://test");
+    const rubricMatch = url.pathname.match(/^\/api\/v1\/career-profiles\/([^/]+)\/rubric$/);
+    if (rubricMatch) {
+      const rubricKey = decodeURIComponent(rubricMatch[1]);
+      const rubricData = byProfile[rubricKey];
+      if (rubricData?.failRubric) throw new Error("rubric unavailable");
+      return (rubricData?.rubric ?? null) as never;
+    }
     const key = url.searchParams.get("careerProfileKey") ?? "";
     const data = key ? byProfile[key] : undefined;
     if (url.pathname === "/api/v1/progress/overview" && data) return data.overview as never;
@@ -310,7 +344,8 @@ describe("ProgressPage", () => {
         path === "/api/v1/developer-profile" ||
         path === "/api/v1/bootstrap" ||
         path === "/api/v1/coding-challenges" ||
-        path.includes(`careerProfileKey=${ai.key}`),
+        path.includes(`careerProfileKey=${ai.key}`) ||
+        path === `/api/v1/career-profiles/${ai.key}/rubric?version=2`,
       ),
     ).toBe(true);
     expect(serverApiJsonMock.mock.calls.some(([path]) => path.includes(dotnet.key))).toBe(false);
@@ -624,6 +659,10 @@ describe("ProgressPage", () => {
         }),
         skills: skillsOverview(),
         recommendations: [],
+        rubric: rubricFor([
+          { key: "technical_accuracy", displayName: "Technical accuracy" },
+          { key: "communication", displayName: "Communication" },
+        ]),
       },
     });
 
@@ -644,6 +683,82 @@ describe("ProgressPage", () => {
     expect(screen.getByText("Comparable")).toBeTruthy();
     expect(screen.getByText("Not comparable")).toBeTruthy();
     expect(screen.getAllByText(/rubric 1/).length).toBeGreaterThan(0);
+    expect(serverApiJsonMock.mock.calls.map(([path]) => path)).toContain(
+      "/api/v1/career-profiles/dotnet-backend-engineer/rubric?version=2",
+    );
+    expect(screen.getByText("Band 7-8: Strong.")).toBeTruthy();
+    expect(screen.getByText("To reach band 9-10: Exceptional.")).toBeTruthy();
+    expect(screen.getByText("Band 5-6: Solid.")).toBeTruthy();
+    expect(screen.getByText("To reach band 7-8: Strong.")).toBeTruthy();
+  });
+
+  it("hides_dimension_guidance_when_the_rubric_version_mismatches_the_cohort", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({
+          completedReportCount: 2,
+          dimensions: [
+            {
+              key: "technical_accuracy",
+              displayName: "Technical accuracy",
+              score: 8,
+              assessedCount: 2,
+              latestInterviewId: "i2",
+            },
+          ],
+          latest: comparableReport("i2", 7.5),
+        }),
+        skills: skillsOverview(),
+        recommendations: [],
+        rubric: rubricFor(
+          [{ key: "technical_accuracy", displayName: "Technical accuracy" }],
+          "old",
+        ),
+      },
+    });
+
+    const { container } = render(await ProgressPage());
+
+    expect(serverApiJsonMock.mock.calls.map(([path]) => path)).toContain(
+      "/api/v1/career-profiles/dotnet-backend-engineer/rubric?version=2",
+    );
+    expect(screen.getByText("Technical accuracy")).toBeTruthy();
+    expect(screen.getByText("8.0")).toBeTruthy();
+    expect(container.querySelector('section[aria-label^="Rubric guidance for"]')).toBeNull();
+    expect(screen.queryByText(/^Band /)).toBeNull();
+    expect(screen.queryByText(/^To reach band /)).toBeNull();
+  });
+
+  it("keeps_dimension_scores_when_the_rubric_fetch_fails", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({
+          completedReportCount: 2,
+          dimensions: [
+            {
+              key: "technical_accuracy",
+              displayName: "Technical accuracy",
+              score: 8,
+              assessedCount: 2,
+              latestInterviewId: "i2",
+            },
+          ],
+          latest: comparableReport("i2", 7.5),
+        }),
+        skills: skillsOverview(),
+        recommendations: [],
+        failRubric: true,
+      },
+    });
+
+    const { container } = render(await ProgressPage());
+
+    expect(serverApiJsonMock.mock.calls.map(([path]) => path)).toContain(
+      "/api/v1/career-profiles/dotnet-backend-engineer/rubric?version=2",
+    );
+    expect(screen.getByText("Technical accuracy")).toBeTruthy();
+    expect(screen.getByText("8.0")).toBeTruthy();
+    expect(container.querySelector('section[aria-label^="Rubric guidance for"]')).toBeNull();
   });
 
   it("shows_the_collapsed_skill_catalogue_with_confidence_history_and_recommendations", async () => {
