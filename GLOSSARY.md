@@ -164,6 +164,14 @@ _Avoid_: Similar sessions, matching interviews
 One targeted re-attempt of a graded question from an ended Interview or a likely question from a Prep Brief, evaluated with the same Rubric and prompts and kept separate from Interview reports, comparable trends and Proficiency evidence.
 _Avoid_: Retry, drill session, flashcard
 
+**Interview Drill**:
+A curated, key-free practice prompt on `/drills` with hidden key points, a model answer outline, an optional follow-up and a self-rating; distinct from a Practice Drill, never a mastery or Proficiency assessment, and not an Interview.
+_Avoid_: Practice Drill, mock interview
+
+**Interview Drill Rating**:
+A user's saved `Needs more practice`/`Solid`/`Strong` self-rating for one Interview Drill on one Career Profile, stored per user (`interview_drill_progress`) for cross-device continuity and review; it is never mastery, Proficiency or Prep Brief evidence.
+_Avoid_: Proficiency score, mastery level, grade
+
 **Coding Feedback**:
 AI coaching feedback stored on one Coding Attempt, containing a bounded summary, likely cause, suggestions and next steps; generated only on explicit consent-gated request, job-grounded in the active Prep Brief's job/resume/focus context when launched from one, and summarized (never raw code) into Prep Brief evidence.
 _Avoid_: Code verdict, AI grade

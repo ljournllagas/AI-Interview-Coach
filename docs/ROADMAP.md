@@ -103,6 +103,15 @@
 
 - [x] Non-persisting per-question `Check answer` endpoint and UI, full-attempt submission contract preserved with explicit duplicate/extra/incomplete validation tests, `Retry missed only` preserving correct answers in a new full attempt, per-lesson attempt history endpoint and lazy expandable UI with selected vs correct answers and explanations, derived `missedQuestionIds` on attempt views and `latestAttempt`, defensive normalization of legacy/corrupt attempt JSON, and integration/web tests plus docs updated.
 
+## Phase 11 - Server-persisted Interview Drill progress (Done)
+
+- [x] User-owned `interview_drill_progress` entity/configuration and `AddInterviewDrillProgress` migration (schema version 2.2) with unique `(user_id, profile_key, drill_id)`, rating check constraint and `users` cascade.
+- [x] Server-owned Interview Drill catalog matching the 25 web drills with an anchored-parser unit parity test and server-derived `competencyKey`.
+- [x] Authenticated `/api/v1/interview-drill-progress` list, upsert and per-profile reset routes with validation, ordinal ordering, concurrent duplicate-insert recovery, antiforgery and onboarding gate.
+- [x] Account export, delete-all, account cascade, test reset and ordered backup replay coverage for drill progress rows.
+- [x] Web server-backed progress client and `/drills` deck loading/error/retry, optimistic save rollback, reset confirmation waiting on the server, legacy localStorage cleanup, unit tests and Playwright coverage.
+- [x] Docs updated (`API_SPEC`, `SECURITY_PRIVACY`, `PRODUCT_SPEC`, `DESIGN_SYSTEM`, `CONTENT_VALIDATION`, `GLOSSARY`, `DECISION_LOG` D-099, `DATABASE_SCHEMA`, schema.sql) with full gates.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
