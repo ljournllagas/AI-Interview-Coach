@@ -182,6 +182,7 @@ export type ReportEvaluation = {
   weaknesses: string[];
   improvedAnswer: string;
   directive: { type: string; competencyKey: string | null; note: string | null };
+  isHinted: boolean;
 };
 
 /** The stored report document; the server computes overall, coverage and improved answers. */

@@ -11,6 +11,7 @@ import type {
   InterviewReportView,
   ReportDimension,
   ReportEvaluation,
+  TurnHint,
   TurnView,
 } from "@/lib/interviews/types";
 
@@ -96,6 +97,36 @@ function evaluation(overrides: Partial<ReportEvaluation> = {}): ReportEvaluation
     weaknesses: ["No failure modes"],
     improvedAnswer: "Mention the read replica lag.",
     directive: { type: "none", competencyKey: null, note: null },
+    isHinted: false,
+    ...overrides,
+  };
+}
+
+function turnHint(overrides: Partial<TurnHint> = {}): TurnHint {
+  return {
+    id: "hint-1",
+    hintId: "request-1",
+    level: 1,
+    text: "Think about retry budgets.",
+    createdAt: "2026-12-12T00:02:00Z",
+    ...overrides,
+  };
+}
+
+function turn(overrides: Partial<TurnView> = {}): TurnView {
+  return {
+    id: "turn-1",
+    sequence: 1,
+    question: "Walk me through a recent design decision.",
+    answer: "I chose a read replica for reporting reads.",
+    answerId: "answer-1",
+    competencyKey: "system-design",
+    isFollowUp: false,
+    questionType: "primary",
+    createdAt: "2026-12-12T00:02:00Z",
+    answeredAt: "2026-12-12T00:03:00Z",
+    hints: [],
+    isHinted: false,
     ...overrides,
   };
 }
@@ -366,6 +397,66 @@ describe("ReportView", () => {
     const quote = screen.getByText("I chose a read replica for reporting reads.").closest("blockquote");
     expect(quote).toBeTruthy();
     expect(quote?.textContent).toContain("Your answer");
+  });
+
+  it("shows_hinted_marker_count_and_stored_hint_exchange_for_a_hinted_answer", () => {
+    renderReport(
+      report({
+        evaluations: [evaluation({ isHinted: true })],
+      }),
+      {
+        turns: [
+          turn({
+            isHinted: true,
+            hints: [
+              turnHint({ id: "hint-1", level: 1, text: "Think about retry budgets." }),
+              turnHint({ id: "hint-2", level: 2, text: "A retry should be safe to repeat." }),
+              turnHint({ id: "hint-3", level: 3, text: "Outline backoff and a dead-letter path." }),
+            ],
+          }),
+        ],
+      },
+    );
+
+    expect(screen.getByText("Hinted answers: 1")).toBeTruthy();
+    const item = screen.getByText("Walk me through a recent design decision.").closest("li");
+    expect(item?.textContent).toContain("Judged at Senior");
+    expect(item?.textContent).toContain("Hinted");
+    expect(screen.getByRole("heading", { name: "Hints used" })).toBeTruthy();
+    expect(screen.getByText("Nudge")).toBeTruthy();
+    expect(screen.getByText("Concept reminder")).toBeTruthy();
+    expect(screen.getByText("Worked example")).toBeTruthy();
+    expect(screen.getByText("Think about retry budgets.")).toBeTruthy();
+    expect(screen.getByText("A retry should be safe to repeat.")).toBeTruthy();
+    expect(screen.getByText("Outline backoff and a dead-letter path.")).toBeTruthy();
+    expect(screen.getByText("Overall score: 7.4")).toBeTruthy();
+  });
+
+  it("counts_each_hinted_evaluation_and_hides_the_count_when_none_are_hinted", () => {
+    renderReport(
+      report({
+        evaluations: [
+          evaluation({ isHinted: true }),
+          evaluation({ turnId: "turn-2", sequence: 2, isHinted: true }),
+        ],
+      }),
+    );
+    expect(screen.getByText("Hinted answers: 2")).toBeTruthy();
+
+    cleanup();
+    renderReport(report());
+    expect(screen.queryByText(/Hinted answers/)).toBeNull();
+    expect(screen.queryByText("Hinted")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Hints used" })).toBeNull();
+  });
+
+  it("does_not_render_hints_for_an_unhinted_evaluation", () => {
+    renderReport(report({ evaluations: [evaluation({ isHinted: false })] }), {
+      turns: [turn({ hints: [turnHint()] })],
+    });
+
+    expect(screen.queryByRole("heading", { name: "Hints used" })).toBeNull();
+    expect(screen.queryByText("Think about retry budgets.")).toBeNull();
   });
 
   it("an_unassessed_dimension_shows_not_assessed", () => {    renderReport(

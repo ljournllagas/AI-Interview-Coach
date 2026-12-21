@@ -80,6 +80,7 @@ function evaluation(overrides: Partial<ReportEvaluation> = {}): ReportEvaluation
     weaknesses: [],
     improvedAnswer: "Mention the validation boundary.",
     directive: { type: "none", competencyKey: null, note: null },
+    isHinted: false,
     ...overrides,
   };
 }

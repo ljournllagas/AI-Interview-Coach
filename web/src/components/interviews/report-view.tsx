@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { ScoreRing } from "@/components/ui/score-ring";
 
+import { HintExchange } from "./learning-hints";
 import { ReportNav, revealSection } from "./report-nav";
 import { Fragment, useEffect, useState } from "react";
 
@@ -150,6 +151,8 @@ export function ReportView({
         (candidate) =>
           Number.isFinite(currentEndedAt) && Date.parse(candidate.endedAt) < currentEndedAt,
       ) ?? null;
+  const hintedCount = report?.evaluations.filter((evaluation) => evaluation.isHinted).length ?? 0;
+  const hintsByTurn = new Map(turns.map((turn) => [turn.id, turn.hints]));
   const targetScore = targetScoreForLevel(interview.targetLevel);
   const languageDimensions = (reportDocument?.dimensions ?? []).filter((dimension) =>
     ["grammar", "communication", "delivery", "confidence"].some(
@@ -444,6 +447,9 @@ export function ReportView({
                     weren&apos;t assessed.
                   </p>
                 )}
+                {hintedCount > 0 && (
+                  <p className="text-text-secondary">{`Hinted answers: ${hintedCount}`}</p>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -715,6 +721,7 @@ export function ReportView({
                 <ul className="flex flex-col">
                   {report.evaluations.map((evaluation, index) => {
                     const answer = turns.find((turn) => turn.id === evaluation.turnId)?.answer;
+                    const hints = hintsByTurn.get(evaluation.turnId);
                     const hasScores = evaluation.dimensions.length > 0;
                     return (
                       <li
@@ -729,6 +736,14 @@ export function ReportView({
                                 <span>Question {evaluation.sequence}</span>
                                 <span aria-hidden>·</span>
                                 <span>Judged at {levelLabel(evaluation.judgedLevel)}</span>
+                                {evaluation.isHinted && (
+                                  <>
+                                    <span aria-hidden>·</span>
+                                    <span className="rounded-full bg-surface px-2 py-0.5 font-medium text-text-secondary ring-1 ring-border">
+                                      Hinted
+                                    </span>
+                                  </>
+                                )}
                               </span>
                               <span className="font-medium text-pretty text-text-primary">
                                 {evaluation.question}
@@ -753,6 +768,14 @@ export function ReportView({
                           </summary>
                           <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
                             <div className="flex flex-col gap-4">
+                              {evaluation.isHinted && hints && hints.length > 0 && (
+                                <section className="flex flex-col gap-2 rounded-tile border border-border bg-background/60 px-3 py-2.5">
+                                  <h3 className="font-heading text-sm font-semibold text-text-primary">
+                                    Hints used
+                                  </h3>
+                                  <HintExchange hints={hints} />
+                                </section>
+                              )}
                               {answer && (
                                 <blockquote className="flex flex-col gap-1 rounded-tile border border-border bg-background/60 px-3 py-2.5">
                                   <span className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
