@@ -1391,7 +1391,7 @@ describe("InterviewRoom", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
 
     expect(await screen.findByText(nextTurn.question)).toBeTruthy();
-    expect(screen.queryByText("Hint added.")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Hint added.")).toBeNull());
     const trigger = screen.getByRole("button", { name: "Give me a hint" });
     expect(trigger.hasAttribute("disabled")).toBe(false);
   });
