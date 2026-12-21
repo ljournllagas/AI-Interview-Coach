@@ -1663,6 +1663,79 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.ToTable("interview_turns", (string)null);
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Interviews.InterviewTurnHint", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("HintId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hint_id");
+
+                    b.Property<Guid>("InterviewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("interview_id");
+
+                    b.Property<short>("Level")
+                        .HasColumnType("smallint")
+                        .HasColumnName("level");
+
+                    b.Property<string>("ModelId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1600)
+                        .HasColumnType("character varying(1600)")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("TurnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("turn_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_turn_hints");
+
+                    b.HasIndex("InterviewId")
+                        .HasDatabaseName("ix_interview_turn_hints_interview_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_interview_turn_hints_user_id");
+
+                    b.HasIndex("TurnId", "HintId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_interview_turn_hints_turn_id_hint_id");
+
+                    b.HasIndex("TurnId", "Level")
+                        .IsUnique()
+                        .HasDatabaseName("ux_interview_turn_hints_turn_id_level");
+
+                    b.ToTable("interview_turn_hints", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_interview_turn_hints_level", "level BETWEEN 1 AND 3");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.PracticeDrill", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3250,6 +3323,30 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_interview_turns_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Interviews.InterviewTurnHint", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Interviews.Interview", null)
+                        .WithMany()
+                        .HasForeignKey("InterviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interview_turn_hints_interviews_interview_id");
+
+                    b.HasOne("InterviewCoach.Domain.Interviews.InterviewTurn", null)
+                        .WithMany()
+                        .HasForeignKey("TurnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interview_turn_hints_interview_turns_turn_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interview_turn_hints_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.PracticeDrill", b =>

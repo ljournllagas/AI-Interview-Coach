@@ -35,6 +35,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
         (typeof(TranscriptSegment), nameof(TranscriptSegment.InterviewId), "interviews"),
         (typeof(AnswerEvaluation), nameof(AnswerEvaluation.InterviewId), "interviews"),
         (typeof(AnswerEvaluation), nameof(AnswerEvaluation.TurnId), "interview_turns"),
+        (typeof(InterviewTurnHint), nameof(InterviewTurnHint.InterviewId), "interviews"),
+        (typeof(InterviewTurnHint), nameof(InterviewTurnHint.TurnId), "interview_turns"),
         (typeof(InterviewReport), nameof(InterviewReport.InterviewId), "interviews"),
         (typeof(PracticeDrill), nameof(PracticeDrill.SourceInterviewId), "interviews"),
         (typeof(PracticeDrill), nameof(PracticeDrill.SourceTurnId), "interview_turns"),
@@ -141,6 +143,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<LearningPlanItem> LearningPlanItems => Set<LearningPlanItem>();
 
     public DbSet<ReviewCompletion> ReviewCompletions => Set<ReviewCompletion>();
+
+    public DbSet<InterviewTurnHint> InterviewTurnHints => Set<InterviewTurnHint>();
 
     public DbSet<LearningRecommendation> LearningRecommendations => Set<LearningRecommendation>();
 

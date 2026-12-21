@@ -579,6 +579,25 @@ CREATE TABLE interview_transcript_segments (
 );
 
 
+CREATE TABLE interview_turn_hints (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    interview_id uuid NOT NULL,
+    turn_id uuid NOT NULL,
+    hint_id uuid NOT NULL,
+    level smallint NOT NULL,
+    text character varying(1600) NOT NULL,
+    prompt_version character varying(40) NOT NULL,
+    model_id character varying(120) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_interview_turn_hints PRIMARY KEY (id),
+    CONSTRAINT ck_interview_turn_hints_level CHECK (level BETWEEN 1 AND 3),
+    CONSTRAINT fk_interview_turn_hints_interview_turns_turn_id FOREIGN KEY (turn_id) REFERENCES interview_turns (id) ON DELETE CASCADE,
+    CONSTRAINT fk_interview_turn_hints_interviews_interview_id FOREIGN KEY (interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
+    CONSTRAINT fk_interview_turn_hints_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE interview_turns (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -842,6 +861,18 @@ CREATE INDEX ix_interview_transcript_segments_user_id ON interview_transcript_se
 
 
 CREATE UNIQUE INDEX ux_interview_transcript_segments_interview_segment ON interview_transcript_segments (interview_id, segment_id);
+
+
+CREATE INDEX ix_interview_turn_hints_interview_id ON interview_turn_hints (interview_id);
+
+
+CREATE INDEX ix_interview_turn_hints_user_id ON interview_turn_hints (user_id);
+
+
+CREATE UNIQUE INDEX ux_interview_turn_hints_turn_id_hint_id ON interview_turn_hints (turn_id, hint_id);
+
+
+CREATE UNIQUE INDEX ux_interview_turn_hints_turn_id_level ON interview_turn_hints (turn_id, level);
 
 
 CREATE UNIQUE INDEX ix_interview_turns_interview_id_answer_id ON interview_turns (interview_id, answer_id) WHERE answer_id IS NOT NULL;

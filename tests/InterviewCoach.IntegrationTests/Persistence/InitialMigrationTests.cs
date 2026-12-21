@@ -32,6 +32,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "interview_drill_progress",
                 "interview_reports",
                 "interview_transcript_segments",
+                "interview_turn_hints",
                 "interview_turns",
                 "interviews",
                 "job_description_versions",

@@ -1,5 +1,8 @@
 using System.Text.Json;
 using InterviewCoach.Application.Interviews;
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.Infrastructure.Interviews;
 
@@ -52,6 +55,29 @@ public static class EvaluationLevelProgression
         {
             return null;
         }
+    }
+
+    internal static async Task<string> AiAssessedLevelAsync(
+        AppDbContext db,
+        Guid interviewId,
+        int currentSequence,
+        CancellationToken ct)
+    {
+        var prior = await (
+            from evaluation in db.AnswerEvaluations.AsNoTracking()
+            join turn in db.InterviewTurns.AsNoTracking() on evaluation.TurnId equals turn.Id
+            where evaluation.InterviewId == interviewId && turn.Sequence < currentSequence
+            orderby turn.Sequence descending
+            select new { evaluation.JudgedLevel, evaluation.Scores }).FirstOrDefaultAsync(ct);
+        if (prior is null)
+        {
+            return InterviewTargetLevels.Mid;
+        }
+
+        var average = AverageAssessedScore(prior.Scores);
+        return average is null
+            ? prior.JudgedLevel
+            : Next(prior.JudgedLevel, average);
     }
 
     private sealed record EvaluationScores(IReadOnlyList<EvaluationDimension?>? Dimensions);
