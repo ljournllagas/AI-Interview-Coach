@@ -21,6 +21,7 @@ import { formatManilaDate } from "@/lib/dates";
 import type {
   StudyCitation,
   StudyLearningRecordView,
+  StudyLessonStyle,
   StudyLessonView,
   StudyResourceKind,
   StudyResourceView,
@@ -212,6 +213,8 @@ export function StudyWorkspace({
   const [deletingResourceId, setDeletingResourceId] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
   const [generatingLesson, setGeneratingLesson] = useState(false);
+  const [lessonStyle, setLessonStyle] = useState<StudyLessonStyle | "">("");
+  const [lessonFocus, setLessonFocus] = useState("");
   const [generatingReference, setGeneratingReference] = useState(false);
   const [completingLessonId, setCompletingLessonId] = useState<string | null>(null);
   const [addingRecord, setAddingRecord] = useState(false);
@@ -330,11 +333,23 @@ export function StudyWorkspace({
     setError(null);
     setGeneratingLesson(true);
     try {
+      const style = lessonStyle === "" ? null : lessonStyle;
+      const trimmedFocus = lessonFocus.trim();
+      const focus = trimmedFocus === "" ? null : trimmedFocus;
+      const hasOptions = style !== null || focus !== null;
       await apiFetch<StudyLessonView>(
         `/api/v1/study-workspaces/${workspace.id}/lessons/generate`,
-        { method: "POST" },
+        hasOptions
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ style, focus }),
+            }
+          : { method: "POST" },
       );
       await reload();
+      setLessonStyle("");
+      setLessonFocus("");
     } catch (caught) {
       if (isKeyStateError(caught)) void refreshAiAccess();
       setError(aiErrorMessage(caught, "Couldn't generate a lesson. Try again."));
@@ -445,6 +460,8 @@ export function StudyWorkspace({
         ? "Monthly AI budget is used up. Raise it in Settings before generating."
         : null;
   const lessonDisabledReason = aiBlocked ? null : baseLessonDisabledReason;
+  const lessonControlsDisabled =
+    aiBlocked || lessonDisabledReason !== null || generatingLesson;
   const referenceDisabledReason = aiBlocked ? null : baseReferenceDisabledReason;
   const completedLessons = workspace.lessons.filter((lesson) => lesson.completedAt !== null).length;
   const profile = workspace.careerProfileKey
@@ -622,7 +639,7 @@ export function StudyWorkspace({
               <Button
                 type="button"
                 size="sm"
-                disabled={aiBlocked || lessonDisabledReason !== null || generatingLesson}
+                disabled={lessonControlsDisabled}
                 aria-busy={generatingLesson || undefined}
                 aria-describedby={
                   aiBlocked || lessonDisabledReason !== null
@@ -637,6 +654,61 @@ export function StudyWorkspace({
                     ? "Generate lesson"
                     : "Generate next lesson"}
               </Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="study-lesson-style"
+                  className="text-sm font-medium text-text-primary"
+                >
+                  Lesson style
+                </label>
+                <select
+                  id="study-lesson-style"
+                  value={lessonStyle}
+                  onChange={(event) =>
+                    setLessonStyle(event.target.value as StudyLessonStyle | "")
+                  }
+                  disabled={lessonControlsDisabled}
+                  aria-describedby={
+                    aiBlocked || lessonDisabledReason !== null
+                      ? "study-lesson-disabled-reason"
+                      : undefined
+                  }
+                  className="field-input"
+                >
+                  <option value="">Standard</option>
+                  <option value="simpler">Simpler explanation</option>
+                  <option value="deeper">Deeper dive</option>
+                  <option value="more-examples">More examples</option>
+                  <option value="shorter">Shorter lesson</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="study-lesson-focus"
+                  className="text-sm font-medium text-text-primary"
+                >
+                  Focus on a sub-topic (optional)
+                </label>
+                <input
+                  id="study-lesson-focus"
+                  type="text"
+                  value={lessonFocus}
+                  maxLength={200}
+                  onChange={(event) => setLessonFocus(event.target.value)}
+                  disabled={lessonControlsDisabled}
+                  aria-describedby={
+                    aiBlocked || lessonDisabledReason !== null
+                      ? "study-lesson-disabled-reason"
+                      : undefined
+                  }
+                  className="field-input"
+                />
+                <p className="text-xs text-text-muted">
+                  Focus guides only this lesson and must be covered by your saved resources.
+                </p>
+              </div>
             </div>
             {aiBlocked ? (
               <p id="study-lesson-disabled-reason" className="text-xs text-text-secondary">
@@ -668,6 +740,48 @@ export function StudyWorkspace({
             )}
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            {workspace.lessons.length > 0 && (
+              <nav
+                aria-label="Lesson outline"
+                className="flex flex-col gap-2 rounded-tile border border-border bg-background/50 p-3.5"
+              >
+                <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                  Lesson outline
+                </p>
+                <ol className="flex flex-col gap-1.5">
+                  {[...workspace.lessons]
+                    .sort((left, right) => left.lessonNumber - right.lessonNumber)
+                    .map((lesson) => {
+                      const targetId = `study-lesson-${lesson.id}`;
+                      const quizSummary = lesson.latestAttempt
+                        ? `Latest quiz: ${lesson.latestAttempt.correctCount}/${lesson.latestAttempt.totalCount}`
+                        : lesson.attemptCount > 0
+                          ? `Quiz attempts: ${lesson.attemptCount}`
+                          : "Quiz not attempted";
+                      return (
+                        <li
+                          key={lesson.id}
+                          className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                        >
+                          <a
+                            href={`#${targetId}`}
+                            onClick={() =>
+                              document.getElementById(targetId)?.focus({ preventScroll: true })
+                            }
+                            className="inline-flex min-h-11 min-w-0 items-center break-words rounded-field text-sm font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                          >
+                            {`Lesson ${lesson.lessonNumber}: ${lesson.title}`}
+                          </a>
+                          <span className="text-xs text-text-secondary">
+                            {lesson.completedAt ? "Completed" : "Not completed"}
+                          </span>
+                          <span className="text-xs text-text-muted">{quizSummary}</span>
+                        </li>
+                      );
+                    })}
+                </ol>
+              </nav>
+            )}
             {workspace.lessons.length === 0 ? (
               aiBlocked ? (
                 <div className="flex flex-col items-start gap-2 text-sm text-text-secondary">
@@ -690,7 +804,9 @@ export function StudyWorkspace({
                 {workspace.lessons.map((lesson) => (
                   <li
                     key={lesson.id}
-                    className="flex flex-col gap-3 rounded-tile border border-border p-3.5 sm:p-5"
+                    id={`study-lesson-${lesson.id}`}
+                    tabIndex={-1}
+                    className="flex scroll-mt-36 flex-col gap-3 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5">

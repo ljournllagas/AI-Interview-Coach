@@ -32,6 +32,8 @@ export type StudyAttemptSummaryView = {
   missedQuestionIds: string[];
 };
 
+export type StudyLessonStyle = "simpler" | "deeper" | "more-examples" | "shorter";
+
 export type StudyLessonView = {
   id: string;
   studyWorkspaceId: string;

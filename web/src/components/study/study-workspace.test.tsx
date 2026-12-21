@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import type { StudyWorkspaceView } from "@/lib/study/types";
 
 import { StudyWorkspace } from "./study-workspace";
@@ -510,5 +511,291 @@ describe("StudyWorkspace", () => {
       expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/study-lessons/lesson-1/quiz-attempts"),
     );
     expect(await screen.findByText(/Attempt 1: 1\/2/)).toBeTruthy();
+  });
+
+  it("shows a lesson outline with completion, quiz summary and synchronous jump focus", () => {
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const outline = screen.getByRole("navigation", { name: "Lesson outline" });
+    expect(within(outline).getByText("Lesson outline")).toBeTruthy();
+    const link = within(outline).getByRole("link", { name: "Lesson 1: Delivery semantics" });
+    expect(link.tagName).toBe("A");
+    expect(link.getAttribute("href")).toBe("#study-lesson-lesson-1");
+    expect(link.className).toContain("min-h-11");
+    expect(link.className).toContain("min-w-0");
+    expect(link.className).toContain("break-words");
+    expect(link.className).toContain("focus-visible:ring-2");
+    expect(within(outline).getByText("Not completed")).toBeTruthy();
+    expect(within(outline).getByText("Quiz not attempted")).toBeTruthy();
+
+    const target = document.getElementById("study-lesson-lesson-1")!;
+    expect(target.tagName).toBe("LI");
+    expect(target.tabIndex).toBe(-1);
+    expect(target.className).toContain("scroll-mt-36");
+    expect(target.className).toContain("focus-visible:ring-2");
+    fireEvent.click(link);
+    expect(document.activeElement).toBe(target);
+  });
+
+  it("summarizes completion and quiz results in the lesson outline", () => {
+    const lesson = workspace().lessons[0];
+    render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [
+            {
+              ...lesson,
+              completedAt: "2026-12-21T00:00:00Z",
+              attemptCount: 2,
+              latestAttempt: {
+                id: "a2",
+                correctCount: 1,
+                totalCount: 2,
+                createdAt: "2026-12-21T00:00:00Z",
+                missedQuestionIds: ["q2"],
+              },
+            },
+          ],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    const outline = screen.getByRole("navigation", { name: "Lesson outline" });
+    expect(within(outline).getByText("Completed")).toBeTruthy();
+    expect(within(outline).getByText("Latest quiz: 1/2")).toBeTruthy();
+
+    cleanup();
+    render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [{ ...lesson, attemptCount: 2, latestAttempt: null }],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    const attemptedOutline = screen.getByRole("navigation", { name: "Lesson outline" });
+    expect(within(attemptedOutline).getByText("Not completed")).toBeTruthy();
+    expect(within(attemptedOutline).getByText("Quiz attempts: 2")).toBeTruthy();
+  });
+
+  it("omits the lesson outline when the workspace has no lessons", () => {
+    render(
+      <StudyWorkspace
+        initial={workspace({ lessons: [] })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    expect(screen.queryByRole("navigation", { name: "Lesson outline" })).toBeNull();
+  });
+
+  it("updates the lesson outline after completing a lesson and reloading quiz attempts", async () => {
+    const lesson = workspace().lessons[0];
+    const completedLesson = { ...lesson, completedAt: "2026-12-21T00:00:00Z" };
+    const attempt = {
+      id: "attempt-1",
+      studyLessonId: "lesson-1",
+      correctCount: 1,
+      totalCount: 2,
+      results: [
+        {
+          questionId: "q1",
+          selectedOptionIndex: 0,
+          correctOptionIndex: 0,
+          correct: true,
+          explanation: "Good.",
+        },
+        {
+          questionId: "q2",
+          selectedOptionIndex: 1,
+          correctOptionIndex: 0,
+          correct: false,
+          explanation: "Use idempotency keys.",
+        },
+      ],
+      missedQuestionIds: ["q2"],
+      createdAt: "2026-12-21T00:00:00Z",
+    };
+    const withAttempt = workspace({
+      lessons: [
+        {
+          ...lesson,
+          attemptCount: 1,
+          latestAttempt: {
+            id: "attempt-1",
+            correctCount: 1,
+            totalCount: 2,
+            createdAt: "2026-12-21T00:00:00Z",
+            missedQuestionIds: ["q2"],
+          },
+        },
+      ],
+    });
+    apiFetchMock
+      .mockResolvedValueOnce(completedLesson)
+      .mockResolvedValueOnce(attempt)
+      .mockResolvedValueOnce(withAttempt);
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark lesson complete" }));
+    await waitFor(() => {
+      const outline = screen.getByRole("navigation", { name: "Lesson outline" });
+      expect(within(outline).getByText("Completed")).toBeTruthy();
+    });
+
+    const lessons = within(screen.getByRole("region", { name: "Lessons" }));
+    fireEvent.click(lessons.getByLabelText("Duplicates"));
+    fireEvent.click(lessons.getByLabelText("Timestamp"));
+    fireEvent.click(lessons.getByRole("button", { name: "Check answers" }));
+    await waitFor(() => {
+      const outline = screen.getByRole("navigation", { name: "Lesson outline" });
+      expect(within(outline).getByText("Latest quiz: 1/2")).toBeTruthy();
+    });
+  });
+
+  it("renders lesson style and focus controls and disables them for every blocked reason", () => {
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const styleSelect = screen.getByLabelText("Lesson style") as HTMLSelectElement;
+    const focusInput = screen.getByLabelText(
+      "Focus on a sub-topic (optional)",
+    ) as HTMLInputElement;
+    expect(Array.from(styleSelect.options).map((option) => option.textContent)).toEqual([
+      "Standard",
+      "Simpler explanation",
+      "Deeper dive",
+      "More examples",
+      "Shorter lesson",
+    ]);
+    expect(Array.from(styleSelect.options).map((option) => option.value)).toEqual([
+      "",
+      "simpler",
+      "deeper",
+      "more-examples",
+      "shorter",
+    ]);
+    expect(focusInput.getAttribute("maxlength")).toBe("200");
+    expect(screen.getByText(/guides only this lesson/i)).toBeTruthy();
+    expect(screen.getByText(/must be covered by your saved resources/i)).toBeTruthy();
+
+    cleanup();
+    render(
+      <StudyWorkspace
+        initial={workspace({ resources: [] })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    expectControlsDisabled("Add at least one resource before generating a lesson.");
+
+    cleanup();
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="outdated" budgetExhausted={false} />,
+    );
+    expectControlsDisabled("AI consent is not current.");
+
+    cleanup();
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted />,
+    );
+    expectControlsDisabled("Monthly AI budget is used up.");
+
+    cleanup();
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "missing",
+          keySource: "none",
+          maskedKey: null,
+          tier: null,
+          limitedMode: true,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="current"
+      >
+        <StudyWorkspace
+          initial={workspace()}
+          aiConsentState="current"
+          budgetExhausted={false}
+        />
+      </AiAccessProvider>,
+    );
+    expectControlsDisabled("Needs a Gemini key.");
+  });
+
+  function expectControlsDisabled(reason: string) {
+    for (const label of ["Lesson style", "Focus on a sub-topic (optional)"]) {
+      const control = screen.getByLabelText(label) as HTMLInputElement | HTMLSelectElement;
+      expect(control.disabled).toBe(true);
+      expect(control.getAttribute("aria-describedby")).toBe("study-lesson-disabled-reason");
+      expect(
+        document.getElementById(control.getAttribute("aria-describedby") ?? "")?.textContent,
+      ).toContain(reason);
+    }
+  }
+
+  it("sends lesson style and trimmed focus when chosen and resets after success", async () => {
+    let resolvePost: (value: unknown) => void = () => undefined;
+    const postPromise = new Promise((resolve) => {
+      resolvePost = resolve;
+    });
+    apiFetchMock.mockReturnValueOnce(postPromise).mockResolvedValueOnce(workspace());
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const styleSelect = screen.getByLabelText("Lesson style") as HTMLSelectElement;
+    const focusInput = screen.getByLabelText(
+      "Focus on a sub-topic (optional)",
+    ) as HTMLInputElement;
+    fireEvent.change(styleSelect, { target: { value: "deeper" } });
+    fireEvent.change(focusInput, { target: { value: "  retries  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate next lesson" }));
+
+    expect(styleSelect.disabled).toBe(true);
+    expect(focusInput.disabled).toBe(true);
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/study-workspaces/ws-1/lessons/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ style: "deeper", focus: "retries" }),
+    });
+
+    resolvePost({});
+    await waitFor(() => {
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/study-workspaces/ws-1");
+      expect(styleSelect.value).toBe("");
+      expect(focusInput.value).toBe("");
+    });
+  });
+
+  it("keeps chosen lesson options and shows an alert when generation fails", async () => {
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(502, "The AI provider is temporarily unavailable.", "AI_PROVIDER_TEMPORARILY_UNAVAILABLE"),
+    );
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const styleSelect = screen.getByLabelText("Lesson style") as HTMLSelectElement;
+    const focusInput = screen.getByLabelText(
+      "Focus on a sub-topic (optional)",
+    ) as HTMLInputElement;
+    fireEvent.change(styleSelect, { target: { value: "shorter" } });
+    fireEvent.change(focusInput, { target: { value: "retries" } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate next lesson" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "The AI provider is temporarily unavailable.",
+    );
+    expect(styleSelect.value).toBe("shorter");
+    expect(focusInput.value).toBe("retries");
   });
 });
