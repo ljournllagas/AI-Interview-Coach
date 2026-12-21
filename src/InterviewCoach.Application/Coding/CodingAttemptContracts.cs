@@ -44,6 +44,14 @@ public sealed record CodingAttemptHistoryView(
     CodingFeedbackView? Feedback,
     string Code);
 
+public sealed record CodingSolutionView(
+    string ChallengeKey,
+    string Language,
+    string ReferenceSolution,
+    string Explanation,
+    string TimeComplexity,
+    string SpaceComplexity);
+
 public static class CodingAttemptErrors
 {
     public static readonly (int Status, string Code, string Detail) NotFound =
@@ -54,4 +62,7 @@ public static class CodingAttemptErrors
 
     public static readonly (int Status, string Code, string Detail) RunnerUnavailable =
         (503, "CODING_RUNNER_UNAVAILABLE", "The code runner is unavailable. Try again.");
+
+    public static readonly (int Status, string Code, string Detail) SolutionLocked =
+        (403, "CODING_SOLUTION_LOCKED", "Run tests on this challenge at least once to unlock the reference solution.");
 }

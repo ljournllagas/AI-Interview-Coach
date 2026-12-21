@@ -151,6 +151,43 @@ public sealed class CodingAttemptService(
         return Ok<IReadOnlyList<CodingAttemptHistoryView>>(views);
     }
 
+    public async Task<DocumentOutcome<CodingSolutionView>> ReadSolutionAsync(
+        string? challengeKey,
+        CancellationToken ct)
+    {
+        var key = challengeKey?.Trim();
+        if (string.IsNullOrEmpty(key))
+        {
+            return Failed<CodingSolutionView>(CodingAttemptErrors.ChallengeNotFound);
+        }
+
+        var entry = CodingChallengeCatalog.Find(key);
+        if (entry is null)
+        {
+            return Failed<CodingSolutionView>(CodingAttemptErrors.ChallengeNotFound);
+        }
+
+        var hasAttempt = await db.CodingAttempts
+            .AsNoTracking()
+            .AnyAsync(
+                row => row.ChallengeKey == entry.Challenge.Key
+                    && row.CareerProfileKey == entry.Challenge.CareerProfileKey,
+                ct);
+        if (!hasAttempt)
+        {
+            return Failed<CodingSolutionView>(CodingAttemptErrors.SolutionLocked);
+        }
+
+        var learning = CodingLearningCatalog.Get(entry.Challenge.Key);
+        return Ok(new CodingSolutionView(
+            entry.Challenge.Key,
+            entry.Challenge.Language,
+            entry.Harness.ReferenceSolution,
+            learning.Explanation,
+            learning.TimeComplexity,
+            learning.SpaceComplexity));
+    }
+
     public async Task<DocumentOutcome<CodingFeedbackView>> AddFeedbackAsync(
         Guid id,
         Guid? prepBriefId,
