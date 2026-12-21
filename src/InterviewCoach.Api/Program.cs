@@ -110,6 +110,7 @@ builder.Services.AddScoped<DeletionService>();
 builder.Services.AddScoped<ProgressService>();
 builder.Services.AddScoped<LearningRecommendationService>();
 builder.Services.AddScoped<LearningPlanService>();
+builder.Services.AddScoped<CompetencyHubService>();
 builder.Services.AddScoped<ReviewQueueService>();
 builder.Services.AddScoped<StudyService>();
 builder.Services.AddScoped<StudyGenerationService>();

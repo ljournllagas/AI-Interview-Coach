@@ -36,6 +36,15 @@ public static class CareerProfileEndpoints
             await queries.GetRubricAsync(key, cancellationToken) is { } rubric
                 ? Results.Ok(rubric)
                 : NotFound());
+
+        group.MapGet("/{key}/competencies/{competencyKey}/hub", async (
+                string key,
+                string competencyKey,
+                CompetencyHubService service,
+                CancellationToken cancellationToken) =>
+            DocumentResults.ToHttp(
+                await service.GetAsync(key, competencyKey, cancellationToken),
+                Results.Ok));
     }
 
     private static IResult NotFound() =>
