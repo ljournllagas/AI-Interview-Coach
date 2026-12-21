@@ -248,7 +248,16 @@ public sealed class InterviewDrillProgressTests(ApiFactory factory) : IAsyncLife
                 new StringContent("{\"rating\":\"solid\"}", Encoding.UTF8, "application/json"))).StatusCode);
         using var deleteRequest = new HttpRequestMessage(HttpMethod.Delete, $"{BasePath}/ai-engineer");
         Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(deleteRequest, Ct)).StatusCode);
-        Assert.True(token.Length > 0);
+        var saved = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Put,
+            $"{BasePath}/ai-engineer/ai-rag-retrieval-quality",
+            token,
+            new { rating = "solid" });
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        var rows = await ApiClient.ReadJson(await client.GetAsync(BasePath, Ct));
+        Assert.Equal(1, rows.GetArrayLength());
+        Assert.Equal("solid", rows[0].GetProperty("rating").GetString());
 
         var (onboardingClient, _) = await ApiClient.SignedInAsync(
             host, email: UniqueEmail("drills-onboarding"), completeOnboarding: false);
