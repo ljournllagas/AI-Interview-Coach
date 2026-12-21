@@ -3,6 +3,13 @@ import Link from "next/link";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import {
+  codingChallengeHref,
+  interviewDrillHref,
+  learningInterviewHref,
+  prepBankQuestionHref,
+  studyWorkspaceFormHref,
+} from "@/lib/career-profiles/links";
 import { difficultyLabel, formatWeight, languageLabel } from "@/lib/career-profiles/presentation";
 import {
   learningLevels,
@@ -11,6 +18,8 @@ import {
   type LearningLevel,
 } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
+
+import { GuidedPath } from "./guided-path";
 
 const linkClass =
   "tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -77,13 +86,14 @@ export function CompetencyHub({
   blockers: { needsKey: boolean; needsConsent: boolean };
 }) {
   const profileKey = encodeURIComponent(hub.profileKey);
-  const competencyKey = encodeURIComponent(hub.competency.key);
-  const practiceHref = `/interviews/new?profile=${profileKey}&level=${learningLevel}&mode=learning&competency=${competencyKey}`;
-  const studyHref = `/study?profile=${profileKey}&competency=${competencyKey}`;
+  const practiceHref = learningInterviewHref(hub.profileKey, learningLevel, hub.competency.key);
+  const studyHref = studyWorkspaceFormHref(hub.profileKey, hub.competency.key);
   const firstPrepQuestion = hub.prepQuestions[0];
-  const reviewQuestionsHref = `/drills?profile=${profileKey}&competency=${competencyKey}${
-    firstPrepQuestion ? `&question=${encodeURIComponent(firstPrepQuestion.id)}` : ""
-  }#prep-bank`;
+  const reviewQuestionsHref = prepBankQuestionHref(
+    hub.profileKey,
+    hub.competency.key,
+    firstPrepQuestion?.id,
+  );
   const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
   const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";
   const blockedPracticeNote = blockers.needsKey
@@ -110,8 +120,16 @@ export function CompetencyHub({
         description={`${hub.profileDisplayName} · ${hub.competency.category} · ${formatWeight(hub.competency.coverageWeight)} coverage weight`}
       />
 
+      <GuidedPath
+        key={`${hub.profileKey}:${hub.competency.key}`}
+        hub={hub}
+        learningLevel={learningLevel}
+        aiBlocked={aiBlocked}
+        blockers={blockers}
+      />
+
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+        <Card id="hub-target-expectation" className="scroll-mt-32 xl:scroll-mt-24">
           <CardHeader>
             <CardTitle>Target-level expectation</CardTitle>
           </CardHeader>
@@ -246,7 +264,7 @@ export function CompetencyHub({
         </Card>
       </section>
 
-      <Card>
+      <Card id="hub-resources" className="scroll-mt-32 xl:scroll-mt-24">
         <CardHeader>
           <CardTitle>Curated study resources</CardTitle>
           <p className="text-xs leading-relaxed text-text-secondary">
@@ -343,7 +361,7 @@ export function CompetencyHub({
               {hub.drills.map((drill) => (
                 <li key={drill.id}>
                   <Link
-                    href={`/drills?profile=${profileKey}&drill=${encodeURIComponent(drill.id)}`}
+                    href={interviewDrillHref(hub.profileKey, drill.id)}
                     className={`${linkClass} text-sm`}
                   >
                     {drill.title}
@@ -372,7 +390,7 @@ export function CompetencyHub({
               {hub.codingChallenges.map((challenge) => (
                 <li key={challenge.key}>
                   <Link
-                    href={`/coding?challenge=${encodeURIComponent(challenge.key)}#challenge-${challenge.key}`}
+                    href={codingChallengeHref(challenge.key)}
                     aria-label={`Practice: ${challenge.title}`}
                     className={`${linkClass} text-sm`}
                   >

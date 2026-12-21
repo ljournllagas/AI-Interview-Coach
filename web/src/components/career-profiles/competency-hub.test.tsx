@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { CompetencyHubView } from "@/lib/career-profiles/types";
@@ -125,6 +125,10 @@ describe("CompetencyHub", () => {
     const back = screen.getByRole("link", { name: "Back to Learning Map" });
     expect(back.getAttribute("href")).toBe("/career-profiles?profile=dotnet-backend-engineer");
 
+    const guided = screen.getByRole("region", { name: "Guided learning path" });
+    expect(within(guided).getByRole("heading", { level: 2, name: "Start here" })).toBeTruthy();
+    expect(within(guided).getByRole("status").textContent).toBe("Next step: Know the target");
+
     for (const title of [
       "Target-level expectation",
       "Your mastery",
@@ -139,6 +143,8 @@ describe("CompetencyHub", () => {
     }
 
     const targetCard = cardFor("Target-level expectation");
+    expect(targetCard.id).toBe("hub-target-expectation");
+    expect(targetCard.className).toContain("scroll-mt-32");
     expect(within(targetCard).getAllByText("Mid-level").length).toBeGreaterThanOrEqual(1);
     expect(within(targetCard).getAllByText("Mid expectation.").length).toBeGreaterThanOrEqual(1);
     const details = within(targetCard)
@@ -219,6 +225,8 @@ describe("CompetencyHub", () => {
     renderHub();
 
     const resourcesCard = cardFor("Curated study resources");
+    expect(resourcesCard.id).toBe("hub-resources");
+    expect(resourcesCard.className).toContain("scroll-mt-32");
     const firstLink = within(resourcesCard).getByRole("link", {
       name: /Efficient Querying - EF Core/,
     });
@@ -376,6 +384,16 @@ describe("CompetencyHub", () => {
     expect(screen.getByRole("link", { name: "Study" })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Review questions" }).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Practice: Keyset page filter" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+    expect(
+      screen
+        .getByRole("link", { name: "Add Gemini API key for guided practice" })
+        .getAttribute("href"),
+    ).toBe("/settings#gemini-key");
+    expect(
+      screen.getByText("Guided practice stays locked until you add a Gemini API key."),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Practice: Keyset page filter" })).toBeTruthy();
     unmount();
 
     renderHub({
@@ -389,5 +407,14 @@ describe("CompetencyHub", () => {
         .getAttribute("href"),
     ).toBe("/settings#privacy");
     expect(screen.getByText(/AI practice is off until you review AI consent\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+    expect(
+      screen
+        .getByRole("link", { name: "Review AI consent for guided practice" })
+        .getAttribute("href"),
+    ).toBe("/settings#privacy");
+    expect(
+      screen.getByText("Guided practice stays locked until you review AI consent."),
+    ).toBeTruthy();
   });
 });
