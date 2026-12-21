@@ -548,6 +548,14 @@ public sealed class CodingLearningContentTests
     [InlineData("rate-limit-window")]
     [InlineData("keyset-page-filter")]
     [InlineData("outbox-dispatch-plan")]
+    [InlineData("cosine-similarity")]
+    [InlineData("eval-pass-at-k")]
+    [InlineData("merge-intervals")]
+    [InlineData("reciprocal-rank-fusion")]
+    [InlineData("text-chunk-overlap")]
+    [InlineData("token-f1")]
+    [InlineData("tool-loop-budget")]
+    [InlineData("top-k-tokens")]
     public async Task Shipped_entries_for_profile_pass_examples_and_validation(string key)
     {
         var entry = CodingChallengeCatalog.Get(key);

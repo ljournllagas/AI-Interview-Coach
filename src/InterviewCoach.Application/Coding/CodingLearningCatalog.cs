@@ -55,6 +55,22 @@ public static class CodingLearningCatalog
             "O(n) time",
             "O(n) space"),
         new(
+            "cosine-similarity",
+            [
+                new("cosine_similarity([1.0, 2.0], [1.0, 2.0])", "1.0", "Vectors pointing the same way return a similarity of one."),
+                new("cosine_similarity([1.0, 0.0], [0.0, 1.0])", "0.0", "Perpendicular vectors score zero."),
+                new("cosine_similarity([], [])", "0.0", "Two sequences with no elements return zero."),
+                new("cosine_similarity([1.0, 0.0], [0.0, 0.0])", "throws ValueError", "A vector with zero magnitude throws a value error."),
+            ],
+            [
+                "Measure how much two vectors point in the same direction by combining their dot product with their lengths.",
+                "Handle two empty sequences first, check lengths and zero magnitudes, compute each vector length from the square root of squared sums, and divide the dot product by the product of the lengths.",
+                "Reject unequal lengths and zero-norm vectors with ValueError, perform the empty check before the zero-norm check, and remember floating-point rounding can leave tiny error near zero.",
+            ],
+            "Cosine similarity divides the dot product by the product of the Euclidean lengths, which measures the angle between the two vectors independent of scale. Two empty sequences are a special case that returns zero, while unequal lengths and zero-length vectors are rejected. The computation makes a single pass over the elements.",
+            "O(n) time",
+            "O(1) space"),
+        new(
             "distinct-in-order",
             [
                 new("Solution.DistinctInOrder(new[] { 3, 1, 3, 2, 1 })", "[3,1,2]", "Keeps the first occurrence of each value in input order."),
@@ -70,6 +86,22 @@ public static class CodingLearningCatalog
             "A single left-to-right pass with a hash set records each new value once, so first occurrences stay in their original positions. Set lookups take average constant time, so the work grows linearly with the number of values.",
             "O(n) time",
             "O(n) space"),
+        new(
+            "eval-pass-at-k",
+            [
+                new("pass_at_k([[True, False]], 1)", "0.5", "With one passing sample out of two, the estimate is one half."),
+                new("pass_at_k([[True, False], [False, False]], 1)", "0.25", "Averages one half and zero across two problems."),
+                new("pass_at_k([[False, True]], 3)", "1.0", "When k is larger than the sample count, any passing sample gives full credit."),
+                new("pass_at_k([], 1)", "throws ValueError", "An empty problem list throws a value error."),
+            ],
+            [
+                "Combine the per-problem probability estimates into a single mean score.",
+                "Validate k, the problem list, each problem's samples, and boolean sample values first, then compute each problem's estimate using combinations when the sample count reaches k, otherwise use whether any sample passed, and average the results.",
+                "Watch the boundary where the sample count is smaller than k, reject non-boolean samples explicitly, and remember that the combination ratio is one minus the all-failing probability.",
+            ],
+            "For each problem the estimate is one minus the probability that all k samples selected without replacement fail, which equals one minus choose(n - c, k) over choose(n, k), where n is the sample count and c counts passing samples. When k exceeds the sample count the formula cannot apply, so the score collapses to one when any sample passed and zero otherwise. The final value is the mean across problems.",
+            "O(p * k) time",
+            "O(1) space"),
         new(
             "group-totals",
             [
@@ -100,6 +132,22 @@ public static class CodingLearningCatalog
                 "Validate arrays first: null throws ArgumentNullException, differing lengths throw ArgumentException, and a page size below one throws ArgumentOutOfRangeException; a row equal to the cursor is not included.",
             ],
             "The filter compares each row to the cursor by timestamp and id, then sorting on timestamp followed by id keeps the keyset order stable. Taking the requested count yields at most one page. Sorting dominates, so time grows with the number of rows times the logarithm of that number.",
+            "O(n log n) time",
+            "O(n) space"),
+        new(
+            "merge-intervals",
+            [
+                new("merge_intervals([(1, 4), (2, 5), (7, 9)])", "[[1,5],[7,9]]", "Overlapping ranges are combined into wider intervals."),
+                new("merge_intervals([(1, 2), (2, 3)])", "[[1,3]]", "Ranges sharing an endpoint join into one interval."),
+                new("merge_intervals([(5, 7), (1, 3), (2, 2)])", "[[1,3],[5,7]]", "Unsorted input is ordered before combining ranges."),
+                new("merge_intervals([])", "[]", "No intervals produce an empty list."),
+            ],
+            [
+                "Order the intervals first so overlapping ranges sit next to each other.",
+                "Sort by start value, start the first merged interval from the first range, then extend the current interval when the next start is within its end or append a new one.",
+                "Treat intervals that touch at an endpoint as overlapping, allow nested intervals where the next end is smaller, and return tuples while accepting lists as input.",
+            ],
+            "Sorting the intervals by start position puts any overlapping or touching ranges next to each other. A single sweep then extends the current merged interval whenever the next start is at most its end, otherwise starts a new one. Sorting dominates the work, and the output keeps one tuple per merged range.",
             "O(n log n) time",
             "O(n) space"),
         new(
@@ -151,6 +199,22 @@ public static class CodingLearningCatalog
             "O(n) time",
             "O(n) space"),
         new(
+            "reciprocal-rank-fusion",
+            [
+                new("reciprocal_rank_fusion([[\"a\", \"b\"], [\"b\", \"a\"]])", "[\"a\",\"b\"]", "Two rankings with the same ids in opposite order tie and sort by id."),
+                new("reciprocal_rank_fusion([[\"a\", \"a\", \"b\"]])", "[\"a\",\"b\"]", "Repeated ids inside one ranking count only at their first position."),
+                new("reciprocal_rank_fusion([], 10)", "[]", "No rankings produce no fused ids."),
+                new("reciprocal_rank_fusion([[\"a\"]], 0)", "throws ValueError", "A k value of zero or less throws a value error."),
+            ],
+            [
+                "Give every id a score based on how highly each ranking placed it, then order ids by total score.",
+                "For each ranking, count unique positions starting at one, add one over k plus the rank to the id's running total, then sort by score descending and id ascending.",
+                "Validate that k is positive before reading the rankings, keep only the first appearance of an id within one ranking, treat a missing rankings list as no rankings, and break score ties alphabetically by id.",
+            ],
+            "Each occurrence adds 1 / (k + rank) to the id's score using one-based ranks, so positions near the top of any ranking carry more weight. Deduplicating each ranking before scoring prevents repeated ids from being counted twice. Sorting by score descending with an id tie-break yields a deterministic order; total work is linear in the ranking entries plus a sort of the distinct ids.",
+            "O(e + u log u) time",
+            "O(u) space"),
+        new(
             "retry-delays",
             [
                 new("Solution.RetryDelays(4, 100, 1000)", "[100,200,400,800]", "Each attempt doubles the previous delay until the cap."),
@@ -166,6 +230,70 @@ public static class CodingLearningCatalog
             "Each entry takes the smaller of the current delay and the cap, so the schedule doubles until it reaches the ceiling and then repeats that ceiling. Keeping the running value in a 64-bit integer avoids overflow when doubling large delays. Time is proportional to the number of attempts and the result stores one number per entry.",
             "O(n) time",
             "O(n) space"),
+        new(
+            "text-chunk-overlap",
+            [
+                new("chunk_text(\"abcdef\", 4, 2)", "[\"abcd\",\"cdef\"]", "Size four with overlap two produces two windows sharing two characters."),
+                new("chunk_text(\"  ab  \", 2, 0)", "[\"ab\"]", "Whitespace is trimmed from each window and blank pieces are skipped."),
+                new("chunk_text(\"  \", 3, 1)", "[]", "Text with only whitespace produces no chunks."),
+                new("chunk_text(\"abc\", 3, 3)", "throws ValueError", "An overlap equal to the window size throws a value error."),
+            ],
+            [
+                "Walk the text in windows and share a few characters between consecutive pieces.",
+                "Validate the size and overlap, trim each slice, advance the start to the end minus the overlap, and stop once the end reaches the text length.",
+                "Reject an overlap equal to or larger than the size, treat missing or whitespace-only text as no chunks, skip slices that become empty after trimming, and remember the final slice ends the loop.",
+            ],
+            "Each window covers at most size characters and the next window starts overlap characters before the previous end, so neighboring chunks share that many characters. Trimming each slice before keeping it drops whitespace-only pieces, and the final window stops at the text length. The number of windows shrinks as the overlap approaches the size.",
+            "O(n * size / (size - overlap)) time",
+            "O(n) space"),
+        new(
+            "token-f1",
+            [
+                new("token_f1(\"the cat sat\", \"the cat sat\")", "1.0", "Matching token lists score one."),
+                new("token_f1(\"the cat sat\", \"the cat\")", "0.8", "Two shared tokens out of three predicted and two reference tokens give zero point eight."),
+                new("token_f1(\"red blue\", \"green\")", "0.0", "No shared tokens yield a zero score."),
+                new("token_f1(\"a a b\", \"a b b\")", "0.6666666666666666", "Multiset overlap counts repeated tokens only as often as both sides contain them."),
+            ],
+            [
+                "Compare word lists as bags of tokens rather than sequences.",
+                "Lowercase and split both inputs, count shared occurrences per token, then compute precision and recall from that overlap and combine them into the harmonic mean.",
+                "Return zero when either token list is empty or nothing overlaps, count duplicates by the minimum of the two counts, and split on any whitespace so punctuation stays attached to tokens.",
+            ],
+            "Precision is the shared token count over the prediction length and recall is the shared count over the reference length. Multiset intersection takes the smaller count of each repeated token, so duplicates cannot inflate the overlap. The F1 score is the harmonic mean of precision and recall, computed in linear time over both token lists.",
+            "O(n + m) time",
+            "O(n + m) space"),
+        new(
+            "tool-loop-budget",
+            [
+                new("plan_tool_loop([\"search\", \"fetch\"], [\"search\", \"fetch\"], 2)", "[\"complete\",\"\",2]", "Every request is allowed within the call limit."),
+                new("plan_tool_loop([\"search\", \"delete\"], [\"search\"], 3)", "[\"blocked\",\"delete\",1]", "The first request outside the allow list stops the loop with its index."),
+                new("plan_tool_loop([\"search\", \"search\", \"search\"], [\"search\"], 2)", "[\"limit\",\"search\",2]", "A third call beyond the budget returns the limit outcome."),
+                new("plan_tool_loop([\"search\"], [\"search\"], 0)", "throws ValueError", "A non-positive call budget throws a value error."),
+            ],
+            [
+                "Simulate the loop in order and stop at the first request that cannot run.",
+                "Validate the inputs, then walk requests with their index, returning the first blocked request, returning a limit outcome once the budget is used up, and otherwise completing with the request count.",
+                "Check the budget before consuming a call but after the allow-list check, keep the zero-based index in both outcomes, allow an empty request list to complete immediately, and reject blank or non-string requests.",
+            ],
+            "Walking the requests once in order lets the first disallowed tool or exhausted budget stop the simulation at the exact index. The allow-list check runs before the budget check, so a blocked request reports blocked even when calls are also exhausted. Runtime is linear in the number of requests and the result is one small tuple.",
+            "O(n) time",
+            "O(1) space"),
+        new(
+            "top-k-tokens",
+            [
+                new("top_k_tokens(\"b a b c a b\", 2)", "[\"b\",\"a\"]", "The most frequent token comes first, with ties broken alphabetically."),
+                new("top_k_tokens(\"AI, ai! ML ml ml\", 2)", "[\"ml\",\"ai\"]", "Punctuation is ignored and case is folded before counting."),
+                new("top_k_tokens(\"one two\", 0)", "[]", "A request for zero tokens returns an empty list."),
+                new("top_k_tokens(\"\", 3)", "[]", "An empty string yields an empty list."),
+            ],
+            [
+                "Split the text into lowercase words and count how often each one occurs.",
+                "Lowercase the text, extract alphanumeric runs with a regular expression, count them, sort by count descending then token ascending, and take the first k.",
+                "Return an empty list when k is non-positive or there are no tokens, lowercase before counting, strip punctuation by matching word characters, and remember the alphabetical tie-break.",
+            ],
+            "A frequency map counts each word in one pass after lowercasing and stripping non-alphanumeric characters. Sorting the distinct tokens by descending count and then alphabetically makes ties deterministic before taking the first k. Counting is linear in the text length and sorting costs the number of distinct tokens times its logarithm.",
+            "O(n + u log u) time",
+            "O(u) space"),
     ];
 
     public static CodingChallengeLearning? Find(string key)
