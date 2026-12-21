@@ -21,7 +21,12 @@ import {
   type CompetencyView,
   type LearningLevel,
 } from "@/lib/career-profiles/types";
-import { profilePresentation } from "@/lib/career-profiles/presentation";
+import {
+  difficultyLabel,
+  formatWeight,
+  languageLabel,
+  profilePresentation,
+} from "@/lib/career-profiles/presentation";
 import type { CodingChallenge } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
 import type { SkillProgressView, SkillsProgressView } from "@/lib/progress/types";
@@ -58,11 +63,6 @@ export type LearningPriority = {
   skillCount: number;
   priority: number;
 };
-
-export function formatWeight(weight: number): string {
-  const percent = Math.round(weight * 1000) / 10;
-  return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(1)}%`;
-}
 
 export function proficiencyRank(value: string | null | undefined): number {
   return typeof value === "string" ? (proficiencyRanks[value] ?? 0) : 0;
@@ -123,19 +123,6 @@ export function learningPriorities(
       skillCount: entry.skillCount,
       priority: entry.priority,
     }));
-}
-
-export function languageLabel(value: string): string {
-  if (value === "csharp") return "C#";
-  if (value === "python") return "Python";
-  return value;
-}
-
-export function difficultyLabel(value: string): string {
-  if (value === "easy") return "Easy";
-  if (value === "medium") return "Medium";
-  if (value === "hard") return "Hard";
-  return value;
 }
 
 function codingEntries(raw: unknown): { language: string; execution: boolean }[] {

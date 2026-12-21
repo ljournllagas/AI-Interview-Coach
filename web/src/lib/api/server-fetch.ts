@@ -1,7 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
 
-import { apiErrorFrom, isNotReady, NotReadyError, readJson, UnauthorizedError } from "./errors";
+import { ApiError, apiErrorFrom, isNotReady, NotReadyError, readJson, UnauthorizedError } from "./errors";
 
 const devApiOrigin = "http://localhost:5080";
 
@@ -53,4 +53,18 @@ export async function serverApiJson<T>(path: string, init?: RequestInit): Promis
   if (isNotReady(response.status, body)) throw new NotReadyError();
 
   throw apiErrorFrom(response.status, body);
+}
+
+/**
+ * Best-effort `serverApiJson`: a dead session or not-ready API still redirects or shows
+ * the connecting shell, while other API failures resolve to null so the caller can degrade.
+ */
+export async function serverApiJsonOrNull<T>(path: string): Promise<T | null> {
+  try {
+    return await serverApiJson<T>(path);
+  } catch (error) {
+    if (error instanceof UnauthorizedError || error instanceof NotReadyError) throw error;
+    if (error instanceof ApiError) return null;
+    throw error;
+  }
 }

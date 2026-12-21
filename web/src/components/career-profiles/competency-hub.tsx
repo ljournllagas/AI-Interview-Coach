@@ -1,0 +1,390 @@
+import Link from "next/link";
+
+import { LinkButton } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { difficultyLabel, formatWeight, languageLabel } from "@/lib/career-profiles/presentation";
+import {
+  learningLevels,
+  type CompetencyHubMasteryView,
+  type CompetencyHubView,
+  type LearningLevel,
+} from "@/lib/career-profiles/types";
+import { formatManilaDate } from "@/lib/dates";
+
+const linkClass =
+  "tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+const masteryLabels: Record<string, string> = {
+  not_started: "Not started",
+  developing: "Developing",
+  proficient: "Proficient",
+};
+
+const prepLevelLabels: Record<string, string> = {
+  junior: "Junior",
+  mid: "Mid",
+  senior: "Senior",
+};
+
+const resourceKindLabels: Record<string, string> = {
+  knowledge: "Knowledge",
+  community: "Community",
+};
+
+function levelLabel(level: LearningLevel): string {
+  return learningLevels.find((entry) => entry.value === level)?.label ?? level;
+}
+
+function expectationFor(hub: CompetencyHubView, level: string): string | null {
+  const expectation = hub.competency.levelExpectations[level];
+  return expectation && expectation.trim().length > 0 ? expectation : null;
+}
+
+function evidenceSummary(mastery: CompetencyHubMasteryView): string {
+  if (mastery.evidenceCount === 0) {
+    return "No evidence yet — practice or study this topic to start.";
+  }
+
+  const parts = [
+    mastery.interviewEvidenceCount > 0 &&
+      `${mastery.interviewEvidenceCount} ${
+        mastery.interviewEvidenceCount === 1 ? "interview" : "interviews"
+      }`,
+    mastery.drillEvidenceCount > 0 &&
+      `${mastery.drillEvidenceCount} ${mastery.drillEvidenceCount === 1 ? "drill" : "drills"}`,
+    mastery.codingEvidenceCount > 0 &&
+      `${mastery.codingEvidenceCount} Coding Lab ${
+        mastery.codingEvidenceCount === 1 ? "attempt" : "attempts"
+      }`,
+  ].filter((part): part is string => Boolean(part));
+
+  return parts.length > 0
+    ? `Evidence: ${mastery.evidenceCount} · ${parts.join(", ")}`
+    : `Evidence: ${mastery.evidenceCount}`;
+}
+
+/** Read-only learning hub for one Career Profile competency. */
+export function CompetencyHub({
+  hub,
+  learningLevel,
+  aiBlocked,
+  blockers,
+}: {
+  hub: CompetencyHubView;
+  learningLevel: LearningLevel;
+  aiBlocked: boolean;
+  blockers: { needsKey: boolean; needsConsent: boolean };
+}) {
+  const profileKey = encodeURIComponent(hub.profileKey);
+  const competencyKey = encodeURIComponent(hub.competency.key);
+  const practiceHref = `/interviews/new?profile=${profileKey}&level=${learningLevel}&mode=learning&competency=${competencyKey}`;
+  const studyHref = `/study?profile=${profileKey}&competency=${competencyKey}`;
+  const firstPrepQuestion = hub.prepQuestions[0];
+  const reviewQuestionsHref = `/drills?profile=${profileKey}&competency=${competencyKey}${
+    firstPrepQuestion ? `&question=${encodeURIComponent(firstPrepQuestion.id)}` : ""
+  }#prep-bank`;
+  const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
+  const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";
+  const blockedPracticeNote = blockers.needsKey
+    ? "AI practice is off until you add a Gemini API key."
+    : "AI practice is off until you review AI consent.";
+  const targetExpectation = expectationFor(hub, learningLevel);
+  const allLevelExpectations = learningLevels.filter(
+    (level) => expectationFor(hub, level.value) !== null,
+  );
+  const mastery = hub.mastery;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Link
+        href={`/career-profiles?profile=${profileKey}`}
+        className={`${linkClass} w-fit text-sm`}
+      >
+        <span aria-hidden>← </span>
+        Back to Learning Map
+      </Link>
+
+      <PageHeader
+        title={hub.competency.displayName}
+        description={`${hub.profileDisplayName} · ${hub.competency.category} · ${formatWeight(hub.competency.coverageWeight)} coverage weight`}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Target-level expectation</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+              {levelLabel(learningLevel)}
+            </p>
+            <p className="text-sm leading-relaxed text-text-secondary">
+              {targetExpectation ?? "No level expectation is recorded for this level."}
+            </p>
+            <details className="text-sm text-text-secondary">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                All level expectations
+              </summary>
+              <ul className="mt-2 flex flex-col gap-2">
+                {allLevelExpectations.map((level) => (
+                  <li key={level.value}>
+                    <h3 className="text-sm font-semibold text-text-primary">{level.label}</h3>
+                    <p className="text-sm leading-relaxed text-text-secondary">
+                      {expectationFor(hub, level.value)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Your mastery</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2 text-sm text-text-secondary">
+            <p className="font-medium text-text-primary">
+              {masteryLabels[mastery.mastery] ?? mastery.mastery}
+            </p>
+            {mastery.masteryScore !== null && (
+              <p className="text-xs text-text-secondary">Mastery {mastery.masteryScore}/100</p>
+            )}
+            <p className="text-xs leading-relaxed">{evidenceSummary(mastery)}</p>
+            <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              {mastery.lastPracticedAt && (
+                <span>Last practiced {formatManilaDate(mastery.lastPracticedAt)}</span>
+              )}
+              {mastery.reviewDue ? (
+                <span>Review due</span>
+              ) : (
+                mastery.nextReviewAt && (
+                  <span>Next review {formatManilaDate(mastery.nextReviewAt)}</span>
+                )
+              )}
+            </p>
+            <p className="text-xs leading-relaxed text-text-muted">
+              Mastery counts interview, practice drill and Coding Lab evidence only. Curated
+              resources, Prep Bank questions and Interview Drills add no mastery evidence.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Your study workspaces</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {hub.studyWorkspaces.length === 0 ? (
+            <p className="text-sm text-text-secondary">No study workspace for this competency yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {hub.studyWorkspaces.map((workspace) => (
+                <li
+                  key={workspace.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 first:border-t-0 first:pt-0"
+                >
+                  <span className="min-w-0 text-sm break-words text-text-secondary">
+                    {workspace.topic} · {formatManilaDate(workspace.updatedAt)}
+                  </span>
+                  <Link
+                    href={`/study/${workspace.id}`}
+                    aria-label={`Open workspace: ${workspace.topic}`}
+                    className={`${linkClass} text-sm`}
+                  >
+                    Open workspace
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <section aria-label="Practice and study">
+        <Card>
+          <CardHeader>
+            <CardTitle>Practice and study</CardTitle>
+            <p className="text-xs leading-relaxed text-text-secondary">
+              Curated resources, Prep Bank questions, Interview Drills and Coding Lab tests work
+              without a Gemini API key. Learning interviews and lesson generation need your
+              Gemini API key and current AI consent.
+            </p>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              {aiBlocked ? (
+                <LinkButton href={unlockHref} variant="outline">
+                  {unlockLabel}
+                </LinkButton>
+              ) : (
+                <LinkButton href={practiceHref}>Practice</LinkButton>
+              )}
+              <LinkButton href={studyHref} variant="outline">
+                Study
+              </LinkButton>
+              <LinkButton href={reviewQuestionsHref} variant="outline">
+                Review questions
+              </LinkButton>
+            </div>
+            {aiBlocked && (
+              <p className="text-xs leading-relaxed text-text-secondary">
+                {blockedPracticeNote} Study, Prep Bank questions, Interview Drills and Coding Lab
+                stay available.
+              </p>
+            )}
+            <p className="text-xs leading-relaxed text-text-muted">
+              Opens a prefilled study workspace form; nothing is created until you submit.
+            </p>
+            <p className="text-xs leading-relaxed text-text-muted">
+              Opens the Prep Bank filtered to this competency. Answers stay hidden until you
+              reveal them.
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Curated study resources</CardTitle>
+          <p className="text-xs leading-relaxed text-text-secondary">
+            Curated starting points for this competency; a new study workspace starts with these
+            resources.
+          </p>
+        </CardHeader>
+        <CardContent>
+          {hub.studyResources.length === 0 ? (
+            <p className="text-sm text-text-secondary">
+              No curated resources are listed for this competency yet.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {hub.studyResources.map((resource, index) => (
+                <li
+                  key={`${resource.title}-${index}`}
+                  className="flex flex-col gap-1 border-t border-border pt-3 first:border-t-0 first:pt-0"
+                >
+                  <h3 className="min-w-0 text-sm font-semibold break-words text-text-primary">
+                    {resource.url ? (
+                      <a
+                        href={resource.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={linkClass}
+                      >
+                        {resource.title}
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    ) : (
+                      resource.title
+                    )}
+                  </h3>
+                  <p className="text-xs font-medium text-text-muted">
+                    {resourceKindLabels[resource.kind] ?? resource.kind}
+                  </p>
+                  <p className="text-xs leading-relaxed break-words text-text-secondary">
+                    {resource.notes}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Prep Bank questions</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {hub.prepQuestions.length === 0 ? (
+            <p className="text-sm text-text-secondary">
+              No Prep Bank questions are available for this competency yet.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {hub.prepQuestions.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-col gap-1 border-t border-border pt-3 first:border-t-0 first:pt-0"
+                >
+                  <h3 className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                    {prepLevelLabels[item.level] ?? item.level}
+                  </h3>
+                  <p className="text-sm leading-relaxed break-words text-text-secondary">
+                    {item.question}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link href={reviewQuestionsHref} className={`${linkClass} text-sm`}>
+            Review questions
+          </Link>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Interview Drills</CardTitle>
+          <p className="text-xs leading-relaxed text-text-secondary">
+            Key-free practice prompts with model answers and self-ratings.
+          </p>
+        </CardHeader>
+        <CardContent>
+          {hub.drills.length === 0 ? (
+            <p className="text-sm text-text-secondary">
+              No Interview Drill is linked to this competency yet.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {hub.drills.map((drill) => (
+                <li key={drill.id}>
+                  <Link
+                    href={`/drills?profile=${profileKey}&drill=${encodeURIComponent(drill.id)}`}
+                    className={`${linkClass} text-sm`}
+                  >
+                    {drill.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Coding Lab practice</CardTitle>
+          <p className="text-xs leading-relaxed text-text-secondary">
+            Tests run without a Gemini API key; AI coaching feedback is optional and key-gated.
+          </p>
+        </CardHeader>
+        <CardContent>
+          {hub.codingChallenges.length === 0 ? (
+            <p className="text-sm text-text-secondary">
+              No Coding Lab challenge is linked to this competency yet.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {hub.codingChallenges.map((challenge) => (
+                <li key={challenge.key}>
+                  <Link
+                    href={`/coding?challenge=${encodeURIComponent(challenge.key)}#challenge-${challenge.key}`}
+                    aria-label={`Practice: ${challenge.title}`}
+                    className={`${linkClass} text-sm`}
+                  >
+                    {challenge.title} · {languageLabel(challenge.language)} ·{" "}
+                    {difficultyLabel(challenge.difficulty)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

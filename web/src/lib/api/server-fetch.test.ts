@@ -13,7 +13,7 @@ vi.mock("@opennextjs/cloudflare", () => ({
   },
 }));
 
-import { serverApiFetch, serverApiJson } from "./server-fetch";
+import { serverApiFetch, serverApiJson, serverApiJsonOrNull } from "./server-fetch";
 import { ApiError, NotReadyError, UnauthorizedError } from "./errors";
 
 describe("serverApiFetch", () => {
@@ -126,5 +126,58 @@ describe("serverApiJson", () => {
     stubFetch(async () => Response.json({ title: "Unauthorized" }, { status: 401 }));
 
     await expect(serverApiJson("/auth/me")).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+});
+
+describe("serverApiJsonOrNull", () => {
+  beforeEach(() => {
+    headersMock.mockResolvedValue(new Headers({ cookie: "a=b" }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    headersMock.mockReset();
+  });
+
+  function stubFetch(response: () => Promise<Response>) {
+    vi.stubGlobal("fetch", vi.fn(response));
+  }
+
+  it("returns the parsed body on success", async () => {
+    stubFetch(async () => Response.json({ ok: true }));
+
+    await expect(serverApiJsonOrNull<{ ok: boolean }>("/api/v1/career-profiles/x")).resolves.toEqual({
+      ok: true,
+    });
+  });
+
+  it.each([
+    [404, { title: "Not Found", code: "COMPETENCY_NOT_FOUND" }],
+    [409, { title: "Conflict", code: "CONFLICT" }],
+    [500, { title: "Server Error", code: "INTERNAL_ERROR" }],
+  ])("returns null for a coded %i response", async (status, body) => {
+    stubFetch(async () => Response.json(body, { status }));
+
+    await expect(serverApiJsonOrNull("/api/v1/x")).resolves.toBeNull();
+  });
+
+  it("rethrows UnauthorizedError on 401", async () => {
+    stubFetch(async () => Response.json({ title: "Unauthorized" }, { status: 401 }));
+
+    await expect(serverApiJsonOrNull("/api/v1/x")).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it("rethrows NotReadyError for an uncoded 503", async () => {
+    stubFetch(async () => Response.json({ status: "not_ready" }, { status: 503 }));
+
+    await expect(serverApiJsonOrNull("/api/v1/x")).rejects.toBeInstanceOf(NotReadyError);
+  });
+
+  it("rethrows NotReadyError on a network rejection", async () => {
+    stubFetch(async () => {
+      throw new TypeError("fetch failed");
+    });
+
+    await expect(serverApiJsonOrNull("/api/v1/x")).rejects.toBeInstanceOf(NotReadyError);
   });
 });

@@ -87,3 +87,60 @@ export type CareerProfileRubricStudy = {
   rubricVersion: string;
   dimensions: RubricStudyDimensionView[];
 };
+
+export type CompetencyHubMasteryView = {
+  mastery: string;
+  masteryScore: number | null;
+  evidenceCount: number;
+  interviewEvidenceCount: number;
+  drillEvidenceCount: number;
+  codingEvidenceCount: number;
+  lastPracticedAt: string | null;
+  nextReviewAt: string | null;
+  reviewDue: boolean;
+};
+
+export type CompetencyHubResourceView = {
+  kind: string;
+  title: string;
+  url: string | null;
+  notes: string;
+};
+
+export type CompetencyHubStudyWorkspaceView = {
+  id: string;
+  topic: string;
+  updatedAt: string;
+};
+
+export type CompetencyHubPrepQuestionView = {
+  id: string;
+  level: string;
+  question: string;
+};
+
+export type CompetencyHubDrillView = {
+  id: string;
+  title: string;
+};
+
+export type CompetencyHubChallengeView = {
+  key: string;
+  title: string;
+  language: string;
+  difficulty: string;
+};
+
+export type CompetencyHubView = {
+  profileKey: string;
+  profileDisplayName: string;
+  profileVersionNumber: number;
+  rubricVersion: string;
+  competency: CompetencyView;
+  mastery: CompetencyHubMasteryView;
+  studyResources: CompetencyHubResourceView[];
+  studyWorkspaces: CompetencyHubStudyWorkspaceView[];
+  prepQuestions: CompetencyHubPrepQuestionView[];
+  drills: CompetencyHubDrillView[];
+  codingChallenges: CompetencyHubChallengeView[];
+};

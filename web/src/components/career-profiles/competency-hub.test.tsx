@@ -1,0 +1,393 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import type { CompetencyHubView } from "@/lib/career-profiles/types";
+import { formatManilaDate } from "@/lib/dates";
+
+import { CompetencyHub } from "./competency-hub";
+
+function hub(overrides: Partial<CompetencyHubView> = {}): CompetencyHubView {
+  return {
+    profileKey: "dotnet-backend-engineer",
+    profileDisplayName: ".NET Backend Engineer",
+    profileVersionNumber: 3,
+    rubricVersion: "2",
+    competency: {
+      key: "dotnet.efcore-data-access",
+      category: "SQL, data modeling, and EF Core",
+      displayName: "EF Core data access",
+      description: "Model configuration and query translation with EF Core.",
+      coverageWeight: 0.05,
+      levelExpectations: {
+        junior: "Junior expectation.",
+        mid: "Mid expectation.",
+        senior: "Senior expectation.",
+        architect: "Architect expectation.",
+      },
+      skills: [
+        { key: "efcore-modeling", displayName: "EF Core model configuration", category: "Data" },
+      ],
+    },
+    mastery: {
+      mastery: "proficient",
+      masteryScore: 73,
+      evidenceCount: 3,
+      interviewEvidenceCount: 1,
+      drillEvidenceCount: 1,
+      codingEvidenceCount: 1,
+      lastPracticedAt: "2026-12-18T04:00:00+00:00",
+      nextReviewAt: "2026-12-25T04:00:00+00:00",
+      reviewDue: false,
+    },
+    studyResources: [
+      {
+        kind: "knowledge",
+        title: "Efficient Querying - EF Core",
+        url: "https://learn.microsoft.com/ef/core/performance/efficient-querying",
+        notes: "Query notes.",
+      },
+      {
+        kind: "community",
+        title: "EF Core community",
+        url: "https://example.org/community",
+        notes: "Community notes.",
+      },
+    ],
+    studyWorkspaces: [
+      { id: "workspace-1", topic: "EF Core workspace", updatedAt: "2026-12-18T04:00:00+00:00" },
+    ],
+    prepQuestions: [
+      {
+        id: "dotnet-backend-engineer:dotnet.efcore-data-access:junior:1",
+        level: "junior",
+        question: "How do EF Core migrations work?",
+      },
+      {
+        id: "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1",
+        level: "mid",
+        question: "How do you avoid N+1 queries?",
+      },
+    ],
+    drills: [{ id: "dotnet-ef-n-plus-one", title: "Diagnosing an N+1 query" }],
+    codingChallenges: [
+      {
+        key: "keyset-page-filter",
+        title: "Keyset page filter",
+        language: "csharp",
+        difficulty: "medium",
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function renderHub({
+  view = hub(),
+  learningLevel = "mid",
+  aiBlocked = false,
+  blockers = { needsKey: false, needsConsent: false },
+}: {
+  view?: CompetencyHubView;
+  learningLevel?: "junior" | "mid" | "senior" | "architect";
+  aiBlocked?: boolean;
+  blockers?: { needsKey: boolean; needsConsent: boolean };
+} = {}) {
+  return render(
+    <CompetencyHub
+      hub={view}
+      learningLevel={learningLevel}
+      aiBlocked={aiBlocked}
+      blockers={blockers}
+    />,
+  );
+}
+
+function cardFor(title: string): HTMLElement {
+  const card = screen
+    .getByRole("heading", { level: 2, name: title })
+    .closest<HTMLElement>("[data-slot='card']");
+  if (!card) throw new Error(`No card for ${title}`);
+  return card;
+}
+
+afterEach(cleanup);
+
+describe("CompetencyHub", () => {
+  it("renders headings, target expectation, mastery, workspace and practice links", () => {
+    renderHub();
+
+    expect(screen.getByRole("heading", { level: 1, name: "EF Core data access" })).toBeTruthy();
+    expect(screen.getByText(/\.NET Backend Engineer/).textContent).toContain(
+      "SQL, data modeling, and EF Core",
+    );
+    expect(screen.getByText(/\.NET Backend Engineer/).textContent).toContain("5%");
+    const back = screen.getByRole("link", { name: "Back to Learning Map" });
+    expect(back.getAttribute("href")).toBe("/career-profiles?profile=dotnet-backend-engineer");
+
+    for (const title of [
+      "Target-level expectation",
+      "Your mastery",
+      "Your study workspaces",
+      "Practice and study",
+      "Curated study resources",
+      "Prep Bank questions",
+      "Interview Drills",
+      "Coding Lab practice",
+    ]) {
+      expect(screen.getByRole("heading", { level: 2, name: title })).toBeTruthy();
+    }
+
+    const targetCard = cardFor("Target-level expectation");
+    expect(within(targetCard).getAllByText("Mid-level").length).toBeGreaterThanOrEqual(1);
+    expect(within(targetCard).getAllByText("Mid expectation.").length).toBeGreaterThanOrEqual(1);
+    const details = within(targetCard)
+      .getByText("All level expectations")
+      .closest("details") as HTMLElement;
+    expect(
+      within(details)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Junior", "Mid-level", "Senior", "Architect"]);
+
+    const masteryCard = cardFor("Your mastery");
+    expect(within(masteryCard).getByText("Proficient")).toBeTruthy();
+    expect(within(masteryCard).getByText("Mastery 73/100")).toBeTruthy();
+    expect(
+      within(masteryCard).getByText("Evidence: 3 · 1 interview, 1 drill, 1 Coding Lab attempt"),
+    ).toBeTruthy();
+    expect(
+      within(masteryCard).getByText(
+        `Last practiced ${formatManilaDate("2026-12-18T04:00:00+00:00")}`,
+      ),
+    ).toBeTruthy();
+    expect(
+      within(masteryCard).getByText(`Next review ${formatManilaDate("2026-12-25T04:00:00+00:00")}`),
+    ).toBeTruthy();
+    expect(within(masteryCard).queryByText("Review due")).toBeNull();
+    expect(
+      within(masteryCard).getByText(
+        "Mastery counts interview, practice drill and Coding Lab evidence only. Curated resources, Prep Bank questions and Interview Drills add no mastery evidence.",
+      ),
+    ).toBeTruthy();
+
+    const workspaceCard = cardFor("Your study workspaces");
+    const workspaceLink = within(workspaceCard).getByRole("link", {
+      name: "Open workspace: EF Core workspace",
+    });
+    expect(workspaceLink.getAttribute("href")).toBe("/study/workspace-1");
+    expect(within(workspaceCard).getByText(/EF Core workspace/)).toBeTruthy();
+
+    const practiceSection = screen.getByRole("region", { name: "Practice and study" });
+    expect(
+      within(practiceSection)
+        .getByRole("link", { name: "Practice" })
+        .getAttribute("href"),
+    ).toBe(
+      "/interviews/new?profile=dotnet-backend-engineer&level=mid&mode=learning&competency=dotnet.efcore-data-access",
+    );
+    expect(
+      within(practiceSection)
+        .getByRole("link", { name: "Study" })
+        .getAttribute("href"),
+    ).toBe("/study?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access");
+    expect(
+      within(practiceSection)
+        .getByRole("link", { name: "Review questions" })
+        .getAttribute("href"),
+    ).toBe(
+      `/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access&question=${encodeURIComponent("dotnet-backend-engineer:dotnet.efcore-data-access:junior:1")}#prep-bank`,
+    );
+    expect(
+      within(practiceSection).getByText(
+        "Curated resources, Prep Bank questions, Interview Drills and Coding Lab tests work without a Gemini API key. Learning interviews and lesson generation need your Gemini API key and current AI consent.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(practiceSection).getByText(
+        "Opens a prefilled study workspace form; nothing is created until you submit.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(practiceSection).getByText(
+        "Opens the Prep Bank filtered to this competency. Answers stay hidden until you reveal them.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("renders resources, prep previews, drills and coding links without hidden answers", () => {
+    renderHub();
+
+    const resourcesCard = cardFor("Curated study resources");
+    const firstLink = within(resourcesCard).getByRole("link", {
+      name: /Efficient Querying - EF Core/,
+    });
+    expect(firstLink.querySelector(".sr-only")?.textContent?.trim()).toBe("(opens in a new tab)");
+    expect(firstLink.getAttribute("href")).toBe(
+      "https://learn.microsoft.com/ef/core/performance/efficient-querying",
+    );
+    expect(firstLink.getAttribute("target")).toBe("_blank");
+    expect(firstLink.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(within(resourcesCard).getByText("Knowledge")).toBeTruthy();
+    expect(within(resourcesCard).getByText("Community")).toBeTruthy();
+    expect(within(resourcesCard).getByText("Query notes.")).toBeTruthy();
+    expect(
+      within(resourcesCard).getByText(
+        "Curated starting points for this competency; a new study workspace starts with these resources.",
+      ),
+    ).toBeTruthy();
+
+    const prepCard = cardFor("Prep Bank questions");
+    expect(within(prepCard).getByText("How do EF Core migrations work?")).toBeTruthy();
+    expect(within(prepCard).getByText("How do you avoid N+1 queries?")).toBeTruthy();
+    expect(within(prepCard).getByText("Junior")).toBeTruthy();
+    expect(within(prepCard).getByText("Mid")).toBeTruthy();
+    expect(within(prepCard).queryByText(/Model answer/i)).toBeNull();
+    expect(
+      within(prepCard).getByRole("link", { name: "Review questions" }).getAttribute("href"),
+    ).toContain("#prep-bank");
+
+    const drillsCard = cardFor("Interview Drills");
+    expect(
+      within(drillsCard)
+        .getByRole("link", { name: "Diagnosing an N+1 query" })
+        .getAttribute("href"),
+    ).toBe("/drills?profile=dotnet-backend-engineer&drill=dotnet-ef-n-plus-one");
+    expect(
+      within(drillsCard).getByText(
+        "Key-free practice prompts with model answers and self-ratings.",
+      ),
+    ).toBeTruthy();
+
+    const codingCard = cardFor("Coding Lab practice");
+    const codingLink = within(codingCard).getByRole("link", { name: "Practice: Keyset page filter" });
+    expect(codingLink.getAttribute("href")).toBe(
+      "/coding?challenge=keyset-page-filter#challenge-keyset-page-filter",
+    );
+    expect(codingLink.textContent).toContain("C#");
+    expect(codingLink.textContent).toContain("Medium");
+    expect(
+      within(codingCard).getByText(
+        "Tests run without a Gemini API key; AI coaching feedback is optional and key-gated.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("renders empty states, not-started mastery and fallback target level copy", () => {
+    renderHub({
+      view: hub({
+        competency: {
+          ...hub().competency,
+          coverageWeight: 0.075,
+          levelExpectations: { junior: "Only junior." },
+        },
+        mastery: {
+          mastery: "not_started",
+          masteryScore: null,
+          evidenceCount: 0,
+          interviewEvidenceCount: 0,
+          drillEvidenceCount: 0,
+          codingEvidenceCount: 0,
+          lastPracticedAt: null,
+          nextReviewAt: null,
+          reviewDue: false,
+        },
+        studyResources: [],
+        studyWorkspaces: [],
+        prepQuestions: [],
+        drills: [],
+        codingChallenges: [],
+      }),
+    });
+
+    expect(screen.getByText(/\.NET Backend Engineer/).textContent).toContain("7.5%");
+    expect(screen.getAllByText("No level expectation is recorded for this level.").length).toBe(1);
+    const masteryCard = cardFor("Your mastery");
+    expect(within(masteryCard).getByText("Not started")).toBeTruthy();
+    expect(
+      within(masteryCard).getByText(
+        "No evidence yet — practice or study this topic to start.",
+      ),
+    ).toBeTruthy();
+    expect(within(masteryCard).queryByText(/Mastery \d/)).toBeNull();
+    expect(within(masteryCard).queryByText(/Last practiced/)).toBeNull();
+    expect(within(masteryCard).queryByText(/Next review/)).toBeNull();
+    expect(screen.getByText("No study workspace for this competency yet.")).toBeTruthy();
+    expect(
+      screen.getByText("No curated resources are listed for this competency yet."),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("No Prep Bank questions are available for this competency yet."),
+    ).toBeTruthy();
+    expect(screen.getByText("No Interview Drill is linked to this competency yet.")).toBeTruthy();
+    expect(
+      screen.getByText("No Coding Lab challenge is linked to this competency yet."),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("link", { name: "Review questions" })
+        .every(
+          (link) =>
+            link.getAttribute("href") ===
+            "/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access#prep-bank",
+        ),
+    ).toBe(true);
+  });
+
+  it("shows review due and python/easy labels when present", () => {
+    renderHub({
+      view: hub({
+        mastery: { ...hub().mastery, reviewDue: true },
+        codingChallenges: [
+          { key: "top-k-tokens", title: "Top K tokens", language: "python", difficulty: "easy" },
+        ],
+      }),
+    });
+
+    const masteryCard = cardFor("Your mastery");
+    expect(within(masteryCard).getByText("Review due")).toBeTruthy();
+    expect(within(masteryCard).queryByText(/Next review/)).toBeNull();
+    const codingCard = cardFor("Coding Lab practice");
+    const link = within(codingCard).getByRole("link", { name: "Practice: Top K tokens" });
+    expect(link.textContent).toContain("Python");
+    expect(link.textContent).toContain("Easy");
+  });
+
+  it("replaces Practice with settings links when AI is blocked", () => {
+    const { unmount } = renderHub({
+      aiBlocked: true,
+      blockers: { needsKey: true, needsConsent: false },
+    });
+
+    expect(screen.queryByRole("link", { name: "Practice" })).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: "Add Gemini API key" })
+        .getAttribute("href"),
+    ).toBe("/settings#gemini-key");
+    expect(
+      screen.getByText(/AI practice is off until you add a Gemini API key\./),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Study, Prep Bank questions, Interview Drills and Coding Lab stay available\./,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Study" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Review questions" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Practice: Keyset page filter" })).toBeTruthy();
+    unmount();
+
+    renderHub({
+      aiBlocked: true,
+      blockers: { needsKey: false, needsConsent: true },
+    });
+    expect(screen.queryByRole("link", { name: "Practice" })).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: "Review AI consent" })
+        .getAttribute("href"),
+    ).toBe("/settings#privacy");
+    expect(screen.getByText(/AI practice is off until you review AI consent\./)).toBeTruthy();
+  });
+});

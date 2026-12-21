@@ -72,3 +72,22 @@ const presentations: Record<string, ProfilePresentation> = {
 export function profilePresentation(key: string | null | undefined): ProfilePresentation {
   return (key && presentations[key]) || fallback;
 }
+
+/** Coverage weight as a short percent label, e.g. 0.05 → "5%". */
+export function formatWeight(weight: number): string {
+  const percent = Math.round(weight * 1000) / 10;
+  return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(1)}%`;
+}
+
+export function languageLabel(value: string): string {
+  if (value === "csharp") return "C#";
+  if (value === "python") return "Python";
+  return value;
+}
+
+export function difficultyLabel(value: string): string {
+  if (value === "easy") return "Easy";
+  if (value === "medium") return "Medium";
+  if (value === "hard") return "Hard";
+  return value;
+}

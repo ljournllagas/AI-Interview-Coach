@@ -17,11 +17,9 @@ import type { CodingChallenge } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
 import type { SkillProgressView, SkillsProgressView } from "@/lib/progress/types";
 
+import { difficultyLabel, formatWeight, languageLabel } from "@/lib/career-profiles/presentation";
 import {
   CareerProfileExplorer,
-  difficultyLabel,
-  formatWeight,
-  languageLabel,
   learningPriorities,
   proficiencyRank,
 } from "./career-profile-explorer";
