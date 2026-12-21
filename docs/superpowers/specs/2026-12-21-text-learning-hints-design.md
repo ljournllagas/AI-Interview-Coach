@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10 (from main)
 
 **Goal:** Add explicit, tiered, on-request hints for the current unanswered Turn in text Learning Mode only: up to three progressive requests per Turn (Nudge → Concept reminder → Worked example) through one authenticated, antiforgery-protected, consent- and budget-gated endpoint. Persist each hint exchange on the Turn with an idempotent request id, derive `Hinted Answer` status from stored hints (no duplicated column), pass bounded hint context to the existing per-answer Evaluation prompt (`answer-eval-6`) without exposing scores or rubric instructions in-session, show the hint controls/exchange with loading, error, retry, cap and AI-blocked states in the interview room, and flag hinted answers with their stored hints in the post-interview report. Interview Mode and voice never receive hints or hint controls. Learning Mode proficiency/trend exclusion and D-041/D-042/D-043 boundaries stay unchanged; no general chat tutor is added.
 
