@@ -167,6 +167,7 @@ const codingChallenges: CodingChallenge[] = [
     description: "Remove duplicates.",
     starterCode: "",
     difficulty: "easy",
+    competencyKeys: ["dotnet.code-quality-review"],
   },
   {
     key: "paginate-window",
@@ -177,6 +178,7 @@ const codingChallenges: CodingChallenge[] = [
     description: "Paginate a window.",
     starterCode: "",
     difficulty: "medium",
+    competencyKeys: ["dotnet.api-design-validation"],
   },
   {
     key: "top-k-tokens",
@@ -187,6 +189,7 @@ const codingChallenges: CodingChallenge[] = [
     description: "Count tokens.",
     starterCode: "",
     difficulty: "easy",
+    competencyKeys: ["ai.python-engineering"],
   },
 ];
 

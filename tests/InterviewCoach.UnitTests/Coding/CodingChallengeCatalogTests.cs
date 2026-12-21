@@ -1,5 +1,8 @@
 using InterviewCoach.Application.Coding;
+using InterviewCoach.Application.Progress;
+using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Coding;
+using InterviewCoach.UnitTests.CareerProfiles;
 using Microsoft.Extensions.Options;
 
 namespace InterviewCoach.UnitTests.Coding;
@@ -41,6 +44,13 @@ public sealed class CodingChallengeCatalogTests
         Assert.Equal(
             ["medium", "hard", "easy", "hard", "medium", "medium", "medium", "easy", "medium", "hard", "medium", "medium", "medium", "medium", "hard", "medium", "easy", "easy", "medium", "medium", "hard", "medium", "medium", "medium", "easy", "medium", "medium", "hard", "easy", "hard", "medium", "medium", "medium", "easy", "medium", "hard"],
             CodingChallengeCatalog.PublicViews.Select(view => view.Difficulty).ToArray());
+        Assert.All(CodingChallengeCatalog.PublicViews, view => Assert.NotEmpty(view.CompetencyKeys));
+        Assert.Equal(
+            ["dotnet.code-quality-review"],
+            CodingChallengeCatalog.PublicViews.Single(view => view.Key == "distinct-in-order").CompetencyKeys);
+        Assert.Equal(
+            ["dotnet.efcore-data-access"],
+            CodingChallengeCatalog.PublicViews.Single(view => view.Key == "keyset-page-filter").CompetencyKeys);
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "ai-engineer"));
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "dotnet-backend-engineer"));
         foreach (var profileKey in new[]
@@ -193,6 +203,76 @@ public sealed class CodingChallengeCatalogTests
         Assert.Contains("def verify_hash_chain(records)", auditChain.Challenge.StarterCode);
         Assert.Equal("hard", auditChain.Challenge.Difficulty);
         Assert.Equal(["rejects invalid inputs", "accepts valid chain", "detects tampered payload hash", "detects broken link or sequence"], auditChain.Harness.TestNames);
+    }
+
+    [Fact]
+    public void All_catalog_challenges_have_competency_keys_present_in_latest_published_content()
+    {
+        var content = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
+        Assert.Empty(content.Violations);
+        var latest = content.Files
+            .GroupBy(file => file.Content.ProfileKey, StringComparer.Ordinal)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderBy(file => file.Content.Version).Last().Content,
+                StringComparer.Ordinal);
+
+        Assert.Equal(36, CodingChallengeCatalog.Challenges.Count);
+        foreach (var challenge in CodingChallengeCatalog.Challenges)
+        {
+            Assert.NotEmpty(challenge.CompetencyKeys);
+            Assert.True(latest.TryGetValue(challenge.CareerProfileKey, out var profile), challenge.Key);
+            foreach (var competencyKey in challenge.CompetencyKeys)
+            {
+                Assert.Contains(profile!.Competencies, competency => competency.Key == competencyKey);
+            }
+
+            Assert.Equal(
+                LearningPlanRules.CompetencyForChallenge(challenge.CareerProfileKey, challenge.Key),
+                challenge.CompetencyKeys[0]);
+        }
+    }
+
+    [Fact]
+    public void ValidateCompetencyKeys_rejects_empty_blank_duplicate_and_oversized_tags()
+    {
+        Assert.Contains("demo", Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateCompetencyKeys(null, "demo")).Message);
+        Assert.Contains("demo", Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateCompetencyKeys([], "demo")).Message);
+        Assert.Contains("demo", Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateCompetencyKeys([""], "demo")).Message);
+        Assert.Contains("demo", Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateCompetencyKeys(["   "], "demo")).Message);
+        Assert.Contains("demo", Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateCompetencyKeys(["dotnet.code-quality-review", "dotnet.code-quality-review"], "demo")).Message);
+        Assert.Contains("demo", Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateCompetencyKeys([new string('a', 121)], "demo")).Message);
+
+        CodingChallengeCatalog.ValidateCompetencyKeys([new string('a', 120)], "demo");
+        CodingChallengeCatalog.ValidateCompetencyKeys(["dotnet.code-quality-review"], "demo");
+    }
+
+    [Fact]
+    public void ValidateEntry_rejects_entry_with_missing_competency_keys()
+    {
+        var valid = CodingChallengeCatalog.Get("distinct-in-order");
+        var invalid = new CatalogEntry(valid.Challenge with { CompetencyKeys = [] }, valid.Harness);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateEntry(invalid));
+
+        Assert.Contains("distinct-in-order", exception.Message);
+        CodingChallengeCatalog.ValidateEntry(valid);
+    }
+
+    [Fact]
+    public void ValidateCatalog_rejects_supplied_list_with_invalid_or_extra_entry()
+    {
+        var entries = CodingChallengeCatalog.PublicViews
+            .Select(view => CodingChallengeCatalog.Get(view.Key))
+            .ToList();
+        entries[0] = new CatalogEntry(entries[0].Challenge with { CompetencyKeys = [] }, entries[0].Harness);
+        Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateCatalog(entries));
+
+        var validEntries = CodingChallengeCatalog.PublicViews
+            .Select(view => CodingChallengeCatalog.Get(view.Key))
+            .ToList();
+        validEntries.Add(validEntries[0]);
+        Assert.Throws<InvalidOperationException>(() => CodingChallengeCatalog.ValidateCatalog(validEntries));
     }
 
     [Fact]

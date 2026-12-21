@@ -118,7 +118,17 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(JsonValueKind.Array, challenges.ValueKind);
         Assert.Equal(36, challenges.GetArrayLength());
         Assert.All(challenges.EnumerateArray(), challenge =>
-            Assert.Contains(challenge.GetProperty("difficulty").GetString(), new[] { "easy", "medium", "hard" }));
+        {
+            Assert.Contains(challenge.GetProperty("difficulty").GetString(), new[] { "easy", "medium", "hard" });
+            var competencyKeys = challenge.GetProperty("competencyKeys");
+            Assert.Equal(JsonValueKind.Array, competencyKeys.ValueKind);
+            Assert.True(competencyKeys.GetArrayLength() > 0);
+            Assert.All(competencyKeys.EnumerateArray(), key => Assert.False(string.IsNullOrWhiteSpace(key.GetString())));
+        });
+        var keyset = challenges.EnumerateArray().Single(challenge => challenge.GetProperty("key").GetString() == "keyset-page-filter");
+        Assert.Equal(
+            ["dotnet.efcore-data-access"],
+            keyset.GetProperty("competencyKeys").EnumerateArray().Select(key => key.GetString()).ToArray());
 
         await AssertValidation(
             await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/coding-attempts", token, new { challengeKey = " ", code = "x = 1" }),

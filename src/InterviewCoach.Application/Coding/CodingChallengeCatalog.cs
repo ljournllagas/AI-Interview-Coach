@@ -15,7 +15,8 @@ public static class CodingChallengeCatalog
             entry.Challenge.CareerProfileDisplayName,
             entry.Challenge.Description,
             entry.Challenge.StarterCode,
-            entry.Challenge.Difficulty))
+            entry.Challenge.Difficulty,
+            entry.Challenge.CompetencyKeys))
         .ToList();
 
     public static CatalogEntry? Find(string key) =>
@@ -24,14 +25,16 @@ public static class CodingChallengeCatalog
     public static CatalogEntry Get(string key) =>
         Find(key) ?? throw new KeyNotFoundException($"Unknown coding challenge '{key}'.");
 
-    public static void ValidateCatalog()
+    public static void ValidateCatalog() => ValidateCatalog(Entries);
+
+    public static void ValidateCatalog(IReadOnlyList<CatalogEntry> entries)
     {
-        if (Entries.Count != 36 || Entries.Select(entry => entry.Challenge.Key).Distinct().Count() != 36)
+        if (entries.Count != 36 || entries.Select(entry => entry.Challenge.Key).Distinct(StringComparer.Ordinal).Count() != 36)
         {
             throw new InvalidOperationException("Coding challenge catalog must contain thirty-six unique challenges.");
         }
 
-        var trackCounts = Entries
+        var trackCounts = entries
             .GroupBy(entry => entry.Challenge.CareerProfileKey, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
         var parityTracks = new[]
@@ -51,15 +54,39 @@ public static class CodingChallengeCatalog
             throw new InvalidOperationException("Coding challenge catalog tracks are incomplete.");
         }
 
-        foreach (var entry in Entries)
+        foreach (var entry in entries)
         {
-            if (entry.Harness.TestNames.Count != 4
-                || string.IsNullOrWhiteSpace(entry.Harness.Source)
-                || string.IsNullOrWhiteSpace(entry.Harness.ReferenceSolution)
-                || string.IsNullOrWhiteSpace(entry.Challenge.StarterCode)
-                || entry.Challenge.Difficulty is not ("easy" or "medium" or "hard"))
+            ValidateEntry(entry);
+        }
+    }
+
+    public static void ValidateEntry(CatalogEntry entry)
+    {
+        if (entry.Harness.TestNames.Count != 4
+            || string.IsNullOrWhiteSpace(entry.Harness.Source)
+            || string.IsNullOrWhiteSpace(entry.Harness.ReferenceSolution)
+            || string.IsNullOrWhiteSpace(entry.Challenge.StarterCode)
+            || entry.Challenge.Difficulty is not ("easy" or "medium" or "hard"))
+        {
+            throw new InvalidOperationException($"Coding challenge '{entry.Challenge.Key}' is incomplete.");
+        }
+
+        ValidateCompetencyKeys(entry.Challenge.CompetencyKeys, entry.Challenge.Key);
+    }
+
+    public static void ValidateCompetencyKeys(IReadOnlyList<string>? keys, string challengeKey)
+    {
+        if (keys is null || keys.Count == 0)
+        {
+            throw new InvalidOperationException($"Coding challenge '{challengeKey}' must declare at least one competency key.");
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var key in keys)
+        {
+            if (string.IsNullOrWhiteSpace(key) || key.Length > 120 || !seen.Add(key))
             {
-                throw new InvalidOperationException($"Coding challenge '{entry.Challenge.Key}' is incomplete.");
+                throw new InvalidOperationException($"Coding challenge '{challengeKey}' has an invalid competency key.");
             }
         }
     }
@@ -75,7 +102,7 @@ public static class CodingChallengeCatalog
                 ".NET Backend Engineer",
                 "Implement Solution.DistinctInOrder(int[] values): return the values with duplicates removed, keeping the first occurrence order. Null must throw ArgumentNullException; empty returns an empty array.",
                 "using System;\n\npublic static class Solution\n{\n    public static int[] DistinctInOrder(int[] values)\n    {\n        // TODO: remove duplicates while keeping first-seen order.\n        return values;\n    }\n}\n",
-                "Solution.DistinctInOrder", "easy"),
+                "Solution.DistinctInOrder", "easy", ["dotnet.code-quality-review"]),
             new CodingChallengeHarness(
                 "Harness.cs",
                 "Solution.DistinctInOrder",
@@ -91,7 +118,7 @@ public static class CodingChallengeCatalog
                 ".NET Backend Engineer",
                 "Implement Solution.ChunkBySize(int[] values, int size): split values into chunks of at most size while preserving order. Size <= 0 must throw ArgumentException; null must throw ArgumentNullException; empty returns an empty list.",
                 "using System;\nusing System.Collections.Generic;\n\npublic static class Solution\n{\n    public static List<List<int>> ChunkBySize(int[] values, int size)\n    {\n        // TODO: split values into chunks.\n        return new List<List<int>>();\n    }\n}\n",
-                "Solution.ChunkBySize", "easy"),
+                "Solution.ChunkBySize", "easy", ["dotnet.csharp-type-system"]),
             new CodingChallengeHarness(
                 "Harness.cs",
                 "Solution.ChunkBySize",
@@ -107,7 +134,7 @@ public static class CodingChallengeCatalog
                 "AI Engineer",
                 "Implement top_k_tokens(text, k): lowercase the text, extract ASCII alphanumeric tokens, and return the k most frequent tokens sorted by count descending then token ascending. Empty input or k <= 0 returns an empty list.",
                 "def top_k_tokens(text, k):\n    \"\"\"Return the k most frequent lowercase ASCII alphanumeric tokens.\"\"\"\n    # TODO: count tokens and order them.\n    return []\n",
-                "top_k_tokens", "easy"),
+                "top_k_tokens", "easy", ["ai.python-engineering"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "top_k_tokens",
@@ -123,7 +150,7 @@ public static class CodingChallengeCatalog
                 "AI Engineer",
                 "Implement merge_intervals(intervals): given (start, end) tuples, merge overlapping or touching intervals and return sorted merged tuples. Empty input returns an empty list.",
                 "def merge_intervals(intervals):\n    \"\"\"Merge overlapping or touching (start, end) intervals.\"\"\"\n    # TODO: sort and merge intervals.\n    return []\n",
-                "merge_intervals", "easy"),
+                "merge_intervals", "easy", ["ai.python-engineering"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "merge_intervals",
@@ -140,7 +167,7 @@ public static class CodingChallengeCatalog
                 "Implement Solution.Paginate(int totalItems, int page, int pageSize): validate totalItems >= 0, page >= 1 and pageSize >= 1 (otherwise throw ArgumentOutOfRangeException), then return the (Skip, Take) window; Skip is (page - 1) * pageSize and Take is at most pageSize and never extends past totalItems. Large values saturate Skip at int.MaxValue.",
                 "using System;\n\npublic static class Solution\n{\n    public static (int Skip, int Take) Paginate(int totalItems, int page, int pageSize)\n    {\n        // TODO: validate and compute the pagination window.\n        return (0, 0);\n    }\n}\n",
                 "Solution.Paginate",
-                "medium"),
+                "medium", ["dotnet.api-design-validation"]),
             new CodingChallengeHarness(
                 "Harness.cs",
                 "Solution.Paginate",
@@ -157,7 +184,7 @@ public static class CodingChallengeCatalog
                 "Implement Solution.RetryDelays(int attempts, int baseDelayMs, int maxDelayMs): validate baseDelayMs >= 1 and maxDelayMs >= baseDelayMs (otherwise throw ArgumentException), return an empty array for attempts <= 0, otherwise return attempt delays where delay[i] = min(baseDelayMs * 2^i, maxDelayMs) with overflow-safe capping.",
                 "using System;\n\npublic static class Solution\n{\n    public static int[] RetryDelays(int attempts, int baseDelayMs, int maxDelayMs)\n    {\n        // TODO: produce capped exponential retry delays.\n        return Array.Empty<int>();\n    }\n}\n",
                 "Solution.RetryDelays",
-                "medium"),
+                "medium", ["dotnet.performance-reliability"]),
             new CodingChallengeHarness(
                 "Harness.cs",
                 "Solution.RetryDelays",
@@ -174,7 +201,7 @@ public static class CodingChallengeCatalog
                 "Implement cosine_similarity(a, b): return 0.0 when both sequences are empty; raise ValueError when lengths differ or either vector has zero norm; otherwise return the cosine similarity as a float.",
                 "def cosine_similarity(a, b):\n    \"\"\"Return cosine similarity, or 0.0 when both vectors are empty.\"\"\"\n    # TODO: validate and compute cosine similarity.\n    return 0.0\n",
                 "cosine_similarity",
-                "medium"),
+                "medium", ["ai.retrieval-search"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "cosine_similarity",
@@ -191,7 +218,7 @@ public static class CodingChallengeCatalog
                 "Implement token_f1(prediction, reference): lowercase and split on whitespace into tokens, use multiset overlap, return 0.0 when either side is empty or overlap is zero, otherwise return F1 = 2pr/(p+r) as a float.",
                 "def token_f1(prediction, reference):\n    \"\"\"Return the token-level F1 score between prediction and reference.\"\"\"\n    # TODO: compute multiset token F1.\n    return 0.0\n",
                 "token_f1",
-                "medium"),
+                "medium", ["ai.offline-online-evaluation"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "token_f1",
@@ -207,7 +234,7 @@ public static class CodingChallengeCatalog
                 ".NET Backend Engineer",
                 "Implement Solution.GroupTotals(int[] keys, int[] amounts, int minTotal): throw ArgumentNullException for null arrays and ArgumentException when lengths differ; group amounts by key, keep groups whose Total is at least minTotal, and return (Key, Count, Total) sorted by Key ascending. Empty inputs return an empty array.",
                 "using System;\n\npublic static class Solution\n{\n    public static (int Key, int Count, long Total)[] GroupTotals(int[] keys, int[] amounts, int minTotal)\n    {\n        // TODO: group rows by key and keep totals at least minTotal.\n        return Array.Empty<(int Key, int Count, long Total)>();\n    }\n}\n",
-                "Solution.GroupTotals", "medium"),
+                "Solution.GroupTotals", "medium", ["dotnet.sql-query-performance"]),
             new CodingChallengeHarness(
                 "Harness.cs",
                 "Solution.GroupTotals",
@@ -223,7 +250,7 @@ public static class CodingChallengeCatalog
                 ".NET Backend Engineer",
                 "Implement Solution.AllowedRequests(int[] timestampsMs, int limit, int windowMs): validate null timestamps (ArgumentNullException), limit >= 1 and windowMs >= 1 (ArgumentOutOfRangeException) and non-decreasing timestamps (ArgumentException); a request is allowed when fewer than limit previously allowed requests fall in (t - windowMs, t]. Denied requests do not consume capacity.",
                 "using System;\n\npublic static class Solution\n{\n    public static bool[] AllowedRequests(int[] timestampsMs, int limit, int windowMs)\n    {\n        // TODO: apply a sliding-window limit to ordered timestamps.\n        return Array.Empty<bool>();\n    }\n}\n",
-                "Solution.AllowedRequests", "medium"),
+                "Solution.AllowedRequests", "medium", ["dotnet.service-architecture"]),
             new CodingChallengeHarness(
                 "Harness.cs",
                 "Solution.AllowedRequests",
@@ -239,7 +266,7 @@ public static class CodingChallengeCatalog
                 "AI Engineer",
                 "Implement chunk_text(text, size, overlap): raise ValueError when size < 1, overlap < 0 or overlap >= size; return [] for None or whitespace-only text; otherwise slice character chunks of at most size with start = end - overlap, strip each chunk and skip empty chunks.",
                 "def chunk_text(text, size, overlap):\n    \"\"\"Return overlapping chunks of at most size characters.\"\"\"\n    # TODO: validate arguments and build overlapping chunks.\n    return []\n",
-                "chunk_text", "medium"),
+                "chunk_text", "medium", ["ai.rag-ingestion-chunking"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "chunk_text",
@@ -255,7 +282,7 @@ public static class CodingChallengeCatalog
                 "AI Engineer",
                 "Implement reciprocal_rank_fusion(rankings, k=60): raise ValueError when k <= 0; deduplicate ids within each ranking keeping the first occurrence, score each id by sum of 1.0 / (k + rank) with one-based rank, and return ids ordered by score descending then id ascending.",
                 "def reciprocal_rank_fusion(rankings, k=60):\n    \"\"\"Fuse ranked document id lists with reciprocal rank scores.\"\"\"\n    # TODO: validate k, deduplicate rankings, score and order ids.\n    return []\n",
-                "reciprocal_rank_fusion", "hard"),
+                "reciprocal_rank_fusion", "hard", ["ai.retrieval-search"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "reciprocal_rank_fusion",
@@ -271,7 +298,7 @@ public static class CodingChallengeCatalog
                 "Cloud & Solutions Architect",
                 "Implement allocate_cost(total_cents, weights): raise ValueError when total_cents < 0, any weight is negative, or weights is empty/all zero; allocate integer cents by floor then largest fractional remainder, breaking ties by lower index so the result sums to total_cents.",
                 "def allocate_cost(total_cents, weights):\n    \"\"\"Allocate total cents across weights without losing a cent.\"\"\"\n    # TODO: validate inputs and allocate cents by largest remainder.\n    return []\n",
-                "allocate_cost", "medium"),
+                "allocate_cost", "medium", ["cloud.cost-finops"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "allocate_cost",
@@ -287,7 +314,7 @@ public static class CodingChallengeCatalog
                 "Data Engineer",
                 "Implement partition_late_events(events, watermark_ms, allowed_lateness_ms): raise ValueError when allowed_lateness_ms < 0; return two lists (on_time_ids, late_ids) preserving order, where events are (id, timestamp_ms) tuples and timestamp_ms >= watermark_ms - allowed_lateness_ms is on time. None or empty events return ([], []).",
                 "def partition_late_events(events, watermark_ms, allowed_lateness_ms):\n    \"\"\"Split events into on-time and late id lists.\"\"\"\n    # TODO: validate lateness and partition events by timestamp.\n    return ([], [])\n",
-                "partition_late_events", "medium"),
+                "partition_late_events", "medium", ["data.streaming-late-data-reconciliation"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "partition_late_events",
@@ -303,7 +330,7 @@ public static class CodingChallengeCatalog
                 "ML & AI Platform Engineer",
                 "Implement normalize_features(values): raise ValueError when values is None; return [] for an empty list; return zeros for a constant list; otherwise return each value min-max scaled to [0.0, 1.0] as (value - min) / (max - min).",
                 "def normalize_features(values):\n    \"\"\"Min-max scale a numeric feature list.\"\"\"\n    # TODO: validate input and scale values.\n    return []\n",
-                "normalize_features", "easy"),
+                "normalize_features", "easy", ["ml.ml-fundamentals"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "normalize_features",
@@ -319,7 +346,7 @@ public static class CodingChallengeCatalog
                 "Platform & Site Reliability Engineer",
                 "Implement error_budget_minutes(slo_percent, window_minutes): raise ValueError unless 0 < slo_percent <= 100 and window_minutes > 0; return window_minutes * (100 - slo_percent) / 100 as a float.",
                 "def error_budget_minutes(slo_percent, window_minutes):\n    \"\"\"Convert an SLO target into allowed downtime minutes.\"\"\"\n    # TODO: validate inputs and return the error budget minutes.\n    return 0.0\n",
-                "error_budget_minutes", "easy"),
+                "error_budget_minutes", "easy", ["platform.slo-error-budgets"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "error_budget_minutes",
@@ -335,7 +362,7 @@ public static class CodingChallengeCatalog
                 "Security Engineer",
                 "Implement redact_query_secrets(url): preserve any #fragment and non-sensitive query parameters, and replace values of query parameters named password, token, secret, key or api_key (case-insensitive) with [REDACTED], including empty values and flags with no =.",
                 "def redact_query_secrets(url):\n    \"\"\"Redact sensitive query parameter values from a URL.\"\"\"\n    # TODO: preserve the fragment and redact sensitive query values.\n    return url\n",
-                "redact_query_secrets", "medium"),
+                "redact_query_secrets", "medium", ["security.secure-coding"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "redact_query_secrets",
@@ -351,7 +378,7 @@ public static class CodingChallengeCatalog
                 "AI Engineer",
                 "Implement pass_at_k(problems, k): problems is a non-empty list of non-empty boolean sample lists. Raise ValueError for k < 1, empty/None problems, empty/None problem samples, or non-boolean samples. For each problem with n samples and c passing, score is 1 - comb(n-c, k)/comb(n, k) when n >= k, else 1.0 if c > 0 else 0.0; return the mean score as a float.",
                 "def pass_at_k(problems, k):\n    # TODO: validate inputs and compute the mean pass@k estimate.\n    return 0.0\n",
-                "pass_at_k", "hard"),
+                "pass_at_k", "hard", ["ai.offline-online-evaluation"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "pass_at_k",
@@ -367,7 +394,7 @@ public static class CodingChallengeCatalog
                 "AI Engineer",
                 "Implement plan_tool_loop(requests, allowed_tools, max_calls): raise ValueError for None requests or allowed_tools, max_calls < 1, or non-string/blank requests. Iterate requests with zero-based index, returning ('blocked', request, index) for a request not in allowed_tools, else ('limit', request, index) when executed calls already equal max_calls, else increment calls. Return ('complete', '', len(requests)) when all requests execute.",
                 "def plan_tool_loop(requests, allowed_tools, max_calls):\n    # TODO: validate inputs and simulate the bounded tool loop.\n    return (\"complete\", \"\", 0)\n",
-                "plan_tool_loop", "medium"),
+                "plan_tool_loop", "medium", ["ai.mcp-agent-protocols"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "plan_tool_loop",
@@ -383,7 +410,7 @@ public static class CodingChallengeCatalog
                 ".NET Backend Engineer",
                 "Implement Solution.KeysetPage(int[] ids, int[] createdAtMs, int afterCreatedAtMs, int afterId, int pageSize): return ids strictly after the (afterCreatedAtMs, afterId) cursor when rows are ordered by createdAtMs then id ascending, limited to pageSize. Reject null arrays with ArgumentNullException, different lengths with ArgumentException, and pageSize < 1 with ArgumentOutOfRangeException.",
                 "using System;\n\npublic static class Solution\n{\n    public static int[] KeysetPage(int[] ids, int[] createdAtMs, int afterCreatedAtMs, int afterId, int pageSize)\n    {\n        // TODO: validate arguments and return the next keyset page.\n        return Array.Empty<int>();\n    }\n}\n",
-                "Solution.KeysetPage", "medium"),
+                "Solution.KeysetPage", "medium", ["dotnet.efcore-data-access"]),
             new CodingChallengeHarness(
                 "Harness.cs",
                 "Solution.KeysetPage",
@@ -399,7 +426,7 @@ public static class CodingChallengeCatalog
                 ".NET Backend Engineer",
                 "Implement Solution.OutboxBatch(int[] ids, int[] attempts, int[] visibleAtMs, int nowMs, int maxBatch, int maxAttempts): return up to maxBatch eligible ids where attempts < maxAttempts and visibleAtMs <= nowMs, ordered by visibleAtMs then id ascending. Reject null arrays with ArgumentNullException, different lengths with ArgumentException, and nowMs < 0, maxBatch < 1 or maxAttempts < 1 with ArgumentOutOfRangeException.",
                 "using System;\n\npublic static class Solution\n{\n    public static int[] OutboxBatch(int[] ids, int[] attempts, int[] visibleAtMs, int nowMs, int maxBatch, int maxAttempts)\n    {\n        // TODO: validate arguments and return due outbox ids.\n        return Array.Empty<int>();\n    }\n}\n",
-                "Solution.OutboxBatch", "hard"),
+                "Solution.OutboxBatch", "hard", ["dotnet.messaging-async-workflows"]),
             new CodingChallengeHarness(
                 "Harness.cs",
                 "Solution.OutboxBatch",
@@ -415,7 +442,7 @@ public static class CodingChallengeCatalog
                 "Cloud & Solutions Architect",
                 "Implement select_standby_region(regions, max_lag_seconds): regions is a list of (name, healthy, lag_seconds) entries. Raise ValueError for None inputs, negative max lag, or malformed entries. Return the name of the first healthy region with lag_seconds <= max_lag_seconds in input order, or raise LookupError when none qualifies.",
                 "def select_standby_region(regions, max_lag_seconds):\n    # TODO: validate entries and select the first healthy standby within lag.\n    return \"\"\n",
-                "select_standby_region", "medium"),
+                "select_standby_region", "medium", ["cloud.resilience-dr"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "select_standby_region",
@@ -431,7 +458,7 @@ public static class CodingChallengeCatalog
                 "Cloud & Solutions Architect",
                 "Implement untagged_resources(resources, required_tags): resources is a list of (resource_id, tags) entries. Raise ValueError for None inputs, blank ids or non-string tags. Return sorted resource ids missing at least one required tag; empty required_tags returns an empty list.",
                 "def untagged_resources(resources, required_tags):\n    # TODO: validate inputs and return sorted ids missing required tags.\n    return []\n",
-                "untagged_resources", "medium"),
+                "untagged_resources", "medium", ["cloud.identity-governance"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "untagged_resources",
@@ -447,7 +474,7 @@ public static class CodingChallengeCatalog
                 "Data Engineer",
                 "Implement schema_drift_fields(expected, actual): raise ValueError for None inputs or fields that are blank/non-string after strip. Normalize fields with strip().lower(), compare as sets, and return sorted unique (missing, unexpected) field lists.",
                 "def schema_drift_fields(expected, actual):\n    # TODO: normalize schemas and return (missing, unexpected).\n    return ([], [])\n",
-                "schema_drift_fields", "medium"),
+                "schema_drift_fields", "medium", ["data.data-contracts-mesh"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "schema_drift_fields",
@@ -463,7 +490,7 @@ public static class CodingChallengeCatalog
                 "Data Engineer",
                 "Implement upsert_latest_rows(rows): rows is a list of (key, updated_at, value) entries. Raise ValueError for None rows or malformed entries. For each key keep the highest updated_at (ties keep the later input row) and return (key, value) pairs sorted by key ascending.",
                 "def upsert_latest_rows(rows):\n    # TODO: validate rows and keep the latest value per key.\n    return []\n",
-                "upsert_latest_rows", "medium"),
+                "upsert_latest_rows", "medium", ["data.data-quality"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "upsert_latest_rows",
@@ -479,7 +506,7 @@ public static class CodingChallengeCatalog
                 "ML & AI Platform Engineer",
                 "Implement log_loss(probabilities, labels, epsilon=1e-12): raise ValueError for None inputs, length mismatch, probabilities outside [0, 1], labels not 0/1, or epsilon not in (0, 1). Empty inputs return 0.0. Clamp p to [epsilon, 1-epsilon] and return mean natural-log loss -(y*ln(p) + (1-y)*ln(1-p)).",
                 "def log_loss(probabilities, labels, epsilon=1e-12):\n    # TODO: validate, clamp and compute mean binary log loss.\n    return 0.0\n",
-                "log_loss", "medium"),
+                "log_loss", "medium", ["ml.train-evaluate"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "log_loss",
@@ -495,7 +522,7 @@ public static class CodingChallengeCatalog
                 "ML & AI Platform Engineer",
                 "Implement prune_stale_versions(versions, keep_latest): versions is a list of (name, created_at, is_production) entries. Raise ValueError for None versions, keep_latest < 0, or malformed entries. Keep every production version plus the keep_latest newest non-production versions by created_at descending (ties by name ascending), and return sorted kept names ascending.",
                 "def prune_stale_versions(versions, keep_latest):\n    # TODO: validate entries and keep production plus newest versions.\n    return []\n",
-                "prune_stale_versions", "medium"),
+                "prune_stale_versions", "medium", ["ml.mlops-lifecycle"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "prune_stale_versions",
@@ -511,7 +538,7 @@ public static class CodingChallengeCatalog
                 "Platform & Site Reliability Engineer",
                 "Implement canary_decision(baseline_total, baseline_failures, canary_total, canary_failures, max_delta): raise ValueError unless totals are positive, failures are in [0, total], and max_delta >= 0. Return True when canary_failures/canary_total - baseline_failures/baseline_total <= max_delta.",
                 "def canary_decision(baseline_total, baseline_failures, canary_total, canary_failures, max_delta):\n    # TODO: validate inputs and compare failure rates.\n    return False\n",
-                "canary_decision", "medium"),
+                "canary_decision", "medium", ["platform.release-engineering"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "canary_decision",
@@ -527,7 +554,7 @@ public static class CodingChallengeCatalog
                 "Platform & Site Reliability Engineer",
                 "Implement burn_rate(error_minutes, window_minutes, slo_percent): raise ValueError unless error_minutes >= 0, window_minutes > 0 and 0 < slo_percent < 100. Return (error_minutes/window_minutes) / ((100-slo_percent)/100) as a float.",
                 "def burn_rate(error_minutes, window_minutes, slo_percent):\n    # TODO: validate inputs and compute the burn rate.\n    return 0.0\n",
-                "burn_rate", "medium"),
+                "burn_rate", "medium", ["platform.slo-error-budgets"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "burn_rate",
@@ -543,7 +570,7 @@ public static class CodingChallengeCatalog
                 "Security Engineer",
                 "Implement missing_scopes(required, granted): raise ValueError for None inputs or scopes blank/non-string after strip. Strip both sides, compare case-sensitively, and return sorted unique required scopes absent from granted.",
                 "def missing_scopes(required, granted):\n    # TODO: validate and compare scopes.\n    return []\n",
-                "missing_scopes", "easy"),
+                "missing_scopes", "easy", ["security.identity-access"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "missing_scopes",
@@ -559,7 +586,7 @@ public static class CodingChallengeCatalog
                 "Security Engineer",
                 "Implement due_for_rotation(keys, now_day, max_age_days): keys is a list of (name, created_day) entries. Raise ValueError for None keys, now_day < 0, max_age_days < 1, or malformed entries. Return sorted key names where now_day - created_day >= max_age_days.",
                 "def due_for_rotation(keys, now_day, max_age_days):\n    # TODO: validate entries and find keys due for rotation.\n    return []\n",
-                "due_for_rotation", "medium"),
+                "due_for_rotation", "medium", ["security.cryptography-data"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "due_for_rotation",
@@ -575,7 +602,7 @@ public static class CodingChallengeCatalog
                 "Cloud & Solutions Architect",
                 "Implement plan_failover_cutover(services, max_parallel): services is a list of (name, dependencies) entries where dependencies is a list/tuple of strings. Raise ValueError for None inputs, max_parallel < 1, malformed entries, duplicate names, unknown dependencies, or self-dependencies. Repeatedly select ready services whose dependencies are all already planned, sort ready names alphabetically, take up to max_parallel as the next wave; if none are ready while services remain raise ValueError. Return the list of waves.",
                 "def plan_failover_cutover(services, max_parallel):\n    # TODO: validate the dependency graph and build ordered cutover waves.\n    return []\n",
-                "plan_failover_cutover", "hard"),
+                "plan_failover_cutover", "hard", ["cloud.resilience-dr"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "plan_failover_cutover",
@@ -591,7 +618,7 @@ public static class CodingChallengeCatalog
                 "Data Engineer",
                 "Implement aggregate_windows(events, window_ms): raise ValueError for None inputs, window_ms < 1, or malformed (event_id, event_time_ms, amount) entries (non-empty string id, non-negative int timestamp, int amount; bool is not accepted). Deduplicate by event_id keeping the highest timestamp (ties keep the later input row). For each unique event compute window_start = timestamp - (timestamp % window_ms); return sorted (window_start, total) tuples with amounts summed per window. Empty events return [].",
                 "def aggregate_windows(events, window_ms):\n    # TODO: validate, deduplicate and sum tumbling event-time windows.\n    return []\n",
-                "aggregate_windows", "hard"),
+                "aggregate_windows", "hard", ["data.streaming-late-data-reconciliation"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "aggregate_windows",
@@ -607,7 +634,7 @@ public static class CodingChallengeCatalog
                 "ML & AI Platform Engineer",
                 "Implement expected_calibration_error(confidences, outcomes, bins=10): raise ValueError for None inputs, length mismatch, bins < 1, confidence outside [0, 1] or non-numeric/bool, or non-bool outcomes. Empty inputs return 0.0. Assign each sample to bin min(int(confidence * bins), bins - 1); for each non-empty bin add abs(avg_confidence - avg_outcome) * bin_count / n and return the total as float.",
                 "def expected_calibration_error(confidences, outcomes, bins=10):\n    # TODO: validate and compute weighted expected calibration error.\n    return 0.0\n",
-                "expected_calibration_error", "hard"),
+                "expected_calibration_error", "hard", ["ml.train-evaluate"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "expected_calibration_error",
@@ -623,7 +650,7 @@ public static class CodingChallengeCatalog
                 "Platform & Site Reliability Engineer",
                 "Implement merged_downtime_minutes(intervals, window_start_ms, window_end_ms): raise ValueError for None intervals, window_end_ms <= window_start_ms, or malformed (start_ms, end_ms) entries with ints and end_ms > start_ms (bool rejected). Clip intervals to the window, ignore no-overlap intervals, merge overlapping or touching intervals, and return the merged clipped length divided by 60000.0 as float minutes. Empty intervals return 0.0.",
                 "def merged_downtime_minutes(intervals, window_start_ms, window_end_ms):\n    # TODO: validate, clip and merge downtime intervals.\n    return 0.0\n",
-                "merged_downtime_minutes", "hard"),
+                "merged_downtime_minutes", "hard", ["platform.slo-error-budgets"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "merged_downtime_minutes",
@@ -639,7 +666,7 @@ public static class CodingChallengeCatalog
                 "Security Engineer",
                 "Implement verify_hash_chain(records): records is a list of (sequence, previous_hash, payload, entry_hash) entries. Raise ValueError for None records/malformed entries (sequence positive int, bool rejected, previous_hash/payload/entry_hash strings). Empty returns (True, None). For each record in order compare sequence with expected 1-based sequence and previous_hash with expected previous (starting empty); on mismatch return (False, expected_sequence). Compute sha256(f'{sequence}|{previous_hash}|{payload}'.encode('utf-8')).hexdigest(); if entry_hash differs return (False, expected_sequence); otherwise advance. Valid chain returns (True, None).",
                 "def verify_hash_chain(records):\n    # TODO: validate records and verify sequence, links and hashes.\n    return (True, None)\n",
-                "verify_hash_chain", "hard"),
+                "verify_hash_chain", "hard", ["security.detection-monitoring"]),
             new CodingChallengeHarness(
                 "harness.py",
                 "verify_hash_chain",

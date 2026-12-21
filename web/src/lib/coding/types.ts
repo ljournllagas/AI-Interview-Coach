@@ -14,6 +14,7 @@ export type CodingChallenge = {
   description: string;
   starterCode: string;
   difficulty: "easy" | "medium" | "hard";
+  competencyKeys: string[];
 };
 
 export type CodeTestResult = {

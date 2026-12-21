@@ -18,7 +18,8 @@ public sealed record CodingChallenge(
     string Description,
     string StarterCode,
     string EntryPoint,
-    string Difficulty);
+    string Difficulty,
+    IReadOnlyList<string> CompetencyKeys);
 
 public sealed record CodingChallengeHarness(
     string FileName,
@@ -35,7 +36,8 @@ public sealed record CodingChallengeView(
     string CareerProfileDisplayName,
     string Description,
     string StarterCode,
-    string Difficulty);
+    string Difficulty,
+    IReadOnlyList<string> CompetencyKeys);
 
 public sealed record CodeExecutionRequest(string ChallengeKey, string Code);
 

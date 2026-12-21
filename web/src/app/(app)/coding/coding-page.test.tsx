@@ -43,6 +43,7 @@ const csharpChallenge: CodingChallenge = {
   description: "Implement it.",
   starterCode: "public static class Solution { }",
   difficulty: "easy",
+  competencyKeys: ["dotnet.code-quality-review"],
 };
 
 const pythonChallenge: CodingChallenge = {
@@ -54,6 +55,7 @@ const pythonChallenge: CodingChallenge = {
   description: "Implement it.",
   starterCode: "def top_k_tokens(text, k):\n    return []",
   difficulty: "easy",
+  competencyKeys: ["ai.python-engineering"],
 };
 
 const historyRow: CodingAttemptHistoryView = {
