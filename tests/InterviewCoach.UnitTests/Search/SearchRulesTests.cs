@@ -510,6 +510,30 @@ public sealed class SearchRulesTests
     }
 
     [Fact]
+    public void BuildView_UsesExactCountsBeyondCandidateWindow()
+    {
+        var byType = new Dictionary<string, IReadOnlyList<SearchItemView>>
+        {
+            ["study_learning_record"] = [Item("r1", "study_learning_record"), Item("r2", "study_learning_record")],
+            ["interview_report"] = [Item("i1", "interview_report")],
+        };
+        var counts = new Dictionary<string, int>
+        {
+            ["study_learning_record"] = 260,
+            ["interview_report"] = 255,
+        };
+
+        var page = SearchRules.BuildView(byType, counts, limit: 3, offset: 0);
+
+        Assert.Equal(515, page.TotalCount);
+        Assert.True(page.HasMore);
+        Assert.Equal(
+            [("study_learning_record", 260), ("interview_report", 255)],
+            page.Groups.Select(group => (group.Type, group.Count)));
+        Assert.Equal(["r1", "i1", "r2"], page.Items.Select(item => item.Id));
+    }
+
+    [Fact]
     public void BuildDeepLink_BuildsAllTenTypesAndEscapesValues()
     {
         var workspaceId = "11111111-1111-1111-1111-111111111111";

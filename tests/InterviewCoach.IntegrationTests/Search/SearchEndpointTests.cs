@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using InterviewCoach.Application.Search;
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.Study;
+using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -684,6 +687,618 @@ public sealed class SearchEndpointTests(ApiFactory factory)
         Assert.DoesNotContain(logs.Messages, message => message.Contains(marker, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task Study_content_is_user_scoped_with_allowlisted_fields_and_deep_links()
+    {
+        using var host = factory.WithConfig();
+        var emailA = UniqueEmail("search-study-a");
+        var emailB = UniqueEmail("search-study-b");
+        var (clientA, _) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, _) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userA = await UserIdAsync(emailA);
+        var userB = await UserIdAsync(emailB);
+        var (profileId, versionId, _, _) = await CurrentProfileAsync("dotnet-backend-engineer");
+        var competencyDisplayName = await CompetencyDisplayNameAsync(versionId, "dotnet.async-concurrency");
+        var baseTime = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+
+        var workspace1 = Guid.NewGuid();
+        var lesson1 = Guid.NewGuid();
+        var resource1 = Guid.NewGuid();
+        var record1 = Guid.NewGuid();
+        var reference1 = Guid.NewGuid();
+        var workspace2 = Guid.NewGuid();
+        var workspace3 = Guid.NewGuid();
+        var workspaceB = Guid.NewGuid();
+        await WithUserDbAsync(userA, async db =>
+        {
+            db.StudyWorkspaces.AddRange(
+                NewWorkspace(userA, workspace1, "Async queues zqshared", "Mission body alpha", "Notes body beta", profileId, "dotnet.async-concurrency", baseTime.AddMinutes(3)),
+                NewWorkspace(userA, workspace2, "Topic only zqshared", "Topic mission", string.Empty, null, null, baseTime.AddMinutes(2)),
+                NewWorkspace(userA, workspace3, "Stale competency zqshared", "Stale mission", string.Empty, profileId, "stale.competency.key", baseTime.AddMinutes(1)));
+            db.StudyLessons.Add(NewLesson(
+                userA,
+                workspace1,
+                lesson1,
+                "Lesson title zqshared",
+                "One win gamma",
+                "Body delta",
+                baseTime.AddMinutes(3),
+                quiz: "[{\"prompt\":\"quiz-secret-marker\",\"correctOptionIndex\":1}]",
+                citations: "[{\"kind\":\"resource\",\"sourceId\":\"" + resource1 + "\",\"label\":\"citation-secret-marker\"}]",
+                followUp: "followup-secret-marker",
+                promptVersion: "prompt-secret-marker",
+                modelId: "model-secret-marker",
+                inputHash: SecretHash("inputhash-secret-marker")));
+            db.StudyResources.Add(NewResource(userA, workspace1, resource1, "Resource title zqshared", "Resource notes epsilon", "https://secret-url-marker.example", baseTime.AddMinutes(3)));
+            db.StudyLearningRecords.Add(NewRecord(userA, workspace1, record1, "Record title zqshared", "Record body zeta", baseTime.AddMinutes(3)));
+            db.StudyReferenceDocs.Add(NewReference(userA, workspace1, reference1, "Reference title zqshared", "Reference body theta", "[{\"label\":\"citation-ref-secret\"}]", baseTime.AddMinutes(3)));
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+        await WithUserDbAsync(userB, async db =>
+        {
+            db.StudyWorkspaces.Add(NewWorkspace(userB, workspaceB, "Other user zqshared", "Other mission", string.Empty, profileId, "dotnet.async-concurrency", baseTime));
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        var result = await SearchAsync(clientA, "?q=zqshared&limit=50");
+        Assert.Equal(HttpStatusCode.OK, result.Response.StatusCode);
+        Assert.Equal(7, result.Body.GetProperty("totalCount").GetInt32());
+        var items = result.Body.GetProperty("items").EnumerateArray().ToList();
+        Assert.All(items, AssertItemKeys);
+        Assert.All(items, item => Assert.True(item.GetProperty("snippet").GetString()!.EnumerateRunes().Count() <= 160));
+
+        var workspaceItem = FindItem(items, workspace1.ToString("D"));
+        Assert.Equal("study_workspace", workspaceItem.GetProperty("type").GetString());
+        Assert.Equal("Async queues zqshared", workspaceItem.GetProperty("title").GetString());
+        Assert.Equal("Async queues zqshared", workspaceItem.GetProperty("snippet").GetString());
+        Assert.Equal("dotnet-backend-engineer", workspaceItem.GetProperty("profileKey").GetString());
+        Assert.Equal(".NET Backend Engineer", workspaceItem.GetProperty("profileDisplayName").GetString());
+        Assert.Equal("dotnet.async-concurrency", workspaceItem.GetProperty("competencyKey").GetString());
+        Assert.Equal(competencyDisplayName, workspaceItem.GetProperty("competencyDisplayName").GetString());
+        Assert.Equal(JsonValueKind.Null, workspaceItem.GetProperty("level").ValueKind);
+        Assert.Equal(JsonValueKind.Null, workspaceItem.GetProperty("difficulty").ValueKind);
+        Assert.Equal(JsonValueKind.Null, workspaceItem.GetProperty("language").ValueKind);
+        Assert.Equal($"/study/{workspace1:D}", workspaceItem.GetProperty("deepLink").GetString());
+
+        var lessonItem = FindItem(items, lesson1.ToString("D"));
+        Assert.Equal("study_lesson", lessonItem.GetProperty("type").GetString());
+        Assert.Equal($"/study/{workspace1:D}#study-lesson-{lesson1:D}", lessonItem.GetProperty("deepLink").GetString());
+        Assert.Equal("dotnet-backend-engineer", lessonItem.GetProperty("profileKey").GetString());
+        Assert.Equal(competencyDisplayName, lessonItem.GetProperty("competencyDisplayName").GetString());
+
+        var resourceItem = FindItem(items, resource1.ToString("D"));
+        Assert.Equal("study_resource", resourceItem.GetProperty("type").GetString());
+        Assert.Equal($"/study/{workspace1:D}?resource={resource1:D}#study-resource-{resource1:D}", resourceItem.GetProperty("deepLink").GetString());
+
+        var recordItem = FindItem(items, record1.ToString("D"));
+        Assert.Equal("study_learning_record", recordItem.GetProperty("type").GetString());
+        Assert.Equal($"/study/{workspace1:D}?record={record1:D}#study-record-{record1:D}", recordItem.GetProperty("deepLink").GetString());
+
+        var referenceItem = FindItem(items, reference1.ToString("D"));
+        Assert.Equal("study_reference_doc", referenceItem.GetProperty("type").GetString());
+        Assert.Equal($"/study/{workspace1:D}?reference={reference1:D}#study-reference-{reference1:D}", referenceItem.GetProperty("deepLink").GetString());
+
+        var topicOnly = FindItem(items, workspace2.ToString("D"));
+        Assert.Equal(JsonValueKind.Null, topicOnly.GetProperty("profileKey").ValueKind);
+        Assert.Equal(JsonValueKind.Null, topicOnly.GetProperty("profileDisplayName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, topicOnly.GetProperty("competencyKey").ValueKind);
+        Assert.Equal(JsonValueKind.Null, topicOnly.GetProperty("competencyDisplayName").ValueKind);
+
+        var staleCompetency = FindItem(items, workspace3.ToString("D"));
+        Assert.Equal("dotnet-backend-engineer", staleCompetency.GetProperty("profileKey").GetString());
+        Assert.Equal("stale.competency.key", staleCompetency.GetProperty("competencyKey").GetString());
+        Assert.Equal(JsonValueKind.Null, staleCompetency.GetProperty("competencyDisplayName").ValueKind);
+
+        foreach (var secret in new[]
+        {
+            "quiz-secret-marker",
+            "citation-secret-marker",
+            "followup-secret-marker",
+            "prompt-secret-marker",
+            "model-secret-marker",
+            "inputhash-secret-marker",
+            "secret-url-marker",
+            "citation-ref-secret",
+        })
+        {
+            Assert.DoesNotContain(secret, result.Text, StringComparison.Ordinal);
+        }
+
+        var oneWin = await SearchAsync(clientA, "?q=gamma&type=study_lesson");
+        Assert.Contains("One win gamma", Assert.Single(oneWin.Body.GetProperty("items").EnumerateArray()).GetProperty("snippet").GetString()!, StringComparison.Ordinal);
+        var body = await SearchAsync(clientA, "?q=delta&type=study_lesson");
+        Assert.Contains("Body delta", Assert.Single(body.Body.GetProperty("items").EnumerateArray()).GetProperty("snippet").GetString()!, StringComparison.Ordinal);
+        var notes = await SearchAsync(clientA, "?q=epsilon&type=study_resource");
+        Assert.Contains("Resource notes epsilon", Assert.Single(notes.Body.GetProperty("items").EnumerateArray()).GetProperty("snippet").GetString()!, StringComparison.Ordinal);
+        var recordBody = await SearchAsync(clientA, "?q=zeta&type=study_learning_record");
+        Assert.Contains("Record body zeta", Assert.Single(recordBody.Body.GetProperty("items").EnumerateArray()).GetProperty("snippet").GetString()!, StringComparison.Ordinal);
+        var referenceBody = await SearchAsync(clientA, "?q=theta&type=study_reference_doc");
+        Assert.Contains("Reference body theta", Assert.Single(referenceBody.Body.GetProperty("items").EnumerateArray()).GetProperty("snippet").GetString()!, StringComparison.Ordinal);
+        var mission = await SearchAsync(clientA, "?q=alpha&type=study_workspace");
+        Assert.Contains("Mission body alpha", Assert.Single(mission.Body.GetProperty("items").EnumerateArray()).GetProperty("snippet").GetString()!, StringComparison.Ordinal);
+        var notesBody = await SearchAsync(clientA, "?q=beta&type=study_workspace");
+        Assert.Contains("Notes body beta", Assert.Single(notesBody.Body.GetProperty("items").EnumerateArray()).GetProperty("snippet").GetString()!, StringComparison.Ordinal);
+
+        foreach (var secret in new[]
+        {
+            "quiz-secret-marker",
+            "citation-secret-marker",
+            "followup-secret-marker",
+            "prompt-secret-marker",
+            "model-secret-marker",
+            "inputhash-secret-marker",
+            "secret-url-marker",
+            "citation-ref-secret",
+        })
+        {
+            var hidden = await SearchAsync(clientA, $"?q={Uri.EscapeDataString(secret)}");
+            Assert.Equal(HttpStatusCode.OK, hidden.Response.StatusCode);
+            Assert.Empty(hidden.Body.GetProperty("items").EnumerateArray());
+        }
+
+        var filtered = await SearchAsync(clientA, "?q=zqshared&profile=dotnet-backend-engineer&limit=50");
+        Assert.Equal(6, filtered.Body.GetProperty("totalCount").GetInt32());
+        Assert.DoesNotContain(
+            filtered.Body.GetProperty("items").EnumerateArray(),
+            item => item.GetProperty("id").GetString() == workspace2.ToString("D"));
+
+        var otherProfile = await SearchAsync(clientA, "?q=zqshared&profile=ai-engineer&limit=50");
+        Assert.Empty(otherProfile.Body.GetProperty("items").EnumerateArray());
+
+        var otherUserSearch = await SearchAsync(clientB, "?q=zqshared&limit=50");
+        var otherItem = Assert.Single(otherUserSearch.Body.GetProperty("items").EnumerateArray());
+        Assert.Equal(workspaceB.ToString("D"), otherItem.GetProperty("id").GetString());
+        Assert.Equal($"/study/{workspaceB:D}", otherItem.GetProperty("deepLink").GetString());
+
+        var notShared = await SearchAsync(clientA, "?q=Other+user");
+        Assert.Empty(notShared.Body.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Study_content_updates_and_workspace_delete_cascade()
+    {
+        using var host = factory.WithConfig();
+        var email = UniqueEmail("search-study-cascade");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var workspace = Guid.NewGuid();
+        var lesson = Guid.NewGuid();
+        var at = new DateTimeOffset(2026, 12, 20, 11, 0, 0, TimeSpan.Zero);
+        await WithUserDbAsync(userId, async db =>
+        {
+            db.StudyWorkspaces.Add(NewWorkspace(userId, workspace, "Before update zqupdate", "Mission", string.Empty, null, null, at));
+            db.StudyLessons.Add(NewLesson(userId, workspace, lesson, "Lesson zqupdate", "Win", "Body", at));
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        var before = await SearchAsync(client, "?q=zqupdate");
+        Assert.Equal(2, before.Body.GetProperty("totalCount").GetInt32());
+
+        await WithUserDbAsync(userId, async db =>
+        {
+            var workspaceRow = await db.StudyWorkspaces.SingleAsync(row => row.Id == workspace, Ct);
+            var lessonRow = await db.StudyLessons.SingleAsync(row => row.Id == lesson, Ct);
+            workspaceRow.Topic = "After update zqrenamed";
+            lessonRow.Title = "Updated lesson zqrenamed";
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        var old = await SearchAsync(client, "?q=zqupdate");
+        Assert.Empty(old.Body.GetProperty("items").EnumerateArray());
+        var updated = await SearchAsync(client, "?q=zqrenamed");
+        Assert.Equal(2, updated.Body.GetProperty("totalCount").GetInt32());
+
+        await WithUserDbAsync(userId, async db =>
+        {
+            var workspaceRow = await db.StudyWorkspaces.SingleAsync(row => row.Id == workspace, Ct);
+            db.StudyWorkspaces.Remove(workspaceRow);
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        var deleted = await SearchAsync(client, "?q=zqrenamed");
+        Assert.Empty(deleted.Body.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Study_large_result_set_keeps_title_tier_within_window_and_pages_gap_free()
+    {
+        using var host = factory.WithConfig();
+        var email = UniqueEmail("search-study-bulk");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var workspace = Guid.NewGuid();
+        var baseTime = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+        var bodyIds = new Dictionary<int, Guid>();
+        var titleIds = new Dictionary<int, Guid>();
+        for (var index = 1; index <= 260; index++)
+        {
+            bodyIds[index] = Guid.NewGuid();
+        }
+
+        for (var index = 1; index <= 10; index++)
+        {
+            titleIds[index] = Guid.NewGuid();
+        }
+
+        await WithUserDbAsync(userId, async db =>
+        {
+            db.StudyWorkspaces.Add(NewWorkspace(userId, workspace, "Bulk workspace", "Mission", string.Empty, null, null, baseTime));
+            for (var index = 1; index <= 260; index++)
+            {
+                db.StudyLearningRecords.Add(NewRecord(
+                    userId,
+                    workspace,
+                    bodyIds[index],
+                    $"Bulk body {index}",
+                    $"Contains zqbulk {index}",
+                    baseTime.AddDays(1).AddMinutes(index)));
+            }
+
+            for (var index = 1; index <= 10; index++)
+            {
+                db.StudyLearningRecords.Add(NewRecord(
+                    userId,
+                    workspace,
+                    titleIds[index],
+                    $"Bulk title {index} zqbulk",
+                    "plain body",
+                    baseTime.AddMinutes(index)));
+            }
+
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        var first = await SearchAsync(client, "?q=zqbulk&type=study_learning_record&limit=50&offset=0");
+        Assert.Equal(HttpStatusCode.OK, first.Response.StatusCode);
+        Assert.Equal(270, first.Body.GetProperty("totalCount").GetInt32());
+        var groups = first.Body.GetProperty("groups").EnumerateArray().ToList();
+        var group = Assert.Single(groups);
+        Assert.Equal("study_learning_record", group.GetProperty("type").GetString());
+        Assert.Equal(270, group.GetProperty("count").GetInt32());
+        var firstItems = first.Body.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(50, firstItems.Count);
+        Assert.True(first.Body.GetProperty("hasMore").GetBoolean());
+        var expectedFirst = Enumerable.Range(0, 10)
+            .Select(offset => titleIds[10 - offset].ToString("D"))
+            .Concat(Enumerable.Range(0, 40).Select(offset => bodyIds[260 - offset].ToString("D")))
+            .ToList();
+        Assert.Equal(expectedFirst, firstItems.Select(item => item.GetProperty("id").GetString()!).ToList());
+
+        var slice = await SearchAsync(client, "?q=zqbulk&type=study_learning_record&limit=50&offset=200");
+        Assert.Equal(HttpStatusCode.OK, slice.Response.StatusCode);
+        var sliceItems = slice.Body.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(50, sliceItems.Count);
+        Assert.True(slice.Body.GetProperty("hasMore").GetBoolean());
+        var expectedSlice = Enumerable.Range(0, 50)
+            .Select(offset => bodyIds[70 - offset].ToString("D"))
+            .ToList();
+        Assert.Equal(expectedSlice, sliceItems.Select(item => item.GetProperty("id").GetString()!).ToList());
+        Assert.Equal(50, sliceItems.Select(item => item.GetProperty("id").GetString()).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(270, slice.Body.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Interview_report_search_uses_latest_completed_report_and_excludes_hidden_fields()
+    {
+        using var host = factory.WithConfig();
+        var emailA = UniqueEmail("search-report-a");
+        var emailB = UniqueEmail("search-report-b");
+        var (clientA, _) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, _) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userA = await UserIdAsync(emailA);
+        var userB = await UserIdAsync(emailB);
+        var (profileId, versionId, versionNumber, rubricVersion) = await CurrentProfileAsync("dotnet-backend-engineer");
+        var at = new DateTimeOffset(2026, 12, 20, 13, 0, 0, TimeSpan.Zero);
+
+        var full = BuildReport(
+            strengths: ["Strength zqreport marker"],
+            weaknesses: ["Weakness zqreport"],
+            recommendedPractice: "Practice zqreport",
+            dimensions: [("Dimension zqreport", "Evidence zqreport")],
+            recommendations: [("Rec title zqreport", "Rec activity zqreport", "Rec rationale zqreport")]);
+        var i1 = Guid.NewGuid();
+        var i2 = Guid.NewGuid();
+        var i3 = Guid.NewGuid();
+        var i4 = Guid.NewGuid();
+        var i5 = Guid.NewGuid();
+        var i6 = Guid.NewGuid();
+        var i7 = Guid.NewGuid();
+        var i8 = Guid.NewGuid();
+        var i9 = Guid.NewGuid();
+        var i10 = Guid.NewGuid();
+        var i11 = Guid.NewGuid();
+        var iB = Guid.NewGuid();
+        await WithUserDbAsync(userA, async db =>
+        {
+            db.Interviews.AddRange(
+                NewInterview(userA, i1, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, "Senior Platform Engineer", "dotnet-backend-engineer", at.AddMinutes(10), at),
+                NewInterview(userA, i2, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, "   ", "dotnet-backend-engineer", at.AddMinutes(9), at),
+                NewInterview(userA, i3, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, string.Empty, "unknown-profile-key", at.AddMinutes(8), at),
+                NewInterview(userA, i4, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, "Hidden stale", "dotnet-backend-engineer", at.AddMinutes(7), at),
+                NewInterview(userA, i5, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, "Hidden pending", "dotnet-backend-engineer", at.AddMinutes(6), at),
+                NewInterview(userA, i6, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, "Hidden malformed", "dotnet-backend-engineer", at.AddMinutes(5), at),
+                NewInterview(userA, i7, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, "Root null zqrootnull", "dotnet-backend-engineer", at.AddMinutes(4), at),
+                NewInterview(userA, i8, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, "Null collections zqnullcollection", "dotnet-backend-engineer", at.AddMinutes(3), at),
+                NewInterview(userA, i9, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, "Null element zqnullitem", "dotnet-backend-engineer", at.AddMinutes(2), at),
+                NewInterview(userA, i10, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Active, "Active zqactive", "dotnet-backend-engineer", null, at),
+                NewInterview(userA, i11, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, "zqreport title match", "dotnet-backend-engineer", at.AddMinutes(1), at));
+            db.InterviewReports.AddRange(
+                NewReport(userA, i1, 1, ReportStatuses.Completed, full, at),
+                NewReport(userA, i2, 1, ReportStatuses.Completed, BuildReport(strengths: ["zqreport fallback"]), at),
+                NewReport(userA, i3, 1, ReportStatuses.Completed, BuildReport(strengths: ["zqreport stored"]), at),
+                NewReport(userA, i4, 1, ReportStatuses.Completed, BuildReport(strengths: ["zqstale"]), at),
+                NewReport(userA, i4, 2, ReportStatuses.Failed, null, at),
+                NewReport(userA, i5, 1, ReportStatuses.Completed, BuildReport(strengths: ["zqpending"]), at),
+                NewReport(userA, i5, 2, ReportStatuses.Pending, null, at),
+                NewReport(userA, i6, 1, ReportStatuses.Completed, BuildReport(strengths: ["zqmalformed"]), at),
+                NewReport(userA, i6, 2, ReportStatuses.Completed, "null", at),
+                NewReport(userA, i7, 1, ReportStatuses.Completed, "null", at),
+                NewReport(userA, i8, 1, ReportStatuses.Completed, "{\"strengths\":null}", at),
+                NewReport(userA, i9, 1, ReportStatuses.Completed, "{\"dimensions\":[null]}", at),
+                NewReport(userA, i10, 1, ReportStatuses.Completed, BuildReport(strengths: ["zqactive"]), at),
+                NewReport(userA, i11, 1, ReportStatuses.Completed, BuildReport(strengths: ["zqreport secondary"]), at));
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                UserId = userA,
+                Id = Guid.NewGuid(),
+                InterviewId = i1,
+                Sequence = 1,
+                Question = "question-secret-marker",
+                Answer = "transcript-secret-marker",
+                CompetencyKey = "dotnet.async-concurrency",
+                QuestionType = "concept",
+                CreatedAt = at,
+                AnsweredAt = at,
+            });
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+        await WithUserDbAsync(userB, async db =>
+        {
+            db.Interviews.Add(NewInterview(userB, iB, profileId, versionId, versionNumber, rubricVersion, InterviewStatuses.Ended, "Other report", "dotnet-backend-engineer", at, at));
+            db.InterviewReports.Add(NewReport(userB, iB, 1, ReportStatuses.Completed, BuildReport(strengths: ["zqreportB"]), at));
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        var result = await SearchAsync(clientA, "?q=zqreport&type=interview_report&limit=50");
+        Assert.Equal(HttpStatusCode.OK, result.Response.StatusCode);
+        var items = result.Body.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(4, items.Count);
+        Assert.Equal(
+            [i11.ToString("D"), i1.ToString("D"), i2.ToString("D"), i3.ToString("D")],
+            items.Select(item => item.GetProperty("id").GetString()!).ToList());
+        Assert.All(items, AssertItemKeys);
+
+        var first = items[1];
+        Assert.Equal("interview_report", first.GetProperty("type").GetString());
+        Assert.Equal("Senior Platform Engineer", first.GetProperty("title").GetString());
+        Assert.Equal("Strength zqreport marker", first.GetProperty("snippet").GetString());
+        Assert.Equal("dotnet-backend-engineer", first.GetProperty("profileKey").GetString());
+        Assert.Equal(".NET Backend Engineer", first.GetProperty("profileDisplayName").GetString());
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("competencyKey").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("competencyDisplayName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("level").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("difficulty").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("language").ValueKind);
+        Assert.Equal($"/interviews/{i1:D}#report-score", first.GetProperty("deepLink").GetString());
+
+        Assert.Equal(".NET Backend Engineer", items[2].GetProperty("title").GetString());
+        Assert.Equal("unknown-profile-key", items[3].GetProperty("title").GetString());
+        Assert.Equal("unknown-profile-key", items[3].GetProperty("profileKey").GetString());
+        Assert.Equal("unknown-profile-key", items[3].GetProperty("profileDisplayName").GetString());
+
+        foreach (var hidden in new[]
+        {
+            "improved-secret-marker",
+            "covered-secret",
+            "missed-secret",
+            "transcript-secret-marker",
+            "question-secret-marker",
+            "overall",
+            "assessedLevel",
+            "Rec title zqreport",
+            "Rec activity zqreport",
+            "Rec rationale zqreport",
+            "Dimension zqreport",
+            "Evidence zqreport",
+            "Practice zqreport",
+            "Weakness zqreport",
+        })
+        {
+            Assert.DoesNotContain(hidden, result.Text, StringComparison.Ordinal);
+        }
+
+        foreach (var field in new[]
+        {
+            "Weakness zqreport",
+            "Practice zqreport",
+            "Dimension zqreport",
+            "Evidence zqreport",
+            "Rec title zqreport",
+            "Rec activity zqreport",
+            "Rec rationale zqreport",
+        })
+        {
+            var matched = await SearchAsync(clientA, $"?q={Uri.EscapeDataString(field)}&type=interview_report");
+            Assert.Equal(HttpStatusCode.OK, matched.Response.StatusCode);
+            Assert.Equal(i1.ToString("D"), Assert.Single(matched.Body.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
+        }
+
+        foreach (var hidden in new[] { "improved-secret-marker", "covered-secret", "missed-secret", "transcript-secret-marker" })
+        {
+            var excluded = await SearchAsync(clientA, $"?q={Uri.EscapeDataString(hidden)}&type=interview_report");
+            Assert.Equal(HttpStatusCode.OK, excluded.Response.StatusCode);
+            Assert.Empty(excluded.Body.GetProperty("items").EnumerateArray());
+        }
+
+        foreach (var hidden in new[] { "zqstale", "zqpending", "zqmalformed", "zqactive" })
+        {
+            var excluded = await SearchAsync(clientA, $"?q={hidden}&type=interview_report");
+            Assert.Equal(HttpStatusCode.OK, excluded.Response.StatusCode);
+            Assert.Empty(excluded.Body.GetProperty("items").EnumerateArray());
+        }
+
+        foreach (var visible in new[] { "zqrootnull", "zqnullcollection", "zqnullitem" })
+        {
+            var tolerated = await SearchAsync(clientA, $"?q={visible}&type=interview_report");
+            Assert.Equal(HttpStatusCode.OK, tolerated.Response.StatusCode);
+            if (visible != "zqrootnull")
+            {
+                Assert.Single(tolerated.Body.GetProperty("items").EnumerateArray());
+            }
+        }
+
+        var profileFiltered = await SearchAsync(clientA, "?q=zqreport&type=interview_report&profile=dotnet-backend-engineer");
+        Assert.Equal(3, profileFiltered.Body.GetProperty("totalCount").GetInt32());
+        var otherProfile = await SearchAsync(clientA, "?q=zqreport&type=interview_report&profile=ai-engineer");
+        Assert.Empty(otherProfile.Body.GetProperty("items").EnumerateArray());
+
+        var otherUserSearch = await SearchAsync(clientB, "?q=zqreport&type=interview_report");
+        var otherItem = Assert.Single(otherUserSearch.Body.GetProperty("items").EnumerateArray());
+        Assert.Equal(iB.ToString("D"), otherItem.GetProperty("id").GetString());
+        var crossUser = await SearchAsync(clientA, "?q=zqreportB&type=interview_report");
+        Assert.Empty(crossUser.Body.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Large_result_sets_keep_exact_counts_and_round_robin_order()
+    {
+        using var host = factory.WithConfig();
+        var email = UniqueEmail("search-bulk");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (profileId, versionId, versionNumber, rubricVersion) = await CurrentProfileAsync("dotnet-backend-engineer");
+        var at = new DateTimeOffset(2026, 12, 20, 14, 0, 0, TimeSpan.Zero);
+        var workspace = Guid.NewGuid();
+        await WithUserDbAsync(userId, async db =>
+        {
+            db.StudyWorkspaces.Add(NewWorkspace(userId, workspace, "Bulk exact workspace", "Mission", string.Empty, null, null, at));
+            for (var index = 0; index < 260; index++)
+            {
+                db.StudyLearningRecords.Add(NewRecord(
+                    userId,
+                    workspace,
+                    Guid.NewGuid(),
+                    $"Record {index}",
+                    $"zqexact body {index}",
+                    at.AddMinutes(index)));
+            }
+
+            for (var index = 0; index < 255; index++)
+            {
+                var interviewId = Guid.NewGuid();
+                db.Interviews.Add(NewInterview(
+                    userId,
+                    interviewId,
+                    profileId,
+                    versionId,
+                    versionNumber,
+                    rubricVersion,
+                    InterviewStatuses.Ended,
+                    $"Role {index}",
+                    "dotnet-backend-engineer",
+                    at.AddMinutes(index),
+                    at));
+                db.InterviewReports.Add(NewReport(
+                    userId,
+                    interviewId,
+                    1,
+                    ReportStatuses.Completed,
+                    BuildReport(strengths: ["zqexact"]),
+                    at));
+            }
+
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        var first = await SearchAsync(client, "?q=zqexact&limit=50&offset=0");
+        Assert.Equal(HttpStatusCode.OK, first.Response.StatusCode);
+        Assert.Equal(515, first.Body.GetProperty("totalCount").GetInt32());
+        var groups = first.Body.GetProperty("groups").EnumerateArray().ToList();
+        Assert.Equal(
+            [("study_learning_record", 260), ("interview_report", 255)],
+            groups.Select(group => (group.GetProperty("type").GetString()!, group.GetProperty("count").GetInt32())).ToList());
+        var items = first.Body.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(50, items.Count);
+        Assert.True(first.Body.GetProperty("hasMore").GetBoolean());
+        for (var index = 0; index < items.Count; index++)
+        {
+            var expectedType = index % 2 == 0 ? "study_learning_record" : "interview_report";
+            Assert.Equal(expectedType, items[index].GetProperty("type").GetString());
+        }
+
+        Assert.Equal("Record 259", items[0].GetProperty("title").GetString());
+        Assert.Equal("Role 254", items[1].GetProperty("title").GetString());
+
+        var second = await SearchAsync(client, "?q=zqexact&limit=50&offset=0");
+        Assert.Equal(first.Text, second.Text);
+
+        var slice = await SearchAsync(client, "?q=zqexact&limit=50&offset=200");
+        Assert.Equal(HttpStatusCode.OK, slice.Response.StatusCode);
+        var sliceItems = slice.Body.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(50, sliceItems.Count);
+        Assert.True(slice.Body.GetProperty("hasMore").GetBoolean());
+        Assert.Equal(50, sliceItems.Select(item => item.GetProperty("id").GetString()).Distinct(StringComparer.Ordinal).Count());
+        for (var index = 0; index < sliceItems.Count; index++)
+        {
+            var expectedType = index % 2 == 0 ? "study_learning_record" : "interview_report";
+            Assert.Equal(expectedType, sliceItems[index].GetProperty("type").GetString());
+        }
+
+        var reportsOnly = await SearchAsync(client, "?q=zqexact&type=interview_report&limit=50&offset=200");
+        Assert.Equal(255, reportsOnly.Body.GetProperty("totalCount").GetInt32());
+        Assert.Equal(50, reportsOnly.Body.GetProperty("items").GetArrayLength());
+        Assert.True(reportsOnly.Body.GetProperty("hasMore").GetBoolean());
+    }
+
+    [Fact]
+    public async Task User_content_search_is_read_only_and_does_not_log_query_or_snippets()
+    {
+        var logs = new CapturingLoggerProvider();
+        var ai = new FakeAiProvider();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage())
+            .WithWebHostBuilder(builder => builder.ConfigureLogging(logging =>
+            {
+                logging.SetMinimumLevel(LogLevel.Information);
+                logging.AddProvider(logs);
+            }));
+        var email = UniqueEmail("search-user-readonly");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var workspace = Guid.NewGuid();
+        var lesson = Guid.NewGuid();
+        var marker = $"zquserlogmarker-{Guid.NewGuid():N}";
+        var at = new DateTimeOffset(2026, 12, 20, 15, 0, 0, TimeSpan.Zero);
+        await WithUserDbAsync(userId, async db =>
+        {
+            db.StudyWorkspaces.Add(NewWorkspace(userId, workspace, $"Workspace {marker}", "Mission", string.Empty, null, null, at));
+            db.StudyLessons.Add(NewLesson(userId, workspace, lesson, $"Lesson {marker}", "Win", "Body", at));
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        var before = await TableSnapshotAsync(userId);
+        var result = await SearchAsync(client, $"?q={marker}");
+        var after = await TableSnapshotAsync(userId);
+
+        Assert.Equal(HttpStatusCode.OK, result.Response.StatusCode);
+        Assert.Equal(2, result.Body.GetProperty("totalCount").GetInt32());
+        Assert.Equal(before, after);
+        Assert.Equal(0, ai.CallCount);
+        Assert.DoesNotContain(logs.Messages, message => message.Contains(marker, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static JsonElement FindItem(IReadOnlyList<JsonElement> items, string id) =>
+        Assert.Single(items, item => item.GetProperty("id").GetString() == id);
+
     private static async Task<(HttpResponseMessage Response, JsonElement Body, string Text)> SearchAsync(
         HttpClient client,
         string query)
@@ -761,6 +1376,247 @@ public sealed class SearchEndpointTests(ApiFactory factory)
                 await db.AuditEvents.CountAsync(Ct));
         }
     }
+
+    private async Task<T> WithUserDbAsync<T>(Guid userId, Func<AppDbContext, Task<T>> action)
+    {
+        using var scope = ApiFactory.UserScope(userId);
+        await using var db = factory.CreateDbContextForUser(userId);
+        return await action(db);
+    }
+
+    private async Task<(Guid ProfileId, Guid VersionId, int VersionNumber, string RubricVersion)> CurrentProfileAsync(
+        string profileKey)
+    {
+        await using var db = factory.CreateDbContext();
+        var profile = await db.CareerProfiles.AsNoTracking().SingleAsync(row => row.ProfileKey == profileKey, Ct);
+        var version = await db.CareerProfileVersions.AsNoTracking().SingleAsync(
+            row => row.CareerProfileId == profile.Id && row.VersionNumber == profile.CurrentVersionNumber,
+            Ct);
+        return (profile.Id, version.Id, version.VersionNumber, version.RubricVersion);
+    }
+
+    private async Task<string> CompetencyDisplayNameAsync(Guid versionId, string competencyKey)
+    {
+        await using var db = factory.CreateDbContext();
+        return await db.ProfileCompetencies
+            .AsNoTracking()
+            .Where(row => row.CareerProfileVersionId == versionId && row.Competency.CompetencyKey == competencyKey)
+            .Select(row => row.Competency.DisplayName)
+            .SingleAsync(Ct);
+    }
+
+    private static StudyWorkspace NewWorkspace(
+        Guid userId,
+        Guid id,
+        string topic,
+        string mission,
+        string notes,
+        Guid? profileId,
+        string? competencyKey,
+        DateTimeOffset updatedAt) => new()
+    {
+        UserId = userId,
+        Id = id,
+        Topic = topic,
+        MissionMarkdown = mission,
+        NotesMarkdown = notes,
+        CareerProfileId = profileId,
+        CompetencyKey = competencyKey,
+        CreatedAt = updatedAt,
+        UpdatedAt = updatedAt,
+    };
+
+    private static StudyLesson NewLesson(
+        Guid userId,
+        Guid workspaceId,
+        Guid id,
+        string title,
+        string oneWin,
+        string body,
+        DateTimeOffset updatedAt,
+        string quiz = "[]",
+        string citations = "[]",
+        string followUp = "",
+        string promptVersion = "test",
+        string modelId = "test",
+        string inputHash = "test") => new()
+    {
+        UserId = userId,
+        Id = id,
+        StudyWorkspaceId = workspaceId,
+        LessonNumber = 1,
+        Title = title,
+        MissionTie = "Tie",
+        OneWin = oneWin,
+        BodyMarkdown = body,
+        PrimaryResourceId = null,
+        Citations = citations,
+        FollowUpReminder = followUp,
+        Quiz = quiz,
+        PromptVersion = promptVersion,
+        ModelId = modelId,
+        InputHash = inputHash,
+        CreatedAt = updatedAt,
+        UpdatedAt = updatedAt,
+    };
+
+    private static StudyResource NewResource(
+        Guid userId,
+        Guid workspaceId,
+        Guid id,
+        string title,
+        string notes,
+        string? url,
+        DateTimeOffset updatedAt) => new()
+    {
+        UserId = userId,
+        Id = id,
+        StudyWorkspaceId = workspaceId,
+        Kind = "knowledge",
+        Title = title,
+        Url = url,
+        Notes = notes,
+        CreatedAt = updatedAt,
+        UpdatedAt = updatedAt,
+    };
+
+    private static StudyLearningRecord NewRecord(
+        Guid userId,
+        Guid workspaceId,
+        Guid id,
+        string title,
+        string body,
+        DateTimeOffset updatedAt) => new()
+    {
+        UserId = userId,
+        Id = id,
+        StudyWorkspaceId = workspaceId,
+        Title = title,
+        BodyMarkdown = body,
+        CreatedAt = updatedAt,
+        UpdatedAt = updatedAt,
+    };
+
+    private static StudyReferenceDoc NewReference(
+        Guid userId,
+        Guid workspaceId,
+        Guid id,
+        string title,
+        string body,
+        string citations,
+        DateTimeOffset updatedAt) => new()
+    {
+        UserId = userId,
+        Id = id,
+        StudyWorkspaceId = workspaceId,
+        Title = title,
+        BodyMarkdown = body,
+        Citations = citations,
+        PromptVersion = "test",
+        ModelId = "test",
+        InputHash = "test",
+        CreatedAt = updatedAt,
+        UpdatedAt = updatedAt,
+    };
+
+    private static Interview NewInterview(
+        Guid userId,
+        Guid id,
+        Guid profileId,
+        Guid versionId,
+        int versionNumber,
+        string rubricVersion,
+        string status,
+        string targetRoleTitle,
+        string careerProfileKey,
+        DateTimeOffset? endedAt,
+        DateTimeOffset createdAt) => new()
+    {
+        UserId = userId,
+        Id = id,
+        Status = status,
+        CareerProfileKey = careerProfileKey,
+        CareerProfileId = profileId,
+        CareerProfileVersionId = versionId,
+        ProfileVersionNumber = versionNumber,
+        RubricVersion = rubricVersion,
+        Mode = "interview",
+        Channel = "text",
+        TargetLevel = "mid",
+        StartingLevel = "mid",
+        TargetRoleTitle = targetRoleTitle,
+        DurationLimitMinutes = 30,
+        Plan = "{}",
+        ActiveSeconds = 0,
+        ReservationSpendBaselinePhp = 0m,
+        LastCheckpointAt = createdAt,
+        StartedAt = createdAt,
+        EndedAt = endedAt,
+        CreatedAt = createdAt,
+        UpdatedAt = createdAt,
+    };
+
+    private static InterviewReport NewReport(
+        Guid userId,
+        Guid interviewId,
+        int version,
+        string status,
+        string? report,
+        DateTimeOffset createdAt) => new()
+    {
+        UserId = userId,
+        Id = Guid.NewGuid(),
+        InterviewId = interviewId,
+        Version = version,
+        Status = status,
+        Report = report,
+        CoveragePartial = false,
+        AssessedLevel = status == ReportStatuses.Completed ? "mid" : null,
+        ModelId = "test-economy",
+        PromptVersion = "report-1",
+        CreatedAt = createdAt,
+        UpdatedAt = createdAt,
+    };
+
+    private static string BuildReport(
+        string[]? strengths = null,
+        string[]? weaknesses = null,
+        string? recommendedPractice = null,
+        (string DisplayName, string Evidence)[]? dimensions = null,
+        (string Title, string Activity, string Rationale)[]? recommendations = null) =>
+        JsonSerializer.Serialize(new
+        {
+            overall = 8.5m,
+            assessedLevel = "mid",
+            dimensions = (dimensions ?? []).Select(dimension => new
+            {
+                key = "technical_accuracy",
+                displayName = dimension.DisplayName,
+                score = 8,
+                assessed = true,
+                weight = 0.2m,
+                evidence = dimension.Evidence,
+            }).ToArray(),
+            strengths = strengths ?? [],
+            weaknesses = weaknesses ?? [],
+            improvedAnswers = new[] { new { turnId = Guid.NewGuid(), example = "improved-secret-marker" } },
+            recommendedPractice = recommendedPractice ?? string.Empty,
+            coverage = new
+            {
+                coveredCompetencies = new[] { "covered-secret" },
+                missedCompetencies = new[] { "missed-secret" },
+            },
+            recommendations = (recommendations ?? []).Select(recommendation => new
+            {
+                competencyKey = "dotnet.async-concurrency",
+                skillKey = (string?)null,
+                title = recommendation.Title,
+                activity = recommendation.Activity,
+                rationale = recommendation.Rationale,
+            }).ToArray(),
+        });
+
+    private static string SecretHash(string marker) => (marker + new string('x', 64))[..64];
 
     private static string UniqueEmail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@example.test";
 

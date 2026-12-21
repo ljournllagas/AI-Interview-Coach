@@ -1,6 +1,8 @@
+using System.Text.Json;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Search;
+using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Drills;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.PrepBank;
@@ -32,52 +34,140 @@ public sealed class SearchService(AppDbContext db)
 
         var query = validation.Query!;
         var candidates = new Dictionary<string, IReadOnlyList<SearchItemView>>(StringComparer.Ordinal);
-        AddStaticCandidates(candidates, query, metadata);
-        return new DocumentOutcome<SearchView>.Ok(SearchRules.BuildView(candidates, query.Limit, query.Offset));
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        AddStaticCandidates(candidates, counts, query, metadata);
+        await AddUserCandidatesAsync(candidates, counts, query, metadata, cancellationToken);
+        return new DocumentOutcome<SearchView>.Ok(
+            SearchRules.BuildView(candidates, counts, query.Limit, query.Offset));
     }
 
     private static void AddStaticCandidates(
         Dictionary<string, IReadOnlyList<SearchItemView>> candidates,
+        Dictionary<string, int> counts,
         SearchQuery query,
         ProfileMetadata metadata)
     {
         if (SearchRules.IncludesType("prep_question", query.Type, query.Level))
         {
-            candidates["prep_question"] = Finalize(
-                "prep_question",
-                query.Profile,
-                PrepCandidates(query, metadata));
+            AddStatic(candidates, counts, "prep_question", PrepCandidates(query, metadata), query.Profile);
         }
 
         if (SearchRules.IncludesType("drill", query.Type, query.Level))
         {
-            candidates["drill"] = Finalize("drill", query.Profile, DrillCandidates(query, metadata));
+            AddStatic(candidates, counts, "drill", DrillCandidates(query, metadata), query.Profile);
         }
 
         if (SearchRules.IncludesType("coding_challenge", query.Type, query.Level))
         {
-            candidates["coding_challenge"] = Finalize(
-                "coding_challenge",
-                query.Profile,
-                CodingCandidates(query, metadata));
+            AddStatic(candidates, counts, "coding_challenge", CodingCandidates(query, metadata), query.Profile);
         }
 
         if (SearchRules.IncludesType("competency", query.Type, query.Level))
         {
-            candidates["competency"] = Finalize(
-                "competency",
-                query.Profile,
-                CompetencyCandidates(query, metadata));
+            AddStatic(candidates, counts, "competency", CompetencyCandidates(query, metadata), query.Profile);
         }
     }
 
-    private static IReadOnlyList<SearchItemView> Finalize(
+    private static void AddStatic(
+        Dictionary<string, IReadOnlyList<SearchItemView>> candidates,
+        Dictionary<string, int> counts,
         string type,
-        string profile,
-        IEnumerable<SearchCandidate> candidates) =>
-        SearchRules.SortCandidates(type, candidates.Where(candidate => SearchRules.MatchesProfile(candidate.Item.ProfileKey, profile)))
+        IEnumerable<SearchCandidate> source,
+        string profile)
+    {
+        var items = SearchRules.SortCandidates(
+                type,
+                source.Where(candidate => SearchRules.MatchesProfile(candidate.Item.ProfileKey, profile)))
             .Select(candidate => candidate.Item)
             .ToList();
+        if (items.Count > 0)
+        {
+            candidates[type] = items;
+            counts[type] = items.Count;
+        }
+    }
+
+    private async Task AddUserCandidatesAsync(
+        Dictionary<string, IReadOnlyList<SearchItemView>> candidates,
+        Dictionary<string, int> counts,
+        SearchQuery query,
+        ProfileMetadata metadata,
+        CancellationToken cancellationToken)
+    {
+        Guid? profileId = null;
+        if (query.Profile != SearchRules.All)
+        {
+            profileId = metadata.ByKey[query.Profile].ProfileId;
+        }
+
+        if (SearchRules.IncludesType("study_workspace", query.Type, query.Level))
+        {
+            await AddUserTypeAsync(
+                candidates,
+                counts,
+                "study_workspace",
+                () => SearchWorkspacesAsync(query, metadata, profileId, cancellationToken));
+        }
+
+        if (SearchRules.IncludesType("study_lesson", query.Type, query.Level))
+        {
+            await AddUserTypeAsync(
+                candidates,
+                counts,
+                "study_lesson",
+                () => SearchLessonsAsync(query, metadata, profileId, cancellationToken));
+        }
+
+        if (SearchRules.IncludesType("study_resource", query.Type, query.Level))
+        {
+            await AddUserTypeAsync(
+                candidates,
+                counts,
+                "study_resource",
+                () => SearchResourcesAsync(query, metadata, profileId, cancellationToken));
+        }
+
+        if (SearchRules.IncludesType("study_learning_record", query.Type, query.Level))
+        {
+            await AddUserTypeAsync(
+                candidates,
+                counts,
+                "study_learning_record",
+                () => SearchRecordsAsync(query, metadata, profileId, cancellationToken));
+        }
+
+        if (SearchRules.IncludesType("study_reference_doc", query.Type, query.Level))
+        {
+            await AddUserTypeAsync(
+                candidates,
+                counts,
+                "study_reference_doc",
+                () => SearchReferencesAsync(query, metadata, profileId, cancellationToken));
+        }
+
+        if (SearchRules.IncludesType("interview_report", query.Type, query.Level))
+        {
+            await AddUserTypeAsync(
+                candidates,
+                counts,
+                "interview_report",
+                () => SearchReportsAsync(query, metadata, cancellationToken));
+        }
+    }
+
+    private static async Task AddUserTypeAsync(
+        Dictionary<string, IReadOnlyList<SearchItemView>> candidates,
+        Dictionary<string, int> counts,
+        string type,
+        Func<Task<(IReadOnlyList<SearchItemView> Items, int Count)>> search)
+    {
+        var (items, count) = await search();
+        if (count > 0)
+        {
+            candidates[type] = items;
+            counts[type] = count;
+        }
+    }
 
     private static IEnumerable<SearchCandidate> PrepCandidates(SearchQuery query, ProfileMetadata metadata)
     {
@@ -223,6 +313,476 @@ public sealed class SearchService(AppDbContext db)
         }
     }
 
+    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchWorkspacesAsync(
+        SearchQuery query,
+        ProfileMetadata metadata,
+        Guid? profileId,
+        CancellationToken cancellationToken)
+    {
+        var pattern = SearchRules.BuildPattern(query.Q);
+        var filtered = db.StudyWorkspaces
+            .AsNoTracking()
+            .Where(row => EF.Functions.ILike(row.Topic, pattern, "\\")
+                || EF.Functions.ILike(row.MissionMarkdown, pattern, "\\")
+                || EF.Functions.ILike(row.NotesMarkdown, pattern, "\\"));
+        if (profileId is not null)
+        {
+            var targetProfileId = profileId.Value;
+            filtered = filtered.Where(row => row.CareerProfileId == targetProfileId);
+        }
+
+        var count = await filtered.CountAsync(cancellationToken);
+        if (count == 0)
+        {
+            return ([], 0);
+        }
+
+        var rows = await filtered
+            .OrderBy(row => EF.Functions.ILike(row.Topic, pattern, "\\") ? 0 : 1)
+            .ThenByDescending(row => row.UpdatedAt)
+            .ThenBy(row => row.Id)
+            .Take(SearchRules.MaxWindow)
+            .Select(row => new StudyRow(
+                row.Id,
+                row.Id,
+                row.Topic,
+                row.MissionMarkdown,
+                row.NotesMarkdown,
+                row.UpdatedAt,
+                row.CareerProfileId,
+                row.CompetencyKey))
+            .ToListAsync(cancellationToken);
+        return (rows.Select(row => BuildStudyItem("study_workspace", row, metadata, query.Q)).ToList(), count);
+    }
+
+    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchLessonsAsync(
+        SearchQuery query,
+        ProfileMetadata metadata,
+        Guid? profileId,
+        CancellationToken cancellationToken)
+    {
+        var pattern = SearchRules.BuildPattern(query.Q);
+        var joined = db.StudyLessons
+            .AsNoTracking()
+            .Join(
+                db.StudyWorkspaces.AsNoTracking(),
+                lesson => lesson.StudyWorkspaceId,
+                workspace => workspace.Id,
+                (lesson, workspace) => new { Lesson = lesson, Workspace = workspace });
+        var filtered = joined.Where(pair => EF.Functions.ILike(pair.Lesson.Title, pattern, "\\")
+            || EF.Functions.ILike(pair.Lesson.OneWin, pattern, "\\")
+            || EF.Functions.ILike(pair.Lesson.BodyMarkdown, pattern, "\\"));
+        if (profileId is not null)
+        {
+            var targetProfileId = profileId.Value;
+            filtered = filtered.Where(pair => pair.Workspace.CareerProfileId == targetProfileId);
+        }
+
+        var count = await filtered.CountAsync(cancellationToken);
+        if (count == 0)
+        {
+            return ([], 0);
+        }
+
+        var rows = await filtered
+            .OrderBy(pair => EF.Functions.ILike(pair.Lesson.Title, pattern, "\\") ? 0 : 1)
+            .ThenByDescending(pair => pair.Lesson.UpdatedAt)
+            .ThenBy(pair => pair.Lesson.Id)
+            .Take(SearchRules.MaxWindow)
+            .Select(pair => new StudyRow(
+                pair.Lesson.Id,
+                pair.Lesson.StudyWorkspaceId,
+                pair.Lesson.Title,
+                pair.Lesson.OneWin,
+                pair.Lesson.BodyMarkdown,
+                pair.Lesson.UpdatedAt,
+                pair.Workspace.CareerProfileId,
+                pair.Workspace.CompetencyKey))
+            .ToListAsync(cancellationToken);
+        return (rows.Select(row => BuildStudyItem("study_lesson", row, metadata, query.Q)).ToList(), count);
+    }
+
+    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchResourcesAsync(
+        SearchQuery query,
+        ProfileMetadata metadata,
+        Guid? profileId,
+        CancellationToken cancellationToken)
+    {
+        var pattern = SearchRules.BuildPattern(query.Q);
+        var joined = db.StudyResources
+            .AsNoTracking()
+            .Join(
+                db.StudyWorkspaces.AsNoTracking(),
+                resource => resource.StudyWorkspaceId,
+                workspace => workspace.Id,
+                (resource, workspace) => new { Resource = resource, Workspace = workspace });
+        var filtered = joined.Where(pair => EF.Functions.ILike(pair.Resource.Title, pattern, "\\")
+            || EF.Functions.ILike(pair.Resource.Notes, pattern, "\\"));
+        if (profileId is not null)
+        {
+            var targetProfileId = profileId.Value;
+            filtered = filtered.Where(pair => pair.Workspace.CareerProfileId == targetProfileId);
+        }
+
+        var count = await filtered.CountAsync(cancellationToken);
+        if (count == 0)
+        {
+            return ([], 0);
+        }
+
+        var rows = await filtered
+            .OrderBy(pair => EF.Functions.ILike(pair.Resource.Title, pattern, "\\") ? 0 : 1)
+            .ThenByDescending(pair => pair.Resource.UpdatedAt)
+            .ThenBy(pair => pair.Resource.Id)
+            .Take(SearchRules.MaxWindow)
+            .Select(pair => new StudyRow(
+                pair.Resource.Id,
+                pair.Resource.StudyWorkspaceId,
+                pair.Resource.Title,
+                pair.Resource.Notes,
+                null,
+                pair.Resource.UpdatedAt,
+                pair.Workspace.CareerProfileId,
+                pair.Workspace.CompetencyKey))
+            .ToListAsync(cancellationToken);
+        return (rows.Select(row => BuildStudyItem("study_resource", row, metadata, query.Q)).ToList(), count);
+    }
+
+    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchRecordsAsync(
+        SearchQuery query,
+        ProfileMetadata metadata,
+        Guid? profileId,
+        CancellationToken cancellationToken)
+    {
+        var pattern = SearchRules.BuildPattern(query.Q);
+        var joined = db.StudyLearningRecords
+            .AsNoTracking()
+            .Join(
+                db.StudyWorkspaces.AsNoTracking(),
+                record => record.StudyWorkspaceId,
+                workspace => workspace.Id,
+                (record, workspace) => new { Record = record, Workspace = workspace });
+        var filtered = joined.Where(pair => EF.Functions.ILike(pair.Record.Title, pattern, "\\")
+            || EF.Functions.ILike(pair.Record.BodyMarkdown, pattern, "\\"));
+        if (profileId is not null)
+        {
+            var targetProfileId = profileId.Value;
+            filtered = filtered.Where(pair => pair.Workspace.CareerProfileId == targetProfileId);
+        }
+
+        var count = await filtered.CountAsync(cancellationToken);
+        if (count == 0)
+        {
+            return ([], 0);
+        }
+
+        var rows = await filtered
+            .OrderBy(pair => EF.Functions.ILike(pair.Record.Title, pattern, "\\") ? 0 : 1)
+            .ThenByDescending(pair => pair.Record.UpdatedAt)
+            .ThenBy(pair => pair.Record.Id)
+            .Take(SearchRules.MaxWindow)
+            .Select(pair => new StudyRow(
+                pair.Record.Id,
+                pair.Record.StudyWorkspaceId,
+                pair.Record.Title,
+                pair.Record.BodyMarkdown,
+                null,
+                pair.Record.UpdatedAt,
+                pair.Workspace.CareerProfileId,
+                pair.Workspace.CompetencyKey))
+            .ToListAsync(cancellationToken);
+        return (rows.Select(row => BuildStudyItem("study_learning_record", row, metadata, query.Q)).ToList(), count);
+    }
+
+    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchReferencesAsync(
+        SearchQuery query,
+        ProfileMetadata metadata,
+        Guid? profileId,
+        CancellationToken cancellationToken)
+    {
+        var pattern = SearchRules.BuildPattern(query.Q);
+        var joined = db.StudyReferenceDocs
+            .AsNoTracking()
+            .Join(
+                db.StudyWorkspaces.AsNoTracking(),
+                doc => doc.StudyWorkspaceId,
+                workspace => workspace.Id,
+                (doc, workspace) => new { Doc = doc, Workspace = workspace });
+        var filtered = joined.Where(pair => EF.Functions.ILike(pair.Doc.Title, pattern, "\\")
+            || EF.Functions.ILike(pair.Doc.BodyMarkdown, pattern, "\\"));
+        if (profileId is not null)
+        {
+            var targetProfileId = profileId.Value;
+            filtered = filtered.Where(pair => pair.Workspace.CareerProfileId == targetProfileId);
+        }
+
+        var count = await filtered.CountAsync(cancellationToken);
+        if (count == 0)
+        {
+            return ([], 0);
+        }
+
+        var rows = await filtered
+            .OrderBy(pair => EF.Functions.ILike(pair.Doc.Title, pattern, "\\") ? 0 : 1)
+            .ThenByDescending(pair => pair.Doc.UpdatedAt)
+            .ThenBy(pair => pair.Doc.Id)
+            .Take(SearchRules.MaxWindow)
+            .Select(pair => new StudyRow(
+                pair.Doc.Id,
+                pair.Doc.StudyWorkspaceId,
+                pair.Doc.Title,
+                pair.Doc.BodyMarkdown,
+                null,
+                pair.Doc.UpdatedAt,
+                pair.Workspace.CareerProfileId,
+                pair.Workspace.CompetencyKey))
+            .ToListAsync(cancellationToken);
+        return (rows.Select(row => BuildStudyItem("study_reference_doc", row, metadata, query.Q)).ToList(), count);
+    }
+
+    private static SearchItemView BuildStudyItem(
+        string type,
+        StudyRow row,
+        ProfileMetadata metadata,
+        string q)
+    {
+        var title = SearchRules.ClipTitle(row.Title);
+        var snippet = title;
+        if (row.Secondary1 is not null && row.Secondary1.Contains(q, StringComparison.OrdinalIgnoreCase))
+        {
+            snippet = SearchRules.ClipSnippet(row.Secondary1, q);
+        }
+        else if (row.Secondary2 is not null && row.Secondary2.Contains(q, StringComparison.OrdinalIgnoreCase))
+        {
+            snippet = SearchRules.ClipSnippet(row.Secondary2, q);
+        }
+
+        var (profileKey, profileDisplayName, competencyKey, competencyDisplayName) =
+            ResolveStudyLink(metadata, row.CareerProfileId, row.CompetencyKey);
+        var id = row.Id.ToString("D");
+        var deepLink = SearchRules.BuildDeepLink(
+            type,
+            id,
+            workspaceId: type == "study_workspace" ? id : row.WorkspaceId.ToString("D"));
+        return new SearchItemView(
+            id,
+            type,
+            title,
+            snippet,
+            profileKey,
+            profileDisplayName,
+            competencyKey,
+            competencyDisplayName,
+            null,
+            null,
+            null,
+            deepLink);
+    }
+
+    private static (string? ProfileKey, string? ProfileDisplayName, string? CompetencyKey, string? CompetencyDisplayName)
+        ResolveStudyLink(ProfileMetadata metadata, Guid? careerProfileId, string? competencyKey)
+    {
+        if (careerProfileId is null || !metadata.ById.TryGetValue(careerProfileId.Value, out var profile))
+        {
+            return (null, null, null, null);
+        }
+
+        if (string.IsNullOrEmpty(competencyKey))
+        {
+            return (profile.ProfileKey, profile.DisplayName, null, null);
+        }
+
+        return (
+            profile.ProfileKey,
+            profile.DisplayName,
+            competencyKey,
+            profile.CompetencyDisplayNames.GetValueOrDefault(competencyKey));
+    }
+
+    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchReportsAsync(
+        SearchQuery query,
+        ProfileMetadata metadata,
+        CancellationToken cancellationToken)
+    {
+        var latestReports = db.InterviewReports
+            .AsNoTracking()
+            .Where(report => report.Version == db.InterviewReports
+                .Where(other => other.InterviewId == report.InterviewId)
+                .Max(other => other.Version))
+            .Where(report => report.Status == ReportStatuses.Completed && report.Report != null);
+        var interviews = db.Interviews
+            .AsNoTracking()
+            .Where(interview => interview.Status == InterviewStatuses.Ended);
+        if (query.Profile != SearchRules.All)
+        {
+            var targetKey = query.Profile;
+            interviews = interviews.Where(interview => interview.CareerProfileKey == targetKey);
+        }
+
+        var rows = await latestReports
+            .Join(
+                interviews,
+                report => report.InterviewId,
+                interview => interview.Id,
+                (report, interview) => new ReportRow(
+                    interview.Id,
+                    interview.TargetRoleTitle,
+                    interview.CareerProfileKey,
+                    interview.EndedAt,
+                    report.Report))
+            .ToListAsync(cancellationToken);
+        if (rows.Count == 0)
+        {
+            return ([], 0);
+        }
+
+        var candidates = new List<SearchCandidate>();
+        foreach (var row in rows)
+        {
+            var parsed = ParseReport(row.Report);
+            if (parsed is null)
+            {
+                continue;
+            }
+
+            var published = metadata.ByKey.GetValueOrDefault(row.CareerProfileKey);
+            var targetRole = row.TargetRoleTitle.Trim();
+            var titleSource = targetRole.Length > 0
+                ? targetRole
+                : published?.DisplayName ?? row.CareerProfileKey;
+            var titleMatch = titleSource.Contains(query.Q, StringComparison.OrdinalIgnoreCase);
+            string? matchedSecondary = null;
+            foreach (var field in parsed.Fields)
+            {
+                if (field.Contains(query.Q, StringComparison.OrdinalIgnoreCase))
+                {
+                    matchedSecondary = field;
+                    break;
+                }
+            }
+
+            if (!titleMatch && matchedSecondary is null)
+            {
+                continue;
+            }
+
+            var title = SearchRules.ClipTitle(titleSource);
+            var snippet = matchedSecondary is not null
+                ? SearchRules.ClipSnippet(matchedSecondary, query.Q)
+                : title;
+            var id = row.InterviewId.ToString("D");
+            var view = new SearchItemView(
+                id,
+                "interview_report",
+                title,
+                snippet,
+                row.CareerProfileKey,
+                published?.DisplayName ?? row.CareerProfileKey,
+                null,
+                null,
+                null,
+                null,
+                null,
+                SearchRules.BuildDeepLink("interview_report", id));
+            candidates.Add(new SearchCandidate(view, titleMatch ? 0 : 1, EndedAt: row.EndedAt));
+        }
+
+        if (candidates.Count == 0)
+        {
+            return ([], 0);
+        }
+
+        var items = SearchRules.SortCandidates("interview_report", candidates)
+            .Select(candidate => candidate.Item)
+            .ToList();
+        return (items, items.Count);
+    }
+
+    private static ParsedReport? ParseReport(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            var fields = new List<string>();
+            AppendStringArray(root, "strengths", fields);
+            AppendStringArray(root, "weaknesses", fields);
+            AppendString(root, "recommendedPractice", fields);
+            if (root.TryGetProperty("dimensions", out var dimensions)
+                && dimensions.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var dimension in dimensions.EnumerateArray())
+                {
+                    if (dimension.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
+                    AppendString(dimension, "displayName", fields);
+                    AppendString(dimension, "evidence", fields);
+                }
+            }
+
+            if (root.TryGetProperty("recommendations", out var recommendations)
+                && recommendations.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var recommendation in recommendations.EnumerateArray())
+                {
+                    if (recommendation.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
+                    AppendString(recommendation, "title", fields);
+                    AppendString(recommendation, "activity", fields);
+                    AppendString(recommendation, "rationale", fields);
+                }
+            }
+
+            return new ParsedReport(fields);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static void AppendStringArray(JsonElement root, string propertyName, List<string> fields)
+    {
+        if (!root.TryGetProperty(propertyName, out var array) || array.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (var element in array.EnumerateArray())
+        {
+            if (element.ValueKind == JsonValueKind.String && element.GetString() is { } value)
+            {
+                fields.Add(value);
+            }
+        }
+    }
+
+    private static void AppendString(JsonElement root, string propertyName, List<string> fields)
+    {
+        if (root.TryGetProperty(propertyName, out var element)
+            && element.ValueKind == JsonValueKind.String
+            && element.GetString() is { } value)
+        {
+            fields.Add(value);
+        }
+    }
+
     private async Task<ProfileMetadata> LoadMetadataAsync(CancellationToken cancellationToken)
     {
         var versions = await db.CareerProfileVersions
@@ -290,6 +850,25 @@ public sealed class SearchService(AppDbContext db)
 
     private static DocumentOutcome<SearchView> Invalid(Dictionary<string, string[]> errors) =>
         new DocumentOutcome<SearchView>.Invalid(errors);
+
+    private sealed record StudyRow(
+        Guid Id,
+        Guid WorkspaceId,
+        string Title,
+        string? Secondary1,
+        string? Secondary2,
+        DateTimeOffset UpdatedAt,
+        Guid? CareerProfileId,
+        string? CompetencyKey);
+
+    private sealed record ReportRow(
+        Guid InterviewId,
+        string TargetRoleTitle,
+        string CareerProfileKey,
+        DateTimeOffset? EndedAt,
+        string? Report);
+
+    private sealed record ParsedReport(IReadOnlyList<string> Fields);
 
     private sealed record CompetencyMetadata(string Key, string DisplayName, string Description, int Order);
 

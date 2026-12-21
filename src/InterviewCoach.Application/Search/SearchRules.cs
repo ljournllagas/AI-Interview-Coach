@@ -267,13 +267,24 @@ public static class SearchRules
     public static SearchView BuildView(
         IReadOnlyDictionary<string, IReadOnlyList<SearchItemView>> candidatesByType,
         int limit,
+        int offset) =>
+        BuildView(
+            candidatesByType,
+            candidatesByType.ToDictionary(pair => pair.Key, pair => pair.Value.Count, StringComparer.Ordinal),
+            limit,
+            offset);
+
+    public static SearchView BuildView(
+        IReadOnlyDictionary<string, IReadOnlyList<SearchItemView>> candidatesByType,
+        IReadOnlyDictionary<string, int> countsByType,
+        int limit,
         int offset)
     {
         var groups = new List<SearchGroupView>();
         var totalCount = 0;
         foreach (var type in TypeOrder)
         {
-            var count = candidatesByType.TryGetValue(type, out var list) ? list.Count : 0;
+            var count = countsByType.TryGetValue(type, out var value) ? value : 0;
             if (count > 0)
             {
                 groups.Add(new SearchGroupView(type, count));
