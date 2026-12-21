@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10-round-2 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10-round-2 (from main)
 
 **Goal:** Turn Today's Review (`/review`) items into in-place active recall while keeping the existing deep links, `Mark reviewed` timing-only contract and review scheduling unchanged: enrich the read-only queue model with bounded quiz prompt/options (never answer keys) and Prep Bank reveal content, add a defensive `ReviewRecallCard` interaction for quiz misses (existing non-persisting `quiz-checks` endpoint, reveal feedback, Try again), Prep Bank items (reveal model answer/rubric signal/source, rate/bookmark via existing progress endpoints preserving stored drafts) and Interview Drills (client catalog prompt/key points/model outline, rating via existing drill-progress endpoint), and leave the compact Dashboard card unchanged.
 
