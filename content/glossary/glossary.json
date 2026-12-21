@@ -1,0 +1,733 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "ai-llm-mechanics",
+      "term": "Large language model",
+      "aliases": [
+        "LLM"
+      ],
+      "definition": "A neural network that predicts the next token from context and generates text one token at a time.",
+      "example": "A chat model streams a sentence one token at a time after reading the prompt.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.llm-mechanics"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.llm-mechanics:junior:1"
+      ]
+    },
+    {
+      "id": "ai-model-selection-cost",
+      "term": "Model selection and adaptation",
+      "aliases": [],
+      "definition": "Choosing a model by quality, latency, cost and limits, then deciding between prompting and fine-tuning.",
+      "example": "A team tries a small model first and fine-tunes only when quality falls short.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.model-selection-cost"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.model-selection-cost:junior:1"
+      ]
+    },
+    {
+      "id": "ai-ml-foundations",
+      "term": "Machine learning foundations",
+      "aliases": [],
+      "definition": "Core ideas behind supervised and unsupervised learning, neural networks, training, inference, overfitting and model metrics.",
+      "example": "A model scores well on training data and fails on new data because it overfits.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.ml-foundations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.ml-foundations:junior:1"
+      ]
+    },
+    {
+      "id": "ai-rag-ingestion-chunking",
+      "term": "RAG ingestion, chunking and embeddings",
+      "aliases": [],
+      "definition": "Parsing documents into chunks, converting chunks into embeddings and keeping the search index fresh.",
+      "example": "A pipeline splits a manual into small chunks and embeds each chunk for search.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.rag-ingestion-chunking"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.rag-ingestion-chunking:junior:1"
+      ]
+    },
+    {
+      "id": "ai-retrieval-search",
+      "term": "Retrieval and search",
+      "aliases": [
+        "hybrid search",
+        "ANN index"
+      ],
+      "definition": "Finding relevant chunks with vector, keyword or hybrid search, metadata filters and reranking.",
+      "example": "A hybrid search combines keyword and vector scores before a reranker picks top passages.",
+      "relatedTermIds": [
+        "ai-rag-ingestion-chunking",
+        "ai-llm-mechanics"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.rag-ingestion-chunking"
+        },
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.llm-mechanics"
+        },
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.retrieval-search"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.rag-ingestion-chunking:mid:1",
+        "ai-engineer:ai.llm-mechanics:junior:1"
+      ]
+    },
+    {
+      "id": "ai-grounding-citations",
+      "term": "Grounding and answer generation",
+      "aliases": [],
+      "definition": "Supplying retrieved context to a model, tying claims to sources and handling missing or conflicting evidence.",
+      "example": "An answer cites the policy section that supports each claim and notes a missing source.",
+      "relatedTermIds": [
+        "ai-retrieval-search",
+        "ai-llm-mechanics"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.grounding-citations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.grounding-citations:junior:1"
+      ]
+    },
+    {
+      "id": "ai-structured-output-tools",
+      "term": "Structured outputs and tool calling",
+      "aliases": [],
+      "definition": "Constraining model output to a schema and letting the model call typed tools that return checked results.",
+      "example": "A model returns a JSON object that matches a schema before the app saves the record.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.structured-output-tools"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.structured-output-tools:junior:1"
+      ]
+    },
+    {
+      "id": "ai-agent-patterns",
+      "term": "Agent patterns",
+      "aliases": [],
+      "definition": "Designs where a model loops through steps, plans, keeps state or calls tools to reach a goal.",
+      "example": "An agent plans a search, calls a tool and checks the result before it answers.",
+      "relatedTermIds": [
+        "ai-structured-output-tools"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.agent-patterns"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.agent-patterns:junior:1"
+      ]
+    },
+    {
+      "id": "ai-workflow-orchestration",
+      "term": "LLM workflow orchestration",
+      "aliases": [],
+      "definition": "Chaining model steps with state machines, retries and human review while keeping control flow explicit.",
+      "example": "A workflow sends a draft to a reviewer before it runs the final step.",
+      "relatedTermIds": [
+        "ai-agent-patterns"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.workflow-orchestration"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.workflow-orchestration:junior:1"
+      ]
+    },
+    {
+      "id": "ai-python-engineering",
+      "term": "Python engineering",
+      "aliases": [],
+      "definition": "Writing maintainable Python with types, packaging, async code, tests and clear module boundaries.",
+      "example": "A typed module validates input and ships with a unit test for the error path.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.python-engineering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.python-engineering:junior:1"
+      ]
+    },
+    {
+      "id": "ai-ai-api-services",
+      "term": "Building AI-backed APIs",
+      "aliases": [],
+      "definition": "Wrapping model calls behind APIs with streaming, retries, rate limits and clear error handling.",
+      "example": "An API streams tokens to the client and retries a failed provider call once.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.ai-api-services"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.ai-api-services:junior:1"
+      ]
+    },
+    {
+      "id": "ai-data-handling-testing",
+      "term": "Data handling and testing for AI systems",
+      "aliases": [],
+      "definition": "Validating data formats and testing non-deterministic model behavior with fakes, fixtures and integration checks.",
+      "example": "A test supplies a recorded model response and checks the parser handles a bad field.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.data-handling-testing"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.data-handling-testing:junior:1"
+      ]
+    },
+    {
+      "id": "ai-offline-online-evaluation",
+      "term": "Evaluation of AI systems",
+      "aliases": [],
+      "definition": "Measuring answer quality with datasets, metrics, judge models, regression tests and user feedback.",
+      "example": "A release compares new answers against a fixed dataset and blocks a quality drop.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.offline-online-evaluation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.offline-online-evaluation:junior:1"
+      ]
+    },
+    {
+      "id": "ai-hallucination-guardrails",
+      "term": "Hallucination mitigation and guardrails",
+      "aliases": [],
+      "definition": "Reducing false claims with retrieval, checks, content filters, refusals and safe fallback responses.",
+      "example": "A guardrail rejects an unsupported medical claim and returns a safe refusal.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.hallucination-guardrails"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.hallucination-guardrails:junior:1"
+      ]
+    },
+    {
+      "id": "ai-prompt-injection-privacy",
+      "term": "Prompt injection, security and privacy",
+      "aliases": [],
+      "definition": "Defending against hidden instructions and data leaks with least privilege, filtering and careful data retention.",
+      "example": "A tool runs with read-only access so a hidden prompt cannot delete customer records.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.prompt-injection-privacy"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.prompt-injection-privacy:junior:1"
+      ]
+    },
+    {
+      "id": "ai-llmops-deployment",
+      "term": "Deploying and releasing AI systems",
+      "aliases": [],
+      "definition": "Versioning prompts and models, running CI/CD checks and rolling out changes with rollback plans.",
+      "example": "A prompt change ships to a small audience before it reaches every user.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.llmops-deployment"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.llmops-deployment:junior:1"
+      ]
+    },
+    {
+      "id": "ai-ai-observability",
+      "term": "Observability for AI systems",
+      "aliases": [],
+      "definition": "Tracing model calls and safely logging inputs, outputs, quality signals and drift for incident response.",
+      "example": "A trace shows a slow retrieval step before a slow model call in one request.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.ai-observability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.ai-observability:junior:1"
+      ]
+    },
+    {
+      "id": "ai-latency-cost-scaling",
+      "term": "Latency, cost and scaling",
+      "aliases": [],
+      "definition": "Improving speed and spend with caching, batching, streaming, token budgets, quotas and capacity planning.",
+      "example": "Caching common questions cuts both latency and token spend for repeat users.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.latency-cost-scaling"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.latency-cost-scaling:junior:1"
+      ]
+    },
+    {
+      "id": "ai-mcp-agent-protocols",
+      "term": "MCP and agent tool protocols",
+      "aliases": [],
+      "definition": "Interoperable tool interfaces with servers, resources, prompts, authentication, capability negotiation and safe exposure.",
+      "example": "A server exposes a read-only resource and requires user consent before a write tool runs.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.mcp-agent-protocols"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.mcp-agent-protocols:junior:1"
+      ]
+    },
+    {
+      "id": "ai-agent-evaluation",
+      "term": "Agent and trajectory evaluation",
+      "aliases": [],
+      "definition": "Measuring multi-step agent success, tool-call accuracy, step quality, replay, cost limits and monitoring.",
+      "example": "A replay test checks that the agent calls the right tool before it books a room.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.agent-evaluation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.agent-evaluation:junior:1"
+      ]
+    },
+    {
+      "id": "ai-multimodal-systems",
+      "term": "Multimodal AI systems",
+      "aliases": [],
+      "definition": "Combining text, images, audio and documents with models, OCR, extraction, grounding, evaluation and cost checks.",
+      "example": "A system extracts table values from a scanned report and cites the page image.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.multimodal-systems"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.multimodal-systems:junior:1"
+      ]
+    },
+    {
+      "id": "ai-cloud-ai-platforms",
+      "term": "Cloud AI platforms and gateways",
+      "aliases": [],
+      "definition": "Using managed AI platforms, private networking, identity, quotas, regional capacity and gateways across providers.",
+      "example": "A gateway routes requests to another region when the primary region runs out of capacity.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.cloud-ai-platforms"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.cloud-ai-platforms:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-csharp-type-system",
+      "term": "Type system and language features",
+      "aliases": [
+        "C sharp type system"
+      ],
+      "definition": "Choosing value and reference types, generics, records, pattern matching, nullable annotations and LINQ.",
+      "example": "A team replaces a mutable class with a record and gains value equality for free.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.csharp-type-system"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-memory-gc",
+      "term": "Memory management and the garbage collector",
+      "aliases": [],
+      "definition": "How the .NET garbage collector tracks allocations, frees memory and manages object lifetime and pressure.",
+      "example": "A hot loop allocates arrays until the collector pauses and throughput drops.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.memory-gc"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.memory-gc:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-async-concurrency",
+      "term": "Async and concurrency",
+      "aliases": [],
+      "definition": "Running work without blocking threads using async, await, tasks, cancellation, synchronization and parallelism.",
+      "example": "An endpoint awaits a database call so the thread can serve another request.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.async-concurrency"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.async-concurrency:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-aspnet-pipeline-di",
+      "term": "ASP.NET Core pipeline, hosting and dependency injection",
+      "aliases": [],
+      "definition": "Middleware order, minimal APIs, controllers, service lifetimes, configuration, options and hosted services.",
+      "example": "A middleware logs a request before authentication runs and sets a correlation header.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.aspnet-pipeline-di"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.aspnet-pipeline-di:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-api-design-validation",
+      "term": "HTTP API design and validation",
+      "aliases": [],
+      "definition": "Designing resource contracts, status codes, validation rules, error bodies, versions and backward-compatible changes.",
+      "example": "The API returns a validation error with field details instead of a server failure.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.api-design-validation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.api-design-validation:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-authn-authz",
+      "term": "Authentication and authorization",
+      "aliases": [],
+      "definition": "Verifying identity with cookies, tokens, OAuth and OpenID Connect and enforcing policies and session security.",
+      "example": "A policy requires an admin role before the endpoint returns private billing data.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.authn-authz"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.authn-authz:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-relational-modeling",
+      "term": "Relational data modeling",
+      "aliases": [],
+      "definition": "Shaping tables with normalization, keys, constraints, referential integrity and safe schema evolution.",
+      "example": "A foreign key blocks an order row that points at a missing customer.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.relational-modeling"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.relational-modeling:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-sql-query-performance",
+      "term": "SQL, indexing and query performance",
+      "aliases": [],
+      "definition": "Writing SQL, choosing indexes, reading query plans and using transactions with the right isolation level.",
+      "example": "An index on the lookup column removes a full table scan from the query plan.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.sql-query-performance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.sql-query-performance:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-efcore-data-access",
+      "term": "EF Core data access",
+      "aliases": [],
+      "definition": "Configuring models, translating queries, choosing loading strategies, tracking changes and managing migrations.",
+      "example": "A query adds AsNoTracking for a read-only list and sends fewer change-tracking updates.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-messaging-async-workflows",
+      "term": "Messaging and asynchronous workflows",
+      "aliases": [],
+      "definition": "Using queues and pub/sub for background work with delivery guarantees, retries and dead-letter handling.",
+      "example": "A failed message moves to a dead-letter queue after three retry attempts.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.messaging-async-workflows"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.messaging-async-workflows:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-consistency-idempotency",
+      "term": "Consistency, idempotency and caching",
+      "aliases": [
+        "idempotency"
+      ],
+      "definition": "Choosing consistency models, safe retries, sagas, compensation and cache invalidation rules.",
+      "example": "A retry with the same order key returns the saved result instead of charging twice.",
+      "relatedTermIds": [
+        "dotnet-api-design-validation",
+        "dotnet-messaging-async-workflows"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.consistency-idempotency"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.consistency-idempotency:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-service-architecture",
+      "term": "Service architecture and system design",
+      "aliases": [],
+      "definition": "Setting service boundaries, weighing modular monolith against microservices and applying resilience patterns.",
+      "example": "The team starts with one modular service and splits only when a module needs its own scaling.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.service-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.service-architecture:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-automated-testing",
+      "term": "Automated testing",
+      "aliases": [],
+      "definition": "Writing unit and integration tests with suitable test doubles, realistic data and clear coverage.",
+      "example": "An integration test sends a real HTTP request through the full route and database.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.automated-testing"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.automated-testing:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-secure-coding",
+      "term": "Secure coding",
+      "aliases": [],
+      "definition": "Preventing injection and other common risks with input checks, secret management and data protection.",
+      "example": "A parameterized query blocks a login form input that contains SQL syntax.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.secure-coding"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.secure-coding:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-code-quality-review",
+      "term": "Code quality and code review",
+      "aliases": [],
+      "definition": "Writing readable C sharp, refactoring safely, applying design principles and giving useful review feedback.",
+      "example": "A reviewer asks for a smaller method and a clearer name before approval.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.code-quality-review"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.code-quality-review:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-cloud-deployment",
+      "term": "Cloud deployment and delivery",
+      "aliases": [],
+      "definition": "Packaging containers, running CI/CD, choosing compute types, setting environment config and releasing safely.",
+      "example": "A release deploys to a staging slot and swaps traffic after health checks pass.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.cloud-deployment"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.cloud-deployment:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-observability-operations",
+      "term": "Observability and operations",
+      "aliases": [],
+      "definition": "Using structured logs, metrics and traces to alert on issues and respond to production incidents.",
+      "example": "A trace links a failed request across the API, queue and worker.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.observability-operations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.observability-operations:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-performance-reliability",
+      "term": "Performance, scalability and reliability",
+      "aliases": [],
+      "definition": "Profiling, load testing, scaling, rate limiting and designing for failure under real traffic.",
+      "example": "A load test finds a limit and the team adds a queue to absorb the spike.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.performance-reliability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.performance-reliability:junior:1"
+      ]
+    },
+    {
+      "id": "dotnet-azure-services",
+      "term": "Azure services for .NET workloads",
+      "aliases": [],
+      "definition": "Choosing and running Azure compute, messaging, identity, data and monitoring for ASP.NET Core workloads.",
+      "example": "An app uses managed identity to read secrets without a stored connection password.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.azure-services"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.azure-services:junior:1"
+      ]
+    }
+  ]
+}

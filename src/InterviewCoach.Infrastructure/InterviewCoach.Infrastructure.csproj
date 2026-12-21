@@ -33,6 +33,7 @@
     <EmbeddedResource Include="Study\*.schema.json" />
     <EmbeddedResource Include="Study\study-resources\*.json" LogicalName="InterviewCoach.Infrastructure.Study.StudyResourceSeeds.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\content\interview-prep\*.json" LogicalName="InterviewCoach.Infrastructure.PrepBank.PrepBankSeeds.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\content\glossary\*.json" LogicalName="InterviewCoach.Infrastructure.Glossary.GlossarySeeds.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

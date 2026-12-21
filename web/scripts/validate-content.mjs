@@ -9,6 +9,12 @@ import ts from "typescript";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../..");
 const prepDir = path.join(repoRoot, "content/interview-prep");
+const glossaryPath = path.join(repoRoot, "content/glossary/glossary.json");
+const glossaryDelimiters = ["*", "_", "~", "`", "[", "]", "(", ")", "<", ">", "|", "#", "\\"];
+const glossaryPlaceholderPatterns = ["{{", "}}", "${", "<%", "%>", "example.com"];
+const glossaryPlaceholderToken = /\b(?:TBD|TODO|FIXME|TBA|placeholder|lorem|ipsum)\b/i;
+const glossaryAllowedPattern = /^[\p{L}\p{N} .,:\-/+&'"?!%@$=]+$/u;
+const glossarySlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { pretendToBeVisual: true });
 globalThis.window = dom.window;
@@ -408,6 +414,301 @@ function validatePlainProse(label, text, errors) {
   checkReadability(label, text, errors);
 }
 
+function validateGlossaryText(label, text, errors) {
+  if (typeof text !== "string" || text.trim().length === 0) {
+    errors.push(`${label}: empty text`);
+    return;
+  }
+  if (text !== text.trim()) errors.push(`${label}: text is not trimmed`);
+  if (/[\r\n]/.test(text)) errors.push(`${label}: text must be a single line`);
+  if (/[\p{Cc}\p{Cf}]/u.test(text)) errors.push(`${label}: text contains a control or format character`);
+  if (glossaryDelimiters.some((delimiter) => text.includes(delimiter))) {
+    errors.push(`${label}: text contains a rejected delimiter character`);
+  }
+  if (glossaryPlaceholderToken.test(text)) errors.push(`${label}: text contains a placeholder token`);
+  for (const pattern of glossaryPlaceholderPatterns) {
+    if (text.toLowerCase().includes(pattern)) {
+      errors.push(`${label}: text contains a rejected placeholder pattern`);
+      break;
+    }
+  }
+  for (const pattern of secretPatterns) {
+    if (pattern.test(text)) {
+      errors.push(`${label}: text looks like a secret or personal data`);
+      break;
+    }
+  }
+  if (!glossaryAllowedPattern.test(text)) errors.push(`${label}: text contains an unsupported character`);
+  if (text.length < 2 || text.length > 80) errors.push(`${label}: text length must be between 2 and 80`);
+  if (!/^[\p{L}\p{N}]/u.test(text) || !/[\p{L}\p{N}]$/u.test(text)) {
+    errors.push(`${label}: text must begin and end with a letter or digit`);
+  }
+}
+
+function validateGlossaryProse(label, text, kind, errors) {
+  const definition = kind === "definition";
+  const minLength = 20;
+  const maxLength = definition ? 320 : 240;
+  const minSentences = 1;
+  const maxSentences = definition ? 3 : 2;
+  if (typeof text !== "string" || text.trim().length === 0) {
+    errors.push(`${label}: empty text`);
+    return;
+  }
+  if (text !== text.trim()) errors.push(`${label}: text is not trimmed`);
+  if (/[\r\n]/.test(text)) errors.push(`${label}: text must be a single line`);
+  if (/[\p{Cc}\p{Cf}]/u.test(text)) errors.push(`${label}: text contains a control or format character`);
+  if (glossaryDelimiters.some((delimiter) => text.includes(delimiter))) {
+    errors.push(`${label}: text contains a rejected delimiter character`);
+  }
+  if (glossaryPlaceholderToken.test(text)) errors.push(`${label}: text contains a placeholder token`);
+  for (const pattern of glossaryPlaceholderPatterns) {
+    if (text.toLowerCase().includes(pattern)) {
+      errors.push(`${label}: text contains a rejected placeholder pattern`);
+      break;
+    }
+  }
+  for (const pattern of secretPatterns) {
+    if (pattern.test(text)) {
+      errors.push(`${label}: text looks like a secret or personal data`);
+      break;
+    }
+  }
+  if (!glossaryAllowedPattern.test(text)) errors.push(`${label}: text contains an unsupported character`);
+  if (text.length < minLength || text.length > maxLength) {
+    errors.push(`${label}: text length must be between ${minLength} and ${maxLength}`);
+  }
+  const sentences = splitSentences(text);
+  if (sentences.length < minSentences || sentences.length > maxSentences) {
+    errors.push(`${label}: sentence count must be between ${minSentences} and ${maxSentences}`);
+  }
+  for (const sentence of sentences) {
+    const count = wordCount(sentence);
+    if (count < 1 || count > 20) errors.push(`${label}: sentence has ${count} words (max 20): "${sentence.slice(0, 110)}"`);
+  }
+  for (const pattern of banned) {
+    if (pattern.test(text)) errors.push(`${label}: banned word or phrase '${text.match(pattern)?.[0]}'`);
+  }
+  checkReadability(label, text, errors, { checkAcronyms: false });
+}
+
+async function loadLatestCareerProfiles() {
+  const root = path.join(repoRoot, "content/career-profiles");
+  const profiles = new Map();
+  const entries = await readdir(root, { withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const dir = path.join(root, entry.name);
+    const files = (await readdir(dir)).filter((name) => /^v[1-9][0-9]*\.json$/.test(name));
+    let latest = null;
+    let latestVersion = -1;
+    for (const name of files) {
+      const version = Number(name.slice(1, -5));
+      if (version > latestVersion) {
+        latestVersion = version;
+        latest = name;
+      }
+    }
+    if (!latest) continue;
+    const parsed = JSON.parse(await readFile(path.join(dir, latest), "utf8"));
+    profiles.set(parsed.profileKey ?? entry.name, parsed);
+  }
+  return profiles;
+}
+
+async function loadPrepBankItems() {
+  const items = new Map();
+  const files = (await readdir(prepDir)).filter((name) => name.endsWith(".json")).sort();
+  for (const file of files) {
+    const bank = JSON.parse(await readFile(path.join(prepDir, file), "utf8"));
+    for (const item of bank.items ?? []) {
+      items.set(item.id, { profileKey: bank.profileKey, competencyKey: item.competencyKey });
+    }
+  }
+  return items;
+}
+
+async function validateGlossary() {
+  const errors = [];
+  const warnings = [];
+  let text;
+  try {
+    text = await readFile(glossaryPath, "utf8");
+  } catch {
+    errors.push("glossary: content/glossary/glossary.json is missing");
+    return { count: 0, errors, warnings };
+  }
+  let document;
+  try {
+    document = JSON.parse(text);
+  } catch (error) {
+    errors.push(`glossary: invalid JSON: ${String(error.message ?? error).split("\n")[0]}`);
+    return { count: 0, errors, warnings };
+  }
+  if (typeof document !== "object" || document === null || Array.isArray(document)) {
+    errors.push("glossary: root must be an object");
+    return { count: 0, errors, warnings };
+  }
+  const rootKeys = Object.keys(document);
+  for (const key of rootKeys) {
+    if (key !== "version" && key !== "entries") errors.push(`glossary: unknown top-level key '${key}'`);
+  }
+  if (document.version !== 1) errors.push("glossary: version must be 1");
+  if (!Array.isArray(document.entries) || document.entries.length === 0) {
+    errors.push("glossary: entries must be a non-empty array");
+    return { count: 0, errors, warnings };
+  }
+  const profiles = await loadLatestCareerProfiles();
+  const prepItems = await loadPrepBankItems();
+  const entryKeys = [
+    "id",
+    "term",
+    "aliases",
+    "definition",
+    "example",
+    "relatedTermIds",
+    "relatedCompetencies",
+    "sourceQuestionIds",
+  ];
+  const requiredKeys = entryKeys.filter((key) => key !== "example");
+  const ids = new Set();
+  const surfaces = new Map();
+  const entries = document.entries;
+  for (const [index, entry] of entries.entries()) {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      errors.push(`glossary entry ${index}: must be an object`);
+      continue;
+    }
+    for (const key of Object.keys(entry)) {
+      if (!entryKeys.includes(key)) errors.push(`glossary entry ${index}: unknown key '${key}'`);
+    }
+    for (const key of requiredKeys) {
+      if (!(key in entry)) errors.push(`glossary entry ${index}: missing required key '${key}'`);
+    }
+    const id = typeof entry.id === "string" ? entry.id : "";
+    const label = `glossary:${id || index}`;
+    if (typeof entry.id !== "string" || !glossarySlugPattern.test(entry.id) || entry.id.length < 2 || entry.id.length > 64) {
+      errors.push(`${label}: id must be a lowercase slug of 2 to 64 characters`);
+    }
+    if (id) {
+      if (ids.has(id)) errors.push(`${label}: duplicate id`);
+      ids.add(id);
+    }
+    if (typeof entry.term === "string") {
+      validateGlossaryText(`${label} term`, entry.term, errors);
+      addGlossarySurface(surfaces, entry.term, label, errors);
+    } else {
+      errors.push(`${label}: term must be a string`);
+    }
+    if (!Array.isArray(entry.aliases) || entry.aliases.length > 6) {
+      errors.push(`${label}: aliases must be an array of 0 to 6 strings`);
+    } else {
+      const seenAliases = new Set();
+      for (const alias of entry.aliases) {
+        if (typeof alias !== "string") {
+          errors.push(`${label}: alias must be a string`);
+          continue;
+        }
+        validateGlossaryText(`${label} alias`, alias, errors);
+        const lowered = alias.toLowerCase();
+        if (seenAliases.has(lowered)) errors.push(`${label}: duplicate alias '${alias}'`);
+        seenAliases.add(lowered);
+        addGlossarySurface(surfaces, alias, label, errors);
+      }
+    }
+    if (typeof entry.definition === "string") {
+      validateGlossaryProse(`${label} definition`, entry.definition, "definition", errors);
+    } else {
+      errors.push(`${label}: definition must be a string`);
+    }
+    if (entry.example !== undefined && entry.example !== null) {
+      if (typeof entry.example === "string") {
+        validateGlossaryProse(`${label} example`, entry.example, "example", errors);
+      } else {
+        errors.push(`${label}: example must be a string or null`);
+      }
+    }
+    if (!Array.isArray(entry.relatedTermIds) || entry.relatedTermIds.length > 6 || entry.relatedTermIds.some((item) => typeof item !== "string")) {
+      errors.push(`${label}: relatedTermIds must be an array of 0 to 6 strings`);
+    } else {
+      if (new Set(entry.relatedTermIds).size !== entry.relatedTermIds.length) {
+        errors.push(`${label}: relatedTermIds must be unique`);
+      }
+      for (const relatedId of entry.relatedTermIds) {
+        if (relatedId === id) errors.push(`${label}: relatedTermIds must not include itself`);
+      }
+    }
+    const pairs = [];
+    if (!Array.isArray(entry.relatedCompetencies) || entry.relatedCompetencies.length < 1 || entry.relatedCompetencies.length > 6) {
+      errors.push(`${label}: relatedCompetencies must be an array of 1 to 6 items`);
+    } else {
+      const seenPairs = new Set();
+      for (const related of entry.relatedCompetencies) {
+        if (typeof related !== "object" || related === null || Array.isArray(related)) {
+          errors.push(`${label}: relatedCompetencies item must be an object`);
+          continue;
+        }
+        for (const key of Object.keys(related)) {
+          if (key !== "profileKey" && key !== "competencyKey") {
+            errors.push(`${label}: unknown related competency key '${key}'`);
+          }
+        }
+        if (typeof related.profileKey !== "string" || typeof related.competencyKey !== "string") {
+          errors.push(`${label}: relatedCompetencies item needs profileKey and competencyKey`);
+          continue;
+        }
+        const pairKey = `${related.profileKey}\u0000${related.competencyKey}`;
+        if (seenPairs.has(pairKey)) errors.push(`${label}: duplicate related competency ${related.profileKey}/${related.competencyKey}`);
+        seenPairs.add(pairKey);
+        pairs.push(pairKey);
+        const profile = profiles.get(related.profileKey);
+        if (!profile) {
+          errors.push(`${label}: unknown profile '${related.profileKey}'`);
+        } else if (!(profile.competencies ?? []).some((competency) => competency.key === related.competencyKey)) {
+          errors.push(`${label}: unknown competency '${related.profileKey}/${related.competencyKey}'`);
+        }
+      }
+    }
+    if (!Array.isArray(entry.sourceQuestionIds) || entry.sourceQuestionIds.length < 1 || entry.sourceQuestionIds.length > 3 || entry.sourceQuestionIds.some((item) => typeof item !== "string")) {
+      errors.push(`${label}: sourceQuestionIds must be an array of 1 to 3 strings`);
+    } else {
+      if (new Set(entry.sourceQuestionIds).size !== entry.sourceQuestionIds.length) {
+        errors.push(`${label}: sourceQuestionIds must be unique`);
+      }
+      for (const sourceId of entry.sourceQuestionIds) {
+        const item = prepItems.get(sourceId);
+        if (!item) {
+          errors.push(`${label}: unknown source question '${sourceId}'`);
+          continue;
+        }
+        const pairKey = `${item.profileKey}\u0000${item.competencyKey}`;
+        if (!pairs.includes(pairKey)) {
+          errors.push(`${label}: source question '${sourceId}' is outside relatedCompetencies`);
+        }
+      }
+    }
+  }
+  for (const entry of entries) {
+    if (!entry || !Array.isArray(entry.relatedTermIds)) continue;
+    const label = `glossary:${entry.id ?? "?"}`;
+    for (const relatedId of entry.relatedTermIds) {
+      if (typeof relatedId === "string" && !ids.has(relatedId)) {
+        errors.push(`${label}: unknown related term '${relatedId}'`);
+      }
+    }
+  }
+  return { count: entries.length, errors, warnings };
+}
+
+function addGlossarySurface(surfaces, surface, label, errors) {
+  const key = surface.toLowerCase();
+  if (surfaces.has(key) && surfaces.get(key) !== label) {
+    errors.push(`${label}: duplicate term or alias '${surface}' already used by ${surfaces.get(key)}`);
+  } else {
+    surfaces.set(key, label);
+  }
+}
+
 const requested = process.argv.slice(2);
 const allFiles = (await readdir(prepDir)).filter((name) => name.endsWith(".json")).sort();
 const validateDrills = requested.length === 0 || requested.includes("drills");
@@ -421,6 +722,7 @@ let itemCount = 0;
 let codeItems = 0;
 let diagramItems = 0;
 let drillCount = 0;
+let glossaryCount = 0;
 
 for (const file of files) {
   const bank = JSON.parse(await readFile(path.join(prepDir, file), "utf8"));
@@ -513,5 +815,16 @@ if (validateDrills) {
   console.log(`drills: ${drills.length} drills, ${errors.length} errors, ${warnings.length} warnings`);
 }
 
-console.log(`Total: ${files.length} files, ${itemCount} items, ${drillCount} drills, ${codeItems} with code pairs, ${diagramItems} with diagrams, ${errorCount} errors, ${warningCount} warnings`);
+const validateGlossaryFile = requested.length === 0 || requested.includes("glossary");
+if (validateGlossaryFile) {
+  const glossary = await validateGlossary();
+  glossaryCount = glossary.count;
+  for (const message of glossary.errors) console.error(`ERROR ${message}`);
+  for (const message of glossary.warnings) console.warn(`WARN ${message}`);
+  errorCount += glossary.errors.length;
+  warningCount += glossary.warnings.length;
+  console.log(`glossary: ${glossary.count} entries, ${glossary.errors.length} errors, ${glossary.warnings.length} warnings`);
+}
+
+console.log(`Total: ${files.length} files, ${itemCount} items, ${drillCount} drills, ${glossaryCount} glossary entries, ${codeItems} with code pairs, ${diagramItems} with diagrams, ${errorCount} errors, ${warningCount} warnings`);
 if (errorCount > 0) process.exit(1);
