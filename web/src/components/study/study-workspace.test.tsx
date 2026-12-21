@@ -456,4 +456,59 @@ describe("StudyWorkspace", () => {
     );
     await waitFor(() => expect(recordsSection.queryByText("New insight.")).toBeNull());
   });
+
+  it("renders attempt history for a lesson with attempts and loads it only when opened", async () => {
+    const lesson = workspace().lessons[0];
+    const withAttempts = workspace({
+      lessons: [
+        {
+          ...lesson,
+          attemptCount: 2,
+          latestAttempt: {
+            id: "a2",
+            correctCount: 1,
+            totalCount: 2,
+            createdAt: "2026-12-20T00:00:00Z",
+            missedQuestionIds: ["q2"],
+          },
+        },
+      ],
+    });
+    apiFetchMock.mockResolvedValueOnce([
+      {
+        id: "a2",
+        studyLessonId: "lesson-1",
+        correctCount: 1,
+        totalCount: 2,
+        results: [
+          {
+            questionId: "q1",
+            selectedOptionIndex: 0,
+            correctOptionIndex: 0,
+            correct: true,
+            explanation: "Retries can duplicate.",
+          },
+        ],
+        missedQuestionIds: ["q2"],
+        createdAt: "2026-12-20T00:00:00Z",
+      },
+    ]);
+    render(
+      <StudyWorkspace
+        initial={withAttempts}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    expect(screen.getByText("Quiz attempts: 2 · Latest: 1/2")).toBeTruthy();
+    const toggle = screen.getByRole("button", { name: "Show attempt history (2)" });
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/study-lessons/lesson-1/quiz-attempts"),
+    );
+    expect(await screen.findByText(/Attempt 1: 1\/2/)).toBeTruthy();
+  });
 });

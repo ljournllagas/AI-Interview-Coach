@@ -9,6 +9,7 @@ import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailabl
 import { MarkdownEditor } from "@/components/markdown/markdown-editor";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { StudyQuiz } from "@/components/study/study-quiz";
+import { StudyQuizHistory } from "@/components/study/study-quiz-history";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -747,12 +748,19 @@ export function StudyWorkspace({
                         </p>
                       )}
                     </div>
-                    <div className="rounded-tile border border-border bg-background/50 p-3.5">
+                    <div className="flex flex-col gap-3 rounded-tile border border-border bg-background/50 p-3.5">
                       <StudyQuiz
                         lessonId={lesson.id}
                         quiz={lesson.quiz}
                         onAttempt={() => void reload().catch(() => undefined)}
                       />
+                      {lesson.attemptCount > 0 && (
+                        <StudyQuizHistory
+                          lessonId={lesson.id}
+                          quiz={lesson.quiz}
+                          attemptCount={lesson.attemptCount}
+                        />
+                      )}
                     </div>
                   </li>
                 ))}
