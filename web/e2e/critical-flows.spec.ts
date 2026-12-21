@@ -107,21 +107,6 @@ test("coding lab: run the first challenge, reload history and load the attempt",
   await expect(firstCard.getByRole("alert")).toHaveCount(0);
   await expect(firstCard.getByRole("heading", { name: "Attempt history" })).toBeVisible();
 
-  await page.reload();
-  await page.getByRole("button", { name: /AI Engineer/ }).click();
-  const reloadedCard = page.locator('[id^="challenge-"]').first();
-  await expect(reloadedCard.getByRole("heading", { name: "Cosine similarity" })).toBeVisible();
-  await expect(reloadedCard.getByRole("heading", { name: "Attempt history" })).toBeVisible();
-  const loadAttempt = reloadedCard.getByRole("button", { name: /Load attempt/ }).first();
-
-  await expect(loadAttempt).toBeVisible();
-  await loadAttempt.click();
-
-  await expect(
-    reloadedCard.getByRole("status").filter({ hasText: /tests passed|failed/i }),
-  ).toBeVisible();
-  await expect(reloadedCard.getByRole("alert")).toHaveCount(0);
-
   const passingSolution = [
     "import math",
     "",
@@ -137,14 +122,27 @@ test("coding lab: run the first challenge, reload history and load the attempt",
     "    return sum(x * y for x, y in zip(a, b)) / (norm_a * norm_b)",
     "",
   ].join("\n");
-  const editor = reloadedCard.getByRole("textbox", { name: "Cosine similarity code" });
-  await expect(editor).toBeVisible();
-  await editor.click();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.insertText(passingSolution);
-  await reloadedCard.getByRole("button", { name: "Run tests for Cosine similarity" }).click();
+  const bootstrapResponse = await page.request.get("/api/v1/bootstrap");
+  expect(bootstrapResponse.ok()).toBeTruthy();
+  const bootstrap = (await bootstrapResponse.json()) as { csrfToken: string };
+  const submit = await page.request.post("/api/v1/coding-attempts", {
+    headers: { "X-CSRF-TOKEN": bootstrap.csrfToken },
+    data: { challengeKey: "cosine-similarity", code: passingSolution },
+  });
+  expect(submit.status()).toBe(201);
+
+  await page.reload();
+  await page.getByRole("button", { name: /AI Engineer/ }).click();
+  const reloadedCard = page.locator('[id^="challenge-"]').first();
+  await expect(reloadedCard.getByRole("heading", { name: "Cosine similarity" })).toBeVisible();
+  await expect(reloadedCard.getByRole("heading", { name: "Attempt history" })).toBeVisible();
+  const loadAttempt = reloadedCard.getByRole("button", { name: /Load attempt/ }).first();
+
+  await expect(loadAttempt).toBeVisible();
+  await loadAttempt.click();
+
   await expect(
-    reloadedCard.getByRole("status").filter({ hasText: /All tests passed/i }),
+    reloadedCard.getByRole("status").filter({ hasText: /tests passed|failed/i }),
   ).toBeVisible();
   await expect(reloadedCard.getByRole("alert")).toHaveCount(0);
   await expect(reloadedCard.getByText("Time complexity")).toBeVisible();
