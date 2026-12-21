@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch, invalidateBootstrap, type AiAccess } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import type {
   CompleteInterviewResponse,
   InterviewDetail,
@@ -790,6 +791,42 @@ describe("InterviewRoom", () => {
     expect(await screen.findByText("Overall score: 7.4")).toBeTruthy();
     expect(screen.getByText("Explains trade-offs clearly")).toBeTruthy();
     expect(apiFetchMock).toHaveBeenCalledWith(`${interviewPath}/report`);
+  });
+
+  it("passes_rubric_band_guidance_to_the_report", async () => {
+    mockApi({
+      [`GET ${interviewPath}/report`]: () => reportView(),
+    });
+    const rubric: CareerProfileRubricStudy = {
+      key: "dotnet-backend-engineer",
+      version: 1,
+      rubricVersion: "r1",
+      dimensions: [
+        {
+          key: "system-design",
+          displayName: "System design",
+          weight: 0.25,
+          evidenceRequirement: "Show trade-offs.",
+          anchors: [
+            { band: "1-2", description: "Basic." },
+            { band: "7-8", description: "Strong." },
+            { band: "9-10", description: "Exceptional." },
+          ],
+        },
+      ],
+    };
+
+    render(
+      <InterviewRoom
+        transcript={transcriptOf("ended", [
+          turn({ answer: "I chose Postgres.", answerId: "answer-1" }),
+        ])}
+        rubric={rubric}
+      />,
+    );
+
+    expect(await screen.findByText("Band 7-8: Strong.")).toBeTruthy();
+    expect(screen.getByText("To reach band 9-10: Exceptional.")).toBeTruthy();
   });
 
   it("passes_current_study_hub_competency_keys_to_the_report", async () => {

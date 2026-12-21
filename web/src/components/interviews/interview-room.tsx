@@ -23,6 +23,7 @@ import { SignalWave } from "@/components/ui/signal-wave";
 import { sessionStatus } from "@/lib/interviews/status";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { planShares } from "@/lib/interviews/plan-shares";
@@ -98,12 +99,14 @@ export function InterviewRoom({
   competencyGuidance,
   codeLanguage = "csharp",
   studyHubCompetencyKeys,
+  rubric,
 }: {
   transcript: TranscriptView;
   profileName?: string;
   competencyGuidance?: StudyCompetencyGuidance[];
   codeLanguage?: "csharp" | "python";
   studyHubCompetencyKeys?: readonly string[] | null;
+  rubric?: CareerProfileRubricStudy | null;
 }) {
   const router = useRouter();
   const [state, setState] = useState(transcript);
@@ -563,6 +566,7 @@ export function InterviewRoom({
             profileName={profileName}
             competencyGuidance={competencyGuidance}
             studyHubCompetencyKeys={studyHubCompetencyKeys}
+            rubric={rubric}
           />
         )}
 

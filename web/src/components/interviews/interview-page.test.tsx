@@ -32,6 +32,7 @@ vi.mock("@/components/interviews/interview-room", () => ({
     competencyGuidance?: unknown;
     codeLanguage?: string;
     studyHubCompetencyKeys?: readonly string[] | null;
+    rubric?: unknown;
   }) => (
     <div
       data-testid="room"
@@ -39,6 +40,7 @@ vi.mock("@/components/interviews/interview-room", () => ({
       data-guidance={JSON.stringify(props.competencyGuidance ?? null)}
       data-code-language={props.codeLanguage ?? ""}
       data-study-hub={JSON.stringify(props.studyHubCompetencyKeys ?? null)}
+      data-rubric={JSON.stringify(props.rubric ?? null)}
     />
   ),
 }));
@@ -102,16 +104,37 @@ const readyInterview: InterviewDetail = {
   resumeExpiresAt: null,
 };
 
+const rubricFixture = {
+  key: "dotnet-backend-engineer",
+  version: 3,
+  rubricVersion: "r2",
+  dimensions: [
+    {
+      key: "technical_accuracy",
+      displayName: "Technical accuracy",
+      weight: 0.35,
+      evidenceRequirement: "Show worked reasoning.",
+      anchors: [
+        { band: "7-8", description: "Strong." },
+        { band: "9-10", description: "Exceptional." },
+      ],
+    },
+  ],
+};
+
 function mockInterview(
   interview: InterviewDetail,
   options: {
     failCompetencies?: boolean;
     failCurrentCompetencies?: boolean;
     failProfileDetail?: boolean;
+    failRubric?: boolean;
+    rubric?: unknown;
     profiles?: { key: string; displayName: string }[];
     profileDetail?: { codingCapabilities?: unknown };
   } = {},
 ) {
+  const rubricPath = `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}/rubric?version=${interview.profileVersionNumber}`;
   serverApiJsonOrNullMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/career-profiles/dotnet-backend-engineer/competencies") {
       if (options.failCurrentCompetencies) return null as never;
@@ -138,6 +161,9 @@ function mockInterview(
       case "/api/v1/career-profiles/dotnet-backend-engineer/competencies?version=1":
         if (options.failCompetencies) throw new Error("competencies unavailable");
         return competenciesFixture as never;
+      case rubricPath:
+        if (options.failRubric) throw new Error("rubric unavailable");
+        return (options.rubric ?? null) as never;
       case "/api/v1/interviews/interview-1/transcript":
         return { interview, turns: [] } as never;
       default:
@@ -231,6 +257,7 @@ describe("InterviewPage", () => {
     expect(
       serverApiJsonMock.mock.calls.some(([path]) => path.includes("/competencies")),
     ).toBe(false);
+    expect(serverApiJsonMock.mock.calls.some(([path]) => path.includes("/rubric"))).toBe(false);
     expect(serverApiJsonOrNullMock).not.toHaveBeenCalled();
   });
 
@@ -280,6 +307,59 @@ describe("InterviewPage", () => {
     expect(JSON.parse(room.getAttribute("data-study-hub") ?? "null")).toEqual([
       "dotnet.async-concurrency",
     ]);
+  });
+
+  it("ended_interview_requests_exact_version_rubric_and_passes_it_to_room", async () => {
+    mockInterview(
+      {
+        ...readyInterview,
+        status: "ended",
+        profileVersionNumber: 3,
+        startedAt: "2026-12-14T00:00:00Z",
+        endedAt: "2026-12-14T00:30:00Z",
+      },
+      {
+        profiles: [{ key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" }],
+        rubric: rubricFixture,
+      },
+    );
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    const expectedPath = "/api/v1/career-profiles/dotnet-backend-engineer/rubric?version=3";
+    expect(serverApiJsonMock.mock.calls.map(([path]) => path)).toContain(expectedPath);
+    const room = screen.getByTestId("room");
+    expect(JSON.parse(room.getAttribute("data-rubric") ?? "null")).toEqual(rubricFixture);
+  });
+
+  it("ended_interview_tolerates_rubric_failure", async () => {
+    mockInterview(
+      {
+        ...readyInterview,
+        status: "ended",
+        startedAt: "2026-12-14T00:00:00Z",
+        endedAt: "2026-12-14T00:30:00Z",
+      },
+      { failRubric: true },
+    );
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    const room = screen.getByTestId("room");
+    expect(JSON.parse(room.getAttribute("data-rubric") ?? "null")).toBeNull();
+    expect(serverApiJsonMock.mock.calls.map(([path]) => path)).toContain(
+      "/api/v1/career-profiles/dotnet-backend-engineer/rubric?version=1",
+    );
   });
 
   it("ended_interview_tolerates_competencies_failure", async () => {
@@ -371,6 +451,9 @@ describe("InterviewPage", () => {
     expect(serverApiJsonMock.mock.calls.map(([path]) => path)).not.toContain(
       "/api/v1/career-profiles/dotnet-backend-engineer/competencies",
     );
+    expect(
+      serverApiJsonMock.mock.calls.some(([path]) => path.includes("/rubric")),
+    ).toBe(false);
     expect(serverApiJsonOrNullMock).not.toHaveBeenCalled();
   });
 

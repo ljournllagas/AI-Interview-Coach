@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
+import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import type { StudyCompetencyGuidance } from "@/lib/interviews/study-prompt";
 import type {
   ComparableInterview,
@@ -171,6 +172,29 @@ function report(overrides: Partial<InterviewReportView> = {}): InterviewReportVi
   };
 }
 
+function rubricFor(
+  dimensions: Array<{ key: string; displayName: string }>,
+): CareerProfileRubricStudy {
+  return {
+    key: "dotnet-backend-engineer",
+    version: 1,
+    rubricVersion: "r1",
+    dimensions: dimensions.map(({ key, displayName }) => ({
+      key,
+      displayName,
+      weight: 0.25,
+      evidenceRequirement: "Show worked reasoning.",
+      anchors: [
+        { band: "1-2", description: "Early signals." },
+        { band: "3-4", description: "Developing." },
+        { band: "5-6", description: "Solid." },
+        { band: "7-8", description: "Strong anchor." },
+        { band: "9-10", description: "Exceptional anchor." },
+      ],
+    })),
+  };
+}
+
 function renderReport(
   value: InterviewReportView | null | undefined,
   options: {
@@ -184,6 +208,7 @@ function renderReport(
     profileName?: string;
     competencyGuidance?: StudyCompetencyGuidance[];
     studyHubCompetencyKeys?: readonly string[] | null;
+    rubric?: CareerProfileRubricStudy | null;
   } = {},
 ) {
   return render(
@@ -200,6 +225,7 @@ function renderReport(
       profileName={options.profileName}
       competencyGuidance={options.competencyGuidance}
       studyHubCompetencyKeys={options.studyHubCompetencyKeys}
+      rubric={options.rubric}
     />,
   );
 }
@@ -621,6 +647,118 @@ describe("ReportView", () => {
     const item = screen.getAllByText("How would you test it?")[0].closest("li");
     expect(item).toBeTruthy();
     expect(item?.textContent).toContain("Covered the happy path, not the failure cases.");
+  });
+
+  it("explains_the_band_and_next_band_for_report_and_question_dimensions", () => {
+    const { container } = renderReport(
+      report({
+        report: document({
+          dimensions: [
+            dimension({
+              key: "technical_accuracy",
+              displayName: "Technical accuracy",
+              score: 7,
+            }),
+          ],
+        }),
+        evaluations: [
+          evaluation({
+            dimensions: [
+              dimension({
+                key: "technical_accuracy",
+                displayName: "Technical accuracy",
+                score: 7,
+                evidence: "Explained the trade-off.",
+              }),
+            ],
+          }),
+        ],
+      }),
+      {
+        rubric: rubricFor([
+          { key: "technical_accuracy", displayName: "Technical accuracy" },
+        ]),
+      },
+    );
+
+    const dimensions = container.querySelector("#report-dimensions");
+    expect(dimensions).toBeTruthy();
+    expect(
+      dimensions?.querySelector('section[aria-label="Rubric guidance for Technical accuracy"]')
+        ?.textContent,
+    ).toContain("Band 7-8: Strong anchor.");
+    expect(
+      dimensions?.querySelector('section[aria-label="Rubric guidance for Technical accuracy"]')
+        ?.textContent,
+    ).toContain("To reach band 9-10: Exceptional anchor.");
+
+    const scores = screen.getByRole("list", { name: "Dimension scores" });
+    expect(within(scores).getByText("Band 7-8: Strong anchor.")).toBeTruthy();
+    expect(within(scores).getByText("To reach band 9-10: Exceptional anchor.")).toBeTruthy();
+  });
+
+  it("explains_language_dimensions_in_both_responsive_evidence_cells", () => {
+    const { container } = renderReport(
+      report({
+        report: document({
+          dimensions: [
+            dimension({
+              key: "communication_clarity",
+              displayName: "Communication clarity",
+              score: 7,
+            }),
+          ],
+        }),
+        evaluations: [],
+      }),
+      {
+        rubric: rubricFor([
+          { key: "communication_clarity", displayName: "Communication clarity" },
+        ]),
+      },
+    );
+
+    const sections = container.querySelectorAll(
+      'section[aria-label="Rubric guidance for Communication clarity"]',
+    );
+    expect(sections).toHaveLength(2);
+    expect(screen.getAllByText("Band 7-8: Strong anchor.")).toHaveLength(2);
+    expect(screen.getAllByText("To reach band 9-10: Exceptional anchor.")).toHaveLength(2);
+  });
+
+  it("shows_no_explainer_for_an_unassessed_dimension_or_missing_rubric", () => {
+    const unassessed = renderReport(
+      report({
+        report: document({
+          dimensions: [
+            dimension({
+              key: "technical_accuracy",
+              displayName: "Technical accuracy",
+              assessed: false,
+              score: null,
+            }),
+          ],
+        }),
+        evaluations: [],
+      }),
+      {
+        rubric: rubricFor([
+          { key: "technical_accuracy", displayName: "Technical accuracy" },
+        ]),
+      },
+    );
+
+    expect(
+      unassessed.container.querySelector('section[aria-label^="Rubric guidance for"]'),
+    ).toBeNull();
+    unassessed.unmount();
+
+    for (const rubric of [undefined, null]) {
+      const rendered = renderReport(report(), { rubric });
+      expect(rendered.container.querySelector('section[aria-label^="Rubric guidance for"]')).toBeNull();
+      expect(screen.getByText("Overall score: 7.4")).toBeTruthy();
+      rendered.unmount();
+    }
   });
 
   it("shows_an_error_from_a_failed_refresh", () => {

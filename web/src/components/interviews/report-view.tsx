@@ -22,12 +22,14 @@ import { Fragment, useEffect, useState } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
+import { RubricBandExplainer } from "@/components/rubric/rubric-band-explainer";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { competencyHubHref } from "@/lib/career-profiles/links";
+import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
 import {
@@ -75,6 +77,7 @@ export function ReportView({
   profileName,
   competencyGuidance,
   studyHubCompetencyKeys,
+  rubric,
 }: {
   interview: InterviewDetail;
   turns?: TurnView[];
@@ -88,6 +91,7 @@ export function ReportView({
   profileName?: string;
   competencyGuidance?: StudyCompetencyGuidance[];
   studyHubCompetencyKeys?: readonly string[] | null;
+  rubric?: CareerProfileRubricStudy | null;
 }) {
   const router = useRouter();
   const { aiAccess } = useAiAccess();
@@ -527,6 +531,14 @@ export function ReportView({
                         </a>
                       )}
                     </p>
+                    {dimension.assessed && dimension.score !== null && (
+                      <RubricBandExplainer
+                        rubric={rubric}
+                        dimensionKey={dimension.key}
+                        displayName={dimension.displayName}
+                        score={dimension.score}
+                      />
+                    )}
                   </div>
                 ))}
               </div>
@@ -580,6 +592,14 @@ export function ReportView({
                             >
                               View questions
                             </a>
+                            {dimension.assessed && dimension.score !== null && (
+                              <RubricBandExplainer
+                                rubric={rubric}
+                                dimensionKey={dimension.key}
+                                displayName={dimension.displayName}
+                                score={dimension.score}
+                              />
+                            )}
                           </td>
                         </tr>
                         <tr className="md:hidden">
@@ -591,6 +611,14 @@ export function ReportView({
                             >
                               View questions
                             </a>
+                            {dimension.assessed && dimension.score !== null && (
+                              <RubricBandExplainer
+                                rubric={rubric}
+                                dimensionKey={dimension.key}
+                                displayName={dimension.displayName}
+                                score={dimension.score}
+                              />
+                            )}
                           </td>
                         </tr>
                       </Fragment>
@@ -831,6 +859,14 @@ export function ReportView({
                                         <p className="text-sm text-pretty text-text-secondary">
                                           {dimension.evidence}
                                         </p>
+                                      )}
+                                      {dimension.assessed && dimension.score !== null && (
+                                        <RubricBandExplainer
+                                          rubric={rubric}
+                                          dimensionKey={dimension.key}
+                                          displayName={dimension.displayName}
+                                          score={dimension.score}
+                                        />
                                       )}
                                     </li>
                                   ))}
