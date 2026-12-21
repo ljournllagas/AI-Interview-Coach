@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10-round-2 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10-round-2 (from main)
 
 **Goal:** Explain every scored rubric dimension using its exact band anchor and the next band's anchor: resolve the rubric for the exact Career Profile version on reports and Practice Drills, use one shared client helper to map a score to its defined band and next band, and render the explanation on the report, Progress dimension breakdown and Practice Drill scores without changing any score, mastery, Proficiency, review scheduling, AI behavior or persistence.
 
