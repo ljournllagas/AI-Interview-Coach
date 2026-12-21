@@ -8,8 +8,10 @@ import { Header, ThemeToggle } from "./header";
 import { isCurrent, navItems, pageShortTitle, pageTitle } from "./nav";
 import { Sidebar } from "./sidebar";
 
+const { pathnameState } = vi.hoisted(() => ({ pathnameState: { current: "/" } }));
+
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
+  usePathname: () => pathnameState.current,
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
@@ -24,6 +26,7 @@ function renderShell() {
 
 afterEach(() => {
   cleanup();
+  pathnameState.current = "/";
   window.localStorage.clear();
   document.cookie = "sidebar-collapsed=; path=/; max-age=0";
 });
@@ -162,6 +165,27 @@ describe("AppShell", () => {
     expect(
       within(screen.getByRole("dialog")).getByRole("link", { name: "Settings" }),
     ).toBeTruthy();
+  });
+
+  it("review_route_matches_dashboard_and_titles", () => {
+    const dashboard = navItems.find((entry) => entry.href === "/")!;
+
+    expect(isCurrent(dashboard, "/review")).toBe(true);
+    for (const item of navItems.filter((entry) => entry.href !== "/")) {
+      expect(isCurrent(item, "/review")).toBe(false);
+    }
+    expect(pageTitle("/review")).toBe("Today's review");
+    expect(pageShortTitle("/review")).toBe("Review");
+  });
+
+  it("renders_dashboard_current_on_review_without_a_new_nav_link", () => {
+    pathnameState.current = "/review";
+    renderShell();
+
+    const nav = within(screen.getByRole("navigation", { name: "Main" }));
+    expect(nav.getByRole("link", { name: "Dashboard" }).getAttribute("aria-current")).toBe("page");
+    expect(nav.queryByRole("link", { name: /Review/i })).toBeNull();
+    expect(nav.getAllByRole("link")).toHaveLength(navItems.length);
   });
 
   it("local_theme_toggle_switches_the_document_without_calling_the_api", () => {

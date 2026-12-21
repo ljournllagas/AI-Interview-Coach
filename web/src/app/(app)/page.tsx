@@ -18,6 +18,7 @@ import { redirect } from "next/navigation";
 
 import { AiAccessNotice } from "@/components/ai/ai-unavailable-notice";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { ReviewQueueCard } from "@/components/review/review-queue-card";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -40,6 +41,7 @@ import { loadCompletedReports } from "@/lib/interviews/reports";
 import { sessionStatus } from "@/lib/interviews/status";
 import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
 import type { LearningPlanView } from "@/lib/progress/types";
+import type { ReviewQueueView } from "@/lib/review/types";
 import type { StudyWorkspaceSummary } from "@/lib/study/types";
 
 const consentLabels = {
@@ -93,10 +95,11 @@ export default async function DashboardPage() {
   }
 
   const displayName = profile.displayName?.trim();
-  const [careerProfiles, studyWorkspaces, codingChallenges] = await Promise.all([
+  const [careerProfiles, studyWorkspaces, codingChallenges, reviewQueue] = await Promise.all([
     serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
     serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces").catch(() => []),
     serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(() => []),
+    serverApiJson<ReviewQueueView>("/api/v1/review").catch(() => null),
   ]);
   const profileList = Array.isArray(careerProfiles) ? careerProfiles : [];
   const workspaceList = Array.isArray(studyWorkspaces) ? studyWorkspaces : [];
@@ -547,6 +550,10 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       )}
+
+      <section aria-label="Due for review">
+        <ReviewQueueCard initialQueue={reviewQueue} />
+      </section>
 
       {(completed.length > 0 || latestReport !== undefined) && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">

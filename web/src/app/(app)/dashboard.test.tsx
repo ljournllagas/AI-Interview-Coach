@@ -6,6 +6,7 @@ import type { Bootstrap } from "@/lib/api/client";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
 import type { InterviewHistoryItem } from "@/lib/interviews/types";
+import type { ReviewQueueView } from "@/lib/review/types";
 
 import DashboardPage from "./page";
 
@@ -76,14 +77,46 @@ function interview(status: InterviewHistoryItem["status"]): InterviewHistoryItem
   };
 }
 
+const emptyReviewQueue: ReviewQueueView = {
+  today: "2026-12-21",
+  totalCount: 0,
+  counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+  nextReviewAt: null,
+  items: [],
+};
+
+function reviewItem(
+  source: string,
+  itemKey: string,
+  title: string,
+): ReviewQueueView["items"][number] {
+  return {
+    source,
+    itemKey,
+    profileKey: "dotnet-backend-engineer",
+    profileDisplayName: ".NET Backend Engineer",
+    competencyKey: "dotnet.async-concurrency",
+    competencyDisplayName: "Async and concurrency",
+    title,
+    description: "Review due — practice this competency again.",
+    dueAt: "2026-12-20T04:00:00Z",
+    drillId: null,
+    studyWorkspaceId: null,
+    studyLessonId: null,
+    quizQuestionId: null,
+  };
+}
+
 function apiReturns(
   displayName: string | null,
   overrides: Partial<Bootstrap> = {},
   interviews: InterviewHistoryItem[] = [],
+  reviewQueue: ReviewQueueView = emptyReviewQueue,
 ) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/developer-profile") return { displayName };
     if (path === "/api/v1/interviews") return interviews;
+    if (path === "/api/v1/review") return reviewQueue;
     return { ...bootstrap, ...overrides };
   });
 }
@@ -246,6 +279,7 @@ describe("DashboardPage", () => {
         ];
       }
 
+      if (path === "/api/v1/review") return emptyReviewQueue;
       return bootstrap;
     });
 
@@ -282,6 +316,7 @@ describe("DashboardPage", () => {
         };
       }
 
+      if (path === "/api/v1/review") return emptyReviewQueue;
       return bootstrap;
     });
 
@@ -320,6 +355,7 @@ describe("DashboardPage", () => {
       if (path === "/api/v1/coding-challenges") {
         return [{ careerProfileKey: "dotnet-backend-engineer" }];
       }
+      if (path === "/api/v1/review") return emptyReviewQueue;
       if (path.startsWith("/api/v1/learning-plan")) {
         return {
           careerProfileKey: "dotnet-backend-engineer",
@@ -381,6 +417,7 @@ describe("DashboardPage", () => {
         return { displayName: "Riley", defaultTargetLevel: "mid" };
       }
       if (path === "/api/v1/interviews") return [];
+      if (path === "/api/v1/review") return emptyReviewQueue;
       if (path === "/api/v1/career-profiles") {
         return [
           {
@@ -456,6 +493,7 @@ describe("DashboardPage", () => {
       if (path === "/api/v1/coding-challenges") {
         return [{ careerProfileKey: "dotnet-backend-engineer" }];
       }
+      if (path === "/api/v1/review") return emptyReviewQueue;
       if (path.startsWith("/api/v1/learning-plan")) {
         return {
           careerProfileKey: "dotnet-backend-engineer",
@@ -527,6 +565,7 @@ describe("DashboardPage", () => {
           },
         ];
       }
+      if (path === "/api/v1/review") return emptyReviewQueue;
       if (path === "/api/v1/learning-plan?careerProfileKey=dotnet-backend-engineer") {
         return {
           careerProfileKey: "dotnet-backend-engineer",
@@ -570,5 +609,70 @@ describe("DashboardPage", () => {
       screen.getByRole("link", { name: /Continue studying: Distributed systems/ }).getAttribute("href"),
     ).toBe("/study/ws-1");
     expect(screen.queryByText("Interviews completed")).toBeNull();
+  });
+
+  it("shows_the_review_card_with_counts_previews_and_review_link", async () => {
+    apiReturns("Ada", {}, [], {
+      today: "2026-12-21",
+      totalCount: 6,
+      counts: { learningPlan: 2, quizMiss: 1, drill: 3, total: 6 },
+      nextReviewAt: null,
+      items: [
+        reviewItem("learning_plan", "lp-1", "First preview"),
+        reviewItem("quiz_miss", "qm-1", "Second preview"),
+        reviewItem("drill", "dr-1", "Third preview"),
+        reviewItem("drill", "dr-2", "Fourth preview"),
+      ],
+    });
+
+    render(await DashboardPage());
+
+    expect(screen.getByRole("heading", { name: "Due for review" })).toBeTruthy();
+    expect(screen.getByText("6 due today")).toBeTruthy();
+    expect(screen.getByText("2 learning plans · 1 quiz miss · 3 drills")).toBeTruthy();
+    expect(screen.getByText("First preview")).toBeTruthy();
+    expect(screen.getByText("Second preview")).toBeTruthy();
+    expect(screen.getByText("Third preview")).toBeTruthy();
+    expect(screen.queryByText("Fourth preview")).toBeNull();
+    expect(screen.getByText("Learning plan")).toBeTruthy();
+    expect(screen.getByText("Quiz question")).toBeTruthy();
+    expect(screen.getByText("Interview drill")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Open today's review/ }).getAttribute("href"),
+    ).toBe("/review");
+  });
+
+  it("shows_the_review_empty_copy_with_and_without_a_next_review_date", async () => {
+    const nextReviewAt = "2026-12-24T04:00:00Z";
+    apiReturns("Ada", {}, [], {
+      ...emptyReviewQueue,
+      nextReviewAt,
+    });
+
+    render(await DashboardPage());
+    expect(
+      screen.getByText(`Nothing due today; next review on ${formatManilaDate(nextReviewAt)}.`),
+    ).toBeTruthy();
+
+    cleanup();
+    apiReturns("Ada", {}, [], emptyReviewQueue);
+    render(await DashboardPage());
+    expect(screen.getByText("Nothing due today.")).toBeTruthy();
+  });
+
+  it("falls_back_to_the_review_card_retry_alert_when_the_review_fetch_fails", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { displayName: "Ada" };
+      if (path === "/api/v1/interviews") return [];
+      if (path === "/api/v1/review") throw new Error("offline");
+      return { ...bootstrap, profileComplete: true, aiConsentState: "current" };
+    });
+
+    render(await DashboardPage());
+
+    expect(screen.getByText("Couldn't load today's review. Try again.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Welcome back, Ada" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recent interviews" })).toBeTruthy();
   });
 });

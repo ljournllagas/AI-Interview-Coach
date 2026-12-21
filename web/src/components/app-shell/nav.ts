@@ -22,7 +22,12 @@ export type NavItem = {
 };
 
 export const navItems: readonly NavItem[] = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  {
+    href: "/",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    match: (pathname) => pathname === "/" || pathname === "/review",
+  },
   {
     href: "/career-profiles",
     label: "Career Profiles",
@@ -103,6 +108,7 @@ export function navFor(openInterviewId?: string | null): readonly NavItem[] {
 
 export const pageTitles: { match: (pathname: string) => boolean; title: string }[] = [
   { match: (pathname) => pathname === "/", title: "Dashboard" },
+  { match: (pathname) => pathname === "/review", title: "Today's review" },
   { match: (pathname) => pathname.startsWith("/career-profiles"), title: "Career Profiles" },
   { match: (pathname) => pathname.startsWith("/study"), title: "Study" },
   { match: (pathname) => pathname === "/interviews/new", title: "New Interview" },
@@ -129,6 +135,7 @@ export function pageTitle(pathname: string): string {
  * qualifier there instead of being cut mid-word.
  */
 export function pageShortTitle(pathname: string): string {
+  if (pathname === "/review") return "Review";
   if (pathname.startsWith("/career-profiles")) return "Profiles";
   if (pathname.startsWith("/study")) return "Study";
   if (pathname === "/interviews/new") return "New";
