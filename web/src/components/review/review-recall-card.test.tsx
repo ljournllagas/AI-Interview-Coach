@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
+import { drillsForProfile } from "@/lib/drills/interview-drills";
 import type { ReviewItemView } from "@/lib/review/types";
 import type { StudyQuizAnswerResultView } from "@/lib/study/types";
 
@@ -78,6 +79,37 @@ function progressRow(overrides: Record<string, unknown> = {}) {
     rating: "needs-practice",
     answerDraft: "my draft",
     saved: true,
+    updatedAt: "2026-12-20T00:00:00Z",
+    ...overrides,
+  };
+}
+
+const drillSuffix = "A confidently wrong RAG answer";
+const drillPutPath = "/api/v1/interview-drill-progress/ai-engineer/ai-rag-retrieval-quality";
+const ragDrill = drillsForProfile("ai-engineer").find((drill) => drill.id === "ai-rag-retrieval-quality")!;
+
+function drillItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
+  return baseItem({
+    source: "drill",
+    itemKey: "ai-engineer:ai-rag-retrieval-quality",
+    profileKey: "ai-engineer",
+    profileDisplayName: "AI Engineer",
+    competencyKey: "ai.retrieval-search",
+    competencyDisplayName: "Retrieval and search",
+    title: drillSuffix,
+    description: "Rated Needs more practice.",
+    dueAt: "2026-12-20T06:00:00Z",
+    drillId: "ai-rag-retrieval-quality",
+    ...overrides,
+  });
+}
+
+function drillProgressRow(overrides: Record<string, unknown> = {}) {
+  return {
+    profileKey: "ai-engineer",
+    drillId: "ai-rag-retrieval-quality",
+    competencyKey: "ai.retrieval-search",
+    rating: "needs-practice",
     updatedAt: "2026-12-20T00:00:00Z",
     ...overrides,
   };
@@ -616,6 +648,228 @@ describe("ReviewRecallCard Prep Bank recall", () => {
 
     for (const item of cases) {
       const { container, unmount } = render(<ReviewRecallCard item={item} ariaSuffix={prepSuffix} />);
+      expect(screen.queryByRole("button")).toBeNull();
+      expect(container.textContent).toBe("");
+      unmount();
+    }
+  });
+});
+
+describe("ReviewRecallCard Interview Drill recall", () => {
+  it("keeps prompt, key points and outline hidden and loads progress lazily on expansion", async () => {
+    const pending = deferred<unknown>();
+    apiFetchMock.mockReturnValueOnce(pending.promise);
+    render(<ReviewRecallCard item={drillItem()} ariaSuffix={drillSuffix} />);
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByText(ragDrill.prompt)).toBeNull();
+    expect(screen.queryByText(ragDrill.keyPoints[0])).toBeNull();
+    expect(screen.queryByRole("region", { name: "Model outline" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${drillSuffix}` }));
+
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interview-drill-progress");
+    expect(screen.getByText(ragDrill.prompt)).toBeTruthy();
+    expect(screen.getByRole("button", { name: `Reveal key points ${drillSuffix}` })).toBeTruthy();
+    expect(screen.getByText("Loading saved drill progress.").getAttribute("role")).toBe("status");
+    expect(
+      (
+        screen.getByRole("button", {
+          name: `Needs more practice ${drillSuffix}`,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: `Solid ${drillSuffix}` }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: `Strong ${drillSuffix}` }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.queryByText(ragDrill.keyPoints[0])).toBeNull();
+
+    pending.resolve([drillProgressRow()]);
+
+    expect(await screen.findByText("Saved rating: Needs more practice")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: `Needs more practice ${drillSuffix}` })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      (screen.getByRole("button", { name: `Solid ${drillSuffix}` }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
+  it("reveals key points then model outline and hides both when key points are hidden", async () => {
+    apiFetchMock.mockResolvedValueOnce([drillProgressRow()]);
+    render(<ReviewRecallCard item={drillItem()} ariaSuffix={drillSuffix} />);
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${drillSuffix}` }));
+    expect(await screen.findByText("Saved rating: Needs more practice")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Reveal key points ${drillSuffix}` }));
+
+    expect(screen.getByRole("region", { name: "Key points" })).toBeTruthy();
+    expect(screen.getByText(ragDrill.keyPoints[0])).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Model outline" })).toBeNull();
+    const revealOutline = screen.getByRole("button", {
+      name: `Reveal model outline ${drillSuffix}`,
+    });
+    expect(revealOutline.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(revealOutline);
+
+    const outline = screen.getByRole("region", { name: "Model outline" });
+    expect(screen.getByRole("heading", { level: 4, name: "Model outline" })).toBeTruthy();
+    expect(outline.textContent).toContain("RAG means retrieval-augmented generation");
+    expect(outline.textContent).toContain(`Follow-up: ${ragDrill.followUp}`);
+    expect(screen.getByRole("button", { name: `Hide model outline ${drillSuffix}` })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Hide key points ${drillSuffix}` }));
+
+    expect(screen.queryByRole("region", { name: "Key points" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Model outline" })).toBeNull();
+    expect(screen.queryByText(ragDrill.keyPoints[0])).toBeNull();
+    expect(screen.queryByRole("button", { name: /model outline/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: `Reveal key points ${drillSuffix}` }));
+
+    expect(screen.getByRole("region", { name: "Key points" })).toBeTruthy();
+    const reopened = screen.getByRole("button", { name: `Reveal model outline ${drillSuffix}` });
+    expect(reopened.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("region", { name: "Model outline" })).toBeNull();
+  });
+
+  it("rates solid and refreshes the queue", async () => {
+    const onItemChanged = vi.fn();
+    apiFetchMock
+      .mockResolvedValueOnce([drillProgressRow()])
+      .mockResolvedValueOnce(
+        drillProgressRow({ rating: "solid", updatedAt: "2026-12-21T01:00:00Z" }),
+      );
+    render(
+      <ReviewRecallCard
+        item={drillItem()}
+        ariaSuffix={drillSuffix}
+        onItemChanged={onItemChanged}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${drillSuffix}` }));
+    expect(await screen.findByText("Saved rating: Needs more practice")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Solid ${drillSuffix}` }));
+
+    expect(await screen.findByText("Saved rating: Solid")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(drillPutPath, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating: "solid" }),
+    });
+    expect(
+      screen.getByRole("button", { name: `Solid ${drillSuffix}` }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(onItemChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-rates needs more practice without refreshing the queue", async () => {
+    const onItemChanged = vi.fn();
+    apiFetchMock
+      .mockResolvedValueOnce([drillProgressRow()])
+      .mockResolvedValueOnce(
+        drillProgressRow({ rating: "needs-practice", updatedAt: "2026-12-21T01:00:00Z" }),
+      );
+    render(
+      <ReviewRecallCard
+        item={drillItem()}
+        ariaSuffix={drillSuffix}
+        onItemChanged={onItemChanged}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${drillSuffix}` }));
+    expect(await screen.findByText("Saved rating: Needs more practice")).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: `Needs more practice ${drillSuffix}` }),
+    );
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(drillPutPath, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating: "needs-practice" }),
+      }),
+    );
+    await Promise.resolve();
+    expect(screen.getByText("Saved rating: Needs more practice")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: `Needs more practice ${drillSuffix}` })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(onItemChanged).not.toHaveBeenCalled();
+  });
+
+  it("keeps prior state and shows an alert when rating fails", async () => {
+    const onItemChanged = vi.fn();
+    apiFetchMock
+      .mockResolvedValueOnce([drillProgressRow()])
+      .mockRejectedValueOnce(new Error("offline"));
+    render(
+      <ReviewRecallCard
+        item={drillItem()}
+        ariaSuffix={drillSuffix}
+        onItemChanged={onItemChanged}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${drillSuffix}` }));
+    expect(await screen.findByText("Saved rating: Needs more practice")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Solid ${drillSuffix}` }));
+
+    expect(await screen.findByText("Couldn't save your rating. Try again.")).toBeTruthy();
+    expect(screen.getByText("Saved rating: Needs more practice")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: `Needs more practice ${drillSuffix}` })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      screen.getByRole("button", { name: `Solid ${drillSuffix}` }).getAttribute("aria-pressed"),
+    ).toBe("false");
+    expect(onItemChanged).not.toHaveBeenCalled();
+  });
+
+  it("shows a progress load error with retry and disables ratings until ready", async () => {
+    apiFetchMock
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce([drillProgressRow()]);
+    render(<ReviewRecallCard item={drillItem()} ariaSuffix={drillSuffix} />);
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${drillSuffix}` }));
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByText("Couldn't load saved drill progress. Try again.")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: `Solid ${drillSuffix}` }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: `Retry saved drill progress ${drillSuffix}` }));
+
+    expect(await screen.findByText("Saved rating: Needs more practice")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+    expect(
+      (screen.getByRole("button", { name: `Solid ${drillSuffix}` }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
+  it("renders nothing for unknown drills or missing ids", () => {
+    const cases: ReviewItemView[] = [
+      drillItem({ drillId: "unknown-drill" }),
+      drillItem({ profileKey: "missing-profile" }),
+      drillItem({ profileKey: " " }),
+      drillItem({ drillId: "" }),
+    ];
+
+    for (const item of cases) {
+      const { container, unmount } = render(<ReviewRecallCard item={item} ariaSuffix={drillSuffix} />);
       expect(screen.queryByRole("button")).toBeNull();
       expect(container.textContent).toBe("");
       unmount();

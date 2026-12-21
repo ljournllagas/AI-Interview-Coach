@@ -6,6 +6,18 @@ import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import {
+  drillRatingOption,
+  drillRatingOptions,
+  drillsForProfile,
+  type DrillRating,
+  type InterviewDrill,
+} from "@/lib/drills/interview-drills";
+import {
+  loadDrillProgress,
+  saveDrillRating,
+  type DrillProgressEntry,
+} from "@/lib/drills/progress";
 import { loadPrepBankProgress, savePrepBankProgress } from "@/lib/prep-bank/progress";
 import {
   EMPTY_PREP_BANK_PROGRESS_ENTRY,
@@ -81,6 +93,24 @@ export function ReviewRecallCard({
         profileKey={profileKey}
         itemKey={itemKey}
         content={content}
+        title={item.title}
+        ariaSuffix={ariaSuffix}
+        onItemChanged={onItemChanged}
+      />
+    );
+  }
+
+  if (item.source === "drill") {
+    const profileKey = nonEmpty(item.profileKey);
+    const drillId = nonEmpty(item.drillId);
+    if (!profileKey || !drillId) return null;
+    const drill = drillsForProfile(profileKey).find((row) => row.id === drillId);
+    if (!drill) return null;
+    return (
+      <DrillRecall
+        profileKey={profileKey}
+        drillId={drillId}
+        drill={drill}
         title={item.title}
         ariaSuffix={ariaSuffix}
         onItemChanged={onItemChanged}
@@ -528,6 +558,245 @@ function PrepBankRecall({
                     <p className="text-xs text-text-muted">{content.source.publisher}</p>
                   </section>
                 </>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DrillRecall({
+  profileKey,
+  drillId,
+  drill,
+  title,
+  ariaSuffix,
+  onItemChanged,
+}: {
+  profileKey: string;
+  drillId: string;
+  drill: InterviewDrill;
+  title: string;
+  ariaSuffix: string;
+  onItemChanged?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [showPoints, setShowPoints] = useState(false);
+  const [showOutline, setShowOutline] = useState(false);
+  const [progressStatus, setProgressStatus] = useState<"idle" | "loading" | "ready" | "error">(
+    "idle",
+  );
+  const [entry, setEntry] = useState<DrillProgressEntry | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const progressEpochRef = useRef(0);
+  const actionEpochRef = useRef(0);
+  const panelId = useId();
+  const pointsId = useId();
+  const outlineId = useId();
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      progressEpochRef.current += 1;
+      actionEpochRef.current += 1;
+    };
+  }, []);
+
+  const loadProgress = async () => {
+    const epoch = ++progressEpochRef.current;
+    setProgressStatus("loading");
+    try {
+      const progress = await loadDrillProgress();
+      if (!mountedRef.current || epoch !== progressEpochRef.current) return;
+      setEntry(progress[profileKey]?.[drillId] ?? null);
+      setProgressStatus("ready");
+    } catch {
+      if (!mountedRef.current || epoch !== progressEpochRef.current) return;
+      setProgressStatus("error");
+    }
+  };
+
+  const toggleOpen = () => {
+    const next = !open;
+    setOpen(next);
+    if (next && progressStatus === "idle") {
+      void loadProgress();
+    }
+  };
+
+  const rate = async (value: DrillRating) => {
+    if (progressStatus !== "ready" || saving) return;
+    const epoch = ++actionEpochRef.current;
+    setSaving(true);
+    setActionError(null);
+    try {
+      const updated = await saveDrillRating(profileKey, drillId, value);
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setEntry(updated);
+      if (value !== "needs-practice") {
+        onItemChanged?.();
+      }
+    } catch (caught) {
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setActionError(userMessage(caught, "Couldn't save your rating. Try again."));
+    } finally {
+      if (mountedRef.current && epoch === actionEpochRef.current) {
+        setSaving(false);
+      }
+    }
+  };
+
+  const controlsDisabled = progressStatus !== "ready" || saving;
+  const followUp = drill.followUp?.trim() ?? "";
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="min-h-11 w-full justify-center sm:w-auto"
+        aria-label={`${open ? "Hide practice" : "Practice question"} ${ariaSuffix}`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={toggleOpen}
+      >
+        {open ? "Hide practice" : "Practice question"}
+      </Button>
+      <div id={panelId} hidden={!open}>
+        {open && (
+          <section
+            aria-label={`Recall practice for ${title}`}
+            className="flex flex-col gap-3 border-t border-border pt-3"
+          >
+            <p className="text-sm leading-relaxed text-text-primary">{drill.prompt}</p>
+            {progressStatus === "loading" && (
+              <p role="status" className="text-sm text-text-secondary">
+                Loading saved drill progress.
+              </p>
+            )}
+            {progressStatus === "error" && (
+              <div role="alert" className="flex flex-col items-start gap-2">
+                <p className="text-sm text-text-secondary">
+                  Couldn&apos;t load saved drill progress. Try again.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  aria-label={`Retry saved drill progress ${ariaSuffix}`}
+                  onClick={() => {
+                    void loadProgress();
+                  }}
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
+            {progressStatus === "ready" && (
+              <p className="text-xs text-text-muted">
+                {entry
+                  ? `Saved rating: ${drillRatingOption(entry.rating).label}`
+                  : "Not rated yet."}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {drillRatingOptions.map((option) => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={entry?.rating === option.value}
+                  aria-label={`${option.label} ${ariaSuffix}`}
+                  disabled={controlsDisabled}
+                  onClick={() => {
+                    void rate(option.value);
+                  }}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+            {actionError !== null && (
+              <p role="alert" className="text-sm text-danger">
+                {actionError}
+              </p>
+            )}
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                aria-expanded={showPoints}
+                aria-controls={pointsId}
+                aria-label={`${showPoints ? "Hide" : "Reveal"} key points ${ariaSuffix}`}
+                onClick={() => {
+                  if (showPoints) {
+                    setShowPoints(false);
+                    setShowOutline(false);
+                  } else {
+                    setShowPoints(true);
+                  }
+                }}
+              >
+                {showPoints ? "Hide key points" : "Reveal key points"}
+              </Button>
+            </div>
+            <div id={pointsId} hidden={!showPoints} className="flex flex-col gap-3">
+              {showPoints && (
+                <section aria-label="Key points" className="flex flex-col gap-2">
+                  <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                    Key points
+                  </h4>
+                  <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
+                    {drill.keyPoints.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+            {showPoints && (
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  aria-expanded={showOutline}
+                  aria-controls={outlineId}
+                  aria-label={`${showOutline ? "Hide" : "Reveal"} model outline ${ariaSuffix}`}
+                  onClick={() => setShowOutline((current) => !current)}
+                >
+                  {showOutline ? "Hide model outline" : "Reveal model outline"}
+                </Button>
+              </div>
+            )}
+            <div id={outlineId} hidden={!showOutline} className="flex flex-col gap-3">
+              {showPoints && showOutline && (
+                <section
+                  aria-label="Model outline"
+                  className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
+                >
+                  <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                    Model outline
+                  </h4>
+                  <MarkdownView markdown={drill.modelAnswer} />
+                  {followUp !== "" && (
+                    <p className="text-sm leading-relaxed text-text-secondary">
+                      {`Follow-up: ${followUp}`}
+                    </p>
+                  )}
+                </section>
               )}
             </div>
           </section>
