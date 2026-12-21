@@ -487,6 +487,83 @@ public sealed class PrepBankProgressTests(ApiFactory factory) : IAsyncLifetime
         });
     }
 
+    [Fact]
+    public async Task Export_delete_all_and_account_deletion_cover_own_progress()
+    {
+        using var host = factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage());
+        var emailA = UniqueEmail("prep-lifecycle-a");
+        var emailB = UniqueEmail("prep-lifecycle-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var userIdB = await UserIdAsync(emailB);
+        var item1Path = $"{BasePath}/{Dotnet}/{Uri.EscapeDataString(Item1)}";
+        var aiPath = $"{BasePath}/{Ai}/{Uri.EscapeDataString(AiItem)}";
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PutJsonAsync(clientA, item1Path, tokenA, new { rating = "needs-practice", answerDraft = "A draft one", saved = true })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PutJsonAsync(clientA, aiPath, tokenA, new { rating = "got-it", answerDraft = "A draft AI", saved = false })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PutJsonAsync(clientB, item1Path, tokenB, new { rating = "got-it", answerDraft = "B draft one", saved = false })).StatusCode);
+
+        var exportA = await clientA.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, exportA.StatusCode);
+        var exportAText = await exportA.Content.ReadAsStringAsync(Ct);
+        var drillIndex = exportAText.IndexOf("\"interviewDrillProgress\"", StringComparison.Ordinal);
+        var prepIndex = exportAText.IndexOf("\"prepBankProgress\"", StringComparison.Ordinal);
+        var completionsIndex = exportAText.IndexOf("\"reviewCompletions\"", StringComparison.Ordinal);
+        var ledgerIndex = exportAText.IndexOf("\"usageLedger\"", StringComparison.Ordinal);
+        Assert.True(drillIndex >= 0 && prepIndex > drillIndex && completionsIndex > prepIndex && ledgerIndex > completionsIndex);
+        var prepRowsA = JsonDocument.Parse(exportAText).RootElement
+            .GetProperty("prepBankProgress").EnumerateArray().ToList();
+        Assert.Equal(2, prepRowsA.Count);
+        Assert.Equal(AiItem, prepRowsA[0].GetProperty("questionId").GetString());
+        Assert.Equal("A draft AI", prepRowsA[0].GetProperty("answerDraft").GetString());
+        Assert.Equal(Item1, prepRowsA[1].GetProperty("questionId").GetString());
+        Assert.Equal("A draft one", prepRowsA[1].GetProperty("answerDraft").GetString());
+        Assert.Equal("needs-practice", prepRowsA[1].GetProperty("rating").GetString());
+        Assert.True(prepRowsA[1].GetProperty("saved").GetBoolean());
+        Assert.DoesNotContain("B draft one", exportAText, StringComparison.Ordinal);
+
+        var exportB = await clientB.GetAsync("/api/v1/account/export", Ct);
+        var exportBText = await exportB.Content.ReadAsStringAsync(Ct);
+        var prepRowsB = JsonDocument.Parse(exportBText).RootElement
+            .GetProperty("prepBankProgress").EnumerateArray().ToList();
+        var prepRowB = Assert.Single(prepRowsB);
+        Assert.Equal("B draft one", prepRowB.GetProperty("answerDraft").GetString());
+        Assert.DoesNotContain("A draft", exportBText, StringComparison.Ordinal);
+
+        var deleteAll = await ApiClient.SendAsync(clientA, HttpMethod.Delete, "/api/v1/data", tokenA, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleteAll.StatusCode);
+        await WithUserDbAsync(userIdA, async db =>
+        {
+            Assert.Equal(0, await db.PrepBankProgress.CountAsync(Ct));
+            return true;
+        });
+        await WithUserDbAsync(userIdB, async db =>
+        {
+            Assert.Equal(1, await db.PrepBankProgress.CountAsync(Ct));
+            return true;
+        });
+
+        var deleteAccount = await ApiClient.SendAsync(clientB, HttpMethod.Delete, "/api/v1/account", tokenB, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleteAccount.StatusCode);
+        await WithUserDbAsync(userIdB, async db =>
+        {
+            Assert.Equal(0, await db.PrepBankProgress.CountAsync(Ct));
+            return true;
+        });
+        await WithUserDbAsync(userIdA, async db =>
+        {
+            Assert.Equal(0, await db.PrepBankProgress.CountAsync(Ct));
+            return true;
+        });
+    }
+
     private sealed record TableCounts(
         int SkillAssessments,
         int LearningPlanItems,

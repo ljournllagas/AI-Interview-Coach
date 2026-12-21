@@ -328,6 +328,7 @@ DELETE FROM learning_recommendations WHERE user_id = ${user};
 DELETE FROM learning_plan_items WHERE user_id = ${user};
 DELETE FROM study_workspaces WHERE user_id = ${user};
 DELETE FROM interview_drill_progress WHERE user_id = ${user};
+DELETE FROM prep_bank_progress WHERE user_id = ${user};
 DELETE FROM review_completions WHERE user_id = ${user};
 DELETE FROM interviews WHERE user_id = ${user};
 DELETE FROM job_descriptions WHERE user_id = ${user};

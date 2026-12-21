@@ -5,6 +5,7 @@ using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Study;
 using InterviewCoach.IntegrationTests.Infrastructure;
@@ -177,6 +178,20 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
                 CreatedAt = progressNow,
                 UpdatedAt = progressNow,
             });
+            db.PrepBankProgress.Add(new PrepBankProgress
+            {
+                Id = Guid.NewGuid(),
+                ProfileKey = "dotnet-backend-engineer",
+                ProfileVersion = 3,
+                QuestionId = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1",
+                CompetencyKey = "dotnet.csharp-type-system",
+                Rating = PrepBankRatings.NeedsPractice,
+                AnswerDraft = "Delete this draft.",
+                Saved = true,
+                RatedAt = progressNow,
+                CreatedAt = progressNow,
+                UpdatedAt = progressNow,
+            });
             db.ReviewCompletions.Add(new ReviewCompletion
             {
                 Id = Guid.NewGuid(),
@@ -227,6 +242,7 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.False(await check.LearningRecommendationSources.AnyAsync(Ct));
         Assert.False(await check.CodingAttempts.AnyAsync(Ct));
         Assert.False(await check.InterviewDrillProgress.AnyAsync(Ct));
+        Assert.False(await check.PrepBankProgress.AnyAsync(Ct));
         Assert.False(await check.ReviewCompletions.AnyAsync(Ct));
         Assert.False(await check.JobDescriptions.AnyAsync(Ct));
         Assert.False(await check.JobDescriptionVersions.AnyAsync(Ct));

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using InterviewCoach.Application.Settings;
+using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -226,6 +227,35 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
                     CompletedAt = seededAt,
                     NextReviewAt = seededAt.AddDays(2),
                 });
+            seededA.PrepBankProgress.AddRange(
+                new PrepBankProgress
+                {
+                    Id = Guid.NewGuid(),
+                    ProfileKey = "dotnet-backend-engineer",
+                    ProfileVersion = 3,
+                    QuestionId = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1",
+                    CompetencyKey = "dotnet.csharp-type-system",
+                    Rating = PrepBankRatings.NeedsPractice,
+                    AnswerDraft = "User A draft",
+                    Saved = true,
+                    RatedAt = seededAt,
+                    CreatedAt = seededAt,
+                    UpdatedAt = seededAt,
+                },
+                new PrepBankProgress
+                {
+                    Id = Guid.NewGuid(),
+                    ProfileKey = "ai-engineer",
+                    ProfileVersion = 2,
+                    QuestionId = "ai-engineer:ai.llm-mechanics:junior:1",
+                    CompetencyKey = "ai.llm-mechanics",
+                    Rating = PrepBankRatings.GotIt,
+                    AnswerDraft = "User A AI draft",
+                    Saved = false,
+                    RatedAt = seededAt,
+                    CreatedAt = seededAt,
+                    UpdatedAt = seededAt,
+                });
             await seededA.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -239,6 +269,20 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
                 ItemKey = "engineering-manager:em-delivery-risk",
                 CompletedAt = seededAt,
                 NextReviewAt = seededAt.AddDays(2),
+            });
+            seededB.PrepBankProgress.Add(new PrepBankProgress
+            {
+                Id = Guid.NewGuid(),
+                ProfileKey = "dotnet-backend-engineer",
+                ProfileVersion = 3,
+                QuestionId = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1",
+                CompetencyKey = "dotnet.csharp-type-system",
+                Rating = PrepBankRatings.GotIt,
+                AnswerDraft = "User B draft",
+                Saved = false,
+                RatedAt = seededAt,
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
             });
             await seededB.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
@@ -262,9 +306,23 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
         Assert.Contains("ai-rag-retrieval-quality", exportText, StringComparison.Ordinal);
         Assert.DoesNotContain("em-delivery-risk", exportText, StringComparison.Ordinal);
         var drillProgressIndex = exportText.IndexOf("\"interviewDrillProgress\"", StringComparison.Ordinal);
+        var prepBankProgressIndex = exportText.IndexOf("\"prepBankProgress\"", StringComparison.Ordinal);
         var completionsIndex = exportText.IndexOf("\"reviewCompletions\"", StringComparison.Ordinal);
         var ledgerIndex = exportText.IndexOf("\"usageLedger\"", StringComparison.Ordinal);
-        Assert.True(drillProgressIndex >= 0 && completionsIndex > drillProgressIndex && ledgerIndex > completionsIndex);
+        Assert.True(drillProgressIndex >= 0 && prepBankProgressIndex > drillProgressIndex
+            && completionsIndex > prepBankProgressIndex && ledgerIndex > completionsIndex);
+        Assert.Contains("User A draft", exportText, StringComparison.Ordinal);
+        Assert.DoesNotContain("User B draft", exportText, StringComparison.Ordinal);
+        var prepBankRowsA = JsonDocument.Parse(exportText).RootElement
+            .GetProperty("prepBankProgress").EnumerateArray().ToList();
+        Assert.Equal(
+            [
+                "ai-engineer:ai.llm-mechanics:junior:1",
+                "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1",
+            ],
+            prepBankRowsA.Select(row => row.GetProperty("questionId").GetString()).ToList());
+        Assert.Equal("User A AI draft", prepBankRowsA[0].GetProperty("answerDraft").GetString());
+        Assert.Equal("User A draft", prepBankRowsA[1].GetProperty("answerDraft").GetString());
         var exportAJson = JsonDocument.Parse(exportText).RootElement;
         var completionRowsA = exportAJson.GetProperty("reviewCompletions").EnumerateArray().ToList();
         Assert.Equal(3, completionRowsA.Count);
@@ -285,7 +343,12 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
         Assert.Contains("em-delivery-risk", exportBText, StringComparison.Ordinal);
         Assert.DoesNotContain("ai-rag-retrieval-quality", exportBText, StringComparison.Ordinal);
         Assert.DoesNotContain("11111111-1111-1111-1111-111111111111", exportBText, StringComparison.Ordinal);
-        var completionRowsB = JsonDocument.Parse(exportBText).RootElement
+        var exportBJson = JsonDocument.Parse(exportBText).RootElement;
+        var prepBankRowsB = exportBJson.GetProperty("prepBankProgress").EnumerateArray().ToList();
+        var prepBankRowB = Assert.Single(prepBankRowsB);
+        Assert.Equal("User B draft", prepBankRowB.GetProperty("answerDraft").GetString());
+        Assert.DoesNotContain("User A draft", exportBText, StringComparison.Ordinal);
+        var completionRowsB = exportBJson
             .GetProperty("reviewCompletions").EnumerateArray().ToList();
         var completionRowB = Assert.Single(completionRowsB);
         Assert.Equal("drill", completionRowB.GetProperty("source").GetString());
@@ -305,6 +368,7 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
         await using (var dbA = factory.CreateDbContextForUser(userAId))
         {
             Assert.Equal(1, await dbA.InterviewDrillProgress.CountAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(2, await dbA.PrepBankProgress.CountAsync(TestContext.Current.CancellationToken));
             Assert.Equal(3, await dbA.ReviewCompletions.CountAsync(TestContext.Current.CancellationToken));
         }
 
@@ -312,6 +376,7 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
         await using (var dbB = factory.CreateDbContextForUser(userBId))
         {
             Assert.Equal(0, await dbB.InterviewDrillProgress.CountAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(0, await dbB.PrepBankProgress.CountAsync(TestContext.Current.CancellationToken));
             Assert.Equal(0, await dbB.ReviewCompletions.CountAsync(TestContext.Current.CancellationToken));
         }
 
@@ -431,6 +496,12 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
             new { text = "User A private job description." })).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await ApiClient.SendAsync(clientB, HttpMethod.Post, "/api/v1/job-descriptions", tokenB,
             new { text = "User B private job description." })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ApiClient.SendAsync(clientA, HttpMethod.Put,
+            "/api/v1/prep-bank-progress/dotnet-backend-engineer/dotnet-backend-engineer%3Adotnet.csharp-type-system%3Ajunior%3A1",
+            tokenA, new { rating = "got-it", answerDraft = "Reset A draft", saved = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ApiClient.SendAsync(clientB, HttpMethod.Put,
+            "/api/v1/prep-bank-progress/ai-engineer/ai-engineer%3Aai.llm-mechanics%3Ajunior%3A1",
+            tokenB, new { rating = "needs-practice", answerDraft = "Kept B draft", saved = false })).StatusCode);
 
         var deleted = await ApiClient.SendAsync(clientA, HttpMethod.Delete, "/api/v1/data", tokenA, new { confirm = "DELETE" });
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
@@ -448,6 +519,7 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
             Assert.False(await dbA.UserGeminiApiKeys.AnyAsync(TestContext.Current.CancellationToken));
             Assert.False(await dbA.UserCareerProfiles.AnyAsync(TestContext.Current.CancellationToken));
             Assert.False(await dbA.JobDescriptions.AnyAsync(TestContext.Current.CancellationToken));
+            Assert.False(await dbA.PrepBankProgress.AnyAsync(TestContext.Current.CancellationToken));
         }
 
         using (ApiFactory.UserScope(userB.Id))
@@ -456,6 +528,7 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
             Assert.Equal("active", (await dbB.UserGeminiApiKeys.SingleAsync(TestContext.Current.CancellationToken)).Status);
             Assert.Single(await dbB.UserCareerProfiles.ToListAsync(TestContext.Current.CancellationToken));
             Assert.Single(await dbB.JobDescriptions.ToListAsync(TestContext.Current.CancellationToken));
+            Assert.Single(await dbB.PrepBankProgress.ToListAsync(TestContext.Current.CancellationToken));
         }
 
         var onboardingA = await ApiClient.ReadJson(await clientA.GetAsync("/api/v1/onboarding", TestContext.Current.CancellationToken));

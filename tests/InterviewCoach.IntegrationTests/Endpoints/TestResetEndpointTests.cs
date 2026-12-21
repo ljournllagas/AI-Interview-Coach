@@ -7,6 +7,7 @@ using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Study;
@@ -33,6 +34,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             DELETE FROM practice_drills;
             DELETE FROM study_workspaces;
             DELETE FROM interview_drill_progress;
+            DELETE FROM prep_bank_progress;
             DELETE FROM review_completions;
             DELETE FROM prep_briefs;
             DELETE FROM skill_assessments;
@@ -239,6 +241,20 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 CreatedAt = seededAt,
                 UpdatedAt = seededAt,
             });
+            db.PrepBankProgress.Add(new PrepBankProgress
+            {
+                Id = Guid.NewGuid(),
+                ProfileKey = "dotnet-backend-engineer",
+                ProfileVersion = 3,
+                QuestionId = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1",
+                CompetencyKey = "dotnet.csharp-type-system",
+                Rating = PrepBankRatings.NeedsPractice,
+                AnswerDraft = "Saved practice draft.",
+                Saved = true,
+                RatedAt = seededAt,
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            });
             db.ReviewCompletions.Add(new ReviewCompletion
             {
                 Id = Guid.NewGuid(),
@@ -390,6 +406,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.SkillAssessments.AnyAsync(Ct));
             Assert.False(await db.CodingAttempts.AnyAsync(Ct));
             Assert.False(await db.InterviewDrillProgress.AnyAsync(Ct));
+            Assert.False(await db.PrepBankProgress.AnyAsync(Ct));
             Assert.False(await db.ReviewCompletions.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendationSources.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendations.AnyAsync(Ct));
