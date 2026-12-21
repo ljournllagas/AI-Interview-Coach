@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10 (from main)
 
 **Goal:** Add a read-only Competency Learning Hub page at `/career-profiles/[profileKey]/competencies/[competencyKey]` backed by one authenticated, onboarding-gated endpoint `GET /api/v1/career-profiles/{profileKey}/competencies/{competencyKey}/hub`. For the current published Career Profile version it shows the competency's public description, skills, target-level and all-level expectations, the user's computed mastery/evidence counts/review timing (same rules as Progress and Today's review), curated study resources even before a workspace exists, the user's existing study workspaces, related Prep Bank question previews, catalog Interview Drills, and linked Coding Lab challenges. It offers Practice (learning interview prefill, AI key/consent gated), Study (existing `/study` prefill and workspace links, never auto-creating a workspace), and Review questions (new `/drills?competency=&question=#prep-bank` prefill). Add "Study this gap" links from report per-question weaknesses/dimension evidence and missed-coverage chips, Progress learning recommendations and learning plan items, and a Learning hub link from Career Profile explorer competency cards, restricted to competencies valid in the current published profile. No AI calls, no database schema or migration, no new persisted user data, and no mastery/Proficiency/evidence writes.
 
