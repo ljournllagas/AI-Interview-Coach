@@ -139,6 +139,13 @@ export function InterviewRoom({
   }, [draftKey]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHintError(null);
+    setHintStatus(null);
+    setFailedHint(null);
+  }, [currentTurnId]);
+
+  useEffect(() => {
     if (draft.trim() === "") {
       window.localStorage.removeItem(draftKey);
       return;
@@ -302,8 +309,6 @@ export function InterviewRoom({
 
   const requestHint = async (turnId: string, hintId: string) => {
     if (aiBlocked) return;
-    setHintError(null);
-    setHintStatus(null);
 
     try {
       const envelope = await run(async () => {
@@ -414,7 +419,8 @@ export function InterviewRoom({
     newest !== null &&
     newest.answer === null &&
     !voiceActive;
-  const visibleHintError = newest !== null && failedHint?.turnId === newest.id ? hintError : null;
+  const currentFailedHint = newest !== null && failedHint?.turnId === newest.id ? failedHint : null;
+  const visibleHintError = currentFailedHint ? hintError : null;
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -587,7 +593,9 @@ export function InterviewRoom({
                   )}
                   {turn.hints.length > 0 && (
                     <div className="flex flex-col gap-2 border-l-2 border-border-strong pl-3">
-                      <p className="text-xs font-medium text-text-secondary">Hinted answer</p>
+                      {turn.answer !== null && (
+                        <p className="text-xs font-medium text-text-secondary">Hinted answer</p>
+                      )}
                       <HintExchange hints={turn.hints} />
                     </div>
                   )}
@@ -620,7 +628,9 @@ export function InterviewRoom({
                   )}
                   {turn.hints.length > 0 && (
                     <div className="flex flex-col gap-2 border-l-2 border-border-strong pl-3">
-                      <p className="text-xs font-medium text-text-secondary">Hinted answer</p>
+                      {turn.answer !== null && (
+                        <p className="text-xs font-medium text-text-secondary">Hinted answer</p>
+                      )}
                       <HintExchange hints={turn.hints} />
                     </div>
                   )}
@@ -693,7 +703,7 @@ export function InterviewRoom({
             hints={newest.hints}
             busy={busy === "hint"}
             error={visibleHintError}
-            disabled={busy !== null || pendingAnswerId !== null || failedHint !== null}
+            disabled={busy !== null || pendingAnswerId !== null || currentFailedHint !== null}
             aiBlocked={aiBlocked}
             statusMessage={hintStatus}
             onRequest={() => {
@@ -701,7 +711,9 @@ export function InterviewRoom({
               void requestHint(newest.id, hintId);
             }}
             onRetry={() => {
-              if (failedHint) void requestHint(failedHint.turnId, failedHint.hintId);
+              if (currentFailedHint) {
+                void requestHint(currentFailedHint.turnId, currentFailedHint.hintId);
+              }
             }}
           />
         )}

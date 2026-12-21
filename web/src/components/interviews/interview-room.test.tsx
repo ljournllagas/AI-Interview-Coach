@@ -1298,6 +1298,120 @@ describe("InterviewRoom", () => {
     expect(bodies[1].hintId).toBe(bodies[0].hintId);
   });
 
+  it("hint_error_resets_when_the_next_turn_begins", async () => {
+    const path = `${interviewPath}/turns/turn-1/hints`;
+    const nextTurn = turn({ id: "turn-2", sequence: 2, question: "Next question?" });
+    mockApi({
+      [`POST ${path}`]: () => {
+        throw new ApiError(502, "The AI provider returned an error.", "AI_PROVIDER_ERROR");
+      },
+      [`POST ${interviewPath}/answers`]: () => envelope("active", nextTurn, { mode: "learning" }),
+      [`GET ${interviewPath}/transcript`]: () =>
+        transcriptOf(
+          "active",
+          [
+            turn({
+              answer: "My answer.",
+              answerId: "answer-1",
+              answeredAt: "2026-12-12T00:03:00Z",
+            }),
+            nextTurn,
+          ],
+          { mode: "learning" },
+        ),
+    });
+
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning" }));
+    fireEvent.click(screen.getByRole("button", { name: "Give me a hint" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The AI provider returned an error.",
+    );
+    expect(
+      (screen.getByRole("button", { name: "Give me a hint" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "My answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    expect(await screen.findByText(nextTurn.question)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.queryByText(/Hint added\./)).toBeNull();
+    const trigger = screen.getByRole("button", { name: "Give me a hint" });
+    expect(trigger.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("hint_status_resets_when_the_next_turn_begins", async () => {
+    const path = `${interviewPath}/turns/turn-1/hints`;
+    const nextTurn = turn({ id: "turn-2", sequence: 2, question: "Next question?" });
+    mockApi({
+      [`POST ${path}`]: () =>
+        envelope("active", turn({ hints: [hint()], isHinted: true }), { mode: "learning" }),
+      [`POST ${interviewPath}/answers`]: () => envelope("active", nextTurn, { mode: "learning" }),
+      [`GET ${interviewPath}/transcript`]: () =>
+        transcriptOf("active", [nextTurn], { mode: "learning" }),
+    });
+
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning" }));
+    fireEvent.click(screen.getByRole("button", { name: "Give me a hint" }));
+    expect(await screen.findByText("Hint added.")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Your answer"), {
+      target: { value: "My answer." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    expect(await screen.findByText(nextTurn.question)).toBeTruthy();
+    expect(screen.queryByText("Hint added.")).toBeNull();
+    const trigger = screen.getByRole("button", { name: "Give me a hint" });
+    expect(trigger.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("hint_retry_consent_cancel_preserves_the_error_and_retry_stays_usable", async () => {
+    const path = `${interviewPath}/turns/turn-1/hints`;
+    let attempts = 0;
+    mockApi({
+      [`POST ${path}`]: () => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw new ApiError(502, "The AI provider returned an error.", "AI_PROVIDER_ERROR");
+        }
+        if (attempts === 2) {
+          throw new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED");
+        }
+        return envelope("active", turn({ hints: [hint()], isHinted: true }), { mode: "learning" });
+      },
+    });
+
+    renderRoom(transcriptOf("active", [turn()], { mode: "learning" }));
+    fireEvent.click(screen.getByRole("button", { name: "Give me a hint" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The AI provider returned an error.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("alert").textContent).toBe("The AI provider returned an error.");
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(retry.hasAttribute("disabled")).toBe(false);
+    expect(
+      (screen.getByRole("button", { name: "Give me a hint" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    fireEvent.click(retry);
+
+    expect(await screen.findByText("Nudge")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    const bodies = hintRequestBodies(path);
+    expect(bodies).toHaveLength(3);
+    expect(bodies.every((body) => body.hintId === bodies[0].hintId)).toBe(true);
+  });
+
   it("a_key_state_hint_error_refreshes_ai_access", async () => {
     getBootstrapMock.mockClear();
     const path = `${interviewPath}/turns/turn-1/hints`;
@@ -1411,6 +1525,30 @@ describe("InterviewRoom", () => {
     expect(screen.getByText("Hinted answer")).toBeTruthy();
     expect(screen.getByText("Previous hint text.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Learning hints" })).toBeNull();
+  });
+
+  it("unanswered_hinted_turn_shows_the_exchange_without_the_hinted_answer_marker", () => {
+    mockApi({ [`GET ${interviewPath}/report`]: noReport });
+
+    renderRoom(
+      transcriptOf(
+        "ended",
+        [
+          turn({
+            answer: null,
+            answerId: null,
+            answeredAt: null,
+            hints: [hint({ text: "Pending hint text." })],
+            isHinted: true,
+          }),
+        ],
+        { mode: "learning" },
+      ),
+    );
+
+    expect(screen.getByText("Pending hint text.")).toBeTruthy();
+    expect(screen.getByText("Nudge")).toBeTruthy();
+    expect(screen.queryByText("Hinted answer")).toBeNull();
   });
 });
 
