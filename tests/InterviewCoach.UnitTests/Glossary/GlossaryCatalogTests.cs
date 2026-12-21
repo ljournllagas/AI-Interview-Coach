@@ -337,6 +337,7 @@ public sealed partial class GlossaryCatalogTests
 
             var aliases = entry.GetProperty("aliases").EnumerateArray().Select(item => item.GetString() ?? "").ToList();
             Assert.InRange(aliases.Count, 0, 6);
+            ValidateAliasesAgainstTerm(id, term, aliases, errors);
             foreach (var alias in aliases)
             {
                 ValidateGlossaryText($"{id} alias", alias, errors);
@@ -435,6 +436,19 @@ public sealed partial class GlossaryCatalogTests
         }
 
         return data;
+    }
+
+    [Theory]
+    [InlineData("Retrieval and search", "retrieval and search")]
+    [InlineData("Retrieval and search", "RETRIEVAL AND SEARCH")]
+    [InlineData("Retrieval and search", "Retrieval and search")]
+    public void Aliases_must_not_repeat_the_entry_term_ignoring_case(string term, string alias)
+    {
+        var errors = new List<string>();
+
+        ValidateAliasesAgainstTerm("entry", term, [alias], errors);
+
+        Assert.NotEmpty(errors);
     }
 
     [Theory]
@@ -667,6 +681,21 @@ public sealed partial class GlossaryCatalogTests
         return document.RootElement.GetProperty("entries").EnumerateArray()
             .Select(element => element.Clone())
             .ToList();
+    }
+
+    private static void ValidateAliasesAgainstTerm(
+        string id,
+        string term,
+        IReadOnlyList<string> aliases,
+        List<string> errors)
+    {
+        foreach (var alias in aliases)
+        {
+            if (string.Equals(alias, term, StringComparison.OrdinalIgnoreCase))
+            {
+                errors.Add($"{id}: alias '{alias}' must differ from the term '{term}'");
+            }
+        }
     }
 
     private static void AddSurface(Dictionary<string, string> surfaces, string surface, string id, List<string> errors)

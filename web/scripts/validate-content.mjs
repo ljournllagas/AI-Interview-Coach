@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import ts from "typescript";
 
+import { glossaryAliasesRepeatingTerm } from "./glossary-rules.mjs";
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../..");
 const prepDir = path.join(repoRoot, "content/interview-prep");
@@ -604,6 +606,9 @@ async function validateGlossary() {
     if (!Array.isArray(entry.aliases) || entry.aliases.length > 6) {
       errors.push(`${label}: aliases must be an array of 0 to 6 strings`);
     } else {
+      for (const alias of glossaryAliasesRepeatingTerm(entry.term, entry.aliases)) {
+        errors.push(`${label}: alias '${alias}' must differ from the term '${entry.term}'`);
+      }
       const seenAliases = new Set();
       for (const alias of entry.aliases) {
         if (typeof alias !== "string") {
