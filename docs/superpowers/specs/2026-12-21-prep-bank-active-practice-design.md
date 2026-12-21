@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10 (from main)
 
 **Goal:** Turn the read-only `/drills` Prep Bank into an optional key-free active-practice mode: write a bounded draft answer before reveal, self-rate after reveal (`Needs practice` / `Got it` → `Needs review` / `Strong`, default `Not practiced`), bookmark/save questions, filter by practice status and saved questions, and persist all per-question progress server-side per authenticated user. Extend Today's Review additively with a `prep_bank` source for questions rated `Needs practice` (2-day fixed review interval), deep-linking back to the exact question via the existing `/drills?profile=&competency=&question=#prep-bank` prefill; no Prep Bank self-rating, draft, bookmark or review completion ever changes mastery, Proficiency, Learning Plan evidence, assessments or Prep Briefs, and no AI call or consent change occurs.
 
