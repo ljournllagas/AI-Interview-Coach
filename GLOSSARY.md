@@ -240,6 +240,14 @@ _Avoid_: Grade, assessment, transcript
 The read-only header command palette (`Ctrl/Cmd+K` or the Search trigger) and `GET /api/v1/search` endpoint that search static catalogs (Prep Bank questions, Interview Drills, Coding Lab challenges, current published competencies) and the signed-in user's own Guided Study content and latest completed interview reports, with filters, bounded deterministic grouped results and deep links to exact items; key-free, no external index or persisted search data, and never mastery, Proficiency or evidence.
 _Avoid_: Search engine, search index, full-text index
 
+**Glossary**:
+The curated, server-owned, key-free reference catalog of plain-language technical terms at `/glossary` and `GET /api/v1/glossary`, with optional examples, aliases, letter groups, search, Career Profile and Competency filters, anchors and related term/competency-hub/Prep Bank links; entries cite validated Prep Bank questions and cover every latest published competency, add no AI generation, runtime extraction, mastery, Proficiency or evidence, and are not a content library.
+_Avoid_: Content library, AI glossary, dictionary
+
+**Inline Term Explainer**:
+The glossary-backed dotted-underline term button in Markdown content that opens a short plain-text definition, optional example and canonical glossary link on hover, focus or tap with keyboard, screen-reader and touch support; it never wraps code, links, raw HTML, headings or tables, leaves unknown terms and missing/failed glossary data unchanged, renders plain React text only without nested interactive elements, and never changes mastery, Proficiency or evidence or requires an AI key.
+_Avoid_: Tooltip library, AI tutor, chat definition
+
 **Discovered Skill**:
 A skill the AI identified from an answer or document that wasn't in the Career Profile's catalog; added automatically and mergeable or hideable by the user.
 _Avoid_: AI skill, custom skill
