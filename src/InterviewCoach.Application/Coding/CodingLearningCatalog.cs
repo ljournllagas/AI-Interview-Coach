@@ -39,6 +39,22 @@ public static class CodingLearningCatalog
     public static IReadOnlyList<CodingChallengeLearning> Entries { get; } =
     [
         new(
+            "allocate-cost",
+            [
+                new("allocate_cost(100, [1, 1, 1])", "[34,33,33]", "Equal weights split a hundred cents with the leftover going to the lowest index."),
+                new("allocate_cost(100, [50, 30, 20])", "[50,30,20]", "Exact shares sum to the requested total."),
+                new("allocate_cost(10, [1, 1, 1, 1])", "[3,3,2,2]", "Leftover cents go to the shares with the biggest fractional part, one per index."),
+                new("allocate_cost(10, [0, 0])", "throws ValueError", "Weights summing to zero throw a value error."),
+            ],
+            [
+                "Share the total proportionally and then fix the rounding leftover.",
+                "Validate the total and weights, compute each exact quota, take the floor for each share, and hand out the remaining cents to indices sorted by fractional part descending then index.",
+                "Reject a negative total, an empty weight list, negative weights, or weights that sum to zero; leftover cents go one at a time and never exceed the remainder, and equal fractions resolve to the lower index.",
+            ],
+            "Each share starts as the floor of total_cents times weight divided by the sum of weights. Because the floors lose at most one cent per weight, the leftover is smaller than the number of weights, and assigning it to the largest fractional parts makes the allocation exact. Sorting the indices by fractional part costs the number of weights times its logarithm.",
+            "O(n log n) time",
+            "O(n) space"),
+        new(
             "chunk-by-size",
             [
                 new("Solution.ChunkBySize(new[] { 1, 2, 3, 4 }, 2)", "[[1,2],[3,4]]", "Splits four values into two equal-sized groups."),
@@ -183,6 +199,38 @@ public static class CodingLearningCatalog
             "O(1) time",
             "O(1) space"),
         new(
+            "partition-late-events",
+            [
+                new("partition_late_events([(\"e1\", 1000), (\"e2\", 500)], 900, 300)", "[[\"e1\"],[\"e2\"]]", "An event older than the allowed lateness window is marked late."),
+                new("partition_late_events([(\"e1\", 600), (\"e2\", 599)], 900, 300)", "[[\"e1\"],[\"e2\"]]", "An event exactly at the cutoff counts as on time."),
+                new("partition_late_events(None, 100, 0)", "[[],[]]", "A missing event list returns two lists with no ids."),
+                new("partition_late_events([], 100, -5)", "throws ValueError", "A negative lateness allowance throws a value error."),
+            ],
+            [
+                "Compare every event timestamp with the watermark adjusted by the allowed lateness.",
+                "Validate the lateness allowance, compute the cutoff once, then append each id to the on-time list when its timestamp reaches the cutoff and to the late list otherwise.",
+                "Treat a timestamp exactly equal to the cutoff as on time, return two empty lists for missing events, preserve input order in both lists, and reject negative lateness before reading events.",
+            ],
+            "The cutoff is the watermark minus the allowed lateness, so any event timestamp at or after it arrives in time. One pass appends each id to the matching list while keeping its relative order inside that list. The returned pair is normalized to lists even for missing input, and the work is linear in the number of events.",
+            "O(n) time",
+            "O(n) space"),
+        new(
+            "plan-failover-cutover",
+            [
+                new("plan_failover_cutover([(\"db\", []), (\"api\", [\"db\"]), (\"web\", [\"api\"])], 2)", "[[\"db\"],[\"api\"],[\"web\"]]", "Each service waits for the wave containing its dependency."),
+                new("plan_failover_cutover([(\"api\", [\"db\"]), (\"cache\", []), (\"db\", []), (\"web\", [])], 2)", "[[\"cache\",\"db\"],[\"api\",\"web\"]]", "Ready services are sorted by name and capped by the parallel limit."),
+                new("plan_failover_cutover([(\"a\", [\"b\"]), (\"b\", [\"a\"])], 2)", "throws ValueError", "A dependency cycle throws a value error."),
+                new("plan_failover_cutover([(\"api\", [\"db\"])], 2)", "throws ValueError", "An unknown dependency throws a value error."),
+            ],
+            [
+                "Start with services that have no unmet dependencies and unlock more as each wave is planned.",
+                "Validate the service list first, then repeatedly gather remaining services whose dependencies are all planned, sort their names, take up to the parallel limit as the next wave, and stop when none remain or none are ready.",
+                "Reject duplicate names, unknown dependencies, and self-dependencies up front; a wave that cannot make progress means a cycle; empty services return no waves; sorting applies within each wave.",
+            ],
+            "The planner repeatedly finds services whose dependencies already sit in earlier waves, sorts those names, and slices off up to the parallel limit. Removing the chosen wave and repeating yields the earliest possible cutover while respecting the limit and dependency order. If remaining services exist but none are ready, the graph contains a cycle and the call fails.",
+            "O(v * (v + e) + v log v) time",
+            "O(v + e) space"),
+        new(
             "rate-limit-window",
             [
                 new("Solution.AllowedRequests(new[] { 0, 100, 200 }, 2, 1000)", "[true,true,false]", "Two requests fit inside the window and the third is denied."),
@@ -230,6 +278,54 @@ public static class CodingLearningCatalog
             "Each entry takes the smaller of the current delay and the cap, so the schedule doubles until it reaches the ceiling and then repeats that ceiling. Keeping the running value in a 64-bit integer avoids overflow when doubling large delays. Time is proportional to the number of attempts and the result stores one number per entry.",
             "O(n) time",
             "O(n) space"),
+        new(
+            "schema-drift-fields",
+            [
+                new("schema_drift_fields([\"user_id\", \"email\"], [\"user_id\", \" email \"])", "[[],[]]", "Case and surrounding spaces are normalized before comparing."),
+                new("schema_drift_fields([\"id\", \"email\"], [\"id\", \"phone\"])", "[[\"email\"],[\"phone\"]]", "Reports fields only on the expected side and only on the actual side."),
+                new("schema_drift_fields([\"b\", \"a\", \"a\"], [\"b\"])", "[[\"a\"],[]]", "Duplicate fields collapse to one entry."),
+                new("schema_drift_fields([\"ok\", \"  \"], [\"ok\"])", "throws ValueError", "A blank field throws a value error."),
+            ],
+            [
+                "Normalize both field lists into sets, then compare what each side has that the other lacks.",
+                "Reject missing inputs and blank or non-string entries, strip and lowercase each field, build two sets, subtract one from the other in both directions, and sort each result.",
+                "Strip both fields and lists consistently, compare case-insensitively, sort each returned list, ignore duplicates, and remember blank strings fail validation instead of being skipped.",
+            ],
+            "Normalizing every field with trimming and lowercasing makes the comparison insensitive to formatting differences. Converting each list to a set removes duplicates, so set differences give the missing fields and the unexpected fields directly. Sorting both differences yields stable output, and the work is linear in the total field count plus sorting the differences.",
+            "O(n + m + d log d) time",
+            "O(n + m) space"),
+        new(
+            "select-standby-region",
+            [
+                new("select_standby_region([(\"us-east\", False, 5), (\"us-west\", True, 12), (\"eu-west\", True, 30)], 20)", "\"us-west\"", "The first healthy region within the lag limit is chosen."),
+                new("select_standby_region([(\"us-east\", True, 40), (\"us-west\", True, 15)], 20)", "\"us-west\"", "A healthy region over the lag limit is skipped."),
+                new("select_standby_region([(\"us-east\", False, 1)], 10)", "throws LookupError", "With no qualifying region the call throws a lookup error."),
+                new("select_standby_region([], -1)", "throws ValueError", "A negative lag limit throws a value error."),
+            ],
+            [
+                "Look through the regions in order and pick the first one that is healthy and close enough.",
+                "Validate the arguments and each entry first, then scan for a healthy flag with lag at or below the limit and return that name; throw when the scan ends empty.",
+                "Reject non-list inputs, non-positive lag limits, malformed tuples, non-boolean health flags, and negative lags; return the name only when health is true and lag equal to the limit counts as qualifying.",
+            ],
+            "A single scan in input order returns the first healthy region whose replication lag fits the limit, which keeps selection deterministic. Validation walks the entries before selection so malformed input fails before any result is chosen. The work is linear in the number of regions and uses constant extra space.",
+            "O(n) time",
+            "O(1) space"),
+        new(
+            "streaming-window-totals",
+            [
+                new("aggregate_windows([(\"a\", 0, 5), (\"b\", 999, 7), (\"c\", 1000, 3)], 1000)", "[[0,12],[1000,3]]", "Events in the same tumbling window have their amounts summed."),
+                new("aggregate_windows([(\"a\", 100, 5), (\"a\", 200, 10)], 1000)", "[[0,10]]", "A repeated event id keeps only the row with the latest timestamp."),
+                new("aggregate_windows([(\"a\", 100, 5), (\"a\", 100, 9)], 1000)", "[[0,9]]", "When timestamps tie, the later row wins."),
+                new("aggregate_windows([], 0)", "throws ValueError", "A window size below one throws a value error."),
+            ],
+            [
+                "Deduplicate events by id first, then group the survivors into fixed time buckets.",
+                "Validate the arguments and every event, keep the row with the largest timestamp per id, compute each window start by subtracting the timestamp remainder from it, sum amounts per window, and sort the window starts.",
+                "Rows with equal timestamps keep the later input row, timestamps on a window boundary start a new bucket, amounts can be negative, and reject booleans where integers are expected.",
+            ],
+            "Keeping the latest timestamp per event id shrinks the stream to one value per event before aggregation. Each surviving event maps to the start of its tumbling window, and amounts are summed in a dictionary keyed by that start. Sorting the window keys gives chronological output; work is linear in the event count plus a sort of the window count.",
+            "O(n + w log w) time",
+            "O(n + w) space"),
         new(
             "text-chunk-overlap",
             [
@@ -292,6 +388,38 @@ public static class CodingLearningCatalog
                 "Return an empty list when k is non-positive or there are no tokens, lowercase before counting, strip punctuation by matching word characters, and remember the alphabetical tie-break.",
             ],
             "A frequency map counts each word in one pass after lowercasing and stripping non-alphanumeric characters. Sorting the distinct tokens by descending count and then alphabetically makes ties deterministic before taking the first k. Counting is linear in the text length and sorting costs the number of distinct tokens times its logarithm.",
+            "O(n + u log u) time",
+            "O(u) space"),
+        new(
+            "untagged-resources",
+            [
+                new("untagged_resources([(\"i-1\", [\"env\", \"owner\"]), (\"i-2\", [\"env\"])], [\"env\", \"owner\"])", "[\"i-2\"]", "Only resources missing at least one required tag are listed."),
+                new("untagged_resources([(\"b-2\", []), (\"b-1\", [])], [\"env\"])", "[\"b-1\",\"b-2\"]", "Missing ids are returned in alphabetical order."),
+                new("untagged_resources([(\"i-1\", [])], [])", "[]", "No required tags means nothing is flagged."),
+                new("untagged_resources(None, [\"env\"])", "throws ValueError", "A missing resource list throws a value error."),
+            ],
+            [
+                "Check each resource against the required tag set and collect the ids that fall short.",
+                "Validate the collections and entries, build the set of tags per resource, keep ids missing at least one required tag, and sort the collected ids.",
+                "Reject missing inputs, string tag collections treated as a single value, blank resource ids, non-string tags, and malformed entries; duplicate tags in one resource are harmless and a required tag present anywhere satisfies it.",
+            ],
+            "Each resource builds a set of its tags, so checking every required tag is a set lookup rather than a scan. Resources failing at least one check are collected and then sorted, which makes the output stable regardless of input order. The total work is linear in the number of tags plus a sort of the flagged ids.",
+            "O(t + r log r) time",
+            "O(t + r) space"),
+        new(
+            "upsert-latest-rows",
+            [
+                new("upsert_latest_rows([(\"a\", 1, \"old\"), (\"a\", 3, \"new\"), (\"b\", 2, \"same\")])", "[[\"a\",\"new\"],[\"b\",\"same\"]]", "The row with the highest timestamp wins for each key."),
+                new("upsert_latest_rows([(\"a\", 5, \"first\"), (\"a\", 5, \"second\")])", "[[\"a\",\"second\"]]", "Equal timestamps keep the later input row."),
+                new("upsert_latest_rows([])", "[]", "No rows produce an empty list."),
+                new("upsert_latest_rows([(\"a\", True, \"x\")])", "throws ValueError", "A boolean timestamp throws a value error."),
+            ],
+            [
+                "Track the most recent update timestamp and value for each key while reading the rows.",
+                "Validate every row first, keep the value whose timestamp is greater than or equal to the stored one, then emit key and value pairs sorted by key.",
+                "Use greater than or equal so a tie favors the later row, reject booleans for timestamps, require non-empty string keys and string values, and return the list even when no rows were given.",
+            ],
+            "A dictionary keyed by the row key stores the latest timestamp and value seen so far; replacing on greater or equal timestamps makes the later row win ties. Sorting the keys at the end gives deterministic output. A single pass reads every row, and the final sort costs the number of distinct keys times its logarithm.",
             "O(n + u log u) time",
             "O(u) space"),
     ];

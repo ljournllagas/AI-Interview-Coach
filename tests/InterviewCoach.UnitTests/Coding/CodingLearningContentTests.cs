@@ -556,6 +556,14 @@ public sealed class CodingLearningContentTests
     [InlineData("token-f1")]
     [InlineData("tool-loop-budget")]
     [InlineData("top-k-tokens")]
+    [InlineData("allocate-cost")]
+    [InlineData("plan-failover-cutover")]
+    [InlineData("select-standby-region")]
+    [InlineData("untagged-resources")]
+    [InlineData("partition-late-events")]
+    [InlineData("schema-drift-fields")]
+    [InlineData("streaming-window-totals")]
+    [InlineData("upsert-latest-rows")]
     public async Task Shipped_entries_for_profile_pass_examples_and_validation(string key)
     {
         var entry = CodingChallengeCatalog.Get(key);
