@@ -200,6 +200,10 @@ _Avoid_: Code verdict, AI grade
 One persisted test-execution result for a Coding Lab challenge, storing trimmed submitted code and a result summary isolated from Interviews/Progress and feeding Prep Brief evidence; distinct from a Practice Drill.
 _Avoid_: Code submission, sandbox run
 
+**Coding Challenge Learning Content**:
+Server-owned key-free learning material for every Coding Lab challenge: 2-4 visible example test cases (call-expression input, JSON or exact `throws <ExceptionType>` output, plain-language explanation) separate from the hidden harness, three progressive on-demand hints (approach nudge, high-level outline, edge cases and pitfalls) revealed one at a time in component memory only, a reference solution (the existing harness reference solution), a learning explanation, and time/space complexity. Examples and hints are public challenge metadata; the reference solution, explanation and complexity are attempt-gated (shown automatically after a passing attempt or after explicit reveal once the user has at least one persisted attempt for that exact challenge/profile, 403 `CODING_SOLUTION_LOCKED` before any attempt). Never includes hidden tests or harness source.
+_Avoid_: Hidden tests, reference-solution library, persisted hint state
+
 **Prep Brief**:
 A saved, job-specific preparation analysis generated from one Job Description version, an optional Resume version and a Career Profile's Progress evidence, mapping requirements to evidence and gaps, likely interview questions, study actions, and targeted coding practice.
 _Avoid_: Application fit, match report, study plan
