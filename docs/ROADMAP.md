@@ -112,6 +112,13 @@
 - [x] Web server-backed progress client and `/drills` deck loading/error/retry, optimistic save rollback, reset confirmation waiting on the server, legacy localStorage cleanup, unit tests and Playwright coverage.
 - [x] Docs updated (`API_SPEC`, `SECURITY_PRIVACY`, `PRODUCT_SPEC`, `DESIGN_SYSTEM`, `CONTENT_VALIDATION`, `GLOSSARY`, `DECISION_LOG` D-099, `DATABASE_SCHEMA`, schema.sql) with full gates.
 
+## Phase 12 - Study workspace syllabus, focused generation and cleanup (Done)
+
+- [x] Lesson outline inside the Lessons section (plain-anchor jump links with synchronous focus, completion and latest quiz/attempt summary text, ordered by lesson number, absent without lessons) while keeping the sticky section nav and IntersectionObserver behavior.
+- [x] Optional lesson generation `{ style?, focus? }` contract with `EmptyBodyBehavior.Allow` binding, options-first validation (`400` before workspace `404`/consent `403`/resources `409`), normalized allowlisted style fixed instructions, fenced/escaped/truncated untrusted focus, prompt bump to `study-lesson-3` (`study-reference-2` unchanged), and AI consent bump to `2026-12-21-study-focus` across API/web/e2e/server tests while voice stays `2026-12-19-user-keys`.
+- [x] Web lesson style/focus controls sharing existing disabled reasons and JSON-body-only-when-set behavior, inline workspace rename reusing `PUT` with focus restoration and `router.refresh`, and workspace delete via the shared `DeleteDialog` with `router.push("/study")`.
+- [x] Unit/integration/web/e2e regressions (options/binding/validation/prompt/grounding, old-consent outdated, rename/preservation, delete cascade across every study child table, two-user isolation, auth/antiforgery, outline, controls, rename/delete UI), documentation updates and full gates with no schema or migration change.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
