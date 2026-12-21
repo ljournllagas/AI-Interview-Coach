@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10 (from main)
 
 **Goal:** Surface due spaced-review work from existing user data on the dashboard and a new `/review` queue: due Learning Plan competencies, questions missed in each lesson's latest quiz attempt, and Interview Drills rated `needs-practice`. Show a short mixed session (up to 5 items) with deterministic ordering and per-item links to practise, study, open the lesson or open the drill, plus a `Mark reviewed` completion action that stores a user-scoped review completion and schedules the next review using the existing 1/2/7-day rules without adding mastery/Proficiency evidence or AI calls. Show a clear Manila-formatted empty state with the next learning-plan review date when one exists. Superseded interview-prep sources stay additive for feature #3 and are not implemented here.
 
