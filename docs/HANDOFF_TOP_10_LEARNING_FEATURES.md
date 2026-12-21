@@ -430,6 +430,6 @@ Delivery branch: `feat/learning-top-10` (from `main@37c7bc2`). Each feature foll
 ### Feature 1 notes (resolved open questions)
 - New persisted `review_completions` table keyed per user/source/itemKey; due items derived from learning plan mastery, latest lesson quiz attempt misses, and `needs-practice` drill ratings. Prep Bank source deferred to feature #3 (additive `source` discriminator reserved).
 - Review completion only schedules timing (learning plan uses existing 1/2/7-day interval via computed mastery; quiz misses and drills use 2 days); it never changes mastery, Proficiency, evidence, ratings or quiz attempts, and no AI/consent data changes.
-- Session is a deterministic mixed selection capped at 5 items; actions deep-link to learning interview, study workspace/lesson anchor, or `/drills?profile=…&drill=…`. Dashboard card + `/review` page share the queue; empty state shows next meeting date in Asia/Manila.
+- Session is a deterministic mixed selection capped at 5 items; actions deep-link to learning interview, study workspace/lesson anchor, or `/drills?profile=…&drill=…`. Dashboard card + `/review` page share the queue; empty state shows the next review date in Asia/Manila.
 - Localized code-review NITs left unaddressed: duplicate `ComputeMastery` evaluation on the valid path, duplicate key canonicalization call, and empty breakdown paragraph on custom malformed payloads; behavior matches spec and server never emits those payloads.
 
