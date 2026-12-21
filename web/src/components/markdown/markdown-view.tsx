@@ -1,10 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import ReactMarkdown, { type Components, type UrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { GlossaryTerm } from "@/components/glossary/glossary-term";
+import { GlossaryOpenContext, GlossaryTerm, type GlossaryOpenState } from "@/components/glossary/glossary-term";
 import { useGlossaryEntries } from "@/components/glossary/glossary-provider";
 import { remarkGlossaryTerms } from "@/lib/glossary/remark-glossary";
 import type { GlossaryEntryView } from "@/lib/glossary/types";
@@ -95,8 +95,63 @@ export function MarkdownView({
 }) {
   const lesson = size === "lesson";
   const entries = useGlossaryEntries();
-  const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
-  const remarkPlugins = entries.length > 0 ? [remarkGfm, remarkGlossaryTerms(entries)] : [remarkGfm];
+  const [openState, setOpenState] = useState<GlossaryOpenState>(null);
+  const remarkPlugins = useMemo(
+    () => (entries.length > 0 ? [remarkGfm, remarkGlossaryTerms(entries)] : [remarkGfm]),
+    [entries],
+  );
+  const components = useMemo<Components>(() => {
+    const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
+    return {
+      ...(headingOffset !== 0 ? shiftedHeadings(headingOffset) : {}),
+      span({ node, children, ...props }) {
+        const entry = glossaryEntryFor(node, props as Record<string, unknown>, entriesById);
+        if (entry) {
+          return <GlossaryTerm entry={entry}>{children}</GlossaryTerm>;
+        }
+        return <span {...props}>{children}</span>;
+      },
+      pre({ children }) {
+        return <>{children}</>;
+      },
+      code({ className, children }) {
+        const raw = String(children ?? "");
+        const text = raw.replace(/\n$/, "");
+        const language = codeLanguage(className);
+        if (language || raw.includes("\n")) {
+          return <CodeBlock code={text} language={language} />;
+        }
+        return <code className={className}>{children}</code>;
+      },
+      table({ children }) {
+        return (
+          <div className="my-3 max-w-full overflow-x-auto rounded-field border border-border">
+            <table className="m-0 w-full border-collapse text-xs [overflow-wrap:normal]">
+              {children}
+            </table>
+          </div>
+        );
+      },
+      a({ href, children, title }) {
+        if (!href) {
+          return <span>{children}</span>;
+        }
+
+        const external = /^https?:\/\//i.test(href);
+        return (
+          <a
+            href={href}
+            title={title}
+            target={external ? "_blank" : undefined}
+            rel={external ? "noopener noreferrer" : undefined}
+          >
+            {children}
+          </a>
+        );
+      },
+    };
+  }, [entries, headingOffset]);
+  const openContext = useMemo(() => ({ openState, setOpenState }), [openState]);
 
   return (
     <div
@@ -124,60 +179,15 @@ export function MarkdownView({
         className,
       )}
     >
+      <GlossaryOpenContext.Provider value={openContext}>
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
         urlTransform={urlTransform}
-        components={{
-          ...(headingOffset !== 0 ? shiftedHeadings(headingOffset) : {}),
-          span({ node, children, ...props }) {
-            const entry = glossaryEntryFor(node, props as Record<string, unknown>, entriesById);
-            if (entry) {
-              return <GlossaryTerm entry={entry}>{children}</GlossaryTerm>;
-            }
-            return <span {...props}>{children}</span>;
-          },
-          pre({ children }) {
-            return <>{children}</>;
-          },
-          code({ className, children }) {
-            const raw = String(children ?? "");
-            const text = raw.replace(/\n$/, "");
-            const language = codeLanguage(className);
-            if (language || raw.includes("\n")) {
-              return <CodeBlock code={text} language={language} />;
-            }
-            return <code className={className}>{children}</code>;
-          },
-          table({ children }) {
-            return (
-              <div className="my-3 max-w-full overflow-x-auto rounded-field border border-border">
-                <table className="m-0 w-full border-collapse text-xs [overflow-wrap:normal]">
-                  {children}
-                </table>
-              </div>
-            );
-          },
-          a({ href, children, title }) {
-            if (!href) {
-              return <span>{children}</span>;
-            }
-
-            const external = /^https?:\/\//i.test(href);
-            return (
-              <a
-                href={href}
-                title={title}
-                target={external ? "_blank" : undefined}
-                rel={external ? "noopener noreferrer" : undefined}
-              >
-                {children}
-              </a>
-            );
-          },
-        }}
+        components={components}
       >
         {markdown}
       </ReactMarkdown>
+      </GlossaryOpenContext.Provider>
     </div>
   );
 }
