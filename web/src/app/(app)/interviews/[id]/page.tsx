@@ -8,7 +8,7 @@ import { InterviewRoom } from "@/components/interviews/interview-room";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { Bootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
-import { serverApiJson } from "@/lib/api/server-fetch";
+import { serverApiJson, serverApiJsonOrNull } from "@/lib/api/server-fetch";
 import type {
   CareerProfileCompetencies,
   CareerProfileDetail,
@@ -77,6 +77,7 @@ export default async function InterviewPage({
   let bootstrap: Bootstrap;
   let transcript: TranscriptView | undefined;
   let competencyGuidance: StudyCompetencyGuidance[] | undefined;
+  let studyHubCompetencyKeys: string[] | null = null;
   let codeLanguage: "csharp" | "python" | undefined;
   let profileName: string;
 
@@ -95,15 +96,19 @@ export default async function InterviewPage({
       interview.careerProfileKey;
 
     if (interview.status === "ended") {
-      const [loadedTranscript, loadedCompetencies, profileDetail] = await Promise.all([
-        serverApiJson<TranscriptView>(`/api/v1/interviews/${id}/transcript`),
-        serverApiJson<CareerProfileCompetencies>(
-          `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}/competencies?version=${interview.profileVersionNumber}`,
-        ).catch(() => null),
-        serverApiJson<CareerProfileDetail>(
-          `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}`,
-        ).catch(() => null),
-      ]);
+      const [loadedTranscript, loadedCompetencies, profileDetail, currentCompetencies] =
+        await Promise.all([
+          serverApiJson<TranscriptView>(`/api/v1/interviews/${id}/transcript`),
+          serverApiJson<CareerProfileCompetencies>(
+            `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}/competencies?version=${interview.profileVersionNumber}`,
+          ).catch(() => null),
+          serverApiJson<CareerProfileDetail>(
+            `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}`,
+          ).catch(() => null),
+          serverApiJsonOrNull<CareerProfileCompetencies>(
+            `/api/v1/career-profiles/${encodeURIComponent(interview.careerProfileKey)}/competencies`,
+          ),
+        ]);
       transcript = loadedTranscript;
       codeLanguage = staticReviewLanguage(profileDetail);
       competencyGuidance = loadedCompetencies?.competencies.map((item) => ({
@@ -111,6 +116,9 @@ export default async function InterviewPage({
         description: item.description,
         levelExpectations: item.levelExpectations,
       }));
+      studyHubCompetencyKeys = currentCompetencies
+        ? currentCompetencies.competencies.map((item) => item.key)
+        : null;
     } else if (interview.status !== "ready") {
       const [loadedTranscript, profileDetail] = await Promise.all([
         serverApiJson<TranscriptView>(`/api/v1/interviews/${id}/transcript`),
@@ -216,6 +224,7 @@ export default async function InterviewPage({
           profileName={profileName}
           competencyGuidance={competencyGuidance}
           codeLanguage={codeLanguage}
+          studyHubCompetencyKeys={studyHubCompetencyKeys}
         />
       ) : (
         <InterviewReview

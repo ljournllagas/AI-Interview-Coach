@@ -34,7 +34,10 @@ vi.mock("@/lib/api/client", () => ({
   getBootstrap: vi.fn(async () => ({ consentVersion: "2026-12-10" })),
 }));
 
-vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+vi.mock("@/lib/api/server-fetch", () => ({
+  serverApiJson: vi.fn(),
+  serverApiJsonOrNull: vi.fn(),
+}));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
 const apiFetchMock = vi.mocked(apiFetch);

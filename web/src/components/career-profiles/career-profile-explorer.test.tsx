@@ -654,6 +654,19 @@ describe("CareerProfileExplorer", () => {
         "/study?profile=dotnet-backend-engineer&competency=alpha.one",
       );
     }
+
+    const hubLinks = screen.getAllByRole("link", { name: "Open learning hub for Alpha one" });
+    expect(hubLinks).toHaveLength(1);
+    for (const link of hubLinks) {
+      expect(link.getAttribute("href")).toBe(
+        "/career-profiles/dotnet-backend-engineer/competencies/alpha.one",
+      );
+    }
+    expect(
+      screen
+        .getByRole("link", { name: "Open learning hub for Beta one" })
+        .getAttribute("href"),
+    ).toBe("/career-profiles/dotnet-backend-engineer/competencies/beta.one");
   });
 
   it("ranks_learning_priorities_with_rounding_ties_and_null_progress", () => {

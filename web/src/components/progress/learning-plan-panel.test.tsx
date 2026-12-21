@@ -205,6 +205,16 @@ describe("LearningPlanPanel", () => {
     expect(studyLinks[1].getAttribute("href")).toBe(
       "/study?profile=dotnet-backend-engineer&competency=dotnet.memory-gc",
     );
+    const gapLinks = screen.getAllByRole("link", { name: /Study this gap:/ });
+    expect(gapLinks).toHaveLength(2);
+    expect(gapLinks[0].getAttribute("aria-label")).toBe("Study this gap: Async and concurrency");
+    expect(gapLinks[0].getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/dotnet.async-concurrency",
+    );
+    expect(gapLinks[1].getAttribute("aria-label")).toBe("Study this gap: Memory and GC");
+    expect(gapLinks[1].getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/dotnet.memory-gc",
+    );
 
     fireEvent.click(screen.getAllByRole("button", { name: "Mark complete" })[0]);
     expect(await screen.findByRole("button", { name: "Completing…" })).toBeTruthy();

@@ -183,6 +183,7 @@ function renderReport(
     onReload?: () => void;
     profileName?: string;
     competencyGuidance?: StudyCompetencyGuidance[];
+    studyHubCompetencyKeys?: readonly string[] | null;
   } = {},
 ) {
   return render(
@@ -198,6 +199,7 @@ function renderReport(
       onUpdated={vi.fn()}
       profileName={options.profileName}
       competencyGuidance={options.competencyGuidance}
+      studyHubCompetencyKeys={options.studyHubCompetencyKeys}
     />,
   );
 }
@@ -900,5 +902,71 @@ describe("ReportView", () => {
     expect(button.textContent).toContain("Starting…");
     fireEvent.click(button);
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders_study_this_gap_in_the_completed_answer_row_only_for_current_competencies", () => {
+    const interview = {
+      coverage: [
+        { competencyKey: "system-design", displayName: "System design", weight: 0.25, minutes: 10 },
+      ],
+    };
+
+    const { unmount } = renderReport(report(), {
+      interview,
+      studyHubCompetencyKeys: ["system-design"],
+    });
+    const link = screen.getByRole("link", { name: "Study this gap: System design" });
+    expect(link.getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/system-design",
+    );
+    const button = screen.getByRole("button", { name: "Re-answer this question" });
+    expect(link.parentElement).toBe(button.parentElement);
+    unmount();
+
+    for (const keys of [["dotnet.other"], null, undefined] as const) {
+      cleanup();
+      renderReport(report(), { interview, studyHubCompetencyKeys: keys });
+      expect(screen.getByRole("button", { name: "Re-answer this question" })).toBeTruthy();
+      expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();
+    }
+
+    cleanup();
+    renderReport(report({ status: "failed", report: null, evaluations: [evaluation()] }), {
+      interview,
+      studyHubCompetencyKeys: ["system-design"],
+    });
+    expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();
+  });
+
+  it("links_missed_coverage_chips_to_the_hub_only_when_current_and_leaves_covered_chips", () => {
+    const missedReport = report({
+      report: document({
+        coverage: { coveredCompetencies: ["system-design"], missedCompetencies: ["testing"] },
+      }),
+    });
+    const interview = {
+      coverage: [
+        { competencyKey: "system-design", displayName: "System design", weight: 0.25, minutes: 10 },
+        { competencyKey: "testing", displayName: "Testing", weight: 0.2, minutes: 8 },
+      ],
+    };
+
+    const { unmount } = renderReport(missedReport, {
+      interview,
+      studyHubCompetencyKeys: ["testing"],
+    });
+    const missed = screen.getByRole("link", { name: "Study this gap: Testing" });
+    expect(missed.getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/testing",
+    );
+    expect(screen.queryByRole("link", { name: "Study this gap: System design" })).toBeNull();
+    expect(screen.getAllByText("System design").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Study this gap: system-design" })).toBeNull();
+    unmount();
+
+    cleanup();
+    renderReport(missedReport, { interview, studyHubCompetencyKeys: ["dotnet.other"] });
+    expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();
+    expect(screen.getAllByText("Testing").length).toBeGreaterThan(0);
   });
 });

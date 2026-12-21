@@ -18,10 +18,14 @@ import { StatusPill } from "@/components/ui/status-pill";
 import type { Bootstrap } from "@/lib/api/client";
 import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
-import { serverApiJson } from "@/lib/api/server-fetch";
+import { serverApiJson, serverApiJsonOrNull } from "@/lib/api/server-fetch";
 import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profiles/defaults";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
-import { isLearningLevel, type LearningLevel } from "@/lib/career-profiles/types";
+import {
+  isLearningLevel,
+  type CareerProfileCompetencies,
+  type LearningLevel,
+} from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
 import type {
@@ -69,6 +73,7 @@ export default async function ProgressPage(
   let recommendations: LearningRecommendationView[] = [];
   let plan: LearningPlanView | null = null;
   let codingChallenges: { careerProfileKey: string }[] = [];
+  let validCompetencyKeys: string[] | null = null;
   let defaultProfileKey: string | null = null;
   let defaultTargetLevel: string | null = null;
   let bootstrap: Bootstrap | null = null;
@@ -89,18 +94,26 @@ export default async function ProgressPage(
       if (selected) {
         const query = `careerProfileKey=${encodeURIComponent(selected.key)}`;
         let loadedChallenges: { careerProfileKey: string }[] = [];
-        [overview, skills, recommendations, plan, loadedChallenges] = await Promise.all([
-          serverApiJson<ProgressOverviewView>(`/api/v1/progress/overview?${query}`),
-          serverApiJson<SkillsProgressView>(`/api/v1/progress/skills?${query}`),
-          serverApiJson<LearningRecommendationView[]>(
-            `/api/v1/learning-recommendations?${query}`,
-          ),
-          serverApiJson<LearningPlanView>(`/api/v1/learning-plan?${query}`).catch(() => null),
-          serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(
-            () => [],
-          ),
-        ]);
+        let loadedCompetencies: CareerProfileCompetencies | null = null;
+        [overview, skills, recommendations, plan, loadedChallenges, loadedCompetencies] =
+          await Promise.all([
+            serverApiJson<ProgressOverviewView>(`/api/v1/progress/overview?${query}`),
+            serverApiJson<SkillsProgressView>(`/api/v1/progress/skills?${query}`),
+            serverApiJson<LearningRecommendationView[]>(
+              `/api/v1/learning-recommendations?${query}`,
+            ),
+            serverApiJson<LearningPlanView>(`/api/v1/learning-plan?${query}`).catch(() => null),
+            serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(
+              () => [],
+            ),
+            serverApiJsonOrNull<CareerProfileCompetencies>(
+              `/api/v1/career-profiles/${encodeURIComponent(selected.key)}/competencies`,
+            ),
+          ]);
         codingChallenges = Array.isArray(loadedChallenges) ? loadedChallenges : [];
+        validCompetencyKeys = loadedCompetencies
+          ? loadedCompetencies.competencies.map((competency) => competency.key)
+          : null;
       }
     }
   } catch (error) {
@@ -631,6 +644,7 @@ export default async function ProgressPage(
                 careerProfileKey={selected.key}
                 recommendations={recommendations}
                 hasCompletedReports={hasReports}
+                validCompetencyKeys={validCompetencyKeys}
               />
             </CardContent>
           </Card>

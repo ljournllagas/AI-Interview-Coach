@@ -130,4 +130,35 @@ describe("LearningRecommendations", () => {
     expect(refreshMock).not.toHaveBeenCalled();
     expect(screen.getByText("Practice cancellation tokens")).toBeTruthy();
   });
+
+  it("renders_study_this_gap_only_when_the_competency_is_currently_published", () => {
+    const { unmount } = render(
+      <LearningRecommendations
+        careerProfileKey="dotnet-backend-engineer"
+        recommendations={[recommendation()]}
+        validCompetencyKeys={["dotnet.async-concurrency"]}
+      />,
+    );
+
+    const link = screen.getByRole("link", { name: "Study this gap: Practice cancellation tokens" });
+    expect(link.getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/dotnet.async-concurrency",
+    );
+    expect(screen.getByRole("button", { name: "Mark complete" })).toBeTruthy();
+    unmount();
+
+    const cases: (readonly string[] | null | undefined)[] = [["dotnet.other"], [], null, undefined];
+    for (const validCompetencyKeys of cases) {
+      cleanup();
+      render(
+        <LearningRecommendations
+          careerProfileKey="dotnet-backend-engineer"
+          recommendations={[recommendation()]}
+          validCompetencyKeys={validCompetencyKeys}
+        />,
+      );
+      expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();
+      expect(screen.getByRole("button", { name: "Mark complete" })).toBeTruthy();
+    }
+  });
 });

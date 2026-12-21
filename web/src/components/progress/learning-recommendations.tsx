@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { competencyHubHref } from "@/lib/career-profiles/links";
 import type { LearningRecommendationView } from "@/lib/progress/types";
 
 /** Active learning recommendations with the profile-scoped complete action. */
@@ -13,15 +14,18 @@ export function LearningRecommendations({
   careerProfileKey,
   recommendations,
   hasCompletedReports = false,
+  validCompetencyKeys,
 }: {
   careerProfileKey: string;
   recommendations: LearningRecommendationView[];
   hasCompletedReports?: boolean;
+  validCompetencyKeys?: readonly string[] | null;
 }) {
   const router = useRouter();
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState<string | null>(null);
+  const validKeys = validCompetencyKeys ? new Set(validCompetencyKeys) : null;
 
   const active = recommendations.filter((recommendation) => !completedIds.has(recommendation.id));
 
@@ -99,7 +103,7 @@ export function LearningRecommendations({
                 </span>
                 <p className="text-sm text-text-secondary">{recommendation.rationale}</p>
               </div>
-              <div>
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -109,6 +113,16 @@ export function LearningRecommendations({
                 >
                   {completingId === recommendation.id ? "Completing…" : "Mark complete"}
                 </Button>
+                {validKeys?.has(recommendation.competencyKey) && (
+                  <LinkButton
+                    href={competencyHubHref(careerProfileKey, recommendation.competencyKey)}
+                    aria-label={`Study this gap: ${recommendation.title}`}
+                    variant="outline"
+                    size="sm"
+                  >
+                    Study this gap
+                  </LinkButton>
+                )}
               </div>
             </li>
           ))}

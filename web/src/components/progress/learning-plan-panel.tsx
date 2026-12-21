@@ -9,6 +9,7 @@ import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { competencyHubHref } from "@/lib/career-profiles/links";
 import type { LearningLevel } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import type { LearningPlanItemView, LearningPlanView } from "@/lib/progress/types";
@@ -263,6 +264,15 @@ export function LearningPlanPanel({
                 >
                   <BookOpen aria-hidden className="size-4" />
                   Study
+                </LinkButton>
+                <LinkButton
+                  href={competencyHubHref(careerProfileKey, item.competencyKey)}
+                  variant="outline"
+                  size="sm"
+                  className="w-full justify-center sm:w-auto"
+                  aria-label={`Study this gap: ${item.competencyDisplayName}`}
+                >
+                  Study this gap
                 </LinkButton>
                 <Button
                   type="button"

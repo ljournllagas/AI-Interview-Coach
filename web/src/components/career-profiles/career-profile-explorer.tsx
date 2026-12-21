@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Check, ChevronRight, Dumbbell, GraduationCap, Sparkles } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Dumbbell, GraduationCap, Library, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -21,6 +21,7 @@ import {
   type CompetencyView,
   type LearningLevel,
 } from "@/lib/career-profiles/types";
+import { competencyHubHref } from "@/lib/career-profiles/links";
 import {
   difficultyLabel,
   formatWeight,
@@ -672,6 +673,15 @@ export function CareerProfileExplorer({
                               >
                                 <BookOpen aria-hidden className="size-4" />
                                 Study
+                              </LinkButton>
+                              <LinkButton
+                                href={competencyHubHref(detail.key, competency.key)}
+                                aria-label={`Open learning hub for ${competency.displayName}`}
+                                variant="outline"
+                                size="sm"
+                              >
+                                <Library aria-hidden className="size-4" />
+                                Learning hub
                               </LinkButton>
                             </div>
                             <div className="flex flex-col gap-1 rounded-field bg-background/60 p-3">

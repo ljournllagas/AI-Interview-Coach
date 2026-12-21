@@ -3,7 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import InterviewPage from "@/app/(app)/interviews/[id]/page";
-import { serverApiJson } from "@/lib/api/server-fetch";
+import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { serverApiJson, serverApiJsonOrNull } from "@/lib/api/server-fetch";
 import type { InterviewDetail } from "@/lib/interviews/types";
 
 vi.mock("next/headers", () => ({
@@ -21,23 +22,29 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
-vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+vi.mock("@/lib/api/server-fetch", () => ({
+  serverApiJson: vi.fn(),
+  serverApiJsonOrNull: vi.fn(),
+}));
 vi.mock("@/components/interviews/interview-room", () => ({
   InterviewRoom: (props: {
     profileName?: string;
     competencyGuidance?: unknown;
     codeLanguage?: string;
+    studyHubCompetencyKeys?: readonly string[] | null;
   }) => (
     <div
       data-testid="room"
       data-profile={props.profileName ?? ""}
       data-guidance={JSON.stringify(props.competencyGuidance ?? null)}
       data-code-language={props.codeLanguage ?? ""}
+      data-study-hub={JSON.stringify(props.studyHubCompetencyKeys ?? null)}
     />
   ),
 }));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
+const serverApiJsonOrNullMock = vi.mocked(serverApiJsonOrNull);
 
 const competenciesFixture = {
   key: "dotnet-backend-engineer",
@@ -99,11 +106,19 @@ function mockInterview(
   interview: InterviewDetail,
   options: {
     failCompetencies?: boolean;
+    failCurrentCompetencies?: boolean;
     failProfileDetail?: boolean;
     profiles?: { key: string; displayName: string }[];
     profileDetail?: { codingCapabilities?: unknown };
   } = {},
 ) {
+  serverApiJsonOrNullMock.mockImplementation(async (path: string) => {
+    if (path === "/api/v1/career-profiles/dotnet-backend-engineer/competencies") {
+      if (options.failCurrentCompetencies) return null as never;
+      return competenciesFixture as never;
+    }
+    throw new Error(`unexpected serverApiJsonOrNull path: ${path}`);
+  });
   serverApiJsonMock.mockImplementation(async (path: string) => {
     switch (path) {
       case "/api/v1/interviews/interview-1":
@@ -120,7 +135,6 @@ function mockInterview(
       case "/api/v1/career-profiles/ai-engineer":
         if (options.failProfileDetail) throw new Error("profile detail unavailable");
         return (options.profileDetail ?? { codingCapabilities: [] }) as never;
-      case "/api/v1/career-profiles/dotnet-backend-engineer/competencies":
       case "/api/v1/career-profiles/dotnet-backend-engineer/competencies?version=1":
         if (options.failCompetencies) throw new Error("competencies unavailable");
         return competenciesFixture as never;
@@ -134,6 +148,7 @@ function mockInterview(
 
 beforeEach(() => {
   serverApiJsonMock.mockReset();
+  serverApiJsonOrNullMock.mockReset();
 });
 
 afterEach(cleanup);
@@ -216,6 +231,7 @@ describe("InterviewPage", () => {
     expect(
       serverApiJsonMock.mock.calls.some(([path]) => path.includes("/competencies")),
     ).toBe(false);
+    expect(serverApiJsonOrNullMock).not.toHaveBeenCalled();
   });
 
   it("ended_interview_requests_competencies_and_passes_guidance", async () => {
@@ -255,6 +271,15 @@ describe("InterviewPage", () => {
     expect(serverApiJsonMock.mock.calls.map(([path]) => path)).toContain(
       "/api/v1/career-profiles/dotnet-backend-engineer/competencies?version=1",
     );
+    expect(serverApiJsonMock.mock.calls.map(([path]) => path)).not.toContain(
+      "/api/v1/career-profiles/dotnet-backend-engineer/competencies",
+    );
+    expect(serverApiJsonOrNullMock).toHaveBeenCalledWith(
+      "/api/v1/career-profiles/dotnet-backend-engineer/competencies",
+    );
+    expect(JSON.parse(room.getAttribute("data-study-hub") ?? "null")).toEqual([
+      "dotnet.async-concurrency",
+    ]);
   });
 
   it("ended_interview_tolerates_competencies_failure", async () => {
@@ -282,6 +307,57 @@ describe("InterviewPage", () => {
     expect(JSON.parse(room.getAttribute("data-guidance") ?? "null")).toBeNull();
   });
 
+  it("ended_interview_tolerates_current_competencies_failure_and_hides_links", async () => {
+    mockInterview(
+      {
+        ...readyInterview,
+        status: "ended",
+        startedAt: "2026-12-14T00:00:00Z",
+        endedAt: "2026-12-14T00:30:00Z",
+      },
+      { failCurrentCompetencies: true },
+    );
+
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    const room = screen.getByTestId("room");
+    expect(JSON.parse(room.getAttribute("data-study-hub") ?? "null")).toBeNull();
+    expect(serverApiJsonOrNullMock).toHaveBeenCalledWith(
+      "/api/v1/career-profiles/dotnet-backend-engineer/competencies",
+    );
+  });
+
+  it("ended_interview_redirects_or_connects_when_current_competencies_auth_or_not_ready", async () => {
+    mockInterview({
+      ...readyInterview,
+      status: "ended",
+      startedAt: "2026-12-14T00:00:00Z",
+      endedAt: "2026-12-14T00:30:00Z",
+    });
+    serverApiJsonOrNullMock.mockRejectedValue(new UnauthorizedError());
+
+    await expect(
+      InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow("redirect:/signin?returnUrl=%2Finterviews%2Finterview-1");
+
+    serverApiJsonOrNullMock.mockRejectedValue(new NotReadyError());
+    render(
+      await InterviewPage({
+        params: Promise.resolve({ id: "interview-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+
   it("ready_interview_does_not_request_competencies", async () => {
     mockInterview(readyInterview);
 
@@ -295,6 +371,7 @@ describe("InterviewPage", () => {
     expect(serverApiJsonMock.mock.calls.map(([path]) => path)).not.toContain(
       "/api/v1/career-profiles/dotnet-backend-engineer/competencies",
     );
+    expect(serverApiJsonOrNullMock).not.toHaveBeenCalled();
   });
 
   it("passes_python_code_language_from_the_profile_detail_for_ai_interviews", async () => {

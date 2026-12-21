@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { competencyHubHref } from "@/lib/career-profiles/links";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
 import {
@@ -73,6 +74,7 @@ export function ReportView({
   onUpdated,
   profileName,
   competencyGuidance,
+  studyHubCompetencyKeys,
 }: {
   interview: InterviewDetail;
   turns?: TurnView[];
@@ -85,6 +87,7 @@ export function ReportView({
   onUpdated: () => void;
   profileName?: string;
   competencyGuidance?: StudyCompetencyGuidance[];
+  studyHubCompetencyKeys?: readonly string[] | null;
 }) {
   const router = useRouter();
   const { aiAccess } = useAiAccess();
@@ -172,6 +175,8 @@ export function ReportView({
 
   const competencyName = (key: string) =>
     interview.coverage.find((item) => item.competencyKey === key)?.displayName ?? key;
+  const studyHubKeys = studyHubCompetencyKeys ? new Set(studyHubCompetencyKeys) : null;
+  const canStudyHub = (key: string) => studyHubKeys?.has(key) ?? false;
   const studyPrompt =
     report?.status === "completed" && reportDocument !== null
       ? buildStudyPrompt({
@@ -413,14 +418,25 @@ export function ReportView({
                 {reportDocument.coverage.missedCompetencies.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs text-text-muted">Not covered</span>
-                    {reportDocument.coverage.missedCompetencies.map((competency) => (
-                      <span
-                        key={competency}
-                        className="rounded-full bg-warning/10 px-2 py-0.5 text-xs text-warning"
-                      >
-                        {competencyName(competency)}
-                      </span>
-                    ))}
+                    {reportDocument.coverage.missedCompetencies.map((competency) =>
+                      canStudyHub(competency) ? (
+                        <Link
+                          key={competency}
+                          href={competencyHubHref(interview.careerProfileKey, competency)}
+                          aria-label={`Study this gap: ${competencyName(competency)}`}
+                          className="rounded-full bg-warning/10 px-2 py-0.5 text-xs text-warning hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        >
+                          {competencyName(competency)}
+                        </Link>
+                      ) : (
+                        <span
+                          key={competency}
+                          className="rounded-full bg-warning/10 px-2 py-0.5 text-xs text-warning"
+                        >
+                          {competencyName(competency)}
+                        </span>
+                      ),
+                    )}
                   </div>
                 )}
                 {ranked.length > 0 && reportDocument !== null && (
@@ -867,7 +883,19 @@ export function ReportView({
                             </div>
                           </div>
                           {report?.status === "completed" && (
-                            <div className="mt-4 flex justify-end">
+                            <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                              {canStudyHub(evaluation.competencyKey) && (
+                                <Link
+                                  href={competencyHubHref(
+                                    interview.careerProfileKey,
+                                    evaluation.competencyKey,
+                                  )}
+                                  aria-label={`Study this gap: ${competencyName(evaluation.competencyKey)}`}
+                                  className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary print:hidden"
+                                >
+                                  Study this gap
+                                </Link>
+                              )}
                               <Button
                                 type="button"
                                 variant="outline"

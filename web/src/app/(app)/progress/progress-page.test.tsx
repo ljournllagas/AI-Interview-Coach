@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch, type AiAccess } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
-import { serverApiJson } from "@/lib/api/server-fetch";
+import { serverApiJson, serverApiJsonOrNull } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
 import type {
   CareerProfileSummary,
@@ -28,10 +28,14 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
 
-vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+vi.mock("@/lib/api/server-fetch", () => ({
+  serverApiJson: vi.fn(),
+  serverApiJsonOrNull: vi.fn(),
+}));
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
+const serverApiJsonOrNullMock = vi.mocked(serverApiJsonOrNull);
 const apiFetchMock = vi.mocked(apiFetch);
 
 function profile(key: string, displayName: string): CareerProfileSummary {
@@ -223,6 +227,30 @@ function setupApi(
 
 beforeEach(() => {
   serverApiJsonMock.mockReset();
+  serverApiJsonOrNullMock.mockReset();
+  serverApiJsonOrNullMock.mockImplementation((async (path: string) => {
+    const match = path.match(/^\/api\/v1\/career-profiles\/(.+)\/competencies$/);
+    if (match) {
+      return {
+        key: decodeURIComponent(match[1]),
+        version: 2,
+        rubricVersion: "1",
+        competencies: [
+          {
+            key: "dotnet.async-concurrency",
+            category: "C# and .NET runtime",
+            displayName: "Async and concurrency",
+            description: "Async.",
+            coverageWeight: 0.07,
+            levelExpectations: {},
+            skills: [],
+          },
+        ],
+        rubricDimensions: [],
+      } as never;
+    }
+    throw new Error(`unexpected path: ${path}`);
+  }) as typeof serverApiJsonOrNull);
   apiFetchMock.mockReset();
 });
 
@@ -915,6 +943,72 @@ describe("ProgressPage", () => {
 
     render(await ProgressPage());
 
+    expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+
+  it("shows_study_this_gap_for_current_competencies_and_omits_stale_or_failed_keys", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({ completedReportCount: 1, latest: comparableReport("i2", 7.5) }),
+        skills: skillsOverview(),
+        recommendations: [recommendation()],
+      },
+    });
+
+    const { unmount } = render(await ProgressPage());
+    const gap = screen.getByRole("link", {
+      name: "Study this gap: Practice cancellation tokens",
+    });
+    expect(gap.getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/dotnet.async-concurrency",
+    );
+    expect(serverApiJsonOrNullMock).toHaveBeenCalledWith(
+      "/api/v1/career-profiles/dotnet-backend-engineer/competencies",
+    );
+    unmount();
+
+    serverApiJsonOrNullMock.mockImplementation((async () => ({
+      key: dotnet.key,
+      version: 2,
+      rubricVersion: "1",
+      competencies: [
+        {
+          key: "dotnet.retired-competency",
+          category: "Other",
+          displayName: "Retired",
+          description: "Retired.",
+          coverageWeight: 0.1,
+          levelExpectations: {},
+          skills: [],
+        },
+      ],
+      rubricDimensions: [],
+    })) as typeof serverApiJsonOrNull);
+    cleanup();
+    render(await ProgressPage());
+    expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();
+
+    serverApiJsonOrNullMock.mockResolvedValue(null as never);
+    cleanup();
+    render(await ProgressPage());
+    expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();
+  });
+
+  it("redirects_or_connects_when_the_competencies_fetch_is_unauthorized_or_not_ready", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({ completedReportCount: 1, latest: comparableReport("i2", 7.5) }),
+        skills: skillsOverview(),
+        recommendations: [recommendation()],
+      },
+    });
+    serverApiJsonOrNullMock.mockRejectedValue(new UnauthorizedError());
+
+    await expect(ProgressPage()).rejects.toThrow("redirect:/signin?returnUrl=%2Fprogress");
+
+    serverApiJsonOrNullMock.mockRejectedValue(new NotReadyError());
+    render(await ProgressPage());
     expect(screen.getByText("Connecting")).toBeTruthy();
   });
 });

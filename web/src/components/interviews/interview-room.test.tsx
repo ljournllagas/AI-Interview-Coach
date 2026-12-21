@@ -792,6 +792,33 @@ describe("InterviewRoom", () => {
     expect(apiFetchMock).toHaveBeenCalledWith(`${interviewPath}/report`);
   });
 
+  it("passes_current_study_hub_competency_keys_to_the_report", async () => {
+    const base = reportView();
+    mockApi({
+      [`GET ${interviewPath}/report`]: () =>
+        reportView({
+          report: {
+            ...base.report!,
+            coverage: { coveredCompetencies: [], missedCompetencies: ["system-design"] },
+          },
+        }),
+    });
+
+    render(
+      <InterviewRoom
+        transcript={transcriptOf("ended", [
+          turn({ answer: "I chose Postgres.", answerId: "answer-1" }),
+        ])}
+        studyHubCompetencyKeys={["system-design"]}
+      />,
+    );
+
+    const link = await screen.findByRole("link", { name: "Study this gap: system-design" });
+    expect(link.getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/system-design",
+    );
+  });
+
   it("forwards_profile_name_and_competency_guidance_to_the_study_prompt", async () => {
     mockApi({
       [`GET ${interviewPath}/report`]: () => reportView(),

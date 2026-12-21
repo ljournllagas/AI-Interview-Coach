@@ -97,11 +97,13 @@ export function InterviewRoom({
   profileName,
   competencyGuidance,
   codeLanguage = "csharp",
+  studyHubCompetencyKeys,
 }: {
   transcript: TranscriptView;
   profileName?: string;
   competencyGuidance?: StudyCompetencyGuidance[];
   codeLanguage?: "csharp" | "python";
+  studyHubCompetencyKeys?: readonly string[] | null;
 }) {
   const router = useRouter();
   const [state, setState] = useState(transcript);
@@ -560,6 +562,7 @@ export function InterviewRoom({
             onUpdated={() => setReportError(null)}
             profileName={profileName}
             competencyGuidance={competencyGuidance}
+            studyHubCompetencyKeys={studyHubCompetencyKeys}
           />
         )}
 
