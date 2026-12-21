@@ -24,7 +24,7 @@ public static class TestResetEndpoints
         await db.Database.ExecuteSqlAsync(
             $"""
             TRUNCATE TABLE
-                deletion_tombstones, audit_events, study_workspaces, interview_drill_progress,
+                deletion_tombstones, audit_events, study_workspaces, interview_drill_progress, review_completions,
                 prep_briefs, practice_drills,
                 coding_attempts, skill_assessments, learning_recommendation_sources,
                 learning_recommendations, learning_plan_items, interview_transcript_segments,

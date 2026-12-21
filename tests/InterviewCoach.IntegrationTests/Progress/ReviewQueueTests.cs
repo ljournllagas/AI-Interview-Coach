@@ -1018,6 +1018,118 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         });
     }
 
+    [Fact]
+    public async Task Export_and_delete_all_cover_review_completions_orphans_and_other_users()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClockAndDocumentFakes(clock);
+        var emailA = UniqueEmail("review-lifecycle-a");
+        var emailB = UniqueEmail("review-lifecycle-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var userIdB = await UserIdAsync(emailB);
+
+        await SeedDrillRowAsync(userIdA, Ai, "ai-prompt-injection-support-agent", "ai.prompt-injection-privacy", InterviewDrillRatings.NeedsPractice, Base.AddHours(-2));
+        await SeedDrillRowAsync(userIdA, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-1));
+        var planItemId = await SeedPlanItemAsync(userIdA, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userIdA, Dotnet, "dotnet.async-concurrency", 8, Base.AddDays(-2));
+        await SeedDrillRowAsync(userIdB, "engineering-manager", "em-delivery-risk", "engineering.delivery-risk", InterviewDrillRatings.NeedsPractice, Base.AddHours(-1));
+
+        await CompleteAsync(clientA, tokenA, "drill", "ai-engineer:ai-prompt-injection-support-agent");
+        await CompleteAsync(clientA, tokenA, "drill", "ai-engineer:ai-rag-retrieval-quality");
+        var canonicalPlanKey = planItemId.ToString("D").ToLowerInvariant();
+        await CompleteAsync(clientA, tokenA, "learning_plan", canonicalPlanKey);
+        await CompleteAsync(clientB, tokenB, "drill", "engineering-manager:em-delivery-risk");
+
+        var exportA = await clientA.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, exportA.StatusCode);
+        var exportAText = await exportA.Content.ReadAsStringAsync(Ct);
+        var drillProgressIndex = exportAText.IndexOf("\"interviewDrillProgress\"", StringComparison.Ordinal);
+        var completionsIndex = exportAText.IndexOf("\"reviewCompletions\"", StringComparison.Ordinal);
+        var ledgerIndex = exportAText.IndexOf("\"usageLedger\"", StringComparison.Ordinal);
+        Assert.True(drillProgressIndex >= 0 && completionsIndex > drillProgressIndex && ledgerIndex > completionsIndex);
+        var completionRowsA = JsonDocument.Parse(exportAText).RootElement
+            .GetProperty("reviewCompletions").EnumerateArray().ToList();
+        Assert.Equal(3, completionRowsA.Count);
+        Assert.Equal(
+            ["drill", "drill", "learning_plan"],
+            completionRowsA.Select(row => row.GetProperty("source").GetString()).ToList());
+        Assert.Equal(
+            [
+                "ai-engineer:ai-prompt-injection-support-agent",
+                "ai-engineer:ai-rag-retrieval-quality",
+                canonicalPlanKey,
+            ],
+            completionRowsA.Select(row => row.GetProperty("itemKey").GetString()).ToList());
+        Assert.DoesNotContain("engineering-manager:em-delivery-risk", exportAText, StringComparison.Ordinal);
+
+        var exportB = await clientB.GetAsync("/api/v1/account/export", Ct);
+        var exportBText = await exportB.Content.ReadAsStringAsync(Ct);
+        var completionRowsB = JsonDocument.Parse(exportBText).RootElement
+            .GetProperty("reviewCompletions").EnumerateArray().ToList();
+        var completionRowB = Assert.Single(completionRowsB);
+        Assert.Equal("engineering-manager:em-delivery-risk", completionRowB.GetProperty("itemKey").GetString());
+        Assert.DoesNotContain(canonicalPlanKey, exportBText, StringComparison.Ordinal);
+        Assert.DoesNotContain("ai-engineer:ai-rag-retrieval-quality", exportBText, StringComparison.Ordinal);
+
+        await ExecuteUserDbAsync(userIdA, async db =>
+        {
+            await db.InterviewDrillProgress.ExecuteDeleteAsync(Ct);
+            await db.LearningPlanItems.ExecuteDeleteAsync(Ct);
+        });
+        Assert.Equal(0, (await GetReviewAsync(clientA)).GetProperty("totalCount").GetInt32());
+        await AssertNotFoundAsync(clientA, tokenA, "drill", "ai-engineer:ai-rag-retrieval-quality");
+        await WithUserDbAsync(userIdA, async db =>
+        {
+            Assert.Equal(3, await db.ReviewCompletions.CountAsync(Ct));
+            return true;
+        });
+
+        var deleted = await ApiClient.SendAsync(clientA, HttpMethod.Delete, "/api/v1/data", tokenA, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        await WithUserDbAsync(userIdA, async db =>
+        {
+            Assert.Equal(0, await db.ReviewCompletions.CountAsync(Ct));
+            return true;
+        });
+        await WithUserDbAsync(userIdB, async db =>
+        {
+            Assert.Equal(1, await db.ReviewCompletions.CountAsync(Ct));
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Account_deletion_cascades_review_completions()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClockAndDocumentFakes(clock);
+        var email = UniqueEmail("review-account");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        await SeedDrillRowAsync(userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-1));
+        await CompleteAsync(client, token, "drill", "ai-engineer:ai-rag-retrieval-quality");
+        await WithUserDbAsync(userId, async db =>
+        {
+            Assert.Equal(1, await db.ReviewCompletions.CountAsync(Ct));
+            return true;
+        });
+
+        var deleted = await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/account", token, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        await WithUserDbAsync(userId, async db =>
+        {
+            Assert.Equal(0, await db.ReviewCompletions.CountAsync(Ct));
+            return true;
+        });
+    }
+
+    private WebApplicationFactory<Program> HostWithClockAndDocumentFakes(TimeProvider clock) =>
+        factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage())
+            .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                services.AddSingleton(clock)));
+
     private sealed record TableCounts(
         int SkillAssessments,
         int LearningPlanItems,

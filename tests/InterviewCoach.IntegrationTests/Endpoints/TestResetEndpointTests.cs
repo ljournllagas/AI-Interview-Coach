@@ -33,6 +33,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             DELETE FROM practice_drills;
             DELETE FROM study_workspaces;
             DELETE FROM interview_drill_progress;
+            DELETE FROM review_completions;
             DELETE FROM prep_briefs;
             DELETE FROM skill_assessments;
             DELETE FROM coding_attempts;
@@ -225,6 +226,14 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 CreatedAt = seededAt,
                 UpdatedAt = seededAt,
             });
+            db.ReviewCompletions.Add(new ReviewCompletion
+            {
+                Id = Guid.NewGuid(),
+                Source = "learning_plan",
+                ItemKey = Guid.NewGuid().ToString("D"),
+                CompletedAt = seededAt,
+                NextReviewAt = seededAt.AddDays(1),
+            });
 
             var recommendationId = Guid.NewGuid();
             db.LearningRecommendations.Add(new LearningRecommendation
@@ -368,6 +377,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.SkillAssessments.AnyAsync(Ct));
             Assert.False(await db.CodingAttempts.AnyAsync(Ct));
             Assert.False(await db.InterviewDrillProgress.AnyAsync(Ct));
+            Assert.False(await db.ReviewCompletions.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendationSources.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendations.AnyAsync(Ct));
             Assert.False(await db.LearningPlanItems.AnyAsync(Ct));

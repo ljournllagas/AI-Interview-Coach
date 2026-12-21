@@ -218,6 +218,11 @@ public sealed class AccountExportService(
             .OrderBy(row => row.ProfileKey, StringComparer.Ordinal)
             .ThenBy(row => row.DrillId, StringComparer.Ordinal)
             .ToList();
+        var reviewCompletions = await db.ReviewCompletions.AsNoTracking().ToListAsync(ct);
+        reviewCompletions = reviewCompletions
+            .OrderBy(row => row.Source, StringComparer.Ordinal)
+            .ThenBy(row => row.ItemKey, StringComparer.Ordinal)
+            .ToList();
         var usageLedger = await db.AiUsageLedger.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
         var auditEvents = await db.AuditEvents.AsNoTracking()
             .Where(row => row.UserId == userId)
@@ -262,6 +267,7 @@ public sealed class AccountExportService(
             studyWorkspaces,
             studyQuizAttempts = quizAttempts,
             interviewDrillProgress,
+            reviewCompletions,
             usageLedger,
             auditEvents,
         };
