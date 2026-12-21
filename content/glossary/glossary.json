@@ -1476,6 +1476,771 @@
       "sourceQuestionIds": [
         "data-engineer:data.warehouse-finops-governance:junior:1"
       ]
+    },
+    {
+      "id": "engineering-people-management",
+      "term": "People management and performance",
+      "aliases": [],
+      "definition": "Managing performance, coaching conversations, feedback and individual career growth with clear expectations and support.",
+      "example": "A manager holds a weekly coaching chat and records clear growth goals.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.people-management"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.people-management:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-hiring-team-building",
+      "term": "Hiring and team building",
+      "aliases": [],
+      "definition": "Building teams through role design, structured technical hiring, fair assessment and effective onboarding.",
+      "example": "An interview panel uses the same rubric for every candidate and compares evidence.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.hiring-team-building"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.hiring-team-building:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-team-health-culture",
+      "term": "Team health and culture",
+      "aliases": [],
+      "definition": "Fostering psychological safety, measuring team health, preventing burnout and practicing inclusive leadership.",
+      "example": "A team survey shows rising stress and the manager adjusts on-call load.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.team-health-culture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.team-health-culture:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-technical-direction",
+      "term": "Technical strategy and architecture judgment",
+      "aliases": [],
+      "definition": "Setting technical direction, reviewing system design, managing debt and deciding build, buy or reuse.",
+      "example": "A design review rejects a custom search engine in favor of a managed service.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.technical-direction"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.technical-direction:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-engineering-standards",
+      "term": "Engineering standards and quality",
+      "aliases": [],
+      "definition": "Establishing standards, code review, test strategy, quality gates and operational readiness reviews.",
+      "example": "A readiness checklist catches a missing rollback plan before launch.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.engineering-standards"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.engineering-standards:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-ai-native-engineering",
+      "term": "Leading AI-assisted engineering",
+      "aliases": [],
+      "definition": "Adopting coding agents and AI governance with clear policy, controls, productivity measures and accountable review.",
+      "example": "A team tracks review quality after it adopts an AI coding assistant.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.ai-native-engineering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.ai-native-engineering:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-delivery-planning",
+      "term": "Roadmap and delivery planning",
+      "aliases": [],
+      "definition": "Planning roadmaps, prioritizing work, managing dependencies and forecasting delivery with transparent trade-offs.",
+      "example": "A roadmap shows two options and the trade-offs for each quarter.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.delivery-planning"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.delivery-planning:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-agile-operations",
+      "term": "Agile execution and flow",
+      "aliases": [],
+      "definition": "Running agile delivery and flow metrics, facilitating retrospectives and coordinating releases around outcomes.",
+      "example": "A flow chart shows a review queue delay and the team limits work in progress.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.agile-operations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.agile-operations:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-delivery-risk",
+      "term": "Delivery risk and quality management",
+      "aliases": [],
+      "definition": "Managing delivery risks, quality assurance, incident readiness and vendor dependencies before and during launches.",
+      "example": "A launch review lists the top risks and the owner for each mitigation.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.delivery-risk"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.delivery-risk:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-product-partnership",
+      "term": "Product strategy partnership",
+      "aliases": [],
+      "definition": "Partnering with product on strategy, requirement trade-offs, customer discovery and outcome-focused metrics.",
+      "example": "Engineering and product agree on one success metric before they build the feature.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.product-partnership"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.product-partnership:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-stakeholder-communication",
+      "term": "Stakeholder communication and influence",
+      "aliases": [],
+      "definition": "Communicating with executives, negotiating conflict and collaborating across functions to align decisions.",
+      "example": "A one-page memo explains the trade-off and asks leaders for a decision.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.stakeholder-communication"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.stakeholder-communication:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-budget-cost-leadership",
+      "term": "Budget, vendor, and cost leadership",
+      "aliases": [],
+      "definition": "Owning budgets, vendor evaluations, cloud cost governance and headcount planning tied to business outcomes.",
+      "example": "A vendor review compares support cost and exit risk beside the license price.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.budget-cost-leadership"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.budget-cost-leadership:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-service-operations-ownership",
+      "term": "Operational ownership and reliability",
+      "aliases": [],
+      "definition": "Establishing service ownership, service targets, incident command and postmortem follow-through across teams.",
+      "example": "Each service names an owner who reviews alerts and closes postmortem actions.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.service-operations-ownership"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.service-operations-ownership:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-metrics-okrs",
+      "term": "Metrics, OKRs, and reporting",
+      "aliases": [],
+      "definition": "Setting goals, defining engineering and delivery metrics and making data-informed decisions without gaming measures.",
+      "example": "A team pairs a speed metric with a quality metric so it cannot game one.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.metrics-okrs"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.metrics-okrs:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-security-compliance-leadership",
+      "term": "Security, privacy, and compliance accountability",
+      "aliases": [],
+      "definition": "Owning security risk, privacy, compliance frameworks and AI governance duties across the teams you lead.",
+      "example": "A manager tracks open security findings and assigns a fix date for each.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.security-compliance-leadership"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.security-compliance-leadership:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-cross-org-influence",
+      "term": "Cross-organizational collaboration and influence",
+      "aliases": [],
+      "definition": "Influencing peers and leaders without authority, managing dependencies and negotiating shared priorities.",
+      "example": "Two teams agree on a shared interface and a joint review schedule.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.cross-org-influence"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.cross-org-influence:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-org-change",
+      "term": "Organization design and change leadership",
+      "aliases": [],
+      "definition": "Designing team topology, leading organizational change and communicating restructuring with clarity and care.",
+      "example": "A reorg plan explains new team boundaries and the support for each group.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.org-change"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.org-change:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-manager-growth",
+      "term": "Manager growth and leadership development",
+      "aliases": [],
+      "definition": "Continuing leadership growth through reflection, development practices, mentoring and executive communication.",
+      "example": "A new manager practices feedback in a peer group and tracks a growth goal.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.manager-growth"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.manager-growth:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-ai-augmented-org-design",
+      "term": "AI-augmented team design and workforce planning",
+      "aliases": [],
+      "definition": "Shaping teams, roles and career paths as AI tools change work, with capacity, skill and governance plans.",
+      "example": "A hiring plan adds review skills as AI tools change the mix of daily work.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.ai-augmented-org-design"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.ai-augmented-org-design:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-ai-portfolio-investment",
+      "term": "AI portfolio investment and technical due diligence",
+      "aliases": [],
+      "definition": "Prioritizing AI investments with business cases, technical due diligence, vendor trade-offs and measurable outcomes.",
+      "example": "A due diligence review checks data rights and lock-in before a purchase.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.ai-portfolio-investment"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.ai-portfolio-investment:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-human-ai-collaboration",
+      "term": "Human-AI collaboration and team learning",
+      "aliases": [],
+      "definition": "Building habits for working with AI tools through learning loops, review, skill growth and accountable delegation.",
+      "example": "A team shares prompt lessons and checks every AI draft before release.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.human-ai-collaboration"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.human-ai-collaboration:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-crisis-communication-board",
+      "term": "Crisis communication and board reporting",
+      "aliases": [],
+      "definition": "Communicating incidents, trade-offs and recovery plans to executives and boards with clarity, evidence and accountability.",
+      "example": "A board update states the outage impact, the fix and the remaining risk.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.crisis-communication-board"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.crisis-communication-board:junior:1"
+      ]
+    },
+    {
+      "id": "engineering-delivery-forecasting-risk",
+      "term": "Delivery forecasting and risk management",
+      "aliases": [],
+      "definition": "Forecasting delivery outcomes with evidence, surfacing risks early and managing trade-offs, dependencies and contingencies.",
+      "example": "A forecast range shows the schedule risk from an unfinished vendor integration.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "engineering-manager",
+          "competencyKey": "engineering.delivery-forecasting-risk"
+        }
+      ],
+      "sourceQuestionIds": [
+        "engineering-manager:engineering.delivery-forecasting-risk:junior:1"
+      ]
+    },
+    {
+      "id": "ml-ml-fundamentals",
+      "term": "Classical ML and statistics",
+      "aliases": [],
+      "definition": "Framing machine learning problems and evaluating models with sound statistics, metrics, overfitting awareness and experimental design.",
+      "example": "A model lift looks strong in training and disappears in a held-out sample.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.ml-fundamentals"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.ml-fundamentals:junior:1"
+      ]
+    },
+    {
+      "id": "ml-deep-learning",
+      "term": "Deep learning and transformer models",
+      "aliases": [],
+      "definition": "Understanding neural networks, transformers, frameworks and the trade-offs between prompting, retrieval and fine-tuning.",
+      "example": "A team compares a prompt change with fine-tuning on cost and accuracy.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.deep-learning"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.deep-learning:junior:1"
+      ]
+    },
+    {
+      "id": "ml-train-evaluate",
+      "term": "Training, fine-tuning, and evaluation",
+      "aliases": [],
+      "definition": "Training and fine-tuning models, building evaluation datasets, judge rubrics and benchmark-driven comparisons.",
+      "example": "A fine-tuned model beats the base model on the task set but costs more.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.train-evaluate"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.train-evaluate:junior:1"
+      ]
+    },
+    {
+      "id": "ml-mlops-lifecycle",
+      "term": "MLOps lifecycle and model registry",
+      "aliases": [],
+      "definition": "Managing model lifecycle with experiment tracking, registries, versioning and automated rollout practices.",
+      "example": "A registry links each deployed model version to its training run and metrics.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.mlops-lifecycle"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.mlops-lifecycle:junior:1"
+      ]
+    },
+    {
+      "id": "ml-training-pipelines",
+      "term": "Training pipelines and feature platforms",
+      "aliases": [],
+      "definition": "Building reproducible training pipelines with feature stores, orchestration, distributed training, data versioning and containers.",
+      "example": "A rerun from the same data snapshot produces the same model metrics.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.training-pipelines"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.training-pipelines:junior:1"
+      ]
+    },
+    {
+      "id": "ml-serving-inference",
+      "term": "Model serving and inference optimization",
+      "aliases": [],
+      "definition": "Deploying models behind serving APIs and improving latency, throughput and cost with caching, serving engines and quantization.",
+      "example": "Quantizing a model halves memory use while keeping answer quality stable.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.serving-inference"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.serving-inference:junior:1"
+      ]
+    },
+    {
+      "id": "ml-ai-platform-architecture",
+      "term": "AI platform architecture and gateways",
+      "aliases": [],
+      "definition": "Designing model gateways, retrieval services, evaluation pipelines, policies and paved-road access for product teams.",
+      "example": "A gateway gives every product team one API for models and quotas.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.ai-platform-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.ai-platform-architecture:junior:1"
+      ]
+    },
+    {
+      "id": "ml-kubernetes-gpu-ops",
+      "term": "Kubernetes, GPU, and accelerator operations",
+      "aliases": [],
+      "definition": "Operating AI workloads on Kubernetes with GPUs, scheduling, quotas, containers and infrastructure as code.",
+      "example": "A scheduler places a training job on a node with free GPU memory.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.kubernetes-gpu-ops"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.kubernetes-gpu-ops:junior:1"
+      ]
+    },
+    {
+      "id": "ml-ai-observability",
+      "term": "AI observability and reliability",
+      "aliases": [],
+      "definition": "Monitoring systems with model tracing, workload telemetry, distributed traces, service targets and incident response.",
+      "example": "A trace links a slow answer to a retrieval timeout and a retried model call.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.ai-observability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.ai-observability:junior:1"
+      ]
+    },
+    {
+      "id": "ml-eval-driven-development",
+      "term": "Evaluation-driven development",
+      "aliases": [],
+      "definition": "Gating model and prompt changes with offline and online checks, regression suites and red-team evaluations.",
+      "example": "A prompt change fails the regression suite and stays out of production.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.eval-driven-development"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.eval-driven-development:junior:1"
+      ]
+    },
+    {
+      "id": "ml-ai-safety-security",
+      "term": "AI safety, security, and guardrails",
+      "aliases": [],
+      "definition": "Protecting systems with injection defenses, guardrails, agent identity, privacy controls and least-privilege tools.",
+      "example": "An agent receives a short-lived token for one read-only tool.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.ai-safety-security"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.ai-safety-security:junior:1"
+      ]
+    },
+    {
+      "id": "ml-ai-governance",
+      "term": "AI governance and compliance",
+      "aliases": [],
+      "definition": "Governing AI with model documentation, audit logs, lineage, risk classification and regulatory compliance.",
+      "example": "A model card lists the intended use, training data and known limits.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.ai-governance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.ai-governance:junior:1"
+      ]
+    },
+    {
+      "id": "ml-python-engineering",
+      "term": "Python and ML software engineering",
+      "aliases": [],
+      "definition": "Writing maintainable Python for machine learning with packaging, typing, testing and code review.",
+      "example": "A training script moves shared helpers into a typed package with tests.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.python-engineering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.python-engineering:junior:1"
+      ]
+    },
+    {
+      "id": "ml-data-pipelines-ml",
+      "term": "Data pipelines for ML",
+      "aliases": [],
+      "definition": "Building ingestion, validation, quality, feature engineering and lineage pipelines that keep training and serving data consistent.",
+      "example": "A validation job stops training when the feature table has a sudden gap.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.data-pipelines-ml"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.data-pipelines-ml:junior:1"
+      ]
+    },
+    {
+      "id": "ml-llm-platform-services",
+      "term": "LLM platform services and integration",
+      "aliases": [],
+      "definition": "Providing shared model APIs, gateways, structured outputs, tool calling and quota controls to product teams.",
+      "example": "A shared client handles provider retries and token quotas for every team.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.llm-platform-services"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.llm-platform-services:junior:1"
+      ]
+    },
+    {
+      "id": "ml-inference-cost-latency",
+      "term": "Inference cost and latency optimization",
+      "aliases": [],
+      "definition": "Reducing inference spend and latency through caching, token budgeting, capacity planning, GPU controls and serving tuning.",
+      "example": "A response cache removes repeated model calls for common support questions.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.inference-cost-latency"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.inference-cost-latency:junior:1"
+      ]
+    },
+    {
+      "id": "ml-ml-platform-reliability",
+      "term": "ML platform reliability and capacity",
+      "aliases": [],
+      "definition": "Designing resilient platforms with GPU capacity planning, graceful degradation, load planning, recovery and error budgets.",
+      "example": "A busy cluster drains low-priority jobs before it rejects online inference.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.ml-platform-reliability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.ml-platform-reliability:junior:1"
+      ]
+    },
+    {
+      "id": "ml-platform-enablement",
+      "term": "Platform adoption and team enablement",
+      "aliases": [],
+      "definition": "Enabling teams through product thinking, documentation, communication, coaching and coding tools.",
+      "example": "A platform guide walks a new team through its first model deployment.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.platform-enablement"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.platform-enablement:junior:1"
+      ]
+    },
+    {
+      "id": "ml-agent-runtime-platform",
+      "term": "Agent runtime and tool-serving platform",
+      "aliases": [],
+      "definition": "Providing a governed runtime for agents and tools with sandboxes, registries, identity, quotas, tracing and safe rollout.",
+      "example": "A tool registry limits each agent to approved actions with visible quotas.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.agent-runtime-platform"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.agent-runtime-platform:junior:1"
+      ]
+    },
+    {
+      "id": "ml-eval-driven-release-gates",
+      "term": "Eval-driven release gates for models and agents",
+      "aliases": [],
+      "definition": "Gating model and agent releases on offline and online checks, regression thresholds, rollout controls and rollback criteria.",
+      "example": "A release gate blocks a new agent build when tool-call accuracy drops.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.eval-driven-release-gates"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.eval-driven-release-gates:junior:1"
+      ]
+    },
+    {
+      "id": "ml-inference-finops",
+      "term": "Inference FinOps and capacity economics",
+      "aliases": [],
+      "definition": "Forecasting and controlling inference cost with token and GPU economics, caching, batching, routing, quotas and unit costs.",
+      "example": "A cost dashboard shows spend per answered question for each model route.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.inference-finops"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.inference-finops:junior:1"
+      ]
+    },
+    {
+      "id": "ml-ai-regulatory-compliance-audit",
+      "term": "AI regulatory compliance and audit readiness",
+      "aliases": [],
+      "definition": "Preparing systems for regulation and audit with risk classification, documentation, lineage, evidence retention and control tests.",
+      "example": "An auditor traces one model decision to its data, version and approval record.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ml-platform-engineer",
+          "competencyKey": "ml.ai-regulatory-compliance-audit"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ml-platform-engineer:ml.ai-regulatory-compliance-audit:junior:1"
+      ]
     }
   ]
 }

@@ -19,6 +19,8 @@ public sealed partial class GlossaryCatalogTests
         "cloud-solutions-architect",
         "data-engineer",
         "dotnet-backend-engineer",
+        "engineering-manager",
+        "ml-platform-engineer",
     ];
     private static readonly string[] DelimiterChars = ["*", "_", "~", "`", "[", "]", "(", ")", "<", ">", "|", "#", "\\"];
     private static readonly string[] PlaceholderTokens = ["TBD", "TODO", "FIXME", "TBA", "placeholder", "lorem", "ipsum"];
