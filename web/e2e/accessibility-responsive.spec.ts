@@ -7,6 +7,7 @@ const widths = [320, 390, 768, 1024, 1280, 1440] as const;
 const appRoutes = [
   "/",
   "/review",
+  "/drills",
   "/career-profiles",
   "/interviews",
   "/interviews/new",
@@ -221,6 +222,15 @@ test("signed-in routes stay responsive and accessible", async ({ page }) => {
     await expect(
       page.locator('nav[aria-label="Main"] a[aria-current="page"]:visible').first(),
     ).toBeVisible();
+    if (route === "/drills") {
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Interview Prep Bank for .NET Backend Engineer" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("group", { name: "Filter prep questions by status" }),
+      ).toBeVisible();
+      await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
+    }
 
     await assertAccessibleNames(page, route);
     await assertHeadings(page, "#main-content", route);

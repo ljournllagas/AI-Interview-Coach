@@ -7,11 +7,54 @@ import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
-import type { PrepBank } from "@/lib/prep-bank/types";
+import { loadPrepBankProgress, savePrepBankProgress } from "@/lib/prep-bank/progress";
+import {
+  EMPTY_PREP_BANK_PROGRESS_ENTRY,
+  PrepBankDraftMaxLength,
+  prepBankStatus,
+  prepBankStatusLabel,
+  prepBankStatusTone,
+  type PrepBank,
+  type PrepBankProgress,
+  type PrepBankProgressEntry,
+  type PrepBankProgressInput,
+  type PrepBankRating,
+  type PrepBankStatus,
+} from "@/lib/prep-bank/types";
 import { cn } from "@/lib/utils";
 
 const levelFilters = ["all", "junior", "mid", "senior"] as const;
 type LevelFilter = (typeof levelFilters)[number];
+
+const statusFilters: readonly ("all" | PrepBankStatus)[] = [
+  "all",
+  "not-practiced",
+  "needs-review",
+  "strong",
+];
+
+const statusFilterLabels: Record<"all" | PrepBankStatus, string> = {
+  all: "All statuses",
+  "not-practiced": "Not practiced",
+  "needs-review": "Needs review",
+  strong: "Strong",
+};
+
+type ProgressState = "loading" | "ready" | "error";
+
+type ActionSection = "draft" | "saved" | "rating";
+
+type ActionError = {
+  questionId: string;
+  section: ActionSection;
+  message: string;
+};
+
+const actionErrorMessages: Record<ActionSection, string> = {
+  draft: "Couldn't save your draft. Try again.",
+  saved: "Couldn't update saved questions. Try again.",
+  rating: "Couldn't save your rating. Try again.",
+};
 
 function levelLabel(level: string): string {
   const normalized = level.toLowerCase();
@@ -65,6 +108,8 @@ export function PrepBankPanel({
       : null;
   const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
   const [competencyFilter, setCompetencyFilter] = useState(initialResolved?.competency ?? "all");
+  const [statusFilter, setStatusFilter] = useState<"all" | PrepBankStatus>("all");
+  const [savedOnly, setSavedOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(initialResolved?.selectedId ?? null);
   const [revealedId, setRevealedId] = useState<string | null>(null);
   const [pendingPrefill, setPendingPrefill] = useState(
@@ -72,8 +117,19 @@ export function PrepBankPanel({
   );
   const [mountPrefillResolved] = useState(initialResolved !== null);
   const notifiedMountPrefill = useRef(false);
+  const [progress, setProgress] = useState<PrepBankProgress>({});
+  const [progressState, setProgressState] = useState<ProgressState>("loading");
+  const [progressReloadToken, setProgressReloadToken] = useState(0);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [actionError, setActionError] = useState<ActionError | null>(null);
+  const [announcement, setAnnouncement] = useState<string | null>(null);
 
   const items = bank?.items ?? [];
+  const ready = progressState === "ready";
+
+  const entryFor = (questionId: string): PrepBankProgressEntry =>
+    (bank ? (progress[bank.profileKey]?.[questionId] ?? EMPTY_PREP_BANK_PROGRESS_ENTRY) : EMPTY_PREP_BANK_PROGRESS_ENTRY);
 
   useEffect(() => {
     if (!mountPrefillResolved || notifiedMountPrefill.current) return;
@@ -103,6 +159,25 @@ export function PrepBankPanel({
       cancelled = true;
     };
   }, [bank, pendingPrefill, onInitialPrefillApplied]);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadPrepBankProgress()
+      .then((loaded) => {
+        if (cancelled) return;
+        setProgress(loaded);
+        setProgressState("ready");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setProgressState("error");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [progressReloadToken]);
+
   const competencyOptions = items.reduce<{ key: string; displayName: string }[]>((options, item) => {
     if (!options.some((option) => option.key === item.competencyKey)) {
       options.push({
@@ -112,14 +187,136 @@ export function PrepBankPanel({
     }
     return options;
   }, []);
-  const filteredItems = items.filter(
+  const scopedItems = items.filter(
     (item) =>
       (levelFilter === "all" || item.level === levelFilter) &&
       (competencyFilter === "all" || item.competencyKey === competencyFilter),
   );
+  const savedScopedItems = scopedItems.filter((item) => !savedOnly || entryFor(item.id).saved);
+  const statusCounts: Record<"all" | PrepBankStatus, number> = {
+    all: savedScopedItems.length,
+    "not-practiced": 0,
+    "needs-review": 0,
+    strong: 0,
+  };
+  for (const item of savedScopedItems) {
+    statusCounts[prepBankStatus(entryFor(item.id).rating)] += 1;
+  }
+  const filteredItems = savedScopedItems.filter(
+    (item) => statusFilter === "all" || prepBankStatus(entryFor(item.id).rating) === statusFilter,
+  );
   const filteredIndex = selectedId ? filteredItems.findIndex((item) => item.id === selectedId) : -1;
   const selected = filteredIndex >= 0 ? filteredItems[filteredIndex] : (filteredItems[0] ?? null);
   const revealed = selected !== null && revealedId === selected.id;
+  const selectedEntry = selected ? entryFor(selected.id) : EMPTY_PREP_BANK_PROGRESS_ENTRY;
+  const selectedPending = selected ? pendingIds.has(selected.id) : false;
+  const selectedError =
+    selected && actionError?.questionId === selected.id ? actionError : null;
+  const draftText = selected
+    ? (drafts[selected.id] ?? selectedEntry.answerDraft ?? "")
+    : "";
+  const draftUnchanged = draftText.trim() === (selectedEntry.answerDraft ?? "");
+
+  const clearActionFeedback = () => {
+    setActionError(null);
+    setAnnouncement(null);
+  };
+
+  const resetSelection = () => {
+    setSelectedId(null);
+    setRevealedId(null);
+    clearActionFeedback();
+  };
+
+  const performSave = async (
+    questionId: string,
+    section: ActionSection,
+    input: PrepBankProgressInput,
+    successMessage: string,
+    onSuccess?: () => void,
+  ) => {
+    if (!bank) return;
+    setActionError(null);
+    setAnnouncement(null);
+    setPendingIds((previous) => new Set(previous).add(questionId));
+    try {
+      const savedEntry = await savePrepBankProgress(bank.profileKey, questionId, input);
+      setProgress((previous) => ({
+        ...previous,
+        [bank.profileKey]: {
+          ...(previous[bank.profileKey] ?? {}),
+          [questionId]: savedEntry,
+        },
+      }));
+      onSuccess?.();
+      setAnnouncement(successMessage);
+    } catch {
+      setActionError({
+        questionId,
+        section,
+        message: actionErrorMessages[section],
+      });
+    } finally {
+      setPendingIds((previous) => {
+        const next = new Set(previous);
+        next.delete(questionId);
+        return next;
+      });
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    if (!selected || !ready || selectedPending) return;
+    const entry = entryFor(selected.id);
+    await performSave(
+      selected.id,
+      "draft",
+      { rating: entry.rating, answerDraft: draftText, saved: entry.saved },
+      "Draft answer saved.",
+      () =>
+        setDrafts((previous) => {
+          const next = { ...previous };
+          delete next[selected.id];
+          return next;
+        }),
+    );
+  };
+
+  const handleToggleSaved = async () => {
+    if (!selected || !ready || selectedPending) return;
+    const entry = entryFor(selected.id);
+    await performSave(
+      selected.id,
+      "saved",
+      { rating: entry.rating, answerDraft: entry.answerDraft, saved: !entry.saved },
+      entry.saved ? "Question removed from saved." : "Question saved.",
+    );
+  };
+
+  const handleRating = async (rating: PrepBankRating) => {
+    if (!selected || !ready || selectedPending) return;
+    const entry = entryFor(selected.id);
+    if (entry.rating === rating) return;
+    await performSave(
+      selected.id,
+      "rating",
+      { rating, answerDraft: entry.answerDraft, saved: entry.saved },
+      rating === "needs-practice"
+        ? "Saved rating: Needs practice. Status: Needs review."
+        : "Saved rating: Got it. Status: Strong.",
+    );
+  };
+
+  const handleClearRating = async () => {
+    if (!selected || !ready || selectedPending) return;
+    const entry = entryFor(selected.id);
+    await performSave(
+      selected.id,
+      "rating",
+      { rating: null, answerDraft: entry.answerDraft, saved: entry.saved },
+      "Rating cleared. Status: Not practiced.",
+    );
+  };
 
   return (
     <section
@@ -141,7 +338,7 @@ export function PrepBankPanel({
               : error
                 ? "The prep bank could not be loaded for this Career Profile."
                 : bank && items.length > 0
-                  ? `${items.length} questions across ${competencyOptions.length} competencies and junior, mid and senior levels. Reveal the model answer, rubric signal and source for each question.`
+                  ? `${items.length} questions across ${competencyOptions.length} competencies and junior, mid and senior levels. Write a draft answer, reveal the model answer, rubric signal and source, then rate and save questions you want to revisit.`
                   : "No prep questions are available for this Career Profile yet."}
           </p>
         </div>
@@ -163,8 +360,7 @@ export function PrepBankPanel({
                   aria-pressed={active}
                   onClick={() => {
                     setLevelFilter(level);
-                    setSelectedId(null);
-                    setRevealedId(null);
+                    resetSelection();
                   }}
                   className={cn(
                     "inline-flex min-h-11 items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -180,6 +376,40 @@ export function PrepBankPanel({
           </div>
         )}
       </div>
+
+      {progressState === "loading" && (
+        <p role="status" className="text-sm text-text-secondary">
+          Loading saved practice progress.
+        </p>
+      )}
+      {progressState === "error" && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm text-danger">
+            Couldn&apos;t load saved practice progress. Try again.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => {
+              setProgressState("loading");
+              setProgressReloadToken((token) => token + 1);
+            }}
+          >
+            Retry prep practice progress
+          </Button>
+        </div>
+      )}
+      {ready && (
+        <p
+          role="status"
+          aria-live="polite"
+          aria-label="Prep Bank practice updates"
+          className="sr-only"
+        >
+          {announcement}
+        </p>
+      )}
 
       {error && !bank ? (
         <Card>
@@ -214,8 +444,7 @@ export function PrepBankPanel({
               value={competencyFilter}
               onChange={(event) => {
                 setCompetencyFilter(event.target.value);
-                setSelectedId(null);
-                setRevealedId(null);
+                resetSelection();
               }}
               className="field-input min-h-11 text-sm"
             >
@@ -227,6 +456,55 @@ export function PrepBankPanel({
               ))}
             </select>
           </div>
+
+          {ready && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                role="group"
+                aria-label="Filter prep questions by status"
+                className="flex flex-wrap items-center gap-2"
+              >
+                {statusFilters.map((status) => {
+                  const active = statusFilter === status;
+                  return (
+                    <button
+                      key={status}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setStatusFilter(status);
+                        resetSelection();
+                      }}
+                      className={cn(
+                        "inline-flex min-h-11 items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                        active
+                          ? "border-primary bg-primary-subtle text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                          : "border-border bg-background/40 text-text-secondary hover:border-border-strong hover:text-text-primary",
+                      )}
+                    >
+                      {statusFilterLabels[status]} ({statusCounts[status]})
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                aria-pressed={savedOnly}
+                onClick={() => {
+                  setSavedOnly((value) => !value);
+                  resetSelection();
+                }}
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                  savedOnly
+                    ? "border-primary bg-primary-subtle text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                    : "border-border bg-background/40 text-text-secondary hover:border-border-strong hover:text-text-primary",
+                )}
+              >
+                Saved only
+              </button>
+            </div>
+          )}
 
           <p className="text-sm text-text-secondary">
             Showing {filteredItems.length} of {items.length} questions for {profileName}.
@@ -241,6 +519,7 @@ export function PrepBankPanel({
                 <ol className="flex flex-col gap-2">
                   {filteredItems.map((item, index) => {
                     const current = item.id === selected.id;
+                    const itemEntry = entryFor(item.id);
                     return (
                       <li key={item.id}>
                         <button
@@ -249,6 +528,7 @@ export function PrepBankPanel({
                           onClick={() => {
                             setSelectedId(item.id);
                             setRevealedId(null);
+                            clearActionFeedback();
                           }}
                           className={cn(
                             "flex min-h-11 w-full flex-col gap-1.5 rounded-tile border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -267,6 +547,16 @@ export function PrepBankPanel({
                             <span className="text-xs leading-relaxed text-text-secondary">
                               {item.competencyDisplayName || item.competencyKey}
                             </span>
+                            {ready && (
+                              <>
+                                <StatusPill tone={prepBankStatusTone(itemEntry.rating)}>
+                                  {prepBankStatusLabel(itemEntry.rating)}
+                                </StatusPill>
+                                {itemEntry.saved && (
+                                  <span className="text-xs font-medium text-text-secondary">Saved</span>
+                                )}
+                              </>
+                            )}
                           </span>
                         </button>
                       </li>
@@ -282,6 +572,16 @@ export function PrepBankPanel({
                     <span className="text-xs text-text-secondary">
                       {selected.competencyDisplayName || selected.competencyKey}
                     </span>
+                    {ready && (
+                      <>
+                        <StatusPill tone={prepBankStatusTone(selectedEntry.rating)}>
+                          {prepBankStatusLabel(selectedEntry.rating)}
+                        </StatusPill>
+                        {selectedEntry.saved && (
+                          <span className="text-xs font-medium text-text-secondary">Saved</span>
+                        )}
+                      </>
+                    )}
                   </div>
                 </CardHeader>
                 <CardContent className="flex min-w-0 flex-col gap-4">
@@ -296,6 +596,63 @@ export function PrepBankPanel({
                       <p className="mt-3 text-sm leading-relaxed text-text-secondary">
                         Draft your answer out loud or in notes before revealing the model answer and
                         rubric signal.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor={`prep-bank-draft-${selected.id}`}
+                      className="text-sm font-medium text-text-primary"
+                    >
+                      Write your answer first (optional)
+                    </label>
+                    <textarea
+                      id={`prep-bank-draft-${selected.id}`}
+                      value={draftText}
+                      onChange={(event) =>
+                        setDrafts((previous) => ({
+                          ...previous,
+                          [selected.id]: event.target.value,
+                        }))
+                      }
+                      maxLength={PrepBankDraftMaxLength}
+                      disabled={!ready || selectedPending}
+                      rows={4}
+                      className="field-input min-h-11 text-sm"
+                    />
+                    <p className="text-xs leading-relaxed text-text-muted">
+                      Saved to your account so you can compare it with the model answer.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11"
+                        disabled={!ready || selectedPending || draftUnchanged}
+                        onClick={handleSaveDraft}
+                      >
+                        {selectedPending ? "Saving…" : "Save draft"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11"
+                        aria-pressed={selectedEntry.saved}
+                        disabled={!ready || selectedPending}
+                        onClick={handleToggleSaved}
+                      >
+                        {selectedEntry.saved ? "Saved" : "Save question"}
+                      </Button>
+                    </div>
+                    {selectedError?.section === "draft" && (
+                      <p role="alert" className="text-sm text-danger">
+                        {selectedError.message}
+                      </p>
+                    )}
+                    {selectedError?.section === "saved" && (
+                      <p role="alert" className="text-sm text-danger">
+                        {selectedError.message}
                       </p>
                     )}
                   </div>
@@ -355,11 +712,61 @@ export function PrepBankPanel({
                         <p className="text-xs text-text-muted">{selected.source.publisher}</p>
                       </section>
 
+                      <section
+                        aria-label="Rate this answer"
+                        className="flex flex-col gap-2 border-t border-border pt-4"
+                      >
+                        <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                          How did your answer compare?
+                        </h4>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                            aria-pressed={selectedEntry.rating === "needs-practice"}
+                            disabled={!ready || selectedPending}
+                            onClick={() => handleRating("needs-practice")}
+                          >
+                            Needs practice
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                            aria-pressed={selectedEntry.rating === "got-it"}
+                            disabled={!ready || selectedPending}
+                            onClick={() => handleRating("got-it")}
+                          >
+                            Got it
+                          </Button>
+                          {selectedEntry.rating !== null && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              className="min-h-11"
+                              disabled={!ready || selectedPending}
+                              onClick={handleClearRating}
+                            >
+                              Clear rating
+                            </Button>
+                          )}
+                        </div>
+                        {selectedError?.section === "rating" && (
+                          <p role="alert" className="text-sm text-danger">
+                            {selectedError.message}
+                          </p>
+                        )}
+                      </section>
+
                       <div>
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={() => setRevealedId(null)}
+                          onClick={() => {
+                            setRevealedId(null);
+                            setActionError(null);
+                          }}
                         >
                           Hide answer
                         </Button>
@@ -373,7 +780,8 @@ export function PrepBankPanel({
             <Card>
               <CardContent className="pt-5">
                 <p className="text-sm text-text-secondary">
-                  No prep questions match these filters. Choose another level or competency.
+                  No prep questions match these filters. Choose another level, competency or status
+                  filter.
                 </p>
               </CardContent>
             </Card>

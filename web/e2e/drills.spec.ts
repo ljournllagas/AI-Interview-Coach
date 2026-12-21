@@ -37,7 +37,9 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await page.getByRole("radio", { name: "Solid" }).check();
   await expect(page.getByRole("region", { name: "Coaching feedback" })).toBeVisible();
   await expect(page.getByText("1 of 3 drilled")).toBeVisible();
-  const announcement = page.locator('p[role="status"].sr-only');
+  const announcement = page.locator(
+    'section[aria-label="Career Profile and drill progress"] p[role="status"].sr-only',
+  );
   await expect(announcement).toContainText("Saved rating: Solid.");
   await expect(page.getByRole("radio", { name: "Solid" })).toBeEnabled();
 
@@ -94,6 +96,115 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await drillList.getByRole("button").first().click();
   await page.getByRole("button", { name: "Reveal key points" }).click();
   await expect(page.getByRole("radio", { name: "Solid" })).toBeChecked();
+
+  expect(errors).toEqual([]);
+});
+
+test("prep bank active practice works without an AI key and persists across reload and sign-in", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(`console: ${message.text()}`);
+  });
+  const draftText = "Active practice draft answer written before reveal.";
+  const practiceAnnouncement = page.locator(
+    '#prep-bank [role="status"][aria-label="Prep Bank practice updates"]',
+  );
+  const prepBankHeading = (profileName: string) =>
+    page.getByRole("heading", { level: 2, name: `Interview Prep Bank for ${profileName}` });
+  const statusGroup = page.getByRole("group", { name: "Filter prep questions by status" });
+  const questionList = page.getByRole("complementary", { name: "Prep question list" });
+  const draftBox = page.getByLabel("Write your answer first (optional)");
+
+  const awaitDefaultPrepBankReady = async () => {
+    await expect(prepBankHeading(".NET Backend Engineer")).toBeVisible();
+    await expect(statusGroup).toBeVisible();
+    await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
+  };
+  const assertPersistedPractice = async () => {
+    await awaitDefaultPrepBankReady();
+    await expect(draftBox).toHaveValue(draftText);
+    await expect(page.locator("#prep-bank").getByText("Needs review", { exact: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Needs review (1)" }).click();
+    await page.getByRole("button", { name: "Saved only" }).click();
+    await expect(questionList.getByRole("button")).toHaveCount(1);
+    await page.getByRole("button", { name: "Reveal model answer" }).click();
+    await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const savedToggle = page.locator("#prep-bank").getByRole("button", { name: "Saved", exact: true });
+    await expect(savedToggle).toHaveAttribute("aria-pressed", "true");
+  };
+
+  await signIn(page);
+  await page.goto("/drills");
+  await awaitDefaultPrepBankReady();
+
+  await draftBox.fill(draftText);
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(practiceAnnouncement).toHaveText("Draft answer saved.");
+
+  await page.getByRole("button", { name: "Reveal model answer" }).click();
+  await expect(page.getByRole("region", { name: "Model answer" })).toBeVisible();
+  await expect(draftBox).toHaveValue(draftText);
+
+  await page.getByRole("button", { name: "Needs practice" }).click();
+  await expect(practiceAnnouncement).toHaveText("Saved rating: Needs practice. Status: Needs review.");
+  await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#prep-bank").getByText("Needs review", { exact: true }).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Save question" }).click();
+  await expect(practiceAnnouncement).toHaveText("Question saved.");
+  const savedToggle = page.locator("#prep-bank").getByRole("button", { name: "Saved", exact: true });
+  await expect(savedToggle).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Needs review (1)" }).click();
+  await page.getByRole("button", { name: "Saved only" }).click();
+  await expect(questionList.getByRole("button")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Saved only" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await page.reload();
+  await assertPersistedPractice();
+
+  await page.getByRole("banner").getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/signin$/);
+  await signIn(page);
+  await page.goto("/drills");
+  await assertPersistedPractice();
+
+  await page.getByRole("button", { name: /^All statuses/ }).click();
+  await page.getByRole("button", { name: "Saved only" }).click();
+  await expect(page.getByRole("button", { name: "Saved only" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await questionList.getByRole("button").first().click();
+  await page.getByRole("button", { name: "Reveal model answer" }).click();
+  await expect(page.getByRole("region", { name: "Model answer" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear rating" }).click();
+  await expect(practiceAnnouncement).toHaveText("Rating cleared. Status: Not practiced.");
+  await expect(page.locator("#prep-bank").getByText("Not practiced", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(page.getByRole("region", { name: "Model answer" })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Career Profile" }).getByRole("button", { name: /AI Engineer/ }).click();
+  await expect(page.getByRole("heading", { name: "Drills for AI Engineer" })).toBeVisible();
+  await expect(prepBankHeading("AI Engineer")).toBeVisible();
+  await expect(statusGroup).toBeVisible();
+  await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
+  await expect(draftBox).toHaveValue("");
 
   expect(errors).toEqual([]);
 });

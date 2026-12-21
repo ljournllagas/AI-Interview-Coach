@@ -110,6 +110,7 @@ beforeEach(() => {
   apiFetchMock.mockReset();
   apiFetchMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/interview-drill-progress") return [] as never;
+    if (path === "/api/v1/prep-bank-progress") return [] as never;
     if (path.startsWith("/api/v1/interview-prep/")) {
       return prepBankFor(decodeURIComponent(path.split("/").pop() ?? "")) as never;
     }
@@ -135,6 +136,7 @@ describe("DrillsPage", () => {
     ).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Drills for Engineering Manager" })).toBeTruthy();
     expect(await screen.findByText("0 of 4 drilled")).toBeTruthy();
+    await screen.findByRole("group", { name: "Filter prep questions by status" });
     expect(
       screen.getByRole("navigation", { name: "Career Profile" })
         .querySelector("[aria-pressed='true']")
@@ -155,6 +157,7 @@ describe("DrillsPage", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
     ).toBeTruthy();
+    await screen.findByRole("group", { name: "Filter prep questions by status" });
     expect(screen.getByText("Sample prep question?")).toBeTruthy();
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interview-prep/ai-engineer");
   });
@@ -175,6 +178,7 @@ describe("DrillsPage", () => {
     expect(
       await screen.findByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
     ).toBeTruthy();
+    await screen.findByRole("group", { name: "Filter prep questions by status" });
     expect(screen.getByRole("region", { name: "Interview Prep Bank" }).id).toBe("prep-bank");
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
       "sample.competency",
