@@ -201,6 +201,7 @@ public sealed class InterviewTurnService(
             .Where(turn => turn.InterviewId == interviewId)
             .OrderBy(turn => turn.Sequence)
             .ToListAsync(ct);
+        var hintsByTurn = await InterviewDetailReader.HintsForInterviewAsync(db, interviewId, ct);
 
         return Ok(new TranscriptView(
             await InterviewDetailReader.DetailAsync(
@@ -208,7 +209,9 @@ public sealed class InterviewTurnService(
                 interview,
                 await budget.ReservationPhpAsync(interviewId, ct),
                 ct),
-            turns.Select(InterviewViews.Turn).ToList()));
+            turns.Select(turn => InterviewViews.Turn(
+                turn,
+                hintsByTurn.TryGetValue(turn.Id, out var hints) ? hints : [])).ToList()));
     }
 
     private async Task<DocumentOutcome<InterviewEnvelope>> ReplayAsync(

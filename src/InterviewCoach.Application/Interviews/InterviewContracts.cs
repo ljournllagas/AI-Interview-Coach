@@ -86,7 +86,9 @@ public sealed record TurnView(
     bool IsFollowUp,
     string QuestionType,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? AnsweredAt);
+    DateTimeOffset? AnsweredAt,
+    IReadOnlyList<TurnHintView> Hints,
+    bool IsHinted);
 
 public sealed record InterviewEnvelope(InterviewDetail Interview, TurnView? LatestTurn, bool Ended);
 

@@ -26,12 +26,54 @@ internal static class InterviewDetailReader
         CancellationToken ct)
     {
         var documents = await DocumentsAsync(db, interview, ct);
+        var latestHints = latestTurn is null
+            ? []
+            : await HintsForTurnAsync(db, latestTurn.Id, ct);
         return InterviewViews.Envelope(
             interview,
             latestTurn,
             reservationPhp,
             documents.JobDescription,
-            documents.Resume);
+            documents.Resume,
+            latestHints);
+    }
+
+    public static async Task<IReadOnlyList<TurnHintView>> HintsForTurnAsync(
+        AppDbContext db,
+        Guid turnId,
+        CancellationToken ct) =>
+        await db.InterviewTurnHints
+            .AsNoTracking()
+            .Where(hint => hint.TurnId == turnId)
+            .OrderBy(hint => hint.Level)
+            .ThenBy(hint => hint.CreatedAt)
+            .ThenBy(hint => hint.Id)
+            .Select(hint => new TurnHintView(hint.Id, hint.HintId, hint.Level, hint.Text, hint.CreatedAt))
+            .ToListAsync(ct);
+
+    public static async Task<Dictionary<Guid, IReadOnlyList<TurnHintView>>> HintsForInterviewAsync(
+        AppDbContext db,
+        Guid interviewId,
+        CancellationToken ct)
+    {
+        var rows = await db.InterviewTurnHints
+            .AsNoTracking()
+            .Where(hint => hint.InterviewId == interviewId)
+            .OrderBy(hint => hint.Level)
+            .ThenBy(hint => hint.CreatedAt)
+            .ThenBy(hint => hint.Id)
+            .Select(hint => new
+            {
+                hint.TurnId,
+                View = new TurnHintView(hint.Id, hint.HintId, hint.Level, hint.Text, hint.CreatedAt),
+            })
+            .ToListAsync(ct);
+
+        return rows
+            .GroupBy(row => row.TurnId)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyList<TurnHintView>)group.Select(row => row.View).ToList());
     }
 
     public static async Task<Dictionary<Guid, InterviewDocumentProvenance>> JobsAsync(

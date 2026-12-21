@@ -94,6 +94,7 @@ builder.Services.AddScoped<IAiBudgetGuard, AiBudgetGuard>();
 builder.Services.AddScoped<InterviewProfileSnapshot>();
 builder.Services.AddScoped<InterviewSweep>();
 builder.Services.AddScoped<InterviewService>();
+builder.Services.AddScoped<LearningHintService>();
 builder.Services.AddScoped<PracticeDrillService>();
 builder.Services.AddScoped<PrepBriefService>();
 builder.Services.AddOptions<CodingRunnerOptions>()

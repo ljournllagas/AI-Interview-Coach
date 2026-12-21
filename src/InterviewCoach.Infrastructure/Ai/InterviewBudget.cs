@@ -208,7 +208,8 @@ public sealed class InterviewBudget(
             .Where(entry => entry.OperationId.StartsWith(prefix + "turn:")
                 || entry.OperationId.StartsWith(prefix + "eval:")
                 || entry.OperationId.StartsWith(prefix + "report:")
-                || entry.OperationId.StartsWith(prefix + "live:"))
+                || entry.OperationId.StartsWith(prefix + "live:")
+                || entry.OperationId.StartsWith(prefix + "hint:"))
             .SumAsync(entry => entry.EstimatedCostPhp, ct);
     }
 

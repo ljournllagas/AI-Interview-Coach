@@ -54,7 +54,7 @@ public static class InterviewViews
             ? lastCheckpointAt.Add(ResumeWindow)
             : null;
 
-    public static TurnView Turn(InterviewTurn turn) => new(
+    public static TurnView Turn(InterviewTurn turn, IReadOnlyList<TurnHintView> hints) => new(
         turn.Id,
         turn.Sequence,
         turn.Question,
@@ -64,16 +64,19 @@ public static class InterviewViews
         turn.IsFollowUp,
         turn.QuestionType,
         turn.CreatedAt,
-        turn.AnsweredAt);
+        turn.AnsweredAt,
+        hints,
+        hints.Count > 0);
 
     public static InterviewEnvelope Envelope(
         Interview interview,
         InterviewTurn? latestTurn,
         decimal reservationPhp,
         InterviewDocumentProvenance? jobDescription = null,
-        InterviewDocumentProvenance? resume = null) => new(
+        InterviewDocumentProvenance? resume = null,
+        IReadOnlyList<TurnHintView>? latestHints = null) => new(
         Detail(interview, reservationPhp, jobDescription, resume),
-        latestTurn is null ? null : Turn(latestTurn),
+        latestTurn is null ? null : Turn(latestTurn, latestHints ?? []),
         interview.Status is InterviewStatuses.Ended or InterviewStatuses.Abandoned);
 
     private static IReadOnlyList<InterviewCoverage> Coverage(string planJson)

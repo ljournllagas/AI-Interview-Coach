@@ -954,6 +954,9 @@ public sealed class InterviewService(
             .Where(turn => turn.InterviewId == interview.Id)
             .OrderByDescending(turn => turn.Sequence)
             .FirstOrDefaultAsync(ct);
+        IReadOnlyList<TurnHintView> latestHints = latestTurn is null
+            ? []
+            : await InterviewDetailReader.HintsForTurnAsync(db, latestTurn.Id, ct);
 
         return new CompleteInterviewResponse(
             await InterviewDetailReader.DetailAsync(
@@ -961,7 +964,7 @@ public sealed class InterviewService(
                 interview,
                 await budget.ReservationPhpAsync(interview.Id, ct),
                 ct),
-            latestTurn is null ? null : InterviewViews.Turn(latestTurn),
+            latestTurn is null ? null : InterviewViews.Turn(latestTurn, latestHints),
             true,
             reportStatus);
     }
