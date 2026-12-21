@@ -67,6 +67,44 @@ const workspace: StudyWorkspaceView = {
   updatedAt: "2026-12-19T00:00:00Z",
 };
 
+const focusedWorkspace: StudyWorkspaceView = {
+  ...workspace,
+  resources: [
+    {
+      id: "res-1",
+      kind: "knowledge",
+      title: "Queue guide",
+      url: "https://example.com/queues",
+      notes: "At-least-once allows duplicates.",
+      createdAt: "2026-12-19T00:00:00Z",
+      updatedAt: "2026-12-19T00:00:00Z",
+    },
+  ],
+  referenceDocs: [
+    {
+      id: "ref-1",
+      studyWorkspaceId: "ws-1",
+      title: "Queue reference",
+      bodyMarkdown: "Reference notes.",
+      citations: [],
+      promptVersion: "study-reference-1",
+      modelId: "test-reasoning",
+      createdAt: "2026-12-19T00:00:00Z",
+      updatedAt: "2026-12-19T00:00:00Z",
+    },
+  ],
+  learningRecords: [
+    {
+      id: "rec-1",
+      studyWorkspaceId: "ws-1",
+      title: "My takeaway",
+      bodyMarkdown: "Queues trade latency for resilience.",
+      createdAt: "2026-12-19T00:00:00Z",
+      updatedAt: "2026-12-19T00:00:00Z",
+    },
+  ],
+};
+
 afterEach(() => {
   cleanup();
   serverApiJsonMock.mockReset();
@@ -236,5 +274,65 @@ describe("StudyWorkspacePage", () => {
     await expect(
       StudyWorkspacePage({ params: Promise.resolve({ id: "ws-missing" }) }),
     ).rejects.toThrow("notFound");
+  });
+
+  it("forwards first trimmed focus query values and ignores blank or unknown ones", async () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      value: scrollIntoView,
+      configurable: true,
+      writable: true,
+    });
+    serverApiJsonMock.mockImplementation(async (path) => {
+      if (path === "/api/v1/study-workspaces/ws-1") return focusedWorkspace;
+      if (path === "/api/v1/bootstrap") return bootstrap;
+      throw new Error(`unexpected path ${path}`);
+    });
+
+    render(
+      await StudyWorkspacePage({
+        params: Promise.resolve({ id: "ws-1" }),
+        searchParams: Promise.resolve({
+          resource: ["  res-1  ", "res-2"],
+          reference: "   ",
+          record: ["rec-1"],
+        }),
+      }),
+    );
+
+    expect(
+      (screen.getByText("Show resources (1)").closest("details") as HTMLDetailsElement).open,
+    ).toBe(true);
+    expect(
+      (screen.getByText("Show learning records (1)").closest("details") as HTMLDetailsElement).open,
+    ).toBe(true);
+    expect(
+      (screen.getByText("Show reference documents (1)").closest("details") as HTMLDetailsElement).open,
+    ).toBe(false);
+    expect(document.activeElement?.id).toBe("study-resource-res-1");
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+    cleanup();
+
+    render(
+      await StudyWorkspacePage({
+        params: Promise.resolve({ id: "ws-1" }),
+        searchParams: Promise.resolve({
+          resource: "   ",
+          reference: "missing",
+          record: [],
+        }),
+      }),
+    );
+
+    expect(
+      (screen.getByText("Show resources (1)").closest("details") as HTMLDetailsElement).open,
+    ).toBe(false);
+    expect(
+      (screen.getByText("Show reference documents (1)").closest("details") as HTMLDetailsElement).open,
+    ).toBe(false);
+    expect(
+      (screen.getByText("Show learning records (1)").closest("details") as HTMLDetailsElement).open,
+    ).toBe(false);
+    expect(document.activeElement?.id).not.toBe("study-resource-res-1");
   });
 });

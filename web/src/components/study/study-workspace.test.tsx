@@ -101,11 +101,199 @@ beforeEach(() => {
   apiFetchMock.mockReset();
   pushMock.mockReset();
   refreshMock.mockReset();
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    value: vi.fn(),
+    configurable: true,
+    writable: true,
+  });
 });
 
 afterEach(cleanup);
 
+function detailsFor(summaryText: string): HTMLDetailsElement {
+  const details = screen.getByText(summaryText).closest("details");
+  if (!details) throw new Error(`No details for ${summaryText}`);
+  return details as HTMLDetailsElement;
+}
+
 describe("StudyWorkspace", () => {
+  it("keeps_disclosures_closed_by_default_and_lets_users_toggle_them", () => {
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const resources = detailsFor("Show resources (1)");
+    const reference = detailsFor("Show reference documents (1)");
+    const records = detailsFor("Show learning records (1)");
+    expect(resources.open).toBe(false);
+    expect(reference.open).toBe(false);
+    expect(records.open).toBe(false);
+
+    fireEvent.click(screen.getByText("Show resources (1)"));
+    expect(detailsFor("Show resources (1)").open).toBe(true);
+    fireEvent.click(screen.getByText("Show resources (1)"));
+    expect(detailsFor("Show resources (1)").open).toBe(false);
+
+    fireEvent.click(screen.getByText("Show reference documents (1)"));
+    expect(detailsFor("Show reference documents (1)").open).toBe(true);
+    fireEvent.click(screen.getByText("Show reference documents (1)"));
+    expect(detailsFor("Show reference documents (1)").open).toBe(false);
+
+    fireEvent.click(screen.getByText("Show learning records (1)"));
+    expect(detailsFor("Show learning records (1)").open).toBe(true);
+    fireEvent.click(screen.getByText("Show learning records (1)"));
+    expect(detailsFor("Show learning records (1)").open).toBe(false);
+  });
+
+  it("opens_and_focuses_resource_reference_and_record_focus_targets", () => {
+    const cases = [
+      {
+        focus: { resourceId: "res-1" },
+        summary: "Show resources (1)",
+        targetId: "study-resource-res-1",
+      },
+      {
+        focus: { referenceId: "ref-1" },
+        summary: "Show reference documents (1)",
+        targetId: "study-reference-ref-1",
+      },
+      {
+        focus: { recordId: "rec-1" },
+        summary: "Show learning records (1)",
+        targetId: "study-record-rec-1",
+      },
+    ];
+
+    for (const item of cases) {
+      render(
+        <StudyWorkspace
+          initial={workspace()}
+          aiConsentState="current"
+          budgetExhausted={false}
+          initialFocus={item.focus}
+        />,
+      );
+
+      expect(detailsFor(item.summary).open).toBe(true);
+      const target = document.getElementById(item.targetId);
+      expect(target).toBeTruthy();
+      expect(target?.getAttribute("tabindex")).toBe("-1");
+      expect(target?.className).toContain("scroll-mt-36");
+      expect(target?.className).toContain("focus-visible:ring-2");
+      expect(document.activeElement).toBe(target);
+      expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+      cleanup();
+    }
+  });
+
+  it("ignores_unknown_blank_and_stale_focus_ids", () => {
+    render(
+      <StudyWorkspace
+        initial={workspace()}
+        aiConsentState="current"
+        budgetExhausted={false}
+        initialFocus={{ resourceId: "missing", referenceId: "   ", recordId: "" }}
+      />,
+    );
+
+    expect(detailsFor("Show resources (1)").open).toBe(false);
+    expect(detailsFor("Show reference documents (1)").open).toBe(false);
+    expect(detailsFor("Show learning records (1)").open).toBe(false);
+    expect(document.activeElement?.id).not.toBe("study-resource-missing");
+    expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalledWith({ block: "start" });
+  });
+
+  it("prioritizes_resource_then_reference_then_record_when_multiple_focus_ids_match", () => {
+    render(
+      <StudyWorkspace
+        initial={workspace()}
+        aiConsentState="current"
+        budgetExhausted={false}
+        initialFocus={{ resourceId: "res-1", referenceId: "ref-1", recordId: "rec-1" }}
+      />,
+    );
+
+    expect(detailsFor("Show resources (1)").open).toBe(true);
+    expect(detailsFor("Show reference documents (1)").open).toBe(true);
+    expect(detailsFor("Show learning records (1)").open).toBe(true);
+    expect(document.activeElement?.id).toBe("study-resource-res-1");
+    cleanup();
+
+    render(
+      <StudyWorkspace
+        initial={workspace()}
+        aiConsentState="current"
+        budgetExhausted={false}
+        initialFocus={{ referenceId: "ref-1", recordId: "rec-1" }}
+      />,
+    );
+
+    expect(document.activeElement?.id).toBe("study-reference-ref-1");
+  });
+
+  it("resyncs_focus_on_prop_change_without_remount_and_keeps_user_opened_sections", () => {
+    const base = workspace();
+    const withExtras = workspace({
+      resources: [base.resources[0], { ...base.resources[0], id: "res-2", title: "Second guide" }],
+      referenceDocs: [
+        base.referenceDocs[0],
+        { ...base.referenceDocs[0], id: "ref-2", title: "Second reference" },
+      ],
+    });
+    const { rerender } = render(
+      <StudyWorkspace initial={withExtras} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    fireEvent.click(screen.getByText("Show resources (2)"));
+    expect(detailsFor("Show resources (2)").open).toBe(true);
+
+    rerender(
+      <StudyWorkspace
+        initial={withExtras}
+        aiConsentState="current"
+        budgetExhausted={false}
+        initialFocus={{ referenceId: "ref-1" }}
+      />,
+    );
+    expect(detailsFor("Show reference documents (2)").open).toBe(true);
+    expect(detailsFor("Show resources (2)").open).toBe(true);
+    expect(document.activeElement?.id).toBe("study-reference-ref-1");
+
+    rerender(
+      <StudyWorkspace
+        initial={withExtras}
+        aiConsentState="current"
+        budgetExhausted={false}
+        initialFocus={{ referenceId: "ref-2" }}
+      />,
+    );
+    expect(detailsFor("Show reference documents (2)").open).toBe(true);
+    expect(document.activeElement?.id).toBe("study-reference-ref-2");
+
+    fireEvent.click(screen.getByText("Show learning records (1)"));
+    rerender(
+      <StudyWorkspace
+        initial={withExtras}
+        aiConsentState="current"
+        budgetExhausted={false}
+        initialFocus={{}}
+      />,
+    );
+    expect(detailsFor("Show learning records (1)").open).toBe(true);
+    expect(detailsFor("Show reference documents (2)").open).toBe(true);
+    expect(detailsFor("Show resources (2)").open).toBe(true);
+
+    rerender(
+      <StudyWorkspace
+        initial={withExtras}
+        aiConsentState="current"
+        budgetExhausted={false}
+        initialFocus={{ resourceId: "missing" }}
+      />,
+    );
+    expect(document.activeElement?.id).not.toBe("study-resource-missing");
+  });
+
   it("renders every workspace section with markdown, citations and no internal provenance", () => {
     const { container } = render(
       <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,

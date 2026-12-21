@@ -199,16 +199,44 @@ function sectionNavLinkClass(active: boolean): string {
     : "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-xs whitespace-nowrap text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 }
 
+export type StudyWorkspaceFocus = {
+  resourceId?: string | null;
+  referenceId?: string | null;
+  recordId?: string | null;
+};
+
 export function StudyWorkspace({
   initial,
   aiConsentState,
   budgetExhausted,
+  initialFocus,
 }: {
   initial: StudyWorkspaceView;
   aiConsentState: Bootstrap["aiConsentState"];
   budgetExhausted: boolean;
+  initialFocus?: StudyWorkspaceFocus;
 }) {
   const [workspace, setWorkspace] = useState(initial);
+  const resourceFocusId = initialFocus?.resourceId ?? null;
+  const referenceFocusId = initialFocus?.referenceId ?? null;
+  const recordFocusId = initialFocus?.recordId ?? null;
+  const [resourcesOpen, setResourcesOpen] = useState(() =>
+    Boolean(
+      resourceFocusId && initial.resources.some((resource) => resource.id === resourceFocusId),
+    ),
+  );
+  const [referenceOpen, setReferenceOpen] = useState(() =>
+    Boolean(
+      referenceFocusId && initial.referenceDocs.some((doc) => doc.id === referenceFocusId),
+    ),
+  );
+  const [recordsOpen, setRecordsOpen] = useState(() =>
+    Boolean(
+      recordFocusId && initial.learningRecords.some((record) => record.id === recordFocusId),
+    ),
+  );
+  const workspaceRef = useRef(workspace);
+  const pendingFocusRef = useRef<string | null>(null);
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [addingResource, setAddingResource] = useState(false);
@@ -235,6 +263,54 @@ export function StudyWorkspace({
   const [activeSection, setActiveSection] = useState("study-lessons");
   const { aiAccess, refreshAiAccess } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
+
+  useEffect(() => {
+    workspaceRef.current = workspace;
+  }, [workspace]);
+
+  useEffect(() => {
+    const current = workspaceRef.current;
+    const resource = resourceFocusId
+      ? current.resources.find((item) => item.id === resourceFocusId)
+      : undefined;
+    const reference = referenceFocusId
+      ? current.referenceDocs.find((item) => item.id === referenceFocusId)
+      : undefined;
+    const record = recordFocusId
+      ? current.learningRecords.find((item) => item.id === recordFocusId)
+      : undefined;
+    if (!resource && !reference && !record) {
+      pendingFocusRef.current = null;
+      return;
+    }
+
+    if (resource) setResourcesOpen(true);
+    if (reference) setReferenceOpen(true);
+    if (record) setRecordsOpen(true);
+    if (resource) {
+      pendingFocusRef.current = `study-resource-${resource.id}`;
+    } else if (reference) {
+      pendingFocusRef.current = `study-reference-${reference.id}`;
+    } else if (record) {
+      pendingFocusRef.current = `study-record-${record.id}`;
+    }
+  }, [resourceFocusId, referenceFocusId, recordFocusId]);
+
+  useEffect(() => {
+    const targetId = pendingFocusRef.current;
+    if (!targetId) return;
+    const isOpen = targetId.startsWith("study-resource-")
+      ? resourcesOpen
+      : targetId.startsWith("study-reference-")
+        ? referenceOpen
+        : recordsOpen;
+    if (!isOpen) return;
+    const element = document.getElementById(targetId);
+    if (!element) return;
+    pendingFocusRef.current = null;
+    element.focus({ preventScroll: true });
+    element.scrollIntoView?.({ block: "start" });
+  }, [resourceFocusId, referenceFocusId, recordFocusId, resourcesOpen, referenceOpen, recordsOpen]);
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -1071,7 +1147,11 @@ export function StudyWorkspace({
                   : "No resources yet. Add a knowledge or community source with notes before generating lessons."}
               </p>
             ) : (
-              <details className="group/section">
+              <details
+                className="group/section"
+                open={resourcesOpen}
+                onToggle={(event) => setResourcesOpen(event.currentTarget.open)}
+              >
                 <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                   <ChevronRight
                     aria-hidden
@@ -1083,7 +1163,9 @@ export function StudyWorkspace({
                   {workspace.resources.map((resource) => (
                     <li
                       key={resource.id}
-                      className="flex flex-col gap-2 rounded-tile border border-border p-3.5"
+                      id={`study-resource-${resource.id}`}
+                      tabIndex={-1}
+                      className="flex scroll-mt-36 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       {editingResourceId === resource.id ? (
                         <ResourceForm
@@ -1234,7 +1316,11 @@ export function StudyWorkspace({
             {workspace.referenceDocs.length === 0 ? (
               <p className="text-sm text-text-secondary">No reference documents yet.</p>
             ) : (
-              <details className="group/section">
+              <details
+                className="group/section"
+                open={referenceOpen}
+                onToggle={(event) => setReferenceOpen(event.currentTarget.open)}
+              >
                 <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                   <ChevronRight
                     aria-hidden
@@ -1246,7 +1332,9 @@ export function StudyWorkspace({
                   {workspace.referenceDocs.map((doc) => (
                     <li
                       key={doc.id}
-                      className="flex flex-col gap-2 rounded-tile border border-border p-3.5"
+                      id={`study-reference-${doc.id}`}
+                      tabIndex={-1}
+                      className="flex scroll-mt-36 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       <h3 className="font-heading text-lg font-semibold text-text-primary">
                         {doc.title}
@@ -1308,7 +1396,11 @@ export function StudyWorkspace({
                   : "No learning records yet. Write what you learned so future lessons can build on it."}
               </p>
             ) : (
-              <details className="group/section">
+              <details
+                className="group/section"
+                open={recordsOpen}
+                onToggle={(event) => setRecordsOpen(event.currentTarget.open)}
+              >
                 <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                   <ChevronRight
                     aria-hidden
@@ -1320,7 +1412,9 @@ export function StudyWorkspace({
                   {workspace.learningRecords.map((record) => (
                     <li
                       key={record.id}
-                      className="flex flex-col gap-2 rounded-tile border border-border p-3.5"
+                      id={`study-record-${record.id}`}
+                      tabIndex={-1}
+                      className="flex scroll-mt-36 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       {editingRecordId === record.id ? (
                         <RecordForm
