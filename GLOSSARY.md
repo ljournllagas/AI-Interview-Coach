@@ -129,7 +129,7 @@ The read-only study view of one Career Profile version: its competencies grouped
 _Avoid_: Study plan, curriculum, roadmap
 
 **Competency Learning Hub**:
-The read-only page at `/career-profiles/{profileKey}/competencies/{competencyKey}` for one competency of the current published Career Profile version, backed by `GET /api/v1/career-profiles/{profileKey}/competencies/{competencyKey}/hub`; it shows public competency details, target/all-level expectations, the user's computed mastery/evidence/review timing, curated resources, existing study workspaces, Prep Bank previews, Interview Drills and tagged Coding Lab challenges.
+The read-only page at `/career-profiles/{profileKey}/competencies/{competencyKey}` for one competency of the current published Career Profile version, backed by `GET /api/v1/career-profiles/{profileKey}/competencies/{competencyKey}/hub`; it shows public competency details, target/all-level expectations, the user's computed mastery/evidence/review timing, curated resources, existing study workspaces, Prep Bank previews, Interview Drills and tagged Coding Lab challenges; it also hosts the session-local key-free `Start here` guided path (10/20/30-minute in-tab checklist in component memory only; not saved; not mastery, Proficiency or review evidence).
 _Avoid_: Course, tutor, lesson plan
 
 **Study this gap**:

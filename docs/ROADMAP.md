@@ -205,6 +205,14 @@
 - [x] Wired recall cards into `ReviewQueueBoard` with a request-guarded queue refresh after successful non-`needs-practice` Prep Bank/drill ratings so no-longer-due items disappear; `Mark reviewed`, completion announcements and Dashboard's compact `ReviewQueueCard` remain unchanged.
 - [x] Added integration, normalization, component and board tests and updated docs (`API_SPEC`, `PRODUCT_SPEC`, `DESIGN_SYSTEM`, `SECURITY_PRIVACY`, `GLOSSARY`, `DECISION_LOG` D-110/2.20.0, handoff) with no schema/migration/new endpoint/persisted data/AI/consent/package change.
 
+## Phase 23 - Guided competency path ("Start here") (Done)
+
+- [x] Added shared pure link helpers in `web/src/lib/career-profiles/links.ts` (Prep Bank question, Interview Drill, Coding Lab, glossary competency, learning interview and prefilled Study form URLs) used by both the Competency Learning Hub and the guided path with raw profile/competency keys, keeping existing hub URLs byte-identical.
+- [x] Added `/glossary?profile=&competency=` prefilter that validates the first raw profile/competency query values against loaded entries, maps a valid pair to the composite `${profileKey}:${competencyKey}` competency select value, falls back to `all` (invalid profile ignores competency) and leaves `?q=`, filters, clear, hash and history behavior unchanged.
+- [x] Added the session-local `GuidedPath` client component (`Start here` card, `10 min`/`20 min`/`30 min` session selector, five ordered steps with native checkboxes, `Next step` status, honest empty copy, AI-blocked settings links with distinct accessible names, Study note) with duration and checked flags in component memory only and no storage/API/fetch/writes.
+- [x] Wired `GuidedPath` into the Competency Learning Hub after the page header and added anchor ids `hub-target-expectation`/`hub-resources` on the two linked cards with no other hub copy/link/behavior change.
+- [x] Added helper, glossary page/browser, guided path and hub tests and updated `DESIGN_SYSTEM`, `PRODUCT_SPEC`, `GLOSSARY`, `DECISION_LOG` D-111/2.21.0, `ROADMAP` and the round-2 handoff row; full web gates (`npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`) pass with no backend/schema/API/AI/consent/persistence/package change.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
