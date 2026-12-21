@@ -401,3 +401,29 @@ Dependencies to sequence deliberately:
 - This handoff is based on repository code, docs, content, tests and `git` state on `main@37c7bc2`; live Gemini-dependent flows and the full test suites were not re-run during the assessment.
 - Effort estimates are rough and assume one experienced developer familiar with the existing patterns.
 - All new user-authored data (drill progress, Prep Bank drafts/ratings, hint exchanges) must be added to account export, deletion, reset and privacy/consent docs before shipping.
+
+---
+
+## 8. Delivery status
+
+Delivery branch: `feat/learning-top-10` (from `main@37c7bc2`). Each feature follows spec -> spec review -> plan -> plan review -> implementer -> code review, with full gates per feature.
+
+| Order | # | Feature | Status | Spec / Plan | Implementation commits | Review + gates |
+|---|---|---|---|---|---|---|
+| 1 | 5 | Quiz upgrade: per-question check, retry missed, history | Done | `docs/superpowers/specs/2026-12-21-quiz-upgrade-design.md` (5 rounds, 0/0) · `docs/superpowers/plans/2026-12-21-quiz-upgrade.md` (2 rounds, 0/0) | `b5e7ee6`, `47cf411`, `f7cf7d2`, `c07f934` (fixup), `9bd76f9` | Code review 0 blockers / 0 should-fix. `dotnet test -v:q`: 1317 passed, 4 pre-existing skips, 0 failed. `npm test`: 833 passed. tsc/lint/build pass. No schema/migration. REQUIRES-HUMAN: quiz grading/normalization business rule files listed in spec. |
+| 2 | 6 | Server-persisted Interview Drill progress | Pending | — | — | — |
+| 3 | 8 | Study workspace syllabus, focused generation and cleanup | Pending | — | — | — |
+| 4 | 1 | Spaced-review queue ("Today's review") | Pending | — | — | — |
+| 5 | 4 | Text Learning Mode hints and explanations | Pending | — | — | — |
+| 6 | 2 | Competency Learning Hub / "Study this gap" | Pending | — | — | — |
+| 7 | 3 | Active practice mode for the Prep Bank | Pending | — | — | — |
+| 8 | 7 | Coding Lab learning layer | Pending | — | — | — |
+| 9 | 9 | Global search / command palette | Pending | — | — | — |
+| 10 | 10 | Inline glossary and term explainers | Pending | — | — | — |
+
+### Feature 5 notes (resolved open questions)
+- Per-question check uses a non-persisting `POST /api/v1/study-lessons/{id}/quiz-checks`; full attempts keep requiring every stored question once.
+- Retry-missed preserves correct selections client-side and submits a normal full attempt; history is lazy-loaded via `GET /api/v1/study-lessons/{id}/quiz-attempts`.
+- `missedQuestionIds` is derived from stored results (no schema change) and exposed on attempt views and `latestAttempt` for the review queue.
+- NITs left unaddressed: non-array `missedQuestionIds` web fixture and direct `latestAttempt` corrupt-JSON assertion; both code paths are shared with tested paths.
+
