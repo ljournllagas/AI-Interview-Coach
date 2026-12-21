@@ -119,6 +119,6 @@ EF Core migrations are the source of truth. `database/schema.sql` is a reviewabl
 
 Weekly `pg_dump` backups are stored in R2 under `backups/postgres/` for 30 days. Deletion tombstones are stored separately under `deletion-ledger/` (`deletion-ledger/YYYY/MM/<segment>/<id>.json`, UTC, segment one of `interviews`, `job-descriptions`, `resumes`, `all`). After a restore, replay tombstones before reopening the application so records deleted after the backup are not resurrected.
 
-A deletion writes its tombstone before it deletes rows, but only after every existence, status, in-use and confirmation check passes: a rejected request (404/409/400) writes no R2 object and no row. Deleting data never deletes its tombstones - they are the ledger the replay reads.
+A deletion writes its tombstone before it deletes rows, but only after every existence, status, in-use and confirmation check passes: a rejected request (404/409/400) writes no R2 object and no row. Deleting data never deletes its tombstones — they are the ledger the replay reads.
 
 `interview_drill_progress` rows are deleted explicitly by `DELETE /data` inside its transaction, cascade when the account row is deleted, are truncated by test reset, and are deleted for the tombstone's user by the all-data replay reset (`scripts/replay-tombstones.mjs`) before interviews. The migration creating the table has no backfill.
