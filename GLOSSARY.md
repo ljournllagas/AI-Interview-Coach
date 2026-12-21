@@ -102,8 +102,12 @@ _Avoid_: Completed, finished, closed
 An Interview the user deliberately discarded; its answers are kept but it gets no report.
 _Avoid_: Cancelled, dropped
 
+**Learning Hint**:
+One of up to three explicit, tiered hints (`Nudge`, `Concept reminder`, `Worked example`) requested for the current unanswered Turn in text Learning Mode only, stored with its level, normalized text, request id and prompt/model version; it is not a general chat tutor and is never available in Interview Mode or voice.
+_Avoid_: Hint chat, tutor, explanation bot
+
 **Hinted Answer**:
-An answer given after the interviewer provided a hint or explanation in Learning Mode.
+An answer on a Turn with at least one stored Learning Hint. The hinted status is derived (`isHinted`) from existing hint rows rather than stored on the answer or evaluation; the Turn's stored hints are passed to the evaluation context without crediting hint content as the candidate's own knowledge, and the report and transcript flag the answer while Learning Mode proficiency/trend exclusion and evidence rules stay unchanged.
 _Avoid_: Assisted answer
 
 **Directive**:

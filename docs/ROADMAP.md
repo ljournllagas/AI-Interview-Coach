@@ -127,6 +127,15 @@
 - [x] Dashboard `Due for review` card, `/review` `Today's review` board with key-free and AI-blocked actions plus completion announcements, nav titles/Dashboard match, `/drills?drill=` focus, and unit/integration/web/accessibility tests plus e2e baseline.
 - [x] Docs updated (`API_SPEC`, `SECURITY_PRIVACY`, `PRODUCT_SPEC`, `DESIGN_SYSTEM`, `GLOSSARY`, `DECISION_LOG` D-101, `DATABASE_SCHEMA`, schema.sql, `ROADMAP`, handoff) with full gates.
 
+## Phase 14 - Text Learning Mode hints and explanations (Done)
+
+- [x] User-owned `interview_turn_hints` entity/configuration, `AddInterviewTurnHints` migration (schema version 2.4), unique `(turn_id, hint_id)` and `(turn_id, level)`, level check 1–3, interview/turn/user cascade FKs, export/deletion/test-reset/replay coverage (including `:hint:%` reservation accounting), and schema docs/schema.sql parity.
+- [x] Prompt/validation rules `interview-hint-1` (`Nudge` → `Concept reminder` → `Worked example`, tier instructions, bounded fenced context, guided level derivation, static-code wording, `{hint}` schema, 1600 normalization/leak guard, operation id, `hint:` budget/reservation accounting) and evaluation prompt `answer-eval-6` with same-Turn hint context plus assisted-answer instruction while `report-4`/`interview-turn-6`/`voice-live-2` stay unchanged.
+- [x] Authenticated antiforgery-protected `POST /api/v1/interviews/{id}/turns/{turnId}/hints` with documented nullable binding, validation/sweep/replay order, text-Learning-only/active/newest-unanswered/cap/consent checks, locked Turn-then-Interview write re-checks, replay/concurrency/409 details, no new error code and no score leakage.
+- [x] Derived `TurnView` `hints`/`isHinted` across envelopes/transcripts/complete, report `isHinted` flags, and Learning Mode proficiency/trend exclusion unchanged.
+- [x] Web `LearningHintPanel`/`HintExchange` in active text Learning Mode unanswered Turns (tier labels, loading/error/Retry/consent/AI-blocked/cap/draft/focus, no scores), previous/ended `Hinted answer` transcripts, report `Hinted` markers/`Hinted answers: {n}`/`Hints used`, updated fixtures and accessibility/responsive tests.
+- [x] Docs updated (`API_SPEC`, `AI_INTEGRATION`, `SECURITY_PRIVACY`, `PRODUCT_SPEC`, `DESIGN_SYSTEM`, `GLOSSARY`, `DECISION_LOG` D-102, `DATABASE_SCHEMA`, schema.sql, `ROADMAP`) and full gates (`dotnet test`, replay script tests, web unit/typecheck/lint/build, Playwright e2e) without consent version bump subject to REQUIRES-HUMAN review.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).

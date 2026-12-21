@@ -154,6 +154,7 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Show one active question at a time.
 - Adaptive interviews should not imply a fixed question count.
 - Text mode: answer composer, submit, draft preservation.
+- Text Learning Mode active unanswered Turn only: a `Learning hints` panel between the current-question card and answer form (plain non-heading label, empty-state copy `You can ask for up to 3 hints per question. Scores stay hidden until the report.`, ordered stored hints with tier labels `Nudge`/`Concept reminder`/`Worked example`, plain `whitespace-pre-wrap break-words` text, `{n} of 3 hints used`). The outline `min-h-11` trigger relabels 0 → `Give me a hint`, 1 → `Explain the concept`, 2 → `Show a worked example`; after three it is removed and the status `All 3 hints used for this question.` receives focus. In-flight busy shows `Getting a hint…`/`Explaining the concept…`/`Preparing an example…` with `aria-busy` and `role="status"`, disables the answer form and other room actions, and preserves the draft; errors render in `role="alert"` with `Retry` reusing the same generated `hintId`; consent accept retries the same `hintId` and cancel leaves state/draft unchanged; AI-blocked disables the trigger with visible `Add a Gemini API key or review AI consent to get hints.` linked by `aria-describedby` while the top `AiUnavailableNotice` owns the CTA. No scores, rubric or evaluation data appear in the panel. Previous-question and ended transcript lists show a `Hinted answer` marker with the stored `HintExchange` for hinted Turns. The panel is hidden for Interview Mode, every voice room, ready/paused/interrupted/expired/ended/abandoned states and answered Turns.
 - Voice mode: microphone permission, visible live state, mute/pause/end, live transcript, AI speaking state, reconnect state.
 - Show 90-minute warning and 120-minute maximum.
 - Interview Mode must not display scores or evaluation coaching.
@@ -164,6 +165,7 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Overall score and five dimensions.
 - Evidence-backed strengths and priority improvements.
 - Per-question review with original answer/transcript, evaluation, evidence, and improved answer.
+- Hinted evaluations show a textual `Hinted` marker in the question header meta next to `Judged at ...` (never colour-only), a `Hinted answers: {n}` count line near the report summary when any evaluation is hinted, and a `Hints used` block inside the expanded evaluation rendering the Turn's stored hint exchange with tier labels via `HintExchange`. Existing score bars, print behavior and study prompt are unchanged; expand/collapse details and print still open/restore every evaluation.
 - Separate technical feedback from grammar/communication feedback.
 - Voice delivery observations only when measurable.
 - Recommended learning actions.
