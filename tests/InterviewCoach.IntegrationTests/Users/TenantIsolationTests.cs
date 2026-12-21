@@ -137,7 +137,49 @@ public sealed class TenantIsolationTests(ApiFactory factory)
             $"/api/v1/interviews/{interviewId}/pause", tokenB, null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ApiClient.SendAsync(clientB, HttpMethod.Delete,
             $"/api/v1/interviews/{interviewId}", tokenB, null)).StatusCode);
+        var hintText = "Tenant A private learning hint.";
+        await SeedTurnWithHintAsync(userA.Id, interviewId, hintText);
+        var transcriptA = await ApiClient.ReadJson(
+            await clientA.GetAsync($"/api/v1/interviews/{interviewId}/transcript", Ct));
+        Assert.Contains(
+            transcriptA.GetProperty("turns")[0].GetProperty("hints").EnumerateArray(),
+            hint => hint.GetProperty("text").GetString() == hintText);
+        var exportWithHintA = await clientA.GetAsync("/api/v1/account/export", Ct);
+        Assert.Contains(hintText, await exportWithHintA.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        var exportWithHintB = await clientB.GetAsync("/api/v1/account/export", Ct);
+        Assert.DoesNotContain(hintText, await exportWithHintB.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
         _ = userB;
+    }
+
+    private async Task SeedTurnWithHintAsync(Guid userId, Guid interviewId, string hintText)
+    {
+        using var scope = ApiFactory.UserScope(userId);
+        await using var db = factory.CreateDbContextForUser(userId);
+        var now = DateTimeOffset.UtcNow;
+        var turn = new InterviewTurn
+        {
+            Id = Guid.NewGuid(),
+            InterviewId = interviewId,
+            Sequence = 1,
+            Question = "Question?",
+            CompetencyKey = "c",
+            QuestionType = "concept",
+            CreatedAt = now,
+        };
+        db.InterviewTurns.Add(turn);
+        db.InterviewTurnHints.Add(new InterviewTurnHint
+        {
+            Id = Guid.NewGuid(),
+            InterviewId = interviewId,
+            TurnId = turn.Id,
+            HintId = Guid.NewGuid(),
+            Level = 1,
+            Text = hintText,
+            PromptVersion = "interview-hint-1",
+            ModelId = "test-economy",
+            CreatedAt = now,
+        });
+        await db.SaveChangesAsync(Ct);
     }
 
     private async Task<Guid> SeedReadyInterviewAsync(Guid userId)

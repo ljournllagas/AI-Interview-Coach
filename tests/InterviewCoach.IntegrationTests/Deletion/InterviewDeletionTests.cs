@@ -16,14 +16,27 @@ public sealed class InterviewDeletionTests(ApiFactory factory) : DeletionTestBas
         await using (var db = Factory.CreateDbContext())
         {
             id = (await SeedInterviewAsync(db, InterviewStatuses.Ended)).Id;
+            var turnId = Guid.NewGuid();
             db.InterviewTurns.Add(new InterviewTurn
             {
-                Id = Guid.NewGuid(),
+                Id = turnId,
                 InterviewId = id,
                 Sequence = 1,
                 Question = "Tell me about a project.",
                 CompetencyKey = "c",
                 QuestionType = "opening",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            db.InterviewTurnHints.Add(new InterviewTurnHint
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = id,
+                TurnId = turnId,
+                HintId = Guid.NewGuid(),
+                Level = 1,
+                Text = "A saved hint.",
+                PromptVersion = "interview-hint-1",
+                ModelId = "test-economy",
                 CreatedAt = DateTimeOffset.UtcNow,
             });
             await db.SaveChangesAsync(Ct);
@@ -39,6 +52,7 @@ public sealed class InterviewDeletionTests(ApiFactory factory) : DeletionTestBas
         Assert.Equal(string.Empty, await response.Content.ReadAsStringAsync(Ct));
         await using var check = Factory.CreateDbContext();
         Assert.False(await check.Interviews.AnyAsync(row => row.Id == id, Ct));
+        Assert.False(await check.InterviewTurnHints.AnyAsync(hint => hint.InterviewId == id, Ct));
         Assert.False(await check.InterviewTurns.AnyAsync(turn => turn.InterviewId == id, Ct));
         var tombstone = await check.DeletionTombstones.SingleAsync(Ct);
         Assert.Equal("interview", tombstone.EntityType);

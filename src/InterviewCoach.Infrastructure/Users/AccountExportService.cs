@@ -136,6 +136,20 @@ public sealed class AccountExportService(
                         turn.QuestionType,
                         turn.CreatedAt,
                         turn.AnsweredAt,
+                        hints = db.InterviewTurnHints.AsNoTracking()
+                            .Where(hint => hint.TurnId == turn.Id)
+                            .OrderBy(hint => hint.Level)
+                            .ThenBy(hint => hint.Id)
+                            .Select(hint => new
+                            {
+                                hint.Id,
+                                hint.HintId,
+                                hint.Level,
+                                hint.Text,
+                                hint.PromptVersion,
+                                hint.ModelId,
+                                hint.CreatedAt,
+                            }).ToList(),
                     }).ToList(),
                 transcriptSegments = db.TranscriptSegments.AsNoTracking()
                     .Where(segment => segment.InterviewId == row.Id)

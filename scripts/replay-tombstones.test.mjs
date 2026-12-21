@@ -256,6 +256,7 @@ test('buildReplaySql resets all data with exact reservation accounting and retai
   assert.match(releaseSql, /':eval:%'/);
   assert.match(releaseSql, /':report:%'/);
   assert.match(releaseSql, /':live:%'/);
+  assert.match(releaseSql, /':hint:%'/);
   assert.match(releaseSql, /reconciled_at = now\(\)/);
   assert.match(releaseSql, /interview\.reservation_ledger_entry_id = ledger\.id/);
   assert.match(releaseSql, /ledger\.reservation_status = 'reserved'/);

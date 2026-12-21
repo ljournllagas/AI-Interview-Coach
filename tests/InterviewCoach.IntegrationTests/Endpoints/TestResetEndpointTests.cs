@@ -40,6 +40,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             DELETE FROM learning_recommendation_sources;
             DELETE FROM learning_recommendations;
             DELETE FROM learning_plan_items;
+            DELETE FROM interview_turn_hints;
             DELETE FROM interviews;
             DELETE FROM job_descriptions;
             DELETE FROM resumes;
@@ -160,6 +161,18 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 Question = "Q",
                 CompetencyKey = "c",
                 QuestionType = "opening",
+                CreatedAt = seededAt,
+            });
+            db.InterviewTurnHints.Add(new InterviewTurnHint
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interview.Id,
+                TurnId = turnId,
+                HintId = Guid.NewGuid(),
+                Level = 1,
+                Text = "A saved hint.",
+                PromptVersion = "interview-hint-1",
+                ModelId = "test-economy",
                 CreatedAt = seededAt,
             });
 
@@ -384,6 +397,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.StudyWorkspaces.AnyAsync(Ct));
             Assert.False(await db.StudyResources.AnyAsync(Ct));
             Assert.False(await db.Interviews.AnyAsync(Ct));
+            Assert.False(await db.InterviewTurnHints.AnyAsync(Ct));
             Assert.False(await db.InterviewTurns.AnyAsync(Ct));
             Assert.False(await db.JobDescriptions.AnyAsync(Ct));
             Assert.False(await db.JobDescriptionVersions.AnyAsync(Ct));

@@ -1093,6 +1093,105 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         Assert.Equal(1, await CountHintsAsync(started.InterviewId));
     }
 
+    [Fact]
+    public async Task Account_export_nests_own_turn_hints_and_deleting_the_closed_interview_removes_them()
+    {
+        var ai = DefaultAi();
+        ai.RespondByOperation["hint"] = _ => new HintModel("An exported hint.");
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: "hints-export-a@example.test");
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: "hints-export-b@example.test");
+        await AcceptConsentAsync(clientA, tokenA);
+        var id = await CreateLearningAsync(clientA, tokenA);
+        var started = await PostAsync(clientA, tokenA, id, "start");
+        Assert.Equal(HttpStatusCode.OK, started.StatusCode);
+        var turnId = (await ApiClient.ReadJson(started)).GetProperty("latestTurn").GetProperty("id").GetGuid();
+        var hintId = Guid.NewGuid();
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PostHintAsync(clientA, tokenA, id, turnId, new { hintId })).StatusCode);
+
+        var export = await clientA.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+        var exportText = await export.Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain("interviewTurnHints", exportText, StringComparison.Ordinal);
+        using var document = JsonDocument.Parse(exportText);
+        Assert.False(document.RootElement.TryGetProperty("hints", out _));
+        var interview = document.RootElement.GetProperty("interviews").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == id);
+        var hint = Assert.Single(
+            Assert.Single(interview.GetProperty("turns").EnumerateArray()).GetProperty("hints").EnumerateArray());
+        Assert.NotEqual(Guid.Empty, hint.GetProperty("id").GetGuid());
+        Assert.Equal(hintId, hint.GetProperty("hintId").GetGuid());
+        Assert.Equal(1, hint.GetProperty("level").GetInt32());
+        Assert.Equal("An exported hint.", hint.GetProperty("text").GetString());
+        Assert.Equal("interview-hint-1", hint.GetProperty("promptVersion").GetString());
+        Assert.Equal("test-reasoning", hint.GetProperty("modelId").GetString());
+        Assert.Equal(JsonValueKind.String, hint.GetProperty("createdAt").ValueKind);
+
+        var exportB = await clientB.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, exportB.StatusCode);
+        Assert.DoesNotContain(
+            "An exported hint.",
+            await exportB.Content.ReadAsStringAsync(Ct),
+            StringComparison.Ordinal);
+
+        await ExecuteAsync($"UPDATE interviews SET status = 'ended', ended_at = now(), updated_at = now() WHERE id = {id}");
+        var deleted = await ApiClient.SendAsync(clientA, HttpMethod.Delete, $"/api/v1/interviews/{id}", tokenA, null);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(0, await CountUserHintsAsync("hints-export-a@example.test"));
+    }
+
+    [Fact]
+    public async Task Account_deletion_and_delete_all_cascade_hints_while_other_users_hints_survive()
+    {
+        var ai = DefaultAi();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: "hints-delete-a@example.test");
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: "hints-delete-b@example.test");
+        await AcceptConsentAsync(clientA, tokenA);
+        await AcceptConsentAsync(clientB, tokenB);
+        var interviewA = await StartInterviewWithHintAsync(clientA, tokenA);
+        var interviewB = await StartInterviewWithHintAsync(clientB, tokenB);
+        var userAId = await UserIdAsync("hints-delete-a@example.test");
+
+        var deletedB = await ApiClient.SendAsync(clientB, HttpMethod.Delete, "/api/v1/account", tokenB, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deletedB.StatusCode);
+        await using (var db = Factory.CreateDbContext())
+        {
+            Assert.False(await db.InterviewTurnHints.IgnoreQueryFilters().AnyAsync(hint => hint.InterviewId == interviewB, Ct));
+        }
+
+        Assert.Equal(1, await CountHintsForUserAsync(userAId));
+        var deletedA = await ApiClient.SendAsync(clientA, HttpMethod.Delete, "/api/v1/data", tokenA, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deletedA.StatusCode);
+        Assert.Equal(0, await CountHintsForUserAsync(userAId));
+        Assert.Equal(0, await CountHintsAsync(interviewA));
+    }
+
+    private async Task<Guid> StartInterviewWithHintAsync(HttpClient client, string token)
+    {
+        var id = await CreateLearningAsync(client, token);
+        var started = await PostAsync(client, token, id, "start");
+        Assert.Equal(HttpStatusCode.OK, started.StatusCode);
+        var turnId = (await ApiClient.ReadJson(started)).GetProperty("latestTurn").GetProperty("id").GetGuid();
+        var hint = await PostHintAsync(client, token, id, turnId, new { hintId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.OK, hint.StatusCode);
+        return id;
+    }
+
+    private async Task<Guid> UserIdAsync(string email)
+    {
+        await using var db = Factory.CreateDbContext();
+        return await db.Users.Where(user => user.Email == email).Select(user => user.Id).SingleAsync(Ct);
+    }
+
+    private async Task<int> CountHintsForUserAsync(Guid userId)
+    {
+        await using var db = Factory.CreateDbContext();
+        return await db.InterviewTurnHints.IgnoreQueryFilters().CountAsync(hint => hint.UserId == userId, Ct);
+    }
+
     private static FakeAiProvider DefaultAi()
     {
         var ai = new FakeAiProvider { ModelId = "test-reasoning" };

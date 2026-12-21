@@ -342,6 +342,57 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
         await using (var seeded = factory.CreateDbContextForUser(userId))
         {
             Assert.Equal(1, await seeded.InterviewDrillProgress.CountAsync(TestContext.Current.CancellationToken));
+            var profile = await seeded.CareerProfiles.SingleAsync(
+                row => row.ProfileKey == "dotnet-backend-engineer", TestContext.Current.CancellationToken);
+            var version = await seeded.CareerProfileVersions.FirstAsync(
+                row => row.CareerProfileId == profile.Id, TestContext.Current.CancellationToken);
+            var now = DateTimeOffset.UtcNow;
+            var interview = new InterviewCoach.Domain.Interviews.Interview
+            {
+                Id = Guid.NewGuid(),
+                Status = InterviewCoach.Domain.Interviews.InterviewStatuses.Ready,
+                CareerProfileKey = profile.ProfileKey,
+                CareerProfileId = profile.Id,
+                CareerProfileVersionId = version.Id,
+                ProfileVersionNumber = version.VersionNumber,
+                RubricVersion = version.RubricVersion,
+                Mode = InterviewCoach.Domain.Interviews.InterviewModes.Learning,
+                Channel = InterviewCoach.Domain.Interviews.InterviewChannels.Text,
+                TargetLevel = InterviewCoach.Domain.Interviews.InterviewTargetLevels.Mid,
+                StartingLevel = InterviewCoach.Domain.Interviews.InterviewTargetLevels.Mid,
+                TargetRoleTitle = "Engineer",
+                DurationLimitMinutes = 30,
+                Plan = "{}",
+                LastCheckpointAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            seeded.Interviews.Add(interview);
+            var turn = new InterviewCoach.Domain.Interviews.InterviewTurn
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interview.Id,
+                Sequence = 1,
+                Question = "Question?",
+                CompetencyKey = "c",
+                QuestionType = "concept",
+                CreatedAt = now,
+            };
+            seeded.InterviewTurns.Add(turn);
+            seeded.InterviewTurnHints.Add(new InterviewCoach.Domain.Interviews.InterviewTurnHint
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interview.Id,
+                TurnId = turn.Id,
+                HintId = Guid.NewGuid(),
+                Level = 1,
+                Text = "A saved hint.",
+                PromptVersion = "interview-hint-1",
+                ModelId = "test-economy",
+                CreatedAt = now,
+            });
+            await seeded.SaveChangesAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(1, await seeded.InterviewTurnHints.CountAsync(TestContext.Current.CancellationToken));
         }
 
         var deleted = await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/account", token, new { confirm = "DELETE" });
@@ -351,6 +402,7 @@ public sealed class MultiUserFeatureTests(ApiFactory factory)
         await using (var check = factory.CreateDbContextForUser(userId))
         {
             Assert.Equal(0, await check.InterviewDrillProgress.CountAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(0, await check.InterviewTurnHints.CountAsync(TestContext.Current.CancellationToken));
         }
     }
 

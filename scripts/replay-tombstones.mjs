@@ -309,7 +309,8 @@ SET reservation_status = 'released',
             AND (spend.operation_id LIKE 'interview:' || interview.id::text || ':turn:%'
                 OR spend.operation_id LIKE 'interview:' || interview.id::text || ':eval:%'
                 OR spend.operation_id LIKE 'interview:' || interview.id::text || ':report:%'
-                OR spend.operation_id LIKE 'interview:' || interview.id::text || ':live:%')
+                OR spend.operation_id LIKE 'interview:' || interview.id::text || ':live:%'
+                OR spend.operation_id LIKE 'interview:' || interview.id::text || ':hint:%')
     ), 0),
     reconciled_at = now()
 FROM interviews AS interview

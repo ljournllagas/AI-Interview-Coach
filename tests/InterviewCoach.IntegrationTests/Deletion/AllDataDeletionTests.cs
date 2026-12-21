@@ -52,6 +52,18 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
                 QuestionType = "opening",
                 CreatedAt = DateTimeOffset.UtcNow,
             });
+            db.InterviewTurnHints.Add(new InterviewTurnHint
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interview.Id,
+                TurnId = turnId,
+                HintId = Guid.NewGuid(),
+                Level = 1,
+                Text = "A saved hint.",
+                PromptVersion = "interview-hint-1",
+                ModelId = "test-economy",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
             var profileRow = await db.CareerProfiles.SingleAsync(
                 row => row.ProfileKey == "dotnet-backend-engineer", Ct);
             var skillId = await db.SkillCatalog.AsNoTracking().Select(row => row.Id).FirstAsync(Ct);
@@ -205,6 +217,7 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         await using var check = Factory.CreateDbContext();
         Assert.False(await check.Interviews.AnyAsync(Ct));
+        Assert.False(await check.InterviewTurnHints.AnyAsync(Ct));
         Assert.False(await check.InterviewTurns.AnyAsync(Ct));
         Assert.False(await check.SkillAssessments.AnyAsync(Ct));
         Assert.False(await check.LearningRecommendations.AnyAsync(Ct));
