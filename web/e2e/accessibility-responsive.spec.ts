@@ -13,6 +13,7 @@ const appRoutes = [
   "/interviews/new",
   "/job-descriptions",
   "/coding",
+  "/glossary",
   "/progress",
   "/settings",
 ] as const;
@@ -281,4 +282,47 @@ test("signed-out sign-in route stays responsive and accessible", async ({ browse
   }
 
   await context.close();
+});
+
+test("compact height tablet rail scrolls to settings", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 768, height: 650 });
+  await page.goto("/glossary");
+  await expect(page.getByRole("heading", { level: 1, name: "Glossary" })).toBeVisible();
+
+  const rail = page.locator('aside[aria-label="Compact navigation"]');
+  await expect(rail).toBeVisible();
+  const nav = rail.locator('nav[aria-label="Main"]');
+  await expect(nav).toBeVisible();
+  const overflow = await nav.evaluate((element) => getComputedStyle(element).overflowY);
+  expect(overflow).toBe("auto");
+
+  const settings = rail.getByRole("link", { name: "Settings" });
+  await settings.scrollIntoViewIfNeeded();
+  await expect(settings).toBeVisible();
+  await settings.focus();
+  await expect(settings).toBeFocused();
+});
+
+test("compact height collapsed sidebar scrolls to settings", async ({ page, context }) => {
+  await signIn(page);
+  await context.addCookies([
+    { name: "sidebar-collapsed", value: "true", url: "http://localhost:3000" },
+  ]);
+  await page.setViewportSize({ width: 1280, height: 650 });
+  await page.goto("/glossary");
+  await expect(page.getByRole("heading", { level: 1, name: "Glossary" })).toBeVisible();
+
+  const sidebar = page.locator('aside[aria-label="Workspace navigation"]');
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+  const nav = sidebar.locator('nav[aria-label="Main"]');
+  const overflow = await nav.evaluate((element) => getComputedStyle(element).overflowY);
+  expect(overflow).toBe("auto");
+
+  const settings = sidebar.getByRole("link", { name: "Settings" });
+  await settings.scrollIntoViewIfNeeded();
+  await expect(settings).toBeVisible();
+  await settings.focus();
+  await expect(settings).toBeFocused();
 });
