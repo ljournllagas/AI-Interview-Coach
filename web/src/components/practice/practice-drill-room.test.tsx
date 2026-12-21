@@ -312,8 +312,8 @@ describe("PracticeDrillRoom", () => {
     expect(within(testing).getByText("7.0")).toBeTruthy();
     expect(within(testing).getByText("4.0")).toBeTruthy();
     expect(within(testing).getByText("-3")).toBeTruthy();
-    expect(screen.getByText("Old answer.")).toBeTruthy();
-    expect(screen.getByText("New answer.")).toBeTruthy();
+    expect(screen.getByText("Old answer.", { selector: "p" })).toBeTruthy();
+    expect(screen.getByText("New answer.", { selector: "p" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What worked" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What to improve" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Stronger answer" })).toBeTruthy();
@@ -321,6 +321,80 @@ describe("PracticeDrillRoom", () => {
     expect(screen.getByRole("link", { name: "Back to report" }).getAttribute("href")).toBe(
       "/interviews/interview-1#report-questions",
     );
+  });
+
+  it("before_and_after_shows_new_answer_diff", () => {
+    render(<PracticeDrillRoom initialDrill={comparedDrill()} />);
+
+    const diff = screen.getByRole("region", { name: "What the new answer adds" });
+    expect(
+      within(diff).getByRole("heading", { level: 4, name: "What the new answer adds" }),
+    ).toBeTruthy();
+    const changes = within(diff).getByRole("list", { name: "Answer changes" });
+    expect(within(changes).getByText("Changed")).toBeTruthy();
+    expect(within(changes).getByText("Before:")).toBeTruthy();
+    expect(within(changes).getByText("After:")).toBeTruthy();
+    expect(within(changes).getByText("Old answer.").tagName).toBe("DEL");
+    expect(within(changes).getByText("New answer.").tagName).toBe("INS");
+    const points = within(diff).getByRole("list", { name: "Added points" });
+    expect(within(points).getByText("New answer.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Original answer" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "New answer" })).toBeTruthy();
+  });
+
+  it("standalone_evaluated_drill_shows_stronger_answer_diff", () => {
+    render(<PracticeDrillRoom initialDrill={evaluatedDrill({ original: null })} />);
+
+    const strongerHeading = screen.getByRole("heading", { name: "Stronger answer" });
+    const diff = screen.getByRole("region", { name: "What the stronger answer adds" });
+    expect(
+      strongerHeading.compareDocumentPosition(diff) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(strongerHeading.closest("section")?.nextElementSibling).toBe(diff);
+    const changes = within(diff).getByRole("list", { name: "Answer changes" });
+    expect(within(changes).getByText("Changed")).toBeTruthy();
+    expect(within(changes).getByText("New answer.").tagName).toBe("DEL");
+    expect(within(changes).getByText("New improved answer.").tagName).toBe("INS");
+    expect(screen.getByRole("list", { name: "Dimension scores" })).toBeTruthy();
+  });
+
+  it("omits_answer_diff_for_empty_identical_or_punctuation_only_answers", () => {
+    const punctuation = render(
+      <PracticeDrillRoom
+        initialDrill={evaluatedDrill({
+          answer: "…",
+          original: { answer: "Old answer.", evaluation: originalEvaluation() },
+        })}
+      />,
+    );
+    expect(screen.queryByRole("region", { name: "What the new answer adds" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Added points" })).toBeNull();
+    punctuation.unmount();
+
+    const equal = render(
+      <PracticeDrillRoom initialDrill={evaluatedDrill({ answer: "Old answer." })} />,
+    );
+    expect(screen.queryByRole("region", { name: "What the new answer adds" })).toBeNull();
+    equal.unmount();
+
+    const punctuationStandalone = render(
+      <PracticeDrillRoom
+        initialDrill={evaluatedDrill({
+          original: null,
+          evaluation: evaluation({ improvedAnswer: "…" }),
+        })}
+      />,
+    );
+    expect(screen.queryByRole("region", { name: "What the stronger answer adds" })).toBeNull();
+    punctuationStandalone.unmount();
+
+    render(
+      <PracticeDrillRoom
+        initialDrill={evaluatedDrill({ original: null, answer: "New improved answer." })}
+      />,
+    );
+    expect(screen.queryByRole("region", { name: "What the stronger answer adds" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Added points" })).toBeNull();
   });
 
   it("explains_rubric_bands_for_assessed_next_dimensions_in_the_comparison", () => {
@@ -686,7 +760,7 @@ describe("PracticeDrillRoom", () => {
     expect(within(scores).getByText("Leadership")).toBeTruthy();
     expect(within(scores).getByText("Score: Not assessed")).toBeTruthy();
     expect(within(scores).getByText("New evidence.")).toBeTruthy();
-    expect(screen.getByText("New answer.")).toBeTruthy();
+    expect(screen.getByText("New answer.", { selector: "p" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What worked" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What to improve" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Stronger answer" })).toBeTruthy();

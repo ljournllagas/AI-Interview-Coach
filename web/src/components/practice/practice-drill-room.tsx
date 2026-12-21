@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
+import { AnswerDiffView } from "@/components/interviews/answer-diff";
 import { AnswerForm } from "@/components/interviews/answer-form";
 import { RubricBandExplainer } from "@/components/rubric/rubric-band-explainer";
 import { Button } from "@/components/ui/button";
@@ -369,6 +370,13 @@ export function PracticeDrillRoom({
                       </p>
                     </section>
                   </div>
+                  {hasSubstance(drill.original?.answer) && hasSubstance(drill.answer) && (
+                    <AnswerDiffView
+                      original={drill.original?.answer}
+                      stronger={drill.answer}
+                      heading="What the new answer adds"
+                    />
+                  )}
                 </CardContent>
                 </Card>
               ) : (
@@ -460,14 +468,22 @@ export function PracticeDrillRoom({
                     </section>
                   )}
                   {hasSubstance(evaluation.improvedAnswer) && (
-                    <section className="flex flex-col gap-1.5 rounded-tile border border-primary/25 bg-primary-subtle px-3 py-2.5">
-                      <h3 className="font-heading text-sm font-semibold text-primary">
-                        Stronger answer
-                      </h3>
-                      <p className="text-sm leading-relaxed text-pretty text-text-primary">
-                        {evaluation.improvedAnswer}
-                      </p>
-                    </section>
+                    <>
+                      <section className="flex flex-col gap-1.5 rounded-tile border border-primary/25 bg-primary-subtle px-3 py-2.5">
+                        <h3 className="font-heading text-sm font-semibold text-primary">
+                          Stronger answer
+                        </h3>
+                        <p className="text-sm leading-relaxed text-pretty text-text-primary">
+                          {evaluation.improvedAnswer}
+                        </p>
+                      </section>
+                      {drill.original === null && hasSubstance(drill.answer) && (
+                        <AnswerDiffView
+                          original={drill.answer}
+                          stronger={evaluation.improvedAnswer}
+                        />
+                      )}
+                    </>
                   )}
                 </CardContent>
               </Card>
