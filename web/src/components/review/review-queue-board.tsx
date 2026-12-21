@@ -18,6 +18,8 @@ import {
   type ReviewQueueView,
 } from "@/lib/review/types";
 
+import { ReviewRecallCard } from "./review-recall-card";
+
 function itemId(item: ReviewItemView): string {
   return `${item.source}:${item.itemKey}`;
 }
@@ -82,6 +84,18 @@ export function ReviewQueueBoard({
       setQueue(null);
     } finally {
       if (mountedRef.current && loadRequestRef.current === requestId) setLoading(false);
+    }
+  };
+
+  const refreshQueue = async () => {
+    const requestId = ++loadRequestRef.current;
+    try {
+      const next = await apiFetch<ReviewQueueView>("/api/v1/review");
+      if (!mountedRef.current || loadRequestRef.current !== requestId) return;
+      setQueue(normalizeReviewQueue(next));
+    } catch {
+      if (!mountedRef.current || loadRequestRef.current !== requestId) return;
+      setQueue(null);
     }
   };
 
@@ -277,6 +291,14 @@ export function ReviewQueueBoard({
                       {saving ? "Saving…" : "Mark reviewed"}
                     </Button>
                   </div>
+                  <ReviewRecallCard
+                    key={`${key}:recall`}
+                    item={item}
+                    ariaSuffix={suffix}
+                    onItemChanged={() => {
+                      void refreshQueue();
+                    }}
+                  />
                 </li>
               );
             })}

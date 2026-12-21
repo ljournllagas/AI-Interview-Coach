@@ -50,6 +50,27 @@ function quizItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
     studyWorkspaceId: "ws-1",
     studyLessonId: "lesson-1",
     quizQuestionId: "q1",
+    quizQuestion: { prompt: "Which is safe?", options: ["Retry twice", "Make it idempotent"] },
+    ...overrides,
+  });
+}
+
+function prepBankItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
+  return item({
+    source: "prep_bank",
+    itemKey: "dotnet-backend-engineer:dotnet.async-concurrency:junior:1",
+    title: "Explain async all the way.",
+    description: "Rated Needs practice.",
+    dueAt: "2026-12-20T07:00:00Z",
+    prepBankContent: {
+      modelAnswer: "Use retries safely.",
+      rubricSignal: "Mentions idempotency.",
+      source: {
+        title: "RFC 9110",
+        publisher: "IETF",
+        url: "https://www.rfc-editor.org/rfc/rfc9110",
+      },
+    },
     ...overrides,
   });
 }
@@ -546,5 +567,167 @@ describe("ReviewQueueBoard", () => {
     resolveQueue(queue());
     await Promise.resolve();
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders recall toggles only for eligible items and expands quiz content in place", () => {
+    const learning = item();
+    const quiz = quizItem();
+    const drill = drillItem();
+    const prepBank = prepBankItem();
+    renderBoard(
+      queue({
+        totalCount: 4,
+        counts: { learningPlan: 1, quizMiss: 1, drill: 1, prepBank: 1, total: 4 },
+        items: [learning, quiz, drill, prepBank],
+      }),
+    );
+
+    expect(screen.getByRole("button", { name: "Practice question Lesson A q1" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Practice question A confidently wrong RAG answer" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: `Practice question ${prepBank.title}` }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Practice question Async and concurrency" })).toBeNull();
+    expect(screen.getByText("4 due today")).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Practice question Lesson A q1" }));
+
+    expect(screen.getByText("Which is safe?")).toBeTruthy();
+    expect(screen.getByText("Retry twice")).toBeTruthy();
+    expect(screen.getByText("4 due today")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mark reviewed Lesson A q1" })).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refreshes the queue when a Prep Bank rating changes due state", async () => {
+    const prepBank = prepBankItem();
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/prep-bank-progress") return [];
+      if (path.startsWith("/api/v1/prep-bank-progress/")) {
+        return {
+          profileKey: "dotnet-backend-engineer",
+          questionId: prepBank.itemKey,
+          rating: "got-it",
+          answerDraft: null,
+          saved: false,
+          updatedAt: "2026-12-21T01:00:00Z",
+        };
+      }
+      if (path === "/api/v1/review") {
+        return queue({
+          totalCount: 0,
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
+          items: [],
+        });
+      }
+      throw new Error(`unexpected request: ${path}`);
+    });
+    renderBoard(
+      queue({
+        totalCount: 1,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, total: 1 },
+        items: [prepBank],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepBank.title}` }));
+    expect(await screen.findByText("Saved state: Not practiced")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Got it ${prepBank.title}` }));
+
+    expect(await screen.findByText("Nothing due today.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/prep-bank-progress/dotnet-backend-engineer/dotnet-backend-engineer%3Adotnet.async-concurrency%3Ajunior%3A1",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating: "got-it", answerDraft: null, saved: false }),
+      },
+    );
+    expect(apiFetchMock.mock.calls.some(([path]) => path === "/api/v1/review/complete")).toBe(
+      false,
+    );
+  });
+
+  it("shows the load error with Retry when the queue refresh after a rating fails", async () => {
+    const prepBank = prepBankItem();
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/prep-bank-progress") return [];
+      if (path.startsWith("/api/v1/prep-bank-progress/")) {
+        return {
+          profileKey: "dotnet-backend-engineer",
+          questionId: prepBank.itemKey,
+          rating: "got-it",
+          answerDraft: null,
+          saved: false,
+          updatedAt: "2026-12-21T01:00:00Z",
+        };
+      }
+      if (path === "/api/v1/review") throw new Error("offline");
+      throw new Error(`unexpected request: ${path}`);
+    });
+    renderBoard(
+      queue({
+        totalCount: 1,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, total: 1 },
+        items: [prepBank],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepBank.title}` }));
+    expect(await screen.findByText("Saved state: Not practiced")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Got it ${prepBank.title}` }));
+
+    expect(await screen.findByText("Couldn't load today's review. Try again.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(apiFetchMock.mock.calls.some(([path]) => path === "/api/v1/review/complete")).toBe(
+      false,
+    );
+  });
+
+  it("marks a quiz item reviewed without checking or creating quiz attempts", async () => {
+    const quiz = quizItem();
+    const completion: ReviewCompletionView = {
+      source: "quiz_miss",
+      itemKey: quiz.itemKey,
+      completedAt: "2026-12-21T09:00:00Z",
+      nextReviewAt: "2026-12-23T09:00:00Z",
+    };
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/review/complete") return completion;
+      if (path === "/api/v1/review") {
+        return queue({
+          totalCount: 0,
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
+          items: [],
+        });
+      }
+      throw new Error(`unexpected request: ${path}`);
+    });
+    renderBoard(
+      queue({
+        totalCount: 1,
+        counts: { learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, total: 1 },
+        items: [quiz],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark reviewed Lesson A q1" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/review/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: "quiz_miss", itemKey: quiz.itemKey }),
+      }),
+    );
+    expect(await screen.findByText("Nothing due today.")).toBeTruthy();
+    expect(
+      apiFetchMock.mock.calls.some(
+        ([path]) => path.includes("/quiz-attempts") || path.includes("/quiz-checks"),
+      ),
+    ).toBe(false);
   });
 });
