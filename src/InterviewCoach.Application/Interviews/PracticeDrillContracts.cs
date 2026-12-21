@@ -20,6 +20,7 @@ public sealed record PracticeDrillView(
     string SourceInterviewTitle,
     string CareerProfileKey,
     string CareerProfileDisplayName,
+    int ProfileVersionNumber,
     string CompetencyKey,
     string CompetencyDisplayName,
     string Question,

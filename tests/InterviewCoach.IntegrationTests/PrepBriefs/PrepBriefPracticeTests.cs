@@ -92,6 +92,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(JsonValueKind.Null, body.GetProperty("original").ValueKind);
         Assert.Equal(ProfileKey, body.GetProperty("careerProfileKey").GetString());
         Assert.Equal(seeded.ProfileDisplayName, body.GetProperty("careerProfileDisplayName").GetString());
+        Assert.Equal(seeded.ProfileVersionNumber, body.GetProperty("profileVersionNumber").GetInt32());
         Assert.Equal("prep-brief", body.GetProperty("competencyKey").GetString());
         Assert.Equal("Prep brief question", body.GetProperty("competencyDisplayName").GetString());
         Assert.Equal("Tell me about a conflict.", body.GetProperty("question").GetString());
@@ -106,6 +107,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(id, readBody.GetProperty("id").GetGuid());
         Assert.Equal("prep_brief", readBody.GetProperty("sourceKind").GetString());
         Assert.Equal(seeded.JobId, readBody.GetProperty("sourceJobDescriptionId").GetGuid());
+        Assert.Equal(seeded.ProfileVersionNumber, readBody.GetProperty("profileVersionNumber").GetInt32());
         Assert.Equal("Tell me about a conflict.", readBody.GetProperty("question").GetString());
 
         await using var check = factory.CreateDbContext();
@@ -348,6 +350,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             var body = await ApiClient.ReadJson(response);
             Assert.Equal("Version Two", body.GetProperty("careerProfileDisplayName").GetString());
+            Assert.Equal(2, body.GetProperty("profileVersionNumber").GetInt32());
             var id = body.GetProperty("id").GetGuid();
             await using var check = factory.CreateDbContext();
             var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == id, Ct);
@@ -639,6 +642,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             version.Id,
             ProfileKey,
             version.DisplayName,
+            version.VersionNumber,
             content);
     }
 
@@ -702,6 +706,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         Guid VersionId,
         string ProfileKey,
         string ProfileDisplayName,
+        int ProfileVersionNumber,
         string Content);
 }
 

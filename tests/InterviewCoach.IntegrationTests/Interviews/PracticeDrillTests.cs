@@ -28,6 +28,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Guid turnId;
         string profileKey;
         string profileDisplayName;
+        int profileVersionNumber;
         string competencyKey;
         string competencyDisplayName;
         await using (var db = Factory.CreateDbContext())
@@ -37,6 +38,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
             turnId = seeded.TurnId;
             profileKey = seeded.ProfileKey;
             profileDisplayName = seeded.ProfileDisplayName;
+            profileVersionNumber = seeded.ProfileVersionNumber;
             competencyKey = seeded.CompetencyKey;
             competencyDisplayName = seeded.CompetencyDisplayName;
         }
@@ -58,6 +60,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal("Engineer", body.GetProperty("sourceInterviewTitle").GetString());
         Assert.Equal(profileKey, body.GetProperty("careerProfileKey").GetString());
         Assert.Equal(profileDisplayName, body.GetProperty("careerProfileDisplayName").GetString());
+        Assert.Equal(profileVersionNumber, body.GetProperty("profileVersionNumber").GetInt32());
         Assert.Equal(competencyKey, body.GetProperty("competencyKey").GetString());
         Assert.Equal(competencyDisplayName, body.GetProperty("competencyDisplayName").GetString());
         Assert.Equal("How do you prevent deadlocks?", body.GetProperty("question").GetString());
@@ -80,6 +83,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal("Engineer", readBody.GetProperty("sourceInterviewTitle").GetString());
         Assert.Equal(profileKey, readBody.GetProperty("careerProfileKey").GetString());
         Assert.Equal(profileDisplayName, readBody.GetProperty("careerProfileDisplayName").GetString());
+        Assert.Equal(profileVersionNumber, readBody.GetProperty("profileVersionNumber").GetInt32());
         Assert.Equal(competencyKey, readBody.GetProperty("competencyKey").GetString());
         Assert.Equal(competencyDisplayName, readBody.GetProperty("competencyDisplayName").GetString());
         Assert.Equal("How do you prevent deadlocks?", readBody.GetProperty("question").GetString());
@@ -1050,6 +1054,10 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
             .Where(row => row.Id == interview.CareerProfileVersionId)
             .Select(row => row.DisplayName)
             .SingleAsync(Ct);
+        var profileVersionNumber = await db.CareerProfileVersions.AsNoTracking()
+            .Where(row => row.Id == interview.CareerProfileVersionId)
+            .Select(row => row.VersionNumber)
+            .SingleAsync(Ct);
         var mapped = await (
             from profileCompetency in db.ProfileCompetencies.AsNoTracking()
             join competency in db.CareerCompetencies.AsNoTracking()
@@ -1100,6 +1108,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
             turn.Id,
             profile.ProfileKey,
             profileDisplayName,
+            profileVersionNumber,
             competencyKey,
             competencyDisplayName);
     }
@@ -1109,6 +1118,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Guid TurnId,
         string ProfileKey,
         string ProfileDisplayName,
+        int ProfileVersionNumber,
         string CompetencyKey,
         string CompetencyDisplayName);
 }

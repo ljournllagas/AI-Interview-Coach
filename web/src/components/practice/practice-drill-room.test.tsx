@@ -73,6 +73,7 @@ function drill(overrides: Partial<PracticeDrillView> = {}): PracticeDrillView {
     sourceInterviewTitle: "Senior .NET Engineer",
     careerProfileKey: "dotnet-backend-engineer",
     careerProfileDisplayName: ".NET Backend Engineer",
+    profileVersionNumber: 2,
     competencyKey: "dotnet.async-concurrency",
     competencyDisplayName: "Async and concurrency",
     question: "How do you prevent deadlocks?",

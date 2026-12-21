@@ -34,6 +34,7 @@ export type PracticeDrillView = {
   sourceInterviewTitle: string;
   careerProfileKey: string;
   careerProfileDisplayName: string;
+  profileVersionNumber: number;
   competencyKey: string;
   competencyDisplayName: string;
   question: string;

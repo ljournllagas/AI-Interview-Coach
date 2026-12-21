@@ -459,11 +459,13 @@ public sealed class PracticeDrillService(
                 .Select(row => row.ProfileKey)
                 .FirstOrDefaultAsync(ct)
             ?? string.Empty;
-        var careerProfileDisplayName = await db.CareerProfileVersions
+        var profileVersion = await db.CareerProfileVersions
             .AsNoTracking()
             .Where(row => row.Id == drill.CareerProfileVersionId)
-            .Select(row => row.DisplayName)
-            .FirstOrDefaultAsync(ct) ?? string.Empty;
+            .Select(row => new { row.DisplayName, row.VersionNumber })
+            .FirstOrDefaultAsync(ct);
+        var careerProfileDisplayName = profileVersion?.DisplayName ?? string.Empty;
+        var profileVersionNumber = profileVersion?.VersionNumber ?? 0;
 
         PracticeDrillEvaluationView? evaluation = drill.Status != PracticeDrillStatuses.Evaluated
             || drill.Evaluation is null
@@ -503,6 +505,7 @@ public sealed class PracticeDrillService(
             sourceInterviewTitle,
             careerProfileKey,
             careerProfileDisplayName,
+            profileVersionNumber,
             drill.CompetencyKey,
             competencyDisplayName,
             drill.Question,
