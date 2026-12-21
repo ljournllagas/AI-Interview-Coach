@@ -60,7 +60,9 @@ export function StudyQuizHistory({
   useEffect(() => {
     if (previousCountRef.current === attemptCount) return;
     previousCountRef.current = attemptCount;
-    if (open) void load();
+    if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- refetch when a new attempt count arrives while open.
+    void load();
   }, [attemptCount, open, load]);
 
   const toggle = () => {
