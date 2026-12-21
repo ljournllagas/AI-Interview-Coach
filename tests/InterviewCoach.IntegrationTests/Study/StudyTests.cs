@@ -22,7 +22,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         await db.Database.ExecuteSqlAsync(
             $"""
             DELETE FROM study_workspaces;
-            UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-19-user-keys',
+            UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-21-study-focus',
                 ai_consent_withdrawn_at = NULL;
             """,
             Ct);
@@ -522,7 +522,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         await using (var db = factory.CreateDbContext())
         {
             await db.Database.ExecuteSqlAsync(
-                $"UPDATE app_settings SET ai_consent_version = '2026-12-19-user-keys' ", Ct);
+                $"UPDATE app_settings SET ai_consent_version = '2026-12-21-study-focus' ", Ct);
         }
 
         var missing = await ApiClient.SendAsync(
@@ -1836,7 +1836,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: $"study-{Guid.NewGuid():N}-b@example.test");
         var consentA = await ApiClient.SendAsync(
             clientA, HttpMethod.Post, "/api/v1/settings/consent", tokenA,
-            new { version = "2026-12-19-user-keys" });
+            new { version = "2026-12-21-study-focus" });
         Assert.Equal(HttpStatusCode.NoContent, consentA.StatusCode);
 
         var createA = await ApiClient.SendAsync(
@@ -1995,6 +1995,56 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal("Auth workspace", after.GetProperty("topic").GetString());
     }
 
+    [Fact]
+    public async Task Previous_ai_consent_is_outdated_and_blocks_generation_while_voice_stays_current()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var (workspaceId, resourceId, _) = await SeedGenerationWorkspaceAsync();
+        RespondWithValidLesson(ai, resourceId);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-19-user-keys',
+                    ai_consent_withdrawn_at = NULL, voice_consent_at = now(),
+                    voice_consent_version = '2026-12-19-user-keys', voice_consent_withdrawn_at = NULL;
+                """,
+                Ct);
+        }
+
+        var settings = await ApiClient.ReadJson(await client.GetAsync("/api/v1/settings", Ct));
+        Assert.Equal("outdated", settings.GetProperty("aiConsent").GetProperty("state").GetString());
+        Assert.Equal("current", settings.GetProperty("voiceConsent").GetProperty("state").GetString());
+        Assert.Equal("2026-12-19-user-keys", settings.GetProperty("voiceConsent").GetProperty("currentVersion").GetString());
+
+        var bootstrap = await ApiClient.ReadJson(await client.GetAsync("/api/v1/bootstrap", Ct));
+        Assert.Equal("outdated", bootstrap.GetProperty("aiConsentState").GetString());
+        Assert.Equal("2026-12-21-study-focus", bootstrap.GetProperty("consentVersion").GetString());
+        Assert.Equal("current", bootstrap.GetProperty("voiceConsentState").GetString());
+        Assert.Equal("2026-12-19-user-keys", bootstrap.GetProperty("voiceConsentVersion").GetString());
+
+        var generate = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
+        Assert.Equal(HttpStatusCode.Forbidden, generate.StatusCode);
+        Assert.Equal("CONSENT_REQUIRED", (await ApiClient.ReadJson(generate)).GetProperty("code").GetString());
+        Assert.Equal(0, ai.CallCount);
+
+        var workspaceResponse = await client.GetAsync($"/api/v1/study-workspaces/{workspaceId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, workspaceResponse.StatusCode);
+        var workspace = await ApiClient.ReadJson(workspaceResponse);
+        Assert.Equal("Queue delivery", workspace.GetProperty("topic").GetString());
+
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE app_settings SET voice_consent_at = NULL, voice_consent_version = NULL, voice_consent_withdrawn_at = NULL",
+                Ct);
+        }
+    }
+
     private async Task<(Guid WorkspaceId, Guid ResourceId, DateTimeOffset UpdatedAt)> SeedGenerationWorkspaceAsync(
         DateTimeOffset? updatedAt = null)
     {
@@ -2122,7 +2172,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
 
         var consent = await ApiClient.SendAsync(
             client, HttpMethod.Post, "/api/v1/settings/consent", token,
-            new { version = "2026-12-19-user-keys" });
+            new { version = "2026-12-21-study-focus" });
         Assert.Equal(HttpStatusCode.NoContent, consent.StatusCode);
 
         var create = await ApiClient.SendAsync(

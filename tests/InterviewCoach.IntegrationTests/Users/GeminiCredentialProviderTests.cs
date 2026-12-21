@@ -21,7 +21,7 @@ namespace InterviewCoach.IntegrationTests.Users;
 [Collection("api")]
 public sealed class GeminiCredentialProviderTests(ApiFactory factory)
 {
-    private const string CurrentConsent = "2026-12-19-user-keys";
+    private const string CurrentConsent = "2026-12-21-study-focus";
     private const string AppManagedKey = "test-gemini-key";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

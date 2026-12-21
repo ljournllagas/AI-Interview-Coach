@@ -11,7 +11,8 @@ namespace InterviewCoach.IntegrationTests.Users;
 [Collection("api")]
 public sealed class UserKeyRoutingTests(ApiFactory factory)
 {
-    private const string CurrentConsent = "2026-12-19-user-keys";
+    private const string CurrentAiConsent = "2026-12-21-study-focus";
+    private const string CurrentVoiceConsent = "2026-12-19-user-keys";
     private const string AppManagedKey = "test-gemini-key";
     private const string UserKey = "AIza-e2e-user-key-9988";
 
@@ -54,7 +55,7 @@ public sealed class UserKeyRoutingTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await ApiClient.SendAsync(client, HttpMethod.Put, "/api/v1/settings/gemini-key", token,
             new { apiKey = UserKey })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/settings/consent", token,
-            new { version = CurrentConsent })).StatusCode);
+            new { version = CurrentAiConsent })).StatusCode);
         Assert.Contains(UserKey, Assert.Single(verifier.Keys));
 
         var bootstrap = await ApiClient.ReadJson(await client.GetAsync("/api/v1/bootstrap", Ct));
@@ -72,7 +73,7 @@ public sealed class UserKeyRoutingTests(ApiFactory factory)
         Assert.Equal("completed", documentBody.GetProperty("latestVersion").GetProperty("analysisStatus").GetString());
 
         Assert.Equal(HttpStatusCode.NoContent, (await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/settings/voice-consent", token,
-            new { version = CurrentConsent })).StatusCode);
+            new { version = CurrentVoiceConsent })).StatusCode);
         var created = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/interviews", token, new
         {
             careerProfileKey = "ai-engineer",

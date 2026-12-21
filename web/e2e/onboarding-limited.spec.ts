@@ -52,7 +52,7 @@ test("limited-mode onboarding unlocks Study and Coding Lab and explains the gate
   await expect(
     page.getByRole("heading", { name: "What is sent to Gemini and what stays private" }),
   ).toBeVisible();
-  await expect(page.getByText("Updated December 19, 2026", { exact: true })).toBeVisible();
+  await expect(page.getByText("Updated December 21, 2026", { exact: true })).toBeVisible();
   await page.getByText("Show full notice text").click();
   await expect(page.getByText(/Each account is isolated/).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the privacy page (new tab)" })).toBeVisible();

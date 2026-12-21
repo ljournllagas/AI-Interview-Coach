@@ -12,7 +12,9 @@ describe("PrivacyPage", () => {
 
     expect(screen.getByRole("heading", { name: "AI Consent" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Voice sessions" })).toBeTruthy();
-    expect(screen.getAllByText("Updated December 19, 2026")).toHaveLength(2);
+    expect(screen.getByText("Updated December 21, 2026")).toBeTruthy();
+    expect(screen.getByText("Updated December 19, 2026")).toBeTruthy();
+    expect(screen.getByText(/any requested lesson focus or style/)).toBeTruthy();
     expect(screen.queryByText(/Notice version/)).toBeNull();
     expect(screen.queryByText(/legacy owner/)).toBeNull();
     expect(screen.getAllByText(/the workspace owner may use the app-managed key/)).toHaveLength(2);
