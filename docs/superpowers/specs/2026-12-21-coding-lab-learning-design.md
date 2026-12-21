@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10 (from main)
 
 **Goal:** Make Coding Lab a key-free learning surface without changing verified execution. Every one of the 36 server-owned challenges gains visible example test cases (separate from the hidden harness), three server-owned progressive hints revealed on demand (approach nudge -> high-level outline -> edge cases and pitfalls), a reference solution with explanation and time/space complexity shown after a passing attempt or after an explicit reveal once the user has at least one persisted attempt for that challenge, and static status-based failure guidance on non-passing results. Examples and hints are additive public challenge metadata; the reference solution is never in the default challenge list and is served only by a new user-scoped, attempt-gated `GET /api/v1/coding-challenges/{challengeKey}/solution` (403 `CODING_SOLUTION_LOCKED` before any attempt). Hidden harnesses and hidden tests stay hidden, no AI call/prompt/budget/consent change occurs, and no schema, migration, new persisted data, export or deletion change is needed.
 
