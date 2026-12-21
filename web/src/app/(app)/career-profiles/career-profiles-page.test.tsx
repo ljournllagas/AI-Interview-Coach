@@ -131,6 +131,8 @@ const codingChallenges: CodingChallenge[] = [
     starterCode: "",
     difficulty: "easy",
     competencyKeys: ["dotnet.code-quality-review"],
+    examples: [{ input: "Solution.DistinctInOrder(new[] { 1, 1 })", output: "[1]", explanation: "Removes duplicates." }],
+    hints: ["Hint one.", "Hint two.", "Hint three."],
   },
   {
     key: "top-k-tokens",
@@ -142,6 +144,8 @@ const codingChallenges: CodingChallenge[] = [
     starterCode: "",
     difficulty: "easy",
     competencyKeys: ["ai.python-engineering"],
+    examples: [{ input: "top_k_tokens(\"a b\", 1)", output: "[\"a\"]", explanation: "Picks the top token." }],
+    hints: ["Hint one.", "Hint two.", "Hint three."],
   },
 ];
 

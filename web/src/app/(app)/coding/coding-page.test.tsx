@@ -44,6 +44,8 @@ const csharpChallenge: CodingChallenge = {
   starterCode: "public static class Solution { }",
   difficulty: "easy",
   competencyKeys: ["dotnet.code-quality-review"],
+  examples: [{ input: "Solution.DistinctInOrder(new[] { 1, 1 })", output: "[1]", explanation: "Removes duplicates." }],
+  hints: ["Hint one.", "Hint two.", "Hint three."],
 };
 
 const pythonChallenge: CodingChallenge = {
@@ -56,6 +58,8 @@ const pythonChallenge: CodingChallenge = {
   starterCode: "def top_k_tokens(text, k):\n    return []",
   difficulty: "easy",
   competencyKeys: ["ai.python-engineering"],
+  examples: [{ input: "top_k_tokens(\"a b\", 1)", output: "[\"a\"]", explanation: "Picks the top token." }],
+  hints: ["Hint one.", "Hint two.", "Hint three."],
 };
 
 const historyRow: CodingAttemptHistoryView = {

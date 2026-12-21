@@ -57,6 +57,8 @@ const hardChallenge: CodingChallenge = {
   starterCode: "def reciprocal_rank_fusion(rankings, k=60):\n    return []",
   difficulty: "hard",
   competencyKeys: ["ai.retrieval-search"],
+  examples: [{ input: "reciprocal_rank_fusion([\"a\"])", output: "[\"a\"]", explanation: "Fuses one ranking." }],
+  hints: ["Hint one.", "Hint two.", "Hint three."],
 };
 
 const challenges: CodingChallenge[] = [
@@ -70,6 +72,8 @@ const challenges: CodingChallenge[] = [
     starterCode: "public static class Solution { public static int[] DistinctInOrder(int[] values) { return values; } }",
     difficulty: "easy",
     competencyKeys: ["dotnet.code-quality-review"],
+    examples: [{ input: "Solution.DistinctInOrder(new[] { 1, 1 })", output: "[1]", explanation: "Removes duplicates." }],
+    hints: ["Hint one.", "Hint two.", "Hint three."],
   },
   {
     key: "top-k-tokens",
@@ -81,6 +85,8 @@ const challenges: CodingChallenge[] = [
     starterCode: "def top_k_tokens(text, k):\n    return []",
     difficulty: "medium",
     competencyKeys: ["ai.python-engineering"],
+    examples: [{ input: "top_k_tokens(\"a b\", 1)", output: "[\"a\"]", explanation: "Picks the top token." }],
+    hints: ["Hint one.", "Hint two.", "Hint three."],
   },
 ];
 

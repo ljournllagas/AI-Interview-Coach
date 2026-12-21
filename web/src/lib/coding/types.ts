@@ -5,6 +5,12 @@ export type CodingJobContext = {
   jobDescriptionTitle: string;
 };
 
+export type CodingExample = {
+  input: string;
+  output: string;
+  explanation: string;
+};
+
 export type CodingChallenge = {
   key: string;
   title: string;
@@ -15,6 +21,17 @@ export type CodingChallenge = {
   starterCode: string;
   difficulty: "easy" | "medium" | "hard";
   competencyKeys: string[];
+  examples: CodingExample[];
+  hints: string[];
+};
+
+export type CodingSolutionView = {
+  challengeKey: string;
+  language: CodingLanguage;
+  referenceSolution: string;
+  explanation: string;
+  timeComplexity: string;
+  spaceComplexity: string;
 };
 
 export type CodeTestResult = {
