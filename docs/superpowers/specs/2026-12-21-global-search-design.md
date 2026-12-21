@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10 (from main)
 
 **Goal:** Add a read-only, authenticated global search API (`GET /api/v1/search`) and a header command palette (`Ctrl/Cmd+K`) that searches static catalog content and the signed-in user's own content. Search covers Prep Bank questions, Interview Drills, Coding Lab challenges, current published competencies, Guided Study workspaces/lessons/resources/learning records/reference documents, and current completed interview reports. Results are grouped, bounded, deterministically ranked, deep-link to the exact item, and never expose hidden answers, rubric signals, quiz keys, prompts, transcripts, directives, references/harness code, other users' data, or write any rows. No new runtime dependency, schema, migration, AI call, consent version, export, or deletion change is introduced.
 
