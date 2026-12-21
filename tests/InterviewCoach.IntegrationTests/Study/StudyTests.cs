@@ -655,7 +655,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(["Duplicates", "No delivery", "Exactly once"], quiz[0].GetProperty("options").EnumerateArray().Select(item => item.GetString()).ToArray());
         Assert.Equal(["Session id", "Timestamp", "Idempotency key"], quiz[1].GetProperty("options").EnumerateArray().Select(item => item.GetString()).ToArray());
         Assert.False(quiz[0].TryGetProperty("correctOptionIndex", out _));
-        Assert.Equal("study-lesson-2", lessonBody.GetProperty("promptVersion").GetString());
+        Assert.Equal("study-lesson-3", lessonBody.GetProperty("promptVersion").GetString());
         Assert.Equal("test-reasoning", lessonBody.GetProperty("modelId").GetString());
 
         var firstCall = ai.Calls[0];
@@ -1331,6 +1331,322 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         await using var db = factory.CreateDbContext();
         Assert.Equal(0, await db.StudyQuizAttempts.CountAsync(Ct));
     }
+
+    [Fact]
+    public async Task Lesson_generation_options_normalize_style_trim_focus_and_record_prompt_version()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage(), recordLedger: true);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var (workspaceId, resourceId, _) = await SeedGenerationWorkspaceAsync();
+        RespondWithValidLesson(ai, resourceId);
+        var path = $"/api/v1/study-workspaces/{workspaceId}/lessons/generate";
+
+        int skillAssessmentsBefore;
+        int learningPlanBefore;
+        await using (var db = factory.CreateDbContext())
+        {
+            skillAssessmentsBefore = await db.SkillAssessments.CountAsync(Ct);
+            learningPlanBefore = await db.LearningPlanItems.CountAsync(Ct);
+        }
+
+        var baseline = await client.SendAsync(NewRequest(HttpMethod.Post, path, token), Ct);
+        Assert.Equal(HttpStatusCode.Created, baseline.StatusCode);
+        var baselineBody = await ApiClient.ReadJson(baseline);
+        Assert.Equal("study-lesson-3", baselineBody.GetProperty("promptVersion").GetString());
+        var baselineCall = ai.Calls[0];
+        Assert.DoesNotContain("Requested lesson style", baselineCall.UserContent);
+        var baselineLessonId = baselineBody.GetProperty("id").GetGuid();
+        string baselineHash;
+        await using (var db = factory.CreateDbContext())
+        {
+            baselineHash = (await db.StudyLessons.AsNoTracking().SingleAsync(row => row.Id == baselineLessonId, Ct)).InputHash;
+        }
+        Assert.Equal(Sha256Hex(baselineCall.UserContent), baselineHash);
+
+        var cases = new (string Style, string NormalizedStyle, string Instruction, string? Focus, string? FocusLine)[]
+        {
+            ("simpler", "simpler", "short concrete sentences and plain definitions", null, null),
+            ("deeper", "deeper", "why the ideas matter and the trade-offs", null, null),
+            ("more-examples", "more-examples", "worked or standard-library examples", null, null),
+            ("shorter", "shorter", "concise summary and essential detail", null, null),
+            ("deeper", "deeper", "why the ideas matter and the trade-offs", "  retries  ", "Focus: retries"),
+            ("  SIMPLER  ", "simpler", "short concrete sentences and plain definitions", null, null),
+            ("More-Examples", "more-examples", "worked or standard-library examples", null, null),
+        };
+
+        foreach (var item in cases)
+        {
+            var body = JsonSerializer.Serialize(new { style = item.Style, focus = item.Focus });
+            var response = await SendBodyAsync(client, HttpMethod.Post, path, token, JsonContent(body));
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var lesson = await ApiClient.ReadJson(response);
+            var lessonId = lesson.GetProperty("id").GetGuid();
+            Assert.Equal("study-lesson-3", lesson.GetProperty("promptVersion").GetString());
+            Assert.Equal(resourceId, lesson.GetProperty("primaryResourceId").GetGuid());
+            Assert.Equal("Queue guide", lesson.GetProperty("primaryResourceTitle").GetString());
+            var citation = Assert.Single(lesson.GetProperty("citations").EnumerateArray());
+            Assert.Equal("resource", citation.GetProperty("kind").GetString());
+            Assert.Equal(resourceId.ToString("D"), citation.GetProperty("sourceId").GetString());
+            Assert.Equal("Queue guide", citation.GetProperty("label").GetString());
+            var quiz = lesson.GetProperty("quiz");
+            Assert.Equal(2, quiz.GetArrayLength());
+            Assert.Equal(
+                ["Duplicates", "No delivery", "Exactly once"],
+                quiz[0].GetProperty("options").EnumerateArray().Select(option => option.GetString()).ToArray());
+            Assert.Equal(
+                ["Session id", "Timestamp", "Idempotency key"],
+                quiz[1].GetProperty("options").EnumerateArray().Select(option => option.GetString()).ToArray());
+            Assert.False(quiz[0].TryGetProperty("correctOptionIndex", out _));
+            Assert.False(quiz[0].TryGetProperty("explanation", out _));
+
+            var call = ai.Calls[^1];
+            Assert.Contains($"Requested lesson style: {item.NormalizedStyle}.", call.UserContent);
+            Assert.Contains(item.Instruction, call.UserContent);
+            if (!string.Equals(item.Style, item.NormalizedStyle, StringComparison.Ordinal))
+            {
+                Assert.DoesNotContain(item.Style.Trim(), call.UserContent);
+            }
+            var focusLines = call.UserContent.ReplaceLineEndings("\n").Split('\n')
+                .Where(line => line.StartsWith("Focus:", StringComparison.Ordinal))
+                .ToList();
+            if (item.FocusLine is null)
+            {
+                Assert.Empty(focusLines);
+            }
+            else
+            {
+                Assert.Equal(item.FocusLine, Assert.Single(focusLines));
+            }
+
+            await using var db = factory.CreateDbContext();
+            var stored = await db.StudyLessons.AsNoTracking().SingleAsync(row => row.Id == lessonId, Ct);
+            Assert.Equal("study-lesson-3", stored.PromptVersion);
+            Assert.Equal(Sha256Hex(call.UserContent), stored.InputHash);
+            Assert.NotEqual(baselineHash, stored.InputHash);
+        }
+
+        var expectedCalls = cases.Length + 1;
+        Assert.Equal(expectedCalls, ai.CallCount);
+        await using (var db = factory.CreateDbContext())
+        {
+            foreach (var call in ai.Calls)
+            {
+                Assert.True(await db.AiUsageLedger.AsNoTracking().AnyAsync(row => row.OperationId == $"{call.OperationId}#1", Ct));
+            }
+            Assert.Equal(skillAssessmentsBefore, await db.SkillAssessments.CountAsync(Ct));
+            Assert.Equal(learningPlanBefore, await db.LearningPlanItems.CountAsync(Ct));
+        }
+
+        var reference = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/reference-docs/generate", token, null);
+        Assert.Equal(HttpStatusCode.Created, reference.StatusCode);
+        Assert.Equal("study-reference-2", (await ApiClient.ReadJson(reference)).GetProperty("promptVersion").GetString());
+    }
+
+    [Fact]
+    public async Task Lesson_generation_without_options_keeps_standard_prompt_for_bodyless_and_null_bodies()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var (workspaceId, resourceId, _) = await SeedGenerationWorkspaceAsync();
+        RespondWithValidLesson(ai, resourceId);
+        var path = $"/api/v1/study-workspaces/{workspaceId}/lessons/generate";
+
+        var responses = new List<HttpResponseMessage>
+        {
+            await ApiClient.SendAsync(client, HttpMethod.Post, path, token, null),
+            await SendBodyAsync(client, HttpMethod.Post, path, token, new ByteArrayContent([])),
+            await SendBodyAsync(client, HttpMethod.Post, path, token, JsonContent("{}")),
+            await SendBodyAsync(client, HttpMethod.Post, path, token, JsonContent("null")),
+        };
+
+        for (var index = 0; index < responses.Count; index++)
+        {
+            var response = responses[index];
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var lesson = await ApiClient.ReadJson(response);
+            Assert.Equal("study-lesson-3", lesson.GetProperty("promptVersion").GetString());
+            Assert.Equal(index + 1, lesson.GetProperty("lessonNumber").GetInt32());
+        }
+
+        Assert.Equal(4, ai.CallCount);
+        for (var index = 0; index < responses.Count; index++)
+        {
+            var call = ai.Calls[index];
+            Assert.DoesNotContain("Requested lesson style", call.UserContent);
+            Assert.DoesNotContain("Requested focus", call.UserContent);
+            Assert.DoesNotContain("Focus:", call.UserContent);
+        }
+    }
+
+    [Fact]
+    public async Task Lesson_generation_option_validation_precedes_lookup_and_rejects_invalid_values()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage(), recordLedger: true);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var seededAt = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        var (workspaceId, resourceId, updatedAt) = await SeedGenerationWorkspaceAsync(seededAt);
+        RespondWithValidLesson(ai, resourceId);
+        var path = $"/api/v1/study-workspaces/{workspaceId}/lessons/generate";
+
+        var wrongContentType = await SendBodyAsync(
+            client, HttpMethod.Post, path, token,
+            new StringContent("{\"style\":\"simpler\"}", Encoding.UTF8, "text/plain"));
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, wrongContentType.StatusCode);
+        var missingContentType = await SendBodyAsync(
+            client, HttpMethod.Post, path, token,
+            new ByteArrayContent(Encoding.UTF8.GetBytes("{\"style\":\"simpler\"}")));
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, missingContentType.StatusCode);
+
+        var invalidStyle = await SendBodyAsync(client, HttpMethod.Post, path, token, JsonContent("{\"style\":\"ultra\"}"));
+        Assert.Equal(HttpStatusCode.BadRequest, invalidStyle.StatusCode);
+        Assert.Equal(
+            "Choose a lesson style.",
+            (await ApiClient.ReadJson(invalidStyle)).GetProperty("errors").GetProperty("style")[0].GetString());
+
+        var longFocus = new string('a', 201);
+        var overlongFocus = await SendBodyAsync(
+            client, HttpMethod.Post, path, token, JsonContent($"{{\"focus\":\"{longFocus}\"}}"));
+        Assert.Equal(HttpStatusCode.BadRequest, overlongFocus.StatusCode);
+        Assert.Equal(
+            "Keep the focus to 200 characters or fewer.",
+            (await ApiClient.ReadJson(overlongFocus)).GetProperty("errors").GetProperty("focus")[0].GetString());
+
+        var bothInvalid = await SendBodyAsync(
+            client, HttpMethod.Post, path, token,
+            JsonContent($"{{\"style\":\"ultra\",\"focus\":\"{longFocus}\"}}"));
+        Assert.Equal(HttpStatusCode.BadRequest, bothInvalid.StatusCode);
+        var bothErrors = (await ApiClient.ReadJson(bothInvalid)).GetProperty("errors");
+        Assert.Equal("Choose a lesson style.", bothErrors.GetProperty("style")[0].GetString());
+        Assert.Equal("Keep the focus to 200 characters or fewer.", bothErrors.GetProperty("focus")[0].GetString());
+
+        var nonStringStyle = await SendBodyAsync(client, HttpMethod.Post, path, token, JsonContent("{\"style\":123}"));
+        Assert.Equal(HttpStatusCode.BadRequest, nonStringStyle.StatusCode);
+        var nonStringFocus = await SendBodyAsync(client, HttpMethod.Post, path, token, JsonContent("{\"focus\":[]}"));
+        Assert.Equal(HttpStatusCode.BadRequest, nonStringFocus.StatusCode);
+        var malformed = await SendBodyAsync(client, HttpMethod.Post, path, token, JsonContent("{\"style\":"));
+        Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+
+        var unknownWorkspace = await SendBodyAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{Guid.NewGuid()}/lessons/generate", token,
+            JsonContent("{\"style\":\"ultra\"}"));
+        Assert.Equal(HttpStatusCode.BadRequest, unknownWorkspace.StatusCode);
+        Assert.True((await ApiClient.ReadJson(unknownWorkspace)).GetProperty("errors").TryGetProperty("style", out _));
+
+        Guid noResourceWorkspaceId;
+        await using (var db = factory.CreateDbContext())
+        {
+            var workspace = new StudyWorkspace
+            {
+                Id = Guid.NewGuid(),
+                Topic = "No resources",
+                MissionMarkdown = "Mission",
+                NotesMarkdown = "",
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            };
+            db.StudyWorkspaces.Add(workspace);
+            await db.SaveChangesAsync(Ct);
+            noResourceWorkspaceId = workspace.Id;
+        }
+        var noResources = await SendBodyAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{noResourceWorkspaceId}/lessons/generate", token,
+            JsonContent("{\"style\":\"ultra\"}"));
+        Assert.Equal(HttpStatusCode.BadRequest, noResources.StatusCode);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE app_settings SET ai_consent_version = '2026-12-10' ", Ct);
+        }
+        var outdatedConsent = await SendBodyAsync(
+            client, HttpMethod.Post, path, token, JsonContent("{\"style\":\"ultra\"}"));
+        Assert.Equal(HttpStatusCode.BadRequest, outdatedConsent.StatusCode);
+
+        Assert.Equal(0, ai.CallCount);
+        await using (var db = factory.CreateDbContext())
+        {
+            Assert.Equal(0, await db.StudyLessons.CountAsync(row => row.StudyWorkspaceId == workspaceId, Ct));
+            var stored = await db.StudyWorkspaces.AsNoTracking().SingleAsync(row => row.Id == workspaceId, Ct);
+            Assert.Equal(updatedAt, stored.UpdatedAt);
+            Assert.False(await db.AiUsageLedger.AnyAsync(
+                row => row.OperationId.StartsWith($"study-lesson:{workspaceId}:gen:"), Ct));
+        }
+    }
+
+    private async Task<(Guid WorkspaceId, Guid ResourceId, DateTimeOffset UpdatedAt)> SeedGenerationWorkspaceAsync(
+        DateTimeOffset? updatedAt = null)
+    {
+        await using var db = factory.CreateDbContext();
+        var now = updatedAt ?? DateTimeOffset.UtcNow;
+        var workspace = new StudyWorkspace
+        {
+            Id = Guid.NewGuid(),
+            Topic = "Queue delivery",
+            MissionMarkdown = "Lead reliable messaging.",
+            NotesMarkdown = "Revisit retries.",
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        var resource = new StudyResource
+        {
+            Id = Guid.NewGuid(),
+            StudyWorkspaceId = workspace.Id,
+            Kind = "knowledge",
+            Title = "Queue guide",
+            Url = "https://example.com/queues",
+            Notes = "At-least-once delivery allows duplicates. Use idempotency keys.",
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.StudyWorkspaces.Add(workspace);
+        db.StudyResources.Add(resource);
+        await db.SaveChangesAsync(Ct);
+        return (workspace.Id, resource.Id, now);
+    }
+
+    private static void RespondWithValidLesson(FakeAiProvider ai, Guid resourceId)
+    {
+        ai.Respond = request => request.OperationId.StartsWith("study-lesson:", StringComparison.Ordinal)
+            ? new StudyLessonModel(
+                "Delivery semantics",
+                "Ties delivery guarantees to reliable messaging.",
+                "Explain one duplicate scenario.",
+                "## Lesson\nUse idempotency keys.",
+                resourceId.ToString("D"),
+                [new StudyCitationModel(resourceId.ToString("D"))],
+                "Review idempotency tomorrow.",
+                [
+                    new StudyQuizQuestionModel(
+                        "What does at-least-once allow?", ["Duplicates", "No delivery", "Exactly once"], 0, "Retries can duplicate."),
+                    new StudyQuizQuestionModel(
+                        "Which key prevents duplicate effects?", ["Timestamp", "Idempotency key", "Session id"], 0, "Idempotency keys deduplicate."),
+                ])
+            : new StudyReferenceModel(
+                "Queue reference",
+                "## Reference\n- At-least-once delivery",
+                [new StudyCitationModel(resourceId.ToString("D"))]);
+    }
+
+    private static StringContent JsonContent(string json) => new(json, Encoding.UTF8, "application/json");
+
+    private static async Task<HttpResponseMessage> SendBodyAsync(
+        HttpClient client,
+        HttpMethod method,
+        string path,
+        string token,
+        HttpContent? content)
+    {
+        using var request = NewRequest(method, path, token);
+        request.Content = content;
+        return await client.SendAsync(request, Ct);
+    }
+
+    private static string Sha256Hex(string value) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
 
     private async Task<(Guid WorkspaceId, Guid LessonId)> SeedQuizLessonAsync(string? quizJson = null)
     {

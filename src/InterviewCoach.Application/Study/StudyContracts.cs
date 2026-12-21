@@ -12,6 +12,18 @@ public sealed record StudyWorkspaceUpdateInput(
     string? MissionMarkdown,
     string? NotesMarkdown);
 
+public sealed record StudyLessonGenerationOptionsInput(string? Style, string? Focus);
+
+public static class StudyLessonStyleOptions
+{
+    public static readonly IReadOnlyList<string> AllowedValues = ["simpler", "deeper", "more-examples", "shorter"];
+
+    public const int MaxFocusCharacters = 200;
+
+    public static bool IsValid(string? style) =>
+        style is not null && AllowedValues.Contains(style, StringComparer.Ordinal);
+}
+
 public sealed record StudyResourceInput(
     string? Kind,
     string? Title,

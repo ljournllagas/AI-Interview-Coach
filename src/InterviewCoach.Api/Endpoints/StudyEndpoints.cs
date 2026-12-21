@@ -1,6 +1,8 @@
 using InterviewCoach.Api.Security;
 using InterviewCoach.Application.Study;
 using InterviewCoach.Infrastructure.Study;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace InterviewCoach.Api.Endpoints;
 
@@ -120,10 +122,11 @@ public static class StudyEndpoints
 
     private static async Task<IResult> GenerateLesson(
         Guid id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] StudyLessonGenerationOptionsInput? input,
         StudyGenerationService service,
         CancellationToken cancellationToken) =>
         DocumentResults.ToHttp(
-            await service.GenerateLessonAsync(id, cancellationToken),
+            await service.GenerateLessonAsync(id, input, cancellationToken),
             view => TypedResults.Created($"/api/v1/study-lessons/{view.Id}", view));
 
     private static async Task<IResult> GetLesson(

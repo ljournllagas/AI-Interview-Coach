@@ -28,8 +28,43 @@ public sealed class StudyGenerationService(
 
     public async Task<DocumentOutcome<StudyLessonView>> GenerateLessonAsync(
         Guid workspaceId,
+        StudyLessonGenerationOptionsInput? input,
         CancellationToken ct)
     {
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        string? style = null;
+        if (!string.IsNullOrWhiteSpace(input?.Style))
+        {
+            var normalizedStyle = input.Style.Trim().ToLowerInvariant();
+            if (StudyLessonStyleOptions.IsValid(normalizedStyle))
+            {
+                style = normalizedStyle;
+            }
+            else
+            {
+                errors["style"] = ["Choose a lesson style."];
+            }
+        }
+
+        string? focus = null;
+        if (!string.IsNullOrWhiteSpace(input?.Focus))
+        {
+            var trimmedFocus = input.Focus.Trim();
+            if (trimmedFocus.Length > StudyLessonStyleOptions.MaxFocusCharacters)
+            {
+                errors["focus"] = ["Keep the focus to 200 characters or fewer."];
+            }
+            else
+            {
+                focus = trimmedFocus;
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            return new DocumentOutcome<StudyLessonView>.Invalid(errors);
+        }
+
         var loaded = await LoadAsync(workspaceId, forLesson: true, ct);
         if (loaded.Failure is { } failure)
         {
@@ -37,7 +72,9 @@ public sealed class StudyGenerationService(
         }
 
         var context = loaded.Context!;
-        var userContent = StudyPrompts.LessonUserContent(context.PromptInput);
+        var userContent = StudyPrompts.LessonUserContent(
+            context.PromptInput,
+            new StudyLessonOptions(style, focus));
         var inputHash = Hash(userContent);
         StructuredResult<StudyLessonModel> result;
         try
