@@ -47,13 +47,13 @@ export function GlossaryBrowser({
   const requestIdRef = useRef(0);
   const initialHashHandledRef = useRef(false);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
       mountedRef.current = false;
       requestIdRef.current += 1;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const byId = useMemo(() => new Map(entries.map((entry) => [entry.id, entry])), [entries]);
   const profileOptions = useMemo(() => glossaryProfileOptions(entries), [entries]);

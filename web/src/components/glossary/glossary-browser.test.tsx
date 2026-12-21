@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { loadGlossary } from "@/lib/glossary/client";
@@ -410,6 +411,20 @@ describe("GlossaryBrowser load failure and retry", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(loadGlossaryMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries successfully after a StrictMode effect cleanup and remount", async () => {
+    loadGlossaryMock.mockResolvedValue(entries);
+    render(
+      <StrictMode>
+        <GlossaryBrowser initialEntries={[]} loadFailed initialQuery="" />
+      </StrictMode>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy(),
+    );
+    expect(screen.getByRole("status").textContent).toBe("Showing 2 of 2 terms.");
   });
 
   it("ignores a retry response that settles after unmount", async () => {
