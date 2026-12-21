@@ -128,6 +128,14 @@ _Avoid_: Profile revision, draft
 The read-only study view of one Career Profile version: its competencies grouped by category with coverage weights and level expectations, linked skills with the user's Proficiency and evidence details, a suggested learning order, rubric dimensions, coding capability and profile-filtered Coding Lab practice links.
 _Avoid_: Study plan, curriculum, roadmap
 
+**Competency Learning Hub**:
+The read-only page at `/career-profiles/{profileKey}/competencies/{competencyKey}` for one competency of the current published Career Profile version, backed by `GET /api/v1/career-profiles/{profileKey}/competencies/{competencyKey}/hub`; it shows public competency details, target/all-level expectations, the user's computed mastery/evidence/review timing, curated resources, existing study workspaces, Prep Bank previews, Interview Drills and tagged Coding Lab challenges.
+_Avoid_: Course, tutor, lesson plan
+
+**Study this gap**:
+A link from a current published competency on a report, Progress recommendation or learning-plan item to its Competency Learning Hub; curated resources, Prep Bank questions, Interview Drills and Coding Lab practice are key-free while Practice (learning interview) and lesson generation stay AI-key/consent gated, and studying or reading the hub never changes mastery or Proficiency.
+_Avoid_: Remediation, auto-enrolment
+
 **Learning Plan**:
 The persisted per-Career-Profile set of active or completed competency priorities saved from the Learning Map or Progress, paired with computed mastery evidence, spaced-review dates and a ranked Next best action.
 _Avoid_: Learning Map, study schedule
