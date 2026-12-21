@@ -28,10 +28,12 @@ export function DrillDeck({
   profiles,
   initialProfileKey,
   initialPrepBank = null,
+  initialDrillId = null,
 }: {
   profiles: { key: string; displayName: string }[];
   initialProfileKey: string;
   initialPrepBank?: PrepBank | null;
+  initialDrillId?: string | null;
 }) {
   const startingProfileKey = profiles.some((profile) => profile.key === initialProfileKey)
     ? initialProfileKey
@@ -63,7 +65,10 @@ export function DrillDeck({
   }));
   const [prepReloadToken, setPrepReloadToken] = useState(0);
   const [activeDrillId, setActiveDrillId] = useState<string | null>(
-    () => drillsForProfile(startingProfileKey)[0]?.id ?? null,
+    () =>
+      drillsForProfile(startingProfileKey).find((drill) => drill.id === initialDrillId)?.id ??
+      drillsForProfile(startingProfileKey)[0]?.id ??
+      null,
   );
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);

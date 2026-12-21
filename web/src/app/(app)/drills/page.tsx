@@ -14,11 +14,20 @@ import type { CareerProfileSummary } from "@/lib/career-profiles/types";
 import type { PrepBank } from "@/lib/prep-bank/types";
 
 export default async function DrillsPage(props?: {
-  searchParams?: Promise<{ profile?: string | string[] }>;
+  searchParams?: Promise<{ profile?: string | string[]; drill?: string | string[] }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/drills";
-  const requested = (await props?.searchParams)?.profile;
+  const searchParams = await props?.searchParams;
+  const requested = searchParams?.profile;
   const requestedKey = typeof requested === "string" ? requested : null;
+  const requestedDrillValue = searchParams?.drill;
+  const requestedDrill =
+    typeof requestedDrillValue === "string"
+      ? requestedDrillValue
+      : Array.isArray(requestedDrillValue)
+        ? (requestedDrillValue[0] ?? null)
+        : null;
+  const initialDrillId = requestedDrill?.trim() ? requestedDrill : null;
 
   let profiles: CareerProfileSummary[] = [];
   let bootstrap: Bootstrap | null = null;
@@ -81,6 +90,7 @@ export default async function DrillsPage(props?: {
           }))}
           initialProfileKey={selected.key}
           initialPrepBank={initialPrepBank}
+          initialDrillId={initialDrillId}
         />
       )}
     </div>

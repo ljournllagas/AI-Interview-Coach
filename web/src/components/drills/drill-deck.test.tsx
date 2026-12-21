@@ -142,18 +142,19 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-function renderDeck(initialProfileKey = "ai-engineer") {
+function renderDeck(initialProfileKey = "ai-engineer", initialDrillId?: string | null) {
   return render(
     <DrillDeck
       profiles={profiles}
       initialProfileKey={initialProfileKey}
       initialPrepBank={prepBankFor(initialProfileKey)}
+      initialDrillId={initialDrillId}
     />,
   );
 }
 
-async function renderReadyDeck(initialProfileKey = "ai-engineer") {
-  const view = renderDeck(initialProfileKey);
+async function renderReadyDeck(initialProfileKey = "ai-engineer", initialDrillId?: string | null) {
+  const view = renderDeck(initialProfileKey, initialDrillId);
   await screen.findByText(/^\d+ of \d+ drilled$/);
   return view;
 }
@@ -1006,5 +1007,22 @@ describe("DrillDeck", () => {
     expect(screen.getByRole("status").textContent).toContain(
       "Reset 1 saved rating for AI Engineer.",
     );
+  });
+
+  it("starts on the requested drill for the starting profile", async () => {
+    const requested = aiDrills.find((drill) => drill.id === "ai-eval-release-decision")!;
+
+    await renderReadyDeck("ai-engineer", "ai-eval-release-decision");
+
+    expect(screen.getByRole("heading", { level: 2, name: requested.title })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2, name: aiDrills[0].title })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    expect(screen.getByText(requested.keyPoints[0])).toBeTruthy();
+  });
+
+  it("falls back to the first drill for an unknown requested drill", async () => {
+    await renderReadyDeck("ai-engineer", "unknown-drill");
+
+    expect(screen.getByRole("heading", { level: 2, name: aiDrills[0].title })).toBeTruthy();
   });
 });

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { interviewDrills } from "@/lib/drills/interview-drills";
 import { serverApiJson } from "@/lib/api/server-fetch";
 
 import DrillsPage from "./page";
@@ -139,6 +140,53 @@ describe("DrillsPage", () => {
       screen.getByRole("heading", { level: 2, name: "Drills for .NET Backend Engineer" }),
     ).toBeTruthy();
     expect(await screen.findByText("0 of 3 drilled")).toBeTruthy();
+  });
+
+  it("focuses the requested drill from the query string", async () => {
+    mockApi("engineering-manager");
+    const aiDrills = interviewDrills["ai-engineer"];
+    const requested = aiDrills.find((drill) => drill.id === "ai-eval-release-decision")!;
+
+    render(
+      await DrillsPage({
+        searchParams: Promise.resolve({ profile: "ai-engineer", drill: "ai-eval-release-decision" }),
+      }),
+    );
+
+    expect(screen.getByRole("heading", { level: 2, name: requested.title })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2, name: aiDrills[0].title })).toBeNull();
+  });
+
+  it("uses the first drill query value, ignores blanks and falls back for unknown drills", async () => {
+    mockApi("engineering-manager");
+    const aiDrills = interviewDrills["ai-engineer"];
+    const requested = aiDrills.find((drill) => drill.id === "ai-eval-release-decision")!;
+
+    render(
+      await DrillsPage({
+        searchParams: Promise.resolve({
+          profile: "ai-engineer",
+          drill: ["ai-eval-release-decision", "ai-rag-retrieval-quality"],
+        }),
+      }),
+    );
+    expect(screen.getByRole("heading", { level: 2, name: requested.title })).toBeTruthy();
+
+    cleanup();
+    render(
+      await DrillsPage({
+        searchParams: Promise.resolve({ profile: "ai-engineer", drill: "unknown-drill" }),
+      }),
+    );
+    expect(screen.getByRole("heading", { level: 2, name: aiDrills[0].title })).toBeTruthy();
+
+    cleanup();
+    render(
+      await DrillsPage({
+        searchParams: Promise.resolve({ profile: "ai-engineer", drill: "  " }),
+      }),
+    );
+    expect(screen.getByRole("heading", { level: 2, name: aiDrills[0].title })).toBeTruthy();
   });
 
   it("shows an empty state when no Career Profiles are published", async () => {
