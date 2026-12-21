@@ -319,12 +319,24 @@ public sealed class CareerProfileTests(ApiFactory factory)
         Assert.Equal(v1.Rubric.Dimensions.Count, historicalDimensions.Count);
         for (var index = 0; index < v1.Rubric.Dimensions.Count; index++)
         {
-            Assert.Equal(
-                v1.Rubric.Dimensions[index].Key,
-                historicalDimensions[index].GetProperty("key").GetString());
-            Assert.Equal(
-                v1.Rubric.Dimensions[index].Weight,
-                historicalDimensions[index].GetProperty("weight").GetDecimal());
+            var expected = v1.Rubric.Dimensions[index];
+            var actual = historicalDimensions[index];
+            Assert.Equal(expected.Key, actual.GetProperty("key").GetString());
+            Assert.Equal(expected.DisplayName, actual.GetProperty("displayName").GetString());
+            Assert.Equal(expected.Weight, actual.GetProperty("weight").GetDecimal());
+            Assert.Equal(expected.EvidenceRequirement, actual.GetProperty("evidenceRequirement").GetString());
+            var expectedBands = new[] { "1-2", "3-4", "5-6", "7-8", "9-10" }
+                .Where(band => expected.Anchors.ContainsKey(band))
+                .ToList();
+            var anchors = actual.GetProperty("anchors").EnumerateArray().ToList();
+            Assert.Equal(expectedBands.Count, anchors.Count);
+            for (var bandIndex = 0; bandIndex < expectedBands.Count; bandIndex++)
+            {
+                Assert.Equal(expectedBands[bandIndex], anchors[bandIndex].GetProperty("band").GetString());
+                Assert.Equal(
+                    expected.Anchors[expectedBands[bandIndex]],
+                    anchors[bandIndex].GetProperty("description").GetString());
+            }
         }
 
         var latest = await client.GetAsync("/api/v1/career-profiles/dotnet-backend-engineer/rubric", Ct);
