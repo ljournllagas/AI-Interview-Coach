@@ -31,8 +31,16 @@ public sealed class CompetencyHubService(
             return Failed(CareerProfileNotFound);
         }
 
-        var competencies = await profiles.GetCompetenciesAsync(profileKey, null, cancellationToken);
-        var competency = competencies?.Competencies.FirstOrDefault(
+        var competencies = await profiles.GetCompetenciesAsync(
+            profile.ProfileKey,
+            profile.VersionNumber,
+            cancellationToken);
+        if (competencies is null)
+        {
+            return Failed(CareerProfileNotFound);
+        }
+
+        var competency = competencies.Competencies.FirstOrDefault(
             item => string.Equals(item.Key, competencyKey, StringComparison.Ordinal));
         if (competency is null)
         {
