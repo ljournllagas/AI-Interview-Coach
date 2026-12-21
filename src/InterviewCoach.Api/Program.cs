@@ -63,6 +63,7 @@ builder.Services.AddScoped<InterviewCoach.Infrastructure.Users.OnboardingService
 builder.Services.AddScoped<DeveloperProfileService>();
 builder.Services.AddScoped<CareerProfileQueries>();
 builder.Services.AddScoped<PrepBankQueries>();
+builder.Services.AddScoped<PrepBankProgressService>();
 builder.Services.AddScoped<InterviewDrillProgressService>();
 builder.Services.AddScoped<InterviewCoach.Infrastructure.CareerProfiles.CareerProfileSelectionService>();
 builder.Services.AddScoped<SettingsService>();
@@ -151,6 +152,7 @@ OnboardingEndpoints.Map(app);
 DeveloperProfileEndpoints.Map(app);
 CareerProfileEndpoints.Map(app);
 PrepBankEndpoints.Map(app);
+PrepBankProgressEndpoints.Map(app);
 InterviewDrillProgressEndpoints.Map(app);
 CareerProfileSelectionEndpoints.Map(app);
 JobDescriptionEndpoints.Map(app);
