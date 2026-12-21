@@ -45,6 +45,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "profile_competency_skills",
                 "resume_versions",
                 "resumes",
+                "review_completions",
                 "skill_assessments",
                 "skill_catalog",
                 "study_learning_records",

@@ -619,7 +619,7 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
         StudyWorkspace workspace,
         CancellationToken ct)
     {
-        var link = await ResolveLinkAsync(workspace.CareerProfileId, workspace.CompetencyKey, ct);
+        var link = await ResolveLinkAsync(db, workspace.CareerProfileId, workspace.CompetencyKey, ct);
         var linkedCompetencyKey = link.Key is null || string.IsNullOrEmpty(workspace.CompetencyKey)
             ? null
             : workspace.CompetencyKey;
@@ -685,7 +685,7 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
         StudyWorkspace workspace,
         CancellationToken ct)
     {
-        var link = await ResolveLinkAsync(workspace.CareerProfileId, workspace.CompetencyKey, ct);
+        var link = await ResolveLinkAsync(db, workspace.CareerProfileId, workspace.CompetencyKey, ct);
         return new StudyWorkspaceSummaryView(
             workspace.Id,
             workspace.Topic,
@@ -702,7 +702,8 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             workspace.UpdatedAt);
     }
 
-    private async Task<(string? Key, string? DisplayName, string? CompetencyDisplayName)> ResolveLinkAsync(
+    internal static async Task<(string? Key, string? DisplayName, string? CompetencyDisplayName)> ResolveLinkAsync(
+        AppDbContext db,
         Guid? careerProfileId,
         string? competencyKey,
         CancellationToken ct)
@@ -922,7 +923,7 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             doc.CreatedAt,
             doc.UpdatedAt);
 
-    private static StudyAttemptSummaryView ToAttemptSummary(StudyQuizAttempt attempt)
+    internal static StudyAttemptSummaryView ToAttemptSummary(StudyQuizAttempt attempt)
     {
         var results = ReadAttemptResults(attempt);
         return new(
@@ -945,7 +946,7 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             MissedQuestionIds(results),
             attempt.CreatedAt);
 
-    private static IReadOnlyList<string> MissedQuestionIds(IReadOnlyList<StudyQuizAnswerResultView> results)
+    internal static IReadOnlyList<string> MissedQuestionIds(IReadOnlyList<StudyQuizAnswerResultView> results)
     {
         var missed = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -984,12 +985,15 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
         }
     }
 
-    private static IReadOnlyList<StudyQuizAnswerResultView> ReadAttemptResults(StudyQuizAttempt attempt)
+    internal static IReadOnlyList<StudyQuizAnswerResultView> ReadAttemptResults(StudyQuizAttempt attempt) =>
+        ReadAttemptResults(attempt.Answers);
+
+    internal static IReadOnlyList<StudyQuizAnswerResultView> ReadAttemptResults(string? answers)
     {
         List<StudyQuizAnswerResultView?>? raw;
         try
         {
-            raw = JsonSerializer.Deserialize<List<StudyQuizAnswerResultView?>>(attempt.Answers, JsonOptions);
+            raw = JsonSerializer.Deserialize<List<StudyQuizAnswerResultView?>>(answers ?? "[]", JsonOptions);
         }
         catch (JsonException)
         {

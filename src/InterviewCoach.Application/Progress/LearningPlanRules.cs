@@ -157,9 +157,17 @@ public static class LearningPlanRules
             .ToList();
     }
 
+    public static TimeSpan ReviewInterval(int evidenceCount, int? score) =>
+        evidenceCount < 2
+            ? TimeSpan.FromDays(1)
+            : score is null or < 70
+                ? TimeSpan.FromDays(2)
+                : TimeSpan.FromDays(7);
+
     public static LearningMasteryResult ComputeMastery(
         IReadOnlyList<LearningEvidence> evidence,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        DateTimeOffset? lastReviewedAt = null)
     {
         ArgumentNullException.ThrowIfNull(evidence);
         if (evidence.Count == 0)
@@ -175,12 +183,8 @@ public static class LearningPlanRules
             ? null
             : RoundScore(scored.Average());
         var last = evidence.Max(item => item.OccurredAt);
-        var interval = evidence.Count < 2
-            ? TimeSpan.FromDays(1)
-            : score is null or < 70
-                ? TimeSpan.FromDays(2)
-                : TimeSpan.FromDays(7);
-        var next = last + interval;
+        var effectiveLast = lastReviewedAt is { } reviewed && reviewed > last ? reviewed : last;
+        var next = effectiveLast + ReviewInterval(evidence.Count, score);
         var proficient = evidence.Count >= 2 && score >= 70;
         return new LearningMasteryResult(
             proficient ? Proficient : Developing,

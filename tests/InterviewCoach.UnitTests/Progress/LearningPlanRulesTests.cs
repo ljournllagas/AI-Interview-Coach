@@ -184,6 +184,98 @@ public sealed class LearningPlanRulesTests
         Assert.Null(LearningPlanRules.CompetencyForChallenge("ai-engineer", "distinct-in-order"));
     }
 
+    [Theory]
+    [InlineData(0, null, 1)]
+    [InlineData(1, 95, 1)]
+    [InlineData(1, null, 1)]
+    [InlineData(2, null, 2)]
+    [InlineData(2, 69, 2)]
+    [InlineData(2, 70, 7)]
+    [InlineData(3, 40, 2)]
+    [InlineData(3, 80, 7)]
+    public void ReviewInterval_uses_one_two_or_seven_days(int evidenceCount, int? score, int days)
+    {
+        Assert.Equal(TimeSpan.FromDays(days), LearningPlanRules.ReviewInterval(evidenceCount, score));
+    }
+
+    [Fact]
+    public void ComputeMastery_with_last_reviewed_at_extends_next_review_without_changing_mastery()
+    {
+        var evidence = new List<LearningEvidence>
+        {
+            new("interview", 80, Base),
+            new("coding_lab", 75, Base.AddHours(1)),
+        };
+        var reviewedAt = Base.AddHours(5);
+        var result = LearningPlanRules.ComputeMastery(evidence, reviewedAt, reviewedAt);
+
+        Assert.Equal("proficient", result.Mastery);
+        Assert.Equal(78, result.MasteryScore);
+        Assert.Equal(2, result.EvidenceCount);
+        Assert.Equal(1, result.InterviewEvidenceCount);
+        Assert.Equal(1, result.CodingEvidenceCount);
+        Assert.Equal(Base.AddHours(1), result.LastPracticedAt);
+        Assert.Equal(reviewedAt.AddDays(7), result.NextReviewAt);
+        Assert.False(result.ReviewDue);
+
+        var atBoundary = LearningPlanRules.ComputeMastery(evidence, reviewedAt.AddDays(7), reviewedAt);
+        Assert.True(atBoundary.ReviewDue);
+        var justBefore = LearningPlanRules.ComputeMastery(evidence, reviewedAt.AddDays(7).AddTicks(-1), reviewedAt);
+        Assert.False(justBefore.ReviewDue);
+    }
+
+    [Fact]
+    public void ComputeMastery_uses_later_of_evidence_and_review_timestamp_for_each_interval()
+    {
+        var oneEvidence = new List<LearningEvidence> { new("interview", 90, Base) };
+        var reviewBeforeEvidence = Base.AddHours(-5);
+        var oneDay = LearningPlanRules.ComputeMastery(oneEvidence, Base.AddHours(1), reviewBeforeEvidence);
+        Assert.Equal(Base.AddDays(1), oneDay.NextReviewAt);
+
+        var twoDay = LearningPlanRules.ComputeMastery(
+            [new("interview", 60, Base), new("practice_drill", 65, Base.AddHours(1))],
+            Base.AddHours(2),
+            Base.AddHours(3));
+        Assert.Equal(Base.AddHours(3).AddDays(2), twoDay.NextReviewAt);
+    }
+
+    [Fact]
+    public void ComputeMastery_with_null_last_reviewed_at_keeps_existing_behavior()
+    {
+        var evidence = new List<LearningEvidence> { new("interview", 90, Base) };
+        var withNull = LearningPlanRules.ComputeMastery(evidence, Base.AddHours(1), null);
+        var withoutArgument = LearningPlanRules.ComputeMastery(evidence, Base.AddHours(1));
+        Assert.Equal(withoutArgument, withNull);
+        Assert.Equal(Base.AddDays(1), withNull.NextReviewAt);
+    }
+
+    [Fact]
+    public void ComputeMastery_with_no_evidence_ignores_last_reviewed_at()
+    {
+        var result = LearningPlanRules.ComputeMastery([], Base.AddDays(10), Base.AddDays(10));
+
+        Assert.Equal("not_started", result.Mastery);
+        Assert.Null(result.NextReviewAt);
+        Assert.False(result.ReviewDue);
+    }
+
+    [Fact]
+    public void ComputeMastery_evidence_removal_shortens_computed_interval_with_completion_present()
+    {
+        var reviewedAt = Base.AddDays(10);
+        var twoEvidence = LearningPlanRules.ComputeMastery(
+            [new("interview", 80, Base), new("coding_lab", 75, Base.AddHours(1))],
+            reviewedAt,
+            reviewedAt);
+        Assert.Equal(reviewedAt.AddDays(7), twoEvidence.NextReviewAt);
+
+        var oneEvidence = LearningPlanRules.ComputeMastery(
+            [new("interview", 80, Base)],
+            reviewedAt,
+            reviewedAt);
+        Assert.Equal(reviewedAt.AddDays(1), oneEvidence.NextReviewAt);
+    }
+
     private static LearningPlanCompetencySource Competency(
         string key,
         decimal coverageWeight,

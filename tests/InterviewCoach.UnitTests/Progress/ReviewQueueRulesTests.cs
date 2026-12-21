@@ -1,0 +1,227 @@
+using InterviewCoach.Application.Progress;
+
+namespace InterviewCoach.UnitTests.Progress;
+
+public sealed class ReviewQueueRulesTests
+{
+    private static readonly Guid PlanItemId = Guid.Parse("8f0c2a41-3b6d-4e5f-9a7b-1c2d3e4f5a6b");
+
+    private static readonly Guid LessonId = Guid.Parse("1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d");
+
+    private static readonly DateTimeOffset Base = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Source_constants_are_lowercase_values_and_weak_interval_is_two_days()
+    {
+        Assert.Equal("learning_plan", ReviewQueueRules.SourceLearningPlan);
+        Assert.Equal("quiz_miss", ReviewQueueRules.SourceQuizMiss);
+        Assert.Equal("drill", ReviewQueueRules.SourceDrill);
+        Assert.Equal(5, ReviewQueueRules.MaxSessionItems);
+        Assert.Equal(TimeSpan.FromDays(2), ReviewQueueRules.WeakReviewInterval);
+        Assert.Equal(LearningPlanRules.ReviewInterval(2, null), ReviewQueueRules.WeakReviewInterval);
+    }
+
+    [Theory]
+    [InlineData("2026-12-21T15:59:59Z", "2026-12-21")]
+    [InlineData("2026-12-21T16:00:00Z", "2026-12-22")]
+    public void ManilaToday_uses_utc_plus_eight_boundary(string utc, string expected)
+    {
+        var now = DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expected, ReviewQueueRules.ManilaToday(now));
+    }
+
+    [Fact]
+    public void CanonicalizeSource_trims_and_requires_exact_lowercase()
+    {
+        Assert.Equal("learning_plan", ReviewQueueRules.CanonicalizeSource(" learning_plan "));
+        Assert.Equal("quiz_miss", ReviewQueueRules.CanonicalizeSource("quiz_miss"));
+        Assert.Equal("drill", ReviewQueueRules.CanonicalizeSource("drill"));
+        Assert.Null(ReviewQueueRules.CanonicalizeSource("Learning_Plan"));
+        Assert.Null(ReviewQueueRules.CanonicalizeSource("DRILL"));
+        Assert.Null(ReviewQueueRules.CanonicalizeSource("other"));
+        Assert.Null(ReviewQueueRules.CanonicalizeSource("   "));
+        Assert.Null(ReviewQueueRules.CanonicalizeSource(null));
+    }
+
+    [Fact]
+    public void Key_builders_emit_canonical_forms()
+    {
+        Assert.Equal("8f0c2a41-3b6d-4e5f-9a7b-1c2d3e4f5a6b", ReviewQueueRules.LearningPlanKey(PlanItemId));
+        Assert.Equal("1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d:q1", ReviewQueueRules.QuizMissKey(LessonId, "q1"));
+        Assert.Equal("ai-engineer:ai-rag-retrieval-quality", ReviewQueueRules.DrillKey("ai-engineer", "ai-rag-retrieval-quality"));
+    }
+
+    [Fact]
+    public void Learning_plan_key_accepts_uppercase_and_braced_guids_and_canonicalizes_lowercase_d()
+    {
+        var canonical = PlanItemId.ToString("D").ToLowerInvariant();
+        foreach (var input in new[]
+                 {
+                     $" {PlanItemId.ToString("D").ToUpperInvariant()} ",
+                     "{" + PlanItemId.ToString("D").ToUpperInvariant() + "}",
+                     PlanItemId.ToString("D"),
+                 })
+        {
+            Assert.True(ReviewQueueRules.TryCanonicalizeItemKey("learning_plan", input, out var key));
+            Assert.Equal(canonical, key);
+        }
+
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("learning_plan", "not-a-guid", out _));
+    }
+
+    [Theory]
+    [InlineData("q1")]
+    [InlineData("q10")]
+    [InlineData("q4")]
+    public void Quiz_miss_key_accepts_valid_question_ids(string questionId)
+    {
+        var input = $"{LessonId.ToString("D").ToUpperInvariant()}:{questionId}";
+        Assert.True(ReviewQueueRules.TryCanonicalizeItemKey("quiz_miss", input, out var key));
+        Assert.Equal($"{LessonId:D}:{questionId}", key);
+    }
+
+    [Theory]
+    [InlineData("q0")]
+    [InlineData("Q1")]
+    [InlineData("question-1")]
+    [InlineData("")]
+    [InlineData("q1:q2")]
+    [InlineData(" q1")]
+    public void Quiz_miss_key_rejects_invalid_question_ids(string questionId)
+    {
+        var input = $"{LessonId:D}:{questionId}";
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("quiz_miss", input, out _));
+    }
+
+    [Fact]
+    public void Quiz_miss_key_rejects_missing_colon_and_invalid_or_missing_lesson_guid()
+    {
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("quiz_miss", "q1", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("quiz_miss", $":q1", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("quiz_miss", $"not-a-guid:q1", out _));
+    }
+
+    [Fact]
+    public void Drill_key_trims_whole_key_then_requires_two_non_whitespace_segments()
+    {
+        Assert.True(ReviewQueueRules.TryCanonicalizeItemKey("drill", " ai-engineer:ai-rag ", out var key));
+        Assert.Equal("ai-engineer:ai-rag", key);
+
+        Assert.True(ReviewQueueRules.TryCanonicalizeItemKey("drill", "AI-Engineer:Drill", out var cased));
+        Assert.Equal("AI-Engineer:Drill", cased);
+
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("drill", "ai engineer:drill", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("drill", "ai-engineer:drill id", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("drill", "ai-engineer", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("drill", "ai:engineer:drill", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("drill", "ai-engineer:", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("drill", ":drill", out _));
+    }
+
+    [Fact]
+    public void Union_key_syntax_accepts_guid_or_two_non_whitespace_segments()
+    {
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax(PlanItemId.ToString("D").ToUpperInvariant()));
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax("{8F0C2A41-3B6D-4E5F-9A7B-1C2D3E4F5A6B}"));
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax("a:b"));
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax(" ai-engineer:drill "));
+
+        foreach (var malformed in new[] { "???", "a:b:c", "a:", ":b", "a b:c", "a:b c", "a", "   ", "" })
+        {
+            Assert.False(ReviewQueueRules.IsValidItemKeySyntax(malformed), malformed);
+        }
+    }
+
+    [Fact]
+    public void SelectSession_round_robins_in_fixed_source_order_and_caps_at_five()
+    {
+        var selected = ReviewQueueRules.SelectSession(
+            ["lp1", "lp2", "lp3"],
+            ["qm1", "qm2", "qm3"],
+            ["dr1", "dr2", "dr3"]);
+
+        Assert.Equal(["lp1", "qm1", "dr1", "lp2", "qm2"], selected);
+    }
+
+    [Fact]
+    public void SelectSession_skips_exhausted_sources_and_returns_fewer_when_fewer_due()
+    {
+        var skewed = ReviewQueueRules.SelectSession(
+            ["lp1"],
+            [],
+            ["dr1", "dr2", "dr3", "dr4", "dr5"]);
+        Assert.Equal(["lp1", "dr1", "dr2", "dr3", "dr4"], skewed);
+
+        var fewer = ReviewQueueRules.SelectSession(["lp1"], ["qm1"], []);
+        Assert.Equal(["lp1", "qm1"], fewer);
+
+        Assert.Empty(ReviewQueueRules.SelectSession<string>([], [], []));
+    }
+
+    [Fact]
+    public void IsFixedIntervalSuppressed_uses_completed_ge_latest_and_now_before_next_review()
+    {
+        var latest = Base.AddHours(-1);
+        var next = Base.AddDays(2);
+
+        Assert.True(ReviewQueueRules.IsFixedIntervalSuppressed(Base, latest, next, Base));
+        Assert.True(ReviewQueueRules.IsFixedIntervalSuppressed(latest, latest, next, Base));
+        Assert.False(ReviewQueueRules.IsFixedIntervalSuppressed(Base, latest, Base, Base));
+        Assert.False(ReviewQueueRules.IsFixedIntervalSuppressed(Base, latest, next, next.AddMinutes(1)));
+        Assert.False(ReviewQueueRules.IsFixedIntervalSuppressed(latest.AddTicks(-1), latest, next, Base));
+    }
+
+    [Fact]
+    public void Learning_plan_due_and_completion_active_follow_computed_mastery_interval()
+    {
+        var evidence = new List<LearningEvidence>
+        {
+            new("interview", 80, Base),
+            new("coding_lab", 75, Base.AddHours(1)),
+        };
+        var completedAt = Base.AddHours(1);
+        var next = completedAt.AddDays(7);
+
+        Assert.False(ReviewQueueRules.IsLearningPlanDue(evidence, next.AddTicks(-1), completedAt));
+        Assert.True(ReviewQueueRules.IsLearningPlanCompletionActive(evidence, next.AddTicks(-1), completedAt));
+
+        Assert.True(ReviewQueueRules.IsLearningPlanDue(evidence, next, completedAt));
+        Assert.False(ReviewQueueRules.IsLearningPlanCompletionActive(evidence, next, completedAt));
+
+        var later = next.AddMinutes(1);
+        Assert.True(ReviewQueueRules.IsLearningPlanDue(evidence, later, completedAt));
+        Assert.False(ReviewQueueRules.IsLearningPlanCompletionActive(evidence, later, completedAt));
+    }
+
+    [Fact]
+    public void Learning_plan_completion_active_is_false_without_completion_and_no_evidence_is_not_due()
+    {
+        var evidence = new List<LearningEvidence> { new("interview", 80, Base) };
+
+        Assert.False(ReviewQueueRules.IsLearningPlanCompletionActive(evidence, Base.AddDays(5), null));
+        Assert.True(ReviewQueueRules.IsLearningPlanDue(evidence, Base.AddDays(1)));
+        Assert.False(ReviewQueueRules.IsLearningPlanDue([], Base.AddDays(400)));
+        Assert.False(ReviewQueueRules.IsLearningPlanDue([], Base, Base));
+    }
+
+    [Fact]
+    public void Evidence_deletion_shortens_learning_plan_interval_ahead_of_stored_seven_day_expiry()
+    {
+        var completedAt = Base.AddHours(1);
+        var storedSevenDayExpiry = completedAt.AddDays(7);
+        var evidence = new List<LearningEvidence>
+        {
+            new("interview", 80, Base),
+            new("coding_lab", 75, completedAt),
+        };
+
+        var withinSevenDays = completedAt.AddDays(2);
+        Assert.False(ReviewQueueRules.IsLearningPlanDue(evidence, withinSevenDays, completedAt));
+        Assert.True(ReviewQueueRules.IsLearningPlanCompletionActive(evidence, withinSevenDays, completedAt));
+        Assert.True(withinSevenDays < storedSevenDayExpiry);
+
+        var shortened = new List<LearningEvidence> { evidence[0] };
+        Assert.True(ReviewQueueRules.IsLearningPlanDue(shortened, withinSevenDays, completedAt));
+        Assert.False(ReviewQueueRules.IsLearningPlanCompletionActive(shortened, withinSevenDays, completedAt));
+    }
+}

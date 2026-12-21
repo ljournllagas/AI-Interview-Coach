@@ -1,0 +1,187 @@
+using System.Globalization;
+
+namespace InterviewCoach.Application.Progress;
+
+public static class ReviewQueueRules
+{
+    public const string SourceLearningPlan = "learning_plan";
+
+    public const string SourceQuizMiss = "quiz_miss";
+
+    public const string SourceDrill = "drill";
+
+    public const int MaxSessionItems = 5;
+
+    public static TimeSpan WeakReviewInterval => LearningPlanRules.ReviewInterval(2, null);
+
+    public static string ManilaToday(DateTimeOffset now) =>
+        now.ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public static bool IsFixedIntervalSuppressed(
+        DateTimeOffset completedAt,
+        DateTimeOffset latestTimestamp,
+        DateTimeOffset nextReviewAt,
+        DateTimeOffset now) =>
+        completedAt >= latestTimestamp && now < nextReviewAt;
+
+    public static bool IsLearningPlanDue(
+        IReadOnlyList<LearningEvidence> evidence,
+        DateTimeOffset now,
+        DateTimeOffset? lastReviewedAt = null) =>
+        LearningPlanRules.ComputeMastery(evidence, now, lastReviewedAt).ReviewDue;
+
+    public static bool IsLearningPlanCompletionActive(
+        IReadOnlyList<LearningEvidence> evidence,
+        DateTimeOffset now,
+        DateTimeOffset? completedAt) =>
+        completedAt is not null && !LearningPlanRules.ComputeMastery(evidence, now, completedAt).ReviewDue;
+
+    public static string LearningPlanKey(Guid id) => id.ToString("D").ToLowerInvariant();
+
+    public static string QuizMissKey(Guid lessonId, string questionId) =>
+        $"{lessonId.ToString("D").ToLowerInvariant()}:{questionId}";
+
+    public static string DrillKey(string profileKey, string drillId) => $"{profileKey}:{drillId}";
+
+    public static string? CanonicalizeSource(string? source)
+    {
+        var trimmed = source?.Trim();
+        return trimmed is SourceLearningPlan or SourceQuizMiss or SourceDrill ? trimmed : null;
+    }
+
+    public static bool IsCanonicalQuestionId(string? questionId)
+    {
+        if (questionId is not { Length: >= 2 } || questionId[0] != 'q' || questionId[1] is < '1' or > '9')
+        {
+            return false;
+        }
+
+        for (var index = 2; index < questionId.Length; index++)
+        {
+            if (questionId[index] is < '0' or > '9')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public static bool IsValidItemKeySyntax(string? itemKey)
+    {
+        var trimmed = itemKey?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return false;
+        }
+
+        if (TryParseGuidSegment(trimmed, out _))
+        {
+            return true;
+        }
+
+        return TrySplitTwoSegments(trimmed, out var first, out var second);
+    }
+
+    public static bool TryCanonicalizeItemKey(string? source, string? itemKey, out string canonicalKey)
+    {
+        canonicalKey = string.Empty;
+        var trimmedSource = source?.Trim();
+        var trimmedKey = itemKey?.Trim();
+        if (string.IsNullOrEmpty(trimmedSource) || string.IsNullOrEmpty(trimmedKey))
+        {
+            return false;
+        }
+
+        switch (trimmedSource)
+        {
+            case SourceLearningPlan:
+                if (!TryParseGuidSegment(trimmedKey, out var planId))
+                {
+                    return false;
+                }
+
+                canonicalKey = LearningPlanKey(planId);
+                return true;
+
+            case SourceQuizMiss:
+                if (!TrySplitTwoSegments(trimmedKey, out var lessonSegment, out var questionId)
+                    || !TryParseGuidSegment(lessonSegment, out var lessonId)
+                    || !IsCanonicalQuestionId(questionId))
+                {
+                    return false;
+                }
+
+                canonicalKey = QuizMissKey(lessonId, questionId);
+                return true;
+
+            case SourceDrill:
+                if (!TrySplitTwoSegments(trimmedKey, out var profileKey, out var drillId))
+                {
+                    return false;
+                }
+
+                canonicalKey = DrillKey(profileKey, drillId);
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    public static IReadOnlyList<T> SelectSession<T>(
+        IReadOnlyList<T> learningPlan,
+        IReadOnlyList<T> quizMiss,
+        IReadOnlyList<T> drill,
+        int maxItems = MaxSessionItems)
+    {
+        IReadOnlyList<T>[] sources = [learningPlan, quizMiss, drill];
+        var indices = new int[sources.Length];
+        var selected = new List<T>(maxItems);
+        var progressed = true;
+        while (selected.Count < maxItems && progressed)
+        {
+            progressed = false;
+            for (var sourceIndex = 0; sourceIndex < sources.Length && selected.Count < maxItems; sourceIndex++)
+            {
+                if (indices[sourceIndex] < sources[sourceIndex].Count)
+                {
+                    selected.Add(sources[sourceIndex][indices[sourceIndex]]);
+                    indices[sourceIndex]++;
+                    progressed = true;
+                }
+            }
+        }
+
+        return selected;
+    }
+
+    private static bool TrySplitTwoSegments(string value, out string first, out string second)
+    {
+        first = string.Empty;
+        second = string.Empty;
+        var colon = value.IndexOf(':');
+        if (colon <= 0)
+        {
+            return false;
+        }
+
+        first = value[..colon];
+        second = value[(colon + 1)..];
+        return IsSegmentToken(first) && IsSegmentToken(second);
+    }
+
+    private static bool IsSegmentToken(string value) =>
+        value.Length > 0 && !value.Any(character => char.IsWhiteSpace(character) || character == ':');
+
+    private static bool TryParseGuidSegment(string segment, out Guid id)
+    {
+        id = default;
+        if (segment.Length == 0 || segment.Any(char.IsWhiteSpace))
+        {
+            return false;
+        }
+
+        return Guid.TryParse(segment, out id);
+    }
+}

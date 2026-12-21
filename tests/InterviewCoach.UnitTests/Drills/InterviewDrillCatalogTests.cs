@@ -7,13 +7,16 @@ namespace InterviewCoach.UnitTests.Drills;
 public sealed partial class InterviewDrillCatalogTests
 {
     private const string UpdateBothCatalogs =
-        "Update web/src/lib/drills/interview-drills.ts and InterviewDrillCatalog together.";
+        "Update web/src/lib/drills/interview-drills.ts and InterviewDrillCatalog together (including titles).";
 
     [GeneratedRegex("""^  "([a-z0-9-]+)": \[$""")]
     private static partial Regex ProfileBlockPattern();
 
     [GeneratedRegex("""^      id: "([a-z0-9-]+)",$""")]
     private static partial Regex DrillIdPattern();
+
+    [GeneratedRegex("""^      title: "(.+)",$""")]
+    private static partial Regex TitlePattern();
 
     [GeneratedRegex("""^      competencyKey: "([a-z0-9.-]+)",$""")]
     private static partial Regex CompetencyKeyPattern();
@@ -69,8 +72,10 @@ public sealed partial class InterviewDrillCatalogTests
     {
         var profiles = new List<string>();
         var parsed = new List<InterviewDrillCatalogEntry>();
+        var parsedTitles = new List<string>();
         string? profileKey = null;
         string? pendingDrillId = null;
+        string? pendingTitle = null;
 
         foreach (var line in File.ReadAllLines(RepoPaths.InterviewDrillsSource))
         {
@@ -80,6 +85,7 @@ public sealed partial class InterviewDrillCatalogTests
                 profileKey = profileMatch.Groups[1].Value;
                 profiles.Add(profileKey);
                 pendingDrillId = null;
+                pendingTitle = null;
                 continue;
             }
 
@@ -87,6 +93,14 @@ public sealed partial class InterviewDrillCatalogTests
             if (drillMatch.Success)
             {
                 pendingDrillId = drillMatch.Groups[1].Value;
+                pendingTitle = null;
+                continue;
+            }
+
+            var titleMatch = TitlePattern().Match(line);
+            if (titleMatch.Success)
+            {
+                pendingTitle = titleMatch.Groups[1].Value;
                 continue;
             }
 
@@ -94,13 +108,17 @@ public sealed partial class InterviewDrillCatalogTests
             if (competencyMatch.Success)
             {
                 Assert.True(
-                    profileKey is not null && pendingDrillId is not null,
-                    $"Found a competencyKey without a profile and drill id above it. {UpdateBothCatalogs}");
-                parsed.Add(new InterviewDrillCatalogEntry(
+                    profileKey is not null && pendingDrillId is not null && pendingTitle is not null,
+                    $"Found a competencyKey without a profile, drill id and title above it. {UpdateBothCatalogs}");
+                var entry = new InterviewDrillCatalogEntry(
                     profileKey!,
                     pendingDrillId!,
-                    competencyMatch.Groups[1].Value));
+                    competencyMatch.Groups[1].Value,
+                    pendingTitle!);
+                parsed.Add(entry);
+                parsedTitles.Add(entry.Title);
                 pendingDrillId = null;
+                pendingTitle = null;
             }
         }
 
@@ -112,7 +130,10 @@ public sealed partial class InterviewDrillCatalogTests
             $"Expected 25 drills in interview-drills.ts but parsed {parsed.Count}. {UpdateBothCatalogs}");
         Assert.True(parsed.Select(entry => entry.DrillId).Distinct(StringComparer.Ordinal).Count() == 25,
             $"Drill ids in interview-drills.ts must be unique. {UpdateBothCatalogs}");
+        Assert.Equal(
+            InterviewDrillCatalog.Entries.Select(entry => entry.Title).ToList(),
+            parsedTitles);
         Assert.True(parsed.SequenceEqual(InterviewDrillCatalog.Entries),
-            $"InterviewDrillCatalog must match web/src/lib/drills/interview-drills.ts in profile order, drill id and competency key. {UpdateBothCatalogs}");
+            $"InterviewDrillCatalog must match web/src/lib/drills/interview-drills.ts in profile order, drill id, title and competency key. {UpdateBothCatalogs}");
     }
 }

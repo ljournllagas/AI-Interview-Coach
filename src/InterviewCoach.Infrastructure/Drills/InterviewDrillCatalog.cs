@@ -1,36 +1,36 @@
 namespace InterviewCoach.Infrastructure.Drills;
 
-public sealed record InterviewDrillCatalogEntry(string ProfileKey, string DrillId, string CompetencyKey);
+public sealed record InterviewDrillCatalogEntry(string ProfileKey, string DrillId, string CompetencyKey, string Title);
 
 public static class InterviewDrillCatalog
 {
     public static IReadOnlyList<InterviewDrillCatalogEntry> Entries { get; } =
     [
-        new("dotnet-backend-engineer", "dotnet-async-threadpool", "dotnet.async-concurrency"),
-        new("dotnet-backend-engineer", "dotnet-ef-n-plus-one", "dotnet.efcore-data-access"),
-        new("dotnet-backend-engineer", "dotnet-idempotent-payment", "dotnet.consistency-idempotency"),
-        new("ai-engineer", "ai-rag-retrieval-quality", "ai.retrieval-search"),
-        new("ai-engineer", "ai-prompt-injection-support-agent", "ai.prompt-injection-privacy"),
-        new("ai-engineer", "ai-eval-release-decision", "ai.offline-online-evaluation"),
-        new("cloud-solutions-architect", "cloud-multi-region-failover", "cloud.resilience-dr"),
-        new("cloud-solutions-architect", "cloud-landing-zone-team-autonomy", "cloud.identity-governance"),
-        new("cloud-solutions-architect", "cloud-cost-spike", "cloud.cost-finops"),
-        new("data-engineer", "data-late-arriving-reconciliation", "data.streaming-late-data-reconciliation"),
-        new("data-engineer", "data-idempotent-pipeline-retries", "data.pipeline-reliability"),
-        new("data-engineer", "data-subscription-mrr-model", "data.dimensional-modeling"),
-        new("ml-platform-engineer", "ml-inference-latency-cost", "ml.inference-cost-latency"),
-        new("ml-platform-engineer", "ml-release-gates", "ml.eval-driven-release-gates"),
-        new("ml-platform-engineer", "ml-gpu-scheduling", "ml.kubernetes-gpu-ops"),
-        new("platform-sre-engineer", "sre-slo-error-budget", "platform.slo-error-budgets"),
-        new("platform-sre-engineer", "sre-first-30-minutes-outage", "platform.incident-response-rca"),
-        new("platform-sre-engineer", "sre-safe-deploys", "platform.release-engineering"),
-        new("security-engineer", "security-pdf-upload-threat-model", "security.threat-modeling"),
-        new("security-engineer", "security-llm-assistant-rollout", "security.ai-security"),
-        new("security-engineer", "security-leaked-api-key", "security.incident-response"),
-        new("engineering-manager", "em-performance-conversation", "engineering.people-management"),
-        new("engineering-manager", "em-delivery-risk", "engineering.delivery-risk"),
-        new("engineering-manager", "em-hiring-plan", "engineering.hiring-team-building"),
-        new("engineering-manager", "em-ai-assistant-rollout", "engineering.ai-native-engineering"),
+        new("dotnet-backend-engineer", "dotnet-async-threadpool", "dotnet.async-concurrency", "Async all the way under load"),
+        new("dotnet-backend-engineer", "dotnet-ef-n-plus-one", "dotnet.efcore-data-access", "Diagnosing an N+1 query"),
+        new("dotnet-backend-engineer", "dotnet-idempotent-payment", "dotnet.consistency-idempotency", "Idempotent POST for payments"),
+        new("ai-engineer", "ai-rag-retrieval-quality", "ai.retrieval-search", "A confidently wrong RAG answer"),
+        new("ai-engineer", "ai-prompt-injection-support-agent", "ai.prompt-injection-privacy", "Securing a tool-calling support agent"),
+        new("ai-engineer", "ai-eval-release-decision", "ai.offline-online-evaluation", "Deciding whether to ship a new model or prompt"),
+        new("cloud-solutions-architect", "cloud-multi-region-failover", "cloud.resilience-dr", "Multi-region recovery with RTO 15 / RPO 5"),
+        new("cloud-solutions-architect", "cloud-landing-zone-team-autonomy", "cloud.identity-governance", "Landing zone with guardrails"),
+        new("cloud-solutions-architect", "cloud-cost-spike", "cloud.cost-finops", "Investigating a 40% cost spike"),
+        new("data-engineer", "data-late-arriving-reconciliation", "data.streaming-late-data-reconciliation", "Late data and batch reconciliation"),
+        new("data-engineer", "data-idempotent-pipeline-retries", "data.pipeline-reliability", "Safe reruns when a pipeline fails halfway"),
+        new("data-engineer", "data-subscription-mrr-model", "data.dimensional-modeling", "Modeling subscription revenue changes"),
+        new("ml-platform-engineer", "ml-inference-latency-cost", "ml.inference-cost-latency", "Cut serving latency and GPU cost"),
+        new("ml-platform-engineer", "ml-release-gates", "ml.eval-driven-release-gates", "Release gates for models and prompts"),
+        new("ml-platform-engineer", "ml-gpu-scheduling", "ml.kubernetes-gpu-ops", "Underutilized GPUs, pending pods"),
+        new("platform-sre-engineer", "sre-slo-error-budget", "platform.slo-error-budgets", "Choosing SLIs/SLOs and using the error budget"),
+        new("platform-sre-engineer", "sre-first-30-minutes-outage", "platform.incident-response-rca", "Leading the first 30 minutes of an outage"),
+        new("platform-sre-engineer", "sre-safe-deploys", "platform.release-engineering", "Safe, low-downtime deployment pipeline"),
+        new("security-engineer", "security-pdf-upload-threat-model", "security.threat-modeling", "Threat-model a PDF upload feature"),
+        new("security-engineer", "security-llm-assistant-rollout", "security.ai-security", "Security controls for an internal LLM assistant"),
+        new("security-engineer", "security-leaked-api-key", "security.incident-response", "First hour after a leaked API key"),
+        new("engineering-manager", "em-performance-conversation", "engineering.people-management", "A senior engineer's performance has slipped"),
+        new("engineering-manager", "em-delivery-risk", "engineering.delivery-risk", "Two weeks from launch, the core feature slips"),
+        new("engineering-manager", "em-hiring-plan", "engineering.hiring-team-building", "Hiring two engineers while raising the bar"),
+        new("engineering-manager", "em-ai-assistant-rollout", "engineering.ai-native-engineering", "Leading AI coding tool adoption"),
     ];
 
     private static readonly HashSet<string> ProfileKeys =

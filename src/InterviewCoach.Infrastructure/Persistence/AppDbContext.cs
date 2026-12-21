@@ -140,6 +140,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<LearningPlanItem> LearningPlanItems => Set<LearningPlanItem>();
 
+    public DbSet<ReviewCompletion> ReviewCompletions => Set<ReviewCompletion>();
+
     public DbSet<LearningRecommendation> LearningRecommendations => Set<LearningRecommendation>();
 
     public DbSet<LearningRecommendationSource> LearningRecommendationSources => Set<LearningRecommendationSource>();

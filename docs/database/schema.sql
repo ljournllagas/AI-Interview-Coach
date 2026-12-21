@@ -713,6 +713,19 @@ CREATE TABLE interview_drill_progress (
 );
 
 
+CREATE TABLE review_completions (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    source character varying(30) NOT NULL,
+    item_key character varying(200) NOT NULL,
+    completed_at timestamp with time zone NOT NULL,
+    next_review_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_review_completions PRIMARY KEY (id),
+    CONSTRAINT ck_review_completions_source CHECK (source IN ('learning_plan','quiz_miss','drill')),
+    CONSTRAINT fk_review_completions_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE skill_assessments (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -952,6 +965,12 @@ CREATE INDEX ix_resume_versions_user_id ON resume_versions (user_id);
 
 
 CREATE INDEX ix_resumes_user_id ON resumes (user_id);
+
+
+CREATE INDEX ix_review_completions_user_id ON review_completions (user_id);
+
+
+CREATE UNIQUE INDEX ux_review_completions_user_source_item_key ON review_completions (user_id, source, item_key);
 
 
 CREATE INDEX ix_skill_assessments_interview_id ON skill_assessments (interview_id);

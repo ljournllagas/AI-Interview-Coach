@@ -2162,6 +2162,54 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.ToTable("learning_recommendation_sources", (string)null);
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Progress.ReviewCompletion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<string>("ItemKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("item_key");
+
+                    b.Property<DateTimeOffset>("NextReviewAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_review_at");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("source");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_review_completions");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_review_completions_user_id");
+
+                    b.HasIndex("UserId", "Source", "ItemKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_review_completions_user_source_item_key");
+
+                    b.ToTable("review_completions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_review_completions_source", "source IN ('learning_plan','quiz_miss','drill')");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Progress.SkillAssessment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3361,6 +3409,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_learning_recommendation_sources_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Progress.ReviewCompletion", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_review_completions_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Progress.SkillAssessment", b =>
