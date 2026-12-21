@@ -522,6 +522,72 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
         return Ok(ToAttemptView(attempt, results));
     }
 
+    public async Task<DocumentOutcome<StudyQuizAnswerResultView>> CheckQuizAnswerAsync(
+        Guid lessonId,
+        StudyQuizAnswerInput? input,
+        CancellationToken ct)
+    {
+        var lesson = await db.StudyLessons
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == lessonId, ct);
+        if (lesson is null)
+        {
+            return Failed<StudyQuizAnswerResultView>(StudyErrors.LessonNotFound);
+        }
+
+        var quiz = ReadQuiz(lesson.Quiz);
+        if (quiz.Count == 0)
+        {
+            return Invalid<StudyQuizAnswerResultView>("questionId", "This lesson has no quiz to attempt.");
+        }
+
+        var questionId = input?.QuestionId?.Trim();
+        var question = quiz.FirstOrDefault(row => string.Equals(row.Id, questionId, StringComparison.Ordinal));
+        if (string.IsNullOrEmpty(questionId) || question is null)
+        {
+            return Invalid<StudyQuizAnswerResultView>("questionId", "Choose a quiz question.");
+        }
+
+        var selected = input?.SelectedOptionIndex;
+        if (selected is null || selected < 0 || selected >= question.Options.Count)
+        {
+            return Invalid<StudyQuizAnswerResultView>(
+                "selectedOptionIndex",
+                "Choose one listed option for this quiz question.");
+        }
+
+        return Ok(new StudyQuizAnswerResultView(
+            question.Id,
+            selected.Value,
+            question.CorrectOptionIndex,
+            selected.Value == question.CorrectOptionIndex,
+            question.Explanation ?? ""));
+    }
+
+    public async Task<DocumentOutcome<IReadOnlyList<StudyQuizAttemptView>>> ListQuizAttemptsAsync(
+        Guid lessonId,
+        CancellationToken ct)
+    {
+        var lessonExists = await db.StudyLessons
+            .AsNoTracking()
+            .AnyAsync(row => row.Id == lessonId, ct);
+        if (!lessonExists)
+        {
+            return Failed<IReadOnlyList<StudyQuizAttemptView>>(StudyErrors.LessonNotFound);
+        }
+
+        var attempts = await db.StudyQuizAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.StudyLessonId == lessonId)
+            .OrderByDescending(attempt => attempt.CreatedAt)
+            .ThenByDescending(attempt => attempt.Id)
+            .ToListAsync(ct);
+        var views = attempts
+            .Select(attempt => ToAttemptView(attempt, ReadAttemptResults(attempt)))
+            .ToList();
+        return Ok<IReadOnlyList<StudyQuizAttemptView>>(views);
+    }
+
     public async Task<DocumentOutcome<StudyQuizAttemptView>> ReadQuizAttemptAsync(
         Guid attemptId,
         CancellationToken ct)
@@ -856,8 +922,16 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             doc.CreatedAt,
             doc.UpdatedAt);
 
-    private static StudyAttemptSummaryView ToAttemptSummary(StudyQuizAttempt attempt) =>
-        new(attempt.Id, attempt.CorrectCount, attempt.TotalCount, attempt.CreatedAt);
+    private static StudyAttemptSummaryView ToAttemptSummary(StudyQuizAttempt attempt)
+    {
+        var results = ReadAttemptResults(attempt);
+        return new(
+            attempt.Id,
+            attempt.CorrectCount,
+            attempt.TotalCount,
+            attempt.CreatedAt,
+            MissedQuestionIds(results));
+    }
 
     private static StudyQuizAttemptView ToAttemptView(
         StudyQuizAttempt attempt,
@@ -868,7 +942,23 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             attempt.CorrectCount,
             attempt.TotalCount,
             results,
+            MissedQuestionIds(results),
             attempt.CreatedAt);
+
+    private static IReadOnlyList<string> MissedQuestionIds(IReadOnlyList<StudyQuizAnswerResultView> results)
+    {
+        var missed = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var result in results)
+        {
+            if (!result.Correct && !string.IsNullOrWhiteSpace(result.QuestionId) && seen.Add(result.QuestionId))
+            {
+                missed.Add(result.QuestionId);
+            }
+        }
+
+        return missed;
+    }
 
     internal static IReadOnlyList<StudyCitation> ReadCitations(string? json)
     {
@@ -896,16 +986,37 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
 
     private static IReadOnlyList<StudyQuizAnswerResultView> ReadAttemptResults(StudyQuizAttempt attempt)
     {
+        List<StudyQuizAnswerResultView?>? raw;
         try
         {
-            return JsonSerializer.Deserialize<IReadOnlyList<StudyQuizAnswerResultView>>(
-                attempt.Answers,
-                JsonOptions) ?? [];
+            raw = JsonSerializer.Deserialize<List<StudyQuizAnswerResultView?>>(attempt.Answers, JsonOptions);
         }
         catch (JsonException)
         {
             return [];
         }
+        catch (NotSupportedException)
+        {
+            return [];
+        }
+
+        if (raw is null)
+        {
+            return [];
+        }
+
+        var results = new List<StudyQuizAnswerResultView>(raw.Count);
+        foreach (var item in raw)
+        {
+            if (item is null || string.IsNullOrWhiteSpace(item.QuestionId))
+            {
+                continue;
+            }
+
+            results.Add(item with { QuestionId = item.QuestionId.Trim(), Explanation = item.Explanation ?? "" });
+        }
+
+        return results;
     }
 
     private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);

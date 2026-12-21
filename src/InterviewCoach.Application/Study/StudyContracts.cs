@@ -80,7 +80,8 @@ public sealed record StudyAttemptSummaryView(
     Guid Id,
     int CorrectCount,
     int TotalCount,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<string> MissedQuestionIds);
 
 public sealed record StudyLessonView(
     Guid Id,
@@ -135,6 +136,7 @@ public sealed record StudyQuizAttemptView(
     int CorrectCount,
     int TotalCount,
     IReadOnlyList<StudyQuizAnswerResultView> Results,
+    IReadOnlyList<string> MissedQuestionIds,
     DateTimeOffset CreatedAt);
 
 public sealed record StudyLessonModel(

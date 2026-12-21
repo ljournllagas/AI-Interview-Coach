@@ -414,6 +414,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.False(results[1].GetProperty("correct").GetBoolean());
         Assert.Equal(1, results[1].GetProperty("correctOptionIndex").GetInt32());
         Assert.Equal("Backoff spaces retries.", results[1].GetProperty("explanation").GetString());
+        Assert.Equal(new[] { "q2" }, ReadStrings(attemptBody.GetProperty("missedQuestionIds")));
 
         var attemptRead = await client.GetAsync($"/api/v1/study-quiz-attempts/{attemptId}", Ct);
         Assert.Equal(HttpStatusCode.OK, attemptRead.StatusCode);
@@ -426,6 +427,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         var completedAt = completed.GetProperty("completedAt").GetDateTimeOffset();
         Assert.Equal(1, completed.GetProperty("attemptCount").GetInt32());
         Assert.Equal(attemptId, completed.GetProperty("latestAttempt").GetProperty("id").GetGuid());
+        Assert.Equal(new[] { "q2" }, ReadStrings(completed.GetProperty("latestAttempt").GetProperty("missedQuestionIds")));
         var completeAgain = await ApiClient.SendAsync(
             client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/complete", token, null);
         Assert.Equal(HttpStatusCode.OK, completeAgain.StatusCode);
@@ -877,6 +879,548 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(0, await check.StudyLessons.CountAsync(Ct));
         Assert.Equal(0, await check.StudyReferenceDocs.CountAsync(Ct));
     }
+
+    [Fact]
+    public async Task Quiz_check_grades_without_persisting_or_leaking_keys()
+    {
+        using var host = factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var (workspaceId, lessonId) = await SeedQuizLessonAsync();
+
+        var workspaceBefore = await ApiClient.ReadJson(
+            await client.GetAsync($"/api/v1/study-workspaces/{workspaceId}", Ct));
+        var lessonBefore = await ApiClient.ReadJson(
+            await client.GetAsync($"/api/v1/study-lessons/{lessonId}", Ct));
+        foreach (var quizView in new[]
+        {
+            lessonBefore.GetProperty("quiz"),
+            workspaceBefore.GetProperty("lessons")[0].GetProperty("quiz"),
+        })
+        {
+            Assert.Equal(2, quizView.GetArrayLength());
+            Assert.False(quizView[0].TryGetProperty("correctOptionIndex", out _));
+            Assert.False(quizView[0].TryGetProperty("explanation", out _));
+        }
+
+        var correct = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-checks", token,
+            new { questionId = "q1", selectedOptionIndex = 0 });
+        Assert.Equal(HttpStatusCode.OK, correct.StatusCode);
+        var correctBody = await ApiClient.ReadJson(correct);
+        Assert.Equal(
+            new[] { "questionId", "selectedOptionIndex", "correctOptionIndex", "correct", "explanation" },
+            correctBody.EnumerateObject().Select(property => property.Name).ToArray());
+        Assert.Equal("q1", correctBody.GetProperty("questionId").GetString());
+        Assert.Equal(0, correctBody.GetProperty("selectedOptionIndex").GetInt32());
+        Assert.Equal(0, correctBody.GetProperty("correctOptionIndex").GetInt32());
+        Assert.True(correctBody.GetProperty("correct").GetBoolean());
+        Assert.Equal("It can retry deliveries.", correctBody.GetProperty("explanation").GetString());
+
+        var wrong = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-checks", token,
+            new { questionId = "q2", selectedOptionIndex = 0 });
+        Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+        var wrongBody = await ApiClient.ReadJson(wrong);
+        Assert.Equal("q2", wrongBody.GetProperty("questionId").GetString());
+        Assert.Equal(0, wrongBody.GetProperty("selectedOptionIndex").GetInt32());
+        Assert.Equal(1, wrongBody.GetProperty("correctOptionIndex").GetInt32());
+        Assert.False(wrongBody.GetProperty("correct").GetBoolean());
+        Assert.Equal("Backoff spaces retries.", wrongBody.GetProperty("explanation").GetString());
+
+        await using (var db = factory.CreateDbContext())
+        {
+            Assert.Equal(0, await db.StudyQuizAttempts.CountAsync(Ct));
+        }
+
+        var workspaceAfter = await ApiClient.ReadJson(
+            await client.GetAsync($"/api/v1/study-workspaces/{workspaceId}", Ct));
+        Assert.Equal(
+            workspaceBefore.GetProperty("updatedAt").GetDateTimeOffset(),
+            workspaceAfter.GetProperty("updatedAt").GetDateTimeOffset());
+        var lessonAfter = await ApiClient.ReadJson(
+            await client.GetAsync($"/api/v1/study-lessons/{lessonId}", Ct));
+        Assert.Equal(0, lessonAfter.GetProperty("attemptCount").GetInt32());
+        Assert.Equal(JsonValueKind.Null, lessonAfter.GetProperty("latestAttempt").ValueKind);
+        var history = await client.GetAsync($"/api/v1/study-lessons/{lessonId}/quiz-attempts", Ct);
+        Assert.Equal(HttpStatusCode.OK, history.StatusCode);
+        Assert.Equal(0, (await ApiClient.ReadJson(history)).GetArrayLength());
+
+        var missingLesson = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-lessons/{Guid.NewGuid()}/quiz-checks", token,
+            new { questionId = "q1", selectedOptionIndex = 0 });
+        Assert.Equal(HttpStatusCode.NotFound, missingLesson.StatusCode);
+        Assert.Equal(
+            "STUDY_LESSON_NOT_FOUND",
+            (await ApiClient.ReadJson(missingLesson)).GetProperty("code").GetString());
+
+        foreach (var storedQuiz in new[] { "[]", "{}" })
+        {
+            var (_, emptyLessonId) = await SeedQuizLessonAsync(storedQuiz);
+            var noQuiz = await ApiClient.SendAsync(
+                client, HttpMethod.Post, $"/api/v1/study-lessons/{emptyLessonId}/quiz-checks", token,
+                new { questionId = "q1", selectedOptionIndex = 0 });
+            Assert.Equal(HttpStatusCode.BadRequest, noQuiz.StatusCode);
+            Assert.Equal(
+                "This lesson has no quiz to attempt.",
+                (await ApiClient.ReadJson(noQuiz)).GetProperty("errors").GetProperty("questionId")[0].GetString());
+        }
+
+        foreach (var questionId in new string?[] { null, "   ", "missing" })
+        {
+            var invalidQuestion = await ApiClient.SendAsync(
+                client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-checks", token,
+                new { questionId, selectedOptionIndex = 0 });
+            Assert.Equal(HttpStatusCode.BadRequest, invalidQuestion.StatusCode);
+            Assert.Equal(
+                "Choose a quiz question.",
+                (await ApiClient.ReadJson(invalidQuestion)).GetProperty("errors").GetProperty("questionId")[0].GetString());
+        }
+
+        foreach (var selectedOptionIndex in new int?[] { null, -1, 3 })
+        {
+            var invalidOption = await ApiClient.SendAsync(
+                client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-checks", token,
+                new { questionId = "q1", selectedOptionIndex });
+            Assert.Equal(HttpStatusCode.BadRequest, invalidOption.StatusCode);
+            Assert.Equal(
+                "Choose one listed option for this quiz question.",
+                (await ApiClient.ReadJson(invalidOption)).GetProperty("errors").GetProperty("selectedOptionIndex")[0].GetString());
+        }
+
+        using (var anonymous = host.CreateClient())
+        {
+            var denied = await ApiClient.SendAsync(
+                anonymous, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-checks", null,
+                new { questionId = "q1", selectedOptionIndex = 0 });
+            Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        }
+
+        var noCsrf = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-checks", null,
+            new { questionId = "q1", selectedOptionIndex = 0 });
+        Assert.Equal(HttpStatusCode.BadRequest, noCsrf.StatusCode);
+    }
+
+    [Fact]
+    public async Task Quiz_attempt_history_is_ordered_and_tolerates_legacy_json()
+    {
+        using var host = factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var (workspaceId, lessonId) = await SeedQuizLessonAsync();
+
+        var attemptAResponse = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-attempts", token,
+            new
+            {
+                answers = new[]
+                {
+                    new { questionId = "q1", selectedOptionIndex = 0 },
+                    new { questionId = "q2", selectedOptionIndex = 0 },
+                },
+            });
+        Assert.Equal(HttpStatusCode.Created, attemptAResponse.StatusCode);
+        var attemptAId = (await ApiClient.ReadJson(attemptAResponse)).GetProperty("id").GetGuid();
+
+        var attemptBResponse = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-attempts", token,
+            new
+            {
+                answers = new[]
+                {
+                    new { questionId = "q1", selectedOptionIndex = 1 },
+                    new { questionId = "q2", selectedOptionIndex = 1 },
+                },
+            });
+        Assert.Equal(HttpStatusCode.Created, attemptBResponse.StatusCode);
+        var attemptBBody = await ApiClient.ReadJson(attemptBResponse);
+        var attemptBId = attemptBBody.GetProperty("id").GetGuid();
+        Assert.Equal(1, attemptBBody.GetProperty("correctCount").GetInt32());
+        Assert.Equal(2, attemptBBody.GetProperty("totalCount").GetInt32());
+        Assert.Equal(new[] { "q1" }, ReadStrings(attemptBBody.GetProperty("missedQuestionIds")));
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var older = DateTimeOffset.UtcNow.AddHours(-1);
+            await db.StudyQuizAttempts
+                .Where(attempt => attempt.Id == attemptAId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(attempt => attempt.CreatedAt, older), Ct);
+        }
+
+        var historyResponse = await client.GetAsync($"/api/v1/study-lessons/{lessonId}/quiz-attempts", Ct);
+        Assert.Equal(HttpStatusCode.OK, historyResponse.StatusCode);
+        var history = await ApiClient.ReadJson(historyResponse);
+        Assert.Equal(2, history.GetArrayLength());
+        var newest = history[0];
+        var oldest = history[1];
+        Assert.Equal(
+            new[] { "id", "studyLessonId", "correctCount", "totalCount", "results", "missedQuestionIds", "createdAt" },
+            newest.EnumerateObject().Select(property => property.Name).ToArray());
+        Assert.Equal(attemptBId, newest.GetProperty("id").GetGuid());
+        Assert.Equal(lessonId, newest.GetProperty("studyLessonId").GetGuid());
+        Assert.Equal(1, newest.GetProperty("correctCount").GetInt32());
+        Assert.Equal(2, newest.GetProperty("totalCount").GetInt32());
+        var newestResults = newest.GetProperty("results");
+        Assert.Equal(2, newestResults.GetArrayLength());
+        Assert.Equal("q1", newestResults[0].GetProperty("questionId").GetString());
+        Assert.Equal("q2", newestResults[1].GetProperty("questionId").GetString());
+        Assert.Equal(new[] { "q1" }, ReadStrings(newest.GetProperty("missedQuestionIds")));
+        Assert.Equal(attemptAId, oldest.GetProperty("id").GetGuid());
+        Assert.Equal(new[] { "q2" }, ReadStrings(oldest.GetProperty("missedQuestionIds")));
+
+        var attemptRead = await ApiClient.ReadJson(
+            await client.GetAsync($"/api/v1/study-quiz-attempts/{attemptBId}", Ct));
+        Assert.Equal(new[] { "q1" }, ReadStrings(attemptRead.GetProperty("missedQuestionIds")));
+
+        var workspace = await ApiClient.ReadJson(
+            await client.GetAsync($"/api/v1/study-workspaces/{workspaceId}", Ct));
+        var latestAttempt = workspace.GetProperty("lessons")[0].GetProperty("latestAttempt");
+        Assert.Equal(attemptBId, latestAttempt.GetProperty("id").GetGuid());
+        Assert.Equal(new[] { "q1" }, ReadStrings(latestAttempt.GetProperty("missedQuestionIds")));
+
+        var (_, emptyLessonId) = await SeedQuizLessonAsync();
+        var emptyHistory = await client.GetAsync($"/api/v1/study-lessons/{emptyLessonId}/quiz-attempts", Ct);
+        Assert.Equal(HttpStatusCode.OK, emptyHistory.StatusCode);
+        Assert.Equal(0, (await ApiClient.ReadJson(emptyHistory)).GetArrayLength());
+
+        async Task AssertNormalizedAsync(string answersJson, Action<JsonElement> assert)
+        {
+            await using (var db = factory.CreateDbContext())
+            {
+                await db.StudyQuizAttempts
+                    .Where(attempt => attempt.Id == attemptBId)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(attempt => attempt.Answers, answersJson), Ct);
+            }
+
+            var response = await client.GetAsync($"/api/v1/study-quiz-attempts/{attemptBId}", Ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await ApiClient.ReadJson(response);
+            Assert.Equal(1, body.GetProperty("correctCount").GetInt32());
+            Assert.Equal(2, body.GetProperty("totalCount").GetInt32());
+            assert(body);
+
+            var list = await ApiClient.ReadJson(
+                await client.GetAsync($"/api/v1/study-lessons/{lessonId}/quiz-attempts", Ct));
+            Assert.Equal(attemptBId, list[0].GetProperty("id").GetGuid());
+            Assert.Equal(1, list[0].GetProperty("correctCount").GetInt32());
+            Assert.Equal(2, list[0].GetProperty("totalCount").GetInt32());
+            assert(list[0]);
+        }
+
+        await AssertNormalizedAsync("null", body =>
+        {
+            Assert.Equal(0, body.GetProperty("results").GetArrayLength());
+            Assert.Equal(0, body.GetProperty("missedQuestionIds").GetArrayLength());
+        });
+
+        await AssertNormalizedAsync(
+            """[{"questionId":"q1","selectedOptionIndex":0,"correctOptionIndex":0,"correct":false,"explanation":"E"},null]""",
+            body =>
+            {
+                Assert.Equal(1, body.GetProperty("results").GetArrayLength());
+                Assert.Equal(new[] { "q1" }, ReadStrings(body.GetProperty("missedQuestionIds")));
+            });
+
+        await AssertNormalizedAsync(
+            """[{"questionId":null,"selectedOptionIndex":0,"correctOptionIndex":0,"correct":false,"explanation":"E"},{"questionId":"   ","selectedOptionIndex":0,"correctOptionIndex":0,"correct":false,"explanation":"E"},{"questionId":"q2","selectedOptionIndex":1,"correctOptionIndex":1,"correct":true,"explanation":"E"}]""",
+            body =>
+            {
+                var results = body.GetProperty("results");
+                Assert.Equal(1, results.GetArrayLength());
+                Assert.Equal("q2", results[0].GetProperty("questionId").GetString());
+                Assert.Equal(0, body.GetProperty("missedQuestionIds").GetArrayLength());
+            });
+
+        await AssertNormalizedAsync(
+            """[{"questionId":"  q1  ","selectedOptionIndex":0,"correctOptionIndex":0,"correct":false,"explanation":"E"}]""",
+            body =>
+            {
+                var results = body.GetProperty("results");
+                Assert.Equal(1, results.GetArrayLength());
+                Assert.Equal("q1", results[0].GetProperty("questionId").GetString());
+                Assert.Equal(new[] { "q1" }, ReadStrings(body.GetProperty("missedQuestionIds")));
+            });
+
+        await AssertNormalizedAsync(
+            """[{"questionId":"q2","selectedOptionIndex":1,"correctOptionIndex":1,"correct":true,"explanation":null}]""",
+            body =>
+            {
+                var results = body.GetProperty("results");
+                Assert.Equal(1, results.GetArrayLength());
+                Assert.Equal(string.Empty, results[0].GetProperty("explanation").GetString());
+                Assert.Equal(0, body.GetProperty("missedQuestionIds").GetArrayLength());
+            });
+
+        await AssertNormalizedAsync(
+            """[{"questionId":"q1","selectedOptionIndex":-2,"correctOptionIndex":99,"correct":false,"explanation":"E"}]""",
+            body =>
+            {
+                var results = body.GetProperty("results");
+                Assert.Equal(1, results.GetArrayLength());
+                Assert.Equal(-2, results[0].GetProperty("selectedOptionIndex").GetInt32());
+                Assert.Equal(99, results[0].GetProperty("correctOptionIndex").GetInt32());
+                Assert.False(results[0].GetProperty("correct").GetBoolean());
+                Assert.Equal(new[] { "q1" }, ReadStrings(body.GetProperty("missedQuestionIds")));
+            });
+
+        await AssertNormalizedAsync(
+            """[{"questionId":"q1","selectedOptionIndex":0,"correctOptionIndex":0,"correct":false,"explanation":"E"},{"questionId":"q2","selectedOptionIndex":1,"correctOptionIndex":1,"correct":true,"explanation":"E"},{"questionId":"q1","selectedOptionIndex":0,"correctOptionIndex":0,"correct":false,"explanation":"E"}]""",
+            body =>
+            {
+                Assert.Equal(3, body.GetProperty("results").GetArrayLength());
+                Assert.Equal(new[] { "q1" }, ReadStrings(body.GetProperty("missedQuestionIds")));
+            });
+
+        await AssertNormalizedAsync(
+            """[{"questionId":"q2","selectedOptionIndex":0,"correctOptionIndex":1,"correct":false,"explanation":"E"}]""",
+            body =>
+            {
+                var results = body.GetProperty("results");
+                Assert.Equal(1, results.GetArrayLength());
+                Assert.Equal("q2", results[0].GetProperty("questionId").GetString());
+                Assert.Equal(new[] { "q2" }, ReadStrings(body.GetProperty("missedQuestionIds")));
+            });
+
+        foreach (var scalarJson in new[] { "\"broken\"", "1", "{}", "null" })
+        {
+            await AssertNormalizedAsync(scalarJson, body =>
+            {
+                Assert.Equal(0, body.GetProperty("results").GetArrayLength());
+                Assert.Equal(0, body.GetProperty("missedQuestionIds").GetArrayLength());
+            });
+        }
+
+        var missingLesson = await client.GetAsync($"/api/v1/study-lessons/{Guid.NewGuid()}/quiz-attempts", Ct);
+        Assert.Equal(HttpStatusCode.NotFound, missingLesson.StatusCode);
+        Assert.Equal(
+            "STUDY_LESSON_NOT_FOUND",
+            (await ApiClient.ReadJson(missingLesson)).GetProperty("code").GetString());
+
+        using (var anonymous = host.CreateClient())
+        {
+            var denied = await anonymous.GetAsync($"/api/v1/study-lessons/{lessonId}/quiz-attempts", Ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Quiz_check_and_history_are_user_scoped()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: "quiz-isolation-a@example.test");
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: "quiz-isolation-b@example.test");
+
+        string competencyKey;
+        await using (var db = factory.CreateDbContext())
+        {
+            var profile = await db.CareerProfiles.AsNoTracking()
+                .SingleAsync(row => row.ProfileKey == "dotnet-backend-engineer", Ct);
+            var versionId = await db.CareerProfileVersions.AsNoTracking()
+                .Where(row => row.CareerProfileId == profile.Id
+                    && row.VersionNumber == profile.CurrentVersionNumber)
+                .Select(row => row.Id)
+                .SingleAsync(Ct);
+            competencyKey = await db.ProfileCompetencies.AsNoTracking()
+                .Where(row => row.CareerProfileVersionId == versionId)
+                .OrderBy(row => row.SortOrder)
+                .Select(row => row.Competency.CompetencyKey)
+                .FirstAsync(Ct);
+        }
+
+        var (_, lessonA) = await CreateGeneratedQuizLessonAsync(clientA, tokenA, ai, competencyKey);
+
+        var checkA = await ApiClient.SendAsync(
+            clientA, HttpMethod.Post, $"/api/v1/study-lessons/{lessonA}/quiz-checks", tokenA,
+            new { questionId = "q1", selectedOptionIndex = 0 });
+        Assert.Equal(HttpStatusCode.OK, checkA.StatusCode);
+
+        var attemptAResponse = await ApiClient.SendAsync(
+            clientA, HttpMethod.Post, $"/api/v1/study-lessons/{lessonA}/quiz-attempts", tokenA,
+            new
+            {
+                answers = new[]
+                {
+                    new { questionId = "q1", selectedOptionIndex = 0 },
+                    new { questionId = "q2", selectedOptionIndex = 0 },
+                },
+            });
+        Assert.Equal(HttpStatusCode.Created, attemptAResponse.StatusCode);
+        var attemptAId = (await ApiClient.ReadJson(attemptAResponse)).GetProperty("id").GetGuid();
+
+        var checkB = await ApiClient.SendAsync(
+            clientB, HttpMethod.Post, $"/api/v1/study-lessons/{lessonA}/quiz-checks", tokenB,
+            new { questionId = "q1", selectedOptionIndex = 0 });
+        Assert.Equal(HttpStatusCode.NotFound, checkB.StatusCode);
+        Assert.Equal(
+            "STUDY_LESSON_NOT_FOUND",
+            (await ApiClient.ReadJson(checkB)).GetProperty("code").GetString());
+
+        var historyB = await clientB.GetAsync($"/api/v1/study-lessons/{lessonA}/quiz-attempts", Ct);
+        Assert.Equal(HttpStatusCode.NotFound, historyB.StatusCode);
+        Assert.Equal(
+            "STUDY_LESSON_NOT_FOUND",
+            (await ApiClient.ReadJson(historyB)).GetProperty("code").GetString());
+
+        var attemptBRead = await clientB.GetAsync($"/api/v1/study-quiz-attempts/{attemptAId}", Ct);
+        Assert.Equal(HttpStatusCode.NotFound, attemptBRead.StatusCode);
+        Assert.Equal(
+            "STUDY_QUIZ_ATTEMPT_NOT_FOUND",
+            (await ApiClient.ReadJson(attemptBRead)).GetProperty("code").GetString());
+
+        var (_, lessonB) = await CreateGeneratedQuizLessonAsync(clientB, tokenB, ai, competencyKey);
+        var ownAttempt = await ApiClient.SendAsync(
+            clientB, HttpMethod.Post, $"/api/v1/study-lessons/{lessonB}/quiz-attempts", tokenB,
+            new
+            {
+                answers = new[]
+                {
+                    new { questionId = "q1", selectedOptionIndex = 0 },
+                    new { questionId = "q2", selectedOptionIndex = 1 },
+                },
+            });
+        Assert.Equal(HttpStatusCode.Created, ownAttempt.StatusCode);
+        var ownAttemptId = (await ApiClient.ReadJson(ownAttempt)).GetProperty("id").GetGuid();
+
+        var ownHistory = await ApiClient.ReadJson(
+            await clientB.GetAsync($"/api/v1/study-lessons/{lessonB}/quiz-attempts", Ct));
+        Assert.Equal(1, ownHistory.GetArrayLength());
+        Assert.Equal(ownAttemptId, ownHistory[0].GetProperty("id").GetGuid());
+        Assert.NotEqual(attemptAId, ownHistory[0].GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task Quiz_attempt_submission_rejects_duplicate_extra_and_incomplete_answers()
+    {
+        using var host = factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var (_, lessonId) = await SeedQuizLessonAsync();
+
+        var duplicate = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-attempts", token,
+            new
+            {
+                answers = new[]
+                {
+                    new { questionId = "q1", selectedOptionIndex = 0 },
+                    new { questionId = "q1", selectedOptionIndex = 1 },
+                },
+            });
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.True((await ApiClient.ReadJson(duplicate)).GetProperty("errors").TryGetProperty("answers", out _));
+
+        var extra = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-attempts", token,
+            new
+            {
+                answers = new[]
+                {
+                    new { questionId = "q1", selectedOptionIndex = 0 },
+                    new { questionId = "q2", selectedOptionIndex = 1 },
+                    new { questionId = "q3", selectedOptionIndex = 0 },
+                },
+            });
+        Assert.Equal(HttpStatusCode.BadRequest, extra.StatusCode);
+        Assert.True((await ApiClient.ReadJson(extra)).GetProperty("errors").TryGetProperty("answers", out _));
+
+        var incomplete = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-attempts", token,
+            new { answers = new[] { new { questionId = "q1", selectedOptionIndex = 0 } } });
+        Assert.Equal(HttpStatusCode.BadRequest, incomplete.StatusCode);
+        Assert.True((await ApiClient.ReadJson(incomplete)).GetProperty("errors").TryGetProperty("answers", out _));
+
+        await using var db = factory.CreateDbContext();
+        Assert.Equal(0, await db.StudyQuizAttempts.CountAsync(Ct));
+    }
+
+    private async Task<(Guid WorkspaceId, Guid LessonId)> SeedQuizLessonAsync(string? quizJson = null)
+    {
+        await using var db = factory.CreateDbContext();
+        var now = DateTimeOffset.UtcNow;
+        var workspace = new StudyWorkspace
+        {
+            Id = Guid.NewGuid(),
+            Topic = "Queues",
+            MissionMarkdown = "Mission",
+            NotesMarkdown = "",
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        var lesson = new StudyLesson
+        {
+            Id = Guid.NewGuid(),
+            StudyWorkspaceId = workspace.Id,
+            LessonNumber = 1,
+            Title = "Delivery semantics",
+            MissionTie = "Tie",
+            OneWin = "Win",
+            BodyMarkdown = "Body",
+            Citations = "[]",
+            FollowUpReminder = "Review tomorrow.",
+            Quiz = quizJson ?? JsonSerializer.Serialize(new[]
+            {
+                new StoredStudyQuizQuestion(
+                    "q1", "What does at-least-once mean?", ["Possible duplicates", "Never delivered", "Exactly once"], 0, "It can retry deliveries."),
+                new StoredStudyQuizQuestion(
+                    "q2", "Name the retry pattern.", ["No retry", "Exponential backoff", "Always fail"], 1, "Backoff spaces retries."),
+            }),
+            PromptVersion = "study-lesson-1",
+            ModelId = "test-reasoning",
+            InputHash = new string('b', 64),
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.StudyWorkspaces.Add(workspace);
+        db.StudyLessons.Add(lesson);
+        await db.SaveChangesAsync(Ct);
+        return (workspace.Id, lesson.Id);
+    }
+
+    private async Task<(Guid WorkspaceId, Guid LessonId)> CreateGeneratedQuizLessonAsync(
+        HttpClient client,
+        string token,
+        FakeAiProvider ai,
+        string competencyKey)
+    {
+        var profileSelection = await ApiClient.SendAsync(
+            client, HttpMethod.Put, "/api/v1/career-profile-selections", token,
+            new { profileKeys = new[] { "dotnet-backend-engineer" }, primaryProfileKey = "dotnet-backend-engineer" });
+        Assert.Equal(HttpStatusCode.OK, profileSelection.StatusCode);
+
+        var consent = await ApiClient.SendAsync(
+            client, HttpMethod.Post, "/api/v1/settings/consent", token,
+            new { version = "2026-12-19-user-keys" });
+        Assert.Equal(HttpStatusCode.NoContent, consent.StatusCode);
+
+        var create = await ApiClient.SendAsync(
+            client, HttpMethod.Post, "/api/v1/study-workspaces", token,
+            new { careerProfileKey = "dotnet-backend-engineer", competencyKey });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var workspace = await ApiClient.ReadJson(create);
+        var workspaceId = workspace.GetProperty("id").GetGuid();
+        var primaryResourceId = workspace.GetProperty("resources")[0].GetProperty("id").GetGuid();
+
+        ai.Respond = _ => new StudyLessonModel(
+            "Competency lesson",
+            "Ties the lesson to the selected competency.",
+            "Explain one core idea.",
+            "## Lesson\nGrounded in the seeded resources.",
+            primaryResourceId.ToString("D"),
+            [new StudyCitationModel(primaryResourceId.ToString("D"))],
+            "Review tomorrow.",
+            [
+                new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
+                new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+            ]);
+
+        var lessonResponse = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
+        Assert.Equal(HttpStatusCode.Created, lessonResponse.StatusCode);
+        var lessonId = (await ApiClient.ReadJson(lessonResponse)).GetProperty("id").GetGuid();
+        return (workspaceId, lessonId);
+    }
+
+    private static string[] ReadStrings(JsonElement array) =>
+        array.EnumerateArray().Select(item => item.GetString()!).ToArray();
 
     private static HttpRequestMessage NewRequest(HttpMethod method, string path, string token)
     {
