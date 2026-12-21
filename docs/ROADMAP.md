@@ -119,6 +119,14 @@
 - [x] Web lesson style/focus controls sharing existing disabled reasons and JSON-body-only-when-set behavior, inline workspace rename reusing `PUT` with focus restoration and `router.refresh`, and workspace delete via the shared `DeleteDialog` with `router.push("/study")`.
 - [x] Unit/integration/web/e2e regressions (options/binding/validation/prompt/grounding, old-consent outdated, rename/preservation, delete cascade across every study child table, two-user isolation, auth/antiforgery, outline, controls, rename/delete UI), documentation updates and full gates with no schema or migration change.
 
+## Phase 13 - Spaced-review queue ("Today's review") (Done)
+
+- [x] User-owned `review_completions` entity/configuration, `AddReviewCompletions` migration (schema version 2.3), `IUserOwned` filter/export/deletion/test-reset/replay coverage, and schema docs with orphan-row cleanup scope.
+- [x] `ReviewQueueRules` canonical source/item keys, Asia/Manila `today`, deterministic round-robin 5-item selection, `LearningPlanRules.ReviewInterval` extraction and completion-aware `ComputeMastery` `lastReviewedAt`, plus shared `StudyService` attempt/link helpers and drill catalog titles mirrored in the parity test.
+- [x] Authenticated `GET /api/v1/review` (due learning plan, latest-attempt quiz misses without answer leaks, needs-practice drills, full counts, future plan `nextReviewAt`) and `POST /api/v1/review/complete` (validation/canonicalization, 404 `REVIEW_ITEM_NOT_FOUND`, idempotent replay, rescheduling, concurrency, no writes outside `review_completions`), with Progress next-review timing integration.
+- [x] Dashboard `Due for review` card, `/review` `Today's review` board with key-free and AI-blocked actions plus completion announcements, nav titles/Dashboard match, `/drills?drill=` focus, and unit/integration/web/accessibility tests plus e2e baseline.
+- [x] Docs updated (`API_SPEC`, `SECURITY_PRIVACY`, `PRODUCT_SPEC`, `DESIGN_SYSTEM`, `GLOSSARY`, `DECISION_LOG` D-101, `DATABASE_SCHEMA`, schema.sql, `ROADMAP`, handoff) with full gates.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).

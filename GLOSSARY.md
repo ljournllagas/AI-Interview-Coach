@@ -172,6 +172,14 @@ _Avoid_: Practice Drill, mock interview
 A user's saved `Needs more practice`/`Solid`/`Strong` self-rating for one Interview Drill on one Career Profile, stored per user (`interview_drill_progress`) for cross-device continuity and review; it is never mastery, Proficiency or Prep Brief evidence.
 _Avoid_: Proficiency score, mastery level, grade
 
+**Today's Review**:
+The Dashboard `Due for review` card and `/review` queue showing up to five mixed due items — due Learning Plan competencies, questions missed in each lesson's latest quiz attempt, and Interview Drills rated `Needs more practice` — with full due counts, a Manila `today` date, links to Practice/Study/lesson/drill and a `Mark reviewed` action; in-app only, key-free, and never mastery or Proficiency evidence.
+_Avoid_: Spaced repetition system, flashcard deck, reminder job
+
+**Review Completion**:
+A user's saved `review_completions` record that one Today's Review item was marked reviewed, storing only the source (`learning_plan`, `quiz_miss` or `drill`), an opaque canonical item key and completed/next-review timestamps; scheduling uses the existing 1/2/7-day Learning Plan rules or 2-day weak-item rules, and it is timing data only, never mastery, Proficiency or Prep Brief evidence.
+_Avoid_: Mastery evidence, quiz result, grade
+
 **Coding Feedback**:
 AI coaching feedback stored on one Coding Attempt, containing a bounded summary, likely cause, suggestions and next steps; generated only on explicit consent-gated request, job-grounded in the active Prep Brief's job/resume/focus context when launched from one, and summarized (never raw code) into Prep Brief evidence.
 _Avoid_: Code verdict, AI grade
