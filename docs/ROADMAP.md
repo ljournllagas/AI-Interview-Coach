@@ -197,6 +197,14 @@
 - [x] Wired the diff into per-question report feedback immediately after `Stronger answer` as a gated sibling, Practice Drill before-and-after under `What the new answer adds` after the two-answer grid, and the standalone evaluated drill immediately after `Stronger answer`, leaving existing answers, scores, evidence, buttons and print behavior unchanged.
 - [x] Added helper, component, report and practice tests and updated `DESIGN_SYSTEM`, `DECISION_LOG` D-109/2.19.0 and the round-2 handoff row; full gates (`npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`) pass with no backend/schema/API/AI/consent/persistence/package change.
 
+## Phase 22 - Today's Review active-recall cards (Done)
+
+- [x] Added additive read-only review queue content: `quizQuestion { prompt, options }` for `quiz_miss` items (never answer keys, selected answers, results or explanations) and `prepBankContent { modelAnswer, rubricSignal, source { title, publisher, url } }` for `prep_bank` items (never drafts or saved flags), null for other sources, with counts, 5-item cap, scheduling and read-only/user-scoped behavior unchanged.
+- [x] Added defensive web normalization for the optional recall fields (trim/validate valid content, invalid or missing becomes null without throwing).
+- [x] Added shared `ReviewRecallCard` with quiz recall (existing non-persisting quiz-check POST, feedback, explanation, Try again, failure alert), Prep Bank recall (lazy progress load, reveal model answer/rubric signal/source, rating and bookmark PUTs preserving loaded drafts, scoped alerts) and Interview Drill recall (catalog prompt, lazy progress load, progressive key points then model outline reveal with reset on hide, rating buttons and alert).
+- [x] Wired recall cards into `ReviewQueueBoard` with a request-guarded queue refresh after successful non-`needs-practice` Prep Bank/drill ratings so no-longer-due items disappear; `Mark reviewed`, completion announcements and Dashboard's compact `ReviewQueueCard` remain unchanged.
+- [x] Added integration, normalization, component and board tests and updated docs (`API_SPEC`, `PRODUCT_SPEC`, `DESIGN_SYSTEM`, `SECURITY_PRIVACY`, `GLOSSARY`, `DECISION_LOG` D-110/2.20.0, handoff) with no schema/migration/new endpoint/persisted data/AI/consent/package change.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).

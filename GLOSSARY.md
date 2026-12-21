@@ -185,7 +185,7 @@ A user's saved `Needs more practice`/`Solid`/`Strong` self-rating for one Interv
 _Avoid_: Proficiency score, mastery level, grade
 
 **Today's Review**:
-The Dashboard `Due for review` card and `/review` queue showing up to five mixed due items — due Learning Plan competencies, questions missed in each lesson's latest quiz attempt, Interview Drills rated `Needs more practice`, and Interview Prep Bank questions rated `Needs practice` — with full due counts, a Manila `today` date, links to Practice/Study/lesson/drill/Prep Bank question and a `Mark reviewed` action; in-app only, key-free, and never mastery or Proficiency evidence.
+The Dashboard `Due for review` card and `/review` queue showing up to five mixed due items — due Learning Plan competencies, questions missed in each lesson's latest quiz attempt, Interview Drills rated `Needs more practice`, and Interview Prep Bank questions rated `Needs practice` — with full due counts, a Manila `today` date, links to Practice/Study/lesson/drill/Prep Bank question, in-place key-free recall practice (quiz non-persisting checks with prompt/options, Prep Bank reveal/rating/bookmark, Interview Drill progressive key-points/model-outline reveal and rating) and a `Mark reviewed` action; in-app only, key-free, and never mastery or Proficiency evidence.
 _Avoid_: Spaced repetition system, flashcard deck, reminder job
 
 **Review Completion**:
