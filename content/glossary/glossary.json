@@ -728,6 +728,754 @@
       "sourceQuestionIds": [
         "dotnet-backend-engineer:dotnet.azure-services:junior:1"
       ]
+    },
+    {
+      "id": "cloud-reference-architecture",
+      "term": "Solution architecture and design trade-offs",
+      "aliases": [],
+      "definition": "Designing cloud solutions with patterns that balance function, availability, security, cost and operational complexity.",
+      "example": "A design review compares two queue patterns and picks the simpler one with one region.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.reference-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.reference-architecture:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-azure-platform-services",
+      "term": "Azure platform services and integration",
+      "aliases": [],
+      "definition": "Selecting and connecting Azure platform, serverless, messaging and managed database services for backend workloads.",
+      "example": "An API stores uploads in blob storage and posts a message for a worker.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.azure-platform-services"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.azure-platform-services:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-resilience-dr",
+      "term": "Resilience, high availability, and disaster recovery",
+      "aliases": [],
+      "definition": "Designing for zone and region failures with recovery goals and graceful degradation across dependencies.",
+      "example": "A service runs in two zones and falls back to a read-only mode when one zone fails.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.resilience-dr"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.resilience-dr:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-network-architecture",
+      "term": "Cloud networking and connectivity",
+      "aliases": [],
+      "definition": "Designing virtual networks, private endpoints, hybrid links, DNS and secure traffic flows between systems.",
+      "example": "A private endpoint keeps database traffic inside the virtual network.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.network-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.network-architecture:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-identity-governance",
+      "term": "Identity, landing zones, and governance",
+      "aliases": [],
+      "definition": "Setting cloud identity, landing zones, policy guardrails and least-privilege access across subscriptions and environments.",
+      "example": "A policy blocks public storage accounts in every production subscription.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.identity-governance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.identity-governance:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-zero-trust-security",
+      "term": "Zero trust and data protection",
+      "aliases": [],
+      "definition": "Applying zero-trust checks, encryption, key management and security posture controls to cloud data and services.",
+      "example": "Each service proves its identity before it reads another service data.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.zero-trust-security"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.zero-trust-security:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-data-architecture",
+      "term": "Data architecture for solutions",
+      "aliases": [],
+      "definition": "Choosing data stores, integration patterns and consistency models so operational, analytics and AI workloads share data safely.",
+      "example": "A team sends order events to a warehouse and keeps writes in the operational store.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.data-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.data-architecture:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-integration-api-architecture",
+      "term": "Integration and API architecture",
+      "aliases": [],
+      "definition": "Designing API contracts, versioning, event flows and service boundaries that evolve without breaking consumers.",
+      "example": "A new order field stays optional so old clients keep working after release.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.integration-api-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.integration-api-architecture:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-ai-solution-architecture",
+      "term": "AI and agent solution architecture",
+      "aliases": [],
+      "definition": "Adding model, retrieval and agent features with safe search, tool permissions, guardrails and cost limits.",
+      "example": "An assistant reads only approved documents and asks before it books a meeting.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.ai-solution-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.ai-solution-architecture:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-cost-finops",
+      "term": "Cost optimization and FinOps",
+      "aliases": [],
+      "definition": "Modeling cloud costs, right-sizing resources, tagging spend and building FinOps checks and unit-cost accountability.",
+      "example": "A budget alert flags a test environment that runs large instances overnight.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.cost-finops"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.cost-finops:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-operability-slo",
+      "term": "Operability, observability, and SLOs",
+      "aliases": [],
+      "definition": "Building observable systems with clear indicators, targets, error budgets, tracing and useful alerts.",
+      "example": "An alert fires on a slow checkout rate before customers report the issue.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.operability-slo"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.operability-slo:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-performance-scalability",
+      "term": "Performance, capacity, and scalability",
+      "aliases": [],
+      "definition": "Planning capacity, scaling, caching and rate limits to meet performance targets at a sustainable cost.",
+      "example": "Autoscaling adds workers when the queue depth grows during a sale.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.performance-scalability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.performance-scalability:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-modernization-migration",
+      "term": "Application modernization and migration",
+      "aliases": [],
+      "definition": "Choosing migration strategies, modernizing legacy applications and planning staged cutovers with controlled risk.",
+      "example": "A team moves one workload at a time and runs old and new systems side by side.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.modernization-migration"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.modernization-migration:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-architecture-governance",
+      "term": "Architecture governance and decisions",
+      "aliases": [],
+      "definition": "Running architecture reviews, recording decisions, applying well-architected checks and keeping a technical roadmap.",
+      "example": "A decision record explains why the team chose a managed queue over a custom broker.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.architecture-governance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.architecture-governance:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-stakeholder-leadership",
+      "term": "Technical leadership and stakeholder alignment",
+      "aliases": [],
+      "definition": "Explaining architecture trade-offs to leaders, guiding decisions and coaching delivery teams.",
+      "example": "A short brief shows the cost and risk behind each design option.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.stakeholder-leadership"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.stakeholder-leadership:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-delivery-engineering",
+      "term": "CI/CD, IaC, and release engineering",
+      "aliases": [],
+      "definition": "Designing infrastructure as code, GitOps, deployment pipelines and safe release practices for cloud workloads.",
+      "example": "Every environment comes from the same template and a pull request shows the planned change.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.delivery-engineering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.delivery-engineering:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-quality-test-strategy",
+      "term": "Quality and test strategy",
+      "aliases": [],
+      "definition": "Defining test levels, non-functional tests, integration coverage and quality gates for solution delivery.",
+      "example": "A release gate runs contract tests and security checks before deployment.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.quality-test-strategy"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.quality-test-strategy:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-ai-assisted-engineering",
+      "term": "AI-assisted engineering and governance",
+      "aliases": [],
+      "definition": "Adopting coding tools and AI features with clear policy, evaluation and human accountability.",
+      "example": "A team reviews generated code with the same checks as human code.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.ai-assisted-engineering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.ai-assisted-engineering:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-ai-agent-landing-zone",
+      "term": "AI agent landing zones and guardrails",
+      "aliases": [],
+      "definition": "Designing cloud landing zones for agents with identity, network isolation, policy, data limits and guardrails.",
+      "example": "An agent runs in an isolated subscription with no access to customer secrets.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.ai-agent-landing-zone"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.ai-agent-landing-zone:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-multi-region-ai-resilience",
+      "term": "Multi-region AI resilience and failover",
+      "aliases": [],
+      "definition": "Designing resilient multi-region model workloads with failover, data residency, identity, capacity and outage tests.",
+      "example": "Failover sends traffic to a second region when model capacity drops.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.multi-region-ai-resilience"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.multi-region-ai-resilience:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-sustainability-cost-design",
+      "term": "Sustainable and carbon-aware cloud design",
+      "aliases": [],
+      "definition": "Designing workloads for cost and carbon efficiency with right-sizing, scheduling, region choice and caching.",
+      "example": "Batch jobs run in a low-carbon region during off-peak hours.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.sustainability-cost-design"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.sustainability-cost-design:junior:1"
+      ]
+    },
+    {
+      "id": "cloud-confidential-computing-sovereignty",
+      "term": "Confidential computing and data sovereignty",
+      "aliases": [],
+      "definition": "Protecting sensitive data in use with confidential computing, residency, key ownership and sovereign cloud controls.",
+      "example": "A key stays in a customer-controlled vault while a workload processes records.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.confidential-computing-sovereignty"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.confidential-computing-sovereignty:junior:1"
+      ]
+    },
+    {
+      "id": "data-dimensional-modeling",
+      "term": "Dimensional and analytical modeling",
+      "aliases": [],
+      "definition": "Modeling facts, dimensions, slowly changing history and point-in-time reporting so analytics answers stay correct.",
+      "example": "A sales fact table stores one row per order line with keys to date and product.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.dimensional-modeling"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.dimensional-modeling:junior:1"
+      ]
+    },
+    {
+      "id": "data-lakehouse-storage",
+      "term": "Lakehouse and storage architecture",
+      "aliases": [],
+      "definition": "Designing lakehouse, columnar, partitioned and schema-evolving storage layouts for scalable analytics.",
+      "example": "A team partitions event files by date and compacts small files each night.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.lakehouse-storage"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.lakehouse-storage:junior:1"
+      ]
+    },
+    {
+      "id": "data-streaming-ingestion",
+      "term": "Batch and streaming ingestion",
+      "aliases": [],
+      "definition": "Ingesting data with ETL, ELT, change data capture, event streams and reliable connectors.",
+      "example": "A connector captures order changes and streams them to the warehouse in seconds.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.streaming-ingestion"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.streaming-ingestion:junior:1"
+      ]
+    },
+    {
+      "id": "data-pipeline-orchestration",
+      "term": "Pipeline orchestration and scheduling",
+      "aliases": [],
+      "definition": "Orchestrating pipelines with dependency-aware schedules, idempotent runs, backfills and transformation workflows.",
+      "example": "A failed nightly task reruns only its missing step after the upstream data arrives.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.pipeline-orchestration"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.pipeline-orchestration:junior:1"
+      ]
+    },
+    {
+      "id": "data-batch-distributed-processing",
+      "term": "Distributed data processing",
+      "aliases": [],
+      "definition": "Processing large datasets with Spark and SQL while diagnosing skew, shuffle and resource problems.",
+      "example": "A join skews on one hot key and a salting step spreads the work.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.batch-distributed-processing"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.batch-distributed-processing:junior:1"
+      ]
+    },
+    {
+      "id": "data-transformation-semantics",
+      "term": "Transformation logic and data contracts",
+      "aliases": [],
+      "definition": "Writing correct SQL and dbt transformations with tuning, column contracts and portable data formats.",
+      "example": "A model test rejects a null customer key before the table reaches a dashboard.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.transformation-semantics"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.transformation-semantics:junior:1"
+      ]
+    },
+    {
+      "id": "data-data-quality",
+      "term": "Data quality and observability",
+      "aliases": [],
+      "definition": "Defining quality dimensions, tests, freshness, volume checks, lineage and anomaly detection for trustworthy data.",
+      "example": "A freshness check alerts the team when a table lags by more than an hour.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.data-quality"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.data-quality:junior:1"
+      ]
+    },
+    {
+      "id": "data-governance-catalog",
+      "term": "Data governance and cataloging",
+      "aliases": [],
+      "definition": "Governing data with catalogs, metadata, classification, privacy controls and enforceable retention rules.",
+      "example": "A catalog tag marks a table as personal data and limits who can query it.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.governance-catalog"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.governance-catalog:junior:1"
+      ]
+    },
+    {
+      "id": "data-security-access",
+      "term": "Data security and access control",
+      "aliases": [],
+      "definition": "Protecting data with least-privilege access, row and column controls, masking, encryption and secret management.",
+      "example": "A support role sees masked card numbers while finance sees the full value.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.security-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.security-access:junior:1"
+      ]
+    },
+    {
+      "id": "data-analytics-serving",
+      "term": "Analytics and semantic layer",
+      "aliases": [],
+      "definition": "Serving trusted analytics with semantic layers, marts, OLAP models and efficient dashboard queries.",
+      "example": "A shared revenue metric lives in one semantic model for every dashboard.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.analytics-serving"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.analytics-serving:junior:1"
+      ]
+    },
+    {
+      "id": "data-ml-data-readiness",
+      "term": "ML and AI data readiness",
+      "aliases": [],
+      "definition": "Preparing features, feature stores, embedding pipelines and retrieval data for consistent and fresh model inputs.",
+      "example": "Training and serving jobs read the same feature definition from one store.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.ml-data-readiness"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.ml-data-readiness:junior:1"
+      ]
+    },
+    {
+      "id": "data-realtime-analytics",
+      "term": "Real-time analytics and event data",
+      "aliases": [],
+      "definition": "Designing near-real-time aggregates, event streams, materialized views and dashboards from event data.",
+      "example": "A materialized view updates an operations dashboard as shipment events arrive.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.realtime-analytics"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.realtime-analytics:junior:1"
+      ]
+    },
+    {
+      "id": "data-pipeline-reliability",
+      "term": "Pipeline reliability and operations",
+      "aliases": [],
+      "definition": "Running pipelines with monitoring, backfills, incident response, service indicators and root-cause analysis.",
+      "example": "A runbook walks the team through replaying a failed load from the source.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.pipeline-reliability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.pipeline-reliability:junior:1"
+      ]
+    },
+    {
+      "id": "data-warehouse-performance-cost",
+      "term": "Warehouse performance and cost",
+      "aliases": [],
+      "definition": "Tuning warehouse queries, compute and storage lifecycle to control spend and keep analytics responsive.",
+      "example": "Query pruning skips old partitions and cuts warehouse credit spend.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.warehouse-performance-cost"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.warehouse-performance-cost:junior:1"
+      ]
+    },
+    {
+      "id": "data-dataops",
+      "term": "DataOps, CI/CD, and infrastructure",
+      "aliases": [],
+      "definition": "Applying version control, pipelines, infrastructure as code, tests and DataOps practices to analytics code.",
+      "example": "A pull request runs SQL tests before it deploys a new transformation.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.dataops"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.dataops:junior:1"
+      ]
+    },
+    {
+      "id": "data-data-architecture",
+      "term": "Data architecture and integration",
+      "aliases": [],
+      "definition": "Designing data architecture, integration patterns, event flows, master data and APIs across systems.",
+      "example": "A customer master service sends change events to order and billing systems.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.data-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.data-architecture:junior:1"
+      ]
+    },
+    {
+      "id": "data-ai-assisted-data-engineering",
+      "term": "AI-assisted data engineering",
+      "aliases": [],
+      "definition": "Using model and agent help in pipelines with contracts, validation, approvals and monitoring.",
+      "example": "A generated mapping passes schema checks and a reviewer accepts it before deploy.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.ai-assisted-data-engineering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.ai-assisted-data-engineering:junior:1"
+      ]
+    },
+    {
+      "id": "data-stakeholder-delivery",
+      "term": "Requirements and stakeholder communication",
+      "aliases": [],
+      "definition": "Discovering requirements, explaining data trade-offs and documenting solutions for business and technical audiences.",
+      "example": "A short design note lists the reporting needs and the chosen trade-offs.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.stakeholder-delivery"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.stakeholder-delivery:junior:1"
+      ]
+    },
+    {
+      "id": "data-data-contracts-mesh",
+      "term": "Data contracts and federated ownership",
+      "aliases": [],
+      "definition": "Defining enforceable data contracts and ownership boundaries so producers and consumers evolve pipelines safely.",
+      "example": "A producer runs contract checks before it publishes a changed event schema.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.data-contracts-mesh"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.data-contracts-mesh:junior:1"
+      ]
+    },
+    {
+      "id": "data-streaming-late-data-reconciliation",
+      "term": "Late data and streaming reconciliation",
+      "aliases": [],
+      "definition": "Handling late, duplicate and out-of-order events with watermarks, reconciliation windows and backfills.",
+      "example": "A reconciliation job corrects totals when a delayed shipment event arrives the next day.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.streaming-late-data-reconciliation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.streaming-late-data-reconciliation:junior:1"
+      ]
+    },
+    {
+      "id": "data-data-product-strategy",
+      "term": "Data product strategy and adoption",
+      "aliases": [],
+      "definition": "Treating data as a product with discovery, service levels, adoption metrics, privacy limits and lifecycle ownership.",
+      "example": "A data product page lists its owner, update schedule and known limits.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.data-product-strategy"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.data-product-strategy:junior:1"
+      ]
+    },
+    {
+      "id": "data-warehouse-finops-governance",
+      "term": "Warehouse FinOps and workload governance",
+      "aliases": [],
+      "definition": "Controlling warehouse cost and contention with workload classes, quotas, chargeback, tuning and lifecycle policies.",
+      "example": "Finance dashboards run in a low-priority class so they never starve ingestion.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.warehouse-finops-governance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.warehouse-finops-governance:junior:1"
+      ]
     }
   ]
 }

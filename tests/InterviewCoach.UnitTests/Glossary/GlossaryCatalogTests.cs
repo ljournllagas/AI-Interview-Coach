@@ -13,7 +13,13 @@ namespace InterviewCoach.UnitTests.Glossary;
 public sealed partial class GlossaryCatalogTests
 {
     private const string ResourcePrefix = "InterviewCoach.Infrastructure.Glossary.GlossarySeeds.";
-    private static readonly string[] AuthoredProfileKeys = ["ai-engineer", "dotnet-backend-engineer"];
+    private static readonly string[] AuthoredProfileKeys =
+    [
+        "ai-engineer",
+        "cloud-solutions-architect",
+        "data-engineer",
+        "dotnet-backend-engineer",
+    ];
     private static readonly string[] DelimiterChars = ["*", "_", "~", "`", "[", "]", "(", ")", "<", ">", "|", "#", "\\"];
     private static readonly string[] PlaceholderTokens = ["TBD", "TODO", "FIXME", "TBA", "placeholder", "lorem", "ipsum"];
     private static readonly string[] PlaceholderPatterns = ["{{", "}}", "${", "<%", "%>", "example.com"];
