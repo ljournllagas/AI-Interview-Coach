@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10 (from main)
 
 **Goal:** Make Guided Study workspaces easier to navigate and manage without adding schema: add a compact lesson outline with completion, latest quiz score and jump links; let users guide the next generated lesson with one style option (simpler, deeper, more examples, shorter) and an optional bounded sub-topic focus that stays grounded in the same saved resources, validation and citations; bump the lesson prompt version to `study-lesson-3` and the AI consent version for the new user-authored focus text; add workspace rename in the workspace UI using the existing `PUT` contract; add workspace delete in the UI behind the shared accessible confirm dialog using the existing `DELETE` route; and confirm generation controls keep their disabled reasons. Per-lesson quiz attempt history is already delivered by feature #5 (D-098) and is reused unchanged.
 
