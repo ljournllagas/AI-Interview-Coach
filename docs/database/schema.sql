@@ -579,25 +579,6 @@ CREATE TABLE interview_transcript_segments (
 );
 
 
-CREATE TABLE interview_turn_hints (
-    id uuid NOT NULL DEFAULT (gen_random_uuid()),
-    user_id uuid NOT NULL,
-    interview_id uuid NOT NULL,
-    turn_id uuid NOT NULL,
-    hint_id uuid NOT NULL,
-    level smallint NOT NULL,
-    text character varying(1600) NOT NULL,
-    prompt_version character varying(40) NOT NULL,
-    model_id character varying(120) NOT NULL,
-    created_at timestamp with time zone NOT NULL,
-    CONSTRAINT pk_interview_turn_hints PRIMARY KEY (id),
-    CONSTRAINT ck_interview_turn_hints_level CHECK (level BETWEEN 1 AND 3),
-    CONSTRAINT fk_interview_turn_hints_interview_turns_turn_id FOREIGN KEY (turn_id) REFERENCES interview_turns (id) ON DELETE CASCADE,
-    CONSTRAINT fk_interview_turn_hints_interviews_interview_id FOREIGN KEY (interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
-    CONSTRAINT fk_interview_turn_hints_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-);
-
-
 CREATE TABLE interview_turns (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -614,6 +595,25 @@ CREATE TABLE interview_turns (
     CONSTRAINT pk_interview_turns PRIMARY KEY (id),
     CONSTRAINT fk_interview_turns_interviews_interview_id FOREIGN KEY (interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
     CONSTRAINT fk_interview_turns_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE interview_turn_hints (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    interview_id uuid NOT NULL,
+    turn_id uuid NOT NULL,
+    hint_id uuid NOT NULL,
+    level smallint NOT NULL,
+    text character varying(1600) NOT NULL,
+    prompt_version character varying(40) NOT NULL,
+    model_id character varying(120) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_interview_turn_hints PRIMARY KEY (id),
+    CONSTRAINT ck_interview_turn_hints_level CHECK (level BETWEEN 1 AND 3),
+    CONSTRAINT fk_interview_turn_hints_interview_turns_turn_id FOREIGN KEY (turn_id) REFERENCES interview_turns (id) ON DELETE CASCADE,
+    CONSTRAINT fk_interview_turn_hints_interviews_interview_id FOREIGN KEY (interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
+    CONSTRAINT fk_interview_turn_hints_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 
