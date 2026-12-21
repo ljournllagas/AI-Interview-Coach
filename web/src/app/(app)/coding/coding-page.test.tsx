@@ -158,6 +158,8 @@ describe("CodingPage", () => {
         .getAttribute("aria-pressed"),
     ).toBe("true");
     expect(await screen.findByTestId("monaco-coding/top-k-tokens.py")).toBeTruthy();
+    expect(screen.getByText("Run tests at least once to unlock the reference solution.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
   });
 
   it("tolerates history failures and ignores array, unknown or missing focus", async () => {
@@ -174,6 +176,15 @@ describe("CodingPage", () => {
     expect(await screen.findByTestId("monaco-coding/top-k-tokens.py")).toBeTruthy();
     expect(rendered.container.querySelector(".ring-focus-ring")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Attempt history" })).toBeNull();
+    expect(
+      screen.queryByText("Run tests at least once to unlock the reference solution."),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+    expect(
+      screen.getByText(
+        "This shows one working answer. Try the hints first if you want to keep practicing.",
+      ),
+    ).toBeTruthy();
     rendered.unmount();
 
     rendered = render(

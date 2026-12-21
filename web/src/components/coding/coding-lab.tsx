@@ -2,7 +2,7 @@
 
 import { Dumbbell, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
@@ -14,13 +14,15 @@ import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { applyFeedback } from "@/lib/coding/feedback";
-import { codingStatusSummary } from "@/lib/coding/status";
+import { isSolutionLockedError, loadChallengeSolution } from "@/lib/coding/learning";
+import { codingFailureGuidance, codingStatusSummary } from "@/lib/coding/status";
 import type {
   CodingAttemptHistoryView,
   CodingAttemptView,
   CodingChallenge,
   CodingFeedbackView,
   CodingJobContext,
+  CodingSolutionView,
 } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -35,6 +37,116 @@ function difficultyLabel(difficulty: CodingChallenge["difficulty"]): string {
   if (difficulty === "medium") return "Medium";
   if (difficulty === "hard") return "Hard";
   return "Easy";
+}
+
+const hintTierLabels = ["Approach nudge", "High-level outline", "Edge cases and pitfalls"] as const;
+
+function ChallengeExamples({ challenge }: { challenge: CodingChallenge }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="font-heading text-sm font-semibold text-text-primary">Examples</h3>
+      <ol className="flex flex-col gap-3">
+        {challenge.examples.map((example, index) => (
+          <li
+            key={index}
+            className="flex min-w-0 flex-col gap-2 rounded-tile border border-border p-3"
+          >
+            <p className="text-sm font-medium text-text-primary">{`Example ${index + 1}`}</p>
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                Input
+              </p>
+              <pre className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-2 font-mono text-xs whitespace-pre-wrap break-words text-text-primary">
+                <code>{example.input}</code>
+              </pre>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                Output
+              </p>
+              <pre className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-2 font-mono text-xs whitespace-pre-wrap break-words text-text-primary">
+                <code>{example.output}</code>
+              </pre>
+            </div>
+            <p className="text-sm leading-relaxed text-text-secondary">{example.explanation}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function ChallengeHints({
+  challenge,
+  revealedCount,
+  onReveal,
+}: {
+  challenge: CodingChallenge;
+  revealedCount: number;
+  onReveal: () => void;
+}) {
+  const visibleHints = challenge.hints.slice(0, revealedCount);
+  const nextIndex = revealedCount;
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="font-heading text-sm font-semibold text-text-primary">Hints</h3>
+      {visibleHints.length > 0 && (
+        <ol className="flex flex-col gap-2">
+          {visibleHints.map((hint, index) => (
+            <li
+              key={index}
+              id={`hint-${challenge.key}-${index}`}
+              className="flex flex-col gap-1 rounded-tile border border-border p-3"
+            >
+              <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                {hintTierLabels[index] ?? `Hint ${index + 1}`}
+              </p>
+              <p className="text-sm leading-relaxed text-text-secondary">{hint}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+      {nextIndex < challenge.hints.length && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-11 w-fit"
+          aria-controls={`hint-${challenge.key}-${nextIndex}`}
+          aria-expanded={false}
+          onClick={onReveal}
+        >
+          {`Show hint ${nextIndex + 1}`}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+function SolutionContent({ view }: { view: CodingSolutionView }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3 rounded-tile border border-border p-3">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
+        <p>
+          <span className="font-medium text-text-primary">Time complexity</span>{" "}
+          <span>{view.timeComplexity}</span>
+        </p>
+        <p>
+          <span className="font-medium text-text-primary">Space complexity</span>{" "}
+          <span>{view.spaceComplexity}</span>
+        </p>
+      </div>
+      <p className="text-sm leading-relaxed text-text-secondary">{view.explanation}</p>
+      <pre
+        role="region"
+        aria-label="Reference solution code"
+        tabIndex={0}
+        className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-3 font-mono text-xs whitespace-pre text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        <code>{view.referenceSolution}</code>
+      </pre>
+    </div>
+  );
 }
 
 export function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView {
@@ -60,6 +172,7 @@ export function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView
 export function CodingLab({
   challenges,
   initialHistory,
+  historyLoadFailedKeys = [],
   focusChallengeKey,
   jobContext,
   defaultProfileKey = null,
@@ -67,6 +180,7 @@ export function CodingLab({
 }: {
   challenges: CodingChallenge[];
   initialHistory?: Record<string, CodingAttemptHistoryView[]>;
+  historyLoadFailedKeys?: readonly string[];
   focusChallengeKey?: string | null;
   jobContext?: CodingJobContext | null;
   defaultProfileKey?: string | null;
@@ -135,12 +249,19 @@ export function CodingLab({
   );
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [consentErrors, setConsentErrors] = useState<Record<string, boolean>>({});
+  const [revealedHintCounts, setRevealedHintCounts] = useState<Record<string, number>>({});
+  const [confirmingSolutionKeys, setConfirmingSolutionKeys] = useState<Record<string, boolean>>({});
+  const [solutionViews, setSolutionViews] = useState<Record<string, CodingSolutionView>>({});
+  const [solutionStatuses, setSolutionStatuses] = useState<Record<string, "loading" | "error">>({});
+  const [solutionLockedByServer, setSolutionLockedByServer] = useState<Record<string, boolean>>({});
   const [runningKey, setRunningKey] = useState<string | null>(null);
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
   const { aiAccess, refreshAiAccess } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
   const runningRef = useRef(false);
   const feedbackRef = useRef(false);
+  const activeKeyRef = useRef<string | null>(null);
+  const solutionInFlightRef = useRef<Set<string>>(new Set());
 
   const profileChallenges = challenges.filter(
     (challenge) => challenge.careerProfileKey === profileFilter,
@@ -156,6 +277,85 @@ export function CodingLab({
     filteredChallenges.find((challenge) => challenge.key === activeKey) ??
     filteredChallenges[0] ??
     null;
+  const activeChallengeKey = activeChallenge?.key ?? null;
+  activeKeyRef.current = activeChallengeKey;
+
+  const loadSolution = useCallback(async (challengeKey: string) => {
+    if (solutionInFlightRef.current.has(challengeKey)) return;
+    solutionInFlightRef.current.add(challengeKey);
+    setSolutionStatuses((current) => ({ ...current, [challengeKey]: "loading" }));
+    try {
+      const view = await loadChallengeSolution(challengeKey);
+      if (activeKeyRef.current !== challengeKey) {
+        setSolutionStatuses((current) => {
+          if (current[challengeKey] !== "loading") return current;
+          const next = { ...current };
+          delete next[challengeKey];
+          return next;
+        });
+        return;
+      }
+      setSolutionViews((current) => ({ ...current, [challengeKey]: view }));
+      setSolutionStatuses((current) => {
+        if (current[challengeKey] !== "loading") return current;
+        const next = { ...current };
+        delete next[challengeKey];
+        return next;
+      });
+    } catch (caught) {
+      if (activeKeyRef.current !== challengeKey) {
+        setSolutionStatuses((current) => {
+          if (current[challengeKey] !== "loading") return current;
+          const next = { ...current };
+          delete next[challengeKey];
+          return next;
+        });
+        return;
+      }
+      if (isSolutionLockedError(caught)) {
+        setSolutionLockedByServer((current) => ({ ...current, [challengeKey]: true }));
+        setSolutionStatuses((current) => {
+          if (current[challengeKey] !== "loading") return current;
+          const next = { ...current };
+          delete next[challengeKey];
+          return next;
+        });
+        return;
+      }
+      setSolutionStatuses((current) => ({ ...current, [challengeKey]: "error" }));
+    } finally {
+      solutionInFlightRef.current.delete(challengeKey);
+    }
+  }, []);
+
+  const retrySolution = (challengeKey: string) => {
+    setSolutionStatuses((current) => {
+      if (current[challengeKey] !== "error") return current;
+      const next = { ...current };
+      delete next[challengeKey];
+      return next;
+    });
+    void loadSolution(challengeKey);
+  };
+
+  useEffect(() => {
+    if (activeChallengeKey === null) return;
+    if (solutionLockedByServer[activeChallengeKey]) return;
+    if (solutionViews[activeChallengeKey] || solutionStatuses[activeChallengeKey]) return;
+    const result = results[activeChallengeKey];
+    const rows = history[activeChallengeKey] ?? [];
+    const passed = result?.status === "passed" || rows.some((row) => row.status === "passed");
+    if (!passed) return;
+    void loadSolution(activeChallengeKey);
+  }, [
+    activeChallengeKey,
+    history,
+    loadSolution,
+    results,
+    solutionLockedByServer,
+    solutionStatuses,
+    solutionViews,
+  ]);
 
   const changeProfile = (key: string) => {
     setProfileFilter(key);
@@ -544,9 +744,35 @@ export function CodingLab({
                   const result = results[challenge.key];
                   const error = errors[challenge.key];
                   const previous = result?.previousAttempt;
+                  const historyRows = rowsFor(challenge.key);
+                  const failureGuidance = result ? codingFailureGuidance(result.status) : null;
+                  const revealedHints = revealedHintCounts[challenge.key] ?? 0;
+                  const solutionView = solutionViews[challenge.key];
+                  const solutionStatus = solutionStatuses[challenge.key];
+                  const solutionLocked = solutionLockedByServer[challenge.key] === true;
+                  const confirmingSolution = confirmingSolutionKeys[challenge.key] === true;
+                  const hasPassedAttempt =
+                    result?.status === "passed" ||
+                    historyRows.some((row) => row.status === "passed");
+                  const hasAttempt = result !== undefined || historyRows.length > 0;
+                  const failedHistoryLoad =
+                    result === undefined &&
+                    historyRows.length === 0 &&
+                    historyLoadFailedKeys.includes(challenge.key);
 
                   return (
                     <>
+                      <ChallengeExamples challenge={challenge} />
+                      <ChallengeHints
+                        challenge={challenge}
+                        revealedCount={revealedHints}
+                        onReveal={() =>
+                          setRevealedHintCounts((current) => ({
+                            ...current,
+                            [challenge.key]: (current[challenge.key] ?? 0) + 1,
+                          }))
+                        }
+                      />
                       <CodeEditor
                         value={draft}
                         onChange={(next) =>
@@ -654,6 +880,9 @@ export function CodingLab({
                             </p>
                           )}
                         </div>
+                      )}
+                      {result && failureGuidance && (
+                        <p className="text-sm text-text-secondary">{failureGuidance}</p>
                       )}
                       {result && (
                         <div className="flex flex-col gap-3">
@@ -791,6 +1020,127 @@ export function CodingLab({
                           </ul>
                         </section>
                       )}
+                      <section className="flex flex-col gap-2">
+                        <h3 className="font-heading text-sm font-semibold text-text-primary">
+                          Reference solution
+                        </h3>
+                        {solutionLocked ? (
+                          <p className="text-sm text-text-secondary">
+                            Run tests at least once to unlock the reference solution.
+                          </p>
+                        ) : hasPassedAttempt ? (
+                          solutionView ? (
+                            <SolutionContent view={solutionView} />
+                          ) : solutionStatus === "error" ? (
+                            <div className="flex flex-col gap-2">
+                              <p role="alert" className="text-sm text-danger">
+                                Couldn&apos;t load the reference solution. Try again.
+                              </p>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="min-h-11 w-fit"
+                                onClick={() => retrySolution(challenge.key)}
+                              >
+                                Retry
+                              </Button>
+                            </div>
+                          ) : (
+                            <p role="status" className="text-sm text-text-secondary">
+                              Loading reference solution.
+                            </p>
+                          )
+                        ) : hasAttempt || failedHistoryLoad ? (
+                          solutionView ? (
+                            <SolutionContent view={solutionView} />
+                          ) : solutionStatus === "error" ? (
+                            <div className="flex flex-col gap-2">
+                              <p role="alert" className="text-sm text-danger">
+                                Couldn&apos;t load the reference solution. Try again.
+                              </p>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="min-h-11 w-fit"
+                                onClick={() => retrySolution(challenge.key)}
+                              >
+                                Retry
+                              </Button>
+                            </div>
+                          ) : solutionStatus === "loading" ? (
+                            <p role="status" className="text-sm text-text-secondary">
+                              Loading reference solution.
+                            </p>
+                          ) : (
+                            <div className="flex flex-col gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="min-h-11 w-fit"
+                                aria-controls={`solution-confirm-${challenge.key}`}
+                                aria-expanded={confirmingSolution}
+                                onClick={() =>
+                                  setConfirmingSolutionKeys((current) => ({
+                                    ...current,
+                                    [challenge.key]: true,
+                                  }))
+                                }
+                              >
+                                Reveal reference solution
+                              </Button>
+                              {confirmingSolution && (
+                                <div
+                                  id={`solution-confirm-${challenge.key}`}
+                                  className="flex flex-col gap-2 rounded-tile border border-border p-3"
+                                >
+                                  <p className="text-sm text-text-secondary">
+                                    This shows one working answer. Try the hints first if you want to
+                                    keep practicing.
+                                  </p>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      className="min-h-11"
+                                      aria-controls={`solution-code-${challenge.key}`}
+                                      aria-expanded={false}
+                                      onClick={() => {
+                                        setConfirmingSolutionKeys((current) => ({
+                                          ...current,
+                                          [challenge.key]: false,
+                                        }));
+                                        void loadSolution(challenge.key);
+                                      }}
+                                    >
+                                      Reveal solution
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      className="min-h-11"
+                                      onClick={() =>
+                                        setConfirmingSolutionKeys((current) => ({
+                                          ...current,
+                                          [challenge.key]: false,
+                                        }))
+                                      }
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )
+                        ) : (
+                          <p className="text-sm text-text-secondary">
+                            Run tests at least once to unlock the reference solution.
+                          </p>
+                        )}
+                      </section>
                     </>
                   );
                 })()}

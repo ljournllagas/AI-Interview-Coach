@@ -88,6 +88,18 @@ test("coding lab: run the first challenge, reload history and load the attempt",
 
   const firstCard = page.locator('[id^="challenge-"]').first();
   await expect(firstCard.getByRole("heading", { name: "Cosine similarity" })).toBeVisible();
+  await expect(firstCard.getByRole("heading", { name: "Examples" })).toBeVisible();
+  await expect(firstCard.getByText("Example 1")).toBeVisible();
+  await expect(firstCard.getByText("Input", { exact: true }).first()).toBeVisible();
+  await expect(firstCard.getByText("Output", { exact: true }).first()).toBeVisible();
+  await expect(firstCard.getByRole("heading", { name: "Hints" })).toBeVisible();
+  await expect(
+    firstCard.getByText("Run tests at least once to unlock the reference solution."),
+  ).toBeVisible();
+  await expect(firstCard.getByRole("button", { name: "Reveal reference solution" })).toHaveCount(0);
+  await firstCard.getByRole("button", { name: "Show hint 1" }).click();
+  await expect(firstCard.getByText("Approach nudge")).toBeVisible();
+  await expect(firstCard.getByRole("button", { name: "Show hint 2" })).toBeVisible();
   await firstCard.getByRole("button", { name: "Run tests for Cosine similarity" }).click();
 
   const result = firstCard.getByRole("status").filter({ hasText: /tests passed|failed/i });
@@ -109,6 +121,38 @@ test("coding lab: run the first challenge, reload history and load the attempt",
     reloadedCard.getByRole("status").filter({ hasText: /tests passed|failed/i }),
   ).toBeVisible();
   await expect(reloadedCard.getByRole("alert")).toHaveCount(0);
+
+  const passingSolution = [
+    "import math",
+    "",
+    "def cosine_similarity(a, b):",
+    "    if len(a) == 0 and len(b) == 0:",
+    "        return 0.0",
+    "    if len(a) != len(b):",
+    "        raise ValueError('length mismatch')",
+    "    norm_a = math.sqrt(sum(x * x for x in a))",
+    "    norm_b = math.sqrt(sum(y * y for y in b))",
+    "    if norm_a == 0 or norm_b == 0:",
+    "        raise ValueError('zero norm')",
+    "    return sum(x * y for x, y in zip(a, b)) / (norm_a * norm_b)",
+    "",
+  ].join("\n");
+  const editor = reloadedCard.getByRole("textbox", { name: "Cosine similarity code" });
+  await expect(editor).toBeVisible();
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(passingSolution);
+  await reloadedCard.getByRole("button", { name: "Run tests for Cosine similarity" }).click();
+  await expect(
+    reloadedCard.getByRole("status").filter({ hasText: /All tests passed/i }),
+  ).toBeVisible();
+  await expect(reloadedCard.getByRole("alert")).toHaveCount(0);
+  await expect(reloadedCard.getByText("Time complexity")).toBeVisible();
+  await expect(reloadedCard.getByText("Space complexity")).toBeVisible();
+  const solutionCode = reloadedCard.getByRole("region", { name: "Reference solution code" });
+  await expect(solutionCode).toBeVisible();
+  await expect(solutionCode).toHaveAttribute("tabindex", "0");
+  await expect(solutionCode).toContainText("def cosine_similarity");
   expect(errors).toEqual([]);
 });
 

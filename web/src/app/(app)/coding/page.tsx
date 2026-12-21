@@ -68,7 +68,7 @@ export default async function CodingPage(props?: {
         );
         return [challenge.key, rows] as const;
       } catch {
-        return [challenge.key, []] as const;
+        return [challenge.key, null] as const;
       }
     }),
   );
@@ -89,7 +89,12 @@ export default async function CodingPage(props?: {
     historiesPromise,
     briefPromise,
   ]);
-  const initialHistory: Record<string, CodingAttemptHistoryView[]> = Object.fromEntries(histories);
+  const initialHistory: Record<string, CodingAttemptHistoryView[]> = Object.fromEntries(
+    histories.map(([key, rows]) => [key, rows ?? []]),
+  );
+  const historyLoadFailedKeys = histories
+    .filter(([, rows]) => rows === null)
+    .map(([key]) => key);
   const prepBriefContext: CodingJobContext | null = brief
     ? { prepBriefId: brief.id, jobDescriptionTitle: brief.jobDescriptionTitle }
     : null;
@@ -103,6 +108,7 @@ export default async function CodingPage(props?: {
       <CodingLab
         challenges={challenges}
         initialHistory={initialHistory}
+        historyLoadFailedKeys={historyLoadFailedKeys}
         focusChallengeKey={focusChallengeKey}
         jobContext={prepBriefContext}
         defaultProfileKey={defaultProfile.key}

@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { applyFeedback } from "@/lib/coding/feedback";
 import type {
   CodingAttemptHistoryView,
   CodingAttemptView,
   CodingChallenge,
   CodingFeedbackView,
+  CodingSolutionView,
 } from "@/lib/coding/types";
 
 import { AiAccessProvider } from "@/components/ai/ai-access-provider";
@@ -58,7 +60,7 @@ const hardChallenge: CodingChallenge = {
   difficulty: "hard",
   competencyKeys: ["ai.retrieval-search"],
   examples: [{ input: "reciprocal_rank_fusion([\"a\"])", output: "[\"a\"]", explanation: "Fuses one ranking." }],
-  hints: ["Hint one.", "Hint two.", "Hint three."],
+  hints: ["Hard hint one.", "Hard hint two.", "Hard hint three."],
 };
 
 const challenges: CodingChallenge[] = [
@@ -72,8 +74,11 @@ const challenges: CodingChallenge[] = [
     starterCode: "public static class Solution { public static int[] DistinctInOrder(int[] values) { return values; } }",
     difficulty: "easy",
     competencyKeys: ["dotnet.code-quality-review"],
-    examples: [{ input: "Solution.DistinctInOrder(new[] { 1, 1 })", output: "[1]", explanation: "Removes duplicates." }],
-    hints: ["Hint one.", "Hint two.", "Hint three."],
+    examples: [
+      { input: "Solution.DistinctInOrder(new[] { 1, 1 })", output: "[1]", explanation: "Removes duplicates." },
+      { input: "Solution.DistinctInOrder(null!)", output: "throws ArgumentNullException", explanation: "Rejects null." },
+    ],
+    hints: ["First nudge.", "Second outline.", "Third pitfalls."],
   },
   {
     key: "top-k-tokens",
@@ -86,9 +91,52 @@ const challenges: CodingChallenge[] = [
     difficulty: "medium",
     competencyKeys: ["ai.python-engineering"],
     examples: [{ input: "top_k_tokens(\"a b\", 1)", output: "[\"a\"]", explanation: "Picks the top token." }],
-    hints: ["Hint one.", "Hint two.", "Hint three."],
+    hints: ["Python nudge.", "Python outline.", "Python pitfalls."],
   },
 ];
+
+function solutionView(key: string): CodingSolutionView {
+  const language =
+    [...challenges, hardChallenge].find((challenge) => challenge.key === key)?.language ?? "csharp";
+  return {
+    challengeKey: key,
+    language,
+    referenceSolution: `reference code for ${key}`,
+    explanation: `Reference explanation for ${key}.`,
+    timeComplexity: "O(n) time",
+    spaceComplexity: "O(n) space",
+  };
+}
+
+function isSolutionCall(url: string): boolean {
+  return url.startsWith("/api/v1/coding-challenges/") && url.endsWith("/solution");
+}
+
+function installApiMock(
+  handler: (url: string, init?: RequestInit) => unknown | Promise<unknown>,
+  solutionHandler?: (key: string) => unknown | Promise<unknown>,
+) {
+  apiFetchMock.mockImplementation(((url: string, init?: RequestInit) => {
+    if (isSolutionCall(url)) {
+      const key = decodeURIComponent(
+        url.slice("/api/v1/coding-challenges/".length, -"/solution".length),
+      );
+      return Promise.resolve().then(() => (solutionHandler ? solutionHandler(key) : solutionView(key)));
+    }
+    return Promise.resolve().then(() => handler(url, init));
+  }) as typeof apiFetch);
+}
+
+function nonSolutionCalls() {
+  return apiFetchMock.mock.calls.filter(([url]) => !isSolutionCall(String(url)));
+}
+
+function alertWithText(text: string) {
+  return screen
+    .getAllByText(text)
+    .map((element) => element.closest("[role='alert']"))
+    .find(Boolean);
+}
 
 function attempt(overrides: Partial<CodingAttemptView> = {}): CodingAttemptView {
   return {
@@ -284,6 +332,9 @@ describe("CodingLab", () => {
   });
 
   it("describes the disabled Get feedback button with its visible limited-mode reason", async () => {
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
     render(
       <AiAccessProvider initialAiAccess={limitedAccess} initialAiConsentState="current">
         <CodingLab
@@ -304,6 +355,7 @@ describe("CodingLab", () => {
       "Get feedback needs your own Gemini API key. Add one in Settings to use AI feedback.",
     );
     expect(await screen.findByTestId("editor-coding/distinct-in-order.cs")).toBeTruthy();
+    expect(await screen.findByText("O(n) time")).toBeTruthy();
   });
 
   it("renders hard difficulty labels", async () => {
@@ -374,9 +426,12 @@ describe("CodingLab", () => {
   });
 
   it("shows the new attempt in history immediately without a reload and loads its code", async () => {
-    apiFetchMock.mockResolvedValueOnce(
-      attempt({ id: "fresh-1", status: "passed", passedTests: 4, totalTests: 4 }),
-    );
+    installApiMock((url) => {
+      if (url === "/api/v1/coding-attempts") {
+        return attempt({ id: "fresh-1", status: "passed", passedTests: 4, totalTests: 4 });
+      }
+      throw new Error(`unexpected ${url}`);
+    });
     render(<CodingLab challenges={challenges} />);
     expect(screen.queryByRole("heading", { name: "Attempt history" })).toBeNull();
 
@@ -432,7 +487,7 @@ describe("CodingLab", () => {
   });
 
   it("discloses what Get feedback sends and that it uses the AI budget", async () => {
-    apiFetchMock.mockResolvedValueOnce(attempt());
+    installApiMock(() => attempt());
     render(<CodingLab challenges={challenges} />);
     fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
 
@@ -483,7 +538,7 @@ describe("CodingLab", () => {
   });
 
   it("renders supplied feedback automatically as sibling panel outside result status", async () => {
-    apiFetchMock.mockResolvedValueOnce(attempt({ feedback: feedback() }));
+    installApiMock(() => attempt({ feedback: feedback() }));
     render(<CodingLab challenges={challenges} />);
     fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
 
@@ -509,9 +564,21 @@ describe("CodingLab", () => {
     const pendingFeedback = new Promise<CodingFeedbackView>((resolve) => {
       resolveFeedback = resolve;
     });
-    apiFetchMock
-      .mockResolvedValueOnce(attempt())
-      .mockReturnValueOnce(pendingFeedback);
+    const { ApiError } = await import("@/lib/api/errors");
+    const nonSolutionQueue: Array<() => unknown | Promise<unknown>> = [
+      () => attempt(),
+      () => pendingFeedback,
+      () => Promise.reject(new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED")),
+      () =>
+        Promise.reject(
+          new ApiError(503, "The code runner is unavailable. Try again.", "CODING_RUNNER_UNAVAILABLE"),
+        ),
+    ];
+    installApiMock(() => {
+      const next = nonSolutionQueue.shift();
+      if (!next) throw new Error("unexpected request");
+      return next();
+    });
     render(<CodingLab challenges={challenges} />);
     fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
     await waitFor(() =>
@@ -527,37 +594,30 @@ describe("CodingLab", () => {
     expect(busy.getAttribute("aria-busy")).toBe("true");
     expect(runCsharp.disabled).toBe(true);
     fireEvent.click(busy);
-    expect(apiFetchMock).toHaveBeenCalledTimes(2);
-    expect(apiFetchMock).toHaveBeenLastCalledWith("/api/v1/coding-attempts/attempt-1/feedback", { method: "POST" });
+    expect(nonSolutionCalls()).toHaveLength(2);
+    expect(nonSolutionCalls().at(-1)).toEqual([
+      "/api/v1/coding-attempts/attempt-1/feedback",
+      { method: "POST" },
+    ]);
     resolveFeedback(feedback());
     expect(await screen.findByText("Coach summary.")).toBeTruthy();
     expect(runCsharp.disabled).toBe(false);
     expect(screen.getByRole("button", { name: "Get feedback for Distinct values in order" })).toBeTruthy();
 
-    apiFetchMock.mockRejectedValueOnce(
-      new (await import("@/lib/api/errors")).ApiError(403, "AI consent is required.", "CONSENT_REQUIRED"),
-    );
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("AI consent is required.");
+    const alert = await screen.findByText("AI consent is required.");
+    expect(alertWithText("AI consent is required.")).toBeTruthy();
+    expect(alert.getAttribute("role")).toBe("alert");
     expect(screen.getByRole("link", { name: "Open Privacy settings" }).getAttribute("href")).toBe("/settings#privacy");
 
-    apiFetchMock.mockRejectedValueOnce(
-      new (await import("@/lib/api/errors")).ApiError(
-        503,
-        "The code runner is unavailable. Try again.",
-        "CODING_RUNNER_UNAVAILABLE",
-      ),
-    );
     fireEvent.click(runCsharp);
     await screen.findByText("The code runner is unavailable. Try again.");
     expect(screen.queryByRole("link", { name: "Open Privacy settings" })).toBeNull();
   });
 
   it("renders job context banner and sends prepBriefId with feedback requests", async () => {
-    apiFetchMock
-      .mockResolvedValueOnce(attempt())
-      .mockResolvedValueOnce(feedback({ summary: "Grounded coach." }));
+    const responses: Array<unknown> = [attempt(), feedback({ summary: "Grounded coach." })];
+    installApiMock(() => responses.shift() ?? Promise.reject(new Error("unexpected request")));
     render(
       <CodingLab
         challenges={challenges}
@@ -577,23 +637,24 @@ describe("CodingLab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
 
     expect(await screen.findByText("Grounded coach.")).toBeTruthy();
-    expect(apiFetchMock).toHaveBeenLastCalledWith(
+    expect(nonSolutionCalls().at(-1)).toEqual([
       "/api/v1/coding-attempts/attempt-1/feedback?prepBriefId=brief-1",
       { method: "POST" },
-    );
+    ]);
   });
 
   it("clears job context and retries generic feedback after a prep brief 404", async () => {
-    apiFetchMock
-      .mockResolvedValueOnce(attempt())
-      .mockRejectedValueOnce(
-        new (await import("@/lib/api/errors")).ApiError(
-          404,
-          "Prep brief not found.",
-          "PREP_BRIEF_NOT_FOUND",
-        ),
-      )
-      .mockResolvedValueOnce(feedback({ summary: "Generic coach." }));
+    const { ApiError } = await import("@/lib/api/errors");
+    const responses: Array<() => unknown | Promise<unknown>> = [
+      () => attempt(),
+      () => Promise.reject(new ApiError(404, "Prep brief not found.", "PREP_BRIEF_NOT_FOUND")),
+      () => feedback({ summary: "Generic coach." }),
+    ];
+    installApiMock(() => {
+      const next = responses.shift();
+      if (!next) return Promise.reject(new Error("unexpected request"));
+      return next();
+    });
     render(
       <CodingLab
         challenges={challenges}
@@ -606,34 +667,36 @@ describe("CodingLab", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
 
-    expect((await screen.findByRole("alert")).textContent).toContain(
+    const problem = await screen.findByText(
       "Prep brief context is no longer available. Get feedback again without it.",
     );
+    expect(problem.getAttribute("role")).toBe("alert");
     expect(screen.queryByText("Coaching for:")).toBeNull();
     expect(screen.queryByRole("link", { name: "Open Privacy settings" })).toBeNull();
-    expect(apiFetchMock).toHaveBeenNthCalledWith(
-      2,
+    expect(nonSolutionCalls()[1]).toEqual([
       "/api/v1/coding-attempts/attempt-1/feedback?prepBriefId=brief-1",
       { method: "POST" },
-    );
+    ]);
 
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
     expect(await screen.findByText("Generic coach.")).toBeTruthy();
-    expect(apiFetchMock).toHaveBeenLastCalledWith(
+    expect(nonSolutionCalls().at(-1)).toEqual([
       "/api/v1/coding-attempts/attempt-1/feedback",
       { method: "POST" },
-    );
+    ]);
   });
 
   it("resynchronizes job context when props change across A, B, null and A", async () => {
     const contextA = { prepBriefId: "brief-a", jobDescriptionTitle: "Backend Engineer" };
     const contextB = { prepBriefId: "brief-b", jobDescriptionTitle: "AI Engineer" };
-    apiFetchMock
-      .mockResolvedValueOnce(attempt())
-      .mockResolvedValueOnce(feedback({ summary: "A coach." }))
-      .mockResolvedValueOnce(feedback({ summary: "B coach." }))
-      .mockResolvedValueOnce(feedback({ summary: "None coach." }))
-      .mockResolvedValueOnce(feedback({ summary: "A again." }));
+    const responses: Array<unknown> = [
+      attempt(),
+      feedback({ summary: "A coach." }),
+      feedback({ summary: "B coach." }),
+      feedback({ summary: "None coach." }),
+      feedback({ summary: "A again." }),
+    ];
+    installApiMock(() => responses.shift() ?? Promise.reject(new Error("unexpected request")));
     const { rerender } = render(<CodingLab challenges={challenges} jobContext={contextA} />);
     fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
     await waitFor(() =>
@@ -642,40 +705,43 @@ describe("CodingLab", () => {
     expect(screen.getByText("Coaching for:").closest("p")?.textContent).toContain("Backend Engineer");
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
     expect(await screen.findByText("A coach.")).toBeTruthy();
-    expect(apiFetchMock).toHaveBeenLastCalledWith(
+    expect(nonSolutionCalls().at(-1)).toEqual([
       "/api/v1/coding-attempts/attempt-1/feedback?prepBriefId=brief-a",
       { method: "POST" },
-    );
+    ]);
 
     rerender(<CodingLab challenges={challenges} jobContext={contextB} />);
     expect(screen.getByText("Coaching for:").closest("p")?.textContent).toContain("AI Engineer");
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
     expect(await screen.findByText("B coach.")).toBeTruthy();
-    expect(apiFetchMock).toHaveBeenLastCalledWith(
+    expect(nonSolutionCalls().at(-1)).toEqual([
       "/api/v1/coding-attempts/attempt-1/feedback?prepBriefId=brief-b",
       { method: "POST" },
-    );
+    ]);
 
     rerender(<CodingLab challenges={challenges} jobContext={null} />);
     expect(screen.queryByText("Coaching for:")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
     expect(await screen.findByText("None coach.")).toBeTruthy();
-    expect(apiFetchMock).toHaveBeenLastCalledWith(
+    expect(nonSolutionCalls().at(-1)).toEqual([
       "/api/v1/coding-attempts/attempt-1/feedback",
       { method: "POST" },
-    );
+    ]);
 
     rerender(<CodingLab challenges={challenges} jobContext={contextA} />);
     expect(screen.getByText("Coaching for:").closest("p")?.textContent).toContain("Backend Engineer");
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
     expect(await screen.findByText("A again.")).toBeTruthy();
-    expect(apiFetchMock).toHaveBeenLastCalledWith(
+    expect(nonSolutionCalls().at(-1)).toEqual([
       "/api/v1/coding-attempts/attempt-1/feedback?prepBriefId=brief-a",
       { method: "POST" },
-    );
+    ]);
   });
 
   it("initializes latest history draft, result and feedback, and lists up to ten attempts", async () => {
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
     const rows = Array.from({ length: 11 }, (_, index) =>
       historyItem({
         id: `history-${index}`,
@@ -721,6 +787,13 @@ describe("CodingLab", () => {
   });
 
   it("loads a history attempt restoring code, result and feedback while clearing errors", async () => {
+    const { ApiError } = await import("@/lib/api/errors");
+    installApiMock((url) => {
+      if (url.endsWith("/feedback")) {
+        throw new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED");
+      }
+      throw new Error(`unexpected ${url}`);
+    });
     const rows = [
       historyItem({
         id: "history-1",
@@ -740,9 +813,6 @@ describe("CodingLab", () => {
         feedback: feedback({ summary: "Older coach." }),
       }),
     ];
-    apiFetchMock.mockRejectedValueOnce(
-      new (await import("@/lib/api/errors")).ApiError(403, "AI consent is required.", "CONSENT_REQUIRED"),
-    );
     render(
       <CodingLab
         challenges={challenges}
@@ -755,7 +825,8 @@ describe("CodingLab", () => {
 
     fireEvent.change(editor, { target: { value: "unsaved edit" } });
     fireEvent.click(screen.getByRole("button", { name: "Get feedback for Distinct values in order" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("AI consent is required.");
+    expect((await screen.findByText("AI consent is required.")).getAttribute("role")).toBe("alert");
+    expect(alertWithText("AI consent is required.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open Privacy settings" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", {
@@ -788,7 +859,12 @@ describe("CodingLab", () => {
         createdAt: "2026-12-16T00:00:00Z",
       }),
     ];
-    apiFetchMock.mockReturnValueOnce(pendingRun).mockReturnValueOnce(pendingFeedback);
+    const responses: Array<unknown | Promise<unknown>> = [pendingRun, pendingFeedback];
+    installApiMock(() => {
+      const next = responses.shift();
+      if (!next) throw new Error("unexpected request");
+      return next;
+    });
     render(
       <CodingLab
         challenges={challenges}
@@ -829,6 +905,382 @@ describe("CodingLab", () => {
     expect(await screen.findByText("New feedback.")).toBeTruthy();
     expect(loadFirst.disabled).toBe(false);
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("renders examples before any run and reveals hints progressively per challenge", async () => {
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
+    const { unmount } = render(<CodingLab challenges={challenges} />);
+
+    expect(screen.getByRole("heading", { name: "Examples", level: 3 })).toBeTruthy();
+    expect(screen.getByText("Example 1")).toBeTruthy();
+    expect(screen.getByText("Example 2")).toBeTruthy();
+    expect(screen.getAllByText("Input").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Output").length).toBeGreaterThan(0);
+    expect(screen.getByText("Removes duplicates.")).toBeTruthy();
+    expect(screen.getByText("Rejects null.")).toBeTruthy();
+    expect(await screen.findByTestId("editor-coding/distinct-in-order.cs")).toBeTruthy();
+
+    expect(screen.getByRole("heading", { name: "Hints", level: 3 })).toBeTruthy();
+    const showFirst = screen.getByRole("button", { name: "Show hint 1" });
+    expect(showFirst.className.split(/\s+/)).toContain("min-h-11");
+    expect(showFirst.getAttribute("aria-controls")).toBe("hint-distinct-in-order-0");
+    expect(showFirst.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Approach nudge")).toBeNull();
+    expect(screen.queryByText("First nudge.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show hint 2" })).toBeNull();
+
+    fireEvent.click(showFirst);
+    expect(screen.getByText("Approach nudge")).toBeTruthy();
+    expect(screen.getByText("First nudge.")).toBeTruthy();
+    expect(screen.queryByText("High-level outline")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show hint 2" }));
+    expect(screen.getByText("High-level outline")).toBeTruthy();
+    expect(screen.getByText("Second outline.")).toBeTruthy();
+    expect(screen.queryByText("Edge cases and pitfalls")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show hint 3" }));
+    expect(screen.getByText("Edge cases and pitfalls")).toBeTruthy();
+    expect(screen.getByText("Third pitfalls.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Show hint/ })).toBeNull();
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Career Profile" })).getByRole("button", {
+        name: /AI Engineer/,
+      }),
+    );
+    await screen.findByTestId("editor-coding/top-k-tokens.py");
+    expect(screen.getByRole("button", { name: "Show hint 1" })).toBeTruthy();
+    expect(screen.queryByText("Python nudge.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show hint 1" }));
+    expect(screen.getByText("Python nudge.")).toBeTruthy();
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Career Profile" })).getByRole("button", {
+        name: /\.NET Backend Engineer/,
+      }),
+    );
+    await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    expect(screen.getByText("Edge cases and pitfalls")).toBeTruthy();
+    expect(screen.getByText("Third pitfalls.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Show hint/ })).toBeNull();
+
+    unmount();
+    render(<CodingLab challenges={challenges} />);
+    expect(screen.getByRole("button", { name: "Show hint 1" })).toBeTruthy();
+    expect(screen.queryByText("Approach nudge")).toBeNull();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["failed", "Compare your output with the examples and check edge cases, then run the tests again."],
+    ["compile_error", "Fix the compile or syntax error, then run the tests again."],
+    ["runtime_error", "Check the inputs that raise errors and compare with the examples, then run the tests again."],
+    ["timeout", "Check for loops that may not end, then run the tests again."],
+  ])("shows status guidance for %s results", async (status, guidance) => {
+    installApiMock(() => attempt({ status, passedTests: 1, totalTests: 4 }));
+    render(<CodingLab challenges={challenges} />);
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    const paragraph = await screen.findByText(guidance);
+    expect(paragraph.tagName).toBe("P");
+    expect(paragraph.getAttribute("role")).toBeNull();
+  });
+
+  it("does not show failure guidance for passed results", async () => {
+    installApiMock(() => attempt());
+    render(<CodingLab challenges={challenges} />);
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    await screen.findByText("Time complexity");
+    expect(screen.queryByText(/Compare your output with the examples/)).toBeNull();
+  });
+
+  it("locks the reference solution before any attempt and reveals only after confirmation", async () => {
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
+    render(<CodingLab challenges={challenges} />);
+    expect(screen.getByRole("heading", { name: "Reference solution", level: 3 })).toBeTruthy();
+    expect(screen.getByText("Run tests at least once to unlock the reference solution.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    cleanup();
+
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{
+          "distinct-in-order": [historyItem({ status: "failed", passedTests: 1, totalTests: 4 })],
+        }}
+      />,
+    );
+    expect(screen.queryByText("Run tests at least once to unlock the reference solution.")).toBeNull();
+    const reveal = screen.getByRole("button", { name: "Reveal reference solution" });
+    expect(reveal.className.split(/\s+/)).toContain("min-h-11");
+    expect(reveal.getAttribute("aria-expanded")).toBe("false");
+    expect(reveal.getAttribute("aria-controls")).toBe("solution-confirm-distinct-in-order");
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(reveal);
+    expect(reveal.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      screen.getByText(
+        "This shows one working answer. Try the hints first if you want to keep practicing.",
+      ),
+    ).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.queryByText(
+        "This shows one working answer. Try the hints first if you want to keep practicing.",
+      ),
+    ).toBeNull();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(reveal);
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    expect(await screen.findByText("Time complexity")).toBeTruthy();
+    expect(screen.getByText("Space complexity")).toBeTruthy();
+    expect(screen.getByText("O(n) time")).toBeTruthy();
+    expect(screen.getByText("O(n) space")).toBeTruthy();
+    expect(screen.getByText("Reference explanation for distinct-in-order.")).toBeTruthy();
+    const codeRegion = screen.getByRole("region", { name: "Reference solution code" });
+    expect(codeRegion.tagName).toBe("PRE");
+    expect(codeRegion.getAttribute("tabindex")).toBe("0");
+    expect(codeRegion.textContent).toBe("reference code for distinct-in-order");
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/coding-challenges/distinct-in-order/solution",
+    );
+    expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
+  });
+
+  it("auto-loads the reference solution after a passing run and from passed initial history", async () => {
+    installApiMock(() => attempt());
+    render(<CodingLab challenges={challenges} />);
+    expect(screen.queryByText("Time complexity")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    expect(await screen.findByRole("region", { name: "Reference solution code" })).toBeTruthy();
+    expect(screen.getByText("Time complexity")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/coding-challenges/distinct-in-order/solution",
+    );
+    cleanup();
+
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{ "distinct-in-order": [historyItem({ status: "passed" })] }}
+      />,
+    );
+    expect(await screen.findByRole("region", { name: "Reference solution code" })).toBeTruthy();
+    expect(screen.getByText("Time complexity")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
+  });
+
+  it("reveals the reference solution in limited mode without AI calls", async () => {
+    const fetchPaths: string[] = [];
+    apiFetchMock.mockImplementation(((url: string) => {
+      fetchPaths.push(url);
+      if (isSolutionCall(url)) {
+        const key = url.split("/")[4];
+        return Promise.resolve(solutionView(key));
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }) as typeof apiFetch);
+    render(
+      <AiAccessProvider initialAiAccess={limitedAccess} initialAiConsentState="current">
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{ "distinct-in-order": [historyItem({ status: "failed" })] }}
+        />
+      </AiAccessProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    expect(await screen.findByText("Time complexity")).toBeTruthy();
+    expect(fetchPaths).toEqual(["/api/v1/coding-challenges/distinct-in-order/solution"]);
+  });
+
+  it("shows loading, error, retry and maps a locked 403 response", async () => {
+    let resolveSolution: (value: CodingSolutionView) => void = () => undefined;
+    const pendingSolution = new Promise<CodingSolutionView>((resolve) => {
+      resolveSolution = resolve;
+    });
+    installApiMock(
+      () => {
+        throw new Error("unexpected request");
+      },
+      () => pendingSolution,
+    );
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{ "distinct-in-order": [historyItem({ status: "passed" })] }}
+      />,
+    );
+    const loading = await screen.findByText("Loading reference solution.");
+    expect(loading.getAttribute("role")).toBe("status");
+    resolveSolution(solutionView("distinct-in-order"));
+    expect(await screen.findByText("Time complexity")).toBeTruthy();
+    cleanup();
+
+    let solutionAttempts = 0;
+    installApiMock(
+      () => {
+        throw new Error("unexpected request");
+      },
+      () => {
+        solutionAttempts += 1;
+        if (solutionAttempts === 1) {
+          return Promise.reject(new Error("offline"));
+        }
+        return solutionView("distinct-in-order");
+      },
+    );
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{ "distinct-in-order": [historyItem({ status: "passed" })] }}
+      />,
+    );
+    const errorText = await screen.findByText("Couldn't load the reference solution. Try again.");
+    expect(errorText.getAttribute("role")).toBe("alert");
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(retry.className.split(/\s+/)).toContain("min-h-11");
+    fireEvent.click(retry);
+    expect(await screen.findByText("Time complexity")).toBeTruthy();
+    cleanup();
+
+    installApiMock(
+      () => {
+        throw new Error("unexpected request");
+      },
+      () =>
+        Promise.reject(
+          new ApiError(
+            403,
+            "Run tests on this challenge at least once to unlock the reference solution.",
+            "CODING_SOLUTION_LOCKED",
+          ),
+        ),
+    );
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{
+          "distinct-in-order": [historyItem({ status: "failed", passedTests: 1, totalTests: 4 })],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    expect(
+      await screen.findByText("Run tests at least once to unlock the reference solution."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
+  });
+
+  it("offers reveal after a failed history load and keeps the locked state after a 403", async () => {
+    let solutionCalls = 0;
+    installApiMock(
+      () => attempt(),
+      () => {
+        solutionCalls += 1;
+        return Promise.reject(
+          new ApiError(
+            403,
+            "Run tests on this challenge at least once to unlock the reference solution.",
+            "CODING_SOLUTION_LOCKED",
+          ),
+        );
+      },
+    );
+    render(<CodingLab challenges={challenges} historyLoadFailedKeys={["distinct-in-order"]} />);
+    expect(screen.queryByText("Run tests at least once to unlock the reference solution.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    expect(
+      await screen.findByText("Run tests at least once to unlock the reference solution."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
+    expect(solutionCalls).toBe(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    await waitFor(() =>
+      expect(screen.getAllByText("All tests passed.").length).toBeGreaterThan(0),
+    );
+    expect(screen.getByText("Run tests at least once to unlock the reference solution.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
+    expect(screen.queryByText("Time complexity")).toBeNull();
+    expect(solutionCalls).toBe(1);
+  });
+
+  it("reveals the reference solution after a failed history load without a server lock", async () => {
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
+    render(<CodingLab challenges={challenges} historyLoadFailedKeys={["distinct-in-order"]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    expect(await screen.findByText("Time complexity")).toBeTruthy();
+  });
+
+  it("ignores a stale solution response after switching challenges", async () => {
+    let resolveSolution: (value: CodingSolutionView) => void = () => undefined;
+    const pending = new Promise<CodingSolutionView>((resolve) => {
+      resolveSolution = resolve;
+    });
+    let solutionCalls = 0;
+    installApiMock(
+      () => {
+        throw new Error("unexpected request");
+      },
+      () => {
+        solutionCalls += 1;
+        return pending;
+      },
+    );
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{ "distinct-in-order": [historyItem({ status: "passed" })] }}
+      />,
+    );
+    await waitFor(() => expect(solutionCalls).toBe(1));
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Career Profile" })).getByRole("button", {
+        name: /AI Engineer/,
+      }),
+    );
+    await screen.findByTestId("editor-coding/top-k-tokens.py");
+    expect(screen.getByText("Run tests at least once to unlock the reference solution.")).toBeTruthy();
+    expect(solutionCalls).toBe(1);
+
+    await act(async () => {
+      resolveSolution(solutionView("distinct-in-order"));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText("Run tests at least once to unlock the reference solution.")).toBeTruthy();
+    expect(screen.queryByText("Time complexity")).toBeNull();
+    expect(solutionCalls).toBe(1);
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Career Profile" })).getByRole("button", {
+        name: /\.NET Backend Engineer/,
+      }),
+    );
+    await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    await waitFor(() => expect(solutionCalls).toBe(2));
+    expect(await screen.findByText("Time complexity")).toBeTruthy();
   });
 
   it("highlights the focused challenge and falls back to starter code without history", async () => {
