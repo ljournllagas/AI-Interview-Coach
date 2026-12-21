@@ -36,6 +36,42 @@ function validEntry(id = "alpha-source") {
   };
 }
 
+function relatedCompetency(
+  profileKey: string,
+  profileDisplayName: string,
+  competencyKey: string,
+  competencyDisplayName: string,
+) {
+  return {
+    profileKey,
+    profileDisplayName,
+    competencyKey,
+    competencyDisplayName,
+    deepLink: `/career-profiles/${profileKey}/competencies/${competencyKey}`,
+  };
+}
+
+function relatedEntries() {
+  return [
+    {
+      ...validEntry("alpha-source"),
+      relatedCompetencies: [
+        relatedCompetency(
+          "dotnet-backend-engineer",
+          ".NET Backend Engineer",
+          "dotnet.async-concurrency",
+          "Async and concurrency",
+        ),
+      ],
+    },
+    {
+      ...validEntry("beta-target"),
+      term: "Beta Target",
+      relatedCompetencies: [relatedCompetency("ai-engineer", "AI Engineer", "ai.rag", "RAG")],
+    },
+  ];
+}
+
 beforeEach(() => {
   serverApiJsonMock.mockReset();
   window.history.replaceState(null, "", "/glossary");
@@ -123,5 +159,107 @@ describe("GlossaryPage", () => {
     const long = "x".repeat(140);
     render(await GlossaryPage({ searchParams: Promise.resolve({ q: long }) }));
     expect((screen.getByLabelText("Search glossary") as HTMLInputElement).value).toBe("x".repeat(100));
+  });
+
+  it("prefills profile and composite competency filters from valid raw query keys", async () => {
+    serverApiJsonMock.mockResolvedValue(relatedEntries());
+
+    render(
+      await GlossaryPage({
+        searchParams: Promise.resolve({
+          profile: "dotnet-backend-engineer",
+          competency: "dotnet.async-concurrency",
+        }),
+      }),
+    );
+
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer",
+    );
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer:dotnet.async-concurrency",
+    );
+    expect(screen.getByRole("status").textContent).toBe("Showing 1 of 2 terms.");
+    expect(screen.getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 3, name: "Beta Target" })).toBeNull();
+  });
+
+  it("prefills only the profile when the competency is missing or unknown", async () => {
+    serverApiJsonMock.mockResolvedValue(relatedEntries());
+
+    render(
+      await GlossaryPage({
+        searchParams: Promise.resolve({ profile: "dotnet-backend-engineer" }),
+      }),
+    );
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer",
+    );
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
+    expect(screen.getByRole("status").textContent).toBe("Showing 1 of 2 terms.");
+    cleanup();
+
+    render(
+      await GlossaryPage({
+        searchParams: Promise.resolve({
+          profile: "dotnet-backend-engineer",
+          competency: "dotnet.unknown",
+        }),
+      }),
+    );
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer",
+    );
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
+  });
+
+  it("ignores the competency when the profile is missing, blank or unknown", async () => {
+    serverApiJsonMock.mockResolvedValue(relatedEntries());
+
+    for (const profile of [undefined, "   ", "unknown-profile"]) {
+      render(
+        await GlossaryPage({
+          searchParams: Promise.resolve({
+            ...(profile === undefined ? {} : { profile }),
+            competency: "dotnet.async-concurrency",
+          }),
+        }),
+      );
+      expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe("all");
+      expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
+      expect(screen.getByRole("status").textContent).toBe("Showing 2 of 2 terms.");
+      cleanup();
+    }
+  });
+
+  it("uses the first array value, trims it and caps prefilter keys at 100", async () => {
+    serverApiJsonMock.mockResolvedValue(relatedEntries());
+
+    render(
+      await GlossaryPage({
+        searchParams: Promise.resolve({
+          profile: ["  dotnet-backend-engineer  ", "ai-engineer"],
+          competency: ["  dotnet.async-concurrency  ", "ai.rag"],
+        }),
+      }),
+    );
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer",
+    );
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer:dotnet.async-concurrency",
+    );
+    cleanup();
+
+    render(
+      await GlossaryPage({
+        searchParams: Promise.resolve({
+          profile: `dotnet-backend-engineer${"x".repeat(120)}`,
+          competency: `dotnet.async-concurrency${"x".repeat(120)}`,
+        }),
+      }),
+    );
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe("all");
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
   });
 });

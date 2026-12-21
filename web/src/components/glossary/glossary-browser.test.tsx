@@ -205,6 +205,57 @@ describe("GlossaryBrowser rendering and filters", () => {
     expect(screen.queryByRole("heading", { level: 3, name: "Alpha Source" })).toBeNull();
   });
 
+  it("initializes profile and competency filters from optional initial values and resets on clear", () => {
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProfileKey="dotnet-backend-engineer"
+        initialCompetencyKey="dotnet-backend-engineer:dotnet.alpha"
+      />,
+    );
+    const profile = screen.getByLabelText("Career Profile") as HTMLSelectElement;
+    const competency = screen.getByLabelText("Competency") as HTMLSelectElement;
+
+    expect(profile.value).toBe("dotnet-backend-engineer");
+    expect(competency.value).toBe("dotnet-backend-engineer:dotnet.alpha");
+    expect([...competency.options].map((option) => option.value)).toEqual([
+      "all",
+      "dotnet-backend-engineer:dotnet.alpha",
+    ]);
+    expect(screen.getByRole("status").textContent).toBe("Showing 1 of 2 terms.");
+    expect(screen.getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 3, name: "Beta Target" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(profile.value).toBe("all");
+    expect(competency.value).toBe("all");
+    expect(screen.getByRole("status").textContent).toBe("Showing 2 of 2 terms.");
+  });
+
+  it("initializes a profile-only filter and keeps competency at all", () => {
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProfileKey="ai-engineer"
+      />,
+    );
+    const profile = screen.getByLabelText("Career Profile") as HTMLSelectElement;
+    const competency = screen.getByLabelText("Competency") as HTMLSelectElement;
+
+    expect(profile.value).toBe("ai-engineer");
+    expect(competency.value).toBe("all");
+    expect([...competency.options].map((option) => option.value)).toEqual([
+      "all",
+      "ai-engineer:ai.beta",
+    ]);
+    expect(screen.getByRole("heading", { level: 3, name: "Beta Target" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 3, name: "Alpha Source" })).toBeNull();
+  });
+
   it("renders exactly one Clear filters button in the controls row and resets all filters", () => {
     render(<GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />);
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();

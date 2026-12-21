@@ -6,18 +6,36 @@ import { GlossaryBrowser } from "@/components/glossary/glossary-browser";
 import { PageHeader } from "@/components/ui/page-header";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import {
+  glossaryAllOption,
+  glossaryCompetencyOptions,
+  glossaryProfileOptions,
+} from "@/lib/glossary/filter";
 import { normalizeGlossaryEntries, type GlossaryEntryView } from "@/lib/glossary/types";
+
+function firstValue(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function normalizeParam(value: string | string[] | undefined): string {
+  const first = firstValue(value);
+  return typeof first === "string" ? first.trim().slice(0, 100) : "";
+}
 
 export default async function GlossaryPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ q?: string | string[] }>;
+  searchParams?: Promise<{
+    q?: string | string[];
+    profile?: string | string[];
+    competency?: string | string[];
+  }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/glossary";
   const params = (searchParams ? await searchParams : undefined) ?? {};
-  const rawQuery = Array.isArray(params.q) ? params.q[0] : params.q;
-  const initialQuery =
-    typeof rawQuery === "string" ? rawQuery.trim().slice(0, 100) : "";
+  const initialQuery = normalizeParam(params.q);
+  const rawProfile = normalizeParam(params.profile);
+  const rawCompetency = normalizeParam(params.competency);
 
   let entries: GlossaryEntryView[] = [];
   let loadFailed = false;
@@ -32,6 +50,19 @@ export default async function GlossaryPage({
     loadFailed = true;
   }
 
+  const profileOptions = glossaryProfileOptions(entries);
+  const validProfile =
+    rawProfile.length > 0 && profileOptions.some((option) => option.profileKey === rawProfile);
+  const initialProfileKey = validProfile ? rawProfile : glossaryAllOption;
+  const competencyOptions = validProfile ? glossaryCompetencyOptions(entries, rawProfile) : [];
+  const matchedCompetency =
+    validProfile && rawCompetency.length > 0
+      ? competencyOptions.find(
+          (option) => option.profileKey === rawProfile && option.competencyKey === rawCompetency,
+        )
+      : undefined;
+  const initialCompetencyKey = matchedCompetency?.value ?? glossaryAllOption;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -42,6 +73,8 @@ export default async function GlossaryPage({
         initialEntries={entries}
         loadFailed={loadFailed}
         initialQuery={initialQuery}
+        initialProfileKey={initialProfileKey}
+        initialCompetencyKey={initialCompetencyKey}
       />
     </div>
   );

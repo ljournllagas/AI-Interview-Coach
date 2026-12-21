@@ -32,16 +32,21 @@ export function GlossaryBrowser({
   initialEntries,
   loadFailed,
   initialQuery,
+  initialProfileKey,
+  initialCompetencyKey,
 }: {
   initialEntries: GlossaryEntryView[];
   loadFailed: boolean;
   initialQuery: string;
+  initialProfileKey?: string;
+  /** Composite `${profileKey}:${competencyKey}` select value, or `all`. */
+  initialCompetencyKey?: string;
 }) {
   const [entries, setEntries] = useState<GlossaryEntryView[]>(initialEntries);
   const [loadState, setLoadState] = useState<LoadState>(loadFailed ? "error" : "ready");
   const [query, setQuery] = useState(initialQuery);
-  const [profileKey, setProfileKey] = useState(glossaryAllOption);
-  const [competencyKey, setCompetencyKey] = useState(glossaryAllOption);
+  const [profileKey, setProfileKey] = useState(initialProfileKey ?? glossaryAllOption);
+  const [competencyKey, setCompetencyKey] = useState(initialCompetencyKey ?? glossaryAllOption);
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const requestIdRef = useRef(0);
