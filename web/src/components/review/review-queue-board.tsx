@@ -243,6 +243,17 @@ export function ReviewQueueBoard({
                           Open lesson
                         </LinkButton>
                       )}
+                    {item.source === "prep_bank" && item.profileKey && item.competencyKey && (
+                      <LinkButton
+                        href={`/drills?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}&question=${encodeURIComponent(item.itemKey)}#prep-bank`}
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 w-full justify-center sm:w-auto"
+                        aria-label={`Open question ${suffix}`}
+                      >
+                        Open question
+                      </LinkButton>
+                    )}
                     {item.source === "drill" && item.profileKey && item.drillId && (
                       <LinkButton
                         href={`/drills?profile=${encodeURIComponent(item.profileKey)}&drill=${encodeURIComponent(item.drillId)}`}

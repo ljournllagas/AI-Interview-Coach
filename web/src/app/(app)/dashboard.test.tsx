@@ -80,7 +80,7 @@ function interview(status: InterviewHistoryItem["status"]): InterviewHistoryItem
 const emptyReviewQueue: ReviewQueueView = {
   today: "2026-12-21",
   totalCount: 0,
-  counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+  counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
   nextReviewAt: null,
   items: [],
 };
@@ -615,7 +615,7 @@ describe("DashboardPage", () => {
     apiReturns("Ada", {}, [], {
       today: "2026-12-21",
       totalCount: 6,
-      counts: { learningPlan: 2, quizMiss: 1, drill: 3, total: 6 },
+      counts: { learningPlan: 2, quizMiss: 1, drill: 3, prepBank: 0, total: 6 },
       nextReviewAt: null,
       items: [
         reviewItem("learning_plan", "lp-1", "First preview"),

@@ -74,7 +74,7 @@ function queue(overrides: Partial<ReviewQueueView> = {}): ReviewQueueView {
   return {
     today: "2026-12-21",
     totalCount: 1,
-    counts: { learningPlan: 1, quizMiss: 0, drill: 0, total: 1 },
+    counts: { learningPlan: 1, quizMiss: 0, drill: 0, prepBank: 0, total: 1 },
     nextReviewAt: null,
     items: [item()],
     ...overrides,
@@ -113,7 +113,7 @@ describe("ReviewQueueBoard", () => {
     renderBoard(
       queue({
         totalCount: 7,
-        counts: { learningPlan: 2, quizMiss: 3, drill: 2, total: 7 },
+        counts: { learningPlan: 2, quizMiss: 3, drill: 2, prepBank: 0, total: 7 },
         items: [learning, quiz, drill],
       }),
     );
@@ -145,11 +145,116 @@ describe("ReviewQueueBoard", () => {
     ).toBeTruthy();
   });
 
+  it("renders prep bank items with source label, breakdown, Rated meta, deep link and Mark reviewed without practice gating", async () => {
+    const prepBankItem = item({
+      source: "prep_bank",
+      itemKey: "dotnet-backend-engineer:dotnet.async-concurrency:junior:1",
+      profileKey: "dotnet-backend-engineer",
+      profileDisplayName: ".NET Backend Engineer",
+      competencyKey: "dotnet.async-concurrency",
+      competencyDisplayName: "Async and concurrency",
+      title: "Explain async all the way.",
+      description: "Rated Needs practice.",
+      dueAt: "2026-12-20T07:00:00Z",
+    });
+    const completion: ReviewCompletionView = {
+      source: "prep_bank",
+      itemKey: prepBankItem.itemKey,
+      completedAt: "2026-12-21T09:00:00Z",
+      nextReviewAt: "2026-12-23T09:00:00Z",
+    };
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/review/complete") return completion;
+      return queue({
+        totalCount: 0,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
+        items: [],
+      });
+    });
+    renderBoard(
+      queue({
+        totalCount: 1,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, total: 1 },
+        items: [prepBankItem],
+      }),
+      { practiceAccess: { available: false, label: "Add Gemini API key", href: "/settings#gemini-key" } },
+    );
+
+    expect(screen.getByText("1 due today")).toBeTruthy();
+    expect(screen.getByText("1 Prep Bank question")).toBeTruthy();
+    expect(screen.getByText("Prep Bank")).toBeTruthy();
+    expect(screen.getByText("Rated Needs practice.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        `.NET Backend Engineer · Async and concurrency · Rated ${formatManilaDate(prepBankItem.dueAt)}`,
+      ),
+    ).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Open question Explain async all the way." });
+    expect(link.getAttribute("href")).toBe(
+      "/drills?profile=dotnet-backend-engineer&competency=dotnet.async-concurrency&question=dotnet-backend-engineer%3Adotnet.async-concurrency%3Ajunior%3A1#prep-bank",
+    );
+    expect(screen.queryByRole("link", { name: /Add Gemini API key/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark reviewed Explain async all the way." }));
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/review/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: "prep_bank", itemKey: prepBankItem.itemKey }),
+      }),
+    );
+    expect(await screen.findByText("Nothing due today.")).toBeTruthy();
+  });
+
+  it("orders mixed four-source breakdowns and pluralizes Prep Bank questions", () => {
+    renderBoard(
+      queue({
+        totalCount: 5,
+        counts: { learningPlan: 1, quizMiss: 1, drill: 1, prepBank: 2, total: 5 },
+        items: [item()],
+      }),
+    );
+
+    expect(
+      screen.getByText("1 learning plan · 1 quiz miss · 1 drill · 2 Prep Bank questions"),
+    ).toBeTruthy();
+  });
+
+  it("normalizes missing or negative prepBank counts to zero and includes prepBank in the total", () => {
+    const missing = {
+      today: "2026-12-21",
+      totalCount: 99,
+      counts: { learningPlan: 1, quizMiss: 0, drill: 0, prepBank: -3 },
+      nextReviewAt: null,
+      items: [item()],
+    } as unknown as ReviewQueueView;
+    renderBoard(missing);
+    expect(screen.getByText("1 due today")).toBeTruthy();
+    expect(screen.getByText("1 learning plan")).toBeTruthy();
+
+    cleanup();
+    const withPrepBank = {
+      today: "2026-12-21",
+      totalCount: 1,
+      counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 2 },
+      nextReviewAt: null,
+      items: [
+        item({
+          source: "prep_bank",
+          itemKey: "dotnet-backend-engineer:dotnet.async-concurrency:junior:1",
+        }),
+      ],
+    } as unknown as ReviewQueueView;
+    renderBoard(withPrepBank);
+    expect(screen.getByText("1 of 2 due items shown")).toBeTruthy();
+    expect(screen.getByText("2 Prep Bank questions")).toBeTruthy();
+  });
+
   it("shows the uncapped count when all due items are shown", () => {
     renderBoard(
       queue({
         totalCount: 2,
-        counts: { learningPlan: 2, quizMiss: 0, drill: 0, total: 2 },
+        counts: { learningPlan: 2, quizMiss: 0, drill: 0, prepBank: 0, total: 2 },
         items: [item(), item({ itemKey: "key-2", title: "Second item" })],
       }),
     );
@@ -177,7 +282,7 @@ describe("ReviewQueueBoard", () => {
     renderBoard(
       queue({
         totalCount: 2,
-        counts: { learningPlan: 0, quizMiss: 1, drill: 1, total: 2 },
+        counts: { learningPlan: 0, quizMiss: 1, drill: 1, prepBank: 0, total: 2 },
         items: [quizItem(), drillItem()],
       }),
     );
@@ -233,7 +338,7 @@ describe("ReviewQueueBoard", () => {
     renderBoard(
       queue({
         totalCount: 0,
-        counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
         nextReviewAt,
         items: [],
       }),
@@ -246,7 +351,7 @@ describe("ReviewQueueBoard", () => {
     renderBoard(
       queue({
         totalCount: 0,
-        counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
         nextReviewAt: null,
         items: [],
       }),
@@ -303,7 +408,7 @@ describe("ReviewQueueBoard", () => {
     renderBoard(
       queue({
         totalCount: 2,
-        counts: { learningPlan: 2, quizMiss: 0, drill: 0, total: 2 },
+        counts: { learningPlan: 2, quizMiss: 0, drill: 0, prepBank: 0, total: 2 },
         items: [first, second],
       }),
     );
@@ -331,7 +436,7 @@ describe("ReviewQueueBoard", () => {
     resolveRefetch(
       queue({
         totalCount: 0,
-        counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
         nextReviewAt: null,
         items: [],
       }),
@@ -390,7 +495,7 @@ describe("ReviewQueueBoard", () => {
       }
       return queue({
         totalCount: 0,
-        counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
         items: [],
       });
     });

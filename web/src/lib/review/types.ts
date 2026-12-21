@@ -14,6 +14,7 @@ export type ReviewSourceCounts = {
   learningPlan: number;
   quizMiss: number;
   drill: number;
+  prepBank: number;
   total: number;
 };
 
@@ -48,7 +49,7 @@ function emptyQueue(today = "", nextReviewAt: string | null = null): ReviewQueue
   return {
     today,
     totalCount: 0,
-    counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+    counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
     nextReviewAt,
     items: [],
   };
@@ -90,11 +91,12 @@ export function normalizeReviewQueue(value: unknown): ReviewQueueView {
   const learningPlan = toCount(rawCounts.learningPlan);
   const quizMiss = toCount(rawCounts.quizMiss);
   const drill = toCount(rawCounts.drill);
-  const totalCount = Math.max(learningPlan + quizMiss + drill, items.length);
+  const prepBank = toCount(rawCounts.prepBank);
+  const totalCount = Math.max(learningPlan + quizMiss + drill + prepBank, items.length);
   return {
     today,
     totalCount,
-    counts: { learningPlan, quizMiss, drill, total: totalCount },
+    counts: { learningPlan, quizMiss, drill, prepBank, total: totalCount },
     nextReviewAt,
     items,
   };
@@ -104,6 +106,7 @@ const sourceLabels: Record<string, string> = {
   learning_plan: "Learning plan",
   quiz_miss: "Quiz question",
   drill: "Interview drill",
+  prep_bank: "Prep Bank",
 };
 
 export function reviewSourceLabel(source: string): string {
@@ -123,6 +126,11 @@ export function formatReviewBreakdown(counts: ReviewSourceCounts): string {
   if (counts.drill > 0) {
     parts.push(counts.drill === 1 ? "1 drill" : `${counts.drill} drills`);
   }
+  if (counts.prepBank > 0) {
+    parts.push(
+      counts.prepBank === 1 ? "1 Prep Bank question" : `${counts.prepBank} Prep Bank questions`,
+    );
+  }
   return parts.join(" · ");
 }
 
@@ -135,6 +143,6 @@ export function formatReviewEmptyCopy(nextReviewAt: string | null): string {
 export function formatReviewDueLabel(item: Pick<ReviewItemView, "source" | "dueAt">): string {
   const date = formatManilaDate(item.dueAt);
   if (item.source === "quiz_miss") return `Missed ${date}`;
-  if (item.source === "drill") return `Rated ${date}`;
+  if (item.source === "drill" || item.source === "prep_bank") return `Rated ${date}`;
   return `Due ${date}`;
 }

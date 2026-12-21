@@ -35,7 +35,7 @@ function queue(overrides: Partial<ReviewQueueView> = {}): ReviewQueueView {
   return {
     today: "2026-12-21",
     totalCount: 4,
-    counts: { learningPlan: 1, quizMiss: 1, drill: 2, total: 4 },
+    counts: { learningPlan: 1, quizMiss: 1, drill: 2, prepBank: 0, total: 4 },
     nextReviewAt: null,
     items: [
       item(),
@@ -72,12 +72,36 @@ describe("ReviewQueueCard", () => {
     ).toBe("/review");
   });
 
+  it("renders Prep Bank previews with the Prep Bank source label", () => {
+    render(
+      <ReviewQueueCard
+        initialQueue={queue({
+          totalCount: 1,
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, total: 1 },
+          items: [
+            item({
+              source: "prep_bank",
+              itemKey: "dotnet-backend-engineer:dotnet.async-concurrency:junior:1",
+              title: "Explain async all the way.",
+              description: "Rated Needs practice.",
+            }),
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText("1 due today")).toBeTruthy();
+    expect(screen.getByText("1 Prep Bank question")).toBeTruthy();
+    expect(screen.getByText("Explain async all the way.")).toBeTruthy();
+    expect(screen.getByText("Prep Bank")).toBeTruthy();
+  });
+
   it("omits zero-count sources from the breakdown", () => {
     render(
       <ReviewQueueCard
         initialQueue={queue({
           totalCount: 3,
-          counts: { learningPlan: 0, quizMiss: 2, drill: 1, total: 3 },
+          counts: { learningPlan: 0, quizMiss: 2, drill: 1, prepBank: 0, total: 3 },
           items: [
             item({ source: "quiz_miss", itemKey: "quiz-1" }),
             item({ source: "quiz_miss", itemKey: "quiz-2" }),
@@ -97,7 +121,7 @@ describe("ReviewQueueCard", () => {
       <ReviewQueueCard
         initialQueue={queue({
           totalCount: 0,
-          counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
           nextReviewAt,
           items: [],
         })}
@@ -112,7 +136,7 @@ describe("ReviewQueueCard", () => {
       <ReviewQueueCard
         initialQueue={queue({
           totalCount: 0,
-          counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
           nextReviewAt: null,
           items: [],
         })}

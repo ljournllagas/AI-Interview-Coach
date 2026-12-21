@@ -47,7 +47,7 @@ function queue(overrides: Partial<ReviewQueueView> = {}): ReviewQueueView {
   return {
     today: "2026-12-21",
     totalCount: 1,
-    counts: { learningPlan: 1, quizMiss: 0, drill: 0, total: 1 },
+    counts: { learningPlan: 1, quizMiss: 0, drill: 0, prepBank: 0, total: 1 },
     nextReviewAt: null,
     items: [item()],
     ...overrides,
@@ -142,7 +142,7 @@ describe("ReviewPage", () => {
     setupApi({
       review: queue({
         totalCount: 0,
-        counts: { learningPlan: 0, quizMiss: 0, drill: 0, total: 0 },
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
         nextReviewAt,
         items: [],
       }),
