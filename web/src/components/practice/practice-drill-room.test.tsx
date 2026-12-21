@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import type {
   PracticeDrillEvaluation,
   PracticeDrillView,
@@ -193,6 +194,33 @@ function comparedDrill(): PracticeDrillView {
   });
 }
 
+function rubricFixture(): CareerProfileRubricStudy {
+  return {
+    key: "dotnet-backend-engineer",
+    version: 2,
+    rubricVersion: "1",
+    dimensions: [
+      { key: "technical_accuracy", displayName: "Technical Accuracy" },
+      { key: "depth_of_knowledge", displayName: "Depth of Knowledge" },
+      { key: "leadership", displayName: "Leadership" },
+      { key: "delivery", displayName: "Delivery" },
+      { key: "testing", displayName: "Testing" },
+    ].map(({ key, displayName }) => ({
+      key,
+      displayName,
+      weight: 0.2,
+      evidenceRequirement: "",
+      anchors: [
+        { band: "1-2", description: "Basic." },
+        { band: "3-4", description: "Developing." },
+        { band: "5-6", description: "Solid." },
+        { band: "7-8", description: "Strong." },
+        { band: "9-10", description: "Exceptional." },
+      ],
+    })),
+  };
+}
+
 beforeEach(() => {
   apiFetchMock.mockReset();
   replace.mockReset();
@@ -293,6 +321,88 @@ describe("PracticeDrillRoom", () => {
     expect(screen.getByRole("link", { name: "Back to report" }).getAttribute("href")).toBe(
       "/interviews/interview-1#report-questions",
     );
+  });
+
+  it("explains_rubric_bands_for_assessed_next_dimensions_in_the_comparison", () => {
+    render(<PracticeDrillRoom initialDrill={comparedDrill()} rubric={rubricFixture()} />);
+
+    const comparison = screen.getByRole("list", { name: "Dimension comparison" });
+    const rows = within(comparison).getAllByRole("listitem");
+    const rowFor = (name: string) => {
+      const row = rows.find((item) => within(item).queryByText(name) !== null);
+      expect(row).toBeTruthy();
+      return row!;
+    };
+
+    const technical = rowFor("Technical Accuracy");
+    expect(within(technical).getByText("Band 7-8: Strong.")).toBeTruthy();
+    expect(within(technical).getByText("To reach band 9-10: Exceptional.")).toBeTruthy();
+
+    const depth = rowFor("Depth of Knowledge");
+    expect(within(depth).getByText("Band 3-4: Developing.")).toBeTruthy();
+    expect(within(depth).getByText("To reach band 5-6: Solid.")).toBeTruthy();
+
+    const leadership = rowFor("Leadership");
+    expect(within(leadership).queryByText(/Rubric guidance/)).toBeNull();
+    expect(leadership.querySelector('section[aria-label^="Rubric guidance for"]')).toBeNull();
+
+    const delivery = rowFor("Delivery");
+    expect(delivery.querySelector('section[aria-label^="Rubric guidance for"]')).toBeNull();
+
+    const testing = rowFor("Testing");
+    expect(within(testing).getByText("Band 3-4: Developing.")).toBeTruthy();
+    expect(within(testing).getByText("To reach band 5-6: Solid.")).toBeTruthy();
+  });
+
+  it("explains_rubric_bands_for_assessed_dimensions_in_a_standalone_drill", () => {
+    const standalone = evaluatedDrill({
+      original: null,
+      evaluation: {
+        dimensions: [
+          {
+            key: "technical_accuracy",
+            displayName: "Technical Accuracy",
+            score: 8,
+            assessed: true,
+            evidence: "New evidence.",
+          },
+          {
+            key: "leadership",
+            displayName: "Leadership",
+            score: null,
+            assessed: false,
+            evidence: "",
+          },
+        ],
+        strengths: ["Clearer"],
+        weaknesses: ["Still vague"],
+        improvedAnswer: "New improved answer.",
+      },
+    });
+
+    render(<PracticeDrillRoom initialDrill={standalone} rubric={rubricFixture()} />);
+
+    const scores = screen.getByRole("list", { name: "Dimension scores" });
+    const rows = within(scores).getAllByRole("listitem");
+    const technical = rows.find((row) => within(row).queryByText("Technical Accuracy") !== null);
+    expect(technical).toBeTruthy();
+    expect(within(technical!).getByText("Band 7-8: Strong.")).toBeTruthy();
+    expect(within(technical!).getByText("To reach band 9-10: Exceptional.")).toBeTruthy();
+
+    const leadership = rows.find((row) => within(row).queryByText("Leadership") !== null);
+    expect(leadership).toBeTruthy();
+    expect(leadership!.querySelector('section[aria-label^="Rubric guidance for"]')).toBeNull();
+  });
+
+  it("adds_no_rubric_guidance_without_a_rubric_prop", () => {
+    const first = render(<PracticeDrillRoom initialDrill={comparedDrill()} />);
+    expect(first.container.querySelector('section[aria-label^="Rubric guidance for"]')).toBeNull();
+    expect(screen.getByText("Before and after")).toBeTruthy();
+    first.unmount();
+
+    const second = render(<PracticeDrillRoom initialDrill={comparedDrill()} rubric={null} />);
+    expect(second.container.querySelector('section[aria-label^="Rubric guidance for"]')).toBeNull();
+    expect(screen.getByText("Before and after")).toBeTruthy();
   });
 
   it("submit_failure_refreshes_to_retry_state_when_answer_saved", async () => {

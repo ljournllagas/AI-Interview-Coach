@@ -8,11 +8,13 @@ import { useState } from "react";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { AnswerForm } from "@/components/interviews/answer-form";
+import { RubricBandExplainer } from "@/components/rubric/rubric-band-explainer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
+import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import type {
   PracticeDrillDimension,
   PracticeDrillEvaluation,
@@ -82,7 +84,13 @@ function compareDimensions(
 
 type Busy = "answer" | "evaluate" | "again" | null;
 
-export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDrillView }) {
+export function PracticeDrillRoom({
+  initialDrill,
+  rubric,
+}: {
+  initialDrill: PracticeDrillView;
+  rubric?: CareerProfileRubricStudy | null;
+}) {
   const router = useRouter();
   const [drill, setDrill] = useState(initialDrill);
   const [draft, setDraft] = useState("");
@@ -304,31 +312,41 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
                     {comparison.map(({ key, original, next }) => (
                       <li
                         key={key}
-                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2.5"
+                        className="flex flex-col gap-1 px-3 py-2.5"
                       >
-                        <span className="min-w-0 flex-1 text-sm font-medium text-text-primary">
-                          {next?.displayName ?? original?.displayName ?? key}
-                        </span>
-                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary tabular-nums">
-                          <span className="flex gap-1">
-                            <span>Original</span>
-                            <span className="font-semibold text-text-primary">
-                              {formatScore(original)}
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                          <span className="min-w-0 flex-1 text-sm font-medium text-text-primary">
+                            {next?.displayName ?? original?.displayName ?? key}
+                          </span>
+                          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary tabular-nums">
+                            <span className="flex gap-1">
+                              <span>Original</span>
+                              <span className="font-semibold text-text-primary">
+                                {formatScore(original)}
+                              </span>
+                            </span>
+                            <span className="flex gap-1">
+                              <span>New</span>
+                              <span className="font-semibold text-text-primary">
+                                {formatScore(next)}
+                              </span>
+                            </span>
+                            <span className="flex gap-1">
+                              <span>Delta</span>
+                              <span className="font-semibold text-text-primary">
+                                {deltaLabel(original, next)}
+                              </span>
                             </span>
                           </span>
-                          <span className="flex gap-1">
-                            <span>New</span>
-                            <span className="font-semibold text-text-primary">
-                              {formatScore(next)}
-                            </span>
-                          </span>
-                          <span className="flex gap-1">
-                            <span>Delta</span>
-                            <span className="font-semibold text-text-primary">
-                              {deltaLabel(original, next)}
-                            </span>
-                          </span>
-                        </span>
+                        </div>
+                        {next?.assessed && next.score !== null && (
+                          <RubricBandExplainer
+                            rubric={rubric}
+                            dimensionKey={next.key}
+                            displayName={next.displayName}
+                            score={next.score}
+                          />
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -388,6 +406,14 @@ export function PracticeDrillRoom({ initialDrill }: { initialDrill: PracticeDril
                             </div>
                             {dimension.evidence.trim() !== "" && (
                               <p className="text-sm text-text-secondary">{dimension.evidence}</p>
+                            )}
+                            {dimension.assessed && dimension.score !== null && (
+                              <RubricBandExplainer
+                                rubric={rubric}
+                                dimensionKey={dimension.key}
+                                displayName={dimension.displayName}
+                                score={dimension.score}
+                              />
                             )}
                           </li>
                         ))}
