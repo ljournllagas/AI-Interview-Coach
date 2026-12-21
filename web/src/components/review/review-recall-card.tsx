@@ -2,10 +2,22 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
+import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
-import type { ReviewItemView, ReviewQuizQuestion } from "@/lib/review/types";
+import { loadPrepBankProgress, savePrepBankProgress } from "@/lib/prep-bank/progress";
+import {
+  EMPTY_PREP_BANK_PROGRESS_ENTRY,
+  prepBankStatusLabel,
+  type PrepBankProgressEntry,
+  type PrepBankRating,
+} from "@/lib/prep-bank/types";
+import type {
+  ReviewItemView,
+  ReviewPrepBankContent,
+  ReviewQuizQuestion,
+} from "@/lib/review/types";
 import type { StudyQuizAnswerResultView } from "@/lib/study/types";
 
 function nonEmpty(value: string | null | undefined): string | null {
@@ -23,9 +35,21 @@ function validQuizQuestion(value: ReviewQuizQuestion | null | undefined): Review
   return value;
 }
 
+function validPrepBankContent(
+  value: ReviewPrepBankContent | null | undefined,
+): ReviewPrepBankContent | null {
+  if (!value || typeof value !== "object") return null;
+  if (!nonEmpty(value.modelAnswer) || !nonEmpty(value.rubricSignal)) return null;
+  const source = value.source;
+  if (!source || typeof source !== "object") return null;
+  if (!nonEmpty(source.title) || !nonEmpty(source.publisher) || !nonEmpty(source.url)) return null;
+  return value;
+}
+
 export function ReviewRecallCard({
   item,
   ariaSuffix,
+  onItemChanged,
 }: {
   item: ReviewItemView;
   ariaSuffix: string;
@@ -43,6 +67,23 @@ export function ReviewRecallCard({
         content={content}
         title={item.title}
         ariaSuffix={ariaSuffix}
+      />
+    );
+  }
+
+  if (item.source === "prep_bank") {
+    const profileKey = nonEmpty(item.profileKey);
+    const itemKey = nonEmpty(item.itemKey);
+    const content = validPrepBankContent(item.prepBankContent);
+    if (!profileKey || !itemKey || !content) return null;
+    return (
+      <PrepBankRecall
+        profileKey={profileKey}
+        itemKey={itemKey}
+        content={content}
+        title={item.title}
+        ariaSuffix={ariaSuffix}
+        onItemChanged={onItemChanged}
       />
     );
   }
@@ -204,6 +245,291 @@ function QuizRecall({
                 {error}
               </p>
             )}
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PrepBankRecall({
+  profileKey,
+  itemKey,
+  content,
+  title,
+  ariaSuffix,
+  onItemChanged,
+}: {
+  profileKey: string;
+  itemKey: string;
+  content: ReviewPrepBankContent;
+  title: string;
+  ariaSuffix: string;
+  onItemChanged?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [progressStatus, setProgressStatus] = useState<"idle" | "loading" | "ready" | "error">(
+    "idle",
+  );
+  const [entry, setEntry] = useState<PrepBankProgressEntry | null>(null);
+  const [saving, setSaving] = useState<"rating" | "saved" | null>(null);
+  const [actionError, setActionError] = useState<{
+    kind: "rating" | "saved";
+    message: string;
+  } | null>(null);
+  const mountedRef = useRef(true);
+  const progressEpochRef = useRef(0);
+  const actionEpochRef = useRef(0);
+  const panelId = useId();
+  const answerId = useId();
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      progressEpochRef.current += 1;
+      actionEpochRef.current += 1;
+    };
+  }, []);
+
+  const loadProgress = async () => {
+    const epoch = ++progressEpochRef.current;
+    setProgressStatus("loading");
+    try {
+      const progress = await loadPrepBankProgress();
+      if (!mountedRef.current || epoch !== progressEpochRef.current) return;
+      setEntry(progress[profileKey]?.[itemKey] ?? EMPTY_PREP_BANK_PROGRESS_ENTRY);
+      setProgressStatus("ready");
+    } catch {
+      if (!mountedRef.current || epoch !== progressEpochRef.current) return;
+      setProgressStatus("error");
+    }
+  };
+
+  const toggleOpen = () => {
+    const next = !open;
+    setOpen(next);
+    if (next && progressStatus === "idle") {
+      void loadProgress();
+    }
+  };
+
+  const saveRating = async (value: PrepBankRating) => {
+    if (progressStatus !== "ready" || entry === null || saving !== null) return;
+    const nextRating = entry.rating === value ? null : value;
+    const epoch = ++actionEpochRef.current;
+    setSaving("rating");
+    setActionError(null);
+    try {
+      const updated = await savePrepBankProgress(profileKey, itemKey, {
+        rating: nextRating,
+        answerDraft: entry.answerDraft,
+        saved: entry.saved,
+      });
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setEntry(updated);
+      if (nextRating !== "needs-practice") {
+        onItemChanged?.();
+      }
+    } catch (caught) {
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setActionError({
+        kind: "rating",
+        message: userMessage(caught, "Couldn't save your rating. Try again."),
+      });
+    } finally {
+      if (mountedRef.current && epoch === actionEpochRef.current) {
+        setSaving(null);
+      }
+    }
+  };
+
+  const toggleSaved = async () => {
+    if (progressStatus !== "ready" || entry === null || saving !== null) return;
+    const epoch = ++actionEpochRef.current;
+    setSaving("saved");
+    setActionError(null);
+    try {
+      const updated = await savePrepBankProgress(profileKey, itemKey, {
+        rating: entry.rating,
+        answerDraft: entry.answerDraft,
+        saved: !entry.saved,
+      });
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setEntry(updated);
+    } catch (caught) {
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setActionError({
+        kind: "saved",
+        message: userMessage(caught, "Couldn't update saved questions. Try again."),
+      });
+    } finally {
+      if (mountedRef.current && epoch === actionEpochRef.current) {
+        setSaving(null);
+      }
+    }
+  };
+
+  const controlsDisabled = progressStatus !== "ready" || saving !== null;
+  const savedLabel = entry?.saved ? "Saved" : "Save question";
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="min-h-11 w-full justify-center sm:w-auto"
+        aria-label={`${open ? "Hide practice" : "Practice question"} ${ariaSuffix}`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={toggleOpen}
+      >
+        {open ? "Hide practice" : "Practice question"}
+      </Button>
+      <div id={panelId} hidden={!open}>
+        {open && (
+          <section
+            aria-label={`Recall practice for ${title}`}
+            className="flex flex-col gap-3 border-t border-border pt-3"
+          >
+            {progressStatus === "loading" && (
+              <p role="status" className="text-sm text-text-secondary">
+                Loading saved practice progress.
+              </p>
+            )}
+            {progressStatus === "error" && (
+              <div role="alert" className="flex flex-col items-start gap-2">
+                <p className="text-sm text-text-secondary">
+                  Couldn&apos;t load saved practice progress. Try again.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  aria-label={`Retry saved practice progress ${ariaSuffix}`}
+                  onClick={() => {
+                    void loadProgress();
+                  }}
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
+            {progressStatus === "ready" && entry !== null && (
+              <p className="text-xs text-text-muted">
+                {`Saved state: ${prepBankStatusLabel(entry.rating)}`}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                aria-pressed={entry?.rating === "needs-practice"}
+                aria-label={`Needs practice ${ariaSuffix}`}
+                disabled={controlsDisabled}
+                onClick={() => {
+                  void saveRating("needs-practice");
+                }}
+              >
+                Needs practice
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                aria-pressed={entry?.rating === "got-it"}
+                aria-label={`Got it ${ariaSuffix}`}
+                disabled={controlsDisabled}
+                onClick={() => {
+                  void saveRating("got-it");
+                }}
+              >
+                Got it
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                aria-pressed={entry?.saved === true}
+                aria-label={`${savedLabel} ${ariaSuffix}`}
+                disabled={controlsDisabled}
+                onClick={() => {
+                  void toggleSaved();
+                }}
+              >
+                {savedLabel}
+              </Button>
+            </div>
+            {actionError !== null && (
+              <p role="alert" className="text-sm text-danger">
+                {actionError.message}
+              </p>
+            )}
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                aria-expanded={revealed}
+                aria-controls={answerId}
+                aria-label={`${revealed ? "Hide" : "Reveal"} model answer ${ariaSuffix}`}
+                onClick={() => setRevealed((current) => !current)}
+              >
+                {revealed ? "Hide model answer" : "Reveal model answer"}
+              </Button>
+            </div>
+            <div id={answerId} hidden={!revealed} className="flex flex-col gap-4">
+              {revealed && (
+                <>
+                  <section
+                    aria-label="Model answer"
+                    className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
+                  >
+                    <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                      Model answer
+                    </h4>
+                    <MarkdownView markdown={content.modelAnswer} />
+                  </section>
+                  <section
+                    aria-label="Rubric signal"
+                    className="flex flex-col gap-1.5 rounded-tile border border-border bg-surface p-3.5"
+                  >
+                    <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                      Rubric signal
+                    </h4>
+                    <p className="text-sm leading-relaxed text-text-secondary">
+                      {content.rubricSignal}
+                    </p>
+                  </section>
+                  <section
+                    aria-label="Source"
+                    className="flex flex-col gap-1.5 border-t border-border pt-4"
+                  >
+                    <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                      Source
+                    </h4>
+                    <a
+                      href={content.source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    >
+                      {content.source.title}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                    <p className="text-xs text-text-muted">{content.source.publisher}</p>
+                  </section>
+                </>
+              )}
+            </div>
           </section>
         )}
       </div>

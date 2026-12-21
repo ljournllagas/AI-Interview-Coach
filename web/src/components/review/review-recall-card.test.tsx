@@ -46,6 +46,43 @@ function quizItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
   });
 }
 
+const prepItemKey = "dotnet-backend-engineer:dotnet.async-concurrency:junior:1";
+const prepSuffix = "Explain async all the way.";
+const prepPutPath =
+  "/api/v1/prep-bank-progress/dotnet-backend-engineer/dotnet-backend-engineer%3Adotnet.async-concurrency%3Ajunior%3A1";
+
+function prepBankItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
+  return baseItem({
+    source: "prep_bank",
+    itemKey: prepItemKey,
+    title: prepSuffix,
+    description: "Rated Needs practice.",
+    dueAt: "2026-12-20T07:00:00Z",
+    prepBankContent: {
+      modelAnswer: "Use retries safely.",
+      rubricSignal: "Mentions idempotency.",
+      source: {
+        title: "RFC 9110",
+        publisher: "IETF",
+        url: "https://www.rfc-editor.org/rfc/rfc9110",
+      },
+    },
+    ...overrides,
+  });
+}
+
+function progressRow(overrides: Record<string, unknown> = {}) {
+  return {
+    profileKey: "dotnet-backend-engineer",
+    questionId: prepItemKey,
+    rating: "needs-practice",
+    answerDraft: "my draft",
+    saved: true,
+    updatedAt: "2026-12-20T00:00:00Z",
+    ...overrides,
+  };
+}
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason?: unknown) => void;
@@ -271,6 +308,314 @@ describe("ReviewRecallCard quiz recall", () => {
 
     for (const item of cases) {
       const { container, unmount } = render(<ReviewRecallCard item={item} ariaSuffix="Suffix" />);
+      expect(screen.queryByRole("button")).toBeNull();
+      expect(container.textContent).toBe("");
+      unmount();
+    }
+  });
+});
+
+describe("ReviewRecallCard Prep Bank recall", () => {
+  it("loads saved progress lazily on expansion and shows saved state with pressed controls", async () => {
+    const pending = deferred<unknown>();
+    apiFetchMock.mockReturnValueOnce(pending.promise);
+    render(<ReviewRecallCard item={prepBankItem()} ariaSuffix={prepSuffix} />);
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
+
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/prep-bank-progress");
+    expect(screen.getByText("Loading saved practice progress.").getAttribute("role")).toBe(
+      "status",
+    );
+    expect(
+      (screen.getByRole("button", { name: `Needs practice ${prepSuffix}` }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: `Got it ${prepSuffix}` }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: `Save question ${prepSuffix}` }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(screen.queryByText("Use retries safely.")).toBeNull();
+
+    pending.resolve([progressRow()]);
+
+    expect(await screen.findByText("Saved state: Needs review")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: `Needs practice ${prepSuffix}` }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      screen.getByRole("button", { name: `Got it ${prepSuffix}` }).getAttribute("aria-pressed"),
+    ).toBe("false");
+    const saved = screen.getByRole("button", { name: `Saved ${prepSuffix}` });
+    expect(saved.textContent).toBe("Saved");
+    expect(saved.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText("Use retries safely.")).toBeNull();
+  });
+
+  it("reveals and hides the model answer, rubric signal and source", async () => {
+    apiFetchMock.mockResolvedValueOnce([progressRow()]);
+    render(<ReviewRecallCard item={prepBankItem()} ariaSuffix={prepSuffix} />);
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
+    expect(await screen.findByText("Saved state: Needs review")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Reveal model answer ${prepSuffix}` }));
+
+    expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
+    expect(screen.getByText("Use retries safely.")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Rubric signal" })).toBeTruthy();
+    expect(screen.getByText("Mentions idempotency.")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Source" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: /RFC 9110/ });
+    expect(link.getAttribute("href")).toBe("https://www.rfc-editor.org/rfc/rfc9110");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.textContent).toContain("(opens in a new tab)");
+    expect(screen.getByText("IETF")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Hide model answer ${prepSuffix}` }));
+
+    expect(screen.queryByText("Use retries safely.")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
+    expect(screen.getByRole("button", { name: `Reveal model answer ${prepSuffix}` })).toBeTruthy();
+  });
+
+  it("clears an active rating to null, preserves draft and saved, and refreshes the queue", async () => {
+    const onItemChanged = vi.fn();
+    apiFetchMock
+      .mockResolvedValueOnce([progressRow()])
+      .mockResolvedValueOnce(
+        progressRow({ rating: null, updatedAt: "2026-12-21T01:00:00Z" }),
+      );
+    render(
+      <ReviewRecallCard
+        item={prepBankItem()}
+        ariaSuffix={prepSuffix}
+        onItemChanged={onItemChanged}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
+    expect(await screen.findByText("Saved state: Needs review")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Needs practice ${prepSuffix}` }));
+
+    expect(await screen.findByText("Saved state: Not practiced")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(prepPutPath, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating: null, answerDraft: "my draft", saved: true }),
+    });
+    expect(
+      screen.getByRole("button", { name: `Needs practice ${prepSuffix}` }).getAttribute("aria-pressed"),
+    ).toBe("false");
+    expect(onItemChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("rates got it while preserving draft and saved and refreshes the queue", async () => {
+    const onItemChanged = vi.fn();
+    apiFetchMock
+      .mockResolvedValueOnce([progressRow()])
+      .mockResolvedValueOnce(
+        progressRow({ rating: "got-it", updatedAt: "2026-12-21T01:00:00Z" }),
+      );
+    render(
+      <ReviewRecallCard
+        item={prepBankItem()}
+        ariaSuffix={prepSuffix}
+        onItemChanged={onItemChanged}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
+    expect(await screen.findByText("Saved state: Needs review")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Got it ${prepSuffix}` }));
+
+    expect(await screen.findByText("Saved state: Strong")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(prepPutPath, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating: "got-it", answerDraft: "my draft", saved: true }),
+    });
+    expect(
+      screen.getByRole("button", { name: `Got it ${prepSuffix}` }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(onItemChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles the bookmark without refreshing the queue", async () => {
+    const onItemChanged = vi.fn();
+    apiFetchMock
+      .mockResolvedValueOnce([progressRow()])
+      .mockResolvedValueOnce(
+        progressRow({ saved: false, updatedAt: "2026-12-21T01:00:00Z" }),
+      )
+      .mockResolvedValueOnce(
+        progressRow({ saved: true, updatedAt: "2026-12-21T02:00:00Z" }),
+      );
+    render(
+      <ReviewRecallCard
+        item={prepBankItem()}
+        ariaSuffix={prepSuffix}
+        onItemChanged={onItemChanged}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
+    expect(await screen.findByText("Saved state: Needs review")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Saved ${prepSuffix}` }));
+
+    expect(
+      await screen.findByRole("button", { name: `Save question ${prepSuffix}` }),
+    ).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(prepPutPath, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating: "needs-practice", answerDraft: "my draft", saved: false }),
+    });
+    expect(
+      screen
+        .getByRole("button", { name: `Save question ${prepSuffix}` })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+
+    fireEvent.click(screen.getByRole("button", { name: `Save question ${prepSuffix}` }));
+
+    expect(await screen.findByRole("button", { name: `Saved ${prepSuffix}` })).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(prepPutPath, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating: "needs-practice", answerDraft: "my draft", saved: true }),
+    });
+    expect(onItemChanged).not.toHaveBeenCalled();
+  });
+
+  it("saves an unsaved question without refreshing the queue", async () => {
+    const onItemChanged = vi.fn();
+    apiFetchMock
+      .mockResolvedValueOnce([
+        progressRow({ rating: null, answerDraft: null, saved: false }),
+      ])
+      .mockResolvedValueOnce(
+        progressRow({ rating: null, answerDraft: null, saved: true, updatedAt: "2026-12-21T01:00:00Z" }),
+      );
+    render(
+      <ReviewRecallCard
+        item={prepBankItem()}
+        ariaSuffix={prepSuffix}
+        onItemChanged={onItemChanged}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
+    expect(await screen.findByText("Saved state: Not practiced")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Save question ${prepSuffix}` }));
+
+    expect(await screen.findByRole("button", { name: `Saved ${prepSuffix}` })).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(prepPutPath, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating: null, answerDraft: null, saved: true }),
+    });
+    expect(
+      screen.getByRole("button", { name: `Saved ${prepSuffix}` }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(onItemChanged).not.toHaveBeenCalled();
+  });
+
+  it("keeps prior state and shows a scoped alert when rating or bookmark saves fail", async () => {
+    const onItemChanged = vi.fn();
+    apiFetchMock
+      .mockResolvedValueOnce([progressRow()])
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"));
+    render(
+      <ReviewRecallCard
+        item={prepBankItem()}
+        ariaSuffix={prepSuffix}
+        onItemChanged={onItemChanged}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
+    expect(await screen.findByText("Saved state: Needs review")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Got it ${prepSuffix}` }));
+
+    expect(await screen.findByText("Couldn't save your rating. Try again.")).toBeTruthy();
+    expect(screen.getByText("Saved state: Needs review")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: `Needs practice ${prepSuffix}` }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      screen.getByRole("button", { name: `Got it ${prepSuffix}` }).getAttribute("aria-pressed"),
+    ).toBe("false");
+    expect(onItemChanged).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: `Saved ${prepSuffix}` }));
+
+    expect(await screen.findByText("Couldn't update saved questions. Try again.")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: `Saved ${prepSuffix}` }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(onItemChanged).not.toHaveBeenCalled();
+  });
+
+  it("shows a load error with retry and disables controls until progress loads", async () => {
+    apiFetchMock
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce([progressRow()]);
+    render(<ReviewRecallCard item={prepBankItem()} ariaSuffix={prepSuffix} />);
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByText("Couldn't load saved practice progress. Try again.")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: `Needs practice ${prepSuffix}` }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: `Save question ${prepSuffix}` }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: `Retry saved practice progress ${prepSuffix}` }),
+    );
+
+    expect(await screen.findByText("Saved state: Needs review")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+    expect(
+      (screen.getByRole("button", { name: `Needs practice ${prepSuffix}` }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
+  it("renders no toggle for missing or invalid Prep Bank content and ids", () => {
+    const cases: ReviewItemView[] = [
+      prepBankItem({ prepBankContent: null }),
+      prepBankItem({
+        prepBankContent: {
+          modelAnswer: " ",
+          rubricSignal: "Mentions idempotency.",
+          source: { title: "RFC 9110", publisher: "IETF", url: "https://example.test" },
+        },
+      }),
+      prepBankItem({
+        prepBankContent: {
+          modelAnswer: "Use retries safely.",
+          rubricSignal: "Mentions idempotency.",
+          source: { title: "RFC 9110", publisher: "IETF", url: " " },
+        },
+      }),
+      prepBankItem({ profileKey: " " }),
+      prepBankItem({ itemKey: "" }),
+    ];
+
+    for (const item of cases) {
+      const { container, unmount } = render(<ReviewRecallCard item={item} ariaSuffix={prepSuffix} />);
       expect(screen.queryByRole("button")).toBeNull();
       expect(container.textContent).toBe("");
       unmount();
