@@ -99,6 +99,10 @@
 - [x] `/drills` integration surfacing all 522 prep questions across all 8 Career Profiles: per-profile loading/cache/loading-error-retry, level filter counts, competency selector, question list, reveal/hide model answer, rubric signal and external source with reset on question/filter change, while existing drills and progress stay intact; unit/integration/e2e tests and docs updated.
 - [x] Independent reviewer loop scored first pass 7/10 and, after all blocking issues and non-blocking notes were fixed and resubmitted, approved at 10/10 (all criteria PASS, no blocking issues).
 
+## Phase 10 - Guided Study quiz upgrade (Done)
+
+- [x] Non-persisting per-question `Check answer` endpoint and UI, full-attempt submission contract preserved with explicit duplicate/extra/incomplete validation tests, `Retry missed only` preserving correct answers in a new full attempt, per-lesson attempt history endpoint and lazy expandable UI with selected vs correct answers and explanations, derived `missedQuestionIds` on attempt views and `latestAttempt`, defensive normalization of legacy/corrupt attempt JSON, and integration/web tests plus docs updated.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).

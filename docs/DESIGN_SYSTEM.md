@@ -108,7 +108,7 @@ No user management, invitations, role management, team settings, or admin dashbo
 ### Study
 - Index lists existing workspaces first with resume-first emphasis; creation form is collapsed unless prefilled and respects the default Career Profile. Page and workspace copy distinguish what works without a key (mission, notes, resources, learning records, Interview Drills) from key-gated generation (lessons, retrieval quizzes, references).
 - Workspace is a two-column layout at XL (left: Mission, Lessons, Resources; right sticky rail: Reference, Learning records, Notes) with a sticky section nav and counts. Mission renders first with an Edit toggle; secondary sections use collapsed disclosures.
-- Lesson prose caps at 15–16px and ~68ch; Markdown headings inside a lesson sit at H4 under the lesson H3 (page sections H2); one-win callout, source chips, follow-up and retrieval quiz are grouped; quiz exposes feedback/explanation and attempt history. "One win" and "Retrieval quiz" are labels, not skipped heading levels.
+- Lesson prose caps at 15–16px and ~68ch; Markdown headings inside a lesson sit at H4 under the lesson H3 (page sections H2); one-win callout, source chips, follow-up and retrieval quiz are grouped; quiz exposes a per-question check, retry missed only, feedback/explanation and expandable attempt history. "One win" and "Retrieval quiz" are labels, not skipped heading levels.
 - Inline code never drops below 12px, including inside lesson tables (`text-[max(0.85em,12px)]`).
 - AI-dependent generation actions use the shared AI-access notice in limited mode, with an outline key CTA so it never competes with a task primary, and stay disabled with visible reasons.
 

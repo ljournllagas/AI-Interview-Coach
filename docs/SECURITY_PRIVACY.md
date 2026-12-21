@@ -65,7 +65,7 @@ The application is a public multi-user system exposed on the internet. Each veri
 
 ## 7. Data retention
 
-- Application data is retained indefinitely until manually deleted. Guided Study workspaces, resources, lessons, references, learning records and quiz attempts are retained until the workspace is deleted or `DELETE /data`/test reset removes them; study data is isolated from interview/progress/mastery/Prep Brief records.
+- Application data is retained indefinitely until manually deleted. Guided Study workspaces, resources, lessons, references, learning records and quiz attempts are retained until the workspace is deleted or `DELETE /data`/test reset removes them; study data is isolated from interview/progress/mastery/Prep Brief records. Per-question quiz checks and attempt history remain user-scoped study data under the same retention, send no data to Gemini and need no consent version bump.
 - No app-side raw audio recording retention: voice interviews store only the text transcript (ordered transcript segments materialized into Turns). Audio exists only in flight between the browser and Gemini Live; while session resumption is enabled Google may temporarily keep Live session context, including audio prompts and model outputs, on its systems (disclosed in the voice notice above) — that provider-side state is separate from this app's retention.
 - Keep text transcripts and interview reports indefinitely.
 - Coding Lab attempts (trimmed code and result summary) and any generated coach feedback are retained until explicitly deleted by `DELETE /data`; regenerated feedback replaces the prior feedback on the attempt. Hidden tests/harness are never returned and diagnostics are sanitized (not unreadable to same-user candidate code at runtime).
