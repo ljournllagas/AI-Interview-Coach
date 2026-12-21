@@ -177,10 +177,7 @@ export default async function ProgressPage(
   const dimensions = [...overview.dimensions].sort(
     (left, right) => left.score - right.score || left.key.localeCompare(right.key),
   );
-  const showRubric =
-    rubric !== null &&
-    overview.latest !== null &&
-    rubric.rubricVersion === overview.latest.rubricVersion;
+  const showRubric = rubric !== null && rubric.rubricVersion === overview.latest?.rubricVersion;
   const practiceQuery = new URLSearchParams({ profile: selected.key });
   const latestLevel =
     overview.latest?.targetLevel ?? overview.recentReports[0]?.targetLevel ?? null;
