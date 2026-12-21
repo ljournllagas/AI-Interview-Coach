@@ -1,0 +1,360 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { CompetencyHubView, LearningLevel } from "@/lib/career-profiles/types";
+
+import { GuidedPath } from "./guided-path";
+
+function hub(overrides: Partial<CompetencyHubView> = {}): CompetencyHubView {
+  return {
+    profileKey: "dotnet-backend-engineer",
+    profileDisplayName: ".NET Backend Engineer",
+    profileVersionNumber: 3,
+    rubricVersion: "2",
+    competency: {
+      key: "dotnet.efcore-data-access",
+      category: "SQL, data modeling, and EF Core",
+      displayName: "EF Core data access",
+      description: "Model configuration and query translation with EF Core.",
+      coverageWeight: 0.05,
+      levelExpectations: {
+        junior: "Junior expectation.",
+        mid: "Mid expectation.",
+        senior: "Senior expectation.",
+        architect: "Architect expectation.",
+      },
+      skills: [],
+    },
+    mastery: {
+      mastery: "not_started",
+      masteryScore: null,
+      evidenceCount: 0,
+      interviewEvidenceCount: 0,
+      drillEvidenceCount: 0,
+      codingEvidenceCount: 0,
+      lastPracticedAt: null,
+      nextReviewAt: null,
+      reviewDue: false,
+    },
+    studyResources: [
+      {
+        kind: "knowledge",
+        title: "Efficient Querying - EF Core",
+        url: "https://learn.microsoft.com/ef/core/performance/efficient-querying",
+        notes: "Query notes.",
+      },
+    ],
+    studyWorkspaces: [],
+    prepQuestions: [
+      {
+        id: "dotnet-backend-engineer:dotnet.efcore-data-access:junior:1",
+        level: "junior",
+        question: "How do EF Core migrations work?",
+      },
+    ],
+    drills: [{ id: "dotnet-ef-n-plus-one", title: "Diagnosing an N+1 query" }],
+    codingChallenges: [
+      {
+        key: "keyset-page-filter",
+        title: "Keyset page filter",
+        language: "csharp",
+        difficulty: "medium",
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function renderPath({
+  view = hub(),
+  learningLevel = "mid",
+  aiBlocked = false,
+  blockers = { needsKey: false, needsConsent: false },
+}: {
+  view?: CompetencyHubView;
+  learningLevel?: LearningLevel;
+  aiBlocked?: boolean;
+  blockers?: { needsKey: boolean; needsConsent: boolean };
+} = {}) {
+  return render(
+    <GuidedPath
+      hub={view}
+      learningLevel={learningLevel}
+      aiBlocked={aiBlocked}
+      blockers={blockers}
+    />,
+  );
+}
+
+function stepTitles(): string[] {
+  const list = screen.getByRole("list", { name: "Guided competency path steps" });
+  return within(list)
+    .getAllByRole("listitem")
+    .map((item) => within(item).getByRole("checkbox").nextElementSibling?.textContent ?? "");
+}
+
+afterEach(cleanup);
+
+describe("GuidedPath", () => {
+  it("shows the first three steps for the default 10-minute session", () => {
+    renderPath();
+
+    expect(screen.getByRole("region", { name: "Guided learning path" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Start here" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Follow this short path at your own pace. Your checklist stays in this tab only: it is not saved and is not mastery, Proficiency, Prep Bank progress or review evidence.",
+      ),
+    ).toBeTruthy();
+
+    const tenMin = screen.getByRole("button", { name: "10 min" });
+    expect(tenMin.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "20 min" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "30 min" }).getAttribute("aria-pressed")).toBe("false");
+
+    expect(stepTitles()).toEqual(["Know the target", "Learn", "Check terms"]);
+    expect(screen.queryByText("Recall and practice")).toBeNull();
+    expect(screen.queryByText("Prove it")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("Next step: Know the target");
+    expect(screen.getByText("Read the Mid-level expectation for this competency.")).toBeTruthy();
+  });
+
+  it("updates the next-step status as steps are checked and unchecked", () => {
+    renderPath();
+
+    const knowTarget = screen.getByRole("checkbox", { name: "Know the target" });
+    const learn = screen.getByRole("checkbox", { name: "Learn" });
+    const checkTerms = screen.getByRole("checkbox", { name: "Check terms" });
+
+    fireEvent.click(knowTarget);
+    expect(screen.getByRole("status").textContent).toBe("Next step: Learn");
+    fireEvent.click(learn);
+    expect(screen.getByRole("status").textContent).toBe("Next step: Check terms");
+    fireEvent.click(checkTerms);
+    expect(screen.getByRole("status").textContent).toBe("All steps in this session are checked.");
+    fireEvent.click(learn);
+    expect(screen.getByRole("status").textContent).toBe("Next step: Learn");
+  });
+
+  it("reveals steps for 20 and 30 minutes while keeping checked state", () => {
+    renderPath();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Know the target" }));
+    fireEvent.click(screen.getByRole("button", { name: "20 min" }));
+
+    expect(screen.getByRole("button", { name: "20 min" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "10 min" }).getAttribute("aria-pressed")).toBe("false");
+    expect(stepTitles()).toEqual([
+      "Know the target",
+      "Learn",
+      "Check terms",
+      "Recall and practice",
+    ]);
+    expect(screen.queryByText("Prove it")).toBeNull();
+    expect((screen.getByRole("checkbox", { name: "Know the target" }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Next step: Learn");
+
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+    expect(stepTitles()).toEqual([
+      "Know the target",
+      "Learn",
+      "Check terms",
+      "Recall and practice",
+      "Prove it",
+    ]);
+    expect((screen.getByRole("checkbox", { name: "Know the target" }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Prove it" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "10 min" }));
+    expect(stepTitles()).toEqual(["Know the target", "Learn", "Check terms"]);
+    expect(screen.getByRole("status").textContent).toBe("Next step: Learn");
+
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+    expect((screen.getByRole("checkbox", { name: "Prove it" }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+  });
+
+  it("builds the exact links for each step", () => {
+    renderPath();
+
+    expect(
+      screen.getByRole("link", { name: "Read target expectation" }).getAttribute("href"),
+    ).toBe("#hub-target-expectation");
+    expect(screen.getByRole("link", { name: "Curated resources" }).getAttribute("href")).toBe(
+      "#hub-resources",
+    );
+    expect(
+      screen.getByRole("link", { name: "Open Prep Bank question" }).getAttribute("href"),
+    ).toBe(
+      "/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access&question=dotnet-backend-engineer%3Adotnet.efcore-data-access%3Ajunior%3A1#prep-bank",
+    );
+    expect(
+      screen.getByRole("link", { name: "Open glossary for this competency" }).getAttribute("href"),
+    ).toBe(
+      "/glossary?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    expect(
+      screen.getByRole("link", { name: "Practice Prep Bank question" }).getAttribute("href"),
+    ).toBe(
+      "/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access&question=dotnet-backend-engineer%3Adotnet.efcore-data-access%3Ajunior%3A1#prep-bank",
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "Open Interview Drill: Diagnosing an N+1 query" })
+        .getAttribute("href"),
+    ).toBe("/drills?profile=dotnet-backend-engineer&drill=dotnet-ef-n-plus-one");
+    expect(
+      screen
+        .getByRole("link", { name: "Practice Coding Lab: Keyset page filter" })
+        .getAttribute("href"),
+    ).toBe("/coding?challenge=keyset-page-filter#challenge-keyset-page-filter");
+    expect(
+      screen.getByRole("link", { name: "Start learning interview" }).getAttribute("href"),
+    ).toBe(
+      "/interviews/new?profile=dotnet-backend-engineer&level=mid&mode=learning&competency=dotnet.efcore-data-access",
+    );
+    expect(screen.getByRole("link", { name: "Open Study" }).getAttribute("href")).toBe(
+      "/study?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access",
+    );
+    expect(
+      screen.getByText(
+        "Study opens a prefilled workspace form; nothing is created until you submit. Interview practice needs a Gemini API key and current AI consent.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("encodes special characters in hub keys without pre-encoding them", () => {
+    renderPath({
+      view: hub({
+        profileKey: "a/b c",
+        competency: { ...hub().competency, key: "x:y" },
+        prepQuestions: [{ id: "p:q/r", level: "junior", question: "Question?" }],
+        drills: [{ id: "d/e f", title: "Drill" }],
+        codingChallenges: [
+          { key: "a/b c", title: "Challenge", language: "csharp", difficulty: "medium" },
+        ],
+      }),
+    });
+
+    expect(
+      screen.getByRole("link", { name: "Open Prep Bank question" }).getAttribute("href"),
+    ).toBe("/drills?profile=a%2Fb%20c&competency=x%3Ay&question=p%3Aq%2Fr#prep-bank");
+    expect(
+      screen.getByRole("link", { name: "Open glossary for this competency" }).getAttribute("href"),
+    ).toBe("/glossary?profile=a%2Fb%20c&competency=x%3Ay");
+
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    expect(screen.getByRole("link", { name: "Open Interview Drill: Drill" }).getAttribute("href")).toBe(
+      "/drills?profile=a%2Fb%20c&drill=d%2Fe%20f",
+    );
+    expect(
+      screen.getByRole("link", { name: "Practice Coding Lab: Challenge" }).getAttribute("href"),
+    ).toBe("/coding?challenge=a%2Fb%20c#challenge-a/b c");
+    expect(
+      screen.getByRole("link", { name: "Start learning interview" }).getAttribute("href"),
+    ).toBe("/interviews/new?profile=a%2Fb%20c&level=mid&mode=learning&competency=x%3Ay");
+    expect(screen.getByRole("link", { name: "Open Study" }).getAttribute("href")).toBe(
+      "/study?profile=a%2Fb%20c&competency=x%3Ay",
+    );
+  });
+
+  it("shows honest fallbacks when prep, drill and coding content is missing", () => {
+    renderPath({
+      view: hub({ prepQuestions: [], drills: [], codingChallenges: [] }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "20 min" }));
+
+    expect(
+      screen.getByText("No Prep Bank question is available for this competency yet."),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open curated resources" }).getAttribute("href")).toBe(
+      "#hub-resources",
+    );
+    expect(
+      screen.getByText("No Interview Drill is linked to this competency yet."),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("No Coding Lab challenge is linked to this competency yet."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Practice Prep Bank question" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Open Interview Drill:/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Practice Coding Lab:/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Read target expectation" })).toBeTruthy();
+  });
+
+  it("shows the Gemini API key settings link with locked copy when AI is blocked", () => {
+    renderPath({ aiBlocked: true, blockers: { needsKey: true, needsConsent: false } });
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    const unlock = screen.getByRole("link", { name: "Add Gemini API key for guided practice" });
+    expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(unlock.textContent).toBe("Add Gemini API key");
+    expect(
+      screen.getByText("Guided practice stays locked until you add a Gemini API key."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Start learning interview" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open Study" }).getAttribute("href")).toBe(
+      "/study?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access",
+    );
+    expect(
+      screen.getByText(
+        "Study opens a prefilled workspace form; nothing is created until you submit. Interview practice needs a Gemini API key and current AI consent.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("shows the AI consent settings link with locked copy when consent is missing", () => {
+    renderPath({ aiBlocked: true, blockers: { needsKey: false, needsConsent: true } });
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    const review = screen.getByRole("link", { name: "Review AI consent for guided practice" });
+    expect(review.getAttribute("href")).toBe("/settings#privacy");
+    expect(review.textContent).toBe("Review AI consent");
+    expect(
+      screen.getByText("Guided practice stays locked until you review AI consent."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Start learning interview" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open Study" })).toBeTruthy();
+  });
+
+  it("shows the learning interview link when AI is available", () => {
+    renderPath();
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    expect(screen.getByRole("link", { name: "Start learning interview" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /for guided practice/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open Study" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Study opens a prefilled workspace form; nothing is created until you submit. Interview practice needs a Gemini API key and current AI consent.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("keeps checklist state in memory without storage or history writes", () => {
+    const localSet = vi.spyOn(Storage.prototype, "setItem");
+    const historyPush = vi.spyOn(window.history, "pushState");
+    const historyReplace = vi.spyOn(window.history, "replaceState");
+
+    renderPath();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Know the target" }));
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Prove it" }));
+    fireEvent.click(screen.getByRole("button", { name: "10 min" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Know the target" }));
+
+    expect(localSet).not.toHaveBeenCalled();
+    expect(historyPush).not.toHaveBeenCalled();
+    expect(historyReplace).not.toHaveBeenCalled();
+  });
+});
