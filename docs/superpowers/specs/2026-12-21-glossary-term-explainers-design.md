@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10 (from main)
 
 **Goal:** Add a curated, source-grounded, key-free glossary (`content/glossary/glossary.json`) served read-only by an authenticated, onboarding-gated `GET /api/v1/glossary` and browsed at `/glossary`, plus inline term explainers in every `MarkdownView` so curated glossary terms in lessons, Prep Bank answers, drill answers and Markdown previews show a short definition on hover, focus or tap with full keyboard, screen-reader and touch support. Terms, code spans/blocks, links, raw HTML, headings and tables are never wrapped, unknown terms render unchanged, and a missing/failed glossary leaves Markdown output identical. No schema, migration, new persisted data, AI call, consent change or new package is introduced.
 
