@@ -180,4 +180,27 @@ describe("serverApiJsonOrNull", () => {
 
     await expect(serverApiJsonOrNull("/api/v1/x")).rejects.toBeInstanceOf(NotReadyError);
   });
+
+  it("returns null for a non-ApiError failure", async () => {
+    stubFetch(
+      async () =>
+        ({
+          ok: true,
+          status: 200,
+          text: async () => {
+            throw new Error("stream failed");
+          },
+        }) as unknown as Response,
+    );
+
+    await expect(serverApiJsonOrNull("/api/v1/x")).resolves.toBeNull();
+  });
+
+  it("still rethrows auth and not-ready failures instead of null", async () => {
+    stubFetch(async () => Response.json({ title: "Unauthorized" }, { status: 401 }));
+    await expect(serverApiJsonOrNull("/api/v1/x")).rejects.toBeInstanceOf(UnauthorizedError);
+
+    stubFetch(async () => Response.json({ status: "not_ready" }, { status: 503 }));
+    await expect(serverApiJsonOrNull("/api/v1/x")).rejects.toBeInstanceOf(NotReadyError);
+  });
 });
