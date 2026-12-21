@@ -185,11 +185,11 @@ A user's saved `Needs more practice`/`Solid`/`Strong` self-rating for one Interv
 _Avoid_: Proficiency score, mastery level, grade
 
 **Today's Review**:
-The Dashboard `Due for review` card and `/review` queue showing up to five mixed due items — due Learning Plan competencies, questions missed in each lesson's latest quiz attempt, and Interview Drills rated `Needs more practice` — with full due counts, a Manila `today` date, links to Practice/Study/lesson/drill and a `Mark reviewed` action; in-app only, key-free, and never mastery or Proficiency evidence.
+The Dashboard `Due for review` card and `/review` queue showing up to five mixed due items — due Learning Plan competencies, questions missed in each lesson's latest quiz attempt, Interview Drills rated `Needs more practice`, and Interview Prep Bank questions rated `Needs practice` — with full due counts, a Manila `today` date, links to Practice/Study/lesson/drill/Prep Bank question and a `Mark reviewed` action; in-app only, key-free, and never mastery or Proficiency evidence.
 _Avoid_: Spaced repetition system, flashcard deck, reminder job
 
 **Review Completion**:
-A user's saved `review_completions` record that one Today's Review item was marked reviewed, storing only the source (`learning_plan`, `quiz_miss` or `drill`), an opaque canonical item key and completed/next-review timestamps; scheduling uses the existing 1/2/7-day Learning Plan rules or 2-day weak-item rules, and it is timing data only, never mastery, Proficiency or Prep Brief evidence.
+A user's saved `review_completions` record that one Today's Review item was marked reviewed, storing only the source (`learning_plan`, `quiz_miss`, `drill` or `prep_bank`), an opaque canonical item key and completed/next-review timestamps; scheduling uses the existing 1/2/7-day Learning Plan rules or 2-day weak-item rules for quiz misses, drills and `Needs practice` Prep Bank ratings, and it is timing data only, never mastery, Proficiency or Prep Brief evidence.
 _Avoid_: Mastery evidence, quiz result, grade
 
 **Coding Feedback**:
@@ -219,6 +219,10 @@ _Avoid_: Question dump, scraped question bank
 **Interview Prep Question**:
 One entry in the Interview Prep Bank: an interview question, accurate model answer, rubric signal naming the rubric dimension and observable evidence, level tag (`junior`/`mid`/`senior`) and one live authoritative source citation.
 _Avoid_: Flashcard, AI-generated question
+
+**Prep Bank Practice Progress**:
+A user's server-persisted per-question Prep Bank practice state (`prep_bank_progress`), keyed by Career Profile and question id: an optional bounded draft answer (max 2000 characters), an optional post-reveal self-rating (`needs-practice` or `got-it`) with paired rating timestamp, and a saved/bookmarked flag; the displayed status (`Not practiced`, `Needs review`, `Strong`) is derived by the web client, never stored. It survives reloads and devices, is a separate key-free practice/review tool that never changes mastery, Proficiency, Learning Plan evidence, assessments or Prep Briefs, and only a `Needs practice` rating feeds Today's Review as a `prep_bank` item.
+_Avoid_: Mastery evidence, flashcard rating, proficiency grade
 
 **Guided Study Lesson**:
 A numbered, source-grounded Markdown lesson in a Guided Study Workspace with a mission tie, one win, primary workspace resource, citations restricted to supplied resources or app evidence, follow-up reminder, 2-4 retrieval multiple-choice questions with balanced correct answers and completion/provenance metadata.
