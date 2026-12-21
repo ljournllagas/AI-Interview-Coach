@@ -22,7 +22,10 @@ export function TabletRail({ openInterviewId }: { openInterviewId?: string | nul
       <div className="flex h-16 items-center justify-center border-b border-white/8">
         <BrandMark collapsed onDark />
       </div>
-      <nav aria-label="Main" className="flex flex-1 flex-col items-center gap-1.5 p-2.5">
+      <nav
+        aria-label="Main"
+        className="flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto p-2.5"
+      >
         {items.map((item) => {
           const current = isCurrent(item, pathname);
           const Icon = item.icon;
@@ -36,7 +39,7 @@ export function TabletRail({ openInterviewId }: { openInterviewId?: string | nul
               aria-current={current ? "page" : undefined}
               data-tooltip={item.label}
               className={cn(
-                "rail-tooltip relative grid size-11 place-items-center rounded-field text-stage-secondary outline-none hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong focus-visible:ring-offset-2 focus-visible:ring-offset-stage-from",
+                "rail-tooltip relative grid size-11 shrink-0 place-items-center rounded-field text-stage-secondary outline-none hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong focus-visible:ring-offset-2 focus-visible:ring-offset-stage-from",
                 isSettings && "mt-auto",
                 current &&
                   "bg-[color-mix(in_srgb,var(--palette-mint-400)_14%,transparent)] text-stage-mint shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--palette-mint-400)_28%,transparent)]",

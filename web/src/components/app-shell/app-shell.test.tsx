@@ -7,6 +7,7 @@ import { beginNavPending } from "@/lib/nav-pending";
 import { Header, ThemeToggle } from "./header";
 import { isCurrent, navItems, pageShortTitle, pageTitle } from "./nav";
 import { Sidebar } from "./sidebar";
+import { TabletRail } from "./tablet-rail";
 
 const { pathnameState } = vi.hoisted(() => ({ pathnameState: { current: "/" } }));
 
@@ -43,6 +44,7 @@ describe("AppShell", () => {
       "Dashboard",
       "Career Profiles",
       "Study",
+      "Glossary",
       "New Interview",
       "Interview History",
       "Job Descriptions",
@@ -56,6 +58,7 @@ describe("AppShell", () => {
       "/",
       "/career-profiles",
       "/study",
+      "/glossary",
       "/interviews/new",
       "/interviews",
       "/job-descriptions",
@@ -65,6 +68,69 @@ describe("AppShell", () => {
       "/progress",
       "/settings",
     ]);
+  });
+
+  it("glossary_nav_item_matches_route_and_compact_titles", () => {
+    const item = navItems.find((entry) => entry.href === "/glossary");
+
+    expect(item).toBeTruthy();
+    expect(item?.label).toBe("Glossary");
+    expect(isCurrent(item!, "/glossary")).toBe(true);
+    expect(isCurrent(item!, "/glossary#idempotency")).toBe(true);
+    expect(isCurrent(item!, "/glossary/extra")).toBe(true);
+    expect(isCurrent(item!, "/study")).toBe(false);
+    expect(pageTitle("/glossary")).toBe("Glossary");
+    expect(pageShortTitle("/glossary")).toBe("Glossary");
+  });
+
+  it("tablet_rail_and_sidebar_navs_scroll_at_compact_heights_and_keep_settings", () => {
+    pathnameState.current = "/glossary";
+    render(
+      <>
+        <TabletRail />
+        <Sidebar initialCollapsed />
+      </>,
+    );
+
+    const tablet = screen.getByRole("complementary", { name: "Compact navigation" });
+    const tabletNav = within(tablet).getByRole("navigation", { name: "Main" });
+    for (const token of ["min-h-0", "flex-1", "overflow-y-auto", "items-center"]) {
+      expect(tabletNav.className).toContain(token);
+    }
+    const tabletLinks = within(tabletNav).getAllByRole("link");
+    expect(tabletLinks).toHaveLength(12);
+    expect(tabletLinks.every((link) => link.className.includes("shrink-0"))).toBe(true);
+    expect(within(tabletNav).getByRole("link", { name: "Settings" }).getAttribute("href")).toBe(
+      "/settings",
+    );
+    expect(
+      within(tabletNav).getByRole("link", { name: "Glossary" }).getAttribute("aria-current"),
+    ).toBe("page");
+
+    const sidebar = screen.getByRole("complementary", { name: "Workspace navigation" });
+    const sidebarNav = within(sidebar).getByRole("navigation", { name: "Main" });
+    for (const token of ["min-h-0", "flex-1", "overflow-y-auto"]) {
+      expect(sidebarNav.className).toContain(token);
+    }
+    expect(sidebarNav.className).not.toContain("overflow-visible");
+    const sidebarLinks = within(sidebarNav).getAllByRole("link");
+    expect(sidebarLinks).toHaveLength(12);
+    expect(within(sidebarNav).getByRole("link", { name: "Settings" })).toBeTruthy();
+    expect(
+      within(sidebarNav).getByRole("link", { name: "Glossary" }).getAttribute("aria-current"),
+    ).toBe("page");
+  });
+
+  it("expanded_sidebar_nav_scrolls_with_all_twelve_links", () => {
+    renderShell();
+
+    const sidebar = screen.getByRole("complementary", { name: "Workspace navigation" });
+    const sidebarNav = within(sidebar).getByRole("navigation", { name: "Main" });
+    for (const token of ["min-h-0", "flex-1", "overflow-y-auto"]) {
+      expect(sidebarNav.className).toContain(token);
+    }
+    expect(within(sidebarNav).getAllByRole("link")).toHaveLength(12);
+    expect(within(sidebarNav).getByRole("link", { name: "Settings" })).toBeTruthy();
   });
 
   it("interview_drills_nav_item_matches_route_and_compact_titles", () => {

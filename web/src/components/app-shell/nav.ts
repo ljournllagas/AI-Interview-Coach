@@ -1,4 +1,5 @@
 import {
+  BookMarked,
   BookOpen,
   BriefcaseBusiness,
   ChartNoAxesCombined,
@@ -39,6 +40,12 @@ export const navItems: readonly NavItem[] = [
     label: "Study",
     icon: BookOpen,
     match: (pathname) => pathname.startsWith("/study"),
+  },
+  {
+    href: "/glossary",
+    label: "Glossary",
+    icon: BookMarked,
+    match: (pathname) => pathname.startsWith("/glossary"),
   },
   {
     href: "/interviews/new",
@@ -111,6 +118,7 @@ export const pageTitles: { match: (pathname: string) => boolean; title: string }
   { match: (pathname) => pathname === "/review", title: "Today's review" },
   { match: (pathname) => pathname.startsWith("/career-profiles"), title: "Career Profiles" },
   { match: (pathname) => pathname.startsWith("/study"), title: "Study" },
+  { match: (pathname) => pathname.startsWith("/glossary"), title: "Glossary" },
   { match: (pathname) => pathname === "/interviews/new", title: "New Interview" },
   {
     match: (pathname) => pathname.startsWith("/interviews/") && pathname !== "/interviews/new",
