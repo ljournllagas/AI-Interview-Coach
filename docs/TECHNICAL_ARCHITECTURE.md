@@ -192,6 +192,7 @@ Cloudflare currently recommends vinext for new Next.js-on-Workers projects, but 
 - Use idempotency keys for answer saves, evaluation creation, report generation, and budget reservations.
 - Deletion writes the R2 tombstone (`deletion-ledger/YYYY/MM/<type>/<id>.json`) before removing rows, deletes Resume files next, then removes rows, inserts the tombstone row and writes an id-only audit event in one transaction. A tombstone or file-delete failure aborts with 502 before any row changes; the tombstone unique key makes a concurrent or replayed write a no-op.
 - Avoid Redis and distributed cache; use process-local memory cache only for non-sensitive, recomputable data.
+- Global search uses no external search index, vector store or cache: static catalogs (Prep Bank, Interview Drills, Coding Lab challenges, current published competencies) are filtered in process, and user-owned tables use user-scoped EF Core `ILIKE` with escaped literal patterns, SQL match-tier ordering and deterministic tie-breakers before a bounded 250-row per-type window with exact `CountAsync` totals (latest completed parseable interview reports compute exact counts in memory), merged round-robin in fixed type order. No new persistence, background work, AI call, package or runtime dependency is introduced.
 
 ## 11. Reliability and failure handling
 
@@ -204,4 +205,4 @@ Cloudflare currently recommends vinext for new Next.js-on-Workers projects, but 
 
 ## 12. Explicitly excluded infrastructure
 
-No Redis, RabbitMQ, MassTransit, SignalR, separate worker container, Kubernetes, vector database, self-hosted code runner, malware-scanning SaaS, multi-tenant authorization layer, or event-bus architecture in MVP.
+No Redis, RabbitMQ, MassTransit, SignalR, separate worker container, Kubernetes, vector database, external search index, self-hosted code runner, malware-scanning SaaS, multi-tenant authorization layer, or event-bus architecture in MVP.

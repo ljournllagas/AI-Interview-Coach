@@ -236,6 +236,10 @@ _Avoid_: Slide, flashcard deck, chat response
 A learner-authored Markdown note stored in a Guided Study Workspace and supplied (bounded) to later lesson/reference generation; editable and deletable, and never a mastery or proficiency assessment.
 _Avoid_: Grade, assessment, transcript
 
+**Global Search**:
+The read-only header command palette (`Ctrl/Cmd+K` or the Search trigger) and `GET /api/v1/search` endpoint that search static catalogs (Prep Bank questions, Interview Drills, Coding Lab challenges, current published competencies) and the signed-in user's own Guided Study content and latest completed interview reports, with filters, bounded deterministic grouped results and deep links to exact items; key-free, no external index or persisted search data, and never mastery, Proficiency or evidence.
+_Avoid_: Search engine, search index, full-text index
+
 **Discovered Skill**:
 A skill the AI identified from an answer or document that wasn't in the Career Profile's catalog; added automatically and mergeable or hideable by the user.
 _Avoid_: AI skill, custom skill
