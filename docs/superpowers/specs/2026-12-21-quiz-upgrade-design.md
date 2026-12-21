@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10 (from main)
 
 **Goal:** Give Guided Study retrieval quizzes immediate per-question feedback through a non-persisting check endpoint, keep the existing full-attempt submission contract, add a "Retry missed only" flow that preserves correct answers in a new valid full attempt, and add per-lesson attempt history with selected vs correct answers and explanations. Expose derived missed question ids for the later review-queue feature without changing the database schema.
 
