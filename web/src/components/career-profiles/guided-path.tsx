@@ -13,7 +13,7 @@ import {
   prepBankQuestionHref,
   studyWorkspaceFormHref,
 } from "@/lib/career-profiles/links";
-import type { CompetencyHubView, LearningLevel } from "@/lib/career-profiles/types";
+import { learningLevels, type CompetencyHubView, type LearningLevel } from "@/lib/career-profiles/types";
 
 type GuidedDuration = 10 | 20 | 30;
 
@@ -22,13 +22,6 @@ type GuidedStep = {
   title: string;
   description: string;
   visibleFrom: GuidedDuration;
-};
-
-const levelLabels: Record<LearningLevel, string> = {
-  junior: "Junior",
-  mid: "Mid-level",
-  senior: "Senior",
-  architect: "Architect",
 };
 
 const durations: readonly GuidedDuration[] = [10, 20, 30];
@@ -85,7 +78,7 @@ export function GuidedPath({
   const instanceId = useId();
   const visibleSteps = GUIDED_STEPS.filter((step) => duration >= step.visibleFrom);
   const nextStep = visibleSteps.find((step) => !completed[step.id]) ?? null;
-  const levelLabel = levelLabels[learningLevel] ?? learningLevel;
+  const levelLabel = learningLevels.find((entry) => entry.value === learningLevel)?.label ?? learningLevel;
   const firstPrep = hub.prepQuestions[0];
   const firstDrill = hub.drills[0];
   const firstCoding = hub.codingChallenges[0];
