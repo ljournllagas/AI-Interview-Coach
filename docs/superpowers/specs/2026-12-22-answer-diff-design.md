@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10-round-2 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10-round-2 (from main)
 
 **Goal:** Make stronger/new answers teach explicitly by rendering a deterministic, client-side sentence-level diff between the learner's original answer and the stronger/new answer in report per-question review and Practice Drill views, with clearly labelled Added/Removed/Changed changes (text labels, not colour-only), a short "What the stronger answer adds" summary of added points, safe plain-text rendering and print-friendly presentation, while keeping the full original and stronger answers unchanged and accessible.
 
