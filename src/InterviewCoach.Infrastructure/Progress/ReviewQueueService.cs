@@ -1,6 +1,7 @@
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.PrepBank;
 using InterviewCoach.Application.Progress;
+using InterviewCoach.Application.Study;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.Progress;
@@ -243,7 +244,8 @@ public sealed class ReviewQueueService(
                 continue;
             }
 
-            var storedIds = StudyService.ReadQuiz(lesson.Quiz)
+            var storedQuestions = StudyService.ReadQuiz(lesson.Quiz);
+            var storedIds = storedQuestions
                 .Select(question => question.Id)
                 .ToHashSet(StringComparer.Ordinal);
             var validQuestionIds = missedAttempt.QuestionIds
@@ -260,7 +262,8 @@ public sealed class ReviewQueueService(
                 lesson.StudyWorkspaceId,
                 lesson.Title,
                 missedAttempt.AttemptAt,
-                validQuestionIds));
+                validQuestionIds,
+                storedQuestions));
         }
 
         if (quizMisses.Count == 0)
@@ -318,6 +321,12 @@ public sealed class ReviewQueueService(
                     continue;
                 }
 
+                var question = miss.QuizQuestions.FirstOrDefault(row => row.Id == questionId);
+                var quizContent = question is null
+                    || string.IsNullOrWhiteSpace(question.Prompt)
+                    || question.Options.Count < 2
+                        ? null
+                        : new ReviewQuizQuestionView(question.Prompt, question.Options);
                 candidates.Add(new QuizCandidate(
                     miss.AttemptAt,
                     miss.LessonId.ToString("D"),
@@ -335,7 +344,8 @@ public sealed class ReviewQueueService(
                         null,
                         workspace.Id,
                         miss.LessonId,
-                        questionId)));
+                        questionId,
+                        quizContent)));
             }
         }
 
@@ -518,7 +528,15 @@ public sealed class ReviewQueueService(
                     null,
                     null,
                     null,
-                    null)));
+                    null,
+                    null,
+                    new ReviewPrepBankContentView(
+                        item.ModelAnswer,
+                        item.RubricSignal,
+                        new ReviewPrepBankSourceView(
+                            item.Source.Title,
+                            item.Source.Publisher,
+                            item.Source.Url)))));
         }
 
         return candidates
@@ -848,7 +866,8 @@ public sealed class ReviewQueueService(
         Guid WorkspaceId,
         string Title,
         DateTimeOffset AttemptAt,
-        IReadOnlyList<string> QuestionIds);
+        IReadOnlyList<string> QuestionIds,
+        IReadOnlyList<StoredStudyQuizQuestion> QuizQuestions);
 
     private sealed record QuizCandidate(
         DateTimeOffset DueAt,

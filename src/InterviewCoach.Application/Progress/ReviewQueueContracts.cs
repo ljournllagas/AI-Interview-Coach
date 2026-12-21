@@ -22,7 +22,18 @@ public sealed record ReviewItemView(
     string? DrillId,
     Guid? StudyWorkspaceId,
     Guid? StudyLessonId,
-    string? QuizQuestionId);
+    string? QuizQuestionId,
+    ReviewQuizQuestionView? QuizQuestion = null,
+    ReviewPrepBankContentView? PrepBankContent = null);
+
+public sealed record ReviewQuizQuestionView(string Prompt, IReadOnlyList<string> Options);
+
+public sealed record ReviewPrepBankSourceView(string Title, string Publisher, string Url);
+
+public sealed record ReviewPrepBankContentView(
+    string ModelAnswer,
+    string RubricSignal,
+    ReviewPrepBankSourceView Source);
 
 public sealed record ReviewCompletionInput(string? Source, string? ItemKey);
 

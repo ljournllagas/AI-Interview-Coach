@@ -409,16 +409,36 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
             Assert.Equal(JsonValueKind.Null, item.GetProperty("drillId").ValueKind);
             Assert.Equal(workspaceId, item.GetProperty("studyWorkspaceId").GetGuid());
             Assert.Equal(lessonId, item.GetProperty("studyLessonId").GetGuid());
+            var content = item.GetProperty("quizQuestion");
+            Assert.Equal(
+                ["options", "prompt"],
+                content.EnumerateObject()
+                    .Select(property => property.Name)
+                    .Order(StringComparer.Ordinal)
+                    .ToList());
+            Assert.Equal(index == 0 ? "Prompt one" : "Prompt two", content.GetProperty("prompt").GetString());
+            Assert.Equal(
+                ["A", "B"],
+                content.GetProperty("options").EnumerateArray().Select(option => option.GetString()).ToList());
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("prepBankContent").ValueKind);
         }
 
         var raw = await (await client.GetAsync("/api/v1/review", Ct)).Content.ReadAsStringAsync(Ct);
-        Assert.DoesNotContain("Prompt one", raw, StringComparison.Ordinal);
         Assert.DoesNotContain("Explanation one", raw, StringComparison.Ordinal);
-        Assert.DoesNotContain("prompt", raw, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("options", raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("correct", raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("explanation", raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(email, raw, StringComparison.Ordinal);
+        foreach (var forbidden in new[]
+                 {
+                     "\"correctOptionIndex\"",
+                     "\"explanation\"",
+                     "\"selectedOptionIndex\"",
+                     "\"results\"",
+                     "\"answers\"",
+                 })
+        {
+            Assert.DoesNotContain(forbidden, raw, StringComparison.Ordinal);
+        }
 
         foreach (var key in expectedKeys)
         {
@@ -453,6 +473,71 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         await SeedAttemptAsync(userId, lessonId, Base.AddHours(2), AnswersJson());
         var clean = await GetReviewAsync(client);
         Assert.Equal(0, clean.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Review_queue_content_is_read_only_and_scoped_to_item_source()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-content-scope");
+        var otherEmail = UniqueEmail("review-content-other");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var (otherClient, _) = await ApiClient.SignedInAsync(host, email: otherEmail);
+        var userId = await UserIdAsync(email);
+
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 8, Base.AddDays(-5));
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(userId, Dotnet, "dotnet.async-concurrency", "Lesson A");
+        await SeedAttemptAsync(userId, lessonId, Base.AddHours(-1), AnswersJson("q1"));
+        await SeedDrillRowAsync(userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-2));
+        const string prepKey = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1";
+        await SeedPrepBankRowAsync(userId, Dotnet, prepKey, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-3));
+        var expectedPrep = await PrepBankItemAsync(client, Dotnet, prepKey);
+
+        var before = await SnapshotRecallAsync(userId);
+        var queue = await GetReviewAsync(client);
+        var after = await SnapshotRecallAsync(userId);
+
+        Assert.Equal(4, queue.GetProperty("totalCount").GetInt32());
+        Assert.Equal(before, after);
+        var items = queue.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(4, items.Count);
+
+        var quiz = items.Single(item => item.GetProperty("source").GetString() == "quiz_miss");
+        Assert.Equal(JsonValueKind.Object, quiz.GetProperty("quizQuestion").ValueKind);
+        Assert.Equal(JsonValueKind.Null, quiz.GetProperty("prepBankContent").ValueKind);
+
+        var prep = items.Single(item => item.GetProperty("source").GetString() == "prep_bank");
+        Assert.Equal(JsonValueKind.Null, prep.GetProperty("quizQuestion").ValueKind);
+        var content = prep.GetProperty("prepBankContent");
+        Assert.Equal(
+            ["modelAnswer", "rubricSignal", "source"],
+            content.EnumerateObject()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal)
+                .ToList());
+        Assert.Equal(expectedPrep.ModelAnswer, content.GetProperty("modelAnswer").GetString());
+        Assert.Equal(expectedPrep.RubricSignal, content.GetProperty("rubricSignal").GetString());
+        var source = content.GetProperty("source");
+        Assert.Equal(
+            ["publisher", "title", "url"],
+            source.EnumerateObject()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal)
+                .ToList());
+        Assert.Equal(expectedPrep.Source.Title, source.GetProperty("title").GetString());
+        Assert.Equal(expectedPrep.Source.Publisher, source.GetProperty("publisher").GetString());
+        Assert.Equal(expectedPrep.Source.Url, source.GetProperty("url").GetString());
+
+        foreach (var sourceName in new[] { "learning_plan", "drill" })
+        {
+            var item = items.Single(row => row.GetProperty("source").GetString() == sourceName);
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("quizQuestion").ValueKind);
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("prepBankContent").ValueKind);
+        }
+
+        Assert.Equal(0, (await GetReviewAsync(otherClient)).GetProperty("totalCount").GetInt32());
     }
 
     [Fact]
@@ -849,6 +934,26 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(JsonValueKind.Null, first.GetProperty("studyWorkspaceId").ValueKind);
         Assert.Equal(JsonValueKind.Null, first.GetProperty("studyLessonId").ValueKind);
         Assert.Equal(JsonValueKind.Null, first.GetProperty("quizQuestionId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("quizQuestion").ValueKind);
+        var prepContent = first.GetProperty("prepBankContent");
+        Assert.Equal(
+            ["modelAnswer", "rubricSignal", "source"],
+            prepContent.EnumerateObject()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal)
+                .ToList());
+        Assert.Equal(expectedDotnet.ModelAnswer, prepContent.GetProperty("modelAnswer").GetString());
+        Assert.Equal(expectedDotnet.RubricSignal, prepContent.GetProperty("rubricSignal").GetString());
+        var prepSource = prepContent.GetProperty("source");
+        Assert.Equal(
+            ["publisher", "title", "url"],
+            prepSource.EnumerateObject()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal)
+                .ToList());
+        Assert.Equal(expectedDotnet.Source.Title, prepSource.GetProperty("title").GetString());
+        Assert.Equal(expectedDotnet.Source.Publisher, prepSource.GetProperty("publisher").GetString());
+        Assert.Equal(expectedDotnet.Source.Url, prepSource.GetProperty("url").GetString());
         Assert.Equal(expectedSenior.Question, items[3].GetProperty("title").GetString());
         Assert.Equal(expectedAi.Question, items[1].GetProperty("title").GetString());
         Assert.DoesNotContain("private draft", queue.GetRawText(), StringComparison.Ordinal);
@@ -1419,6 +1524,12 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         int AiUsageLedger,
         int AppSettings);
 
+    private sealed record RecallSnapshot(
+        int StudyQuizAttempts,
+        int ReviewCompletions,
+        int PrepBankProgress,
+        int InterviewDrillProgress);
+
     private async Task<TableCounts> SnapshotCountsAsync(Guid userId) =>
         await WithUserDbAsync(userId, async db => new TableCounts(
             await db.SkillAssessments.CountAsync(Ct),
@@ -1432,6 +1543,13 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
             await db.AnswerEvaluations.CountAsync(Ct),
             await db.AiUsageLedger.CountAsync(Ct),
             await db.AppSettings.CountAsync(Ct)));
+
+    private async Task<RecallSnapshot> SnapshotRecallAsync(Guid userId) =>
+        await WithUserDbAsync(userId, async db => new RecallSnapshot(
+            await db.StudyQuizAttempts.CountAsync(Ct),
+            await db.ReviewCompletions.CountAsync(Ct),
+            await db.PrepBankProgress.CountAsync(Ct),
+            await db.InterviewDrillProgress.CountAsync(Ct)));
 
     private static async Task AssertNotFoundAsync(HttpClient client, string token, string source, string itemKey)
     {
@@ -1752,7 +1870,13 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         return JsonSerializer.Serialize(results);
     }
 
-    private static async Task<(string Question, string CompetencyDisplayName, int ProfileVersion)> PrepBankItemAsync(
+    private static async Task<(
+        string Question,
+        string CompetencyDisplayName,
+        int ProfileVersion,
+        string ModelAnswer,
+        string RubricSignal,
+        (string Title, string Publisher, string Url) Source)> PrepBankItemAsync(
         HttpClient client,
         string profileKey,
         string itemId)
@@ -1762,10 +1886,18 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         var body = await ApiClient.ReadJson(response);
         var item = body.GetProperty("items").EnumerateArray()
             .Single(row => row.GetProperty("id").GetString() == itemId);
+        var source = item.GetProperty("source");
         return (
             item.GetProperty("question").GetString()!,
             item.GetProperty("competencyDisplayName").GetString()!,
-            body.GetProperty("profileVersion").GetInt32());
+            body.GetProperty("profileVersion").GetInt32(),
+            item.GetProperty("modelAnswer").GetString()!,
+            item.GetProperty("rubricSignal").GetString()!,
+            (
+                source.GetProperty("title").GetString()!,
+                source.GetProperty("publisher").GetString()!,
+                source.GetProperty("url").GetString()!
+            ));
     }
 
     private async Task SeedPrepBankRowAsync(
