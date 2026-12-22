@@ -58,16 +58,13 @@ export function ReviewQueueBoard({
   const [completingKey, setCompletingKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const [pendingFocus, setPendingFocus] = useState<{
-    itemIndex: number;
-    failed: boolean;
-  } | null>(null);
   const loadRequestRef = useRef(0);
   const completionRequestRef = useRef(0);
   const mountedRef = useRef(true);
   const listRef = useRef<HTMLUListElement | null>(null);
   const emptyRef = useRef<HTMLParagraphElement | null>(null);
   const alertRef = useRef<HTMLDivElement | null>(null);
+  const pendingFocusRef = useRef<{ itemIndex: number; failed: boolean } | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -79,18 +76,19 @@ export function ReviewQueueBoard({
   }, []);
 
   useEffect(() => {
-    if (!pendingFocus) return;
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    pendingFocusRef.current = null;
     const currentItems = queue?.items ?? [];
-    if (pendingFocus.failed || queue === null) {
+    if (pending.failed || queue === null) {
       alertRef.current?.focus();
     } else if (currentItems.length === 0) {
       emptyRef.current?.focus();
     } else {
-      const index = Math.min(pendingFocus.itemIndex, currentItems.length - 1);
+      const index = Math.min(pending.itemIndex, currentItems.length - 1);
       listRef.current?.querySelectorAll<HTMLElement>("h2")[index]?.focus();
     }
-    setPendingFocus(null);
-  }, [pendingFocus, queue]);
+  }, [queue]);
 
   const retry = async () => {
     const requestId = ++loadRequestRef.current;
@@ -113,12 +111,12 @@ export function ReviewQueueBoard({
     try {
       const next = await apiFetch<ReviewQueueView>("/api/v1/review");
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
+      pendingFocusRef.current = { itemIndex: removedIndex, failed: false };
       setQueue(normalizeReviewQueue(next));
-      setPendingFocus({ itemIndex: removedIndex, failed: false });
     } catch {
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
+      pendingFocusRef.current = { itemIndex: removedIndex, failed: true };
       setQueue(null);
-      setPendingFocus({ itemIndex: removedIndex, failed: true });
     }
   };
 
