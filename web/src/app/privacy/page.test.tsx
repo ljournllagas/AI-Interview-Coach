@@ -10,6 +10,9 @@ describe("PrivacyPage", () => {
   it("renders_ai_and_voice_notices_with_human_dates_and_plain_language_owner_note", () => {
     const { container } = render(<PrivacyPage />);
 
+    expect(screen.getByRole("heading", { level: 1, name: "Privacy & data use" })).toBeTruthy();
+    expect(screen.getAllByText("Privacy & data use")).toHaveLength(1);
+    expect(container.querySelector(".eyebrow")).toBeNull();
     expect(screen.getByRole("heading", { name: "AI Consent" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Voice sessions" })).toBeTruthy();
     expect(screen.getByText("Updated December 22, 2026")).toBeTruthy();

@@ -277,7 +277,6 @@ export function ReviewQueueBoard({
                   className="flex flex-col gap-3 rounded-tile border border-border bg-surface p-4"
                 >
                   <div className="flex flex-col gap-1">
-                    <p className="eyebrow text-text-muted">{reviewSourceLabel(item.source)}</p>
                     <h2
                       tabIndex={-1}
                       className="rounded-field font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -287,7 +286,12 @@ export function ReviewQueueBoard({
                     <p className="text-sm leading-relaxed text-text-secondary">
                       {item.description}
                     </p>
-                    <p className="text-xs text-text-muted">{itemMeta(item)}</p>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+                      <span className="rounded-full border border-border bg-background px-2 py-0.5 font-medium text-text-secondary">
+                        {reviewSourceLabel(item.source)}
+                      </span>
+                      <span>{itemMeta(item)}</span>
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {item.source === "learning_plan" && item.profileKey && item.competencyKey && (

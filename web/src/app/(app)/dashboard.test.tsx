@@ -133,7 +133,17 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByRole("heading", { name: "Welcome back, Ada" })).toBeTruthy();
+    const heading = screen.getByRole("heading", { level: 1, name: "Welcome back, Ada" });
+    expect(heading).toBeTruthy();
+    expect(heading.previousElementSibling).toBeNull();
+    const date = screen.getByText(
+      /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), [A-Z][a-z]+ \d{1,2}$/,
+    );
+    expect(heading.compareDocumentPosition(date) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(date.tagName).toBe("P");
+    expect(date.className).not.toContain("uppercase");
+    expect(date.className).not.toContain("eyebrow");
+    expect(date.className).not.toContain("tracking-");
   });
 
   it("neutral_greeting_without_name", async () => {
@@ -514,7 +524,14 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByText("Your first step")).toBeTruthy();
+    const firstStep = screen.getByText("Your first step");
+    expect(firstStep.tagName).toBe("SPAN");
+    expect(firstStep.className).toContain("rounded-full");
+    expect(firstStep.className).not.toContain("eyebrow");
+    const trackHeading = screen.getByRole("heading", { level: 2, name: ".NET Backend Engineer" });
+    expect(
+      trackHeading.compareDocumentPosition(firstStep) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       screen.getByText(/Start with a 15-minute learning interview, or study a competency first\./),
     ).toBeTruthy();
@@ -600,7 +617,15 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
+    const trackHeading = screen.getByRole("heading", { name: ".NET Backend Engineer" });
+    expect(trackHeading).toBeTruthy();
+    const trackLabel = screen.getByText("Your learning track");
+    expect(trackLabel.tagName).toBe("SPAN");
+    expect(trackLabel.className).toContain("rounded-full");
+    expect(trackLabel.className).not.toContain("eyebrow");
+    expect(
+      trackHeading.compareDocumentPosition(trackLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText(/Next up: Async and concurrency/)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Practice next/ }).getAttribute("href")).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=dotnet.async-concurrency",

@@ -27,10 +27,6 @@ export default function PrivacyPage() {
       </Link>
 
       <div className="flex flex-col gap-2.5">
-        <p className="eyebrow flex items-center gap-2 text-text-muted">
-          <span aria-hidden className="size-1.5 rounded-full bg-signal" />
-          Privacy &amp; data use
-        </p>
         <h1 className="font-heading text-4xl leading-[1.04] font-semibold tracking-[-0.04em] text-text-primary sm:text-4xl">
           Privacy &amp; data use
         </h1>

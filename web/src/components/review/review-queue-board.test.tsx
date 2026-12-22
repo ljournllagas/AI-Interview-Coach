@@ -143,10 +143,18 @@ describe("ReviewQueueBoard", () => {
     expect(screen.getByText("2 learning plans · 3 quiz misses · 2 drills")).toBeTruthy();
     const list = screen.getByRole("list", { name: "Due review items" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(list).getByText("Learning plan")).toBeTruthy();
-    expect(within(list).getByText("Quiz question")).toBeTruthy();
-    expect(within(list).getByText("Interview drill")).toBeTruthy();
-    expect(within(list).getByRole("heading", { level: 2, name: learning.title })).toBeTruthy();
+    for (const label of ["Learning plan", "Quiz question", "Interview drill"]) {
+      const chip = within(list).getByText(label);
+      expect(chip.tagName).toBe("SPAN");
+      expect(chip.className).toContain("rounded-full");
+      expect(chip.className).not.toContain("eyebrow");
+    }
+    const learningHeading = within(list).getByRole("heading", { level: 2, name: learning.title });
+    expect(learningHeading).toBeTruthy();
+    expect(
+      learningHeading.compareDocumentPosition(within(list).getByText("Learning plan")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(within(list).getByText(learning.description)).toBeTruthy();
     expect(
       within(list).getByText(`.NET Backend Engineer · Due ${formatManilaDate(learning.dueAt)}`),

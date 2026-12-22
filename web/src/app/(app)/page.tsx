@@ -249,16 +249,12 @@ export default async function DashboardPage() {
       <section className="stage-panel rise-in px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(15rem,0.65fr)]">
           <div className="flex min-w-0 flex-col gap-4">
-            <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-stage-muted uppercase">
-              <span
-                aria-hidden
-                className="size-1.5 rounded-full bg-stage-mint-strong shadow-[0_0_10px_var(--palette-mint-400)]"
-              />
-              {longDate.format(new Date())}
-            </p>
             <h1 className="font-heading text-4xl leading-[0.98] font-semibold tracking-[-0.045em] text-balance text-white sm:text-5xl">
               {displayName ? `Welcome back, ${displayName}` : "Welcome back"}
             </h1>
+            <p className="max-w-xl text-sm text-stage-muted">
+              {longDate.format(new Date())}
+            </p>
             <p className="max-w-xl text-base leading-relaxed text-stage-secondary">
               {aiBlocked
                 ? canCodeLab
@@ -346,12 +342,14 @@ export default async function DashboardPage() {
                   <LearningIcon aria-hidden className="size-5" />
                 </span>
                 <div className="flex min-w-0 flex-col gap-1">
-                  <p className="eyebrow text-text-muted">
-                    {isNewLearner ? "Your first step" : "Your learning track"}
-                  </p>
-                  <h2 className="font-heading text-xl leading-snug font-semibold tracking-[-0.03em] text-text-primary">
-                    {learningProfile.displayName}
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-heading text-xl leading-snug font-semibold tracking-[-0.03em] text-text-primary">
+                      {learningProfile.displayName}
+                    </h2>
+                    <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-text-secondary">
+                      {isNewLearner ? "Your first step" : "Your learning track"}
+                    </span>
+                  </div>
                   <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">
                     {firstStepCopy}
                   </p>
