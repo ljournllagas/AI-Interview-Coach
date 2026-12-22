@@ -24,6 +24,14 @@ export type StudyQuizQuestionView = {
   options: string[];
 };
 
+export type StudyExplainBackPromptView = {
+  id: string;
+  prompt: string;
+  keyPoints: string[];
+  modelAnswer: string;
+  citations: StudyCitation[];
+};
+
 export type StudyAttemptSummaryView = {
   id: string;
   correctCount: number;
@@ -47,6 +55,7 @@ export type StudyLessonView = {
   citations: StudyCitation[];
   followUpReminder: string;
   quiz: StudyQuizQuestionView[];
+  explainBack?: StudyExplainBackPromptView[];
   completedAt: string | null;
   attemptCount: number;
   latestAttempt: StudyAttemptSummaryView | null;

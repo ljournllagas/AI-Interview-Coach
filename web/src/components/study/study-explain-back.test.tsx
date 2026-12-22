@@ -1,0 +1,429 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiFetch } from "@/lib/api/client";
+import type { StudyCitation, StudyExplainBackPromptView } from "@/lib/study/types";
+
+import { StudyExplainBack } from "./study-explain-back";
+
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+function prompt(
+  overrides: Partial<StudyExplainBackPromptView> = {},
+): StudyExplainBackPromptView {
+  return {
+    id: "e1",
+    prompt: "Explain why retries can create duplicates.",
+    keyPoints: ["Retries can send a message again.", "Use idempotency keys."],
+    modelAnswer: "A broker can retry a delivery, so one message can arrive twice.",
+    citations: [{ kind: "resource", sourceId: "res-1", label: "Queue guide" }],
+    ...overrides,
+  };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function hasLoneSurrogate(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(index + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      index += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+}
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("StudyExplainBack", () => {
+  it("renders nothing for null, empty or malformed prompts", () => {
+    const cases: Array<StudyExplainBackPromptView[] | null | undefined> = [
+      undefined,
+      null,
+      [],
+      [{ ...prompt(), keyPoints: ["Only one point"] }],
+      [{ ...prompt(), id: "  " }],
+      [{ ...prompt(), prompt: " " }],
+      [{ ...prompt(), modelAnswer: "" }],
+      [{ ...prompt(), keyPoints: null as unknown as string[] }],
+      ["bad" as unknown as StudyExplainBackPromptView],
+    ];
+
+    for (const prompts of cases) {
+      const { container, unmount } = render(
+        <StudyExplainBack workspaceId="ws-1" prompts={prompts} />,
+      );
+      expect(container.innerHTML).toBe("");
+      unmount();
+    }
+  });
+
+  it("filters invalid entries before capping at two valid prompts", () => {
+    render(
+      <StudyExplainBack
+        workspaceId="ws-1"
+        prompts={[
+          prompt({ id: "bad", prompt: "Invalid prompt", keyPoints: ["Only one"] }),
+          prompt({ id: "e1", prompt: "First valid prompt" }),
+          prompt({ id: "e2", prompt: "Second valid prompt" }),
+          prompt({ id: "e3", prompt: "Third valid prompt" }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Prompt 1")).toBeTruthy();
+    expect(screen.getByText("First valid prompt")).toBeTruthy();
+    expect(screen.getByText("Prompt 2")).toBeTruthy();
+    expect(screen.getByText("Second valid prompt")).toBeTruthy();
+    expect(screen.queryByText("Prompt 3")).toBeNull();
+    expect(screen.queryByText("Third valid prompt")).toBeNull();
+    expect(screen.queryByText("Invalid prompt")).toBeNull();
+    expect(screen.getAllByRole("textbox")).toHaveLength(2);
+  });
+
+  it("sanitizes malformed nested key points and citations without throwing", () => {
+    render(
+      <StudyExplainBack
+        workspaceId="ws-1"
+        prompts={[
+          prompt({
+            keyPoints: [null, " A ", "B", ""] as unknown as string[],
+            citations: [
+              null,
+              { kind: "resource", sourceId: " s ", label: " L " },
+              { kind: "", sourceId: "s", label: "L" },
+            ] as unknown as StudyCitation[],
+          }),
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for prompt 1" }));
+
+    const keyPointsRegion = screen.getByRole("region", { name: "Key points for prompt 1" });
+    expect(within(keyPointsRegion).getAllByRole("checkbox")).toHaveLength(2);
+    expect(within(keyPointsRegion).getByLabelText("A")).toBeTruthy();
+    expect(within(keyPointsRegion).getByLabelText("B")).toBeTruthy();
+    const citations = screen.getByRole("list", { name: "Citations for prompt 1" });
+    expect(within(citations).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(citations).getByText("L")).toBeTruthy();
+  });
+
+  it("defaults non-array citations to an empty list without hiding the prompt", () => {
+    render(
+      <StudyExplainBack
+        workspaceId="ws-1"
+        prompts={[
+          prompt({
+            citations: "nope" as unknown as StudyCitation[],
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Prompt 1")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for prompt 1" }));
+    expect(screen.queryByText("Citations")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Citations for prompt 1" })).toBeNull();
+  });
+
+  it("renders labels, hides reveal content until clicked and hides it again", () => {
+    const item = prompt();
+    render(<StudyExplainBack workspaceId="ws-1" prompts={[item]} />);
+
+    const region = screen.getByRole("region", { name: "Explain it back" });
+    expect(within(region).getByText("Explain it back")).toBeTruthy();
+    expect(
+      within(region).getByText(
+        "Write 2 to 3 sentences from memory, then reveal the key points and compare your answer.",
+      ),
+    ).toBeTruthy();
+    expect(within(region).getByText("Prompt 1")).toBeTruthy();
+    expect(within(region).getByText(item.prompt)).toBeTruthy();
+    expect(within(region).getByText("Your explanation")).toBeTruthy();
+    const textarea = within(region).getByRole("textbox", {
+      name: "Your explanation for prompt 1",
+    });
+    expect((textarea as HTMLTextAreaElement).maxLength).toBe(2000);
+    expect(textarea.getAttribute("rows")).toBe("3");
+
+    const reveal = within(region).getByRole("button", {
+      name: "Reveal key points for prompt 1",
+    });
+    expect(reveal.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Key points")).toBeNull();
+    expect(screen.queryByText("Reference answer")).toBeNull();
+    expect(screen.queryByText(item.modelAnswer)).toBeNull();
+    expect(screen.queryByText("Queue guide")).toBeNull();
+
+    fireEvent.click(reveal);
+
+    const hide = within(region).getByRole("button", { name: "Hide key points for prompt 1" });
+    expect(hide.getAttribute("aria-expanded")).toBe("true");
+    expect(hide.getAttribute("aria-controls")).toBeTruthy();
+    expect(document.getElementById(hide.getAttribute("aria-controls")!)).toBeTruthy();
+    expect(screen.getByText("Key points")).toBeTruthy();
+    expect(screen.getByText("Reference answer")).toBeTruthy();
+    expect(screen.getByText(item.modelAnswer)).toBeTruthy();
+    expect(screen.getByText("Citations")).toBeTruthy();
+    const citations = screen.getByRole("list", { name: "Citations for prompt 1" });
+    expect(within(citations).getByText("Queue guide")).toBeTruthy();
+    const checkboxes = screen.getAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(2);
+    expect(screen.getByLabelText(item.keyPoints[0])).toBeTruthy();
+    expect(screen.getByLabelText(item.keyPoints[1])).toBeTruthy();
+
+    fireEvent.click(hide);
+
+    expect(screen.queryByText("Key points")).toBeNull();
+    expect(screen.queryByText("Reference answer")).toBeNull();
+    expect(screen.queryByText(item.modelAnswer)).toBeNull();
+    expect(screen.queryByText("Queue guide")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Reveal key points for prompt 1" }).getAttribute(
+        "aria-expanded",
+      ),
+    ).toBe("false");
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("tracks key-point checks independently per prompt", () => {
+    render(
+      <StudyExplainBack
+        workspaceId="ws-1"
+        prompts={[
+          prompt({
+            id: "e1",
+            prompt: "First prompt",
+            keyPoints: ["First A", "First B", "First C"],
+          }),
+          prompt({
+            id: "e2",
+            prompt: "Second prompt",
+            keyPoints: ["Second A", "Second B", "Second C"],
+          }),
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for prompt 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for prompt 2" }));
+
+    const firstRegion = screen.getByRole("region", { name: "Key points for prompt 1" });
+    const secondRegion = screen.getByRole("region", { name: "Key points for prompt 2" });
+    expect(within(firstRegion).getByText("0 of 3 key points checked")).toBeTruthy();
+    expect(within(secondRegion).getByText("0 of 3 key points checked")).toBeTruthy();
+
+    fireEvent.click(within(firstRegion).getByLabelText("First B"));
+    expect(within(firstRegion).getByText("1 of 3 key points checked")).toBeTruthy();
+    expect((within(firstRegion).getByLabelText("First B") as HTMLInputElement).checked).toBe(true);
+    expect(within(firstRegion).getByLabelText("First A")).toHaveProperty("checked", false);
+    expect(within(secondRegion).getByText("0 of 3 key points checked")).toBeTruthy();
+
+    fireEvent.click(within(secondRegion).getByLabelText("Second A"));
+    fireEvent.click(within(secondRegion).getByLabelText("Second C"));
+    expect(within(secondRegion).getByText("2 of 3 key points checked")).toBeTruthy();
+    expect(within(firstRegion).getByText("1 of 3 key points checked")).toBeTruthy();
+
+    fireEvent.click(within(firstRegion).getByLabelText("First B"));
+    expect(within(firstRegion).getByText("0 of 3 key points checked")).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("saves the trimmed answer as a learning record and resets saved state on edit", async () => {
+    const onSaved = vi.fn();
+    const pending = deferred<unknown>();
+    apiFetchMock.mockReturnValueOnce(pending.promise as never);
+    render(<StudyExplainBack workspaceId="ws-1" prompts={[prompt()]} onSaved={onSaved} />);
+
+    const save = screen.getByRole("button", {
+      name: "Save as learning record for prompt 1",
+    }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    const textarea = screen.getByRole("textbox", { name: "Your explanation for prompt 1" });
+    fireEvent.change(textarea, { target: { value: "   " } });
+    expect(save.disabled).toBe(true);
+
+    fireEvent.change(textarea, { target: { value: "  My answer.  " } });
+    expect(save.disabled).toBe(false);
+    expect(save.textContent).toBe("Save as learning record");
+
+    fireEvent.click(save);
+
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/study-workspaces/ws-1/learning-records",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: "Explain it back: Explain why retries can create duplicates.",
+          bodyMarkdown: "My answer.",
+        }),
+      },
+    );
+    expect(save.disabled).toBe(true);
+    expect(save.textContent).toBe("Saving…");
+
+    pending.resolve({ id: "record-1" });
+    await waitFor(() => expect(save.textContent).toBe("Saved as learning record"));
+    expect(save.disabled).toBe(true);
+    expect(screen.getByRole("status").textContent).toBe("Saved as learning record.");
+    expect(onSaved).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(textarea, { target: { value: "Different answer." } });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(save.textContent).toBe("Save as learning record");
+    expect(save.disabled).toBe(false);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("clips long titles to at most 200 UTF-16 code units without lone surrogates", async () => {
+    apiFetchMock.mockResolvedValueOnce({ id: "record-1" });
+    const longPrompt = `${"a".repeat(181)}\u{1F600}tail`;
+    render(
+      <StudyExplainBack workspaceId="ws-1" prompts={[prompt({ prompt: longPrompt })]} />,
+    );
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Your explanation for prompt 1" }), {
+      target: { value: "Answer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save as learning record for prompt 1" }));
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(1));
+    const [, init] = apiFetchMock.mock.calls[0];
+    const body = JSON.parse(String(init?.body)) as { title: string; bodyMarkdown: string };
+    expect(body.title.length).toBeLessThanOrEqual(200);
+    expect(body.title.endsWith("…")).toBe(true);
+    expect(hasLoneSurrogate(body.title)).toBe(false);
+    expect(body.title).toBe(`Explain it back: ${"a".repeat(181)}…`);
+    expect(body.bodyMarkdown).toBe("Answer");
+  });
+
+  it("shows an error, keeps the answer and does not call onSaved when saving fails", async () => {
+    const onSaved = vi.fn();
+    apiFetchMock.mockRejectedValueOnce(new Error("network down"));
+    render(<StudyExplainBack workspaceId="ws-1" prompts={[prompt()]} onSaved={onSaved} />);
+
+    const textarea = screen.getByRole("textbox", { name: "Your explanation for prompt 1" });
+    fireEvent.change(textarea, { target: { value: "Keep this answer." } });
+    const save = screen.getByRole("button", {
+      name: "Save as learning record for prompt 1",
+    }) as HTMLButtonElement;
+    fireEvent.click(save);
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Couldn't save the learning record. Try again.",
+      ),
+    );
+    expect((textarea as HTMLTextAreaElement).value).toBe("Keep this answer.");
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(save.disabled).toBe(false);
+    expect(save.textContent).toBe("Save as learning record");
+  });
+
+  it("ignores responses that arrive after unmount", async () => {
+    const onSaved = vi.fn();
+    const pending = deferred<unknown>();
+    apiFetchMock.mockReturnValueOnce(pending.promise as never);
+    const { unmount } = render(
+      <StudyExplainBack workspaceId="ws-1" prompts={[prompt()]} onSaved={onSaved} />,
+    );
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Your explanation for prompt 1" }), {
+      target: { value: "Answer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save as learning record for prompt 1" }));
+    unmount();
+
+    pending.resolve({ id: "record-1" });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("keeps save state independent across prompts and only calls learning records", async () => {
+    const onSaved = vi.fn();
+    const firstSave = deferred<unknown>();
+    const secondSave = deferred<unknown>();
+    apiFetchMock
+      .mockReturnValueOnce(firstSave.promise as never)
+      .mockReturnValueOnce(secondSave.promise as never);
+    render(
+      <StudyExplainBack
+        workspaceId="ws 1"
+        prompts={[
+          prompt({ id: "e1", prompt: "First prompt" }),
+          prompt({ id: "e2", prompt: "Second prompt" }),
+        ]}
+        onSaved={onSaved}
+      />,
+    );
+
+    const firstTextarea = screen.getByRole("textbox", { name: "Your explanation for prompt 1" });
+    const secondTextarea = screen.getByRole("textbox", { name: "Your explanation for prompt 2" });
+    const firstSaveButton = screen.getByRole("button", {
+      name: "Save as learning record for prompt 1",
+    }) as HTMLButtonElement;
+    const secondSaveButton = screen.getByRole("button", {
+      name: "Save as learning record for prompt 2",
+    }) as HTMLButtonElement;
+
+    fireEvent.change(firstTextarea, { target: { value: "First answer" } });
+    fireEvent.click(firstSaveButton);
+    expect(firstSaveButton.textContent).toBe("Saving…");
+    expect(secondSaveButton.disabled).toBe(true);
+    expect(secondSaveButton.textContent).toBe("Save as learning record");
+
+    firstSave.resolve({ id: "record-1" });
+    await waitFor(() => expect(firstSaveButton.textContent).toBe("Saved as learning record"));
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(secondTextarea, { target: { value: "Second answer" } });
+    fireEvent.click(secondSaveButton);
+    expect(secondSaveButton.textContent).toBe("Saving…");
+    expect(firstSaveButton.textContent).toBe("Saved as learning record");
+    secondSave.resolve({ id: "record-2" });
+    await waitFor(() => expect(secondSaveButton.textContent).toBe("Saved as learning record"));
+    expect(screen.getAllByRole("status")).toHaveLength(2);
+    expect(onSaved).toHaveBeenCalledTimes(2);
+
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+    expect(apiFetchMock.mock.calls[0][0]).toBe(
+      "/api/v1/study-workspaces/ws%201/learning-records",
+    );
+    expect(apiFetchMock.mock.calls[1][0]).toBe(
+      "/api/v1/study-workspaces/ws%201/learning-records",
+    );
+    expect(
+      apiFetchMock.mock.calls.every(([url]) =>
+        /^\/api\/v1\/study-workspaces\/[^/]+\/learning-records$/.test(String(url)),
+      ),
+    ).toBe(true);
+    expect(apiFetchMock.mock.calls.some(([url]) => /quiz-|attempts|review/.test(String(url)))).toBe(
+      false,
+    );
+  });
+});
