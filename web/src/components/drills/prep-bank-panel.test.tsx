@@ -2,16 +2,28 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
+import { getBootstrap, invalidateBootstrap, type AiAccess } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import type { AnswerCoachEvaluation } from "@/lib/answer-coach/types";
 import type { PrepBank, PrepBankProgressRow } from "@/lib/prep-bank/types";
 
 import { PrepBankPanel } from "./prep-bank-panel";
 
-vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  getBootstrap: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+}));
 
 const apiFetchMock = vi.mocked(apiFetch);
+const getBootstrapMock = vi.mocked(getBootstrap);
+const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
 
 const progressPath = "/api/v1/prep-bank-progress";
+const coachPath = "/api/v1/answer-coach/evaluations";
+const coachPostPrefix = "/api/v1/answer-coach/prep-bank/";
 
 const bank: PrepBank = {
   profileKey: "ai-engineer",
@@ -89,6 +101,7 @@ function deferred<T>() {
 function mockProgressGet(rows: PrepBankProgressRow[]) {
   apiFetchMock.mockImplementation(async (path: string) => {
     if (path === progressPath) return rows;
+    if (path === coachPath) return [];
     throw new Error(`unexpected apiFetch: ${path}`);
   });
 }
@@ -117,9 +130,90 @@ async function waitReady() {
   await screen.findByRole("group", { name: "Filter prep questions by status" });
 }
 
+function coachEvaluation(overrides: Partial<AnswerCoachEvaluation> = {}): AnswerCoachEvaluation {
+  return {
+    id: "coach-eval-1",
+    source: "prep_bank",
+    profileKey: "ai-engineer",
+    profileVersion: 2,
+    sourceItemId: bank.items[0].id,
+    competencyKey: "ai.llm-mechanics",
+    competencyDisplayName: "How LLMs work",
+    question: bank.items[0].question,
+    targetLevel: "junior",
+    judgedLevel: "junior",
+    answer: "Stored draft",
+    answerId: "11111111-1111-1111-1111-111111111111",
+    evaluatedAt: "2026-12-22T01:00:00.000Z",
+    updatedAt: "2026-12-22T01:00:00.000Z",
+    feedback: {
+      dimensions: [
+        {
+          key: "technical_accuracy",
+          displayName: "Technical Accuracy",
+          score: 8,
+          assessed: true,
+          evidence: "Evidence.",
+        },
+      ],
+      strengths: ["Clear."],
+      weaknesses: ["Improve."],
+      improvedAnswer: "Better answer.",
+    },
+    ...overrides,
+  };
+}
+
+const activeAiAccess: AiAccess = {
+  keyState: "active",
+  keySource: "personal",
+  maskedKey: null,
+  tier: "unknown",
+  limitedMode: false,
+  aiAvailable: true,
+};
+
+function coachPostCalls() {
+  return apiFetchMock.mock.calls.filter(
+    ([path, init]) =>
+      typeof path === "string" &&
+      path.startsWith(coachPostPrefix) &&
+      (init as RequestInit | undefined)?.method === "POST",
+  );
+}
+
+function requestBody(call: unknown[]) {
+  return JSON.parse(((call[1] as RequestInit).body as string) ?? "{}") as Record<string, unknown>;
+}
+
+function renderPanelWithAccess(
+  aiAccess: AiAccess,
+  props: Partial<React.ComponentProps<typeof PrepBankPanel>> = {},
+  view = bank,
+) {
+  return render(
+    <AiAccessProvider initialAiAccess={aiAccess}>
+      <PrepBankPanel
+        profileName="AI Engineer"
+        bank={view}
+        loading={false}
+        error={null}
+        onRetry={() => undefined}
+        {...props}
+      />
+    </AiAccessProvider>,
+  );
+}
+
 beforeEach(() => {
   apiFetchMock.mockReset();
   apiFetchMock.mockResolvedValue([]);
+  getBootstrapMock.mockReset();
+  invalidateBootstrapMock.mockReset();
+  getBootstrapMock.mockResolvedValue({
+    aiConsentState: "current",
+    aiAccess: activeAiAccess,
+  } as never);
 });
 
 afterEach(() => {
@@ -429,14 +523,18 @@ describe("PrepBankPanel", () => {
     expect(applied).toHaveBeenCalledTimes(1);
   });
 
-  it("renders loading state with one status region, hidden filters and markers, and disabled practice controls", async () => {
+  it("renders loading state with progress and coach statuses, hidden filters and markers, and disabled practice controls", async () => {
     const load = deferred<PrepBankProgressRow[]>();
-    apiFetchMock.mockReturnValueOnce(load.promise);
+    apiFetchMock.mockImplementation(async (path: string) =>
+      path === progressPath ? load.promise : [],
+    );
     renderPanel();
 
     const panel = screen.getByRole("region", { name: "Interview Prep Bank" });
-    expect(within(panel).getByRole("status").textContent).toBe("Loading saved practice progress.");
-    expect(within(panel).getAllByRole("status")).toHaveLength(1);
+    const statuses = within(panel).getAllByRole("status").map((node) => node.textContent);
+    expect(statuses).toContain("Loading saved practice progress.");
+    expect(statuses).toContain("Loading saved AI feedback.");
+    expect(within(panel).getAllByRole("status")).toHaveLength(2);
     expect(screen.queryByLabelText("Prep Bank practice updates")).toBeNull();
     expect(screen.queryByRole("group", { name: "Filter prep questions by status" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Saved only" })).toBeNull();
@@ -475,10 +573,14 @@ describe("PrepBankPanel", () => {
     apiFetchMock.mockReset();
     const secondLoad = deferred<PrepBankProgressRow[]>();
     const retryLoad = deferred<PrepBankProgressRow[]>();
-    apiFetchMock
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockReturnValueOnce(secondLoad.promise)
-      .mockReturnValueOnce(retryLoad.promise);
+    let progressCalls = 0;
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === coachPath) return [];
+      if (path !== progressPath) throw new Error(`unexpected apiFetch: ${path}`);
+      progressCalls += 1;
+      if (progressCalls === 1) throw new Error("offline");
+      return progressCalls === 2 ? secondLoad.promise : retryLoad.promise;
+    });
     renderPanel();
 
     expect(
@@ -513,7 +615,9 @@ describe("PrepBankPanel", () => {
   it("initializes untyped drafts from stored answers without overwriting typed text and keeps local drafts per question", async () => {
     const load = deferred<PrepBankProgressRow[]>();
     apiFetchMock.mockReset();
-    apiFetchMock.mockReturnValueOnce(load.promise);
+    apiFetchMock.mockImplementation(async (path: string) =>
+      path === progressPath ? load.promise : [],
+    );
     renderPanel();
 
     const textarea = () =>
@@ -550,6 +654,7 @@ describe("PrepBankPanel", () => {
     const put = deferred<PrepBankProgressRow>();
     apiFetchMock.mockImplementation(async (path, init) => {
       if (path === progressPath) return [stored];
+      if (path === coachPath) return [];
       if (path.startsWith(`${progressPath}/`) && init?.method === "PUT") return put.promise;
       throw new Error(`unexpected apiFetch: ${path}`);
     });
@@ -627,6 +732,7 @@ describe("PrepBankPanel", () => {
     ];
     apiFetchMock.mockImplementation(async (path, init) => {
       if (path === progressPath) return [stored];
+      if (path === coachPath) return [];
       if (path.startsWith(`${progressPath}/`) && init?.method === "PUT") {
         const next = responses.shift();
         if (!next) throw new Error("offline");
@@ -687,6 +793,7 @@ describe("PrepBankPanel", () => {
     ];
     apiFetchMock.mockImplementation(async (path, init) => {
       if (path === progressPath) return [stored];
+      if (path === coachPath) return [];
       if (path.startsWith(`${progressPath}/`) && init?.method === "PUT") {
         const next = responses.shift();
         if (!next) throw new Error("offline");
@@ -759,6 +866,7 @@ describe("PrepBankPanel", () => {
     let putAttempt = 0;
     apiFetchMock.mockImplementation(async (path, init) => {
       if (path === progressPath) return [stored];
+      if (path === coachPath) return [];
       if (path.startsWith(`${progressPath}/`) && init?.method === "PUT") {
         putAttempt += 1;
         return putAttempt === 1 ? pendingPut.promise : pendingRetry.promise;
@@ -892,6 +1000,7 @@ describe("PrepBankPanel", () => {
     });
     apiFetchMock.mockImplementation(async (path, init) => {
       if (path === progressPath) return savedRows;
+      if (path === coachPath) return [];
       if (path.startsWith(`${progressPath}/`) && init?.method === "PUT") {
         savedRows = [rows[0], updatedRow, rows[2]];
         return updatedRow;
@@ -939,6 +1048,7 @@ describe("PrepBankPanel", () => {
     apiFetchMock.mockReset();
     apiFetchMock.mockImplementation(async (path, init) => {
       if (path === progressPath) return savedRows;
+      if (path === coachPath) return [];
       if (path.startsWith(`${progressPath}/`) && init?.method === "PUT") {
         savedRows = [rows[0], cleared, rows[2]];
         return cleared;
@@ -973,6 +1083,7 @@ describe("PrepBankPanel", () => {
   it("refetches only on remount and resets local draft and action state", async () => {
     let calls = 0;
     apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === coachPath) return [];
       if (path !== progressPath) throw new Error(`unexpected apiFetch: ${path}`);
       calls += 1;
       return [
@@ -1015,5 +1126,418 @@ describe("PrepBankPanel", () => {
       (screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement).value,
     ).toBe("Stored per mount 2");
     expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
+  });
+
+  it("renders saved feedback with a unique helper id after the draft block and ignores stale rows", async () => {
+    const stored = progressRow({
+      answerDraft: "Stored draft",
+      rating: "needs-practice",
+      saved: true,
+    });
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === progressPath) return [stored];
+      if (path === coachPath) {
+        return [
+          coachEvaluation(),
+          coachEvaluation({
+            sourceItemId: "ai-engineer:removed:junior:1",
+            id: "stale",
+            answer: "Stale answer",
+          }),
+        ];
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanel();
+    await waitReady();
+    const feedback = await screen.findByLabelText("AI answer feedback");
+    expect(within(feedback).getByText("Stored draft")).toBeTruthy();
+    expect(screen.queryByText("Stale answer")).toBeNull();
+
+    const helperId = `prep-bank-answer-coach-helper-${bank.items[0].id}`;
+    expect(document.getElementById(helperId)?.textContent).toBe(
+      "Feedback uses your saved draft. Your draft and rating stay the same.",
+    );
+    const button = screen.getByRole("button", { name: "Get new feedback" });
+    expect(button.getAttribute("aria-describedby")).toBe(helperId);
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+
+    const panel = screen.getByRole("region", { name: "AI answer coach" });
+    const saveDraftButton = screen.getByRole("button", { name: "Save draft" });
+    const revealButton = screen.getByRole("button", { name: "Reveal model answer" });
+    expect(
+      saveDraftButton.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      panel.compareDocumentPosition(revealButton) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(coachPostCalls()).toHaveLength(0);
+  });
+
+  it("requires a saved unchanged draft before requesting feedback", async () => {
+    let saved = progressRow({ answerDraft: null, rating: null, saved: false });
+    apiFetchMock.mockImplementation(async (path: string, init) => {
+      if (path === progressPath) return [saved];
+      if (path === coachPath) return [];
+      if (path.startsWith(`${progressPath}/`) && init?.method === "PUT") {
+        saved = progressRow({ answerDraft: "New saved draft", rating: null, saved: false });
+        return saved;
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanel();
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+
+    const helperId = `prep-bank-answer-coach-helper-${bank.items[0].id}`;
+    expect(document.getElementById(helperId)?.textContent).toBe(
+      "Save your draft, then get AI feedback.",
+    );
+    const requestButton = () =>
+      screen.getByRole("button", { name: "Get AI feedback" }) as HTMLButtonElement;
+    expect(requestButton().disabled).toBe(true);
+    const textarea = screen.getByLabelText(
+      "Write your answer first (optional)",
+    ) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: "New saved draft" } });
+    expect(requestButton().disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() =>
+      expect(document.getElementById(helperId)?.textContent).toBe(
+        "Feedback uses your saved draft. Your draft and rating stay the same.",
+      ),
+    );
+    expect(requestButton().disabled).toBe(false);
+
+    fireEvent.change(textarea, { target: { value: "Edited locally" } });
+    expect(document.getElementById(helperId)?.textContent).toBe(
+      "Save your draft, then get AI feedback.",
+    );
+    expect(requestButton().disabled).toBe(true);
+    expect(coachPostCalls()).toHaveLength(0);
+  });
+
+  it("shows a retry when saved feedback fails to load without blocking key-free controls", async () => {
+    const stored = progressRow({
+      answerDraft: "Stored draft",
+      rating: "needs-practice",
+      saved: true,
+    });
+    let coachCalls = 0;
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === progressPath) return [stored];
+      if (path === coachPath) {
+        coachCalls += 1;
+        if (coachCalls === 1) throw new Error("offline");
+        return [];
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanel();
+    await waitReady();
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Couldn't load saved AI feedback. Try again.",
+    );
+    const retry = screen.getByRole("button", { name: "Retry saved AI feedback" });
+    expect(retry.className).toContain("min-h-11");
+    const blockedButton = screen.getByRole("button", {
+      name: "Get AI feedback",
+    }) as HTMLButtonElement;
+    expect(blockedButton.disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
+
+    fireEvent.click(retry);
+    await waitFor(() =>
+      expect(
+        (
+          screen.getByRole("button", { name: "Get AI feedback" }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false),
+    );
+  });
+
+  it("requests feedback for the saved draft, reuses the answer id on retry and rotates it after success", async () => {
+    let stored = progressRow({
+      answerDraft: "Stored draft",
+      rating: "needs-practice",
+      saved: true,
+    });
+    const firstPost = deferred<unknown>();
+    const secondPost = deferred<unknown>();
+    let postCount = 0;
+    apiFetchMock.mockImplementation(async (path: string, init) => {
+      if (path === progressPath) return [stored];
+      if (path === coachPath) return [];
+      if (path.startsWith(`${progressPath}/`) && init?.method === "PUT") {
+        stored = progressRow({
+          answerDraft: "New draft",
+          rating: "needs-practice",
+          saved: true,
+        });
+        return stored;
+      }
+      if (path.startsWith(coachPostPrefix) && init?.method === "POST") {
+        postCount += 1;
+        const posted = JSON.parse(String(init.body)) as { answerId: string };
+        if (postCount === 1) return firstPost.promise;
+        if (postCount === 2) return secondPost.promise;
+        return coachEvaluation({
+          answer: "New draft",
+          answerId: posted.answerId,
+        });
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanel();
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+
+    const button = () => screen.getByRole("button", { name: "Get AI feedback" }) as HTMLButtonElement;
+    fireEvent.click(button());
+    const firstCall = coachPostCalls()[0];
+    expect(firstCall?.[0]).toBe(
+      `${coachPostPrefix}ai-engineer/ai-engineer%3Aai.llm-mechanics%3Ajunior%3A1/evaluations`,
+    );
+    expect(firstCall?.[1]).toEqual({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        answerId: requestBody(firstCall)?.answerId,
+        answer: "Stored draft",
+      }),
+    });
+    expect(requestBody(firstCall)).not.toHaveProperty("question");
+    const firstAnswerId = requestBody(firstCall)?.answerId as string;
+
+    await act(async () => {
+      firstPost.reject(new ApiError(502, "The AI provider returned an error.", "AI_PROVIDER_ERROR"));
+    });
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The AI provider returned an error.",
+    );
+    expect(
+      (screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement).value,
+    ).toBe("Stored draft");
+    expect(screen.queryByLabelText("AI answer feedback")).toBeNull();
+    expect(putCalls()).toHaveLength(0);
+
+    fireEvent.click(button());
+    const secondCall = coachPostCalls()[1];
+    expect(requestBody(secondCall)?.answerId).toBe(firstAnswerId);
+    expect(requestBody(secondCall)?.answer).toBe("Stored draft");
+    const pendingButton = screen.getByRole("button", { name: "Getting feedback…" });
+    expect(pendingButton.getAttribute("aria-busy")).toBe("true");
+    expect((pendingButton as HTMLButtonElement).disabled).toBe(true);
+
+    await act(async () => {
+      secondPost.resolve(coachEvaluation({ answer: "Stored draft", answerId: firstAnswerId }));
+    });
+    expect(await screen.findByLabelText("AI answer feedback")).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("status", { name: "Prep Bank practice updates" }).textContent,
+      ).toBe("AI feedback ready."),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Get new feedback" })).toBeTruthy();
+
+    const textarea = screen.getByLabelText(
+      "Write your answer first (optional)",
+    ) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: "New draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("status", { name: "Prep Bank practice updates" }).textContent,
+      ).toBe("Draft answer saved."),
+    );
+    expect(putCalls()).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Get new feedback" }));
+    await waitFor(() => expect(coachPostCalls()).toHaveLength(3));
+    const thirdCall = coachPostCalls()[2];
+    expect(requestBody(thirdCall)?.answer).toBe("New draft");
+    expect(requestBody(thirdCall)?.answerId).not.toBe(firstAnswerId);
+    expect(String(requestBody(thirdCall)?.answerId)).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
+    expect(putCalls()).toHaveLength(1);
+    expect(screen.getAllByText("Needs review").length).toBeGreaterThan(0);
+  });
+
+  it("scopes pending state and announcements to the selected question", async () => {
+    const storedRows = [
+      progressRow({ answerDraft: "Draft one", rating: "needs-practice", saved: true }),
+      progressRow({
+        questionId: bank.items[1].id,
+        competencyKey: "ai.llm-mechanics",
+        answerDraft: "Draft two",
+        rating: null,
+        saved: false,
+      }),
+    ];
+    const pending = deferred<unknown>();
+    let pendingAnswerId = "";
+    apiFetchMock.mockImplementation(async (path: string, init) => {
+      if (path === progressPath) return storedRows;
+      if (path === coachPath) return [];
+      if (path.startsWith(coachPostPrefix) && init?.method === "POST") {
+        pendingAnswerId = (JSON.parse(String(init.body)) as { answerId: string }).answerId;
+        return pending.promise;
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanel();
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Get AI feedback" }));
+    expect(screen.getByRole("button", { name: "Getting feedback…" }).getAttribute("aria-busy")).toBe(
+      "true",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /2\. Debug a request/ }));
+    const otherButton = screen.getByRole("button", {
+      name: "Get AI feedback",
+    }) as HTMLButtonElement;
+    expect(otherButton.getAttribute("aria-busy")).toBe("false");
+    expect(otherButton.disabled).toBe(true);
+
+    await act(async () => {
+      pending.resolve(coachEvaluation({ answer: "Draft one", answerId: pendingAnswerId }));
+    });
+    expect(screen.queryByLabelText("AI answer feedback")).toBeNull();
+    expect(
+      screen.getByRole("status", { name: "Prep Bank practice updates" }).textContent,
+    ).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: /1\. Explain how tokens/ }));
+    expect(await screen.findByLabelText("AI answer feedback")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Get new feedback" })).toBeTruthy();
+  });
+
+  it("scopes source-gone and generic failures by question and refreshes AI access on key errors", async () => {
+    const storedRows = [
+      progressRow({ answerDraft: "Draft one", rating: "needs-practice", saved: true }),
+      progressRow({
+        questionId: bank.items[1].id,
+        competencyKey: "ai.llm-mechanics",
+        answerDraft: "Draft two",
+        rating: null,
+        saved: false,
+      }),
+    ];
+    const failures: unknown[] = [
+      new ApiError(404, "Career Profile not found.", "CAREER_PROFILE_NOT_FOUND"),
+      new ApiError(400, "One or more validation errors occurred.", undefined, {
+        questionId: ["Choose an interview prep question."],
+      }),
+      new ApiError(502, "The AI provider returned output that could not be used.", "AI_OUTPUT_INVALID"),
+      new Error("offline"),
+      new ApiError(409, "Your Gemini API key was rejected by Google. Replace it in Settings.", "GEMINI_KEY_INVALID"),
+      new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED"),
+    ];
+    let failureIndex = 0;
+    apiFetchMock.mockImplementation(async (path: string, init) => {
+      if (path === progressPath) return storedRows;
+      if (path === coachPath) return [];
+      if (path.startsWith(coachPostPrefix) && init?.method === "POST") {
+        const failure = failures[failureIndex] ?? new Error("offline");
+        failureIndex += 1;
+        throw failure;
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanelWithAccess(activeAiAccess);
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+
+    const expected = [
+      "This Prep Bank question is no longer available for AI feedback. Your draft and rating are unchanged.",
+      "This Prep Bank question is no longer available for AI feedback. Your draft and rating are unchanged.",
+      "The AI provider returned output that could not be used.",
+      "Couldn't get AI feedback. Try again.",
+      "Your Gemini API key was rejected by Google. Replace it in Settings.",
+      "AI consent is required.",
+    ];
+    for (const message of expected) {
+      fireEvent.click(screen.getByRole("button", { name: "Get AI feedback" }));
+      expect((await screen.findByRole("alert")).textContent).toBe(message);
+    }
+
+    expect(invalidateBootstrapMock).toHaveBeenCalledTimes(2);
+    expect(getBootstrapMock).toHaveBeenCalledTimes(2);
+    expect(
+      (screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement).value,
+    ).toBe("Draft one");
+
+    fireEvent.click(screen.getByRole("button", { name: /2\. Debug a request/ }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /1\. Explain how tokens/ }));
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Get AI feedback" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Couldn't get AI feedback. Try again.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Senior (1)" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("ignores a coach response after unmount", async () => {
+    const stored = progressRow({ answerDraft: "Stored draft", rating: null, saved: false });
+    const pending = deferred<unknown>();
+    apiFetchMock.mockImplementation(async (path: string, init) => {
+      if (path === progressPath) return [stored];
+      if (path === coachPath) return [];
+      if (path.startsWith(coachPostPrefix) && init?.method === "POST") return pending.promise;
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    const { unmount } = renderPanel();
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Get AI feedback" }));
+    expect(coachPostCalls()).toHaveLength(1);
+    unmount();
+    await act(async () => {
+      pending.resolve(coachEvaluation());
+    });
+    expect(coachPostCalls()).toHaveLength(1);
+  });
+
+  it("shows the limited-mode notice in the answer coach panel and keeps feedback disabled", async () => {
+    const stored = progressRow({ answerDraft: "Stored draft", rating: null, saved: false });
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === progressPath) return [stored];
+      if (path === coachPath) return [];
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    const missingKey: AiAccess = {
+      keyState: "missing",
+      keySource: "none",
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    renderPanelWithAccess(missingKey);
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+
+    const panel = screen.getByRole("region", { name: "AI answer coach" });
+    const notice = within(panel).getByRole("status");
+    expect(notice.getAttribute("data-feature")).toBe("answer-coach");
+    expect(notice.textContent).toContain("AI features need your own Gemini API key");
+    expect(
+      within(panel).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+    ).toBe("/settings#gemini-key");
+    const button = within(panel).getByRole("button", {
+      name: "Get AI feedback",
+    }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(coachPostCalls()).toHaveLength(0);
   });
 });

@@ -3,10 +3,17 @@
 import { ExternalLink, Lightbulb } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
+import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
+import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
+import { ApiError } from "@/lib/api/errors";
+import { requestAnswerCoachFeedback } from "@/lib/answer-coach/client";
+import { answerCoachEvaluationKey } from "@/lib/answer-coach/types";
+import { useAnswerCoachEvaluations } from "@/lib/answer-coach/use-evaluations";
 import { loadPrepBankProgress, savePrepBankProgress } from "@/lib/prep-bank/progress";
 import {
   EMPTY_PREP_BANK_PROGRESS_ENTRY,
@@ -124,12 +131,26 @@ export function PrepBankPanel({
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [actionError, setActionError] = useState<ActionError | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
+  const coach = useAnswerCoachEvaluations();
+  const { refreshAiAccess } = useAiAccess();
+  const [coachPendingKey, setCoachPendingKey] = useState<string | null>(null);
+  const [coachError, setCoachError] = useState<{ questionId: string; message: string } | null>(null);
+  const coachAttemptsRef = useRef<Record<string, { answerText: string; answerId: string }>>({});
+  const selectedIdRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
 
   const items = bank?.items ?? [];
   const ready = progressState === "ready";
 
   const entryFor = (questionId: string): PrepBankProgressEntry =>
     (bank ? (progress[bank.profileKey]?.[questionId] ?? EMPTY_PREP_BANK_PROGRESS_ENTRY) : EMPTY_PREP_BANK_PROGRESS_ENTRY);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!mountPrefillResolved || notifiedMountPrefill.current) return;
@@ -216,10 +237,36 @@ export function PrepBankPanel({
     ? (drafts[selected.id] ?? selectedEntry.answerDraft ?? "")
     : "";
   const draftUnchanged = draftText.trim() === (selectedEntry.answerDraft ?? "");
+  const selectedCoachKey =
+    bank && selected ? answerCoachEvaluationKey("prep_bank", bank.profileKey, selected.id) : null;
+  const selectedEvaluation =
+    bank && selected
+      ? (coach.evaluations[answerCoachEvaluationKey("prep_bank", bank.profileKey, selected.id)] ??
+        null)
+      : null;
+  const savedDraft = selected ? (selectedEntry.answerDraft?.trim() ?? "") : "";
+  const draftReady = savedDraft.length > 0 && draftUnchanged;
+  const coachPending = selectedCoachKey !== null && coachPendingKey === selectedCoachKey;
+  const coachRequestDisabled =
+    !ready ||
+    selectedPending ||
+    coach.state !== "ready" ||
+    !draftReady ||
+    coachPendingKey !== null;
+  const coachRequestError =
+    selected && coachError?.questionId === selected.id ? coachError.message : null;
+  const coachHelperText = draftReady
+    ? "Feedback uses your saved draft. Your draft and rating stay the same."
+    : "Save your draft, then get AI feedback.";
+
+  useEffect(() => {
+    selectedIdRef.current = selected?.id ?? null;
+  }, [selected?.id]);
 
   const clearActionFeedback = () => {
     setActionError(null);
     setAnnouncement(null);
+    setCoachError(null);
   };
 
   const resetSelection = () => {
@@ -316,6 +363,67 @@ export function PrepBankPanel({
       { rating: null, answerDraft: entry.answerDraft, saved: entry.saved },
       "Rating cleared. Status: Not practiced.",
     );
+  };
+
+  const handleRequestCoachFeedback = async () => {
+    if (
+      !selected ||
+      !bank ||
+      !draftReady ||
+      !ready ||
+      coachPendingKey !== null ||
+      coach.state !== "ready"
+    ) {
+      return;
+    }
+
+    const questionId = selected.id;
+    const key = answerCoachEvaluationKey("prep_bank", bank.profileKey, questionId);
+    const answer = savedDraft;
+    const attempt = coachAttemptsRef.current[questionId];
+    const answerId =
+      attempt && attempt.answerText === answer ? attempt.answerId : crypto.randomUUID();
+    coachAttemptsRef.current = {
+      ...coachAttemptsRef.current,
+      [questionId]: { answerText: answer, answerId },
+    };
+    setCoachError(null);
+    setAnnouncement(null);
+    setActionError(null);
+    setCoachPendingKey(key);
+    try {
+      const evaluation = await requestAnswerCoachFeedback("prep_bank", bank.profileKey, questionId, {
+        answerId,
+        answer,
+      });
+      if (!mountedRef.current) return;
+      coach.setEvaluation(evaluation);
+      const nextAttempts = { ...coachAttemptsRef.current };
+      delete nextAttempts[questionId];
+      coachAttemptsRef.current = nextAttempts;
+      setCoachPendingKey((current) => (current === key ? null : current));
+      if (selectedIdRef.current === questionId) {
+        setCoachError(null);
+        setAnnouncement("AI feedback ready.");
+      }
+    } catch (caught) {
+      if (!mountedRef.current) return;
+      const sourceGone =
+        caught instanceof ApiError &&
+        ((caught.status === 404 && caught.code === "CAREER_PROFILE_NOT_FOUND") ||
+          (caught.status === 400 && Boolean(caught.fieldErrors?.questionId?.length)));
+      const message = sourceGone
+        ? "This Prep Bank question is no longer available for AI feedback. Your draft and rating are unchanged."
+        : aiErrorMessage(caught, "Couldn't get AI feedback. Try again.");
+      if (isKeyStateError(caught) || (caught instanceof ApiError && caught.code === "CONSENT_REQUIRED")) {
+        void refreshAiAccess();
+      }
+
+      setCoachPendingKey((current) => (current === key ? null : current));
+      if (selectedIdRef.current === questionId) {
+        setCoachError({ questionId, message });
+      }
+    }
   };
 
   return (
@@ -656,6 +764,18 @@ export function PrepBankPanel({
                       </p>
                     )}
                   </div>
+
+                  <AnswerCoachPanel
+                    evaluation={selectedEvaluation}
+                    loadState={coach.state}
+                    onRetryLoad={coach.retry}
+                    pending={coachPending}
+                    requestError={coachRequestError}
+                    requestDisabled={coachRequestDisabled}
+                    helperId={`prep-bank-answer-coach-helper-${selected.id}`}
+                    helperText={coachHelperText}
+                    onRequest={() => void handleRequestCoachFeedback()}
+                  />
 
                   {!revealed ? (
                     <div>

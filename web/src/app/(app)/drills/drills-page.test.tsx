@@ -109,6 +109,7 @@ beforeEach(() => {
   serverApiJsonMock.mockReset();
   apiFetchMock.mockReset();
   apiFetchMock.mockImplementation(async (path: string) => {
+    if (path === "/api/v1/answer-coach/evaluations") return [] as never;
     if (path === "/api/v1/interview-drill-progress") return [] as never;
     if (path === "/api/v1/prep-bank-progress") return [] as never;
     if (path.startsWith("/api/v1/interview-prep/")) {
