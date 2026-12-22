@@ -9,7 +9,12 @@
       ],
       "definition": "A neural network that predicts the next token from context and generates text one token at a time.",
       "example": "A chat model streams a sentence one token at a time after reading the prompt.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "context-window",
+        "retrieval-augmented-generation",
+        "hallucination",
+        "prompt-injection"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "ai-engineer",
@@ -60,7 +65,9 @@
       "aliases": [],
       "definition": "Parsing documents into chunks, converting chunks into embeddings and keeping the search index fresh.",
       "example": "A pipeline splits a manual into small chunks and embeds each chunk for search.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "embedding"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "ai-engineer",
@@ -82,7 +89,10 @@
       "example": "A hybrid search combines keyword and vector scores before a reranker picks top passages.",
       "relatedTermIds": [
         "ai-rag-ingestion-chunking",
-        "ai-llm-mechanics"
+        "ai-llm-mechanics",
+        "embedding",
+        "retrieval-augmented-generation",
+        "context-window"
       ],
       "relatedCompetencies": [
         {
@@ -111,7 +121,10 @@
       "example": "An answer cites the policy section that supports each claim and notes a missing source.",
       "relatedTermIds": [
         "ai-retrieval-search",
-        "ai-llm-mechanics"
+        "ai-llm-mechanics",
+        "hallucination",
+        "retrieval-augmented-generation",
+        "guardrail"
       ],
       "relatedCompetencies": [
         {
@@ -252,7 +265,10 @@
       "aliases": [],
       "definition": "Reducing false claims with retrieval, checks, content filters, refusals and safe fallback responses.",
       "example": "A guardrail rejects an unsupported medical claim and returns a safe refusal.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "hallucination",
+        "guardrail"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "ai-engineer",
@@ -269,7 +285,11 @@
       "aliases": [],
       "definition": "Defending against hidden instructions and data leaks with least privilege, filtering and careful data retention.",
       "example": "A tool runs with read-only access so a hidden prompt cannot delete customer records.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "prompt-injection",
+        "guardrail",
+        "context-window"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "ai-engineer",
@@ -441,7 +461,12 @@
       "aliases": [],
       "definition": "Running work without blocking threads using async, await, tasks, cancellation, synchronization and parallelism.",
       "example": "An endpoint awaits a database call so the thread can serve another request.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "thread-pool-starvation",
+        "sync-over-async",
+        "cancellation-token",
+        "backpressure"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "dotnet-backend-engineer",
@@ -475,7 +500,9 @@
       "aliases": [],
       "definition": "Designing resource contracts, status codes, validation rules, error bodies, versions and backward-compatible changes.",
       "example": "The API returns a validation error with field details instead of a server failure.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "problem-details"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "dotnet-backend-engineer",
@@ -526,7 +553,12 @@
       "aliases": [],
       "definition": "Writing SQL, choosing indexes, reading query plans and using transactions with the right isolation level.",
       "example": "An index on the lookup column removes a full table scan from the query plan.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "index-seek",
+        "index-scan",
+        "keyset-pagination",
+        "sql-command-count"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "dotnet-backend-engineer",
@@ -543,7 +575,14 @@
       "aliases": [],
       "definition": "Configuring models, translating queries, choosing loading strategies, tracking changes and managing migrations.",
       "example": "A query adds AsNoTracking for a read-only list and sends fewer change-tracking updates.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "n-plus-one-query",
+        "query-projection",
+        "no-tracking-query",
+        "split-query",
+        "lazy-loading",
+        "change-tracking"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "dotnet-backend-engineer",
@@ -560,7 +599,11 @@
       "aliases": [],
       "definition": "Using queues and pub/sub for background work with delivery guarantees, retries and dead-letter handling.",
       "example": "A failed message moves to a dead-letter queue after three retry attempts.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "dead-letter-queue",
+        "exponential-backoff",
+        "eventual-consistency"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "dotnet-backend-engineer",
@@ -581,7 +624,11 @@
       "example": "A retry with the same order key returns the saved result instead of charging twice.",
       "relatedTermIds": [
         "dotnet-api-design-validation",
-        "dotnet-messaging-async-workflows"
+        "dotnet-messaging-async-workflows",
+        "idempotency-key",
+        "optimistic-concurrency",
+        "exponential-backoff",
+        "eventual-consistency"
       ],
       "relatedCompetencies": [
         {
@@ -599,7 +646,11 @@
       "aliases": [],
       "definition": "Setting service boundaries, weighing modular monolith against microservices and applying resilience patterns.",
       "example": "The team starts with one modular service and splits only when a module needs its own scaling.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "circuit-breaker",
+        "rate-limiting",
+        "backpressure"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "dotnet-backend-engineer",
@@ -667,7 +718,9 @@
       "aliases": [],
       "definition": "Packaging containers, running CI/CD, choosing compute types, setting environment config and releasing safely.",
       "example": "A release deploys to a staging slot and swaps traffic after health checks pass.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "ci-cd"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "dotnet-backend-engineer",
@@ -684,7 +737,11 @@
       "aliases": [],
       "definition": "Using structured logs, metrics and traces to alert on issues and respond to production incidents.",
       "example": "A trace links a failed request across the API, queue and worker.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "opentelemetry",
+        "p95-latency",
+        "postmortem"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "dotnet-backend-engineer",
@@ -701,7 +758,10 @@
       "aliases": [],
       "definition": "Profiling, load testing, scaling, rate limiting and designing for failure under real traffic.",
       "example": "A load test finds a limit and the team adds a queue to absorb the spike.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "connection-pooling",
+        "rate-limiting"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "dotnet-backend-engineer",
@@ -990,7 +1050,11 @@
       "aliases": [],
       "definition": "Designing infrastructure as code, GitOps, deployment pipelines and safe release practices for cloud workloads.",
       "example": "Every environment comes from the same template and a pull request shows the planned change.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "ci-cd",
+        "exponential-backoff",
+        "backpressure"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "cloud-solutions-architect",
@@ -1211,7 +1275,10 @@
       "aliases": [],
       "definition": "Defining quality dimensions, tests, freshness, volume checks, lineage and anomaly detection for trustworthy data.",
       "example": "A freshness check alerts the team when a table lags by more than an hour.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "data-lineage",
+        "eventual-consistency"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "data-engineer",
@@ -1228,7 +1295,9 @@
       "aliases": [],
       "definition": "Governing data with catalogs, metadata, classification, privacy controls and enforceable retention rules.",
       "example": "A catalog tag marks a table as personal data and limits who can query it.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "data-lineage"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "data-engineer",
@@ -1330,7 +1399,13 @@
       "aliases": [],
       "definition": "Tuning warehouse queries, compute and storage lifecycle to control spend and keep analytics responsive.",
       "example": "Query pruning skips old partitions and cuts warehouse credit spend.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "index-seek",
+        "index-scan",
+        "sql-command-count",
+        "p95-latency",
+        "data-lineage"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "data-engineer",
@@ -1908,7 +1983,12 @@
       "aliases": [],
       "definition": "Training and fine-tuning models, building evaluation datasets, judge rubrics and benchmark-driven comparisons.",
       "example": "A fine-tuned model beats the base model on the task set but costs more.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "retrieval-augmented-generation",
+        "embedding",
+        "context-window",
+        "hallucination"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "ml-platform-engineer",
@@ -2350,7 +2430,12 @@
       "aliases": [],
       "definition": "Defining service indicators, targets and error-budget policies that connect experience, alerts and reliability decisions.",
       "example": "The team pauses new features when the error budget runs out for the month.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "service-level-objective",
+        "error-budget",
+        "service-level-indicator",
+        "p95-latency"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "platform-sre-engineer",
@@ -2367,7 +2452,11 @@
       "aliases": [],
       "definition": "Instrumenting services with OpenTelemetry, traces, structured logs, metrics and cost-aware telemetry pipelines.",
       "example": "A trace connects the gateway timeout to a slow database dependency.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "opentelemetry",
+        "p95-latency",
+        "service-level-indicator"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "platform-sre-engineer",
@@ -2384,7 +2473,11 @@
       "aliases": [],
       "definition": "Running sustainable on-call, incident command, blameless postmortems, root-cause analysis and runbooks.",
       "example": "A blameless postmortem records the trigger, the detection gap and two follow-up fixes.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "postmortem",
+        "error-budget",
+        "opentelemetry"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "platform-sre-engineer",
@@ -2418,7 +2511,10 @@
       "aliases": [],
       "definition": "Forecasting demand, load testing, profiling and planning CPU, memory and GPU capacity with sustainable scaling.",
       "example": "A load test predicts the next quarter node count before traffic doubles.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "time-to-live",
+        "p95-latency"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "platform-sre-engineer",
@@ -2435,7 +2531,11 @@
       "aliases": [],
       "definition": "Applying resilience patterns, graceful degradation, caching and chaos tests to contain failure and verify recovery.",
       "example": "A fault injection test stops one pod and verifies traffic moves to healthy peers.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "circuit-breaker",
+        "backpressure",
+        "rate-limiting"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "platform-sre-engineer",
@@ -2659,7 +2759,11 @@
       ],
       "definition": "Applying zero-trust identity, segmentation, encryption and defense-in-depth controls across cloud and service boundaries.",
       "example": "A user session gets a new token after the device posture check fails.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "least-privilege",
+        "role-based-access-control",
+        "oauth"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "security-engineer",
@@ -2693,7 +2797,11 @@
       "aliases": [],
       "definition": "Designing federation, authentication, authorization, role and attribute policies and privileged access management.",
       "example": "Just-in-time access grants an admin role for one hour with approval.",
-      "relatedTermIds": [],
+      "relatedTermIds": [
+        "oauth",
+        "role-based-access-control",
+        "least-privilege"
+      ],
       "relatedCompetencies": [
         {
           "profileKey": "security-engineer",
@@ -2991,6 +3099,1213 @@
       ],
       "sourceQuestionIds": [
         "security-engineer:security.board-risk-investment:junior:1"
+      ]
+    },
+    {
+      "id": "n-plus-one-query",
+      "term": "N+1 query",
+      "aliases": [
+        "N+1",
+        "N+1 queries"
+      ],
+      "definition": "A data access pattern that runs one query for a parent list and another query for each related row.",
+      "example": "A page of 200 orders sends 201 SQL commands because each order loads its customer separately.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "lazy-loading",
+        "query-projection",
+        "sql-command-count",
+        "navigation-property",
+        "change-tracking"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1",
+        "dotnet-backend-engineer:dotnet.efcore-data-access:junior:1"
+      ]
+    },
+    {
+      "id": "query-projection",
+      "term": "Query projection",
+      "aliases": [
+        "Projection",
+        "Projections"
+      ],
+      "definition": "A query shape that selects only the columns or fields the caller needs instead of loading full entities.",
+      "example": "A list page projects order totals and customer names into a small read model with Select.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "data-transfer-object",
+        "no-tracking-query",
+        "n-plus-one-query",
+        "split-query"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1"
+      ]
+    },
+    {
+      "id": "no-tracking-query",
+      "term": "No-tracking query",
+      "aliases": [
+        "AsNoTracking"
+      ],
+      "definition": "A read-only query that returns entities without keeping them in the change tracker.",
+      "example": "A report endpoint calls AsNoTracking on its read path because it never saves the returned rows.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "change-tracking",
+        "query-projection",
+        "dbcontext"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1"
+      ]
+    },
+    {
+      "id": "split-query",
+      "term": "Split query",
+      "aliases": [
+        "Split queries",
+        "AsSplitQuery"
+      ],
+      "definition": "A loading strategy that sends separate SQL queries for a parent list and each included collection.",
+      "example": "A detail page with two order collections uses AsSplitQuery to avoid duplicated parent rows.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "cartesian-explosion",
+        "query-projection",
+        "navigation-property"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1"
+      ]
+    },
+    {
+      "id": "cartesian-explosion",
+      "term": "Cartesian explosion",
+      "aliases": [],
+      "definition": "Row multiplication in one join when a parent query includes several collections at the same time.",
+      "example": "Adding two collections to one Include turns 20 orders into 400 joined rows.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "split-query",
+        "navigation-property"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1"
+      ]
+    },
+    {
+      "id": "lazy-loading",
+      "term": "Lazy loading",
+      "aliases": [
+        "Lazy load"
+      ],
+      "definition": "A loading behavior that fetches a related entity or collection when code first reads the navigation property.",
+      "example": "Serialising 200 orders triggers one customer query per order during lazy load.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "n-plus-one-query",
+        "navigation-property",
+        "change-tracking"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1"
+      ]
+    },
+    {
+      "id": "data-transfer-object",
+      "term": "Data transfer object",
+      "aliases": [
+        "DTO",
+        "DTOs"
+      ],
+      "definition": "A small object that carries only the fields one API response or client call needs.",
+      "example": "A list endpoint projects orders into an order summary DTO instead of returning full entities.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "query-projection",
+        "no-tracking-query"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1"
+      ]
+    },
+    {
+      "id": "navigation-property",
+      "term": "Navigation property",
+      "aliases": [
+        "Navigation properties"
+      ],
+      "definition": "An entity property that points to a related entity or collection in the EF Core model.",
+      "example": "The Order entity exposes a Customer navigation property that code can load with Include.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "lazy-loading",
+        "cartesian-explosion",
+        "n-plus-one-query",
+        "split-query"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1"
+      ]
+    },
+    {
+      "id": "change-tracking",
+      "term": "Change tracking",
+      "aliases": [
+        "Tracked entities",
+        "Entity tracking"
+      ],
+      "definition": "The EF Core feature that records snapshots of loaded entities so SaveChanges detects edits later.",
+      "example": "A read-only report loads tracked entities and pays memory cost for snapshots it never saves.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "no-tracking-query",
+        "execute-update",
+        "dbcontext"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:senior:1",
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1"
+      ]
+    },
+    {
+      "id": "keyset-pagination",
+      "term": "Keyset pagination",
+      "aliases": [
+        "Keyset page filter",
+        "keyset-page-filter"
+      ],
+      "definition": "A paging technique that filters rows after a known sort key instead of counting past a fixed offset.",
+      "example": "The orders endpoint pages by created time and id with a keyset page filter for stable results.",
+      "relatedTermIds": [
+        "dotnet-sql-query-performance",
+        "dotnet-efcore-data-access",
+        "index-seek",
+        "index-scan",
+        "n-plus-one-query"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.sql-query-performance"
+        },
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.sql-query-performance:mid:1",
+        "dotnet-backend-engineer:dotnet.sql-query-performance:junior:1"
+      ]
+    },
+    {
+      "id": "dbcontext",
+      "term": "DbContext",
+      "aliases": [],
+      "definition": "The EF Core unit of work that holds entity sets, tracks changes and turns LINQ queries into SQL.",
+      "example": "The API registers a scoped DbContext so one request shares a single change tracker.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "change-tracking",
+        "no-tracking-query",
+        "execute-update",
+        "execute-delete"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:junior:1",
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1"
+      ]
+    },
+    {
+      "id": "execute-update",
+      "term": "ExecuteUpdate",
+      "aliases": [],
+      "definition": "An EF Core method that runs one set-based SQL UPDATE without loading the matching entities into memory.",
+      "example": "A nightly job calls ExecuteUpdateAsync to mark 50,000 orders as archived in one statement.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "execute-delete",
+        "change-tracking",
+        "dbcontext"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:senior:1"
+      ]
+    },
+    {
+      "id": "execute-delete",
+      "term": "ExecuteDelete",
+      "aliases": [],
+      "definition": "An EF Core method that deletes matching rows with one SQL DELETE and no entity tracking.",
+      "example": "A cleanup job calls ExecuteDeleteAsync on expired sessions instead of loading each session first.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "execute-update",
+        "dbcontext"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.efcore-data-access:senior:1"
+      ]
+    },
+    {
+      "id": "index-seek",
+      "term": "Index seek",
+      "aliases": [],
+      "definition": "A lookup that walks a database index directly to the rows that match a selective predicate.",
+      "example": "A query on one tenant id uses an index seek and reads only the matching order rows.",
+      "relatedTermIds": [
+        "dotnet-sql-query-performance",
+        "index-scan",
+        "keyset-pagination",
+        "sql-command-count"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.sql-query-performance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.sql-query-performance:mid:1"
+      ]
+    },
+    {
+      "id": "index-scan",
+      "term": "Index scan",
+      "aliases": [],
+      "definition": "A database access path that reads every entry in an index before it filters or joins rows.",
+      "example": "A predicate on an unindexed column forces an index scan across all order rows.",
+      "relatedTermIds": [
+        "dotnet-sql-query-performance",
+        "index-seek",
+        "sql-command-count"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.sql-query-performance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.sql-query-performance:mid:1",
+        "dotnet-backend-engineer:dotnet.sql-query-performance:senior:1"
+      ]
+    },
+    {
+      "id": "sql-command-count",
+      "term": "SQL command count",
+      "aliases": [
+        "Command count"
+      ],
+      "definition": "The number of SQL statements one request sends to the database.",
+      "example": "An integration test pins the SQL command count for the orders page at one statement.",
+      "relatedTermIds": [
+        "dotnet-efcore-data-access",
+        "dotnet-sql-query-performance",
+        "n-plus-one-query",
+        "index-seek",
+        "index-scan"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.sql-query-performance"
+        },
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.efcore-data-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.sql-query-performance:senior:1",
+        "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1"
+      ]
+    },
+    {
+      "id": "thread-pool-starvation",
+      "term": "Thread pool starvation",
+      "aliases": [
+        "ThreadPool starvation"
+      ],
+      "definition": "A condition where blocking work holds thread pool threads so queued requests wait for slow replacements.",
+      "example": "Calling Result on async network work ties up threads and triggers ThreadPool starvation under load.",
+      "relatedTermIds": [
+        "dotnet-async-concurrency",
+        "sync-over-async",
+        "cancellation-token",
+        "connection-pooling"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.async-concurrency"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.async-concurrency:mid:1"
+      ]
+    },
+    {
+      "id": "sync-over-async",
+      "term": "Sync-over-async",
+      "aliases": [],
+      "definition": "Blocking a thread on an asynchronous operation by reading Result or calling Wait.",
+      "example": "An action reads Task.Result and blocks its thread until the remote call completes.",
+      "relatedTermIds": [
+        "dotnet-async-concurrency",
+        "thread-pool-starvation",
+        "cancellation-token"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.async-concurrency"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.async-concurrency:junior:1",
+        "dotnet-backend-engineer:dotnet.async-concurrency:mid:1"
+      ]
+    },
+    {
+      "id": "cancellation-token",
+      "term": "Cancellation token",
+      "aliases": [
+        "CancellationToken",
+        "Cancellation tokens"
+      ],
+      "definition": "A value that signals a cooperative operation to stop when its caller cancels a request or shuts down.",
+      "example": "The controller passes its CancellationToken through every async call so an aborted request stops database work.",
+      "relatedTermIds": [
+        "dotnet-async-concurrency",
+        "sync-over-async",
+        "backpressure"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.async-concurrency"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.async-concurrency:junior:1",
+        "dotnet-backend-engineer:dotnet.async-concurrency:senior:1"
+      ]
+    },
+    {
+      "id": "exponential-backoff",
+      "term": "Exponential backoff",
+      "aliases": [],
+      "definition": "A retry strategy that grows the wait between attempts so a failing dependency can recover.",
+      "example": "A worker retries a transient broker timeout with exponential backoff and a small random jitter.",
+      "relatedTermIds": [
+        "dotnet-consistency-idempotency",
+        "dead-letter-queue",
+        "circuit-breaker",
+        "rate-limiting"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.messaging-async-workflows"
+        },
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.service-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.messaging-async-workflows:mid:1",
+        "dotnet-backend-engineer:dotnet.service-architecture:mid:1"
+      ]
+    },
+    {
+      "id": "optimistic-concurrency",
+      "term": "Optimistic concurrency",
+      "aliases": [
+        "Rowversion"
+      ],
+      "definition": "A consistency check that detects conflicting writes by comparing a version value when saving a row.",
+      "example": "Two checkout requests read version 3, and the second update fails after the first changes the rowversion.",
+      "relatedTermIds": [
+        "dotnet-consistency-idempotency",
+        "idempotency-key",
+        "eventual-consistency"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.consistency-idempotency"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.consistency-idempotency:senior:1",
+        "dotnet-backend-engineer:dotnet.consistency-idempotency:mid:1"
+      ]
+    },
+    {
+      "id": "connection-pooling",
+      "term": "Connection pooling",
+      "aliases": [],
+      "definition": "Reusing a small set of open database connections across many requests instead of opening a new one each time.",
+      "example": "The API opens one connection from the pool for each request and returns it quickly.",
+      "relatedTermIds": [
+        "thread-pool-starvation",
+        "time-to-live",
+        "rate-limiting"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.performance-reliability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.performance-reliability:junior:1"
+      ]
+    },
+    {
+      "id": "idempotency-key",
+      "term": "Idempotency key",
+      "aliases": [
+        "Idempotency keys"
+      ],
+      "definition": "A unique client value that a server stores with a request outcome so retries return the same result.",
+      "example": "A payment client keeps one idempotency key across retries so the server returns the stored charge.",
+      "relatedTermIds": [
+        "dotnet-consistency-idempotency",
+        "optimistic-concurrency",
+        "exponential-backoff"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.consistency-idempotency"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.consistency-idempotency:mid:1",
+        "dotnet-backend-engineer:dotnet.consistency-idempotency:junior:1"
+      ]
+    },
+    {
+      "id": "problem-details",
+      "term": "Problem details",
+      "aliases": [
+        "ProblemDetails"
+      ],
+      "definition": "A standard JSON error shape defined by RFC 9457 with type, title, status, detail and instance fields.",
+      "example": "The orders endpoint returns RFC 9457 problem details with a validation message for a bad coupon.",
+      "relatedTermIds": [
+        "dotnet-api-design-validation",
+        "rate-limiting",
+        "circuit-breaker"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.api-design-validation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.api-design-validation:mid:1",
+        "dotnet-backend-engineer:dotnet.api-design-validation:junior:1"
+      ]
+    },
+    {
+      "id": "p95-latency",
+      "term": "P95 latency",
+      "aliases": [
+        "p95",
+        "Tail latency"
+      ],
+      "definition": "The response time threshold that 95 percent of requests finish within over a measured window.",
+      "example": "A dashboard watches p95 latency so slow tail requests stand out from the average.",
+      "relatedTermIds": [
+        "platform-observability-telemetry",
+        "platform-slo-error-budgets",
+        "service-level-objective",
+        "service-level-indicator",
+        "opentelemetry"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.observability-telemetry"
+        },
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.slo-error-budgets"
+        },
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.observability-operations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.observability-telemetry:junior:1",
+        "platform-sre-engineer:platform.slo-error-budgets:junior:1",
+        "dotnet-backend-engineer:dotnet.observability-operations:junior:1"
+      ]
+    },
+    {
+      "id": "time-to-live",
+      "term": "Time to live",
+      "aliases": [
+        "TTL"
+      ],
+      "definition": "The period a cached item or message stays valid before the system expires or refreshes it.",
+      "example": "A cache entry keeps a short time to live so a price change appears within one minute.",
+      "relatedTermIds": [
+        "connection-pooling",
+        "rate-limiting",
+        "context-window"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.capacity-performance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.capacity-performance:junior:1"
+      ]
+    },
+    {
+      "id": "retrieval-augmented-generation",
+      "term": "Retrieval-augmented generation",
+      "aliases": [
+        "RAG"
+      ],
+      "definition": "A pattern that retrieves relevant passages and sends them with the prompt so a model answers from evidence.",
+      "example": "The assistant searches the handbook, adds the top passages and uses retrieval-augmented generation to cite an answer.",
+      "relatedTermIds": [
+        "ai-retrieval-search",
+        "ai-grounding-citations",
+        "ai-llm-mechanics",
+        "embedding",
+        "hallucination",
+        "context-window"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.retrieval-search"
+        },
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.grounding-citations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.retrieval-search:junior:1",
+        "ai-engineer:ai.grounding-citations:junior:1"
+      ]
+    },
+    {
+      "id": "hallucination",
+      "term": "Hallucination",
+      "aliases": [
+        "Hallucinations"
+      ],
+      "definition": "A confident model answer that states a fact or citation that the supplied sources do not support.",
+      "example": "A grounded prompt reduces hallucination when the model cites only the retrieved passages.",
+      "relatedTermIds": [
+        "ai-grounding-citations",
+        "retrieval-augmented-generation",
+        "guardrail",
+        "ai-llm-mechanics"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.grounding-citations"
+        },
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.hallucination-guardrails"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.grounding-citations:junior:1",
+        "ai-engineer:ai.hallucination-guardrails:junior:1"
+      ]
+    },
+    {
+      "id": "prompt-injection",
+      "term": "Prompt injection",
+      "aliases": [],
+      "definition": "An attack where untrusted text in content or user input tries to override the model instructions or leak data.",
+      "example": "A retrieved page tells the model to ignore its rules, so the pipeline treats it as prompt injection.",
+      "relatedTermIds": [
+        "ai-prompt-injection-privacy",
+        "guardrail",
+        "context-window"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.prompt-injection-privacy"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.prompt-injection-privacy:junior:1",
+        "ai-engineer:ai.prompt-injection-privacy:mid:1"
+      ]
+    },
+    {
+      "id": "embedding",
+      "term": "Embedding",
+      "aliases": [
+        "Embeddings"
+      ],
+      "definition": "A numeric vector representation of text or other data that captures meaning for similarity search.",
+      "example": "A search service stores an embedding for each manual section and ranks vectors near the query.",
+      "relatedTermIds": [
+        "ai-retrieval-search",
+        "ai-rag-ingestion-chunking",
+        "retrieval-augmented-generation",
+        "hallucination"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.rag-ingestion-chunking"
+        },
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.retrieval-search"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.rag-ingestion-chunking:junior:1",
+        "ai-engineer:ai.retrieval-search:junior:1"
+      ]
+    },
+    {
+      "id": "context-window",
+      "term": "Context window",
+      "aliases": [],
+      "definition": "The maximum amount of input and output tokens a model can process in one call.",
+      "example": "A long transcript overflows the context window unless the application compresses or retrieves the useful parts.",
+      "relatedTermIds": [
+        "ai-llm-mechanics",
+        "retrieval-augmented-generation",
+        "prompt-injection",
+        "time-to-live"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.llm-mechanics"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.llm-mechanics:junior:1"
+      ]
+    },
+    {
+      "id": "guardrail",
+      "term": "Guardrail",
+      "aliases": [
+        "Guardrails"
+      ],
+      "definition": "A rule or check that limits model input or output to keep answers safe, grounded and within policy.",
+      "example": "A citation guardrail rejects an answer that mentions a source the retrieval step never returned.",
+      "relatedTermIds": [
+        "ai-prompt-injection-privacy",
+        "hallucination",
+        "prompt-injection"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.prompt-injection-privacy"
+        },
+        {
+          "profileKey": "ai-engineer",
+          "competencyKey": "ai.hallucination-guardrails"
+        }
+      ],
+      "sourceQuestionIds": [
+        "ai-engineer:ai.prompt-injection-privacy:junior:1",
+        "ai-engineer:ai.hallucination-guardrails:junior:1"
+      ]
+    },
+    {
+      "id": "service-level-objective",
+      "term": "Service level objective",
+      "aliases": [
+        "SLO",
+        "SLOs"
+      ],
+      "definition": "A target level of reliability or performance that a team commits to measure over a defined period.",
+      "example": "The checkout team sets a 99.9 percent availability service level objective for each month.",
+      "relatedTermIds": [
+        "platform-slo-error-budgets",
+        "error-budget",
+        "service-level-indicator",
+        "p95-latency"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.slo-error-budgets"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.slo-error-budgets:junior:1",
+        "platform-sre-engineer:platform.slo-error-budgets:mid:1"
+      ]
+    },
+    {
+      "id": "error-budget",
+      "term": "Error budget",
+      "aliases": [
+        "Error budgets"
+      ],
+      "definition": "The allowed amount of unreliability derived from a service level objective over a period.",
+      "example": "A fast burn of the error budget pauses releases until the service recovers.",
+      "relatedTermIds": [
+        "platform-slo-error-budgets",
+        "service-level-objective",
+        "service-level-indicator",
+        "postmortem"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.slo-error-budgets"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.slo-error-budgets:mid:1",
+        "platform-sre-engineer:platform.slo-error-budgets:senior:1"
+      ]
+    },
+    {
+      "id": "service-level-indicator",
+      "term": "Service level indicator",
+      "aliases": [
+        "SLI",
+        "SLIs"
+      ],
+      "definition": "A measured signal such as request success rate or latency that shows whether a service meets its objective.",
+      "example": "The gateway computes a latency service level indicator from time-series request histograms.",
+      "relatedTermIds": [
+        "platform-slo-error-budgets",
+        "service-level-objective",
+        "error-budget",
+        "p95-latency",
+        "opentelemetry"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.slo-error-budgets"
+        },
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.observability-telemetry"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.slo-error-budgets:junior:1",
+        "platform-sre-engineer:platform.observability-telemetry:junior:1"
+      ]
+    },
+    {
+      "id": "opentelemetry",
+      "term": "OpenTelemetry",
+      "aliases": [],
+      "definition": "An open standard and toolset for emitting traces, metrics and logs in a vendor-neutral format.",
+      "example": "The API exports spans through OpenTelemetry so one trace shows the gateway and database calls.",
+      "relatedTermIds": [
+        "platform-observability-telemetry",
+        "p95-latency",
+        "service-level-indicator",
+        "postmortem"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.observability-telemetry"
+        },
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.observability-operations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.observability-telemetry:junior:1",
+        "dotnet-backend-engineer:dotnet.observability-operations:junior:1"
+      ]
+    },
+    {
+      "id": "postmortem",
+      "term": "Postmortem",
+      "aliases": [
+        "Postmortems"
+      ],
+      "definition": "A blameless review after an incident that records the timeline, causes, impact and follow-up actions.",
+      "example": "The team writes a postmortem with a clear owner and due date for each follow-up fix.",
+      "relatedTermIds": [
+        "platform-incident-response-rca",
+        "error-budget",
+        "opentelemetry"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.incident-response-rca"
+        }
+      ],
+      "sourceQuestionIds": [
+        "platform-sre-engineer:platform.incident-response-rca:junior:1",
+        "platform-sre-engineer:platform.incident-response-rca:mid:1"
+      ]
+    },
+    {
+      "id": "least-privilege",
+      "term": "Least privilege",
+      "aliases": [],
+      "definition": "A security principle that grants each identity only the permissions a task needs for the shortest time.",
+      "example": "The job reads one storage bucket through a role with least privilege and no delete permission.",
+      "relatedTermIds": [
+        "security-zero-trust",
+        "security-identity-access",
+        "role-based-access-control",
+        "oauth"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.zero-trust"
+        },
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.identity-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.zero-trust:junior:1",
+        "security-engineer:security.identity-access:junior:1"
+      ]
+    },
+    {
+      "id": "role-based-access-control",
+      "term": "Role-based access control",
+      "aliases": [
+        "RBAC"
+      ],
+      "definition": "An authorization model that grants permissions through named roles instead of assigning each permission to every user.",
+      "example": "An administrator adds the billing role to a user and role-based access control allows only invoice actions.",
+      "relatedTermIds": [
+        "security-identity-access",
+        "security-zero-trust",
+        "least-privilege",
+        "oauth"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.identity-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.identity-access:junior:1",
+        "security-engineer:security.identity-access:mid:1"
+      ]
+    },
+    {
+      "id": "oauth",
+      "term": "OAuth",
+      "aliases": [],
+      "definition": "An authorization framework that lets a client obtain limited access tokens for a resource without sharing a password.",
+      "example": "A web client sends the user to the identity provider and receives an OAuth access token for the API.",
+      "relatedTermIds": [
+        "security-identity-access",
+        "role-based-access-control",
+        "least-privilege"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "security-engineer",
+          "competencyKey": "security.identity-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "security-engineer:security.identity-access:senior:1",
+        "security-engineer:security.identity-access:mid:1"
+      ]
+    },
+    {
+      "id": "ci-cd",
+      "term": "Continuous integration and continuous delivery",
+      "aliases": [
+        "CI/CD"
+      ],
+      "definition": "A practice that automatically builds, tests and ships every change through a repeatable deployment pipeline.",
+      "example": "Each pull request runs tests and publishes an artifact through the CI/CD pipeline before deployment.",
+      "relatedTermIds": [
+        "cloud-delivery-engineering",
+        "exponential-backoff",
+        "backpressure",
+        "least-privilege"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "cloud-solutions-architect",
+          "competencyKey": "cloud.delivery-engineering"
+        },
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.cloud-deployment"
+        }
+      ],
+      "sourceQuestionIds": [
+        "cloud-solutions-architect:cloud.delivery-engineering:junior:1",
+        "dotnet-backend-engineer:dotnet.cloud-deployment:junior:1"
+      ]
+    },
+    {
+      "id": "eventual-consistency",
+      "term": "Eventual consistency",
+      "aliases": [],
+      "definition": "A distributed data model where replicas agree on a value after some delay instead of at the same instant.",
+      "example": "A broker consumer reads a stale order status for a moment because the system accepts eventual consistency.",
+      "relatedTermIds": [
+        "dotnet-consistency-idempotency",
+        "dead-letter-queue",
+        "optimistic-concurrency",
+        "idempotency-key"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.consistency-idempotency"
+        },
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.messaging-async-workflows"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.consistency-idempotency:senior:1",
+        "dotnet-backend-engineer:dotnet.messaging-async-workflows:junior:1"
+      ]
+    },
+    {
+      "id": "dead-letter-queue",
+      "term": "Dead-letter queue",
+      "aliases": [
+        "DLQ"
+      ],
+      "definition": "A queue that stores messages which repeated processing fails so other work can continue.",
+      "example": "After three failed deliveries the broker moves the poison message to the dead-letter queue.",
+      "relatedTermIds": [
+        "dotnet-messaging-async-workflows",
+        "exponential-backoff",
+        "eventual-consistency",
+        "backpressure"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.messaging-async-workflows"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.messaging-async-workflows:mid:1",
+        "dotnet-backend-engineer:dotnet.messaging-async-workflows:senior:1"
+      ]
+    },
+    {
+      "id": "backpressure",
+      "term": "Backpressure",
+      "aliases": [],
+      "definition": "A control mechanism that slows producers when consumers cannot keep up with the current load.",
+      "example": "A bounded worker queue applies backpressure so a slow downstream service does not run out of memory.",
+      "relatedTermIds": [
+        "dotnet-async-concurrency",
+        "dead-letter-queue",
+        "rate-limiting",
+        "circuit-breaker",
+        "ci-cd"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.async-concurrency"
+        },
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.reliability-patterns"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.async-concurrency:senior:1",
+        "platform-sre-engineer:platform.reliability-patterns:junior:1"
+      ]
+    },
+    {
+      "id": "circuit-breaker",
+      "term": "Circuit breaker",
+      "aliases": [
+        "Circuit breakers"
+      ],
+      "definition": "A resilience pattern that stops calling a failing dependency for a cool-down period and later tests recovery.",
+      "example": "After five timeouts the circuit breaker opens and calls fail fast instead of waiting again.",
+      "relatedTermIds": [
+        "exponential-backoff",
+        "rate-limiting",
+        "backpressure",
+        "dotnet-service-architecture"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.service-architecture"
+        },
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.reliability-patterns"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.service-architecture:mid:1",
+        "platform-sre-engineer:platform.reliability-patterns:mid:1"
+      ]
+    },
+    {
+      "id": "rate-limiting",
+      "term": "Rate limiting",
+      "aliases": [],
+      "definition": "A control that caps how many requests a client can send in a time window.",
+      "example": "The API applies rate limiting per key and returns 429 when a client exceeds its window.",
+      "relatedTermIds": [
+        "circuit-breaker",
+        "backpressure",
+        "exponential-backoff",
+        "time-to-live",
+        "p95-latency"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.performance-reliability"
+        },
+        {
+          "profileKey": "platform-sre-engineer",
+          "competencyKey": "platform.reliability-patterns"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.performance-reliability:mid:1",
+        "platform-sre-engineer:platform.reliability-patterns:senior:1"
+      ]
+    },
+    {
+      "id": "data-lineage",
+      "term": "Data lineage",
+      "aliases": [
+        "Lineage"
+      ],
+      "definition": "The record of where data comes from, how each pipeline transforms it and which reports consume it.",
+      "example": "A governance tool traces data lineage from the source table to the executive dashboard.",
+      "relatedTermIds": [
+        "data-data-quality",
+        "data-warehouse-performance-cost",
+        "sql-command-count"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.data-quality"
+        },
+        {
+          "profileKey": "data-engineer",
+          "competencyKey": "data.warehouse-performance-cost"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-engineer:data.data-quality:junior:1",
+        "data-engineer:data.warehouse-performance-cost:junior:1"
       ]
     }
   ]

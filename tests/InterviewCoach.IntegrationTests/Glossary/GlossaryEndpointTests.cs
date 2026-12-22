@@ -135,7 +135,7 @@ public sealed class GlossaryEndpointTests(ApiFactory factory)
         var body = await ApiClient.ReadJson(response);
         Assert.Equal(JsonValueKind.Array, body.ValueKind);
         var entries = body.EnumerateArray().ToList();
-        Assert.Equal(174, entries.Count);
+        Assert.Equal(221, entries.Count);
 
         var order = entries
             .Select(entry => (Term: entry.GetProperty("term").GetString()!, Id: entry.GetProperty("id").GetString()!))
@@ -190,7 +190,7 @@ public sealed class GlossaryEndpointTests(ApiFactory factory)
             ["hybrid search", "ANN index"],
             fixture.GetProperty("aliases").EnumerateArray().Select(item => item.GetString()).ToArray());
         Assert.Equal(
-            ["ai-rag-ingestion-chunking", "ai-llm-mechanics"],
+            ["ai-rag-ingestion-chunking", "ai-llm-mechanics", "embedding", "retrieval-augmented-generation", "context-window"],
             fixture.GetProperty("relatedTermIds").EnumerateArray().Select(item => item.GetString()).ToArray());
         Assert.Equal(
             ["ai-engineer:ai.rag-ingestion-chunking", "ai-engineer:ai.llm-mechanics", "ai-engineer:ai.retrieval-search"],
