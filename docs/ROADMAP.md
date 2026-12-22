@@ -245,6 +245,13 @@
 - [x] Added Playwright `answers.spec.ts` changed-flow coverage and `/answers` in `accessibility-responsive.spec.ts` with the intentional nav-current exception, and updated `API_SPEC`, `SECURITY_PRIVACY`, `DESIGN_SYSTEM`, `PRODUCT_SPEC`, `GLOSSARY`, `DECISION_LOG` D-115/2.25.0, `ROADMAP` and the round-2 handoff row.
 - [x] Full gates (`dotnet test -v:q`, `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, `node --test scripts/replay-tombstones.test.mjs`) pass with no schema/migration/AI/prompt/consent/budget/ledger/package change; schema remains 2.8 and content/AI integration/replay files are unchanged.
 
+## Phase 28 - Learning activity timeline and weekly summary (Done)
+
+- [x] Added `ProgressActivityCountsView`/`ProgressActivityEventView`/`ProgressActivityView` contracts and pure `ProgressActivityRules` (fixed Asia/Manila UTC+8 Monday half-open week, nine type constants, `EventId`, escaped href builders), read-only `ProgressActivityService` over the nine own-record sources with UTC range parameters, pre-cap counts, per-source and merged latest-20 ordering/tie-breaks and `AsNoTracking` projections, and `GET /api/v1/progress/activity` inside the existing progress group with handler `Cache-Control: no-store`, `Program.cs` registration, and unit/integration tests.
+- [x] Added web progress activity types, exact labels/week label and defensive `normalizeProgressActivity`, the presentational `LearningActivity` section (week summary, nine count lines, quiz-miss suffix, timeline links, zero/empty/error states) and best-effort Progress page integration after the Career Profile nav and before the Learning plan, with web tests.
+- [x] Added Playwright `progress-activity.spec.ts` coverage and kept existing `/progress` accessibility/responsive coverage; updated `API_SPEC`, `SECURITY_PRIVACY`, `DESIGN_SYSTEM`, `PRODUCT_SPEC`, `GLOSSARY`, `DECISION_LOG` D-116/2.26.0, this roadmap and the round-2 handoff row.
+- [x] Full gates (`dotnet test -v:q`, `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, `node --test scripts/replay-tombstones.test.mjs`) pass with no schema/migration/new persisted data/AI/consent/budget/ledger/package/content change; schema stays 2.8.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).

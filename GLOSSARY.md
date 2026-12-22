@@ -260,6 +260,14 @@ _Avoid_: Content library, AI glossary, dictionary
 A user's server-persisted per-term practice state (`glossary_term_progress`), keyed by unique `(user_id, term_id)`: an optional self-rating (`needs-practice` or `got-it`) with paired rating timestamp and a saved/bookmarked flag, exposed through authenticated `GET/PUT /api/v1/glossary-progress` (full replacement; null body clears; all-cleared rows retained). It drives `/glossary` progress labels, saved-only filtering and the reveal-then-self-rate `Practice terms` session (including `?practice={termId}` deep links) and only a `Needs practice` rating feeds Today's Review as a `glossary` item; it is a separate key-free practice/review tool, not mastery, Proficiency or Prep Brief evidence.
 _Avoid_: Mastery evidence, flashcard grade, proficiency rating
 
+**Learning Activity**:
+A derived, read-only weekly summary and latest-20 timeline on `/progress` from the user's own existing timestamped records (review completions, completed study lessons, quiz attempts, Interview Drill, Prep Bank and glossary ratings, Coding Lab attempts, practice drills started and ended interviews) in Asia/Manila, exposed through authenticated `GET /api/v1/progress/activity`; it is not persisted goals, streaks or notifications, not AI, not mastery, Proficiency, Learning Plan or Prep Brief evidence and does not change review scheduling.
+_Avoid_: streak, learning score, mastery summary, activity goal
+
+**Learning Activity Week**:
+The Asia/Manila fixed UTC+8 calendar week, Monday 00:00 inclusive to the next Monday 00:00 exclusive, used for the weekly Learning activity counts.
+_Avoid_: local browser week, rolling 7 days
+
 **Inline Term Explainer**:
 The glossary-backed dotted-underline term button in Markdown content that opens a short plain-text definition, optional example and canonical glossary link on hover, focus or tap with keyboard, screen-reader and touch support; it never wraps code, links, raw HTML, headings or tables, leaves unknown terms and missing/failed glossary data unchanged, renders plain React text only without nested interactive elements, and never changes mastery, Proficiency or evidence or requires an AI key.
 _Avoid_: Tooltip library, AI tutor, chat definition
