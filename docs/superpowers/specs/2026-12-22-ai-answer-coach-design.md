@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10-round-2 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10-round-2 (from main)
 
 **Goal:** Add explicit-request, key/consent/budget-gated AI feedback on a saved Prep Bank draft answer or an optional Interview Drill answer by reusing the existing `answer-eval-6` evaluation pipeline and normalization, storing the answer snapshot plus normalized evaluation (dimensions, strengths, weaknesses, improved answer) in a new user-owned `answer_coach_evaluations` table so it survives reload and can be revisited by the future answer library, while keeping evaluations isolated from Interview reports, comparable trends, mastery/Proficiency/Learning Plan evidence, Prep Briefs, Practice Drills and Today's Review; saving feedback never changes Prep Bank drafts/ratings or Interview Drill ratings, and all key-free practice stays unchanged.
 
