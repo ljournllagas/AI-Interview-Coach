@@ -28,6 +28,8 @@ public sealed class StudyLesson : IUserOwned
 
     public string Quiz { get; set; } = "[]";
 
+    public string ExplainBack { get; set; } = "[]";
+
     public DateTimeOffset? CompletedAt { get; set; }
 
     public string PromptVersion { get; set; } = string.Empty;

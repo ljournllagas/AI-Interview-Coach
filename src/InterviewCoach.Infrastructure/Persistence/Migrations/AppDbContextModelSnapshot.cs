@@ -2606,6 +2606,13 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("ExplainBack")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("explain_back")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.Property<string>("FollowUpReminder")
                         .IsRequired()
                         .HasMaxLength(500)

@@ -523,6 +523,7 @@ CREATE TABLE study_lessons (
     citations jsonb NOT NULL,
     follow_up_reminder character varying(500) NOT NULL,
     quiz jsonb NOT NULL,
+    explain_back jsonb NOT NULL DEFAULT ('[]'::jsonb),
     completed_at timestamp with time zone,
     prompt_version character varying(40) NOT NULL,
     model_id character varying(120) NOT NULL,

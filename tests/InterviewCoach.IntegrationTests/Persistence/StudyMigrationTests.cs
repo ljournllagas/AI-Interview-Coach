@@ -29,6 +29,7 @@ public sealed class StudyMigrationTests(ApiFactory factory)
         Assert.Contains("study_lessons.primary_resource_id", columns);
         Assert.Contains("study_lessons.citations", columns);
         Assert.Contains("study_lessons.quiz", columns);
+        Assert.Contains("study_lessons.explain_back", columns);
         Assert.Contains("study_lessons.input_hash", columns);
         Assert.Contains("study_reference_docs.body_markdown", columns);
         Assert.Contains("study_learning_records.body_markdown", columns);
@@ -80,5 +81,48 @@ public sealed class StudyMigrationTests(ApiFactory factory)
         Assert.Contains("study_reference_docs->study_workspaces:CASCADE", fks);
         Assert.Contains("study_learning_records->study_workspaces:CASCADE", fks);
         Assert.Contains("study_quiz_attempts->study_lessons:CASCADE", fks);
+    }
+
+    [Fact]
+    public async Task Study_explain_back_column_default_is_empty_json_array()
+    {
+        await using var db = factory.CreateDbContext();
+        await using var tx = await db.Database.BeginTransactionAsync(Ct);
+
+        var column = await db.Database.SqlQuery<string>($"""
+            SELECT column_name || ':' || is_nullable || ':' || data_type || ':' || coalesce(column_default, '')
+            FROM information_schema.columns
+            WHERE table_name = 'study_lessons' AND column_name = 'explain_back'
+            """).ToListAsync(Ct);
+        var definition = Assert.Single(column);
+        Assert.StartsWith("explain_back:NO:jsonb:", definition, StringComparison.Ordinal);
+        Assert.Contains("'[]'::jsonb", definition, StringComparison.Ordinal);
+
+        var workspaceId = Guid.NewGuid();
+        var lessonId = Guid.NewGuid();
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO study_workspaces (id, user_id, topic, mission_markdown, notes_markdown, created_at, updated_at)
+            VALUES ({0}, '00000000-0000-0000-0000-000000000001', 'topic', 'mission', '', now(), now())
+            """,
+            [workspaceId],
+            Ct);
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO study_lessons (id, user_id, study_workspace_id, lesson_number, title, mission_tie, one_win,
+                body_markdown, citations, follow_up_reminder, quiz, prompt_version, model_id, input_hash,
+                created_at, updated_at)
+            VALUES ({0}, '00000000-0000-0000-0000-000000000001', {1}, 1, 'Title', 'Tie', 'Win', 'Body',
+                '[]'::jsonb, 'Reminder', '[]'::jsonb, 'study-lesson-3', 'test-model', repeat('a', 64), now(), now())
+            """,
+            [lessonId, workspaceId],
+            Ct);
+
+        var stored = await db.Database.SqlQuery<string>($"""
+            SELECT explain_back::text FROM study_lessons WHERE id = {lessonId}
+            """).ToListAsync(Ct);
+        Assert.Equal("[]", Assert.Single(stored));
+
+        await tx.RollbackAsync(Ct);
     }
 }

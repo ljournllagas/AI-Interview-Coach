@@ -19,6 +19,7 @@ public sealed class StudyLessonConfiguration : IEntityTypeConfiguration<StudyLes
         builder.Property(lesson => lesson.Citations).HasColumnType("jsonb");
         builder.Property(lesson => lesson.FollowUpReminder).HasMaxLength(500);
         builder.Property(lesson => lesson.Quiz).HasColumnType("jsonb");
+        builder.Property(lesson => lesson.ExplainBack).HasColumnType("jsonb").HasDefaultValueSql("'[]'::jsonb");
         builder.Property(lesson => lesson.PromptVersion).HasMaxLength(40);
         builder.Property(lesson => lesson.ModelId).HasMaxLength(120);
         builder.Property(lesson => lesson.InputHash).HasColumnType("char(64)").HasMaxLength(64).IsFixedLength();
