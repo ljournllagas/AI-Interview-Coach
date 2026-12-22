@@ -169,7 +169,7 @@ describe("GlossaryBrowser rendering and filters", () => {
   it("searches term, alias and definition case-insensitively but not example text", () => {
     render(<GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />);
     const search = screen.getByLabelText("Search glossary") as HTMLInputElement;
-    expect(search.placeholder).toBe("Search terms, aliases, definitions");
+    expect(search.placeholder).toBe("Search terms or definitions");
     expect(search.parentElement?.className).toContain("sm:col-span-2");
 
     fireEvent.change(search, { target: { value: "SHARED" } });

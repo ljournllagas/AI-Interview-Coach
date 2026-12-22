@@ -415,7 +415,7 @@ export function GlossaryBrowser({
             maxLength={100}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search terms, aliases, definitions"
+            placeholder="Search terms or definitions"
             className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           />
         </div>
