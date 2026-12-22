@@ -24,6 +24,8 @@ export function InlineName({
   const [error, setError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const editButtonRef = useRef<HTMLButtonElement | null>(null);
+  const alertRef = useRef<HTMLParagraphElement | null>(null);
+  const failedDraftRef = useRef<string | null>(null);
   const returnFocusRef = useRef(false);
   const savingRef = useRef(false);
 
@@ -44,11 +46,16 @@ export function InlineName({
     }
   }, [editing]);
 
+  useEffect(() => {
+    if (error) alertRef.current?.focus();
+  }, [error]);
+
   const displayText = value?.trim() ? value : placeholder;
 
   const openEditor = () => {
     setDraft(value ?? "");
     setError(null);
+    failedDraftRef.current = null;
     setEditing(true);
   };
 
@@ -56,6 +63,7 @@ export function InlineName({
     if (savingRef.current) return;
     setDraft(value ?? "");
     setError(null);
+    failedDraftRef.current = null;
     returnFocusRef.current = true;
     setEditing(false);
   };
@@ -76,10 +84,12 @@ export function InlineName({
 
     try {
       await onSave(next);
+      failedDraftRef.current = null;
       setDraft(next);
       setEditing(false);
     } catch (caught) {
       returnFocusRef.current = false;
+      failedDraftRef.current = next;
       setError(
         caught instanceof ApiError && caught.fieldErrors
           ? Object.values(caught.fieldErrors).flat()[0]
@@ -120,7 +130,15 @@ export function InlineName({
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div
+      className="flex flex-col gap-1"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          cancelEdit();
+        }
+      }}
+    >
       <div className="relative max-w-2xl">
         <textarea
           ref={textareaRef}
@@ -131,18 +149,20 @@ export function InlineName({
           maxLength={200}
           rows={1}
           disabled={saving}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            failedDraftRef.current = null;
+            if (error) setError(null);
+          }}
           onBlur={() => {
-            if (!savingRef.current) void commit();
+            if (savingRef.current || draft.trim() === failedDraftRef.current) return;
+            void commit();
           }}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
               returnFocusRef.current = true;
               void commit();
-            } else if (event.key === "Escape") {
-              event.preventDefault();
-              cancelEdit();
             }
           }}
           className="field-sizing-content min-h-11 w-full resize-none overflow-hidden rounded-field border border-border bg-surface py-2 pr-10 pl-3 font-heading text-2xl leading-tight font-semibold text-text-primary outline-none hover:border-border-strong focus:border-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:text-3xl"
@@ -156,7 +176,12 @@ export function InlineName({
         Edit the title here; it saves when you leave the field.
       </p>
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p
+          ref={alertRef}
+          role="alert"
+          tabIndex={-1}
+          className="rounded-field text-sm text-danger outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+        >
           {error}
         </p>
       )}

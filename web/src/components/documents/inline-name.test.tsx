@@ -125,11 +125,37 @@ describe("InlineName", () => {
     fireEvent.change(field, { target: { value: "New title" } });
     fireEvent.blur(field);
 
-    expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toBe("Couldn't save. Try again.");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Couldn't save. Try again.");
+    expect(alert.tabIndex).toBe(-1);
+    expect(document.activeElement).toBe(alert);
     expect((screen.getByRole("textbox", { name: "Name" }) as HTMLTextAreaElement).value).toBe(
       "New title",
     );
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels on Escape from the focused save error alert and restores focus to Edit title", async () => {
+    const onSave = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new ApiError(400, "Too long.", "VALIDATION"));
+    render(<InlineName value="Backend Engineer" placeholder="Untitled job" onSave={onSave} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit title" }));
+    const field = screen.getByRole("textbox", { name: "Name" });
+    fireEvent.change(field, { target: { value: "New title" } });
+    fireEvent.blur(field);
+
+    const alert = await screen.findByRole("alert");
+    expect(document.activeElement).toBe(alert);
+
+    fireEvent.keyDown(alert, { key: "Escape" });
+
+    const editButton = screen.getByRole("button", { name: "Edit title" });
+    expect(document.activeElement).toBe(editButton);
+    expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Backend Engineer" })).toBeTruthy();
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 
   it("syncs a server-filled value into the display and the next edit draft", () => {
