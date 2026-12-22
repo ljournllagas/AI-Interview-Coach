@@ -1,6 +1,6 @@
 {
   "name": "DotNet AI Interview Coach",
-  "version": "4.7.0",
+  "version": "4.7.1",
   "description": "Design tokens (v4, Signal Studio / Stagecraft) for the single-user AI Interview Coach. Paper-warm light and ink-dark surfaces, a living Signal Mint accent, an ink stage for focused moments, editorial display type, bento surfaces, and motif-driven coaching cues.",
   "principles": [
     "studio, not dashboard",

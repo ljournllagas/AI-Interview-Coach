@@ -1,6 +1,6 @@
 # Design System — .NET AI Interview Coach
 
-**Version:** 4.7.0 | **Status:** Approved for MVP implementation
+**Version:** 4.7.1 | **Status:** Approved for MVP implementation
 
 **Visual direction:** Signal Studio / Stagecraft - a rehearsal-room console with an ink studio rail, lit stages, editorial type and bento surfaces | **Accent:** Signal Mint
 
@@ -225,7 +225,7 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Show extracted text and allow corrections.
 - Keep original files private.
 - Clearly show which version was used by each interview.
-- Detail pages render the saved name as a real visible H1 (`Job description: {title}` / `Resume: {name}` in the accessible name through an `sr-only` prefix span; one H1 per page, wrapping long titles with `break-words`), plus a 44px outline `Edit title` button with an `aria-hidden` pencil icon. `Edit title` switches the H1 to the labelled `Name` textarea (`maxLength={200}`, `rows={1}`, `aria-describedby="inline-name-help"`, helper `Edit the title here; it saves when you leave the field.`), auto-focuses it, saves trimmed changes on blur or Enter via the existing PUT, cancels on Escape and returns focus to `Edit title` without saving, returns to display mode after a successful or unchanged save, shows save errors in a focusable `role="alert"` while keeping edit mode, disables the field while saving, and syncs server-filled name changes into display and the next edit draft without clobbering active typing. Empty titles render the visible fallback `Untitled job` (JD) / `Untitled resume` (Resume) as H1 and textarea placeholder so the placeholder fits the field at 320px without clipping.
+- Detail pages render the saved name as a real visible H1 (`Job description: {title}` / `Resume: {name}` in the accessible name through an `sr-only` prefix span; one H1 per page, wrapping long titles with `break-words`), plus a 44px outline `Edit title` button with an `aria-hidden` pencil icon. `Edit title` switches the H1 to the labelled `Name` textarea (`maxLength={200}`, `rows={1}`, `aria-describedby="inline-name-help"`, helper `Edit the title here; it saves when you leave the field.`), auto-focuses it, saves trimmed changes on blur or Enter via the existing PUT, cancels on Escape and returns focus to `Edit title` without saving, returns to display mode after a successful or unchanged save, shows save errors in a focusable `role="alert"` (`tabIndex={-1}` with a 2px `focus:ring-2` ring for both pointer-blur and keyboard-origin failures) while keeping edit mode, disables the field while saving, and syncs server-filled name changes into display and the next edit draft without clobbering active typing. Empty titles render the visible fallback `Untitled job` (JD) / `Untitled resume` (Resume) as H1 and textarea placeholder so the placeholder fits the field at 320px without clipping.
 
 ### Progress & Insights
 - Career profile context selector or profile tabs; show one profile at a time by default.
