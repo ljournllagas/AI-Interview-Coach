@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { AiAccessNotice } from "@/components/ai/ai-unavailable-notice";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { LearningActivity } from "@/components/progress/learning-activity";
 import { LearningPlanPanel } from "@/components/progress/learning-plan-panel";
 import { LearningRecommendations } from "@/components/progress/learning-recommendations";
 import { SkillCatalogue } from "@/components/progress/skill-catalogue";
@@ -30,10 +31,12 @@ import {
 } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
+import { normalizeProgressActivity } from "@/lib/progress/activity";
 import type {
   CareerProfileSummary,
   LearningPlanView,
   LearningRecommendationView,
+  ProgressActivityView,
   ProgressOverviewView,
   SkillsProgressView,
 } from "@/lib/progress/types";
@@ -74,6 +77,7 @@ export default async function ProgressPage(
   let skills: SkillsProgressView | null = null;
   let recommendations: LearningRecommendationView[] = [];
   let plan: LearningPlanView | null = null;
+  let activity: ProgressActivityView | null = null;
   let codingChallenges: { careerProfileKey: string }[] = [];
   let validCompetencyKeys: string[] | null = null;
   let defaultProfileKey: string | null = null;
@@ -121,6 +125,11 @@ export default async function ProgressPage(
           rubric = await serverApiJson<CareerProfileRubricStudy>(
             `/api/v1/career-profiles/${encodeURIComponent(selected.key)}/rubric?version=${overview.profileVersionNumber}`,
           ).catch(() => null);
+        }
+        if (overview && skills) {
+          activity = normalizeProgressActivity(
+            await serverApiJsonOrNull<unknown>("/api/v1/progress/activity"),
+          );
         }
       }
     }
@@ -293,6 +302,8 @@ export default async function ProgressPage(
             </Link>
           </p>
         )}
+
+        <LearningActivity activity={activity} />
 
         {plan && (
           <section aria-label="Learning plan">

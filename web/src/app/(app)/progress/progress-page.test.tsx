@@ -12,6 +12,7 @@ import type {
   CareerProfileSummary,
   LearningPlanView,
   LearningRecommendationView,
+  ProgressActivityView,
   ProgressOverviewView,
   SkillsProgressView,
 } from "@/lib/progress/types";
@@ -222,6 +223,59 @@ function learningPlan(overrides: Partial<LearningPlanView> = {}): LearningPlanVi
   };
 }
 
+function activityView(overrides: Partial<ProgressActivityView> = {}): ProgressActivityView {
+  return {
+    weekStart: "2026-12-21T00:00:00+08:00",
+    weekEnd: "2026-12-28T00:00:00+08:00",
+    counts: {
+      reviews: 0,
+      lessons: 0,
+      quizAttempts: 0,
+      quizMisses: 0,
+      drillRatings: 0,
+      prepBankRatings: 0,
+      glossaryRatings: 0,
+      practiceDrills: 0,
+      codingAttempts: 0,
+      interviews: 0,
+      total: 0,
+    },
+    timeline: [],
+    ...overrides,
+  };
+}
+
+function competenciesFixture(key: string) {
+  return {
+    key,
+    version: 2,
+    rubricVersion: "1",
+    competencies: [
+      {
+        key: "dotnet.async-concurrency",
+        category: "C# and .NET runtime",
+        displayName: "Async and concurrency",
+        description: "Async.",
+        coverageWeight: 0.07,
+        levelExpectations: {},
+        skills: [],
+      },
+    ],
+    rubricDimensions: [],
+  };
+}
+
+function mockServerApiJsonOrNull(activity: ProgressActivityView | null = activityView()) {
+  serverApiJsonOrNullMock.mockImplementation((async (path: string) => {
+    if (path === "/api/v1/progress/activity") return activity as never;
+    const match = path.match(/^\/api\/v1\/career-profiles\/(.+)\/competencies$/);
+    if (match) {
+      return competenciesFixture(decodeURIComponent(match[1])) as never;
+    }
+    throw new Error(`unexpected path: ${path}`);
+  }) as typeof serverApiJsonOrNull);
+}
+
 function setupApi(
   profiles: CareerProfileSummary[],
   byProfile: Record<string, ProfileData>,
@@ -229,7 +283,9 @@ function setupApi(
     primaryCareerProfileKey: string | null;
     defaultTargetLevel: string | null;
   } = { primaryCareerProfileKey: null, defaultTargetLevel: null },
+  activity: ProgressActivityView | null = activityView(),
 ) {
+  mockServerApiJsonOrNull(activity);
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/career-profiles") return profiles as never;
     if (path === "/api/v1/developer-profile") return { defaultTargetLevel: developerProfile.defaultTargetLevel } as never;
@@ -262,29 +318,7 @@ function setupApi(
 beforeEach(() => {
   serverApiJsonMock.mockReset();
   serverApiJsonOrNullMock.mockReset();
-  serverApiJsonOrNullMock.mockImplementation((async (path: string) => {
-    const match = path.match(/^\/api\/v1\/career-profiles\/(.+)\/competencies$/);
-    if (match) {
-      return {
-        key: decodeURIComponent(match[1]),
-        version: 2,
-        rubricVersion: "1",
-        competencies: [
-          {
-            key: "dotnet.async-concurrency",
-            category: "C# and .NET runtime",
-            displayName: "Async and concurrency",
-            description: "Async.",
-            coverageWeight: 0.07,
-            levelExpectations: {},
-            skills: [],
-          },
-        ],
-        rubricDimensions: [],
-      } as never;
-    }
-    throw new Error(`unexpected path: ${path}`);
-  }) as typeof serverApiJsonOrNull);
+  mockServerApiJsonOrNull();
   apiFetchMock.mockReset();
 });
 
@@ -330,12 +364,40 @@ describe("ProgressPage", () => {
         }),
         recommendations: [],
       },
-    });
+    },
+    undefined,
+    activityView({
+      counts: {
+        reviews: 1,
+        lessons: 0,
+        quizAttempts: 0,
+        quizMisses: 0,
+        drillRatings: 0,
+        prepBankRatings: 0,
+        glossaryRatings: 0,
+        practiceDrills: 0,
+        codingAttempts: 0,
+        interviews: 0,
+        total: 1,
+      },
+      timeline: [
+        {
+          id: "review_completed:1",
+          type: "review_completed",
+          occurredAt: "2026-12-22T09:00:00Z",
+          href: "/review",
+        },
+      ],
+    }));
 
     render(await ProgressPage({ searchParams: Promise.resolve({ profile: ai.key }) }));
 
     expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
     expect(screen.getAllByText("5.0").length).toBeGreaterThan(0);
+    expect(serverApiJsonOrNullMock).toHaveBeenCalledWith("/api/v1/progress/activity");
+    expect(screen.getByText("1 activity this week.")).toBeTruthy();
+    const activityLink = screen.getByRole("link", { name: /Completed a review item/ });
+    expect(activityLink.getAttribute("href")).toBe("/review");
     expect(screen.getByText("Retrieval")).toBeTruthy();
     expect(screen.getByRole("link", { name: ".NET Backend Engineer" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "My Answers" }).getAttribute("href")).toBe("/answers");
@@ -456,6 +518,8 @@ describe("ProgressPage", () => {
     expect(serverApiJsonMock).toHaveBeenCalledTimes(1);
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/career-profiles");
     expect(screen.getByRole("link", { name: "My Answers" }).getAttribute("href")).toBe("/answers");
+    expect(screen.queryByRole("region", { name: "Learning activity" })).toBeNull();
+    expect(serverApiJsonOrNullMock).not.toHaveBeenCalledWith("/api/v1/progress/activity");
   });
 
   it("shows_the_my_answers_link_when_progress_overview_or_skills_is_unavailable", async () => {
@@ -520,6 +584,7 @@ describe("ProgressPage", () => {
     expect(screen.getByText("Skill catalogue")).toBeTruthy();
     expect(screen.getByText("Retrieval")).toBeTruthy();
     expect(screen.getByText("Practice cancellation tokens")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Learning activity" })).toBeTruthy();
   });
 
   it("shows_a_conservative_caveat_and_no_trend_with_zero_comparable_reports", async () => {
@@ -948,6 +1013,7 @@ describe("ProgressPage", () => {
     expect(unlock.filter((link) => link.classList.contains("bg-primary"))).toHaveLength(1);
     expect(screen.getByText(/AI practice is off in limited mode/)).toBeTruthy();
     expect(screen.getByText(/Interview Drills and Study stay available/)).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Learning activity" })).toBeTruthy();
   });
 
   it("points an interview-only limited profile to Study and its learning map instead of Coding Lab", async () => {
@@ -1010,6 +1076,7 @@ describe("ProgressPage", () => {
     expect(
       screen.getByRole("link", { name: "Explore Career Profile" }).getAttribute("href"),
     ).toBe("/career-profiles?profile=engineering-manager&level=mid");
+    expect(screen.getByRole("region", { name: "Learning activity" })).toBeTruthy();
   });
 
   it("replaces the header practice action when reports exist in limited mode", async () => {
@@ -1048,6 +1115,7 @@ describe("ProgressPage", () => {
     expect(screen.getByRole("link", { name: "My Answers" }).getAttribute("href")).toBe("/answers");
     const consent = screen.getAllByRole("link", { name: "Accept AI consent" });
     expect(consent[0].getAttribute("href")).toBe("/settings#privacy");
+    expect(screen.getByRole("region", { name: "Learning activity" })).toBeTruthy();
   });
 
   it("gives the back-to-default-profile link a 44px target", async () => {
@@ -1149,6 +1217,114 @@ describe("ProgressPage", () => {
     await expect(ProgressPage()).rejects.toThrow("redirect:/signin?returnUrl=%2Fprogress");
 
     serverApiJsonOrNullMock.mockRejectedValue(new NotReadyError());
+    render(await ProgressPage());
+    expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+
+  it("places_learning_activity_after_the_profile_nav_and_before_the_learning_plan", async () => {
+    setupApi(
+      [dotnet, ai],
+      {
+        [dotnet.key]: {
+          overview: overview({ completedReportCount: 1, latest: comparableReport("i1", 7) }),
+          skills: skillsOverview(),
+          recommendations: [],
+          plan: learningPlan({
+            careerProfileKey: dotnet.key,
+            displayName: dotnet.displayName,
+          }),
+        },
+        [ai.key]: {
+          overview: overview({
+            careerProfileKey: ai.key,
+            displayName: ai.displayName,
+            completedReportCount: 1,
+            latest: comparableReport("i2", 6, "mid"),
+          }),
+          skills: skillsOverview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+          recommendations: [],
+          plan: learningPlan(),
+        },
+      },
+      { primaryCareerProfileKey: dotnet.key, defaultTargetLevel: null },
+    );
+
+    render(await ProgressPage({ searchParams: Promise.resolve({ profile: ai.key }) }));
+
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+    const viewing = screen.getByText(/Viewing a track\./);
+    const activity = screen.getByRole("region", { name: "Learning activity" });
+    const plan = screen.getByRole("region", { name: "Learning plan" });
+    expect(nav.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(viewing.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(activity.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows_the_learning_activity_error_alert_for_null_or_invalid_activity_payloads", async () => {
+    setupApi(
+      [dotnet],
+      {
+        [dotnet.key]: {
+          overview: overview({ completedReportCount: 1, latest: comparableReport("i1", 7) }),
+          skills: skillsOverview(),
+          recommendations: [],
+          plan: learningPlan({
+            careerProfileKey: dotnet.key,
+            displayName: dotnet.displayName,
+          }),
+        },
+      },
+      undefined,
+      null,
+    );
+
+    render(await ProgressPage());
+
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe(
+      "Couldn't load learning activity. Refresh the page to try again.",
+    );
+    expect(screen.getByRole("heading", { name: "Learning plan" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: ".NET Backend Engineer" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    cleanup();
+
+    serverApiJsonOrNullMock.mockImplementation((async (path: string) => {
+      if (path === "/api/v1/progress/activity") return { counts: {} } as never;
+      const match = path.match(/^\/api\/v1\/career-profiles\/(.+)\/competencies$/);
+      if (match) return competenciesFixture(decodeURIComponent(match[1])) as never;
+      throw new Error(`unexpected path: ${path}`);
+    }) as typeof serverApiJsonOrNull);
+
+    render(await ProgressPage());
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Couldn't load learning activity. Refresh the page to try again.",
+    );
+    expect(screen.getByRole("heading", { name: "Learning plan" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+  });
+
+  it("redirects_or_connects_when_the_activity_fetch_is_unauthorized_or_not_ready", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({ completedReportCount: 1, latest: comparableReport("i1", 7) }),
+        skills: skillsOverview(),
+        recommendations: [],
+      },
+    });
+    const rejectActivity = (error: Error) =>
+      serverApiJsonOrNullMock.mockImplementation((async (path: string) => {
+        if (path === "/api/v1/progress/activity") throw error;
+        const match = path.match(/^\/api\/v1\/career-profiles\/(.+)\/competencies$/);
+        if (match) return competenciesFixture(decodeURIComponent(match[1])) as never;
+        throw new Error(`unexpected path: ${path}`);
+      }) as typeof serverApiJsonOrNull);
+
+    rejectActivity(new UnauthorizedError());
+    await expect(ProgressPage()).rejects.toThrow("redirect:/signin?returnUrl=%2Fprogress");
+
+    rejectActivity(new NotReadyError());
     render(await ProgressPage());
     expect(screen.getByText("Connecting")).toBeTruthy();
   });
