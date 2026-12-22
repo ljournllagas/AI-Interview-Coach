@@ -34,7 +34,7 @@ public sealed class PrepBriefPersistenceTests(ApiFactory factory) : IAsyncLifeti
             DELETE FROM document_analysis_cache;
             DELETE FROM deletion_tombstones;
             DELETE FROM ai_usage_ledger;
-            UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-21-study-focus',
+            UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-22-grounded-explainer',
                 ai_consent_withdrawn_at = NULL;
             UPDATE developer_profile SET display_name = NULL, "current_role" = NULL, years_experience = NULL,
                 default_target_level = NULL;

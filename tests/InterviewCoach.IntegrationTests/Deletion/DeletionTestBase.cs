@@ -50,7 +50,7 @@ public abstract class DeletionTestBase(ApiFactory factory) : IAsyncLifetime
             DELETE FROM ai_usage_ledger;
             UPDATE app_settings SET theme_preference = 'system',
                 monthly_budget_php = 1000, default_duration_minutes = 30,
-                ai_consent_at = now(), ai_consent_version = '2026-12-21-study-focus', ai_consent_withdrawn_at = NULL;
+                ai_consent_at = now(), ai_consent_version = '2026-12-22-grounded-explainer', ai_consent_withdrawn_at = NULL;
             UPDATE developer_profile SET display_name = NULL, "current_role" = NULL, years_experience = NULL,
                 default_target_level = NULL;
             """,

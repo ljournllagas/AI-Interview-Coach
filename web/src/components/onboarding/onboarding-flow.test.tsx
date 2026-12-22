@@ -74,7 +74,7 @@ function onboardingView(
       consent: {
         complete: currentStep === null,
         state: currentStep === null ? "current" : "never",
-        currentVersion: "2026-12-21-study-focus",
+        currentVersion: "2026-12-22-grounded-explainer",
       },
       ...overrides,
     },
@@ -211,14 +211,14 @@ describe("OnboardingFlow", () => {
       expect.objectContaining({ method: "POST", body: JSON.stringify({ acknowledge: true }) }),
     );
 
-    expect(screen.getByText("Updated December 21, 2026")).toBeTruthy();
+    expect(screen.getByText("Updated December 22, 2026")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Accept and finish" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/interviews/1"));
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/settings/consent",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ version: "2026-12-21-study-focus" }),
+        body: JSON.stringify({ version: "2026-12-22-grounded-explainer" }),
       }),
     );
     expect(invalidateBootstrapMock).toHaveBeenCalled();
@@ -400,12 +400,12 @@ describe("OnboardingFlow", () => {
     expect(
       screen.getByRole("heading", { name: "What is sent to Gemini and what stays private" }),
     ).toBeTruthy();
-    expect(screen.getByText("Updated December 21, 2026")).toBeTruthy();
+    expect(screen.getByText("Updated December 22, 2026")).toBeTruthy();
     for (const lead of ["What is sent", "How Google uses it", "Your controls", "Withdrawing or deleting"]) {
       expect(screen.getByText(`${lead}:`)).toBeTruthy();
     }
     expect(screen.getByText("What is sent:").closest("li")?.textContent).toContain(
-      "any requested lesson focus or style",
+      "including any requested lesson focus or style, and the lesson section, reference document or Prep Bank content you choose to explain with its explanation type",
     );
     const details = container.querySelector("details");
     expect(details).toBeTruthy();
@@ -413,7 +413,7 @@ describe("OnboardingFlow", () => {
     expect(
       screen.getByText(/The data sent can include your Developer Profile fields/),
     ).toBeTruthy();
-    expect(screen.getByText("Notice updated December 21, 2026")).toBeTruthy();
+    expect(screen.getByText("Notice updated December 22, 2026")).toBeTruthy();
     expect(screen.queryByText(/Notice version/)).toBeNull();
     expect(screen.queryByText(/legacy owner/)).toBeNull();
     expect(screen.getAllByText(/the workspace owner may use the app-managed key/).length).toBeGreaterThan(0);
@@ -422,6 +422,26 @@ describe("OnboardingFlow", () => {
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.className).toContain("min-h-11");
     expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("keeps the previous study-focus notice usable as history", () => {
+    renderFlow(
+      onboardingView("consent", {
+        consent: { complete: false, state: "never", currentVersion: "2026-12-21-study-focus" },
+      }),
+      { initialStep: "consent" },
+    );
+
+    expect(screen.getByText("Updated December 21, 2026")).toBeTruthy();
+    const sent = screen.getByText("What is sent:").closest("li")?.textContent ?? "";
+    expect(sent).toContain(
+      "including any requested lesson focus or style, go to Google Gemini",
+    );
+    expect(sent).not.toContain("you choose to explain");
+    expect(
+      screen.getByText(/any requested lesson focus or style, resource titles, notes and links, learning records, prior lesson content and quiz outcomes, and optional Career Profile competency and progress evidence/),
+    ).toBeTruthy();
+    expect(screen.getByText("Notice updated December 21, 2026")).toBeTruthy();
   });
 
   it("shows honest edit-mode state, a persistent Back to Settings link and advances on save", async () => {

@@ -57,7 +57,7 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
             DELETE FROM ai_usage_ledger;
             UPDATE app_settings SET theme_preference = 'system',
                 monthly_budget_php = 1000, default_duration_minutes = 30,
-                ai_consent_at = now(), ai_consent_version = '2026-12-21-study-focus', ai_consent_withdrawn_at = NULL,
+                ai_consent_at = now(), ai_consent_version = '2026-12-22-grounded-explainer', ai_consent_withdrawn_at = NULL,
                 voice_consent_at = NULL, voice_consent_version = NULL, voice_consent_withdrawn_at = NULL;
             """,
             Ct);

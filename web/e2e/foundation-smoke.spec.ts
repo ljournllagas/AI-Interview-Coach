@@ -40,10 +40,15 @@ test("sign in, complete onboarding, edit the Developer Profile, accept AI Consen
   await expect(
     page.getByRole("heading", { name: "What is sent to Gemini and what stays private" }),
   ).toBeVisible();
-  await expect(page.getByText("Updated December 21, 2026", { exact: true })).toBeVisible();
+  await expect(page.getByText("Updated December 22, 2026", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the privacy page (new tab)" })).toBeVisible();
   await page.getByText("Show full notice text").click();
   await expect(page.getByText(/Each account is isolated/).first()).toBeVisible();
+  await expect(
+    page.getByText(
+      /the lesson section, reference document or Prep Bank question, model answer and rubric signal you choose to explain together with the explanation type you select/,
+    ),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Accept and finish" }).click();
 
   // 3. Onboarding finishes on the Dashboard, greeted by name.

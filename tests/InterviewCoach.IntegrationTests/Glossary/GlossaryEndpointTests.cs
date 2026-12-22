@@ -101,7 +101,7 @@ public sealed class GlossaryEndpointTests(ApiFactory factory)
             {
                 var settings = await db.AppSettings.SingleAsync(Ct);
                 settings.AiConsentAt = DateTimeOffset.UtcNow;
-                settings.AiConsentVersion = "2026-12-21-study-focus";
+                settings.AiConsentVersion = "2026-12-22-grounded-explainer";
                 settings.AiConsentWithdrawnAt = DateTimeOffset.UtcNow;
                 await db.SaveChangesAsync(Ct);
             }

@@ -203,7 +203,7 @@ npx wrangler secret put ORIGIN_SECRET
       `API_ORIGIN`); nothing else goes on the Worker.
 - [x] Set `App__PublicOrigin` to `https://<worker>.workers.dev` in `deploy/cloudrun.env.json`
       **before the first deploy** - the OIDC redirect URI is built from it.
-- [x] Confirm the remaining non-secret API settings are in `deploy/cloudrun.env.json`, not secrets: `Gemini__ApiVersion`, `AiConsent__CurrentVersion` (`2026-12-21-study-focus`), `UserKeyEncryption__ActiveVersion`, `Authentication__SlidingExpirationDays`, `Authentication__AbsoluteExpirationDays`. Deploy adds `App__Version` itself. The env file has no `VoiceConsent__CurrentVersion` key; voice consent inherits `appsettings.json` at `2026-12-19-user-keys`.
+- [x] Confirm the remaining non-secret API settings are in `deploy/cloudrun.env.json`, not secrets: `Gemini__ApiVersion`, `AiConsent__CurrentVersion` (`2026-12-22-grounded-explainer`), `UserKeyEncryption__ActiveVersion`, `Authentication__SlidingExpirationDays`, `Authentication__AbsoluteExpirationDays`. Deploy adds `App__Version` itself. The env file has no `VoiceConsent__CurrentVersion` key; voice consent inherits `appsettings.json` at `2026-12-19-user-keys`.
       secrets: `Gemini__ApiVersion`, `AiConsent__CurrentVersion`,
       `Authentication__SlidingExpirationDays`, `Authentication__AbsoluteExpirationDays`.
       Deploy adds `App__Version` itself.

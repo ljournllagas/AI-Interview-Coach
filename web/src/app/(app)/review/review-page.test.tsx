@@ -58,7 +58,7 @@ const defaultBootstrap: Bootstrap = {
   appVersion: "dev",
   profileComplete: true,
   aiConsentState: "current",
-  consentVersion: "2026-12-21-study-focus",
+  consentVersion: "2026-12-22-grounded-explainer",
   voiceConsentState: "current",
   voiceConsentVersion: "2026-12-19-user-keys",
   csrfToken: "token",

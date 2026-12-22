@@ -15,7 +15,7 @@ namespace InterviewCoach.IntegrationTests.Users;
 [Collection("api")]
 public sealed class UserKeySecurityTests(ApiFactory factory)
 {
-    private const string CurrentConsent = "2026-12-21-study-focus";
+    private const string CurrentConsent = "2026-12-22-grounded-explainer";
     private const string PlaintextKey = "AIza-security-secret-9876";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
