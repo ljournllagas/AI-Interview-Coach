@@ -71,10 +71,12 @@ function clipTitleUtf16(text: string): string {
 
 export function StudyExplainBack({
   workspaceId,
+  lessonNumber,
   prompts,
   onSaved,
 }: {
   workspaceId: string;
+  lessonNumber: number;
   prompts?: StudyExplainBackPromptView[] | null;
   onSaved?: () => void;
 }) {
@@ -91,6 +93,7 @@ export function StudyExplainBack({
         <ExplainBackPrompt
           key={`${prompt.id}-${index}`}
           workspaceId={workspaceId}
+          lessonNumber={lessonNumber}
           prompt={prompt}
           index={index + 1}
           onSaved={onSaved}
@@ -102,11 +105,13 @@ export function StudyExplainBack({
 
 function ExplainBackPrompt({
   workspaceId,
+  lessonNumber,
   prompt,
   index,
   onSaved,
 }: {
   workspaceId: string;
+  lessonNumber: number;
   prompt: StudyExplainBackPromptView;
   index: number;
   onSaved?: () => void;
@@ -193,7 +198,7 @@ function ExplainBackPrompt({
         onChange={(event) => handleAnswerChange(event.target.value)}
         maxLength={2000}
         rows={3}
-        aria-label={`Your explanation for prompt ${index}`}
+        aria-label={`Your explanation for Lesson ${lessonNumber}, prompt ${index}`}
         className="field-textarea"
       />
       <Button
@@ -205,8 +210,8 @@ function ExplainBackPrompt({
         aria-controls={revealId}
         aria-label={
           revealed
-            ? `Hide key points for prompt ${index}`
-            : `Reveal key points for prompt ${index}`
+            ? `Hide key points for Lesson ${lessonNumber}, prompt ${index}`
+            : `Reveal key points for Lesson ${lessonNumber}, prompt ${index}`
         }
         onClick={() => setRevealed((current) => !current)}
       >
@@ -215,7 +220,7 @@ function ExplainBackPrompt({
       {revealed && (
         <div id={revealId} className="flex flex-col gap-3">
           <section
-            aria-label={`Key points for prompt ${index}`}
+            aria-label={`Key points for Lesson ${lessonNumber}, prompt ${index}`}
             className="flex flex-col gap-1.5"
           >
             <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
@@ -250,7 +255,7 @@ function ExplainBackPrompt({
             </p>
           </section>
           <section
-            aria-label={`Reference answer for prompt ${index}`}
+            aria-label={`Reference answer for Lesson ${lessonNumber}, prompt ${index}`}
             className="flex flex-col gap-1.5"
           >
             <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
@@ -264,7 +269,7 @@ function ExplainBackPrompt({
                 Citations
               </p>
               <ul
-                aria-label={`Citations for prompt ${index}`}
+                aria-label={`Citations for Lesson ${lessonNumber}, prompt ${index}`}
                 className="list-inside list-disc text-sm text-text-secondary"
               >
                 {prompt.citations.map((citation, citationIndex) => (
@@ -289,7 +294,7 @@ function ExplainBackPrompt({
         type="button"
         className="min-h-11"
         disabled={trimmed.length === 0 || saving || savedAnswer === trimmed}
-        aria-label={`Save as learning record for prompt ${index}`}
+        aria-label={`Save as learning record for Lesson ${lessonNumber}, prompt ${index}`}
         onClick={() => void save()}
       >
         {saving

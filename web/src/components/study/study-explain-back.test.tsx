@@ -70,7 +70,7 @@ describe("StudyExplainBack", () => {
 
     for (const prompts of cases) {
       const { container, unmount } = render(
-        <StudyExplainBack workspaceId="ws-1" prompts={prompts} />,
+        <StudyExplainBack lessonNumber={1} workspaceId="ws-1" prompts={prompts} />,
       );
       expect(container.innerHTML).toBe("");
       unmount();
@@ -80,6 +80,7 @@ describe("StudyExplainBack", () => {
   it("filters invalid entries before capping at two valid prompts", () => {
     render(
       <StudyExplainBack
+        lessonNumber={1}
         workspaceId="ws-1"
         prompts={[
           prompt({ id: "bad", prompt: "Invalid prompt", keyPoints: ["Only one"] }),
@@ -103,6 +104,7 @@ describe("StudyExplainBack", () => {
   it("sanitizes malformed nested key points and citations without throwing", () => {
     render(
       <StudyExplainBack
+        lessonNumber={1}
         workspaceId="ws-1"
         prompts={[
           prompt({
@@ -117,13 +119,13 @@ describe("StudyExplainBack", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for prompt 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for Lesson 1, prompt 1" }));
 
-    const keyPointsRegion = screen.getByRole("region", { name: "Key points for prompt 1" });
+    const keyPointsRegion = screen.getByRole("region", { name: "Key points for Lesson 1, prompt 1" });
     expect(within(keyPointsRegion).getAllByRole("checkbox")).toHaveLength(2);
     expect(within(keyPointsRegion).getByLabelText("A")).toBeTruthy();
     expect(within(keyPointsRegion).getByLabelText("B")).toBeTruthy();
-    const citations = screen.getByRole("list", { name: "Citations for prompt 1" });
+    const citations = screen.getByRole("list", { name: "Citations for Lesson 1, prompt 1" });
     expect(within(citations).getAllByRole("listitem")).toHaveLength(1);
     expect(within(citations).getByText("L")).toBeTruthy();
   });
@@ -131,6 +133,7 @@ describe("StudyExplainBack", () => {
   it("defaults non-array citations to an empty list without hiding the prompt", () => {
     render(
       <StudyExplainBack
+        lessonNumber={1}
         workspaceId="ws-1"
         prompts={[
           prompt({
@@ -141,14 +144,14 @@ describe("StudyExplainBack", () => {
     );
 
     expect(screen.getByText("Prompt 1")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for prompt 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for Lesson 1, prompt 1" }));
     expect(screen.queryByText("Citations")).toBeNull();
-    expect(screen.queryByRole("list", { name: "Citations for prompt 1" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Citations for Lesson 1, prompt 1" })).toBeNull();
   });
 
   it("renders labels, hides reveal content until clicked and hides it again", () => {
     const item = prompt();
-    render(<StudyExplainBack workspaceId="ws-1" prompts={[item]} />);
+    render(<StudyExplainBack lessonNumber={1} workspaceId="ws-1" prompts={[item]} />);
 
     const region = screen.getByRole("region", { name: "Explain it back" });
     expect(within(region).getByText("Explain it back")).toBeTruthy();
@@ -174,14 +177,14 @@ describe("StudyExplainBack", () => {
     expect(within(region).getByText(item.prompt)).toBeTruthy();
     expect(within(region).getByText("Your explanation")).toBeTruthy();
     const textarea = within(region).getByRole("textbox", {
-      name: "Your explanation for prompt 1",
+      name: "Your explanation for Lesson 1, prompt 1",
     });
     expect((textarea as HTMLTextAreaElement).maxLength).toBe(2000);
     expect(textarea.getAttribute("rows")).toBe("3");
     expect(textarea.className).toContain("field-textarea");
 
     const reveal = within(region).getByRole("button", {
-      name: "Reveal key points for prompt 1",
+      name: "Reveal key points for Lesson 1, prompt 1",
     });
     expect(reveal.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByText("Key points")).toBeNull();
@@ -191,7 +194,7 @@ describe("StudyExplainBack", () => {
 
     fireEvent.click(reveal);
 
-    const hide = within(region).getByRole("button", { name: "Hide key points for prompt 1" });
+    const hide = within(region).getByRole("button", { name: "Hide key points for Lesson 1, prompt 1" });
     expect(hide.getAttribute("aria-expanded")).toBe("true");
     expect(hide.getAttribute("aria-controls")).toBeTruthy();
     expect(document.getElementById(hide.getAttribute("aria-controls")!)).toBeTruthy();
@@ -199,7 +202,7 @@ describe("StudyExplainBack", () => {
     expect(screen.getByText("Reference answer")).toBeTruthy();
     expect(screen.getByText(item.modelAnswer)).toBeTruthy();
     expect(screen.getByText("Citations")).toBeTruthy();
-    const citations = screen.getByRole("list", { name: "Citations for prompt 1" });
+    const citations = screen.getByRole("list", { name: "Citations for Lesson 1, prompt 1" });
     expect(within(citations).getByText("Queue guide")).toBeTruthy();
     const checkboxes = screen.getAllByRole("checkbox");
     expect(checkboxes).toHaveLength(2);
@@ -219,7 +222,7 @@ describe("StudyExplainBack", () => {
     expect(screen.queryByText(item.modelAnswer)).toBeNull();
     expect(screen.queryByText("Queue guide")).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Reveal key points for prompt 1" }).getAttribute(
+      screen.getByRole("button", { name: "Reveal key points for Lesson 1, prompt 1" }).getAttribute(
         "aria-expanded",
       ),
     ).toBe("false");
@@ -229,6 +232,7 @@ describe("StudyExplainBack", () => {
   it("tracks key-point checks independently per prompt", () => {
     render(
       <StudyExplainBack
+        lessonNumber={1}
         workspaceId="ws-1"
         prompts={[
           prompt({
@@ -245,11 +249,11 @@ describe("StudyExplainBack", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for prompt 1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for prompt 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for Lesson 1, prompt 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points for Lesson 1, prompt 2" }));
 
-    const firstRegion = screen.getByRole("region", { name: "Key points for prompt 1" });
-    const secondRegion = screen.getByRole("region", { name: "Key points for prompt 2" });
+    const firstRegion = screen.getByRole("region", { name: "Key points for Lesson 1, prompt 1" });
+    const secondRegion = screen.getByRole("region", { name: "Key points for Lesson 1, prompt 2" });
     expect(within(firstRegion).getByText("0 of 3 key points checked")).toBeTruthy();
     expect(within(secondRegion).getByText("0 of 3 key points checked")).toBeTruthy();
 
@@ -273,13 +277,13 @@ describe("StudyExplainBack", () => {
     const onSaved = vi.fn();
     const pending = deferred<unknown>();
     apiFetchMock.mockReturnValueOnce(pending.promise as never);
-    render(<StudyExplainBack workspaceId="ws-1" prompts={[prompt()]} onSaved={onSaved} />);
+    render(<StudyExplainBack lessonNumber={1} workspaceId="ws-1" prompts={[prompt()]} onSaved={onSaved} />);
 
     const save = screen.getByRole("button", {
-      name: "Save as learning record for prompt 1",
+      name: "Save as learning record for Lesson 1, prompt 1",
     }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
-    const textarea = screen.getByRole("textbox", { name: "Your explanation for prompt 1" });
+    const textarea = screen.getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" });
     fireEvent.change(textarea, { target: { value: "   " } });
     expect(save.disabled).toBe(true);
 
@@ -321,13 +325,13 @@ describe("StudyExplainBack", () => {
     apiFetchMock.mockResolvedValueOnce({ id: "record-1" });
     const longPrompt = `${"a".repeat(181)}\u{1F600}tail`;
     render(
-      <StudyExplainBack workspaceId="ws-1" prompts={[prompt({ prompt: longPrompt })]} />,
+      <StudyExplainBack lessonNumber={1} workspaceId="ws-1" prompts={[prompt({ prompt: longPrompt })]} />,
     );
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Your explanation for prompt 1" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" }), {
       target: { value: "Answer" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save as learning record for prompt 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save as learning record for Lesson 1, prompt 1" }));
 
     await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(1));
     const [, init] = apiFetchMock.mock.calls[0];
@@ -342,12 +346,12 @@ describe("StudyExplainBack", () => {
   it("shows an error, keeps the answer and does not call onSaved when saving fails", async () => {
     const onSaved = vi.fn();
     apiFetchMock.mockRejectedValueOnce(new Error("network down"));
-    render(<StudyExplainBack workspaceId="ws-1" prompts={[prompt()]} onSaved={onSaved} />);
+    render(<StudyExplainBack lessonNumber={1} workspaceId="ws-1" prompts={[prompt()]} onSaved={onSaved} />);
 
-    const textarea = screen.getByRole("textbox", { name: "Your explanation for prompt 1" });
+    const textarea = screen.getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" });
     fireEvent.change(textarea, { target: { value: "Keep this answer." } });
     const save = screen.getByRole("button", {
-      name: "Save as learning record for prompt 1",
+      name: "Save as learning record for Lesson 1, prompt 1",
     }) as HTMLButtonElement;
     fireEvent.click(save);
 
@@ -368,13 +372,13 @@ describe("StudyExplainBack", () => {
     const pending = deferred<unknown>();
     apiFetchMock.mockReturnValueOnce(pending.promise as never);
     const { unmount } = render(
-      <StudyExplainBack workspaceId="ws-1" prompts={[prompt()]} onSaved={onSaved} />,
+      <StudyExplainBack lessonNumber={1} workspaceId="ws-1" prompts={[prompt()]} onSaved={onSaved} />,
     );
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Your explanation for prompt 1" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" }), {
       target: { value: "Answer" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save as learning record for prompt 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save as learning record for Lesson 1, prompt 1" }));
     unmount();
 
     pending.resolve({ id: "record-1" });
@@ -392,6 +396,7 @@ describe("StudyExplainBack", () => {
       .mockReturnValueOnce(secondSave.promise as never);
     render(
       <StudyExplainBack
+        lessonNumber={1}
         workspaceId="ws 1"
         prompts={[
           prompt({ id: "e1", prompt: "First prompt" }),
@@ -401,13 +406,13 @@ describe("StudyExplainBack", () => {
       />,
     );
 
-    const firstTextarea = screen.getByRole("textbox", { name: "Your explanation for prompt 1" });
-    const secondTextarea = screen.getByRole("textbox", { name: "Your explanation for prompt 2" });
+    const firstTextarea = screen.getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" });
+    const secondTextarea = screen.getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 2" });
     const firstSaveButton = screen.getByRole("button", {
-      name: "Save as learning record for prompt 1",
+      name: "Save as learning record for Lesson 1, prompt 1",
     }) as HTMLButtonElement;
     const secondSaveButton = screen.getByRole("button", {
-      name: "Save as learning record for prompt 2",
+      name: "Save as learning record for Lesson 1, prompt 2",
     }) as HTMLButtonElement;
 
     fireEvent.change(firstTextarea, { target: { value: "First answer" } });
@@ -445,5 +450,25 @@ describe("StudyExplainBack", () => {
     expect(apiFetchMock.mock.calls.some(([url]) => /quiz-|attempts|review/.test(String(url)))).toBe(
       false,
     );
+  });
+
+  it("includes the lesson number in accessible names so prompts stay unique across lessons", () => {
+    render(
+      <>
+        <StudyExplainBack lessonNumber={1} workspaceId="ws-1" prompts={[prompt()]} />
+        <StudyExplainBack
+          lessonNumber={2}
+          workspaceId="ws-1"
+          prompts={[prompt({ id: "e2" })]}
+        />
+      </>,
+    );
+
+    expect(
+      screen.getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("textbox", { name: "Your explanation for Lesson 2, prompt 1" }),
+    ).toBeTruthy();
   });
 });

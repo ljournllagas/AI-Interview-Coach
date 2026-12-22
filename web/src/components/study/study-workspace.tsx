@@ -1116,6 +1116,7 @@ export function StudyWorkspace({
                     <div className="flex flex-col gap-3 rounded-tile border border-border bg-background/50 p-2 sm:p-3.5">
                       <StudyExplainBack
                         workspaceId={workspace.id}
+                        lessonNumber={lesson.lessonNumber}
                         prompts={lesson.explainBack}
                         onSaved={() => void reload().catch(() => undefined)}
                       />

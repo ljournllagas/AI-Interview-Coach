@@ -722,7 +722,7 @@ describe("StudyWorkspace", () => {
     expect(within(explainBack).getByText("Prompt 1")).toBeTruthy();
     expect(within(explainBack).getByText("Explain why retries can create duplicates.")).toBeTruthy();
     expect(
-      within(explainBack).getByRole("textbox", { name: "Your explanation for prompt 1" }),
+      within(explainBack).getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" }),
     ).toBeTruthy();
     expect(
       explainBack.compareDocumentPosition(quizLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -746,7 +746,7 @@ describe("StudyWorkspace", () => {
 
     expect(screen.queryByRole("region", { name: "Explain it back" })).toBeNull();
     expect(screen.queryByText("Prompt 1")).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "Your explanation for prompt 1" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" })).toBeNull();
     expect(screen.getByText("Retrieval quiz")).toBeTruthy();
   });
 
@@ -779,10 +779,10 @@ describe("StudyWorkspace", () => {
     apiFetchMock.mockResolvedValueOnce(savedRecord).mockResolvedValueOnce(reloaded);
 
     render(<StudyWorkspace initial={base} aiConsentState="current" budgetExhausted={false} />);
-    fireEvent.change(screen.getByRole("textbox", { name: "Your explanation for prompt 1" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" }), {
       target: { value: "  My answer.  " },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save as learning record for prompt 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save as learning record for Lesson 1, prompt 1" }));
 
     await waitFor(() =>
       expect(apiFetchMock).toHaveBeenNthCalledWith(
