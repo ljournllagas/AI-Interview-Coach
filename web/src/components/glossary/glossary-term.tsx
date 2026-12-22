@@ -329,6 +329,7 @@ export function GlossaryTerm({
               aria-labelledby={termId}
               aria-describedby={definitionId}
               initialFocus={false}
+              finalFocus={false}
               tabIndex={-1}
               onPointerEnter={handlePopupEnter}
               onMouseEnter={handlePopupEnter}

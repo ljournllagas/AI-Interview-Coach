@@ -79,6 +79,40 @@ describe("GlossaryTerm popover", () => {
     expect(document.activeElement).toBe(triggerTwo);
   });
 
+  it("closes after moving from the trigger into the popover and leaving, without returning focus", () => {
+    vi.useFakeTimers();
+    const { container } = renderTerms("Use retry now.", [entry("retry", "Retry")]);
+    const trigger = triggerFor(container, "retry");
+
+    fireEvent.mouseEnter(trigger);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.mouseLeave(trigger);
+    fireEvent.mouseEnter(dialog);
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByRole("dialog")).toBeTruthy();
+
+    fireEvent.mouseLeave(dialog);
+    act(() => {
+      vi.advanceTimersByTime(149);
+    });
+    expect(screen.queryByRole("dialog")).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).not.toBe(trigger);
+    expect(document.activeElement).toBe(document.body);
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("opens a preview on hover, keeps focus, and closes after a 150ms pointer-leave grace", () => {
     vi.useFakeTimers();
     const { container } = renderTerms("Use retry now.", [entry("retry", "Retry")]);
