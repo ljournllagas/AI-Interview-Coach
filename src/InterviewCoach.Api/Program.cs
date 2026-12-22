@@ -117,6 +117,7 @@ builder.Services.AddScoped<CodingAttemptService>();
 builder.Services.AddScoped<DeletionTombstoneWriter>();
 builder.Services.AddScoped<DeletionService>();
 builder.Services.AddScoped<ProgressService>();
+builder.Services.AddScoped<ProgressActivityService>();
 builder.Services.AddScoped<LearningRecommendationService>();
 builder.Services.AddScoped<LearningPlanService>();
 builder.Services.AddScoped<CompetencyHubService>();

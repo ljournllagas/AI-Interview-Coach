@@ -136,6 +136,31 @@ public sealed record LearningPlanSuggestionView(
     int AssessedSkillCount,
     int SkillCount);
 
+public sealed record ProgressActivityCountsView(
+    int Reviews,
+    int Lessons,
+    int QuizAttempts,
+    int QuizMisses,
+    int DrillRatings,
+    int PrepBankRatings,
+    int GlossaryRatings,
+    int PracticeDrills,
+    int CodingAttempts,
+    int Interviews,
+    int Total);
+
+public sealed record ProgressActivityEventView(
+    string Id,
+    string Type,
+    DateTimeOffset OccurredAt,
+    string Href);
+
+public sealed record ProgressActivityView(
+    DateTimeOffset WeekStart,
+    DateTimeOffset WeekEnd,
+    ProgressActivityCountsView Counts,
+    IReadOnlyList<ProgressActivityEventView> Timeline);
+
 public static class ProgressErrors
 {
     public const string CareerProfileRequired = "Choose a career profile.";

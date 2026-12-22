@@ -11,6 +11,7 @@ public static class ProgressEndpoints
         var progress = app.MapGroup("/api/v1/progress").RequireAuthorization();
         progress.MapGet("/overview", Overview);
         progress.MapGet("/skills", Skills);
+        progress.MapGet("/activity", Activity);
         progress.MapPut("/skills/{skillId:guid}/manual-level", SetManualLevel)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
 
@@ -42,6 +43,15 @@ public static class ProgressEndpoints
         DocumentResults.ToHttp(
             await service.GetSkillsAsync(careerProfileKey, cancellationToken),
             view => Results.Ok(view));
+
+    private static async Task<IResult> Activity(
+        HttpContext context,
+        ProgressActivityService service,
+        CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(await service.ReadAsync(cancellationToken));
+    }
 
     private static async Task<IResult> SetManualLevel(
         Guid skillId,
