@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10-round-2 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10-round-2 (from main)
 
 **Goal:** Add a derived, read-only Learning activity section on `/progress` backed by a new authenticated `GET /api/v1/progress/activity` route that reports this week's Asia/Manila (UTC+8, Monday-start) activity counts and a chronological latest-20 timeline across the signed-in user's own existing timestamped learning records (review completions, completed study lessons, quiz attempts, Interview Drill/Prep Bank/glossary ratings, Coding Lab attempts, practice drills and ended interviews), with link-only events to existing source routes and no schema/migration, persisted goals or streaks, notifications, AI calls, writes or mastery/Proficiency/review-scheduling changes.
 
