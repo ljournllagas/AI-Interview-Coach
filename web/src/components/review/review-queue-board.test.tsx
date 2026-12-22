@@ -638,6 +638,12 @@ describe("ReviewQueueBoard", () => {
     fireEvent.click(screen.getByRole("button", { name: `Got it ${prepBank.title}` }));
 
     expect(await screen.findByText("Nothing due today.")).toBeTruthy();
+    expect(
+      screen.getByText("Saved rating: Got it. Removed from today's review."),
+    ).toBeTruthy();
+    const emptyState = screen.getByText("Nothing due today.");
+    expect(emptyState.getAttribute("tabindex")).toBe("-1");
+    await waitFor(() => expect(document.activeElement).toBe(emptyState));
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/prep-bank-progress/dotnet-backend-engineer/dotnet-backend-engineer%3Adotnet.async-concurrency%3Ajunior%3A1",
       {
@@ -649,6 +655,114 @@ describe("ReviewQueueBoard", () => {
     expect(apiFetchMock.mock.calls.some(([path]) => path === "/api/v1/review/complete")).toBe(
       false,
     );
+  });
+
+  it("announces and focuses the next due item after a Prep Bank rating removes one", async () => {
+    const prepBank = prepBankItem();
+    const remaining = item({
+      source: "glossary",
+      itemKey: "async-await",
+      profileKey: null,
+      profileDisplayName: null,
+      competencyKey: null,
+      competencyDisplayName: null,
+      title: "Async and await",
+      description: "Rated Needs practice.",
+      dueAt: "2026-12-20T08:00:00Z",
+    });
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/prep-bank-progress") return [];
+      if (path.startsWith("/api/v1/prep-bank-progress/")) {
+        return {
+          profileKey: "dotnet-backend-engineer",
+          questionId: prepBank.itemKey,
+          rating: "got-it",
+          answerDraft: null,
+          saved: false,
+          updatedAt: "2026-12-21T01:00:00Z",
+        };
+      }
+      if (path === "/api/v1/review") {
+        return queue({
+          totalCount: 1,
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 1, total: 1 },
+          items: [remaining],
+        });
+      }
+      throw new Error(`unexpected request: ${path}`);
+    });
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, glossary: 1, total: 2 },
+        items: [prepBank, remaining],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepBank.title}` }));
+    expect(await screen.findByText("Saved state: Not practiced")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Got it ${prepBank.title}` }));
+
+    expect(
+      await screen.findByText("Saved rating: Got it. Removed from today's review."),
+    ).toBeTruthy();
+    const heading = await screen.findByRole("heading", { level: 2, name: remaining.title });
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    expect(heading.className).toContain("focus-visible:ring-2");
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it("announces and focuses the next due item after a Drill rating removes one", async () => {
+    const drill = drillItem();
+    const remaining = item({
+      source: "glossary",
+      itemKey: "async-await",
+      profileKey: null,
+      profileDisplayName: null,
+      competencyKey: null,
+      competencyDisplayName: null,
+      title: "Async and await",
+      description: "Rated Needs practice.",
+      dueAt: "2026-12-20T08:00:00Z",
+    });
+    const drillRow = {
+      profileKey: "ai-engineer",
+      drillId: "ai-rag-retrieval-quality",
+      competencyKey: "ai.retrieval-search",
+      rating: "needs-practice",
+      updatedAt: "2026-12-20T00:00:00Z",
+    };
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interview-drill-progress") return [drillRow];
+      if (path.startsWith("/api/v1/interview-drill-progress/")) {
+        return { ...drillRow, rating: "solid", updatedAt: "2026-12-21T01:00:00Z" };
+      }
+      if (path === "/api/v1/review") {
+        return queue({
+          totalCount: 1,
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 1, total: 1 },
+          items: [remaining],
+        });
+      }
+      throw new Error(`unexpected request: ${path}`);
+    });
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 1, prepBank: 0, glossary: 1, total: 2 },
+        items: [drill, remaining],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${drill.title}` }));
+    expect(await screen.findByText("Saved rating: Needs more practice")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: `Solid ${drill.title}` }));
+
+    expect(
+      await screen.findByText("Saved rating: Solid. Removed from today's review."),
+    ).toBeTruthy();
+    const heading = await screen.findByRole("heading", { level: 2, name: remaining.title });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
   it("shows the load error with Retry when the queue refresh after a rating fails", async () => {
@@ -682,6 +796,11 @@ describe("ReviewQueueBoard", () => {
 
     expect(await screen.findByText("Couldn't load today's review. Try again.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(
+      screen.getByText("Saved rating: Got it. Removed from today's review."),
+    ).toBeTruthy();
+    const alert = screen.getByRole("alert");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
     expect(apiFetchMock.mock.calls.some(([path]) => path === "/api/v1/review/complete")).toBe(
       false,
     );
@@ -729,6 +848,36 @@ describe("ReviewQueueBoard", () => {
         ([path]) => path.includes("/quiz-attempts") || path.includes("/quiz-checks"),
       ),
     ).toBe(false);
+  });
+
+  it("renders only the first learning plan Practice link as a solid primary", () => {
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: { learningPlan: 2, quizMiss: 0, drill: 0, prepBank: 0, total: 2 },
+        items: [
+          item(),
+          item({
+            itemKey: "key-2",
+            competencyKey: "dotnet.csharp-type-system",
+            competencyDisplayName: "C# type system and language features",
+            title: "C# type system and language features",
+          }),
+        ],
+      }),
+    );
+
+    const links = screen.getAllByRole("link", { name: /^Practice / });
+    expect(links).toHaveLength(2);
+    expect(links[0].textContent).toBe("Practice");
+    expect(links[1].textContent).toBe("Practice");
+    expect(links[0].classList.contains("bg-primary")).toBe(true);
+    expect(links[1].classList.contains("bg-primary")).toBe(false);
+    expect(links[1].classList.contains("border-border-control")).toBe(true);
+    expect(links[0].getAttribute("aria-label")).toBe("Practice Async and concurrency");
+    expect(links[1].getAttribute("aria-label")).toBe(
+      "Practice C# type system and language features",
+    );
   });
 
   it("renders glossary items with source label, Rated meta, Practice term link and Mark reviewed", () => {

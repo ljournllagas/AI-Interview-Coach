@@ -58,9 +58,16 @@ export function ReviewQueueBoard({
   const [completingKey, setCompletingKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [pendingFocus, setPendingFocus] = useState<{
+    itemIndex: number;
+    failed: boolean;
+  } | null>(null);
   const loadRequestRef = useRef(0);
   const completionRequestRef = useRef(0);
   const mountedRef = useRef(true);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const emptyRef = useRef<HTMLParagraphElement | null>(null);
+  const alertRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -70,6 +77,20 @@ export function ReviewQueueBoard({
       completionRequestRef.current += 1;
     };
   }, []);
+
+  useEffect(() => {
+    if (!pendingFocus) return;
+    const currentItems = queue?.items ?? [];
+    if (pendingFocus.failed || queue === null) {
+      alertRef.current?.focus();
+    } else if (currentItems.length === 0) {
+      emptyRef.current?.focus();
+    } else {
+      const index = Math.min(pendingFocus.itemIndex, currentItems.length - 1);
+      listRef.current?.querySelectorAll<HTMLElement>("h2")[index]?.focus();
+    }
+    setPendingFocus(null);
+  }, [pendingFocus, queue]);
 
   const retry = async () => {
     const requestId = ++loadRequestRef.current;
@@ -87,15 +108,17 @@ export function ReviewQueueBoard({
     }
   };
 
-  const refreshQueue = async () => {
+  const refreshQueue = async (removedIndex: number) => {
     const requestId = ++loadRequestRef.current;
     try {
       const next = await apiFetch<ReviewQueueView>("/api/v1/review");
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
       setQueue(normalizeReviewQueue(next));
+      setPendingFocus({ itemIndex: removedIndex, failed: false });
     } catch {
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
       setQueue(null);
+      setPendingFocus({ itemIndex: removedIndex, failed: true });
     }
   };
 
@@ -146,6 +169,13 @@ export function ReviewQueueBoard({
   };
 
   const items = queue?.items ?? [];
+  const firstPracticeItem = practiceAccess.available
+    ? items.find(
+        (candidate) =>
+          candidate.source === "learning_plan" && candidate.profileKey && candidate.competencyKey,
+      )
+    : undefined;
+  const firstPracticeKey = firstPracticeItem ? itemId(firstPracticeItem) : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -157,7 +187,12 @@ export function ReviewQueueBoard({
           {"Loading today's review…"}
         </p>
       ) : queue === null ? (
-        <div role="alert" className="flex flex-col items-start gap-3">
+        <div
+          ref={alertRef}
+          role="alert"
+          tabIndex={-1}
+          className="flex flex-col items-start gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
           <p className="text-sm text-text-secondary">
             {"Couldn't load today's review. Try again."}
           </p>
@@ -172,7 +207,11 @@ export function ReviewQueueBoard({
           </Button>
         </div>
       ) : items.length === 0 ? (
-        <p className="text-sm leading-relaxed text-text-secondary">
+        <p
+          ref={emptyRef}
+          tabIndex={-1}
+          className="rounded-field text-sm leading-relaxed text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
           {formatReviewEmptyCopy(queue.nextReviewAt)}
         </p>
       ) : (
@@ -190,8 +229,8 @@ export function ReviewQueueBoard({
               {actionError}
             </p>
           )}
-          <ul aria-label="Due review items" className="flex flex-col gap-3">
-            {items.map((item) => {
+          <ul ref={listRef} aria-label="Due review items" className="flex flex-col gap-3">
+            {items.map((item, index) => {
               const key = itemId(item);
               const saving = completingKey === key;
               const suffix = itemAriaSuffix(item);
@@ -202,7 +241,10 @@ export function ReviewQueueBoard({
                 >
                   <div className="flex flex-col gap-1">
                     <p className="eyebrow text-text-muted">{reviewSourceLabel(item.source)}</p>
-                    <h2 className="font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary">
+                    <h2
+                      tabIndex={-1}
+                      className="rounded-field font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    >
                       {item.title}
                     </h2>
                     <p className="text-sm leading-relaxed text-text-secondary">
@@ -216,6 +258,7 @@ export function ReviewQueueBoard({
                         {practiceAccess.available ? (
                           <LinkButton
                             href={`/interviews/new?profile=${encodeURIComponent(item.profileKey)}&level=${learningLevel}&mode=learning&competency=${encodeURIComponent(item.competencyKey)}`}
+                            variant={key === firstPracticeKey ? "default" : "outline"}
                             size="sm"
                             className="min-h-11 w-full justify-center sm:w-auto"
                             aria-label={`Practice ${suffix}`}
@@ -306,8 +349,9 @@ export function ReviewQueueBoard({
                     key={`${key}:recall`}
                     item={item}
                     ariaSuffix={suffix}
+                    onAnnounce={(message) => setAnnouncement(message)}
                     onItemChanged={() => {
-                      void refreshQueue();
+                      void refreshQueue(index);
                     }}
                   />
                 </li>

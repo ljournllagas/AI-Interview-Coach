@@ -62,10 +62,12 @@ export function ReviewRecallCard({
   item,
   ariaSuffix,
   onItemChanged,
+  onAnnounce,
 }: {
   item: ReviewItemView;
   ariaSuffix: string;
   onItemChanged?: () => void;
+  onAnnounce?: (message: string) => void;
 }) {
   if (item.source === "quiz_miss") {
     const lessonId = nonEmpty(item.studyLessonId);
@@ -96,6 +98,7 @@ export function ReviewRecallCard({
         title={item.title}
         ariaSuffix={ariaSuffix}
         onItemChanged={onItemChanged}
+        onAnnounce={onAnnounce}
       />
     );
   }
@@ -114,6 +117,7 @@ export function ReviewRecallCard({
         title={item.title}
         ariaSuffix={ariaSuffix}
         onItemChanged={onItemChanged}
+        onAnnounce={onAnnounce}
       />
     );
   }
@@ -289,6 +293,7 @@ function PrepBankRecall({
   title,
   ariaSuffix,
   onItemChanged,
+  onAnnounce,
 }: {
   profileKey: string;
   itemKey: string;
@@ -296,6 +301,7 @@ function PrepBankRecall({
   title: string;
   ariaSuffix: string;
   onItemChanged?: () => void;
+  onAnnounce?: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -359,8 +365,14 @@ function PrepBankRecall({
       });
       if (!mountedRef.current || epoch !== actionEpochRef.current) return;
       setEntry(updated);
-      if (nextRating !== "needs-practice") {
+      if (nextRating === null) {
+        onAnnounce?.("Rating cleared. Removed from today's review.");
         onItemChanged?.();
+      } else if (nextRating !== "needs-practice") {
+        onAnnounce?.("Saved rating: Got it. Removed from today's review.");
+        onItemChanged?.();
+      } else {
+        onAnnounce?.("Saved rating: Needs practice.");
       }
     } catch (caught) {
       if (!mountedRef.current || epoch !== actionEpochRef.current) return;
@@ -523,18 +535,18 @@ function PrepBankRecall({
                     aria-label="Model answer"
                     className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
                   >
-                    <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                    <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                       Model answer
-                    </h4>
+                    </h3>
                     <MarkdownView markdown={content.modelAnswer} />
                   </section>
                   <section
                     aria-label="Rubric signal"
                     className="flex flex-col gap-1.5 rounded-tile border border-border bg-surface p-3.5"
                   >
-                    <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                    <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                       Rubric signal
-                    </h4>
+                    </h3>
                     <p className="text-sm leading-relaxed text-text-secondary">
                       {content.rubricSignal}
                     </p>
@@ -543,9 +555,9 @@ function PrepBankRecall({
                     aria-label="Source"
                     className="flex flex-col gap-1.5 border-t border-border pt-4"
                   >
-                    <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                    <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                       Source
-                    </h4>
+                    </h3>
                     <a
                       href={content.source.url}
                       target="_blank"
@@ -574,6 +586,7 @@ function DrillRecall({
   title,
   ariaSuffix,
   onItemChanged,
+  onAnnounce,
 }: {
   profileKey: string;
   drillId: string;
@@ -581,6 +594,7 @@ function DrillRecall({
   title: string;
   ariaSuffix: string;
   onItemChanged?: () => void;
+  onAnnounce?: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [showPoints, setShowPoints] = useState(false);
@@ -639,7 +653,12 @@ function DrillRecall({
       if (!mountedRef.current || epoch !== actionEpochRef.current) return;
       setEntry(updated);
       if (value !== "needs-practice") {
+        onAnnounce?.(
+          `Saved rating: ${drillRatingOption(value).label}. Removed from today's review.`,
+        );
         onItemChanged?.();
+      } else {
+        onAnnounce?.("Saved rating: Needs practice.");
       }
     } catch (caught) {
       if (!mountedRef.current || epoch !== actionEpochRef.current) return;
@@ -754,9 +773,9 @@ function DrillRecall({
             <div id={pointsId} hidden={!showPoints} className="flex flex-col gap-3">
               {showPoints && (
                 <section aria-label="Key points" className="flex flex-col gap-2">
-                  <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                  <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                     Key points
-                  </h4>
+                  </h3>
                   <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
                     {drill.keyPoints.map((point) => (
                       <li key={point}>{point}</li>
@@ -787,9 +806,9 @@ function DrillRecall({
                   aria-label="Model outline"
                   className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
                 >
-                  <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                  <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                     Model outline
-                  </h4>
+                  </h3>
                   <MarkdownView markdown={drill.modelAnswer} />
                   {followUp !== "" && (
                     <p className="text-sm leading-relaxed text-text-secondary">

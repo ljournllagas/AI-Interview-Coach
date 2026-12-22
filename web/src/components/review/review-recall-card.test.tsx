@@ -398,6 +398,10 @@ describe("ReviewRecallCard Prep Bank recall", () => {
     fireEvent.click(screen.getByRole("button", { name: `Reveal model answer ${prepSuffix}` }));
 
     expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Model answer" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Rubric signal" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Source" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 4 })).toBeNull();
     expect(screen.getByText("Use retries safely.")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Rubric signal" })).toBeTruthy();
     expect(screen.getByText("Mentions idempotency.")).toBeTruthy();
@@ -418,6 +422,7 @@ describe("ReviewRecallCard Prep Bank recall", () => {
 
   it("clears an active rating to null, preserves draft and saved, and refreshes the queue", async () => {
     const onItemChanged = vi.fn();
+    const onAnnounce = vi.fn();
     apiFetchMock
       .mockResolvedValueOnce([progressRow()])
       .mockResolvedValueOnce(
@@ -428,6 +433,7 @@ describe("ReviewRecallCard Prep Bank recall", () => {
         item={prepBankItem()}
         ariaSuffix={prepSuffix}
         onItemChanged={onItemChanged}
+        onAnnounce={onAnnounce}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
@@ -445,10 +451,12 @@ describe("ReviewRecallCard Prep Bank recall", () => {
       screen.getByRole("button", { name: `Needs practice ${prepSuffix}` }).getAttribute("aria-pressed"),
     ).toBe("false");
     expect(onItemChanged).toHaveBeenCalledTimes(1);
+    expect(onAnnounce).toHaveBeenCalledWith("Rating cleared. Removed from today's review.");
   });
 
   it("rates got it while preserving draft and saved and refreshes the queue", async () => {
     const onItemChanged = vi.fn();
+    const onAnnounce = vi.fn();
     apiFetchMock
       .mockResolvedValueOnce([progressRow()])
       .mockResolvedValueOnce(
@@ -459,6 +467,7 @@ describe("ReviewRecallCard Prep Bank recall", () => {
         item={prepBankItem()}
         ariaSuffix={prepSuffix}
         onItemChanged={onItemChanged}
+        onAnnounce={onAnnounce}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
@@ -476,6 +485,9 @@ describe("ReviewRecallCard Prep Bank recall", () => {
       screen.getByRole("button", { name: `Got it ${prepSuffix}` }).getAttribute("aria-pressed"),
     ).toBe("true");
     expect(onItemChanged).toHaveBeenCalledTimes(1);
+    expect(onAnnounce).toHaveBeenCalledWith(
+      "Saved rating: Got it. Removed from today's review.",
+    );
   });
 
   it("toggles the bookmark without refreshing the queue", async () => {
@@ -719,7 +731,9 @@ describe("ReviewRecallCard Interview Drill recall", () => {
     fireEvent.click(revealOutline);
 
     const outline = screen.getByRole("region", { name: "Model outline" });
-    expect(screen.getByRole("heading", { level: 4, name: "Model outline" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Key points" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Model outline" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 4 })).toBeNull();
     expect(outline.textContent).toContain("RAG means retrieval-augmented generation");
     expect(outline.textContent).toContain(`Follow-up: ${ragDrill.followUp}`);
     expect(screen.getByRole("button", { name: `Hide model outline ${drillSuffix}` })).toBeTruthy();
@@ -741,6 +755,7 @@ describe("ReviewRecallCard Interview Drill recall", () => {
 
   it("rates solid and refreshes the queue", async () => {
     const onItemChanged = vi.fn();
+    const onAnnounce = vi.fn();
     apiFetchMock
       .mockResolvedValueOnce([drillProgressRow()])
       .mockResolvedValueOnce(
@@ -751,6 +766,7 @@ describe("ReviewRecallCard Interview Drill recall", () => {
         item={drillItem()}
         ariaSuffix={drillSuffix}
         onItemChanged={onItemChanged}
+        onAnnounce={onAnnounce}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: `Practice question ${drillSuffix}` }));
@@ -768,10 +784,14 @@ describe("ReviewRecallCard Interview Drill recall", () => {
       screen.getByRole("button", { name: `Solid ${drillSuffix}` }).getAttribute("aria-pressed"),
     ).toBe("true");
     expect(onItemChanged).toHaveBeenCalledTimes(1);
+    expect(onAnnounce).toHaveBeenCalledWith(
+      "Saved rating: Solid. Removed from today's review.",
+    );
   });
 
   it("re-rates needs more practice without refreshing the queue", async () => {
     const onItemChanged = vi.fn();
+    const onAnnounce = vi.fn();
     apiFetchMock
       .mockResolvedValueOnce([drillProgressRow()])
       .mockResolvedValueOnce(
@@ -782,6 +802,7 @@ describe("ReviewRecallCard Interview Drill recall", () => {
         item={drillItem()}
         ariaSuffix={drillSuffix}
         onItemChanged={onItemChanged}
+        onAnnounce={onAnnounce}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: `Practice question ${drillSuffix}` }));
@@ -806,6 +827,7 @@ describe("ReviewRecallCard Interview Drill recall", () => {
         .getAttribute("aria-pressed"),
     ).toBe("true");
     expect(onItemChanged).not.toHaveBeenCalled();
+    expect(onAnnounce).toHaveBeenCalledWith("Saved rating: Needs practice.");
   });
 
   it("keeps prior state and shows an alert when rating fails", async () => {
