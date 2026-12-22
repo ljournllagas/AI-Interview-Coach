@@ -55,6 +55,7 @@ public sealed class ReviewCompletionMigrationTests(ApiFactory factory) : IAsyncL
         Assert.Contains("'quiz_miss'", check);
         Assert.Contains("'drill'", check);
         Assert.Contains("'prep_bank'", check);
+        Assert.Contains("'glossary'", check);
 
         var indexes = await db.Database.SqlQuery<string>($"""
             SELECT indexname || ':' || indexdef FROM pg_indexes
@@ -132,6 +133,37 @@ public sealed class ReviewCompletionMigrationTests(ApiFactory factory) : IAsyncL
             var row = await db.ReviewCompletions.SingleAsync(Ct);
             Assert.Equal(id, row.Id);
             Assert.Equal("prep_bank", row.Source);
+            Assert.Equal(itemKey, row.ItemKey);
+            Assert.Equal(completedAt, row.CompletedAt);
+            Assert.Equal(nextReviewAt, row.NextReviewAt);
+        }
+    }
+
+    [Fact]
+    public async Task Glossary_source_is_accepted_and_round_trips()
+    {
+        var id = Guid.NewGuid();
+        var completedAt = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var nextReviewAt = completedAt.AddDays(2);
+        const string itemKey = "async-await";
+        await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId))
+        {
+            db.ReviewCompletions.Add(new ReviewCompletion
+            {
+                Id = id,
+                Source = "glossary",
+                ItemKey = itemKey,
+                CompletedAt = completedAt,
+                NextReviewAt = nextReviewAt,
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId))
+        {
+            var row = await db.ReviewCompletions.SingleAsync(Ct);
+            Assert.Equal(id, row.Id);
+            Assert.Equal("glossary", row.Source);
             Assert.Equal(itemKey, row.ItemKey);
             Assert.Equal(completedAt, row.CompletedAt);
             Assert.Equal(nextReviewAt, row.NextReviewAt);

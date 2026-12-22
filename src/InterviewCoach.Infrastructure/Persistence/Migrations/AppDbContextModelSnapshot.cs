@@ -1226,6 +1226,65 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Glossary.GlossaryTermProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("RatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rated_at");
+
+                    b.Property<string>("Rating")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("rating");
+
+                    b.Property<bool>("Saved")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("saved");
+
+                    b.Property<string>("TermId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("term_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_glossary_term_progress");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_glossary_term_progress_user_id");
+
+                    b.HasIndex("UserId", "TermId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_glossary_term_progress_user_term");
+
+                    b.ToTable("glossary_term_progress", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_glossary_term_progress_rating", "rating IS NULL OR rating IN ('needs-practice','got-it')");
+
+                            t.HasCheckConstraint("ck_glossary_term_progress_rating_timestamp", "(rating IS NULL) = (rated_at IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.AnswerEvaluation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2357,7 +2416,7 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.ToTable("review_completions", null, t =>
                         {
-                            t.HasCheckConstraint("ck_review_completions_source", "source IN ('learning_plan','quiz_miss','drill','prep_bank')");
+                            t.HasCheckConstraint("ck_review_completions_source", "source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary')");
                         });
                 });
 
@@ -3314,6 +3373,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_interview_drill_progress_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Glossary.GlossaryTermProgress", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_glossary_term_progress_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Interviews.AnswerEvaluation", b =>

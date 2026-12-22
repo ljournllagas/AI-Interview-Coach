@@ -10,6 +10,7 @@ using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.DeveloperProfiles;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Drills;
+using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.PrepBriefs;
@@ -146,6 +147,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<LearningPlanItem> LearningPlanItems => Set<LearningPlanItem>();
 
     public DbSet<ReviewCompletion> ReviewCompletions => Set<ReviewCompletion>();
+
+    public DbSet<GlossaryTermProgress> GlossaryTermProgresses => Set<GlossaryTermProgress>();
 
     public DbSet<InterviewTurnHint> InterviewTurnHints => Set<InterviewTurnHint>();
 

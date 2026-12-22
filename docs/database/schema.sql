@@ -753,6 +753,22 @@ CREATE TABLE prep_bank_progress (
 );
 
 
+CREATE TABLE glossary_term_progress (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    term_id character varying(200) NOT NULL,
+    rating character varying(30),
+    rated_at timestamp with time zone,
+    saved boolean NOT NULL DEFAULT FALSE,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_glossary_term_progress PRIMARY KEY (id),
+    CONSTRAINT ck_glossary_term_progress_rating CHECK (rating IS NULL OR rating IN ('needs-practice','got-it')),
+    CONSTRAINT ck_glossary_term_progress_rating_timestamp CHECK ((rating IS NULL) = (rated_at IS NULL)),
+    CONSTRAINT fk_glossary_term_progress_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE review_completions (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -761,7 +777,7 @@ CREATE TABLE review_completions (
     completed_at timestamp with time zone NOT NULL,
     next_review_at timestamp with time zone NOT NULL,
     CONSTRAINT pk_review_completions PRIMARY KEY (id),
-    CONSTRAINT ck_review_completions_source CHECK (source IN ('learning_plan','quiz_miss','drill','prep_bank')),
+    CONSTRAINT ck_review_completions_source CHECK (source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary')),
     CONSTRAINT fk_review_completions_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
@@ -861,6 +877,12 @@ CREATE INDEX ix_document_analysis_cache_user_id ON document_analysis_cache (user
 
 
 CREATE UNIQUE INDEX ux_document_analysis_cache_key ON document_analysis_cache (user_id, kind, text_hash, parser_version, prompt_version, model_id);
+
+
+CREATE INDEX ix_glossary_term_progress_user_id ON glossary_term_progress (user_id);
+
+
+CREATE UNIQUE INDEX ux_glossary_term_progress_user_term ON glossary_term_progress (user_id, term_id);
 
 
 CREATE INDEX ix_interview_drill_progress_user_id ON interview_drill_progress (user_id);

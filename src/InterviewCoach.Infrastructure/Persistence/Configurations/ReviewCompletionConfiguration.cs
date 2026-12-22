@@ -11,7 +11,7 @@ public sealed class ReviewCompletionConfiguration : IEntityTypeConfiguration<Rev
         builder.ToTable("review_completions", table =>
             table.HasCheckConstraint(
                 "ck_review_completions_source",
-                "source IN ('learning_plan','quiz_miss','drill','prep_bank')"));
+                "source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary')"));
         builder.HasKey(completion => completion.Id);
         builder.Property(completion => completion.Id).HasDefaultValueSql("gen_random_uuid()");
         builder.Property(completion => completion.Source).HasMaxLength(30);
