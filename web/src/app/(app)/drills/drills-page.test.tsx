@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFetch } from "@/lib/api/client";
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
+import { apiFetch, getBootstrap, invalidateBootstrap, type AiAccess } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { interviewDrills } from "@/lib/drills/interview-drills";
 import { serverApiJson } from "@/lib/api/server-fetch";
@@ -20,10 +21,16 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
-vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  getBootstrap: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+}));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
 const apiFetchMock = vi.mocked(apiFetch);
+const getBootstrapMock = vi.mocked(getBootstrap);
+const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
 
 const profiles = [
   {
@@ -108,6 +115,19 @@ function mockApi(primaryCareerProfileKey: string | null, profileList = profiles)
 beforeEach(() => {
   serverApiJsonMock.mockReset();
   apiFetchMock.mockReset();
+  getBootstrapMock.mockReset();
+  invalidateBootstrapMock.mockReset();
+  getBootstrapMock.mockResolvedValue({
+    aiConsentState: "current",
+    aiAccess: {
+      keyState: "active",
+      keySource: "personal",
+      maskedKey: null,
+      tier: "unknown",
+      limitedMode: false,
+      aiAvailable: true,
+    },
+  } as never);
   apiFetchMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/answer-coach/evaluations") return [] as never;
     if (path === "/api/v1/interview-drill-progress") return [] as never;
@@ -146,6 +166,47 @@ describe("DrillsPage", () => {
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/career-profiles");
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/bootstrap");
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interview-drill-progress");
+    const draft = screen.getByLabelText("Write your answer (optional)") as HTMLTextAreaElement;
+    expect(draft.getAttribute("maxlength")).toBe("2000");
+    expect(screen.getAllByRole("region", { name: "AI answer coach" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Get AI feedback" })).toHaveLength(2);
+    expect(screen.queryByText(/AI features need your own Gemini API key/)).toBeNull();
+  });
+
+  it("renders the optional drill draft and limited-mode AI answer coach notices", async () => {
+    mockApi("ai-engineer");
+    const missingKey: AiAccess = {
+      keyState: "missing",
+      keySource: "none",
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
+        {await DrillsPage()}
+      </AiAccessProvider>,
+    );
+    await screen.findByText("0 of 3 drilled");
+    await screen.findByRole("group", { name: "Filter prep questions by status" });
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+    expect(screen.getByLabelText("Write your answer (optional)")).toBeTruthy();
+
+    const panels = screen.getAllByRole("region", { name: "AI answer coach" });
+    expect(panels).toHaveLength(2);
+    for (const panel of panels) {
+      expect(within(panel).getByRole("status").textContent).toContain(
+        "AI features need your own Gemini API key",
+      );
+      expect(
+        within(panel).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+      ).toBe("/settings#gemini-key");
+      const request = within(panel).getByRole("button", {
+        name: "Get AI feedback",
+      }) as HTMLButtonElement;
+      expect(request.disabled).toBe(true);
+    }
   });
 
   it("selects the requested profile from the query string", async () => {

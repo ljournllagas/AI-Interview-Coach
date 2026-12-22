@@ -3,11 +3,21 @@
 import { ArrowRight, Lightbulb, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
+import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { PrepBankPanel } from "@/components/drills/prep-bank-panel";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import { requestAnswerCoachFeedback } from "@/lib/answer-coach/client";
+import {
+  AnswerCoachAnswerMaxLength,
+  answerCoachEvaluationKey,
+} from "@/lib/answer-coach/types";
+import { useAnswerCoachEvaluations } from "@/lib/answer-coach/use-evaluations";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import {
   drillRatingOption,
@@ -86,11 +96,26 @@ export function DrillDeck({
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const coach = useAnswerCoachEvaluations();
+  const { refreshAiAccess } = useAiAccess();
+  const [drillAnswerDrafts, setDrillAnswerDrafts] = useState<Record<string, string>>({});
+  const [coachPendingKey, setCoachPendingKey] = useState<string | null>(null);
+  const [coachError, setCoachError] = useState<{ key: string; message: string } | null>(null);
+  const coachAttemptsRef = useRef<Record<string, { answerSignature: string; answerId: string }>>({});
+  const activeKeyRef = useRef("");
+  const mountedRef = useRef(true);
   const keepProgressRef = useRef<HTMLButtonElement>(null);
   const resetTriggerRef = useRef<HTMLButtonElement>(null);
   const confirmResetButtonRef = useRef<HTMLButtonElement>(null);
   const progressStatusRef = useRef<HTMLParagraphElement>(null);
   const pendingResetFocus = useRef<"keep" | "confirm" | "trigger" | "progress" | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -178,6 +203,32 @@ export function DrillDeck({
   const currentSaving = savingKeys.has(currentKey);
   const ratingsDisabled =
     progressState !== "ready" || resetting || confirmingReset || currentSaving;
+  const currentEvaluation =
+    currentKey && currentDrill
+      ? (coach.evaluations[
+          answerCoachEvaluationKey("interview_drill", activeProfileKey, currentDrill.id)
+        ] ?? null)
+      : null;
+  const hasLocalDraft =
+    currentKey !== "" && Object.prototype.hasOwnProperty.call(drillAnswerDrafts, currentKey);
+  const effectiveDraft = hasLocalDraft
+    ? (drillAnswerDrafts[currentKey] ?? "")
+    : (currentEvaluation?.answer ?? "");
+  const coachPending = coachPendingKey !== null && coachPendingKey === currentKey;
+  const coachRequestError = coachError?.key === currentKey ? coachError.message : null;
+  const coachRequestDisabled =
+    coach.state !== "ready" ||
+    effectiveDraft.trim().length === 0 ||
+    coachPendingKey !== null ||
+    !currentDrill;
+  const coachHelperText =
+    effectiveDraft.trim().length === 0
+      ? "Write your answer to get AI feedback."
+      : "Requesting feedback saves your answer and feedback to your account. Your rating stays the same.";
+
+  useEffect(() => {
+    activeKeyRef.current = currentKey;
+  }, [currentKey]);
 
   const switchProfile = (key: string) => {
     if (resettingRef.current || key === activeProfileKey) return;
@@ -189,18 +240,22 @@ export function DrillDeck({
     setActiveProfileKey(key);
     if (key !== startingProfileKey) setPendingPrepFocus(null);
     setActiveDrillId(nextDrill?.id ?? null);
+    activeKeyRef.current = nextDrill ? `${key}:${nextDrill.id}` : "";
     setRevealedFor(null);
     setConfirmingReset(false);
     setSaveError(false);
     setResetError(false);
+    setCoachError(null);
     setAnnouncement(`Switched to ${nextProfile?.displayName ?? key} drills.`);
   };
 
   const openDrill = (drillId: string, title?: string) => {
     if (resettingRef.current) return;
     setActiveDrillId(drillId);
+    activeKeyRef.current = `${activeProfileKey}:${drillId}`;
     setRevealedFor(null);
     setConfirmingReset(false);
+    setCoachError(null);
     const drill = drillsForProfile(activeProfileKey).find((entry) => entry.id === drillId);
     setAnnouncement(`Opened drill: ${title ?? drill?.title ?? drillId}.`);
   };
@@ -331,7 +386,9 @@ export function DrillDeck({
         setResetting(false);
         setConfirmingReset(false);
         setRevealedFor(null);
-        setActiveDrillId(drillsForProfile(profileKey)[0]?.id ?? null);
+        const firstDrillId = drillsForProfile(profileKey)[0]?.id ?? null;
+        setActiveDrillId(firstDrillId);
+        activeKeyRef.current = firstDrillId ? `${profileKey}:${firstDrillId}` : "";
         pendingResetFocus.current = "progress";
         setAnnouncement(
           `Reset ${count} saved ${count === 1 ? "rating" : "ratings"} for ${profileNameSnapshot}.`,
@@ -353,6 +410,77 @@ export function DrillDeck({
   const retryPrepBank = () => {
     delete prepCacheRef.current[activeProfileKey];
     setPrepReloadToken((token) => token + 1);
+  };
+
+  const handleRequestCoachFeedback = async () => {
+    if (
+      !currentDrill ||
+      coach.state !== "ready" ||
+      coachPendingKey !== null ||
+      effectiveDraft.trim().length === 0
+    ) {
+      return;
+    }
+
+    const key = currentKey;
+    const profileKey = activeProfileKey;
+    const drillId = currentDrill.id;
+    const answer = effectiveDraft;
+    const question = currentDrill.prompt;
+    const answerSignature = `${answer}\0${question}`;
+    const attempt = coachAttemptsRef.current[key];
+    const answerId =
+      attempt && attempt.answerSignature === answerSignature
+        ? attempt.answerId
+        : crypto.randomUUID();
+    coachAttemptsRef.current = {
+      ...coachAttemptsRef.current,
+      [key]: { answerSignature, answerId },
+    };
+    setCoachError(null);
+    setAnnouncement("");
+    setCoachPendingKey(key);
+    try {
+      const evaluation = await requestAnswerCoachFeedback("interview_drill", profileKey, drillId, {
+        answerId,
+        answer,
+        question,
+      });
+      if (!mountedRef.current) return;
+      coach.setEvaluation(evaluation);
+      const nextAttempts = { ...coachAttemptsRef.current };
+      delete nextAttempts[key];
+      coachAttemptsRef.current = nextAttempts;
+      setCoachPendingKey((current) => (current === key ? null : current));
+      setDrillAnswerDrafts((previous) => {
+        if (!Object.prototype.hasOwnProperty.call(previous, key)) return previous;
+        if (previous[key] !== answer) return previous;
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      });
+      if (activeKeyRef.current === key) {
+        setCoachError(null);
+        setAnnouncement("AI feedback ready.");
+      }
+    } catch (caught) {
+      if (!mountedRef.current) return;
+      const sourceGone =
+        caught instanceof ApiError &&
+        ((caught.status === 404 && caught.code === "CAREER_PROFILE_NOT_FOUND") ||
+          (caught.status === 400 && Boolean(caught.fieldErrors?.drillId?.length)));
+      const message = sourceGone
+        ? "This Interview Drill is no longer available for AI feedback. Your answer draft and rating are unchanged."
+        : aiErrorMessage(caught, "Couldn't get AI feedback. Try again.");
+      if (isKeyStateError(caught) || (caught instanceof ApiError && caught.code === "CONSENT_REQUIRED")) {
+        void refreshAiAccess();
+      }
+
+      setCoachPendingKey((current) => (current === key ? null : current));
+      if (activeKeyRef.current === key) {
+        setCoachError({ key, message });
+      }
+    }
   };
 
   return (
@@ -598,6 +726,43 @@ export function DrillDeck({
                   </p>
                 )}
               </div>
+
+              <section aria-label="Answer draft" className="flex flex-col gap-1.5">
+                <h3 className="font-heading text-lg font-semibold tracking-[-0.02em] text-text-primary">
+                  <label htmlFor={`drill-answer-${activeProfileKey}-${currentDrill.id}`}>
+                    Write your answer (optional)
+                  </label>
+                </h3>
+                <textarea
+                  id={`drill-answer-${activeProfileKey}-${currentDrill.id}`}
+                  value={effectiveDraft}
+                  onChange={(event) =>
+                    setDrillAnswerDrafts((previous) => ({
+                      ...previous,
+                      [currentKey]: event.target.value,
+                    }))
+                  }
+                  maxLength={AnswerCoachAnswerMaxLength}
+                  rows={4}
+                  className="field-input min-h-11 text-sm"
+                />
+                <p className="text-xs leading-relaxed text-text-muted">
+                  Your draft stays on this page until you request AI feedback. Requesting feedback
+                  saves your answer with the feedback.
+                </p>
+              </section>
+
+              <AnswerCoachPanel
+                evaluation={currentEvaluation}
+                loadState={coach.state}
+                onRetryLoad={coach.retry}
+                pending={coachPending}
+                requestError={coachRequestError}
+                requestDisabled={coachRequestDisabled}
+                helperId={`drill-answer-coach-helper-${activeProfileKey}-${currentDrill.id}`}
+                helperText={coachHelperText}
+                onRequest={() => void handleRequestCoachFeedback()}
+              />
 
               {!revealed ? (
                 <div>

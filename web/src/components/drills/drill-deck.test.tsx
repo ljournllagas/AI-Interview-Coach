@@ -2,17 +2,29 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
+import { getBootstrap, invalidateBootstrap, type AiAccess } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import type { AnswerCoachEvaluation } from "@/lib/answer-coach/types";
 import { interviewDrills } from "@/lib/drills/interview-drills";
 import type { PrepBank } from "@/lib/prep-bank/types";
 
 import { DrillDeck } from "./drill-deck";
 
-vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(),
+  getBootstrap: vi.fn(),
+  invalidateBootstrap: vi.fn(),
+}));
 
 const apiFetchMock = vi.mocked(apiFetch);
+const getBootstrapMock = vi.mocked(getBootstrap);
+const invalidateBootstrapMock = vi.mocked(invalidateBootstrap);
 
 const progressPath = "/api/v1/interview-drill-progress";
+const coachPath = "/api/v1/answer-coach/evaluations";
+const coachPostPrefix = "/api/v1/answer-coach/interview-drills/";
 
 type ProgressRow = {
   profileKey: string;
@@ -128,8 +140,17 @@ const managerDrills = interviewDrills["engineering-manager"];
 beforeEach(() => {
   window.localStorage.clear();
   progressRows = [];
+  getBootstrapMock.mockReset();
+  invalidateBootstrapMock.mockReset();
+  getBootstrapMock.mockResolvedValue({
+    aiConsentState: "current",
+    aiAccess: activeAiAccess,
+  } as never);
   apiFetchMock.mockReset();
   apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path === coachPath) {
+      return [];
+    }
     if (path === progressPath) {
       return progressRows;
     }
@@ -218,6 +239,99 @@ function saveCalls() {
 
 function resetCalls() {
   return apiFetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE");
+}
+
+const activeAiAccess: AiAccess = {
+  keyState: "active",
+  keySource: "personal",
+  maskedKey: null,
+  tier: "unknown",
+  limitedMode: false,
+  aiAvailable: true,
+};
+
+const missingKeyAccess: AiAccess = {
+  keyState: "missing",
+  keySource: "none",
+  maskedKey: null,
+  tier: null,
+  limitedMode: true,
+  aiAvailable: false,
+};
+
+function coachEvaluation(overrides: Partial<AnswerCoachEvaluation> = {}): AnswerCoachEvaluation {
+  const drill = aiDrills[0];
+  return {
+    id: "coach-drill-1",
+    source: "interview_drill",
+    profileKey: "ai-engineer",
+    profileVersion: 2,
+    sourceItemId: drill.id,
+    competencyKey: drill.competencyKey,
+    competencyDisplayName: drill.competencyName,
+    question: drill.prompt,
+    targetLevel: "ai_assessed",
+    judgedLevel: "mid",
+    answer: "Saved evaluation answer",
+    answerId: "11111111-1111-1111-1111-111111111111",
+    evaluatedAt: "2026-12-22T01:00:00.000Z",
+    updatedAt: "2026-12-22T01:00:00.000Z",
+    feedback: {
+      dimensions: [
+        {
+          key: "technical_accuracy",
+          displayName: "Technical Accuracy",
+          score: 8,
+          assessed: true,
+          evidence: "Evidence.",
+        },
+      ],
+      strengths: ["Clear."],
+      weaknesses: ["Improve."],
+      improvedAnswer: "Better answer.",
+    },
+    ...overrides,
+  };
+}
+
+function coachPostCalls() {
+  return apiFetchMock.mock.calls.filter(
+    ([path, init]) =>
+      typeof path === "string" &&
+      path.startsWith(coachPostPrefix) &&
+      (init as RequestInit | undefined)?.method === "POST",
+  );
+}
+
+function requestBody(call: unknown[]) {
+  return JSON.parse(((call[1] as RequestInit).body as string) ?? "{}") as Record<string, unknown>;
+}
+
+function renderDeckWithAccess(aiAccess: AiAccess, initialProfileKey = "ai-engineer") {
+  return render(
+    <AiAccessProvider initialAiAccess={aiAccess}>
+      <DrillDeck
+        profiles={profiles}
+        initialProfileKey={initialProfileKey}
+        initialPrepBank={prepBankFor(initialProfileKey)}
+      />
+    </AiAccessProvider>,
+  );
+}
+
+function drillAnswerTextarea() {
+  return screen.getByLabelText("Write your answer (optional)") as HTMLTextAreaElement;
+}
+
+function drillCoachPanel(helperId: string) {
+  const helper = document.getElementById(helperId);
+  const panel = helper?.closest('section[aria-label="AI answer coach"]') as HTMLElement | null;
+  if (!panel) throw new Error(`AI answer coach panel not found for ${helperId}`);
+  return panel;
+}
+
+async function waitForCoachReady() {
+  await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
 }
 
 function solidButtons() {
@@ -1162,5 +1276,442 @@ describe("DrillDeck", () => {
     await renderReadyDeck("ai-engineer", "unknown-drill");
 
     expect(screen.getByRole("heading", { level: 2, name: aiDrills[0].title })).toBeTruthy();
+  });
+
+  it("renders the optional answer draft and answer coach panel between the prompt and reveal", async () => {
+    await renderReadyDeck("ai-engineer");
+    await waitForCoachReady();
+    const drill = aiDrills[0];
+    const helperId = `drill-answer-coach-helper-ai-engineer-${drill.id}`;
+
+    const draftSection = screen.getByRole("region", { name: "Answer draft" });
+    expect(
+      within(draftSection).getByRole("heading", { level: 3, name: "Write your answer (optional)" }),
+    ).toBeTruthy();
+    const textarea = drillAnswerTextarea();
+    expect(textarea.id).toBe(`drill-answer-ai-engineer-${drill.id}`);
+    expect(textarea.getAttribute("maxlength")).toBe("2000");
+    expect(
+      within(draftSection).getByText(
+        "Your draft stays on this page until you request AI feedback. Requesting feedback saves your answer with the feedback.",
+      ),
+    ).toBeTruthy();
+    expect(document.getElementById(helperId)?.textContent).toBe(
+      "Write your answer to get AI feedback.",
+    );
+    const panel = drillCoachPanel(helperId);
+    const button = within(panel).getByRole("button", {
+      name: "Get AI feedback",
+    }) as HTMLButtonElement;
+    expect(button.getAttribute("aria-describedby")).toBe(helperId);
+    expect(button.disabled).toBe(true);
+    expect(
+      within(panel).getByRole("heading", { level: 4, name: "AI answer coach" }),
+    ).toBeTruthy();
+    const promptParagraph = screen.getByText(drill.prompt);
+    const reveal = screen.getByRole("button", { name: "Reveal key points" });
+    expect(
+      promptParagraph.compareDocumentPosition(draftSection) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      draftSection.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      panel.compareDocumentPosition(reveal) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.change(textarea, { target: { value: "My drill answer" } });
+    expect(textarea.value).toBe("My drill answer");
+    expect(document.getElementById(helperId)?.textContent).toBe(
+      "Requesting feedback saves your answer and feedback to your account. Your rating stays the same.",
+    );
+    expect(
+      (within(panel).getByRole("button", { name: "Get AI feedback" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+
+    fireEvent.click(reveal);
+    expect(screen.getByText(drill.keyPoints[0])).toBeTruthy();
+    expect(drillAnswerTextarea().value).toBe("My drill answer");
+    expect(drillAnswerTextarea().id).toBe(`drill-answer-ai-engineer-${drill.id}`);
+    fireEvent.click(screen.getByRole("button", { name: "Replay drill" }));
+    expect(drillAnswerTextarea().value).toBe("My drill answer");
+    expect(coachPostCalls()).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Solid" }));
+    await waitFor(() => expect(saveCalls().length).toBeGreaterThan(0));
+    expect(coachPostCalls()).toHaveLength(0);
+  });
+
+  it("restores the textarea from a saved evaluation without overwriting typing and keeps drafts per drill", async () => {
+    overrideApiFetch((path) => {
+      if (path === coachPath) {
+        return Promise.resolve([
+          coachEvaluation({ sourceItemId: aiDrills[0].id, answer: "Saved evaluation answer" }),
+          coachEvaluation({
+            sourceItemId: aiDrills[1].id,
+            answer: "Second saved answer",
+            id: "coach-2",
+          }),
+          coachEvaluation({ sourceItemId: "stale-drill-id", answer: "Stale answer", id: "stale" }),
+        ]);
+      }
+      return undefined;
+    });
+    await renderReadyDeck("ai-engineer");
+    await waitForCoachReady();
+
+    expect(drillAnswerTextarea().value).toBe("Saved evaluation answer");
+    expect(screen.queryByText("Stale answer")).toBeNull();
+
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Local typing" } });
+    const drillList = screen.getByRole("complementary", { name: "Drill list" });
+    fireEvent.click(within(drillList).getAllByRole("button")[1]);
+    expect(drillAnswerTextarea().value).toBe("Second saved answer");
+    fireEvent.click(within(drillList).getAllByRole("button")[0]);
+    expect(drillAnswerTextarea().value).toBe("Local typing");
+
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "" } });
+    fireEvent.click(within(drillList).getAllByRole("button")[1]);
+    expect(drillAnswerTextarea().value).toBe("Second saved answer");
+    fireEvent.click(within(drillList).getAllByRole("button")[0]);
+    expect(drillAnswerTextarea().value).toBe("");
+    expect(screen.getByRole("button", { name: "Get new feedback" })).toBeTruthy();
+    expect(coachPostCalls()).toHaveLength(0);
+  });
+
+  it("requests feedback with the drill prompt, reuses an answer id after failure and rotates after success or answer change", async () => {
+    const drill = aiDrills[0];
+    const secondPost = deferred<unknown>();
+    let postCount = 0;
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === coachPath) return [];
+      if (path === progressPath) return [];
+      if (path === "/api/v1/prep-bank-progress") return [];
+      if (path.startsWith("/api/v1/interview-prep/")) {
+        return prepBankFor(decodeURIComponent(path.split("/").pop() ?? ""));
+      }
+      if (path.startsWith(coachPostPrefix) && init?.method === "POST") {
+        postCount += 1;
+        const posted = JSON.parse(String(init.body)) as {
+          answerId: string;
+          answer: string;
+          question: string;
+        };
+        if (postCount === 1) {
+          throw new ApiError(502, "The AI provider returned an error.", "AI_PROVIDER_ERROR");
+        }
+        if (postCount === 2) return secondPost.promise;
+        if (postCount === 3) {
+          throw new ApiError(502, "The AI provider returned an error.", "AI_PROVIDER_ERROR");
+        }
+        const segments = path.split("/");
+        const requestedDrillId = decodeURIComponent(segments[segments.length - 2] ?? "");
+        return coachEvaluation({
+          sourceItemId: requestedDrillId,
+          question: posted.question,
+          answer: posted.answer,
+          answerId: posted.answerId,
+          id: `coach-${postCount}`,
+        });
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    await renderReadyDeck("ai-engineer");
+    await waitForCoachReady();
+    const drillButton = (name = "Get AI feedback", drillId = drill.id) =>
+      within(drillCoachPanel(`drill-answer-coach-helper-ai-engineer-${drillId}`)).getByRole(
+        "button",
+        { name },
+      ) as HTMLButtonElement;
+
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "First draft" } });
+    fireEvent.click(drillButton());
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The AI provider returned an error.",
+    );
+    expect(drillAnswerTextarea().value).toBe("First draft");
+    expect(saveCalls()).toHaveLength(0);
+    const firstCall = coachPostCalls()[0];
+    expect(firstCall?.[0]).toBe(
+      `/api/v1/answer-coach/interview-drills/ai-engineer/${drill.id}/evaluations`,
+    );
+    const firstBody = requestBody(firstCall);
+    expect(Object.keys(firstBody).sort()).toEqual(["answer", "answerId", "question"]);
+    expect(firstBody.answer).toBe("First draft");
+    expect(firstBody.question).toBe(drill.prompt);
+    const firstAnswerId = String(firstBody.answerId);
+    expect(firstAnswerId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
+
+    fireEvent.click(drillButton());
+    expect(requestBody(coachPostCalls()[1]).answerId).toBe(firstAnswerId);
+    const pending = drillButton("Getting feedback…");
+    expect(pending.getAttribute("aria-busy")).toBe("true");
+    expect((pending as HTMLButtonElement).disabled).toBe(true);
+    expect(saveCalls()).toHaveLength(0);
+
+    await act(async () => {
+      secondPost.resolve(
+        coachEvaluation({
+          sourceItemId: drill.id,
+          answer: "First draft",
+          answerId: firstAnswerId,
+        }),
+      );
+    });
+    expect(await screen.findByLabelText("AI answer feedback")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(drillButton("Get new feedback")).toBeTruthy();
+    expect(
+      within(screen.getByRole("region", { name: "Career Profile and drill progress" }))
+        .getByRole("status").textContent,
+    ).toBe("AI feedback ready.");
+    expect(saveCalls()).toHaveLength(0);
+
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Second draft" } });
+    fireEvent.click(drillButton("Get new feedback"));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The AI provider returned an error.",
+    );
+    const thirdBody = requestBody(coachPostCalls()[2]);
+    const thirdAnswerId = String(thirdBody.answerId);
+    expect(thirdAnswerId).not.toBe(firstAnswerId);
+    expect(thirdBody.answer).toBe("Second draft");
+
+    fireEvent.click(drillButton("Get new feedback"));
+    await waitFor(() => expect(coachPostCalls()).toHaveLength(4));
+    expect(requestBody(coachPostCalls()[3]).answerId).toBe(thirdAnswerId);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.getByLabelText("AI answer feedback")).toBeTruthy();
+
+    const drillList = screen.getByRole("complementary", { name: "Drill list" });
+    fireEvent.click(within(drillList).getAllByRole("button")[1]);
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Second draft" } });
+    fireEvent.click(drillButton("Get AI feedback", aiDrills[1].id));
+    await waitFor(() => expect(coachPostCalls()).toHaveLength(5));
+    const fifthBody = requestBody(coachPostCalls()[4]);
+    expect(fifthBody.answerId).not.toBe(thirdAnswerId);
+    expect(fifthBody.question).toBe(aiDrills[1].prompt);
+    expect(fifthBody.answer).toBe("Second draft");
+  });
+
+  it("shows pending state only for the active key and ignores a stale response's announcement", async () => {
+    const drill = aiDrills[0];
+    const pending = deferred<unknown>();
+    let requestedAnswerId = "";
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === coachPath) return [];
+      if (path === progressPath) return [];
+      if (path === "/api/v1/prep-bank-progress") return [];
+      if (path.startsWith("/api/v1/interview-prep/")) {
+        return prepBankFor(decodeURIComponent(path.split("/").pop() ?? ""));
+      }
+      if (path.startsWith(coachPostPrefix) && init?.method === "POST") {
+        requestedAnswerId = (JSON.parse(String(init.body)) as { answerId: string }).answerId;
+        return pending.promise;
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    await renderReadyDeck("ai-engineer");
+    await waitForCoachReady();
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Draft on first drill" } });
+    fireEvent.click(
+      within(drillCoachPanel(`drill-answer-coach-helper-ai-engineer-${drill.id}`)).getByRole(
+        "button",
+        { name: "Get AI feedback" },
+      ),
+    );
+    expect(screen.getByRole("button", { name: "Getting feedback…" })).toBeTruthy();
+
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+    fireEvent.click(within(nav).getByRole("button", { name: /Engineering Manager/ }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { level: 2, name: /Drills for Engineering Manager/ }),
+      ).toBeTruthy(),
+    );
+    const managerHelperId = `drill-answer-coach-helper-engineering-manager-${managerDrills[0].id}`;
+    const managerButton = within(drillCoachPanel(managerHelperId)).getByRole("button", {
+      name: "Get AI feedback",
+    }) as HTMLButtonElement;
+    expect(managerButton.getAttribute("aria-busy")).toBe("false");
+    expect(managerButton.disabled).toBe(true);
+
+    await act(async () => {
+      pending.resolve(
+        coachEvaluation({
+          sourceItemId: drill.id,
+          answer: "Draft on first drill",
+          answerId: requestedAnswerId,
+        }),
+      );
+    });
+    expect(
+      within(screen.getByRole("region", { name: "Career Profile and drill progress" }))
+        .getByRole("status").textContent,
+    ).toBe("Switched to Engineering Manager drills.");
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    fireEvent.click(within(nav).getByRole("button", { name: /AI Engineer/ }));
+    const firstHelperId = `drill-answer-coach-helper-ai-engineer-${drill.id}`;
+    expect(
+      await within(drillCoachPanel(firstHelperId)).findByLabelText("AI answer feedback"),
+    ).toBeTruthy();
+  });
+
+  it("shows scoped failures, preserves state and refreshes AI access on key errors", async () => {
+    const drill = aiDrills[0];
+    const failures: unknown[] = [
+      new ApiError(404, "Career Profile not found.", "CAREER_PROFILE_NOT_FOUND"),
+      new ApiError(400, "One or more validation errors occurred.", undefined, {
+        drillId: ["Choose an interview drill."],
+      }),
+      new ApiError(
+        502,
+        "The AI provider returned output that could not be used.",
+        "AI_OUTPUT_INVALID",
+      ),
+      new Error("offline"),
+      new ApiError(
+        409,
+        "Your Gemini API key was rejected by Google. Replace it in Settings.",
+        "GEMINI_KEY_INVALID",
+      ),
+      new ApiError(403, "AI consent is required.", "CONSENT_REQUIRED"),
+    ];
+    let failureIndex = 0;
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === coachPath) return [];
+      if (path === progressPath) return [];
+      if (path === "/api/v1/prep-bank-progress") return [];
+      if (path.startsWith("/api/v1/interview-prep/")) {
+        return prepBankFor(decodeURIComponent(path.split("/").pop() ?? ""));
+      }
+      if (path.startsWith(coachPostPrefix) && init?.method === "POST") {
+        const failure = failures[failureIndex] ?? new Error("offline");
+        failureIndex += 1;
+        throw failure;
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderDeckWithAccess(activeAiAccess);
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+    await waitForPanelReady();
+    await waitForCoachReady();
+    const helperId = `drill-answer-coach-helper-ai-engineer-${drill.id}`;
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Drill draft" } });
+    const expected = [
+      "This Interview Drill is no longer available for AI feedback. Your answer draft and rating are unchanged.",
+      "This Interview Drill is no longer available for AI feedback. Your answer draft and rating are unchanged.",
+      "The AI provider returned output that could not be used.",
+      "Couldn't get AI feedback. Try again.",
+      "Your Gemini API key was rejected by Google. Replace it in Settings.",
+      "AI consent is required.",
+    ];
+    for (const message of expected) {
+      fireEvent.click(
+        within(drillCoachPanel(helperId)).getByRole("button", { name: "Get AI feedback" }),
+      );
+      expect((await screen.findByRole("alert")).textContent).toBe(message);
+      expect(drillAnswerTextarea().value).toBe("Drill draft");
+      expect(saveCalls()).toHaveLength(0);
+    }
+
+    expect(invalidateBootstrapMock).toHaveBeenCalledTimes(2);
+    expect(getBootstrapMock).toHaveBeenCalledTimes(2);
+
+    const drillList = screen.getByRole("complementary", { name: "Drill list" });
+    fireEvent.click(within(drillList).getAllByRole("button")[1]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Second drill draft" } });
+    fireEvent.click(
+      within(drillCoachPanel(`drill-answer-coach-helper-ai-engineer-${aiDrills[1].id}`))
+        .getByRole("button", { name: "Get AI feedback" }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Couldn't get AI feedback. Try again.",
+    );
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+    fireEvent.click(within(nav).getByRole("button", { name: /Engineering Manager/ }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { level: 2, name: /Drills for Engineering Manager/ }),
+      ).toBeTruthy(),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("preserves newer typing on success and keeps evaluations and local drafts across a profile reset", async () => {
+    const drill = aiDrills[0];
+    const pending = deferred<unknown>();
+    let postedAnswerId = "";
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === coachPath) return [];
+      if (path.startsWith(`${progressPath}/`) && init?.method === "DELETE") return undefined;
+      if (path === progressPath) return [progressRow("ai-engineer", drill.id, "solid")];
+      if (path === "/api/v1/prep-bank-progress") return [];
+      if (path.startsWith(coachPostPrefix) && init?.method === "POST") {
+        postedAnswerId = (JSON.parse(String(init.body)) as { answerId: string }).answerId;
+        return pending.promise;
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    await renderReadyDeck("ai-engineer");
+    await waitForCoachReady();
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Submitted answer" } });
+    fireEvent.click(
+      within(drillCoachPanel(`drill-answer-coach-helper-ai-engineer-${drill.id}`)).getByRole(
+        "button",
+        { name: "Get AI feedback" },
+      ),
+    );
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Newer typing" } });
+
+    await act(async () => {
+      pending.resolve(
+        coachEvaluation({
+          sourceItemId: drill.id,
+          answer: "Submitted answer",
+          answerId: postedAnswerId,
+        }),
+      );
+    });
+    expect(drillAnswerTextarea().value).toBe("Newer typing");
+    expect(await screen.findByLabelText("AI answer feedback")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset progress" }));
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Confirm reset progress" })).getByRole("button", {
+        name: "Reset progress",
+      }),
+    );
+    await waitFor(() => expect(screen.getByText("0 of 3 drilled")).toBeTruthy());
+    expect(drillAnswerTextarea().value).toBe("Newer typing");
+    expect(screen.getByLabelText("AI answer feedback")).toBeTruthy();
+  });
+
+  it("shows the limited-mode notice in the drill answer coach panel and disables feedback", async () => {
+    renderDeckWithAccess(missingKeyAccess);
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+    await waitForPanelReady();
+    await waitForCoachReady();
+    const drill = aiDrills[0];
+    const helperId = `drill-answer-coach-helper-ai-engineer-${drill.id}`;
+    const panel = drillCoachPanel(helperId);
+    const notice = within(panel).getByRole("status");
+    expect(notice.textContent).toContain("AI features need your own Gemini API key");
+    expect(
+      within(panel).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+    ).toBe("/settings#gemini-key");
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Draft" } });
+    const button = within(panel).getByRole("button", {
+      name: "Get AI feedback",
+    }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(coachPostCalls()).toHaveLength(0);
   });
 });
