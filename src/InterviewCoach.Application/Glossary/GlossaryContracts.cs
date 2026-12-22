@@ -26,3 +26,18 @@ public sealed record GlossaryEntryView(
     IReadOnlyList<string> RelatedTermIds,
     IReadOnlyList<GlossaryRelatedCompetencyView> RelatedCompetencies,
     IReadOnlyList<GlossaryRelatedQuestionView> RelatedQuestions);
+
+public sealed record GlossaryProgressInput(string? Rating, bool? Saved);
+
+public sealed record GlossaryProgressView(
+    string TermId,
+    string? Rating,
+    DateTimeOffset? RatedAt,
+    bool Saved,
+    DateTimeOffset UpdatedAt);
+
+public static class GlossaryProgressErrors
+{
+    public static readonly (int Status, string Code, string Detail) TermNotFound =
+        (404, "GLOSSARY_TERM_NOT_FOUND", "Glossary term not found.");
+}
