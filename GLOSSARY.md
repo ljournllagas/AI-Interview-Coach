@@ -209,7 +209,7 @@ A saved, job-specific preparation analysis generated from one Job Description ve
 _Avoid_: Application fit, match report, study plan
 
 **Guided Study Workspace**:
-A per-User, topic-agnostic Markdown study space optionally linked to a Career Profile and competency, holding a mission and notes, source resources, numbered generated lessons with citations and retrieval quizzes, reference documents, learning records and quiz attempts; creating one from a selected competency defaults the topic to that competency's display name and pre-seeds its Curated Study Resources, while existing workspaces stay isolated from Interview, Progress, mastery and Prep Brief evidence.
+A per-User, topic-agnostic Markdown study space optionally linked to a Career Profile and competency, holding a mission and notes, source resources, numbered generated lessons with citations and retrieval quizzes, reference documents, learning records and quiz attempts; creating one from a selected competency defaults the topic to that competency's display name and pre-seeds its Curated Study Resources, while existing workspaces stay isolated from Interview, Progress, mastery and Prep Brief evidence. A lesson (whole or one section) or reference document can be explained on explicit request through the Grounded Explainer; selected content is sent only on that request and nothing is stored beyond the existing usage-ledger row.
 _Avoid_: Course, LMS, chat tutor
 
 **Curated Study Resource**:
@@ -217,7 +217,7 @@ A validated reachable source (kind `knowledge` or `community`, title, http/https
 _Avoid_: Placeholder resource, sample resource
 
 **Interview Prep Bank**:
-The versioned content catalog of source-validated Interview Prep Questions covering every competency of every latest published Career Profile at junior, mid and senior levels, each with a question, model answer, rubric signal, level tag and authoritative citation; served read-only per profile and surfaced in the Interview Drills page for every Career Profile with level and competency filters.
+The versioned content catalog of source-validated Interview Prep Questions covering every competency of every latest published Career Profile at junior, mid and senior levels, each with a question, model answer, rubric signal, level tag and authoritative citation; served read-only per profile and surfaced in the Interview Drills page for every Career Profile with level and competency filters. The revealed Prep Bank question, model answer and rubric signal can be explained on explicit request through the Grounded Explainer (never automatic, never changing progress).
 _Avoid_: Question dump, scraped question bank
 
 **Interview Prep Question**:
@@ -225,7 +225,7 @@ One entry in the Interview Prep Bank: an interview question, accurate model answ
 _Avoid_: Flashcard, AI-generated question
 
 **Prep Bank Practice Progress**:
-A user's server-persisted per-question Prep Bank practice state (`prep_bank_progress`), keyed by Career Profile and question id: an optional bounded draft answer (max 2000 characters), an optional post-reveal self-rating (`needs-practice` or `got-it`) with paired rating timestamp, and a saved/bookmarked flag; the displayed status (`Not practiced`, `Needs review`, `Strong`) is derived by the web client, never stored. It survives reloads and devices, is a separate key-free practice/review tool that never changes mastery, Proficiency, Learning Plan evidence, assessments or Prep Briefs, and only a `Needs practice` rating feeds Today's Review as a `prep_bank` item. A saved draft is sent to Gemini only on an explicit AI answer-coach request (never automatic and never logged), and that request stores feedback separately in `answer_coach_evaluations` without changing the draft or rating.
+A user's server-persisted per-question Prep Bank practice state (`prep_bank_progress`), keyed by Career Profile and question id: an optional bounded draft answer (max 2000 characters), an optional post-reveal self-rating (`needs-practice` or `got-it`) with paired rating timestamp, and a saved/bookmarked flag; the displayed status (`Not practiced`, `Needs review`, `Strong`) is derived by the web client, never stored. It survives reloads and devices, is a separate key-free practice/review tool that never changes mastery, Proficiency, Learning Plan evidence, assessments or Prep Briefs, and only a `Needs practice` rating feeds Today's Review as a `prep_bank` item. A saved draft is sent to Gemini only on an explicit AI answer-coach request (never automatic and never logged), and that request stores feedback separately in `answer_coach_evaluations` without changing the draft or rating. The revealed question, model answer and rubric signal can be explained only on an explicit Grounded Explainer mode click, without changing the draft, rating, saved flag, progress or AI answer-coach feedback and without persisting the explanation.
 _Avoid_: Mastery evidence, flashcard rating, proficiency grade
 
 **Answer Library**:
@@ -236,8 +236,16 @@ _Avoid_: Answer bank, content library, answer history store
 Explicit-request AI feedback on a saved Prep Bank draft or an optional Interview Drill answer, reusing the `answer-eval-6` evaluation pipeline and normalization to store the trimmed question/answer snapshot plus normalized feedback (dimensions, strengths, weaknesses, improved answer) in user-owned `answer_coach_evaluations` keyed by user, source (`prep_bank`/`interview_drill`), profile and source item, with `model_id` and `prompt_version` and one latest row per key (same `answerId` replays, a new `answerId` replaces). It runs only when the learner clicks `Get AI feedback`/`Get new feedback` under current AI consent, the user's key and the monthly budget guard, never logs content, ignores AI failures non-destructively, and is isolated from Interview reports, comparable trends, mastery, Proficiency, Learning Plan evidence, Prep Briefs, Practice Drills and Today's Review scheduling.
 _Avoid_: Practice Drill, general AI tutor, chat tutor
 
+**Grounded Explainer**:
+An explicit-request, one-response plain-language explanation of one server-resolved Guided Study lesson (whole or one validated section), reference document or revealed Prep Bank question model answer/rubric signal, using one of three fixed modes (`simpler`, `example`, `why`), grounded only in the supplied content with at least one validated citation to the supplied source, plain text only (no Markdown/HTML/links), and no chat input, history, follow-ups, outside sources, model memory or chain-of-thought. Nothing is saved beyond the existing `ai_usage_ledger` row; it never changes mastery, Proficiency, Learning Plan, Prep Brief, review, answer-coach, Prep Bank progress or study records. It is distinct from the Inline Term Explainer and from a general chat tutor.
+_Avoid_: Chat tutor, chat history, saved explanation, AI tutor
+
+**Explainer Source**:
+The server-resolved content chosen for one Grounded Explainer request: a Guided Study lesson (whole or one validated section), a Guided Study reference document, or a Prep Bank question with its model answer and rubric signal, identified by stable ids (`lessonId`, `referenceId`, `profileKey` + `questionId`). The client sends only `mode` and an optional lesson `sectionIndex`; the server reads authoritative stored content with user-scoped queries (Prep Bank through the shared catalog) and never trusts client content or includes hidden plan, rubric anchors, directives, drafts, ratings or other users' data.
+_Avoid_: Client content, pasted text, general question
+
 **Guided Study Lesson**:
-A numbered, source-grounded Markdown lesson in a Guided Study Workspace with a mission tie, one win, primary workspace resource, citations restricted to supplied resources or app evidence, follow-up reminder, 2-4 retrieval multiple-choice questions with balanced correct answers, 1-2 Explain It Back short-answer prompts on new lessons (`study-lesson-4`) and completion/provenance metadata.
+A numbered, source-grounded Markdown lesson in a Guided Study Workspace with a mission tie, one win, primary workspace resource, citations restricted to supplied resources or app evidence, follow-up reminder, 2-4 retrieval multiple-choice questions with balanced correct answers, 1-2 Explain It Back short-answer prompts on new lessons (`study-lesson-4`) and completion/provenance metadata. Its whole body or one server-validated lesson section can be explained on explicit request through the Grounded Explainer; selected content is sent only on that request and nothing is stored.
 _Avoid_: Slide, flashcard deck, chat response
 
 **Explain It Back**:
