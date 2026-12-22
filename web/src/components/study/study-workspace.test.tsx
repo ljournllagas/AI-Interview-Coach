@@ -727,6 +727,12 @@ describe("StudyWorkspace", () => {
     expect(
       explainBack.compareDocumentPosition(quizLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    const lessonCard = explainBack.closest("li") as HTMLElement;
+    expect(lessonCard.className).toContain("p-2");
+    expect(lessonCard.className).toContain("sm:p-5");
+    const explanationWrapper = explainBack.parentElement as HTMLElement;
+    expect(explanationWrapper.className).toContain("p-2");
+    expect(explanationWrapper.className).toContain("sm:p-3.5");
     expect(
       quizLabel.compareDocumentPosition(historyToggle) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();

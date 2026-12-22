@@ -158,6 +158,19 @@ describe("StudyExplainBack", () => {
       ),
     ).toBeTruthy();
     expect(within(region).getByText("Prompt 1")).toBeTruthy();
+    const promptBox = within(region).getByText("Prompt 1").parentElement as HTMLElement;
+    for (const token of [
+      "rounded-none",
+      "border-0",
+      "bg-transparent",
+      "p-0",
+      "sm:rounded-tile",
+      "sm:border",
+      "sm:bg-background/50",
+      "sm:p-3",
+    ]) {
+      expect(promptBox.className).toContain(token);
+    }
     expect(within(region).getByText(item.prompt)).toBeTruthy();
     expect(within(region).getByText("Your explanation")).toBeTruthy();
     const textarea = within(region).getByRole("textbox", {

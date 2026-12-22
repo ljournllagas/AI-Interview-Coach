@@ -179,7 +179,7 @@ function ExplainBackPrompt({
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-tile border border-border bg-background/50 p-3">
+    <div className="flex flex-col gap-2 rounded-none border-0 bg-transparent p-0 sm:rounded-tile sm:border sm:border-border sm:bg-background/50 sm:p-3">
       <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
         {`Prompt ${index}`}
       </p>

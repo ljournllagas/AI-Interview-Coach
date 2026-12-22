@@ -1048,7 +1048,7 @@ export function StudyWorkspace({
                     key={lesson.id}
                     id={`study-lesson-${lesson.id}`}
                     tabIndex={-1}
-                    className="flex scroll-mt-36 flex-col gap-3 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
+                    className="flex scroll-mt-36 flex-col gap-3 rounded-tile border border-border p-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -1113,7 +1113,7 @@ export function StudyWorkspace({
                         </p>
                       )}
                     </div>
-                    <div className="flex flex-col gap-3 rounded-tile border border-border bg-background/50 p-3.5">
+                    <div className="flex flex-col gap-3 rounded-tile border border-border bg-background/50 p-2 sm:p-3.5">
                       <StudyExplainBack
                         workspaceId={workspace.id}
                         prompts={lesson.explainBack}
