@@ -819,8 +819,8 @@ if (validateDrills) {
     for (const [index, point] of (drill.keyPoints ?? []).entries()) {
       validatePlainProse(`${label} keyPoints[${index}]`, point, errors);
     }
-    if (!Array.isArray(drill.sources) || drill.sources.length === 0) {
-      errors.push(`${label}: sources must have at least one entry`);
+    if (!Array.isArray(drill.sources) || drill.sources.length < 2) {
+      errors.push(`${label}: sources must have at least two entries`);
     }
     for (const source of drill.sources ?? []) {
       if (!/^https?:\/\//.test(source.url ?? "")) errors.push(`${label}: source URL must be http or https`);

@@ -98,11 +98,11 @@ describe("interviewDrills", () => {
         expect(drill.modelAnswer.trim().length).toBeGreaterThan(30);
         expect(drill.modelAnswer.startsWith("**Summary.**")).toBe(true);
         expect(Array.isArray(drill.sources)).toBe(true);
-        expect(drill.sources.length).toBeGreaterThanOrEqual(1);
+        expect(drill.sources.length).toBeGreaterThanOrEqual(2);
         for (const source of drill.sources) {
           expect(source.title.trim().length).toBeGreaterThan(2);
           expect(source.publisher.trim().length).toBeGreaterThan(1);
-          expect(source.url).toMatch(/^https?:\/\//);
+          expect(source.url).toMatch(/^https:\/\//);
           expect(source.url).not.toContain("example.com");
         }
         const languages = fencedLanguages(drill.modelAnswer);
