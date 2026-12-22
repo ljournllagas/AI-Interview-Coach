@@ -144,6 +144,7 @@ export function pageTitle(pathname: string): string {
  * qualifier there instead of being cut mid-word.
  */
 export function pageShortTitle(pathname: string): string {
+  if (pathname === "/") return "Home";
   if (pathname === "/review") return "Review";
   if (pathname.startsWith("/career-profiles")) return "Profiles";
   if (pathname.startsWith("/study")) return "Study";

@@ -380,7 +380,7 @@ export function OnboardingFlow({
                 <li key={item} className="flex items-start gap-2.5">
                   <span
                     aria-hidden
-                    className="metric mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-[11px] font-semibold text-stage-mint"
+                    className="metric mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-xs font-semibold text-stage-mint"
                   >
                     {index + 1}
                   </span>
@@ -422,7 +422,7 @@ export function OnboardingFlow({
                     <span
                       aria-hidden
                       className={cn(
-                        "metric grid size-6 shrink-0 place-items-center rounded-full border text-[11px] font-semibold",
+                        "metric grid size-6 shrink-0 place-items-center rounded-full border text-xs font-semibold",
                         current
                           ? "border-primary bg-primary text-primary-foreground"
                           : showCheck

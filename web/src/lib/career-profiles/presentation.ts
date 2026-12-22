@@ -17,12 +17,14 @@ export type ProfilePresentation = {
   icon: LucideIcon;
   accent: ProfileAccent;
   hook: string;
+  displayName: string;
 };
 
 const fallback: ProfilePresentation = {
   icon: Layers,
   accent: "mint",
   hook: "Explore this career path",
+  displayName: "Career Profile",
 };
 
 const presentations: Record<string, ProfilePresentation> = {
@@ -30,41 +32,49 @@ const presentations: Record<string, ProfilePresentation> = {
     icon: Server,
     accent: "mint",
     hook: "Build reliable .NET services",
+    displayName: ".NET Backend Engineer",
   },
   "ai-engineer": {
     icon: Sparkles,
     accent: "sky",
     hook: "Ship LLM apps and RAG",
+    displayName: "AI Engineer",
   },
   "cloud-solutions-architect": {
     icon: Cloud,
     accent: "indigo",
     hook: "Design secure cloud architecture",
+    displayName: "Cloud & Solutions Architect",
   },
   "data-engineer": {
     icon: Database,
     accent: "lime",
     hook: "Build pipelines and streaming data",
+    displayName: "Data Engineer",
   },
   "engineering-manager": {
     icon: Users,
     accent: "sky",
     hook: "Lead teams, delivery and hiring",
+    displayName: "Engineering Manager",
   },
   "ml-platform-engineer": {
     icon: BrainCircuit,
     accent: "indigo",
     hook: "Run MLOps and model serving",
+    displayName: "ML & AI Platform Engineer",
   },
   "platform-sre-engineer": {
     icon: Activity,
     accent: "lime",
     hook: "Own reliability and observability",
+    displayName: "Platform & Site Reliability Engineer",
   },
   "security-engineer": {
     icon: ShieldCheck,
     accent: "mint",
     hook: "Harden apps, cloud and identity",
+    displayName: "Security Engineer",
   },
 };
 

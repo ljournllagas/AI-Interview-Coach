@@ -120,6 +120,19 @@ describe("GuidedPath", () => {
     expect(screen.getByText("Read the Mid-level expectation for this competency.")).toBeTruthy();
   });
 
+  it("makes each checkbox and title a 44px label target", () => {
+    renderPath();
+
+    for (const title of ["Know the target", "Learn", "Check terms"]) {
+      const checkbox = screen.getByRole("checkbox", { name: title });
+      const label = checkbox.closest("label");
+      expect(label).toBeTruthy();
+      expect(label?.className).toContain("min-h-11");
+      expect(label?.className).toContain("min-w-11");
+      expect(label?.textContent).toBe(title);
+    }
+  });
+
   it("updates the next-step status as steps are checked and unchecked", () => {
     renderPath();
 

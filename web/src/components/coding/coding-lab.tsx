@@ -205,14 +205,17 @@ export function CodingLab({
     for (const challenge of challenges) {
       if (!keys.includes(challenge.careerProfileKey)) keys.push(challenge.careerProfileKey);
     }
+    if (!keys.includes("engineering-manager")) keys.push("engineering-manager");
     return keys;
   }, [challenges, defaultProfileKey]);
 
-  const profileDisplayName = (key: string): string =>
-    key === defaultProfileKey && defaultProfileName
-      ? defaultProfileName
-      : (challenges.find((challenge) => challenge.careerProfileKey === key)
-          ?.careerProfileDisplayName ?? key);
+  const profileDisplayName = (key: string): string => {
+    if (key === defaultProfileKey && defaultProfileName) return defaultProfileName;
+    return (
+      challenges.find((challenge) => challenge.careerProfileKey === key)
+        ?.careerProfileDisplayName ?? profilePresentation(key).displayName
+    );
+  };
 
   const focusedChallenge = focusChallengeKey
     ? challenges.find((challenge) => challenge.key === focusChallengeKey)

@@ -297,6 +297,10 @@ describe("OnboardingFlow", () => {
     expect(completed.className).toContain("min-h-11");
     expect(completed.textContent).not.toContain("✓");
     expect(screen.queryByRole("button", { name: /Step 3 of 4/ })).toBeNull();
+    const currentBadge = current.querySelector("span.metric");
+    expect(currentBadge?.className).toContain("text-xs");
+    expect(currentBadge?.className).not.toContain("text-[11px]");
+    expect(document.querySelector('[class*="text-[11px]"]')).toBeNull();
 
     fireEvent.click(completed);
     expect(screen.getByRole("heading", { name: "Profile basics" })).toBeTruthy();

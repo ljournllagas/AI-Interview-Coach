@@ -83,6 +83,11 @@ describe("AppShell", () => {
     expect(pageShortTitle("/glossary")).toBe("Glossary");
   });
 
+  it("uses the short Home label for the dashboard at narrow header widths", () => {
+    expect(pageTitle("/")).toBe("Dashboard");
+    expect(pageShortTitle("/")).toBe("Home");
+  });
+
   it("tablet_rail_and_sidebar_navs_scroll_at_compact_heights_and_keep_settings", () => {
     pathnameState.current = "/glossary";
     render(

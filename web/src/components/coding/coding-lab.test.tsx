@@ -257,6 +257,49 @@ describe("CodingLab", () => {
     expect(screen.queryByTestId("editor-coding/distinct-in-order.cs")).toBeNull();
   });
 
+  it("includes Engineering Manager for a non-EM default user and shows the interview-only state", () => {
+    render(<CodingLab challenges={challenges} />);
+
+    const profileNav = screen.getByRole("navigation", { name: "Career Profile" });
+    const managerTab = within(profileNav).getByRole("button", { name: /Engineering Manager/ });
+    expect(managerTab.textContent).toContain("Engineering Manager");
+    expect(managerTab.textContent).not.toContain("engineering-manager");
+    expect(managerTab.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(managerTab);
+
+    expect(managerTab.getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen.getByRole("heading", { name: "Engineering Manager is an interview-only track" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Practice in an interview" }).getAttribute("href"),
+    ).toBe("/interviews/new?profile=engineering-manager");
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=engineering-manager");
+  });
+
+  it("routes the interview-only CTA to key settings for a non-EM default user in limited mode", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={limitedAccess}
+        initialAiConsentState="current"
+      >
+        <CodingLab challenges={challenges} />
+      </AiAccessProvider>,
+    );
+
+    const profileNav = screen.getByRole("navigation", { name: "Career Profile" });
+    fireEvent.click(within(profileNav).getByRole("button", { name: /Engineering Manager/ }));
+
+    const cta = screen.getByRole("link", { name: "Add Gemini API key to practice" });
+    expect(cta.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
+    ).toBe("/drills?profile=engineering-manager");
+  });
+
   it("routes the interview-only card CTA to the key settings when AI is unavailable", () => {
     render(
       <AiAccessProvider

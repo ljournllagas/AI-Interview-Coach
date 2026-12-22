@@ -123,7 +123,10 @@ export function GuidedPath({
                 key={step.id}
                 className="flex flex-col gap-1.5 border-t border-border pt-3 first:border-t-0 first:pt-0"
               >
-                <div className="flex items-start gap-2">
+                <label
+                  htmlFor={`${instanceId}-${step.id}`}
+                  className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-2 self-start font-heading text-sm font-semibold text-text-primary"
+                >
                   <input
                     type="checkbox"
                     id={`${instanceId}-${step.id}`}
@@ -131,15 +134,10 @@ export function GuidedPath({
                     onChange={(event) =>
                       setCompleted((prev) => ({ ...prev, [step.id]: event.target.checked }))
                     }
-                    className="mt-1 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   />
-                  <label
-                    htmlFor={`${instanceId}-${step.id}`}
-                    className="inline-flex min-h-11 cursor-pointer items-center font-heading text-sm font-semibold text-text-primary"
-                  >
-                    {step.title}
-                  </label>
-                </div>
+                  <span>{step.title}</span>
+                </label>
                 <p className="text-sm leading-relaxed text-text-secondary">
                   {step.id === "know-target"
                     ? `Read the ${levelLabel} expectation for this competency.`
