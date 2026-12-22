@@ -6,6 +6,7 @@ using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Drills;
+using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.PrepBriefs;
@@ -35,6 +36,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             DELETE FROM study_workspaces;
             DELETE FROM interview_drill_progress;
             DELETE FROM prep_bank_progress;
+            DELETE FROM glossary_term_progress;
             DELETE FROM review_completions;
             DELETE FROM prep_briefs;
             DELETE FROM skill_assessments;
@@ -263,6 +265,16 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 CompletedAt = seededAt,
                 NextReviewAt = seededAt.AddDays(1),
             });
+            db.GlossaryTermProgresses.Add(new GlossaryTermProgress
+            {
+                Id = Guid.NewGuid(),
+                TermId = "ai-llm-mechanics",
+                Rating = GlossaryTermRatings.NeedsPractice,
+                RatedAt = seededAt,
+                Saved = true,
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            });
 
             var recommendationId = Guid.NewGuid();
             db.LearningRecommendations.Add(new LearningRecommendation
@@ -426,6 +438,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.CodingAttempts.AnyAsync(Ct));
             Assert.False(await db.InterviewDrillProgress.AnyAsync(Ct));
             Assert.False(await db.PrepBankProgress.AnyAsync(Ct));
+            Assert.False(await db.GlossaryTermProgresses.AnyAsync(Ct));
             Assert.False(await db.ReviewCompletions.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendationSources.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendations.AnyAsync(Ct));

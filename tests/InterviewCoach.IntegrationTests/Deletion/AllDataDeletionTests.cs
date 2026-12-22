@@ -4,6 +4,7 @@ using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Drills;
+using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.Progress;
@@ -219,6 +220,16 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
                 CompletedAt = progressNow,
                 NextReviewAt = progressNow.AddDays(2),
             });
+            db.GlossaryTermProgresses.Add(new GlossaryTermProgress
+            {
+                Id = Guid.NewGuid(),
+                TermId = "ai-llm-mechanics",
+                Rating = GlossaryTermRatings.NeedsPractice,
+                RatedAt = progressNow,
+                Saved = true,
+                CreatedAt = progressNow,
+                UpdatedAt = progressNow,
+            });
 
             var profile = await db.DeveloperProfiles.SingleAsync(Ct);
             profile.DisplayName = "Ada";
@@ -263,6 +274,7 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.False(await check.CodingAttempts.AnyAsync(Ct));
         Assert.False(await check.InterviewDrillProgress.AnyAsync(Ct));
         Assert.False(await check.PrepBankProgress.AnyAsync(Ct));
+        Assert.False(await check.GlossaryTermProgresses.AnyAsync(Ct));
         Assert.False(await check.ReviewCompletions.AnyAsync(Ct));
         Assert.False(await check.JobDescriptions.AnyAsync(Ct));
         Assert.False(await check.JobDescriptionVersions.AnyAsync(Ct));

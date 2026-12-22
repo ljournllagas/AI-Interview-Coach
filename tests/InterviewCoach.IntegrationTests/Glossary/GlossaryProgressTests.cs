@@ -385,6 +385,103 @@ public sealed class GlossaryProgressTests(ApiFactory factory) : IAsyncLifetime
         });
     }
 
+    [Fact]
+    public async Task Export_returns_raw_glossary_rows_ordered_after_prep_bank_and_isolated()
+    {
+        using var host = factory.WithConfig();
+        var emailA = UniqueEmail("glossary-export-a");
+        var emailB = UniqueEmail("glossary-export-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        const string termB = "ai-model-selection-cost";
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PutJsonAsync(clientA, $"{BasePath}/{Term2}", tokenA, new { rating = "needs-practice", saved = true })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PutJsonAsync(clientA, $"{BasePath}/{Term1}", tokenA, new { rating = (string?)null, saved = true })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PutJsonAsync(clientB, $"{BasePath}/{termB}", tokenB, new { rating = "got-it", saved = false })).StatusCode);
+
+        var exportResponse = await clientA.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, exportResponse.StatusCode);
+        var exportText = await exportResponse.Content.ReadAsStringAsync(Ct);
+        using var document = JsonDocument.Parse(exportText);
+        var propertyNames = document.RootElement.EnumerateObject().Select(property => property.Name).ToList();
+        var prepBankIndex = propertyNames.IndexOf("prepBankProgress");
+        var glossaryIndex = propertyNames.IndexOf("glossaryTermProgress");
+        var reviewIndex = propertyNames.IndexOf("reviewCompletions");
+        Assert.True(prepBankIndex >= 0);
+        Assert.Equal(prepBankIndex + 1, glossaryIndex);
+        Assert.Equal(glossaryIndex + 1, reviewIndex);
+
+        var rows = document.RootElement.GetProperty("glossaryTermProgress").EnumerateArray().ToList();
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(
+            [Term1, Term2],
+            rows.Select(row => row.GetProperty("termId").GetString()).ToList());
+        Assert.Equal(
+            ["createdAt", "id", "ratedAt", "rating", "saved", "termId", "updatedAt", "userId"],
+            rows[1].EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToList());
+        Assert.Equal(JsonValueKind.Null, rows[0].GetProperty("rating").ValueKind);
+        Assert.Equal(JsonValueKind.Null, rows[0].GetProperty("ratedAt").ValueKind);
+        Assert.True(rows[0].GetProperty("saved").GetBoolean());
+        Assert.Equal("needs-practice", rows[1].GetProperty("rating").GetString());
+        Assert.Equal(JsonValueKind.String, rows[1].GetProperty("ratedAt").ValueKind);
+        Assert.True(rows[1].GetProperty("saved").GetBoolean());
+        Assert.NotEqual(Guid.Empty, rows[0].GetProperty("id").GetGuid());
+        Assert.NotEqual(Guid.Empty, rows[0].GetProperty("userId").GetGuid());
+        Assert.DoesNotContain(termB, exportText, StringComparison.Ordinal);
+
+        var exportBText = await (await clientB.GetAsync("/api/v1/account/export", Ct)).Content.ReadAsStringAsync(Ct);
+        using var documentB = JsonDocument.Parse(exportBText);
+        var rowsB = documentB.RootElement.GetProperty("glossaryTermProgress").EnumerateArray().ToList();
+        var rowB = Assert.Single(rowsB);
+        Assert.Equal(termB, rowB.GetProperty("termId").GetString());
+        Assert.Equal("got-it", rowB.GetProperty("rating").GetString());
+        Assert.DoesNotContain(Term1, exportBText, StringComparison.Ordinal);
+        Assert.DoesNotContain(Term2, exportBText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Account_delete_removes_glossary_progress_and_preserves_other_user()
+    {
+        using var host = factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage());
+        var emailA = UniqueEmail("glossary-account-a");
+        var emailB = UniqueEmail("glossary-account-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var userIdB = await UserIdAsync(emailB);
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PutJsonAsync(clientA, $"{BasePath}/{Term1}", tokenA, new { rating = "needs-practice", saved = true })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PutJsonAsync(clientB, $"{BasePath}/{Term2}", tokenB, new { rating = "got-it", saved = false })).StatusCode);
+
+        var deletion = await ApiClient.SendAsync(clientA, HttpMethod.Delete, "/api/v1/account", tokenA, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deletion.StatusCode);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var remainingA = await db.Database
+                .SqlQuery<Guid>($"SELECT id FROM glossary_term_progress WHERE user_id = {userIdA}")
+                .ToListAsync(Ct);
+            Assert.Empty(remainingA);
+            var remainingB = await db.Database
+                .SqlQuery<Guid>($"SELECT id FROM glossary_term_progress WHERE user_id = {userIdB}")
+                .ToListAsync(Ct);
+            Assert.Single(remainingB);
+        }
+
+        Assert.Equal(0, await WithUserDbAsync(userIdA, db => db.GlossaryTermProgresses.CountAsync(Ct)));
+        Assert.Equal(1, await WithUserDbAsync(userIdB, db => db.GlossaryTermProgresses.CountAsync(Ct)));
+    }
+
     private sealed record TableCounts(
         int GlossaryTermProgress,
         int ReviewCompletions,
