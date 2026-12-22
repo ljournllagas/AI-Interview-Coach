@@ -64,8 +64,18 @@ describe("JobDescriptionDetail", () => {
 
     render(<JobDescriptionDetail initial={detail} catalogue={[]} aiConsentState="current" />);
 
-    const input = screen.getByLabelText("Name") as HTMLInputElement;
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: "Job description: Backend Engineer",
+    });
+    expect(heading.className).not.toContain("sr-only");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.queryByLabelText("Name")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit title" }));
+    const input = screen.getByLabelText("Name") as HTMLTextAreaElement;
     expect(input.value).toBe("Backend Engineer");
+    expect(document.activeElement).toBe(input);
 
     fireEvent.change(input, { target: { value: "Staff Engineer" } });
     fireEvent.blur(input);
@@ -76,6 +86,9 @@ describe("JobDescriptionDetail", () => {
         expect.objectContaining({ method: "PUT", body: JSON.stringify({ title: "Staff Engineer" }) }),
       ),
     );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Job description: Staff Engineer" }),
+    ).toBeTruthy();
   });
 
   it("saves_text_and_shows_new_version_number", async () => {
@@ -176,7 +189,12 @@ describe("JobDescriptionDetail", () => {
     });
 
     render(<JobDescriptionDetail initial={{ ...detail, title: null }} catalogue={[]} aiConsentState="current" />);
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+    const untitledHeading = screen.getByRole("heading", {
+      level: 1,
+      name: "Job description: Untitled job",
+    });
+    expect(untitledHeading.className).not.toContain("sr-only");
+    expect(screen.queryByLabelText("Name")).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Job description text"), {
       target: { value: "Build APIs and jobs" },
@@ -184,7 +202,9 @@ describe("JobDescriptionDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save description text" }));
 
     await waitFor(() =>
-      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Backend Engineer"),
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Job description: Backend Engineer" }),
+      ).toBeTruthy(),
     );
   });
 

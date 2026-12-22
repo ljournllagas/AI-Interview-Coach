@@ -122,10 +122,10 @@ export function ResumeDetail({
 
       <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <h1 className="sr-only">Resume: {resume.displayName ?? "Untitled resume"}</h1>
           <InlineName
             value={resume.displayName}
             placeholder="Untitled resume"
+            headingPrefix="Resume: "
             onSave={saveName}
           />
           <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">

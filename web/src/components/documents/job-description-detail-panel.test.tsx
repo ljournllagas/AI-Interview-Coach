@@ -108,7 +108,8 @@ describe("JobDescriptionDetail prep brief wiring", () => {
     const dangerZone = screen.getByText("Danger zone");
     expect(panel.compareDocumentPosition(dangerZone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    const nameInput = screen.getByLabelText("Name") as HTMLInputElement;
+    fireEvent.click(screen.getByRole("button", { name: "Edit title" }));
+    const nameInput = screen.getByLabelText("Name") as HTMLTextAreaElement;
     fireEvent.change(nameInput, { target: { value: "Staff Engineer" } });
     fireEvent.blur(nameInput);
     await waitFor(() =>

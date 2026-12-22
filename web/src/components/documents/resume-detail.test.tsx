@@ -138,6 +138,43 @@ describe("ResumeDetail", () => {
     expect(await screen.findByText("Leave without saving?")).toBeTruthy();
   });
 
+  it("renders a visible H1 for the resume name and supports Escape cancel and Enter save", async () => {
+    const onSaveResponse = { ...completed, displayName: "Renamed resume" };
+    apiFetchMock.mockResolvedValue(onSaveResponse);
+    render(<ResumeDetail initial={completed} catalogue={[]} aiConsentState="current" />);
+
+    const heading = screen.getByRole("heading", { level: 1, name: "Resume: My resume" });
+    expect(heading.className).not.toContain("sr-only");
+    expect(heading.textContent).toBe("Resume: My resume");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit title" }));
+    const field = screen.getByRole("textbox", { name: "Name" });
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: "Discarded" } });
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(screen.getByRole("heading", { level: 1, name: "Resume: My resume" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit title" }));
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit title" }));
+    const secondField = screen.getByRole("textbox", { name: "Name" });
+    fireEvent.change(secondField, { target: { value: "  Renamed resume  " } });
+    fireEvent.keyDown(secondField, { key: "Enter" });
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        "/api/v1/resumes/resume-1",
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({ displayName: "Renamed resume" }),
+        }),
+      ),
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Resume: Renamed resume" }),
+    ).toBeTruthy();
+  });
+
   it("offers_upload_new_version", () => {
     render(<ResumeDetail initial={completed} catalogue={[]} aiConsentState="current" />);
 

@@ -125,10 +125,10 @@ export function JobDescriptionDetail({
 
       <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <h1 className="sr-only">Job description: {job.title ?? "Untitled job description"}</h1>
           <InlineName
             value={job.title}
-            placeholder="Untitled job description"
+            placeholder="Untitled job"
+            headingPrefix="Job description: "
             onSave={saveTitle}
           />
           <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">

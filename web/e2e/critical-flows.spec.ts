@@ -39,6 +39,7 @@ test("job description: create, rename, archive, restore and delete", async ({ pa
   );
   await expect(page.getByLabel("Job description text")).toHaveValue(text);
 
+  await page.getByRole("button", { name: "Edit title" }).click();
   const nameField = page.getByLabel("Name");
   await nameField.fill(renamed);
   await Promise.all([
