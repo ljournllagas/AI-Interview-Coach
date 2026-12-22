@@ -30,8 +30,20 @@ export type GlossaryEntryView = {
   relatedQuestions: GlossaryRelatedQuestion[];
 };
 
+export type GlossaryProgressRating = "needs-practice" | "got-it";
+
+export type GlossaryProgressEntry = {
+  rating: GlossaryProgressRating | null;
+  ratedAt: string | null;
+  saved: boolean;
+  updatedAt: string;
+};
+
+export type GlossaryProgress = Record<string, GlossaryProgressEntry>;
+
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const levels = new Set<string>(["junior", "mid", "senior"]);
+const progressRatings = new Set<string>(["needs-practice", "got-it"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -143,4 +155,59 @@ export function normalizeGlossaryEntries(value: unknown): GlossaryEntryView[] {
     result.push(entry);
   }
   return result;
+}
+
+function normalizeProgressEntry(
+  value: unknown,
+): { termId: string; entry: GlossaryProgressEntry } | null {
+  if (!isRecord(value)) return null;
+  const termId = nonEmptyString(value.termId);
+  if (!termId) return null;
+  const rating =
+    value.rating === null
+      ? null
+      : typeof value.rating === "string" && progressRatings.has(value.rating)
+        ? (value.rating as GlossaryProgressRating)
+        : undefined;
+  if (rating === undefined) return null;
+  if (value.ratedAt !== null && typeof value.ratedAt !== "string") return null;
+  if (typeof value.saved !== "boolean") return null;
+  const updatedAt = nonEmptyString(value.updatedAt);
+  if (!updatedAt) return null;
+  return {
+    termId,
+    entry: {
+      rating,
+      ratedAt: value.ratedAt,
+      saved: value.saved,
+      updatedAt,
+    },
+  };
+}
+
+/** Defensively normalizes a glossary progress payload into a term-id map. Never throws. */
+export function normalizeGlossaryProgress(value: unknown): GlossaryProgress {
+  if (!Array.isArray(value)) return {};
+  const seen = new Set<string>();
+  const result: GlossaryProgress = {};
+  for (const item of value) {
+    let normalized: { termId: string; entry: GlossaryProgressEntry } | null;
+    try {
+      normalized = normalizeProgressEntry(item);
+    } catch {
+      normalized = null;
+    }
+    if (!normalized || seen.has(normalized.termId)) continue;
+    seen.add(normalized.termId);
+    result[normalized.termId] = normalized.entry;
+  }
+  return result;
+}
+
+export function glossaryProgressLabel(
+  rating: GlossaryProgressRating | null,
+): "Needs practice" | "Got it" | "Not practiced" {
+  if (rating === "needs-practice") return "Needs practice";
+  if (rating === "got-it") return "Got it";
+  return "Not practiced";
 }

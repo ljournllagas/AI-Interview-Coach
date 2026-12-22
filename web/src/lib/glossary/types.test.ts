@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeGlossaryEntries } from "./types";
+import {
+  glossaryProgressLabel,
+  normalizeGlossaryEntries,
+  normalizeGlossaryProgress,
+} from "./types";
 
 function validEntry(overrides: Record<string, unknown> = {}) {
   return {
@@ -115,5 +119,38 @@ describe("normalizeGlossaryEntries", () => {
         },
       ]),
     ).not.toThrow();
+  });
+});
+
+describe("glossary progress normalization", () => {
+  it("normalizes progress entries keyed by term id and keeps the first duplicate", () => {
+    const progress = normalizeGlossaryProgress([
+      {
+        termId: "idempotency",
+        rating: "needs-practice",
+        ratedAt: "2026-12-20T08:00:00Z",
+        saved: true,
+        updatedAt: "2026-12-20T09:00:00Z",
+      },
+      {
+        termId: "idempotency",
+        rating: "got-it",
+        ratedAt: null,
+        saved: false,
+        updatedAt: "2026-12-20T10:00:00Z",
+      },
+      { termId: "bad", rating: "solid", ratedAt: null, saved: false, updatedAt: "x" },
+    ]);
+
+    expect(Object.keys(progress)).toEqual(["idempotency"]);
+    expect(progress.idempotency.rating).toBe("needs-practice");
+    expect(progress.idempotency.saved).toBe(true);
+    expect(normalizeGlossaryProgress("nope")).toEqual({});
+  });
+
+  it("maps ratings to pinned display labels", () => {
+    expect(glossaryProgressLabel("needs-practice")).toBe("Needs practice");
+    expect(glossaryProgressLabel("got-it")).toBe("Got it");
+    expect(glossaryProgressLabel(null)).toBe("Not practiced");
   });
 });

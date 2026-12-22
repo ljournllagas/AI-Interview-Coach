@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
-import { serverApiJson } from "@/lib/api/server-fetch";
+import { serverApiJson, serverApiJsonOrNull } from "@/lib/api/server-fetch";
 
 import GlossaryPage from "./page";
 
@@ -19,9 +19,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
 }));
 
-vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn(), serverApiJsonOrNull: vi.fn() }));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
+const serverApiJsonOrNullMock = vi.mocked(serverApiJsonOrNull);
 
 function validEntry(id = "alpha-source") {
   return {
@@ -74,6 +75,8 @@ function relatedEntries() {
 
 beforeEach(() => {
   serverApiJsonMock.mockReset();
+  serverApiJsonOrNullMock.mockReset();
+  serverApiJsonOrNullMock.mockResolvedValue([]);
   window.history.replaceState(null, "", "/glossary");
 });
 
@@ -261,5 +264,88 @@ describe("GlossaryPage", () => {
     );
     expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe("all");
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
+  });
+
+  it("loads glossary progress server-side and passes normalized progress to the browser", async () => {
+    serverApiJsonMock.mockResolvedValue([validEntry()]);
+    serverApiJsonOrNullMock.mockResolvedValue([
+      {
+        termId: "alpha-source",
+        rating: "needs-practice",
+        ratedAt: "2026-12-20T08:00:00Z",
+        saved: true,
+        updatedAt: "2026-12-20T09:00:00Z",
+      },
+      { termId: "broken", rating: "solid" },
+    ]);
+
+    render(await GlossaryPage({ searchParams: Promise.resolve({}) }));
+
+    expect(serverApiJsonOrNullMock).toHaveBeenCalledWith("/api/v1/glossary-progress");
+    expect(screen.getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+    expect(screen.getByText("Progress: Needs practice · Saved")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Saved Alpha Source" })).toBeTruthy();
+  });
+
+  it("keeps entries visible and shows the progress error for null, non-array or failed progress loads", async () => {
+    for (const setup of [
+      () => serverApiJsonOrNullMock.mockResolvedValue(null),
+      () => serverApiJsonOrNullMock.mockResolvedValue({ not: "an array" }),
+      () => serverApiJsonOrNullMock.mockRejectedValue(new ApiError(500, "boom")),
+    ]) {
+      serverApiJsonMock.mockReset();
+      serverApiJsonMock.mockResolvedValue([validEntry()]);
+      setup();
+      render(await GlossaryPage({ searchParams: Promise.resolve({}) }));
+
+      expect(screen.getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+      expect(screen.getByText("Couldn't load glossary progress. Try again.")).toBeTruthy();
+      expect(
+        (screen.getByRole("button", { name: "Saved only" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+      expect(
+        (screen.getByRole("button", { name: "Practice terms" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+      cleanup();
+      serverApiJsonOrNullMock.mockReset();
+      serverApiJsonOrNullMock.mockResolvedValue([]);
+    }
+
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/glossary");
+  });
+
+  it("redirects and shows the connecting shell when progress reports auth or not-ready errors", async () => {
+    serverApiJsonMock.mockResolvedValue([validEntry()]);
+    serverApiJsonOrNullMock.mockRejectedValue(new UnauthorizedError());
+    await expect(GlossaryPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      "redirect:/signin?returnUrl=%2Fglossary",
+    );
+
+    serverApiJsonMock.mockResolvedValue([validEntry()]);
+    serverApiJsonOrNullMock.mockRejectedValue(new NotReadyError());
+    render(await GlossaryPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+
+  it("passes the first trimmed practice query value and opens practice with that term first", async () => {
+    serverApiJsonMock.mockResolvedValue(relatedEntries());
+
+    render(
+      await GlossaryPage({
+        searchParams: Promise.resolve({ practice: ["  beta-target  ", "alpha-source"] }),
+      }),
+    );
+
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    expect(within(panel).getByRole("heading", { level: 3, name: "Beta Target" })).toBeTruthy();
+    expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
+    cleanup();
+
+    render(
+      await GlossaryPage({
+        searchParams: Promise.resolve({ practice: "unknown-term" }),
+      }),
+    );
+    expect(screen.queryByRole("region", { name: "Glossary practice" })).toBeNull();
   });
 });

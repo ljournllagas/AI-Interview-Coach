@@ -5,13 +5,18 @@ import { ConnectingShell } from "@/components/connecting-shell";
 import { GlossaryBrowser } from "@/components/glossary/glossary-browser";
 import { PageHeader } from "@/components/ui/page-header";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
-import { serverApiJson } from "@/lib/api/server-fetch";
+import { serverApiJson, serverApiJsonOrNull } from "@/lib/api/server-fetch";
 import {
   glossaryAllOption,
   glossaryCompetencyOptions,
   glossaryProfileOptions,
 } from "@/lib/glossary/filter";
-import { normalizeGlossaryEntries, type GlossaryEntryView } from "@/lib/glossary/types";
+import {
+  normalizeGlossaryEntries,
+  normalizeGlossaryProgress,
+  type GlossaryEntryView,
+  type GlossaryProgress,
+} from "@/lib/glossary/types";
 
 function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -29,6 +34,7 @@ export default async function GlossaryPage({
     q?: string | string[];
     profile?: string | string[];
     competency?: string | string[];
+    practice?: string | string[];
   }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/glossary";
@@ -36,12 +42,27 @@ export default async function GlossaryPage({
   const initialQuery = normalizeParam(params.q);
   const rawProfile = normalizeParam(params.profile);
   const rawCompetency = normalizeParam(params.competency);
+  const practiceValue = firstValue(params.practice);
+  const initialPracticeTermId =
+    typeof practiceValue === "string" ? practiceValue.trim().slice(0, 200) : "";
 
   let entries: GlossaryEntryView[] = [];
   let loadFailed = false;
+  let initialProgress: GlossaryProgress | null = null;
   try {
     const payload = await serverApiJson<unknown>("/api/v1/glossary");
     entries = normalizeGlossaryEntries(payload);
+    try {
+      const progressPayload = await serverApiJsonOrNull<unknown>("/api/v1/glossary-progress");
+      initialProgress = Array.isArray(progressPayload)
+        ? normalizeGlossaryProgress(progressPayload)
+        : null;
+    } catch (progressError) {
+      if (progressError instanceof UnauthorizedError || progressError instanceof NotReadyError) {
+        throw progressError;
+      }
+      initialProgress = null;
+    }
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
@@ -75,6 +96,8 @@ export default async function GlossaryPage({
         initialQuery={initialQuery}
         initialProfileKey={initialProfileKey}
         initialCompetencyKey={initialCompetencyKey}
+        initialProgress={initialProgress}
+        initialPracticeTermId={initialPracticeTermId || null}
       />
     </div>
   );

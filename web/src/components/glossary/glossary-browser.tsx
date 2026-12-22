@@ -14,9 +14,25 @@ import {
   glossaryProfileOptions,
   stripInlineCodeDelimiters,
 } from "@/lib/glossary/filter";
-import type { GlossaryEntryView } from "@/lib/glossary/types";
+import { buildGlossaryPracticeSession } from "@/lib/glossary/practice";
+import { loadGlossaryProgress, saveGlossaryProgress } from "@/lib/glossary/progress";
+import {
+  glossaryProgressLabel,
+  type GlossaryEntryView,
+  type GlossaryProgress,
+  type GlossaryProgressRating,
+} from "@/lib/glossary/types";
 
 type LoadState = "ready" | "loading" | "error";
+type ProgressState = "ready" | "loading" | "error";
+
+type PracticeState = {
+  session: GlossaryEntryView[];
+  index: number;
+  revealed: boolean;
+  pending: boolean;
+  error: string | null;
+};
 
 function hashEntryId(): string {
   const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
@@ -34,6 +50,8 @@ export function GlossaryBrowser({
   initialQuery,
   initialProfileKey,
   initialCompetencyKey,
+  initialProgress,
+  initialPracticeTermId,
 }: {
   initialEntries: GlossaryEntryView[];
   loadFailed: boolean;
@@ -41,22 +59,65 @@ export function GlossaryBrowser({
   initialProfileKey?: string;
   /** Composite `${profileKey}:${competencyKey}` select value, or `all`. */
   initialCompetencyKey?: string;
+  initialProgress?: GlossaryProgress | null;
+  initialPracticeTermId?: string | null;
 }) {
+  const initialProgressValue = initialProgress === undefined ? {} : initialProgress;
+  const initialProgressState: ProgressState = initialProgress === null ? "error" : "ready";
+  const initialFocusId =
+    typeof initialPracticeTermId === "string" && initialPracticeTermId.trim().length > 0
+      ? initialPracticeTermId.trim().slice(0, 200)
+      : null;
+  const initialSessionFocus =
+    initialFocusId && initialEntries.some((entry) => entry.id === initialFocusId)
+      ? initialFocusId
+      : null;
+
   const [entries, setEntries] = useState<GlossaryEntryView[]>(initialEntries);
   const [loadState, setLoadState] = useState<LoadState>(loadFailed ? "error" : "ready");
   const [query, setQuery] = useState(initialQuery);
   const [profileKey, setProfileKey] = useState(initialProfileKey ?? glossaryAllOption);
   const [competencyKey, setCompetencyKey] = useState(initialCompetencyKey ?? glossaryAllOption);
+  const [progress, setProgress] = useState<GlossaryProgress | null>(initialProgressValue);
+  const [progressState, setProgressState] = useState<ProgressState>(initialProgressState);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [pendingTermId, setPendingTermId] = useState<string | null>(null);
+  const [articleErrors, setArticleErrors] = useState<Record<string, string>>({});
+  const [practice, setPractice] = useState<PracticeState | null>(() => {
+    if (initialProgressState !== "ready" || !initialSessionFocus) return null;
+    const focusEntry = initialEntries.find((entry) => entry.id === initialSessionFocus);
+    if (!focusEntry) return null;
+    const initialVisible = filterGlossaryEntries(initialEntries, {
+      query: initialQuery,
+      profileKey: initialProfileKey ?? glossaryAllOption,
+      competencyKey: initialCompetencyKey ?? glossaryAllOption,
+    });
+    const pool = [focusEntry, ...initialVisible.filter((entry) => entry.id !== focusEntry.id)];
+    return {
+      session: buildGlossaryPracticeSession(pool, initialProgressValue ?? {}, focusEntry.id),
+      index: 0,
+      revealed: false,
+      pending: false,
+      error: null,
+    };
+  });
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const requestIdRef = useRef(0);
+  const progressRequestRef = useRef(0);
+  const actionEpochRef = useRef(0);
   const initialHashHandledRef = useRef(false);
+  const pendingPracticeFocusRef = useRef<string | null>(
+    initialProgressState === "ready" ? null : initialSessionFocus,
+  );
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       requestIdRef.current += 1;
+      progressRequestRef.current += 1;
+      actionEpochRef.current += 1;
     };
   }, []);
 
@@ -66,18 +127,30 @@ export function GlossaryBrowser({
     () => glossaryCompetencyOptions(entries, profileKey),
     [entries, profileKey],
   );
-  const visibleEntries = useMemo(
+  const baseVisibleEntries = useMemo(
     () => filterGlossaryEntries(entries, { query, profileKey, competencyKey }),
     [entries, query, profileKey, competencyKey],
   );
+  const visibleEntries = useMemo(
+    () =>
+      savedOnly
+        ? baseVisibleEntries.filter((entry) => Boolean(progress?.[entry.id]?.saved))
+        : baseVisibleEntries,
+    [baseVisibleEntries, savedOnly, progress],
+  );
   const visibleIds = useMemo(() => new Set(visibleEntries.map((entry) => entry.id)), [visibleEntries]);
   const groups = useMemo(() => glossaryLetterGroups(visibleEntries), [visibleEntries]);
-  const filtersActive = query.trim().length > 0 || profileKey !== glossaryAllOption || competencyKey !== glossaryAllOption;
+  const filtersActive =
+    query.trim().length > 0 ||
+    profileKey !== glossaryAllOption ||
+    competencyKey !== glossaryAllOption ||
+    savedOnly;
 
   const clearFilters = () => {
     setQuery("");
     setProfileKey(glossaryAllOption);
     setCompetencyKey(glossaryAllOption);
+    setSavedOnly(false);
   };
 
   const retry = async () => {
@@ -94,6 +167,146 @@ export function GlossaryBrowser({
     }
   };
 
+  const startPracticeWith = (
+    focusId: string | null,
+    progressMap: GlossaryProgress,
+    candidates: GlossaryEntryView[],
+  ) => {
+    const focusEntry = focusId ? entries.find((entry) => entry.id === focusId) : undefined;
+    if (focusId && !focusEntry) return false;
+    const pool = focusEntry
+      ? [focusEntry, ...candidates.filter((entry) => entry.id !== focusEntry.id)]
+      : candidates;
+    const session = buildGlossaryPracticeSession(pool, progressMap, focusEntry?.id ?? null);
+    setPractice({ session, index: 0, revealed: false, pending: false, error: null });
+    return true;
+  };
+
+  const retryProgress = async () => {
+    const requestId = ++progressRequestRef.current;
+    setProgressState("loading");
+    try {
+      const loaded = await loadGlossaryProgress();
+      if (!mountedRef.current || requestId !== progressRequestRef.current) return;
+      setProgress(loaded);
+      setProgressState("ready");
+      const focusId = pendingPracticeFocusRef.current;
+      if (focusId) {
+        pendingPracticeFocusRef.current = null;
+        startPracticeWith(focusId, loaded, visibleEntries);
+      }
+    } catch {
+      if (!mountedRef.current || requestId !== progressRequestRef.current) return;
+      setProgressState("error");
+      setSavedOnly(false);
+    }
+  };
+
+  const toggleArticleSaved = async (entry: GlossaryEntryView) => {
+    if (progressState !== "ready" || pendingTermId !== null) return;
+    const current = progress?.[entry.id];
+    const nextSaved = !(current?.saved ?? false);
+    const epoch = ++actionEpochRef.current;
+    setPendingTermId(entry.id);
+    setArticleErrors((previous) => {
+      const next = { ...previous };
+      delete next[entry.id];
+      return next;
+    });
+    try {
+      const updated = await saveGlossaryProgress(entry.id, {
+        rating: current?.rating ?? null,
+        saved: nextSaved,
+      });
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setProgress((previous) => ({ ...(previous ?? {}), [entry.id]: updated }));
+    } catch {
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setArticleErrors((previous) => ({
+        ...previous,
+        [entry.id]: "Couldn't update saved terms. Try again.",
+      }));
+    } finally {
+      if (mountedRef.current && epoch === actionEpochRef.current) {
+        setPendingTermId(null);
+      }
+    }
+  };
+
+  const ratePractice = async (value: GlossaryProgressRating) => {
+    if (!practice || !practice.revealed || practice.pending || progressState !== "ready") return;
+    const term = practice.session[practice.index];
+    if (!term) return;
+    const current = progress?.[term.id];
+    const nextRating = (current?.rating ?? null) === value ? null : value;
+    const epoch = ++actionEpochRef.current;
+    setPractice((previous) =>
+      previous ? { ...previous, pending: true, error: null } : previous,
+    );
+    try {
+      const updated = await saveGlossaryProgress(term.id, {
+        rating: nextRating,
+        saved: current?.saved ?? false,
+      });
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setProgress((previous) => ({ ...(previous ?? {}), [term.id]: updated }));
+    } catch {
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setPractice((previous) =>
+        previous
+          ? { ...previous, error: "Couldn't save your rating. Try again." }
+          : previous,
+      );
+    } finally {
+      if (mountedRef.current && epoch === actionEpochRef.current) {
+        setPractice((previous) =>
+          previous ? { ...previous, pending: false } : previous,
+        );
+      }
+    }
+  };
+
+  const togglePracticeSaved = async () => {
+    if (!practice || practice.pending || progressState !== "ready") return;
+    const term = practice.session[practice.index];
+    if (!term) return;
+    const current = progress?.[term.id];
+    const nextSaved = !(current?.saved ?? false);
+    const epoch = ++actionEpochRef.current;
+    setPractice((previous) =>
+      previous ? { ...previous, pending: true, error: null } : previous,
+    );
+    try {
+      const updated = await saveGlossaryProgress(term.id, {
+        rating: current?.rating ?? null,
+        saved: nextSaved,
+      });
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setProgress((previous) => ({ ...(previous ?? {}), [term.id]: updated }));
+    } catch {
+      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      setPractice((previous) =>
+        previous
+          ? { ...previous, error: "Couldn't update saved terms. Try again." }
+          : previous,
+      );
+    } finally {
+      if (mountedRef.current && epoch === actionEpochRef.current) {
+        setPractice((previous) =>
+          previous ? { ...previous, pending: false } : previous,
+        );
+      }
+    }
+  };
+
+  const advancePractice = () => {
+    setPractice((current) => {
+      if (!current) return current;
+      if (current.index >= current.session.length - 1) return null;
+      return { ...current, index: current.index + 1, revealed: false, error: null };
+    });
+  };
+
   const activateTarget = useCallback(
     (id: string) => {
       if (!byId.has(id)) return;
@@ -101,6 +314,7 @@ export function GlossaryBrowser({
         setQuery("");
         setProfileKey(glossaryAllOption);
         setCompetencyKey(glossaryAllOption);
+        setSavedOnly(false);
         window.history.replaceState(null, "", `/glossary#${id}`);
       }
       setPendingTarget(id);
@@ -170,6 +384,10 @@ export function GlossaryBrowser({
       </div>
     );
   }
+
+  const practiceTerm =
+    practice && practice.session.length > 0 ? practice.session[practice.index] : null;
+  const practiceEntryProgress = practiceTerm ? progress?.[practiceTerm.id] : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -247,6 +465,194 @@ export function GlossaryBrowser({
         )}
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          aria-pressed={savedOnly}
+          disabled={progressState !== "ready"}
+          onClick={() => setSavedOnly((current) => !current)}
+        >
+          Saved only
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          aria-label="Practice terms"
+          disabled={progressState !== "ready"}
+          onClick={() => startPracticeWith(null, progress ?? {}, visibleEntries)}
+        >
+          Practice terms
+        </Button>
+      </div>
+
+      {progressState === "loading" && (
+        <p role="status" className="text-sm text-text-secondary">
+          Loading glossary progress.
+        </p>
+      )}
+      {progressState === "error" && (
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-panel border border-danger/30 bg-surface p-4 text-sm text-text-primary"
+        >
+          <p>Couldn&apos;t load glossary progress. Try again.</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            aria-label="Retry glossary progress"
+            onClick={() => {
+              void retryProgress();
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {practice !== null && (
+        <section
+          aria-label="Glossary practice"
+          className="flex flex-col gap-4 rounded-panel border border-border bg-surface p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-heading text-xl font-semibold tracking-[-0.02em] text-text-primary">
+              Practice terms
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              disabled={practice.pending}
+              onClick={() => setPractice(null)}
+            >
+              Exit practice
+            </Button>
+          </div>
+          {practice.session.length === 0 ? (
+            <p className="rounded-panel border border-border bg-background p-4 text-sm text-text-secondary">
+              No terms match these practice filters.
+            </p>
+          ) : practiceTerm ? (
+            <>
+              <p className="text-xs font-medium text-text-muted">
+                {`Term ${practice.index + 1} of ${practice.session.length}`}
+              </p>
+              <div className="flex flex-col gap-2">
+                <h3 className="font-heading text-lg font-semibold text-text-primary">
+                  {practiceTerm.term}
+                </h3>
+                {practiceTerm.aliases.length > 0 && (
+                  <p className="text-xs text-text-muted">
+                    Also called: {practiceTerm.aliases.join(", ")}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  aria-expanded={practice.revealed}
+                  aria-label={`${practice.revealed ? "Hide" : "Reveal"} definition for ${practiceTerm.term}`}
+                  disabled={practice.pending}
+                  onClick={() =>
+                    setPractice((current) =>
+                      current ? { ...current, revealed: !current.revealed } : current,
+                    )
+                  }
+                >
+                  {practice.revealed ? "Hide definition" : "Reveal definition"}
+                </Button>
+              </div>
+              {practice.revealed && (
+                <>
+                  <p className="text-sm leading-relaxed text-text-secondary">
+                    {practiceTerm.definition}
+                  </p>
+                  {practiceTerm.example && (
+                    <div className="flex flex-col gap-1 rounded-field border border-border bg-background p-3">
+                      <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
+                        Example
+                      </p>
+                      <p className="text-sm leading-relaxed text-text-secondary">
+                        {practiceTerm.example}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={practiceEntryProgress?.rating === "needs-practice"}
+                  aria-label={`Needs practice for ${practiceTerm.term}`}
+                  disabled={!practice.revealed || progressState !== "ready" || practice.pending}
+                  onClick={() => {
+                    void ratePractice("needs-practice");
+                  }}
+                >
+                  Needs practice
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={practiceEntryProgress?.rating === "got-it"}
+                  aria-label={`Got it for ${practiceTerm.term}`}
+                  disabled={!practice.revealed || progressState !== "ready" || practice.pending}
+                  onClick={() => {
+                    void ratePractice("got-it");
+                  }}
+                >
+                  Got it
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={practiceEntryProgress?.saved === true}
+                  aria-label={`${practiceEntryProgress?.saved ? "Saved" : "Save term"} in practice for ${practiceTerm.term}`}
+                  disabled={progressState !== "ready" || practice.pending}
+                  onClick={() => {
+                    void togglePracticeSaved();
+                  }}
+                >
+                  {practiceEntryProgress?.saved ? "Saved" : "Save term"}
+                </Button>
+              </div>
+              {practice.error && (
+                <p role="alert" className="text-sm text-danger">
+                  {practice.error}
+                </p>
+              )}
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  disabled={practice.pending}
+                  onClick={advancePractice}
+                >
+                  {practice.index >= practice.session.length - 1 ? "Finish practice" : "Next term"}
+                </Button>
+              </div>
+            </>
+          ) : null}
+        </section>
+      )}
+
       <p role="status" className="text-sm text-text-secondary">
         Showing {visibleEntries.length} of {entries.length} terms.
       </p>
@@ -276,6 +682,7 @@ export function GlossaryBrowser({
               const relatedTerms = entry.relatedTermIds
                 .map((id) => byId.get(id))
                 .filter((item): item is GlossaryEntryView => Boolean(item));
+              const entryProgress = progress?.[entry.id];
               return (
                 <article
                   key={entry.id}
@@ -292,6 +699,34 @@ export function GlossaryBrowser({
                       {entry.term}
                     </h3>
                     <p className="text-sm leading-relaxed text-text-secondary">{entry.definition}</p>
+                    {progressState === "ready" && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-xs text-text-muted">
+                          {`Progress: ${glossaryProgressLabel(entryProgress?.rating ?? null)}${
+                            entryProgress?.saved ? " · Saved" : ""
+                          }`}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="min-h-11"
+                          aria-pressed={entryProgress?.saved === true}
+                          aria-label={`${entryProgress?.saved ? "Saved" : "Save term"} ${entry.term}`}
+                          disabled={pendingTermId === entry.id}
+                          onClick={() => {
+                            void toggleArticleSaved(entry);
+                          }}
+                        >
+                          {entryProgress?.saved ? "Saved" : "Save term"}
+                        </Button>
+                      </div>
+                    )}
+                    {articleErrors[entry.id] && (
+                      <p role="alert" className="text-sm text-danger">
+                        {articleErrors[entry.id]}
+                      </p>
+                    )}
                     {entry.aliases.length > 0 && (
                       <p className="text-xs text-text-muted">
                         Also called: {entry.aliases.join(", ")}
