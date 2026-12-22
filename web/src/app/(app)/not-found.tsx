@@ -9,12 +9,15 @@ export default function AppNotFound() {
       icon={MapPinOff}
       titleAs="h1"
       title="This page doesn't exist"
-      description="The interview or document this link pointed at was deleted or never existed. Your history and new sessions are one click away."
+      description="The page you asked for was moved, deleted or never existed. Your dashboard, study workspaces and practice history are still here."
       action={
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <LinkButton href="/interviews">Back to interview history</LinkButton>
-          <LinkButton href="/interviews/new" variant="outline">
-            Start a new interview
+          <LinkButton href="/">Go to the dashboard</LinkButton>
+          <LinkButton href="/interviews" variant="outline">
+            Interview history
+          </LinkButton>
+          <LinkButton href="/study" variant="outline">
+            Study
           </LinkButton>
         </div>
       }
