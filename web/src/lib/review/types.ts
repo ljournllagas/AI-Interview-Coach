@@ -15,6 +15,7 @@ export type ReviewSourceCounts = {
   quizMiss: number;
   drill: number;
   prepBank: number;
+  glossary?: number;
   total: number;
 };
 
@@ -68,7 +69,7 @@ function emptyQueue(today = "", nextReviewAt: string | null = null): ReviewQueue
   return {
     today,
     totalCount: 0,
-    counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
+    counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, total: 0 },
     nextReviewAt,
     items: [],
   };
@@ -155,11 +156,12 @@ export function normalizeReviewQueue(value: unknown): ReviewQueueView {
   const quizMiss = toCount(rawCounts.quizMiss);
   const drill = toCount(rawCounts.drill);
   const prepBank = toCount(rawCounts.prepBank);
-  const totalCount = Math.max(learningPlan + quizMiss + drill + prepBank, items.length);
+  const glossary = toCount(rawCounts.glossary);
+  const totalCount = Math.max(learningPlan + quizMiss + drill + prepBank + glossary, items.length);
   return {
     today,
     totalCount,
-    counts: { learningPlan, quizMiss, drill, prepBank, total: totalCount },
+    counts: { learningPlan, quizMiss, drill, prepBank, glossary, total: totalCount },
     nextReviewAt,
     items,
   };
@@ -170,6 +172,7 @@ const sourceLabels: Record<string, string> = {
   quiz_miss: "Quiz question",
   drill: "Interview drill",
   prep_bank: "Prep Bank",
+  glossary: "Glossary",
 };
 
 export function reviewSourceLabel(source: string): string {
@@ -194,6 +197,10 @@ export function formatReviewBreakdown(counts: ReviewSourceCounts): string {
       counts.prepBank === 1 ? "1 Prep Bank question" : `${counts.prepBank} Prep Bank questions`,
     );
   }
+  const glossary = counts.glossary ?? 0;
+  if (glossary > 0) {
+    parts.push(glossary === 1 ? "1 glossary term" : `${glossary} glossary terms`);
+  }
   return parts.join(" · ");
 }
 
@@ -206,6 +213,8 @@ export function formatReviewEmptyCopy(nextReviewAt: string | null): string {
 export function formatReviewDueLabel(item: Pick<ReviewItemView, "source" | "dueAt">): string {
   const date = formatManilaDate(item.dueAt);
   if (item.source === "quiz_miss") return `Missed ${date}`;
-  if (item.source === "drill" || item.source === "prep_bank") return `Rated ${date}`;
+  if (item.source === "drill" || item.source === "prep_bank" || item.source === "glossary") {
+    return `Rated ${date}`;
+  }
   return `Due ${date}`;
 }

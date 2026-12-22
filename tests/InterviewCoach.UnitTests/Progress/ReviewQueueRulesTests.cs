@@ -129,7 +129,11 @@ public sealed class ReviewQueueRulesTests
         Assert.True(ReviewQueueRules.IsValidItemKeySyntax("a:b"));
         Assert.True(ReviewQueueRules.IsValidItemKeySyntax(" ai-engineer:drill "));
 
-        foreach (var malformed in new[] { "???", "a:b:c", "a:", ":b", "a b:c", "a:b c", "a", "   ", "" })
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax("ai-engineer:drill"));
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax("async-await"));
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax("a"));
+
+        foreach (var malformed in new[] { "???", "a:b:c", "a:", ":b", "a b:c", "a:b c", "   ", "" })
         {
             Assert.False(ReviewQueueRules.IsValidItemKeySyntax(malformed), malformed);
         }
@@ -306,5 +310,87 @@ public sealed class ReviewQueueRulesTests
         var shortened = new List<LearningEvidence> { evidence[0] };
         Assert.True(ReviewQueueRules.IsLearningPlanDue(shortened, withinSevenDays, completedAt));
         Assert.False(ReviewQueueRules.IsLearningPlanCompletionActive(shortened, withinSevenDays, completedAt));
+    }
+
+    [Fact]
+    public void Glossary_source_and_key_syntax_accept_lowercase_slugs_and_canonicalize_trimmed()
+    {
+        Assert.Equal("glossary", ReviewQueueRules.SourceGlossary);
+        Assert.Equal("glossary", ReviewQueueRules.CanonicalizeSource(" glossary "));
+        Assert.Null(ReviewQueueRules.CanonicalizeSource("Glossary"));
+
+        Assert.True(ReviewQueueRules.IsGlossaryTermKeySyntax("async-await"));
+        Assert.True(ReviewQueueRules.IsGlossaryTermKeySyntax("term-2"));
+        Assert.True(ReviewQueueRules.IsGlossaryTermKeySyntax("a"));
+        Assert.True(ReviewQueueRules.IsGlossaryTermKeySyntax($"a-{new string('b', 198)}"));
+        var atLimit = new string('a', 200);
+        Assert.True(ReviewQueueRules.IsGlossaryTermKeySyntax(atLimit));
+
+        foreach (var malformed in new[]
+                 {
+                     null,
+                     "",
+                     "   ",
+                     "Async-Await",
+                     "GOT-IT",
+                     "async await",
+                     "async:await",
+                     "-async",
+                     "async-",
+                     "async--await",
+                     "a_b",
+                     "a.b",
+                     new string('a', 201),
+                 })
+        {
+            Assert.False(ReviewQueueRules.IsGlossaryTermKeySyntax(malformed), malformed ?? "<null>");
+        }
+
+        Assert.True(ReviewQueueRules.TryCanonicalizeItemKey("glossary", " async-await ", out var key));
+        Assert.Equal("async-await", key);
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("glossary", "Async-Await", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("glossary", "async:await", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("prep_bank", "async-await", out _));
+
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax("async-await"));
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax(" a:drill "));
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax("dotnet-backend-engineer:dotnet.async-concurrency:junior:1"));
+        Assert.True(ReviewQueueRules.IsValidItemKeySyntax(PlanItemId.ToString("D")));
+        Assert.False(ReviewQueueRules.IsValidItemKeySyntax("Async-Await"));
+    }
+
+    [Fact]
+    public void SelectSession_five_sources_round_robins_with_glossary_last_and_caps_at_five()
+    {
+        var fiveSources = ReviewQueueRules.SelectSession(
+            ["lp1", "lp2"],
+            ["qm1", "qm2"],
+            ["dr1", "dr2"],
+            ["pb1", "pb2"],
+            ["gl1", "gl2"]);
+        Assert.Equal(["lp1", "qm1", "dr1", "pb1", "gl1"], fiveSources);
+
+        var glossaryOnly = ReviewQueueRules.SelectSession<string>(
+            [], [], [], [], ["gl1", "gl2", "gl3", "gl4", "gl5", "gl6"]);
+        Assert.Equal(["gl1", "gl2", "gl3", "gl4", "gl5"], glossaryOnly);
+
+        var exhausted = ReviewQueueRules.SelectSession(
+            ["lp1"],
+            [],
+            [],
+            ["pb1", "pb2"],
+            ["gl1"]);
+        Assert.Equal(["lp1", "pb1", "gl1", "pb2"], exhausted);
+
+        var fourSources = ReviewQueueRules.SelectSession(
+            ["lp1", "lp2"],
+            ["qm1", "qm2"],
+            ["dr1", "dr2"],
+            ["pb1", "pb2"]);
+        Assert.Equal(["lp1", "qm1", "dr1", "pb1", "lp2"], fourSources);
+
+        var counts = new ReviewSourceCounts(1, 2, 3, 4, 5, 15);
+        Assert.Equal(5, counts.Glossary);
+        Assert.Equal(15, counts.Total);
     }
 }

@@ -730,4 +730,36 @@ describe("ReviewQueueBoard", () => {
       ),
     ).toBe(false);
   });
+
+  it("renders glossary items with source label, Rated meta, Practice term link and Mark reviewed", () => {
+    const glossary = item({
+      source: "glossary",
+      itemKey: "async-await",
+      profileKey: null,
+      profileDisplayName: null,
+      competencyKey: null,
+      competencyDisplayName: null,
+      title: "Async and await",
+      description: "Rated Needs practice.",
+      dueAt: "2026-12-20T08:00:00Z",
+    });
+    renderBoard(
+      queue({
+        totalCount: 1,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 1, total: 1 },
+        items: [glossary],
+      }),
+    );
+
+    expect(screen.getByText("Glossary")).toBeTruthy();
+    expect(screen.getByText("Rated Needs practice.")).toBeTruthy();
+    expect(screen.getByText(`Rated ${formatManilaDate("2026-12-20T08:00:00Z")}`)).toBeTruthy();
+    const practiceLink = screen.getByRole("link", { name: "Practice term Async and await" });
+    expect(practiceLink.textContent).toBe("Practice term");
+    expect(practiceLink.getAttribute("href")).toBe(
+      `/glossary?practice=${encodeURIComponent("async-await")}`,
+    );
+    expect(screen.getByRole("button", { name: "Mark reviewed Async and await" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Practice question Async and await" })).toBeNull();
+  });
 });

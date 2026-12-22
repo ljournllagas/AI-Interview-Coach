@@ -279,6 +279,17 @@ export function ReviewQueueBoard({
                         Open drill
                       </LinkButton>
                     )}
+                    {item.source === "glossary" && (
+                      <LinkButton
+                        href={`/glossary?practice=${encodeURIComponent(item.itemKey)}`}
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 w-full justify-center sm:w-auto"
+                        aria-label={`Practice term ${suffix}`}
+                      >
+                        Practice term
+                      </LinkButton>
+                    )}
                     <Button
                       type="button"
                       variant="outline"

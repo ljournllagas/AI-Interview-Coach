@@ -4,6 +4,7 @@ using System.Text.Json;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.Drills;
+using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.Progress;
@@ -39,6 +40,7 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM prep_bank_progress;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM glossary_term_progress;", Ct);
     }
 
     public async ValueTask DisposeAsync()
@@ -46,6 +48,7 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM prep_bank_progress;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM glossary_term_progress;", Ct);
     }
 
     [Fact]
@@ -1506,6 +1509,267 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         });
     }
 
+    [Fact]
+    public async Task Glossary_needs_practice_terms_are_due_and_other_states_are_ignored()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-glossary-due");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+
+        await SeedGlossaryRowAsync(
+            userId, "ai-retrieval-search", GlossaryTermRatings.NeedsPractice, Base.AddHours(-3));
+        await SeedGlossaryRowAsync(
+            userId, "ai-llm-mechanics", GlossaryTermRatings.NeedsPractice, Base.AddHours(-2), saved: true);
+        await SeedGlossaryRowAsync(
+            userId, "ai-model-selection-cost", GlossaryTermRatings.GotIt, Base.AddHours(-2));
+        await SeedGlossaryRowAsync(userId, "ai-rag-ingestion-chunking", null, null, saved: true);
+        await SeedGlossaryRowAsync(
+            userId, "stale-old-term", GlossaryTermRatings.NeedsPractice, Base.AddHours(-2));
+
+        var firstTitle = await GlossaryTermAsync(client, "ai-retrieval-search");
+        var secondTitle = await GlossaryTermAsync(client, "ai-llm-mechanics");
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(2, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(0, counts.GetProperty("learningPlan").GetInt32());
+        Assert.Equal(0, counts.GetProperty("quizMiss").GetInt32());
+        Assert.Equal(0, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(0, counts.GetProperty("prepBank").GetInt32());
+        Assert.Equal(2, counts.GetProperty("glossary").GetInt32());
+        Assert.Equal(2, counts.GetProperty("total").GetInt32());
+
+        var items = queue.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(2, items.Count);
+        var first = items[0];
+        Assert.Equal("glossary", first.GetProperty("source").GetString());
+        Assert.Equal("ai-retrieval-search", first.GetProperty("itemKey").GetString());
+        Assert.Equal(firstTitle, first.GetProperty("title").GetString());
+        Assert.Equal("Rated Needs practice.", first.GetProperty("description").GetString());
+        Assert.Equal(Base.AddHours(-3), first.GetProperty("dueAt").GetDateTimeOffset());
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("profileKey").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("profileDisplayName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("competencyKey").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("competencyDisplayName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("drillId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("studyWorkspaceId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("studyLessonId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("quizQuestionId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("quizQuestion").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("prepBankContent").ValueKind);
+        Assert.Equal("ai-llm-mechanics", items[1].GetProperty("itemKey").GetString());
+        Assert.Equal(secondTitle, items[1].GetProperty("title").GetString());
+        Assert.Equal(Base.AddHours(-2), items[1].GetProperty("dueAt").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task Glossary_completion_sets_two_day_review_suppresses_replay_and_never_mutates_progress()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-glossary-complete");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        const string termId = "ai-llm-mechanics";
+        await SeedGlossaryRowAsync(
+            userId, termId, GlossaryTermRatings.NeedsPractice, Base.AddHours(-1), saved: true);
+
+        var completed = await CompleteAsync(client, token, "glossary", $" {termId} ");
+        Assert.Equal("glossary", completed.GetProperty("source").GetString());
+        Assert.Equal(termId, completed.GetProperty("itemKey").GetString());
+        Assert.Equal(Base, completed.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), completed.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        await WithUserDbAsync(userId, async db =>
+        {
+            var row = await db.GlossaryTermProgresses.SingleAsync(Ct);
+            Assert.Equal(GlossaryTermRatings.NeedsPractice, row.Rating);
+            Assert.Equal(Base.AddHours(-1), row.RatedAt);
+            Assert.True(row.Saved);
+            Assert.Equal(Base.AddHours(-1), row.UpdatedAt);
+            return true;
+        });
+        Assert.Equal(0, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+
+        clock.Now = Base.AddHours(1);
+        var replay = await CompleteAsync(client, token, "glossary", termId);
+        Assert.Equal(Base, replay.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), replay.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddDays(1);
+        var savedToggle = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Put,
+            $"/api/v1/glossary-progress/{termId}",
+            token,
+            new { rating = "needs-practice", saved = false });
+        Assert.Equal(HttpStatusCode.OK, savedToggle.StatusCode);
+        await WithUserDbAsync(userId, async db =>
+        {
+            var row = await db.GlossaryTermProgresses.SingleAsync(Ct);
+            Assert.Equal(Base.AddHours(-1), row.RatedAt);
+            Assert.False(row.Saved);
+            return true;
+        });
+        Assert.Equal(0, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+        var replayAfterSave = await CompleteAsync(client, token, "glossary", termId);
+        Assert.Equal(Base, replayAfterSave.GetProperty("completedAt").GetDateTimeOffset());
+
+        var gotIt = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Put,
+            $"/api/v1/glossary-progress/{termId}",
+            token,
+            new { rating = "got-it", saved = false });
+        Assert.Equal(HttpStatusCode.OK, gotIt.StatusCode);
+        await AssertNotFoundAsync(client, token, "glossary", termId);
+
+        var cleared = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Put,
+            $"/api/v1/glossary-progress/{termId}",
+            token,
+            new { rating = (string?)null, saved = false });
+        Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
+        await AssertNotFoundAsync(client, token, "glossary", termId);
+
+        var reRated = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Put,
+            $"/api/v1/glossary-progress/{termId}",
+            token,
+            new { rating = "needs-practice", saved = false });
+        Assert.Equal(HttpStatusCode.OK, reRated.StatusCode);
+        var dueAgain = await GetReviewAsync(client);
+        Assert.Equal(1, dueAgain.GetProperty("totalCount").GetInt32());
+        var dueItem = Assert.Single(dueAgain.GetProperty("items").EnumerateArray());
+        Assert.Equal(termId, dueItem.GetProperty("itemKey").GetString());
+        Assert.Equal(Base.AddDays(1), dueItem.GetProperty("dueAt").GetDateTimeOffset());
+
+        var secondCompletion = await CompleteAsync(client, token, "glossary", termId);
+        Assert.Equal(Base.AddDays(1), secondCompletion.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(3), secondCompletion.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddDays(3);
+        Assert.Equal(1, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Glossary_completion_covers_cross_user_stale_validation_and_antiforgery()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var emailA = UniqueEmail("review-glossary-a");
+        var emailB = UniqueEmail("review-glossary-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        await SeedGlossaryRowAsync(
+            userIdA, "ai-llm-mechanics", GlossaryTermRatings.NeedsPractice, Base.AddHours(-1));
+        await SeedGlossaryRowAsync(
+            userIdA, "stale-old-term", GlossaryTermRatings.NeedsPractice, Base.AddHours(-1));
+
+        await AssertNotFoundAsync(clientB, tokenB, "glossary", "ai-llm-mechanics");
+        await AssertNotFoundAsync(clientA, tokenA, "glossary", "unknown-term");
+        await AssertNotFoundAsync(clientA, tokenA, "glossary", "stale-old-term");
+
+        foreach (var invalidKey in new[] { "Async-Await", "async:await", "async--await", "   " })
+        {
+            await AssertValidationErrorsAsync(
+                await PostRawAsync(
+                    clientA,
+                    tokenA,
+                    JsonSerializer.Serialize(new { source = "glossary", itemKey = invalidKey })),
+                ("itemKey", "Choose a review item."));
+        }
+
+        await AssertValidationErrorsAsync(
+            await PostRawAsync(
+                clientA,
+                tokenA,
+                JsonSerializer.Serialize(new { source = "Glossary", itemKey = "ai-llm-mechanics" })),
+            ("source", "Choose a review item source."));
+
+        var noToken = await PostRawAsync(
+            clientA,
+            null,
+            JsonSerializer.Serialize(new { source = "glossary", itemKey = "ai-llm-mechanics" }));
+        Assert.Equal(HttpStatusCode.BadRequest, noToken.StatusCode);
+
+        var completed = await CompleteAsync(clientA, tokenA, " glossary ", " ai-llm-mechanics ");
+        Assert.Equal("glossary", completed.GetProperty("source").GetString());
+        Assert.Equal("ai-llm-mechanics", completed.GetProperty("itemKey").GetString());
+    }
+
+    [Fact]
+    public async Task Glossary_review_is_key_free_concurrent_safe_and_selected_fifth_in_round_robin()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-glossary-five");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var consent = await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/settings/consent", token, null);
+        Assert.Equal(HttpStatusCode.NoContent, consent.StatusCode);
+
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.async-concurrency");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.async-concurrency", 8, Base.AddDays(-5));
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(userId, Dotnet, "dotnet.async-concurrency", "Lesson");
+        await SeedAttemptAsync(userId, lessonId, Base.AddHours(-1), AnswersJson("q1"));
+        await SeedDrillRowAsync(
+            userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-3));
+        const string prepKey = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1";
+        await SeedPrepBankRowAsync(
+            userId, Dotnet, prepKey, "dotnet.csharp-type-system", PrepBankRatings.NeedsPractice, Base.AddHours(-3));
+        await SeedGlossaryRowAsync(
+            userId, "ai-llm-mechanics", GlossaryTermRatings.NeedsPractice, Base.AddHours(-2));
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(5, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(1, counts.GetProperty("learningPlan").GetInt32());
+        Assert.Equal(1, counts.GetProperty("quizMiss").GetInt32());
+        Assert.Equal(1, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(1, counts.GetProperty("prepBank").GetInt32());
+        Assert.Equal(1, counts.GetProperty("glossary").GetInt32());
+        Assert.Equal(5, counts.GetProperty("total").GetInt32());
+        var items = queue.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(
+            ["learning_plan", "quiz_miss", "drill", "prep_bank", "glossary"],
+            items.Select(item => item.GetProperty("source").GetString()).ToList());
+        Assert.Equal("ai-llm-mechanics", items[4].GetProperty("itemKey").GetString());
+
+        var responses = await Task.WhenAll(
+            ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                "/api/v1/review/complete",
+                token,
+                new { source = "glossary", itemKey = "ai-llm-mechanics" }),
+            ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                "/api/v1/review/complete",
+                token,
+                new { source = "glossary", itemKey = "ai-llm-mechanics" }));
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await ApiClient.ReadJson(response);
+            Assert.Equal("ai-llm-mechanics", body.GetProperty("itemKey").GetString());
+        }
+
+        await WithUserDbAsync(userId, async db =>
+        {
+            var completion = await db.ReviewCompletions.SingleAsync(
+                row => row.Source == "glossary" && row.ItemKey == "ai-llm-mechanics", Ct);
+            Assert.Equal(Base, completion.CompletedAt);
+            Assert.Equal(Base.AddDays(2), completion.NextReviewAt);
+            return true;
+        });
+    }
+
     private WebApplicationFactory<Program> HostWithClockAndDocumentFakes(TimeProvider clock) =>
         factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage())
             .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
@@ -1928,6 +2192,40 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
             });
             await db.SaveChangesAsync(Ct);
         });
+    }
+
+    private async Task SeedGlossaryRowAsync(
+        Guid userId,
+        string termId,
+        string? rating,
+        DateTimeOffset? ratedAt,
+        bool saved = false)
+    {
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.GlossaryTermProgresses.Add(new GlossaryTermProgress
+            {
+                Id = Guid.NewGuid(),
+                TermId = termId,
+                Rating = rating,
+                RatedAt = ratedAt,
+                Saved = saved,
+                CreatedAt = ratedAt ?? Base,
+                UpdatedAt = ratedAt ?? Base,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+    }
+
+    private static async Task<string> GlossaryTermAsync(HttpClient client, string termId)
+    {
+        var response = await client.GetAsync("/api/v1/glossary", Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        return body.EnumerateArray()
+            .Single(entry => entry.GetProperty("id").GetString() == termId)
+            .GetProperty("term")
+            .GetString()!;
     }
 
     private async Task SeedPrepBankCompletionAsync(

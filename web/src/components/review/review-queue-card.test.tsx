@@ -195,6 +195,51 @@ describe("ReviewQueueCard", () => {
     expect(screen.getByText("Nothing due today.")).toBeTruthy();
   });
 
+  it("renders glossary previews with singular and plural glossary breakdowns", () => {
+    render(
+      <ReviewQueueCard
+        initialQueue={queue({
+          totalCount: 1,
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 1, total: 1 },
+          items: [
+            item({
+              source: "glossary",
+              itemKey: "async-await",
+              profileKey: null,
+              profileDisplayName: null,
+              competencyKey: null,
+              competencyDisplayName: null,
+              title: "Async and await",
+              description: "Rated Needs practice.",
+            }),
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByText("1 due today")).toBeTruthy();
+    expect(screen.getByText("1 glossary term")).toBeTruthy();
+    expect(screen.getByText("Async and await")).toBeTruthy();
+    expect(screen.getByText("Glossary")).toBeTruthy();
+
+    cleanup();
+    render(
+      <ReviewQueueCard
+        initialQueue={queue({
+          totalCount: 3,
+          counts: { learningPlan: 1, quizMiss: 0, drill: 0, prepBank: 0, glossary: 2, total: 3 },
+          items: [
+            item({ source: "glossary", itemKey: "async-await", title: "Async and await" }),
+            item({ source: "glossary", itemKey: "idempotency", title: "Idempotency" }),
+            item(),
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByText("3 due today")).toBeTruthy();
+    expect(screen.getByText("1 learning plan · 2 glossary terms")).toBeTruthy();
+    expect(screen.getAllByText("Glossary")).toHaveLength(2);
+  });
+
   it("ignores a retry response that resolves after unmount", async () => {
     const { unmount } = render(<ReviewQueueCard initialQueue={null} />);
     let resolveQueue: (value: ReviewQueueView) => void = () => undefined;

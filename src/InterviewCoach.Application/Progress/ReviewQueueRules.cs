@@ -12,6 +12,8 @@ public static class ReviewQueueRules
 
     public const string SourcePrepBank = "prep_bank";
 
+    public const string SourceGlossary = "glossary";
+
     public const int MaxSessionItems = 5;
 
     public static TimeSpan WeakReviewInterval => LearningPlanRules.ReviewInterval(2, null);
@@ -48,9 +50,22 @@ public static class ReviewQueueRules
     public static string? CanonicalizeSource(string? source)
     {
         var trimmed = source?.Trim();
-        return trimmed is SourceLearningPlan or SourceQuizMiss or SourceDrill or SourcePrepBank
+        return trimmed is SourceLearningPlan or SourceQuizMiss or SourceDrill or SourcePrepBank or SourceGlossary
             ? trimmed
             : null;
+    }
+
+    public static bool IsGlossaryTermKeySyntax(string? itemKey)
+    {
+        var trimmed = itemKey?.Trim();
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Length > 200)
+        {
+            return false;
+        }
+
+        return trimmed.Split('-').All(segment =>
+            segment.Length > 0
+            && segment.All(character => character is (>= 'a' and <= 'z') or (>= '0' and <= '9')));
     }
 
     public static bool IsPrepBankKeySyntax(string? itemKey)
@@ -103,7 +118,9 @@ public static class ReviewQueueRules
             return true;
         }
 
-        return TrySplitTwoSegments(trimmed, out _, out _) || IsPrepBankKeySyntax(trimmed);
+        return TrySplitTwoSegments(trimmed, out _, out _)
+            || IsPrepBankKeySyntax(trimmed)
+            || IsGlossaryTermKeySyntax(trimmed);
     }
 
     public static bool TryCanonicalizeItemKey(string? source, string? itemKey, out string canonicalKey)
@@ -156,6 +173,15 @@ public static class ReviewQueueRules
                 canonicalKey = trimmedKey;
                 return true;
 
+            case SourceGlossary:
+                if (!IsGlossaryTermKeySyntax(trimmedKey))
+                {
+                    return false;
+                }
+
+                canonicalKey = trimmedKey;
+                return true;
+
             default:
                 return false;
         }
@@ -166,9 +192,18 @@ public static class ReviewQueueRules
         IReadOnlyList<T> quizMiss,
         IReadOnlyList<T> drill,
         IReadOnlyList<T> prepBank,
+        int maxItems = MaxSessionItems) =>
+        SelectSession(learningPlan, quizMiss, drill, prepBank, Array.Empty<T>(), maxItems);
+
+    public static IReadOnlyList<T> SelectSession<T>(
+        IReadOnlyList<T> learningPlan,
+        IReadOnlyList<T> quizMiss,
+        IReadOnlyList<T> drill,
+        IReadOnlyList<T> prepBank,
+        IReadOnlyList<T> glossary,
         int maxItems = MaxSessionItems)
     {
-        IReadOnlyList<T>[] sources = [learningPlan, quizMiss, drill, prepBank];
+        IReadOnlyList<T>[] sources = [learningPlan, quizMiss, drill, prepBank, glossary];
         var indices = new int[sources.Length];
         var selected = new List<T>(maxItems);
         var progressed = true;

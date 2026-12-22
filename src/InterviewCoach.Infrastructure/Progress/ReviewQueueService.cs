@@ -3,9 +3,11 @@ using InterviewCoach.Application.PrepBank;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Application.Study;
 using InterviewCoach.Domain.Drills;
+using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Infrastructure.Drills;
+using InterviewCoach.Infrastructure.Glossary;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.PrepBank;
 using InterviewCoach.Infrastructure.Study;
@@ -28,6 +30,8 @@ public sealed class ReviewQueueService(
 
     private const string PrepBankDescription = "Rated Needs practice.";
 
+    private const string GlossaryDescription = "Rated Needs practice.";
+
     public async Task<DocumentOutcome<ReviewQueueView>> GetAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
@@ -36,13 +40,20 @@ public sealed class ReviewQueueService(
         var quizItems = await BuildQuizMissItemsAsync(now, completions, ct);
         var drillItems = await BuildDrillItemsAsync(now, completions, ct);
         var prepBankItems = await BuildPrepBankItemsAsync(now, completions, ct);
-        var items = ReviewQueueRules.SelectSession(learningPlanItems, quizItems, drillItems, prepBankItems);
+        var glossaryItems = await BuildGlossaryItemsAsync(now, completions, ct);
+        var items = ReviewQueueRules.SelectSession(
+            learningPlanItems,
+            quizItems,
+            drillItems,
+            prepBankItems,
+            glossaryItems);
         var counts = new ReviewSourceCounts(
             learningPlanItems.Count,
             quizItems.Count,
             drillItems.Count,
             prepBankItems.Count,
-            learningPlanItems.Count + quizItems.Count + drillItems.Count + prepBankItems.Count);
+            glossaryItems.Count,
+            learningPlanItems.Count + quizItems.Count + drillItems.Count + prepBankItems.Count + glossaryItems.Count);
         return new DocumentOutcome<ReviewQueueView>.Ok(
             new ReviewQueueView(ReviewQueueRules.ManilaToday(now), counts.Total, items, counts, nextReviewAt));
     }
@@ -87,6 +98,7 @@ public sealed class ReviewQueueService(
             ReviewQueueRules.SourceLearningPlan => await CompleteLearningPlanAsync(canonicalKey, now, ct),
             ReviewQueueRules.SourceQuizMiss => await CompleteQuizMissAsync(canonicalKey, now, ct),
             ReviewQueueRules.SourceDrill => await CompleteDrillAsync(canonicalKey, now, ct),
+            ReviewQueueRules.SourceGlossary => await CompleteGlossaryAsync(canonicalKey, now, ct),
             _ => await CompletePrepBankAsync(canonicalKey, now, ct),
         };
     }
@@ -548,6 +560,72 @@ public sealed class ReviewQueueService(
             .ToList();
     }
 
+    private async Task<IReadOnlyList<ReviewItemView>> BuildGlossaryItemsAsync(
+        DateTimeOffset now,
+        IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        CancellationToken ct)
+    {
+        var progressRows = await db.GlossaryTermProgresses
+            .AsNoTracking()
+            .Where(row => row.Rating == GlossaryTermRatings.NeedsPractice && row.RatedAt != null)
+            .ToListAsync(ct);
+        if (progressRows.Count == 0)
+        {
+            return [];
+        }
+
+        var candidates = new List<GlossaryCandidate>();
+        foreach (var row in progressRows)
+        {
+            if (row.RatedAt is not { } ratedAt)
+            {
+                continue;
+            }
+
+            var entry = GlossaryCatalog.All.FirstOrDefault(
+                candidate => string.Equals(candidate.Id, row.TermId, StringComparison.Ordinal));
+            if (entry is null)
+            {
+                continue;
+            }
+
+            completions.TryGetValue((ReviewQueueRules.SourceGlossary, row.TermId), out var completion);
+            if (completion is not null
+                && ReviewQueueRules.IsFixedIntervalSuppressed(
+                    completion.CompletedAt,
+                    ratedAt,
+                    completion.NextReviewAt,
+                    now))
+            {
+                continue;
+            }
+
+            candidates.Add(new GlossaryCandidate(
+                ratedAt,
+                row.TermId,
+                new ReviewItemView(
+                    ReviewQueueRules.SourceGlossary,
+                    row.TermId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    entry.Term,
+                    GlossaryDescription,
+                    ratedAt,
+                    null,
+                    null,
+                    null,
+                    null)));
+        }
+
+        return candidates
+            .OrderBy(candidate => candidate.DueAt)
+            .ThenBy(candidate => candidate.ItemKey, StringComparer.Ordinal)
+            .Select(candidate => candidate.Item)
+            .ToList();
+    }
+
     private async Task<DocumentOutcome<ReviewCompletionView>> CompleteLearningPlanAsync(
         string canonicalKey,
         DateTimeOffset now,
@@ -727,6 +805,48 @@ public sealed class ReviewQueueService(
             ct);
     }
 
+    private async Task<DocumentOutcome<ReviewCompletionView>> CompleteGlossaryAsync(
+        string canonicalKey,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        if (!GlossaryCatalog.All.Any(entry => string.Equals(entry.Id, canonicalKey, StringComparison.Ordinal)))
+        {
+            return NotFound();
+        }
+
+        var row = await db.GlossaryTermProgresses
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                item => item.TermId == canonicalKey
+                    && item.Rating == GlossaryTermRatings.NeedsPractice
+                    && item.RatedAt != null,
+                ct);
+        if (row is null || row.RatedAt is not { } ratedAt)
+        {
+            return NotFound();
+        }
+
+        var completion = await FindCompletionAsync(ReviewQueueRules.SourceGlossary, canonicalKey, ct);
+        if (completion is not null
+            && ReviewQueueRules.IsFixedIntervalSuppressed(
+                completion.CompletedAt,
+                ratedAt,
+                completion.NextReviewAt,
+                now))
+        {
+            return Ok(completion);
+        }
+
+        return await UpsertAsync(
+            completion,
+            ReviewQueueRules.SourceGlossary,
+            canonicalKey,
+            now,
+            now + ReviewQueueRules.WeakReviewInterval,
+            ct);
+    }
+
     private async Task<DocumentOutcome<ReviewCompletionView>> CompletePrepBankAsync(
         string canonicalKey,
         DateTimeOffset now,
@@ -885,6 +1005,11 @@ public sealed class ReviewQueueService(
         DateTimeOffset DueAt,
         string ProfileKey,
         string CompetencyKey,
+        string ItemKey,
+        ReviewItemView Item);
+
+    private sealed record GlossaryCandidate(
+        DateTimeOffset DueAt,
         string ItemKey,
         ReviewItemView Item);
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeReviewQueue, type ReviewQueueView } from "./types";
+import {
+  formatReviewBreakdown,
+  formatReviewDueLabel,
+  normalizeReviewQueue,
+  reviewSourceLabel,
+  type ReviewQueueView,
+} from "./types";
 
 function rawQueue(item: Record<string, unknown>, counts?: Record<string, unknown>) {
   return {
@@ -43,7 +49,7 @@ describe("normalizeReviewQueue recall content", () => {
     );
 
     expect(normalized.totalCount).toBe(1);
-    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, total: 1 });
+    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, glossary: 0, total: 1 });
     expect(normalized.items).toHaveLength(1);
     expect(normalized.items[0]).toEqual({
       ...baseItem(),
@@ -74,7 +80,7 @@ describe("normalizeReviewQueue recall content", () => {
       rawQueue(prepItem, { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, total: 1 }),
     );
 
-    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, total: 1 });
+    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, glossary: 0, total: 1 });
     expect(normalized.items[0]).toEqual({
       ...prepItem,
       quizQuestion: null,
@@ -141,7 +147,7 @@ describe("normalizeReviewQueue recall content", () => {
     expect(normalizeReviewQueue(null)).toEqual({
       today: "",
       totalCount: 0,
-      counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
+      counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, total: 0 },
       nextReviewAt: null,
       items: [],
     });
@@ -158,5 +164,57 @@ describe("normalizeReviewQueue recall content", () => {
       rawQueue(baseItem({ quizQuestion: { prompt: "Pick", options: ["A", "B"] } })),
     );
     expect(parsed.items[0].quizQuestion).toEqual({ prompt: "Pick", options: ["A", "B"] });
+  });
+
+  it("normalizes glossary counts, label, breakdown and Rated due label", () => {
+    const glossaryItem = baseItem({
+      source: "glossary",
+      itemKey: "async-await",
+      profileKey: null,
+      profileDisplayName: null,
+      competencyKey: null,
+      competencyDisplayName: null,
+      title: "Async and await",
+      description: "Rated Needs practice.",
+      dueAt: "2026-12-20T08:00:00Z",
+      studyWorkspaceId: null,
+      studyLessonId: null,
+      quizQuestionId: null,
+    });
+    const normalized = normalizeReviewQueue(
+      rawQueue(glossaryItem, { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, glossary: 2, total: 3 }),
+    );
+
+    expect(normalized.counts).toEqual({
+      learningPlan: 0,
+      quizMiss: 0,
+      drill: 0,
+      prepBank: 1,
+      glossary: 2,
+      total: 3,
+    });
+    expect(normalized.totalCount).toBe(3);
+    expect(normalized.counts.glossary).toBe(2);
+    expect(reviewSourceLabel("glossary")).toBe("Glossary");
+    expect(formatReviewDueLabel(glossaryItem)).toBe("Rated Dec 20, 2026");
+    expect(formatReviewBreakdown(normalized.counts)).toBe(
+      "1 Prep Bank question · 2 glossary terms",
+    );
+    expect(
+      formatReviewBreakdown({ learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 1, total: 1 }),
+    ).toBe("1 glossary term");
+    expect(
+      formatReviewBreakdown({ learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 }),
+    ).toBe("");
+
+    const missingGlossary = normalizeReviewQueue(
+      rawQueue(baseItem(), { learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, total: 1 }),
+    );
+    expect(missingGlossary.counts.glossary).toBe(0);
+    const negative = normalizeReviewQueue(
+      rawQueue(baseItem(), { learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, glossary: -4, total: 1 }),
+    );
+    expect(negative.counts.glossary).toBe(0);
+    expect(negative.counts.total).toBe(1);
   });
 });

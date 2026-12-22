@@ -7,7 +7,7 @@ public sealed record ReviewQueueView(
     ReviewSourceCounts Counts,
     DateTimeOffset? NextReviewAt);
 
-public sealed record ReviewSourceCounts(int LearningPlan, int QuizMiss, int Drill, int PrepBank, int Total);
+public sealed record ReviewSourceCounts(int LearningPlan, int QuizMiss, int Drill, int PrepBank, int Glossary, int Total);
 
 public sealed record ReviewItemView(
     string Source,
