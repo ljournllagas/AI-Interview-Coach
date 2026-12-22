@@ -285,12 +285,23 @@ public sealed class GlossaryTermProgressMigrationTests(ApiFactory factory) : IAs
     [Fact]
     public async Task Down_migration_removes_glossary_completions_restores_source_check_and_drops_table()
     {
-        const string previousMigration = "20261222000202_AddStudyLessonExplainBack";
-        const string latestMigration = "20261222003230_AddGlossaryTermProgress";
+        const string glossaryMigration = "20261222003230_AddGlossaryTermProgress";
+        var connectionString = await factory.CreateIsolatedDatabaseAsync();
+        string previousMigration;
+        string latestMigration;
+        await using (var db = factory.CreateDbContext(connectionString))
+        {
+            var migrations = db.Database.GetMigrations().ToList();
+            var glossaryIndex = migrations.IndexOf(glossaryMigration);
+            Assert.True(glossaryIndex > 0);
+            previousMigration = migrations[glossaryIndex - 1];
+            latestMigration = migrations[^1];
+        }
+
         var now = new DateTimeOffset(2026, 12, 22, 9, 0, 0, TimeSpan.Zero);
         var glossaryCompletionId = Guid.NewGuid();
         var drillCompletionId = Guid.NewGuid();
-        await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId))
+        await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId, connectionString))
         {
             db.ReviewCompletions.AddRange(
                 new ReviewCompletion
@@ -324,13 +335,13 @@ public sealed class GlossaryTermProgressMigrationTests(ApiFactory factory) : IAs
 
         try
         {
-            await using (var db = factory.CreateDbContext())
+            await using (var db = factory.CreateDbContext(connectionString))
             {
                 var migrator = db.GetService<IMigrator>();
                 await migrator.MigrateAsync(previousMigration, Ct);
             }
 
-            await using (var db = factory.CreateDbContext())
+            await using (var db = factory.CreateDbContext(connectionString))
             {
                 var glossaryRows = await db.Database
                     .SqlQuery<Guid>($"SELECT id FROM review_completions WHERE id = {glossaryCompletionId}")
@@ -355,7 +366,7 @@ public sealed class GlossaryTermProgressMigrationTests(ApiFactory factory) : IAs
                 Assert.Contains("'prep_bank'", check, StringComparison.Ordinal);
             }
 
-            await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId))
+            await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId, connectionString))
             {
                 db.ReviewCompletions.Add(new ReviewCompletion
                 {
@@ -371,20 +382,20 @@ public sealed class GlossaryTermProgressMigrationTests(ApiFactory factory) : IAs
         }
         finally
         {
-            await using (var db = factory.CreateDbContext())
+            await using (var db = factory.CreateDbContext(connectionString))
             {
                 var migrator = db.GetService<IMigrator>();
                 await migrator.MigrateAsync(latestMigration, Ct);
             }
 
-            await using (var db = factory.CreateDbContext())
+            await using (var db = factory.CreateDbContext(connectionString))
             {
                 await db.Database.ExecuteSqlAsync($"DELETE FROM glossary_term_progress;", Ct);
                 await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
             }
         }
 
-        await using (var restored = factory.CreateDbContext())
+        await using (var restored = factory.CreateDbContext(connectionString))
         {
             var tables = await restored.Database
                 .SqlQuery<string>(
