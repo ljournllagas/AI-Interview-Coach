@@ -10,6 +10,7 @@ import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailabl
 import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { MarkdownEditor } from "@/components/markdown/markdown-editor";
 import { MarkdownView } from "@/components/markdown/markdown-view";
+import { StudyExplainBack } from "@/components/study/study-explain-back";
 import { StudyQuiz } from "@/components/study/study-quiz";
 import { StudyQuizHistory } from "@/components/study/study-quiz-history";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -1090,6 +1091,11 @@ export function StudyWorkspace({
                       )}
                     </div>
                     <div className="flex flex-col gap-3 rounded-tile border border-border bg-background/50 p-3.5">
+                      <StudyExplainBack
+                        workspaceId={workspace.id}
+                        prompts={lesson.explainBack}
+                        onSaved={() => void reload().catch(() => undefined)}
+                      />
                       <StudyQuiz
                         lessonId={lesson.id}
                         quiz={lesson.quiz}

@@ -656,6 +656,118 @@ describe("StudyWorkspace", () => {
     await waitFor(() => expect(recordsSection.queryByText("New insight.")).toBeNull());
   });
 
+  it("renders explain-back prompts before the retrieval quiz for new lessons", () => {
+    const lesson = {
+      ...workspace().lessons[0],
+      attemptCount: 1,
+      latestAttempt: {
+        id: "a1",
+        correctCount: 1,
+        totalCount: 2,
+        createdAt: "2026-12-20T00:00:00Z",
+        missedQuestionIds: ["q2"],
+      },
+      explainBack: [
+        {
+          id: "e1",
+          prompt: "Explain why retries can create duplicates.",
+          keyPoints: ["Retries can resend a message.", "Use idempotency keys."],
+          modelAnswer: "A broker can retry a delivery, so one message can arrive twice.",
+          citations: [{ kind: "resource", sourceId: "res-1", label: "Queue guide" }],
+        },
+      ],
+    };
+    render(
+      <StudyWorkspace
+        initial={workspace({ lessons: [lesson] })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    const explainBack = screen.getByRole("region", { name: "Explain it back" });
+    const quizLabel = screen.getByText("Retrieval quiz");
+    const historyToggle = screen.getByRole("button", { name: "Show attempt history (1)" });
+    expect(within(explainBack).getByText("Prompt 1")).toBeTruthy();
+    expect(within(explainBack).getByText("Explain why retries can create duplicates.")).toBeTruthy();
+    expect(
+      within(explainBack).getByRole("textbox", { name: "Your explanation for prompt 1" }),
+    ).toBeTruthy();
+    expect(
+      explainBack.compareDocumentPosition(quizLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      quizLabel.compareDocumentPosition(historyToggle) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps legacy lessons without explain-back prompts unchanged", () => {
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    expect(screen.queryByRole("region", { name: "Explain it back" })).toBeNull();
+    expect(screen.queryByText("Prompt 1")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Your explanation for prompt 1" })).toBeNull();
+    expect(screen.getByText("Retrieval quiz")).toBeTruthy();
+  });
+
+  it("saves an explain-back answer as a learning record and reloads the workspace", async () => {
+    const lesson = {
+      ...workspace().lessons[0],
+      explainBack: [
+        {
+          id: "e1",
+          prompt: "Explain why retries can create duplicates.",
+          keyPoints: ["Retries can resend a message.", "Use idempotency keys."],
+          modelAnswer: "A broker can retry a delivery, so one message can arrive twice.",
+          citations: [{ kind: "resource", sourceId: "res-1", label: "Queue guide" }],
+        },
+      ],
+    };
+    const base = workspace({ lessons: [lesson] });
+    const savedRecord = {
+      id: "rec-2",
+      studyWorkspaceId: "ws-1",
+      title: "Explain it back: Explain why retries can create duplicates.",
+      bodyMarkdown: "My answer.",
+      createdAt: "2026-12-19T01:00:00Z",
+      updatedAt: "2026-12-19T01:00:00Z",
+    };
+    const reloaded = workspace({
+      lessons: [lesson],
+      learningRecords: [...base.learningRecords, savedRecord],
+    });
+    apiFetchMock.mockResolvedValueOnce(savedRecord).mockResolvedValueOnce(reloaded);
+
+    render(<StudyWorkspace initial={base} aiConsentState="current" budgetExhausted={false} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Your explanation for prompt 1" }), {
+      target: { value: "  My answer.  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save as learning record for prompt 1" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenNthCalledWith(
+        1,
+        "/api/v1/study-workspaces/ws-1/learning-records",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: "Explain it back: Explain why retries can create duplicates.",
+            bodyMarkdown: "My answer.",
+          }),
+        },
+      ),
+    );
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenNthCalledWith(2, "/api/v1/study-workspaces/ws-1"),
+    );
+    expect(await screen.findByRole("status")).toBeTruthy();
+    expect(screen.getByText("Show learning records (2)")).toBeTruthy();
+  });
+
   it("renders attempt history for a lesson with attempts and loads it only when opened", async () => {
     const lesson = workspace().lessons[0];
     const withAttempts = workspace({
