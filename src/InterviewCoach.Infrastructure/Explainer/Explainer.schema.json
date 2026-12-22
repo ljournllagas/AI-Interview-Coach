@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/explainer.schema.json",
+  "title": "Grounded explainer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["explanation", "citations"],
+  "properties": {
+    "explanation": {
+      "type": "string",
+      "description": "Plain-text explanation without Markdown or HTML in 2 to 5 short sentences."
+    },
+    "citations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sourceId"],
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "description": "Allowed citation source id supplied in the prompt."
+          }
+        }
+      }
+    }
+  }
+}
