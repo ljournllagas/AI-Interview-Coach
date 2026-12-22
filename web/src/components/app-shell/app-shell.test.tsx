@@ -145,6 +145,16 @@ describe("AppShell", () => {
     expect(pageShortTitle("/drills")).toBe("Drills");
   });
 
+  it("answers_route_has_titles_without_a_nav_destination", () => {
+    expect(pageTitle("/answers")).toBe("My Answers");
+    expect(pageShortTitle("/answers")).toBe("Answers");
+    expect(navItems).toHaveLength(12);
+    expect(navItems.some((item) => item.href === "/answers")).toBe(false);
+    for (const item of navItems) {
+      expect(isCurrent(item, "/answers")).toBe(false);
+    }
+  });
+
   it("career_profiles_nav_item_matches_route_and_nested_paths", () => {
     const item = navItems.find((entry) => entry.href === "/career-profiles");
 

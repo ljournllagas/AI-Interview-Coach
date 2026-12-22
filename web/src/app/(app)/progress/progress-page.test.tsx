@@ -338,6 +338,8 @@ describe("ProgressPage", () => {
     expect(screen.getAllByText("5.0").length).toBeGreaterThan(0);
     expect(screen.getByText("Retrieval")).toBeTruthy();
     expect(screen.getByRole("link", { name: ".NET Backend Engineer" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "My Answers" }).getAttribute("href")).toBe("/answers");
+    expect(screen.getByRole("link", { name: "Practice next" })).toBeTruthy();
     expect(
       serverApiJsonMock.mock.calls.every(([path]) =>
         path === "/api/v1/career-profiles" ||
@@ -453,6 +455,27 @@ describe("ProgressPage", () => {
     expect(screen.getByText("No active career profiles")).toBeTruthy();
     expect(serverApiJsonMock).toHaveBeenCalledTimes(1);
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/career-profiles");
+    expect(screen.getByRole("link", { name: "My Answers" }).getAttribute("href")).toBe("/answers");
+  });
+
+  it("shows_the_my_answers_link_when_progress_overview_or_skills_is_unavailable", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/career-profiles") return [dotnet] as never;
+      if (path === "/api/v1/developer-profile") return { defaultTargetLevel: null } as never;
+      if (path === "/api/v1/bootstrap") return { primaryCareerProfileKey: null } as never;
+      const url = new URL(path, "http://test");
+      if (url.pathname === "/api/v1/progress/overview") return null as never;
+      if (url.pathname === "/api/v1/progress/skills") return null as never;
+      if (url.pathname === "/api/v1/learning-recommendations") return [] as never;
+      if (url.pathname === "/api/v1/learning-plan") return null as never;
+      if (url.pathname === "/api/v1/coding-challenges") return [] as never;
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByText("No active career profiles")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "My Answers" }).getAttribute("href")).toBe("/answers");
   });
 
   it("shows_no_completed_reports_without_a_score_but_keeps_catalogue_and_recommendations", async () => {
@@ -483,6 +506,8 @@ describe("ProgressPage", () => {
     expect(
       screen.getByRole("heading", { name: "No completed reports for AI Engineer yet" }),
     ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "My Answers" }).getAttribute("href")).toBe("/answers");
+    expect(screen.queryByRole("link", { name: "Practice next" })).toBeNull();
     expect(screen.queryByText(/^Based on/)).toBeNull();
     expect(screen.queryByText("No completed reports for this profile yet.")).toBeNull();
     expect(
@@ -1020,6 +1045,7 @@ describe("ProgressPage", () => {
 
     expect(screen.getByText(/The AI privacy notice was updated/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Practice next" })).toBeNull();
+    expect(screen.getByRole("link", { name: "My Answers" }).getAttribute("href")).toBe("/answers");
     const consent = screen.getAllByRole("link", { name: "Accept AI consent" });
     expect(consent[0].getAttribute("href")).toBe("/settings#privacy");
   });

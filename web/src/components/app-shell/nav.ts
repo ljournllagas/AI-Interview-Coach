@@ -131,6 +131,7 @@ export const pageTitles: { match: (pathname: string) => boolean; title: string }
   { match: (pathname) => pathname.startsWith("/coding"), title: "Coding Lab" },
   { match: (pathname) => pathname.startsWith("/drills"), title: "Interview Drills" },
   { match: (pathname) => pathname.startsWith("/progress"), title: "Progress & Insights" },
+  { match: (pathname) => pathname === "/answers", title: "My Answers" },
   { match: (pathname) => pathname.startsWith("/settings"), title: "Settings" },
 ];
 
@@ -153,6 +154,7 @@ export function pageShortTitle(pathname: string): string {
   if (pathname.startsWith("/job-descriptions")) return "Jobs";
   if (pathname.startsWith("/drills")) return "Drills";
   if (pathname.startsWith("/progress")) return "Progress";
+  if (pathname === "/answers") return "Answers";
 
   return pageTitle(pathname);
 }

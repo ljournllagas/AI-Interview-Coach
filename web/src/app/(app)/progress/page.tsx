@@ -139,6 +139,11 @@ export default async function ProgressPage(
         <PageHeader
           title="Progress & Insights"
           description="See how you are doing in each Career Profile, with practice scores, gaps and next steps."
+          actions={
+            <LinkButton href="/answers" variant="outline">
+              My Answers
+            </LinkButton>
+          }
         />
         <EmptyState
           icon={ChartNoAxesCombined}
@@ -155,6 +160,11 @@ export default async function ProgressPage(
         <PageHeader
           title="Progress & Insights"
           description="See how you are doing in each Career Profile, with practice scores, gaps and next steps."
+          actions={
+            <LinkButton href="/answers" variant="outline">
+              My Answers
+            </LinkButton>
+          }
         />
         <EmptyState
           icon={ChartNoAxesCombined}
@@ -203,22 +213,26 @@ export default async function ProgressPage(
         title="Progress & Insights"
         description="See how you are doing in each Career Profile, with practice scores, gaps and next steps."
         actions={
-          hasReports ? (
-            aiBlocked ? (
-              <LinkButton href={unlockHref} variant="outline">
-                <Sparkles aria-hidden className="size-4" />
-                {unlockLabel}
-              </LinkButton>
-            ) : (
-              <LinkButton
-                href={practiceHref}
-                variant={plan && plan.items.length > 0 ? "outline" : "default"}
-              >
-                <Sparkles aria-hidden className="size-4" />
-                Practice next
-              </LinkButton>
-            )
-          ) : undefined
+          <>
+            <LinkButton href="/answers" variant="outline">
+              My Answers
+            </LinkButton>
+            {hasReports &&
+              (aiBlocked ? (
+                <LinkButton href={unlockHref} variant="outline">
+                  <Sparkles aria-hidden className="size-4" />
+                  {unlockLabel}
+                </LinkButton>
+              ) : (
+                <LinkButton
+                  href={practiceHref}
+                  variant={plan && plan.items.length > 0 ? "outline" : "default"}
+                >
+                  <Sparkles aria-hidden className="size-4" />
+                  Practice next
+                </LinkButton>
+              ))}
+          </>
         }
       />
 
