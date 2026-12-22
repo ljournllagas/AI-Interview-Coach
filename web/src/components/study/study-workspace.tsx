@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { DeleteDialog } from "@/components/deletion/delete-dialog";
+import { GroundedExplainer } from "@/components/explainer/grounded-explainer";
 import { MarkdownEditor } from "@/components/markdown/markdown-editor";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { StudyExplainBack } from "@/components/study/study-explain-back";
@@ -21,6 +22,11 @@ import { apiFetch, type Bootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { formatManilaDate } from "@/lib/dates";
+import {
+  requestStudyLessonExplainer,
+  requestStudyReferenceExplainer,
+} from "@/lib/explainer/client";
+import { lessonSections } from "@/lib/explainer/sections";
 import type {
   StudyCitation,
   StudyLearningRecordView,
@@ -1075,6 +1081,13 @@ export function StudyWorkspace({
                       </p>
                     </div>
                     <MarkdownView markdown={lesson.bodyMarkdown} size="lesson" headingOffset={2} />
+                    <GroundedExplainer
+                      sourceLabel={`Lesson ${lesson.lessonNumber}: ${lesson.title}`}
+                      sections={lessonSections(lesson.bodyMarkdown)}
+                      request={({ mode, sectionIndex }) =>
+                        requestStudyLessonExplainer(lesson.id, mode, sectionIndex)
+                      }
+                    />
                     <div className="flex flex-col gap-1.5 border-t border-border pt-3 text-xs leading-relaxed text-text-secondary">
                       <p>
                         {`Primary source: ${
@@ -1346,6 +1359,10 @@ export function StudyWorkspace({
                         {doc.title}
                       </h3>
                       <MarkdownView markdown={doc.bodyMarkdown} size="lesson" headingOffset={2} />
+                      <GroundedExplainer
+                        sourceLabel={`Reference: ${doc.title}`}
+                        request={({ mode }) => requestStudyReferenceExplainer(doc.id, mode)}
+                      />
                       <div className="border-t border-border pt-3">
                         <CitationList citations={doc.citations} />
                       </div>

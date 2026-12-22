@@ -1540,4 +1540,107 @@ describe("PrepBankPanel", () => {
     fireEvent.click(button);
     expect(coachPostCalls()).toHaveLength(0);
   });
+
+  it("renders the grounded explainer only after reveal, after the rubric signal and before the source", async () => {
+    const first = bank.items[0];
+    const explainerPath = `/api/v1/explainer/prep-bank/ai-engineer/${encodeURIComponent(first.id)}`;
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === progressPath) return [];
+      if (path === coachPath) return [];
+      if (path === explainerPath && init?.method === "POST") {
+        return {
+          mode: "simpler",
+          explanation: "Prep explanation.",
+          citations: [
+            {
+              kind: "prep_bank",
+              sourceId: `prep_bank:ai-engineer:${first.id}`,
+              label: `Prep Bank: ${first.question}`,
+            },
+          ],
+        };
+      }
+
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    const { container } = renderPanel();
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+
+    expect(container.querySelector('section[aria-label="Explain this"]')).toBeNull();
+    expect(apiFetchMock.mock.calls.some(([path]) => String(path).startsWith("/api/v1/explainer/"))).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    const explainer = container.querySelector(
+      'section[aria-label="Explain this"]',
+    ) as HTMLElement;
+    expect(explainer).not.toBeNull();
+    expect(apiFetchMock.mock.calls.some(([path]) => String(path).startsWith("/api/v1/explainer/"))).toBe(false);
+
+    const rubric = screen.getByRole("region", { name: "Rubric signal" });
+    const source = screen.getByRole("region", { name: "Source" });
+    expect(rubric.compareDocumentPosition(explainer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(explainer.compareDocumentPosition(source) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: `Explain this simply for Prep Bank: ${first.question}` }),
+    );
+    expect(await screen.findByText("Prep explanation.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(explainerPath, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "simpler" }),
+    });
+    expect(screen.getByText(`Prep Bank: ${first.question}`)).toBeTruthy();
+  });
+
+  it("resets the explainer through key when switching Prep Bank questions without calling AI", async () => {
+    const first = bank.items[0];
+    const second = bank.items[1];
+    const firstPath = `/api/v1/explainer/prep-bank/ai-engineer/${encodeURIComponent(first.id)}`;
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === progressPath) return [];
+      if (path === coachPath) return [];
+      if (path === firstPath && init?.method === "POST") {
+        return {
+          mode: "simpler",
+          explanation: "First prep explanation.",
+          citations: [
+            {
+              kind: "prep_bank",
+              sourceId: `prep_bank:ai-engineer:${first.id}`,
+              label: `Prep Bank: ${first.question}`,
+            },
+          ],
+        };
+      }
+
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanel();
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: `Explain this simply for Prep Bank: ${first.question}` }),
+    );
+    expect(await screen.findByText("First prep explanation.")).toBeTruthy();
+    const explainerCalls = () =>
+      apiFetchMock.mock.calls.filter(([path]) => String(path).startsWith("/api/v1/explainer/"));
+    expect(explainerCalls()).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: /2\. Debug a request/ }));
+    expect(screen.queryByText("First prep explanation.")).toBeNull();
+    expect(document.querySelector('section[aria-label="Explain this"]')).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+
+    expect(screen.queryByText("First prep explanation.")).toBeNull();
+    expect(document.querySelector('section[aria-label="Explain this"]')).not.toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: `Explain this simply for Prep Bank: ${second.question}`,
+      }),
+    ).toBeTruthy();
+    expect(explainerCalls()).toHaveLength(1);
+  });
 });

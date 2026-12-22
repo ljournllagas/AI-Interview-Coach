@@ -1239,6 +1239,172 @@ describe("StudyWorkspace", () => {
     expect(refreshMock).not.toHaveBeenCalled();
   });
 
+  it("places grounded explainers after lesson and reference Markdown without calling AI on render", async () => {
+    const { container } = render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+    fireEvent.click(screen.getByText("Show reference documents (1)"));
+
+    const lessonLi = screen
+      .getByRole("heading", { name: "Lesson 1: Delivery semantics" })
+      .closest("li") as HTMLElement;
+    const lessonExplainer = lessonLi.querySelector(
+      'section[aria-label="Explain this"]',
+    ) as HTMLElement;
+    expect(lessonExplainer).not.toBeNull();
+    expect(lessonLi.textContent).toContain(
+      "Uses your Gemini API key and monthly AI budget. The selected content and your chosen explanation type are sent to Gemini only when you choose one. Explanations are not saved.",
+    );
+    const body = within(lessonLi).getByText("idempotency keys");
+    const footer = within(lessonLi).getByText(/Primary source:/);
+    expect(body.compareDocumentPosition(lessonExplainer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(lessonExplainer.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const referenceLi = container.querySelector("#study-reference-ref-1") as HTMLElement;
+    const referenceExplainer = referenceLi.querySelector(
+      'section[aria-label="Explain this"]',
+    ) as HTMLElement;
+    expect(referenceExplainer).not.toBeNull();
+    const referenceBody = within(referenceLi).getByText("Reference notes.");
+    const citationContainer = within(referenceLi).getByText("Sources").closest("div") as HTMLElement;
+    expect(referenceBody.compareDocumentPosition(referenceExplainer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(referenceExplainer.compareDocumentPosition(citationContainer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelectorAll('section[aria-label="Explain this"]')).toHaveLength(2);
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    apiFetchMock.mockResolvedValueOnce({
+      mode: "simpler",
+      explanation: "Lesson explanation.",
+      citations: [
+        { kind: "lesson", sourceId: "lesson:lesson-1", label: "Lesson 1: Delivery semantics" },
+      ],
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Explain this simply for Lesson 1: Delivery semantics",
+      }),
+    );
+    expect(await screen.findByText("Lesson explanation.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/explainer/study-lessons/lesson-1", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "simpler" }),
+    });
+    expect(
+      within(
+        screen.getByRole("list", { name: "Citations for Lesson 1: Delivery semantics" }),
+      ).getByText("Lesson 1: Delivery semantics"),
+    ).toBeTruthy();
+
+    apiFetchMock.mockResolvedValueOnce({
+      mode: "why",
+      explanation: "Reference explanation.",
+      citations: [
+        { kind: "reference", sourceId: "reference:ref-1", label: "Reference: Queue reference" },
+      ],
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Why does this matter? for Reference: Queue reference",
+      }),
+    );
+    expect(await screen.findByText("Reference explanation.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/explainer/study-reference-docs/ref-1", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "why" }),
+    });
+  });
+
+  it("sends the selected lesson section index and clears results when the section changes", async () => {
+    const view = workspace({
+      lessons: [
+        {
+          ...workspace().lessons[0],
+          bodyMarkdown: "## First\nOne.\n\n## Second\nTwo.",
+        },
+      ],
+    });
+    render(<StudyWorkspace initial={view} aiConsentState="current" budgetExhausted={false} />);
+
+    const select = screen.getByLabelText("Lesson section") as HTMLSelectElement;
+    expect(Array.from(select.options).map((option) => option.textContent)).toEqual([
+      "Whole lesson",
+      "First",
+      "Second",
+    ]);
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    fireEvent.change(select, { target: { value: "1" } });
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    apiFetchMock.mockResolvedValueOnce({
+      mode: "simpler",
+      explanation: "Section explanation.",
+      citations: [
+        { kind: "lesson", sourceId: "lesson:lesson-1", label: "Lesson 1: Delivery semantics" },
+      ],
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Explain this simply for Lesson 1: Delivery semantics",
+      }),
+    );
+    expect(await screen.findByText("Section explanation.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/explainer/study-lessons/lesson-1", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "simpler", sectionIndex: 1 }),
+    });
+
+    fireEvent.change(select, { target: { value: "" } });
+    expect(screen.queryByText("Section explanation.")).toBeNull();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the limited-mode explainer notice and keeps content readable without AI calls", () => {
+    const { container } = render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "missing",
+          keySource: "none",
+          maskedKey: null,
+          tier: null,
+          limitedMode: true,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="current"
+      >
+        <StudyWorkspace
+          initial={workspace()}
+          aiConsentState="current"
+          budgetExhausted={false}
+        />
+      </AiAccessProvider>,
+    );
+
+    const notices = container.querySelectorAll('[data-feature="explainer"]');
+    expect(notices).toHaveLength(2);
+    for (const notice of notices) {
+      expect(notice.textContent).toContain("AI features need your own Gemini API key");
+      expect(
+        within(notice as HTMLElement).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+      ).toBe("/settings#gemini-key");
+    }
+
+    for (const name of [
+      "Explain this simply for Lesson 1: Delivery semantics",
+      "Explain this simply for Reference: Queue reference",
+    ]) {
+      const button = screen.getByRole("button", { name }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      fireEvent.click(button);
+    }
+
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText("idempotency keys")).toBeTruthy();
+    expect(container.textContent).toContain("Reference notes.");
+  });
+
   it("keeps the delete dialog open with an alert when deletion fails", async () => {
     apiFetchMock.mockRejectedValueOnce(
       new ApiError(409, "This workspace cannot be deleted right now.", "STUDY_WORKSPACE_BUSY"),

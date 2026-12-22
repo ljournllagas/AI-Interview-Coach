@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
+import { GroundedExplainer } from "@/components/explainer/grounded-explainer";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -14,6 +15,7 @@ import { ApiError } from "@/lib/api/errors";
 import { requestAnswerCoachFeedback } from "@/lib/answer-coach/client";
 import { answerCoachEvaluationKey } from "@/lib/answer-coach/types";
 import { useAnswerCoachEvaluations } from "@/lib/answer-coach/use-evaluations";
+import { requestPrepBankExplainer } from "@/lib/explainer/client";
 import { loadPrepBankProgress, savePrepBankProgress } from "@/lib/prep-bank/progress";
 import {
   EMPTY_PREP_BANK_PROGRESS_ENTRY,
@@ -228,6 +230,7 @@ export function PrepBankPanel({
   );
   const filteredIndex = selectedId ? filteredItems.findIndex((item) => item.id === selectedId) : -1;
   const selected = filteredIndex >= 0 ? filteredItems[filteredIndex] : (filteredItems[0] ?? null);
+  const bankProfileKey = bank?.profileKey ?? null;
   const revealed = selected !== null && revealedId === selected.id;
   const selectedEntry = selected ? entryFor(selected.id) : EMPTY_PREP_BANK_PROGRESS_ENTRY;
   const selectedPending = selected ? pendingIds.has(selected.id) : false;
@@ -811,6 +814,14 @@ export function PrepBankPanel({
                           {selected.rubricSignal}
                         </p>
                       </section>
+
+                      {bankProfileKey !== null ? (
+                        <GroundedExplainer
+                          key={selected.id}
+                          sourceLabel={`Prep Bank: ${selected.question}`}
+                          request={({ mode }) => requestPrepBankExplainer(bankProfileKey, selected.id, mode)}
+                        />
+                      ) : null}
 
                       <section
                         aria-label="Source"
