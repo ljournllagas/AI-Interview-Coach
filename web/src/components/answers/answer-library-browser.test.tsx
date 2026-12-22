@@ -397,7 +397,7 @@ describe("AnswerLibraryBrowser tabs and filters", () => {
     expect(search.id).toBe("answer-library-search");
     expect(search.type).toBe("search");
     expect(search.maxLength).toBe(100);
-    expect(search.placeholder).toBe("Search answers and questions");
+    expect(search.placeholder).toBe("Search answers");
     expect(search.parentElement?.className).toContain("sm:col-span-2");
     expect(search.value).toBe("");
 

@@ -333,7 +333,7 @@ export function AnswerLibraryBrowser({
             maxLength={100}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search answers and questions"
+            placeholder="Search answers"
             className="field-input min-h-11"
           />
         </div>
