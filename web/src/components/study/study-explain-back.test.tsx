@@ -165,6 +165,7 @@ describe("StudyExplainBack", () => {
     });
     expect((textarea as HTMLTextAreaElement).maxLength).toBe(2000);
     expect(textarea.getAttribute("rows")).toBe("3");
+    expect(textarea.className).toContain("field-textarea");
 
     const reveal = within(region).getByRole("button", {
       name: "Reveal key points for prompt 1",
@@ -191,6 +192,12 @@ describe("StudyExplainBack", () => {
     expect(checkboxes).toHaveLength(2);
     expect(screen.getByLabelText(item.keyPoints[0])).toBeTruthy();
     expect(screen.getByLabelText(item.keyPoints[1])).toBeTruthy();
+    for (const checkbox of checkboxes) {
+      const label = checkbox.closest("label");
+      expect(label?.className).toContain("min-h-11");
+      expect(label?.className).toContain("min-w-11");
+      expect(checkbox.className).toContain("focus-visible:");
+    }
 
     fireEvent.click(hide);
 

@@ -194,7 +194,7 @@ function ExplainBackPrompt({
         maxLength={2000}
         rows={3}
         aria-label={`Your explanation for prompt ${index}`}
-        className="w-full rounded-field border border-border bg-surface px-3 py-2 text-sm text-text-primary"
+        className="field-textarea"
       />
       <Button
         type="button"
@@ -224,11 +224,15 @@ function ExplainBackPrompt({
             {prompt.keyPoints.map((keyPoint, keyPointIndex) => {
               const checkboxId = `${checkboxBase}-${keyPointIndex}`;
               return (
-                <div key={checkboxId} className="flex items-start gap-2">
+                <label
+                  key={checkboxId}
+                  htmlFor={checkboxId}
+                  className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-2 self-start text-sm text-text-primary"
+                >
                   <input
                     id={checkboxId}
                     type="checkbox"
-                    className="mt-0.5 size-4"
+                    className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     checked={checked[keyPointIndex] === true}
                     onChange={(event) =>
                       setChecked((current) => ({
@@ -237,10 +241,8 @@ function ExplainBackPrompt({
                       }))
                     }
                   />
-                  <label htmlFor={checkboxId} className="text-sm text-text-primary">
-                    {keyPoint}
-                  </label>
-                </div>
+                  <span>{keyPoint}</span>
+                </label>
               );
             })}
             <p className="text-xs text-text-muted">

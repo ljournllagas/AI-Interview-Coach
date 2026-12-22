@@ -117,6 +117,37 @@ function detailsFor(summaryText: string): HTMLDetailsElement {
 }
 
 describe("StudyWorkspace", () => {
+  it("links the workspace to its competency hub when profile and competency keys exist", () => {
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const hubLink = screen.getByRole("link", {
+      name: "Open competency hub for Async and concurrency",
+    });
+    expect(hubLink.getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/dotnet.async-concurrency",
+    );
+    expect(hubLink.textContent).toBe("Open competency hub");
+    expect(hubLink.className).toContain("min-h-11");
+    expect(hubLink.className).toContain("w-fit");
+
+    cleanup();
+    render(
+      <StudyWorkspace
+        initial={workspace({
+          careerProfileKey: null,
+          careerProfileDisplayName: null,
+          competencyKey: null,
+          competencyDisplayName: null,
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /Open competency hub/ })).toBeNull();
+  });
+
   it("keeps_disclosures_closed_by_default_and_lets_users_toggle_them", () => {
     render(
       <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,

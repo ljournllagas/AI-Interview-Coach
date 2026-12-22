@@ -20,6 +20,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch, type Bootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { competencyHubHref } from "@/lib/career-profiles/links";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { formatManilaDate } from "@/lib/dates";
 import {
@@ -761,6 +762,15 @@ export function StudyWorkspace({
             </>
           )}
         </p>
+        {workspace.careerProfileKey && workspace.competencyKey && (
+          <Link
+            href={competencyHubHref(workspace.careerProfileKey, workspace.competencyKey)}
+            aria-label={`Open competency hub for ${workspace.competencyDisplayName ?? workspace.topic}`}
+            className="tap-link inline-flex min-h-11 w-fit max-w-full items-center break-words text-sm font-medium text-primary hover:underline"
+          >
+            Open competency hub
+          </Link>
+        )}
       </div>
 
       <nav
