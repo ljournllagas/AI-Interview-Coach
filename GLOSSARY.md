@@ -185,11 +185,11 @@ A user's saved `Needs more practice`/`Solid`/`Strong` self-rating for one Interv
 _Avoid_: Proficiency score, mastery level, grade
 
 **Today's Review**:
-The Dashboard `Due for review` card and `/review` queue showing up to five mixed due items — due Learning Plan competencies, questions missed in each lesson's latest quiz attempt, Interview Drills rated `Needs more practice`, and Interview Prep Bank questions rated `Needs practice` — with full due counts, a Manila `today` date, links to Practice/Study/lesson/drill/Prep Bank question, in-place key-free recall practice (quiz non-persisting checks with prompt/options, Prep Bank reveal/rating/bookmark, Interview Drill progressive key-points/model-outline reveal and rating) and a `Mark reviewed` action; in-app only, key-free, and never mastery or Proficiency evidence.
+The Dashboard `Due for review` card and `/review` queue showing up to five mixed due items — due Learning Plan competencies, questions missed in each lesson's latest quiz attempt, Interview Drills rated `Needs more practice`, Interview Prep Bank questions rated `Needs practice`, and Glossary terms rated `Needs practice` — with full due counts, a Manila `today` date, links to Practice/Study/lesson/drill/Prep Bank question/Glossary practice (`Practice term` -> `/glossary?practice={termId}`), in-place key-free recall practice (quiz non-persisting checks with prompt/options, Prep Bank reveal/rating/bookmark, Interview Drill progressive key-points/model-outline reveal and rating) and a `Mark reviewed` action; in-app only, key-free, and never mastery or Proficiency evidence.
 _Avoid_: Spaced repetition system, flashcard deck, reminder job
 
 **Review Completion**:
-A user's saved `review_completions` record that one Today's Review item was marked reviewed, storing only the source (`learning_plan`, `quiz_miss`, `drill` or `prep_bank`), an opaque canonical item key and completed/next-review timestamps; scheduling uses the existing 1/2/7-day Learning Plan rules or 2-day weak-item rules for quiz misses, drills and `Needs practice` Prep Bank ratings, and it is timing data only, never mastery, Proficiency or Prep Brief evidence.
+A user's saved `review_completions` record that one Today's Review item was marked reviewed, storing only the source (`learning_plan`, `quiz_miss`, `drill`, `prep_bank` or `glossary`), an opaque canonical item key and completed/next-review timestamps; scheduling uses the existing 1/2/7-day Learning Plan rules or 2-day weak-item rules for quiz misses, drills, `Needs practice` Prep Bank ratings and `Needs practice` Glossary ratings (suppressed from the rating timestamp; `Mark reviewed` never changes glossary rating/saved/ratedAt), and it is timing data only, never mastery, Proficiency or Prep Brief evidence.
 _Avoid_: Mastery evidence, quiz result, grade
 
 **Coding Feedback**:
@@ -247,6 +247,10 @@ _Avoid_: Search engine, search index, full-text index
 **Glossary**:
 The curated, server-owned, key-free reference catalog of plain-language technical terms at `/glossary` and `GET /api/v1/glossary`, with optional examples, aliases, letter groups, search, Career Profile and Competency filters, anchors and related term/competency-hub/Prep Bank links; entries cite validated Prep Bank questions and cover every latest published competency, add no AI generation, runtime extraction, mastery, Proficiency or evidence, and are not a content library.
 _Avoid_: Content library, AI glossary, dictionary
+
+**Glossary Term Progress**:
+A user's server-persisted per-term practice state (`glossary_term_progress`), keyed by unique `(user_id, term_id)`: an optional self-rating (`needs-practice` or `got-it`) with paired rating timestamp and a saved/bookmarked flag, exposed through authenticated `GET/PUT /api/v1/glossary-progress` (full replacement; null body clears; all-cleared rows retained). It drives `/glossary` progress labels, saved-only filtering and the reveal-then-self-rate `Practice terms` session (including `?practice={termId}` deep links) and only a `Needs practice` rating feeds Today's Review as a `glossary` item; it is a separate key-free practice/review tool, not mastery, Proficiency or Prep Brief evidence.
+_Avoid_: Mastery evidence, flashcard grade, proficiency rating
 
 **Inline Term Explainer**:
 The glossary-backed dotted-underline term button in Markdown content that opens a short plain-text definition, optional example and canonical glossary link on hover, focus or tap with keyboard, screen-reader and touch support; it never wraps code, links, raw HTML, headings or tables, leaves unknown terms and missing/failed glossary data unchanged, renders plain React text only without nested interactive elements, and never changes mastery, Proficiency or evidence or requires an AI key.

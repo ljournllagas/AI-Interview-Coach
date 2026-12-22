@@ -220,6 +220,15 @@
 - [x] Added optional `explainBack` types and key-free `StudyExplainBack` component (sanitized prompts capped at 2, explanation textarea, reveal key points/reference answer/citations, key-point self-check, optional save to the existing learning-records endpoint with clipped UTF-16 title, loading/success/error/stale/independent states) rendered in the lesson quiz container before `StudyQuiz` with legacy lessons unchanged.
 - [x] Added unit/integration/component/workspace tests and updated `API_SPEC`, `AI_INTEGRATION`, `CONTENT_VALIDATION`, `PRODUCT_SPEC`, `DESIGN_SYSTEM`, `SECURITY_PRIVACY`, `GLOSSARY`, `DECISION_LOG` D-112/2.22.0 and the round-2 handoff row; full .NET and web gates pass with no new AI call/consent/budget/ledger, quiz/mastery/Proficiency/review or package change.
 
+## Phase 25 - Glossary recall mode and saved terms (Done)
+
+- [x] Added `glossary_term_progress` (user-owned per-term saved flag, paired `needs-practice`/`got-it` rating and rating timestamp, unique `(user_id, term_id)`, `users` cascade, no content FK) via `AddGlossaryTermProgress` (schema 2.7) while widening `ck_review_completions_source` with `glossary`; `Down` deletes `glossary` review completions, restores the four-value check and drops the table; EF snapshot, `schema.sql`, `DATABASE_SCHEMA.md` and migration tests match.
+- [x] Added trimmed case-sensitive rating rules and authenticated `GET/PUT /api/v1/glossary-progress` (full-replacement nullable body, `GLOSSARY_TERM_NOT_FOUND`, `rating` validation `"Choose a glossary rating."`, preserved `ratedAt`/idempotent replay, all-cleared retained, `Cache-Control: no-store`, antiforgery, concurrent upsert, user isolation, no other writes/AI/logging).
+- [x] Covered lifecycle: raw `glossaryTermProgress` rows exported after `prepBankProgress` before `reviewCompletions`, explicit `DELETE /data`, account deletion cascade, test reset truncate, all-data replay delete order and updated replay script tests/fixtures.
+- [x] Added Today's Review `glossary` source (fifth round-robin source, `glossary` counts/breakdown, `Rated` due label, `Practice term` deep link, 2-day fixed interval from `ratedAt`, completion timing only never mutates progress) with rules/service/web tests.
+- [x] Added web glossary progress types/client/practice helper, `/glossary` server best-effort progress load + Retry, inline `Progress:`/bookmarks, `Saved only` filter, reveal-then-self-rate `Practice terms` panel (priority/cap 8/`?practice=` deep link/errors/Next-Finish-Exit) and tests.
+- [x] Added Playwright glossary recall flow and updated `API_SPEC`, `SECURITY_PRIVACY`, `GLOSSARY`, `DESIGN_SYSTEM`, `PRODUCT_SPEC`, `DECISION_LOG` D-113/2.23.0 and the round-2 handoff row; full .NET and web gates pass with no new AI call/prompt/consent/budget/ledger/mastery/Proficiency/content/package change.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
