@@ -227,6 +227,8 @@ export function JobDescriptionDetail({
               <JobDescriptionAnalysisForm
                 analysis={analysis as JobDescriptionAnalysis}
                 catalogue={catalogue}
+                fallbackTitle={job.title}
+                fallbackCompany={job.company}
                 onChange={onChange as (next: JobDescriptionAnalysis) => void}
               />
             )}

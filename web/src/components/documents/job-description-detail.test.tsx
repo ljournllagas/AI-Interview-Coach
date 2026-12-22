@@ -285,4 +285,80 @@ describe("JobDescriptionDetail", () => {
     ).toBeTruthy();
     expect(apiFetchMock).not.toHaveBeenCalled();
   });
+
+  it("opens_a_legacy_analysis_shape_and_saves_the_normalized_shape", async () => {
+    const legacy: Detail = {
+      ...detail,
+      latestVersion: {
+        ...detail.latestVersion,
+        analysisStatus: "completed",
+        analysis: {
+          summary: "Legacy summary",
+          seniority: "staff",
+          skills: ["ASP.NET Core", "EF Core", "PostgreSQL"],
+          responsibilities: ["Design REST APIs"],
+        } as unknown as Detail["latestVersion"]["analysis"],
+      },
+    };
+    apiFetchMock.mockResolvedValueOnce({
+      ...legacy,
+      latestVersion: {
+        ...legacy.latestVersion,
+        analysis: {
+          title: "Backend Engineer",
+          company: "Acme",
+          summary: "Updated summary",
+          seniority: "unknown",
+          requiredSkills: [
+            { name: "ASP.NET Core", skillKey: null },
+            { name: "EF Core", skillKey: null },
+            { name: "PostgreSQL", skillKey: null },
+          ],
+          niceToHaveSkills: [],
+          responsibilities: ["Design REST APIs"],
+        },
+      },
+    });
+
+    render(<JobDescriptionDetail initial={legacy} catalogue={[]} aiConsentState="current" />);
+
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Backend Engineer");
+    expect((screen.getByLabelText("Company") as HTMLInputElement).value).toBe("Acme");
+    expect((screen.getByLabelText("Summary") as HTMLTextAreaElement).value).toBe("Legacy summary");
+    expect((screen.getByLabelText("Seniority") as HTMLSelectElement).value).toBe("unknown");
+    expect((screen.getByLabelText("Required skill 1") as HTMLInputElement).value).toBe(
+      "ASP.NET Core",
+    );
+    expect((screen.getByLabelText("Required skill 2") as HTMLInputElement).value).toBe("EF Core");
+    expect((screen.getByLabelText("Required skill 3") as HTMLInputElement).value).toBe(
+      "PostgreSQL",
+    );
+    expect((screen.getByLabelText("Responsibility 1") as HTMLInputElement).value).toBe(
+      "Design REST APIs",
+    );
+    expect(screen.queryByText("Something went wrong")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Summary"), {
+      target: { value: "Updated summary" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save analysis" }));
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(1));
+    const [path, init] = apiFetchMock.mock.calls[0]!;
+    expect(path).toBe("/api/v1/job-descriptions/job-1/versions/version-1/analysis");
+    expect(init).toMatchObject({ method: "PUT" });
+    expect(JSON.parse(String(init?.body))).toEqual({
+      title: "Backend Engineer",
+      company: "Acme",
+      summary: "Updated summary",
+      seniority: "unknown",
+      requiredSkills: [
+        { name: "ASP.NET Core", skillKey: null },
+        { name: "EF Core", skillKey: null },
+        { name: "PostgreSQL", skillKey: null },
+      ],
+      niceToHaveSkills: [],
+      responsibilities: ["Design REST APIs"],
+    });
+  });
 });

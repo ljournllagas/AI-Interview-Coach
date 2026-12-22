@@ -492,6 +492,45 @@ public sealed class JobDescriptionEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Get_normalizes_a_legacy_stored_analysis_shape()
+    {
+        using var host = factory.WithDocumentFakes(Ai(), new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var created = await CreateAsync(client, token);
+        var id = created.GetProperty("id").GetGuid();
+        var versionId = created.GetProperty("latestVersion").GetProperty("id").GetGuid();
+        const string legacy = """
+            {"summary":"Legacy summary","seniority":"staff","skills":["ASP.NET Core","EF Core"],"responsibilities":["Design REST APIs"]}
+            """;
+
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE job_description_versions SET analysis = CAST({legacy} AS jsonb) WHERE id = {versionId}",
+                Ct);
+        }
+
+        var response = await client.GetAsync($"/api/v1/job-descriptions/{id}", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var version = (await ApiClient.ReadJson(response)).GetProperty("latestVersion");
+        var analysis = version.GetProperty("analysis");
+        Assert.Equal(string.Empty, analysis.GetProperty("title").GetString());
+        Assert.Equal(JsonValueKind.Null, analysis.GetProperty("company").ValueKind);
+        Assert.Equal("Legacy summary", analysis.GetProperty("summary").GetString());
+        Assert.Equal("unknown", analysis.GetProperty("seniority").GetString());
+        var requiredSkills = analysis.GetProperty("requiredSkills");
+        Assert.Equal(2, requiredSkills.GetArrayLength());
+        Assert.Equal("ASP.NET Core", requiredSkills[0].GetProperty("name").GetString());
+        Assert.Equal(JsonValueKind.Null, requiredSkills[0].GetProperty("skillKey").ValueKind);
+        Assert.Equal("EF Core", requiredSkills[1].GetProperty("name").GetString());
+        Assert.Empty(analysis.GetProperty("niceToHaveSkills").EnumerateArray());
+        Assert.Equal(
+            ["Design REST APIs"],
+            analysis.GetProperty("responsibilities").EnumerateArray().Select(value => value.GetString()).ToArray());
+    }
+
+    [Fact]
     public async Task Archive_then_restore_round_trips_and_archived_still_editable()
     {
         using var host = factory.WithDocumentFakes(Ai(), new InMemoryDocumentStorage());

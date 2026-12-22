@@ -403,11 +403,28 @@ public sealed class JobDescriptionService(
                 version.Id,
                 version.VersionNumber,
                 version.RawText,
-                version.Analysis is null ? null : JsonSerializer.Deserialize<JsonElement>(version.Analysis),
+                version.Analysis is null ? null : await ReadAnalysisAsync(version, ct),
                 version.AnalysisStatus,
                 version.AnalysisEdited,
                 version.UsedAt is not null,
                 version.UpdatedAt));
+    }
+
+    private async Task<JsonElement> ReadAnalysisAsync(JobDescriptionVersion version, CancellationToken ct)
+    {
+        if (version.AnalysisStatus != AnalysisStatuses.Completed)
+        {
+            return JsonSerializer.Deserialize<JsonElement>(version.Analysis!);
+        }
+
+        var catalogueKeys = (await analyzer.ActiveCatalogueAsync(ct))
+            .Select(skill => skill.Key)
+            .ToHashSet(StringComparer.Ordinal);
+        var normalized = AnalysisNormalizer.NormalizeStoredJson(
+            DocumentKinds.JobDescription,
+            version.Analysis!,
+            catalogueKeys);
+        return JsonSerializer.Deserialize<JsonElement>(normalized);
     }
 
     private static DocumentOutcome<T> Failed<T>((int Status, string Code, string Detail) error) =>

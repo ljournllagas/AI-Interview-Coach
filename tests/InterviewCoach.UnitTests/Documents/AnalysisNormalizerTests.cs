@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.Json;
+using InterviewCoach.Domain.Documents;
 using InterviewCoach.Infrastructure.Documents.Analysis;
 
 namespace InterviewCoach.UnitTests.Documents;
@@ -116,6 +118,65 @@ public sealed class AnalysisNormalizerTests
         Assert.Equal("efcore", normalized.RequiredSkills[0].SkillKey);
         Assert.Null(normalized.RequiredSkills[1].SkillKey);
         Assert.Equal("Invented", normalized.RequiredSkills[1].Name);
+    }
+
+    [Fact]
+    public void Legacy_job_description_shape_maps_to_current_shape()
+    {
+        const string legacy = """
+            {"summary":"Senior backend role.","seniority":"senior","skills":["ASP.NET Core","EF Core","PostgreSQL"],"responsibilities":["Design REST APIs","Tune EF Core queries"]}
+            """;
+
+        var normalized = AnalysisNormalizer.NormalizeStoredJson(DocumentKinds.JobDescription, legacy, Catalogue);
+        var parsed = JsonSerializer.Deserialize<JobDescriptionAnalysis>(
+            normalized,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+
+        Assert.Equal(string.Empty, parsed.Title);
+        Assert.Null(parsed.Company);
+        Assert.Equal("Senior backend role.", parsed.Summary);
+        Assert.Equal("senior", parsed.Seniority);
+        Assert.Equal(["ASP.NET Core", "EF Core", "PostgreSQL"], parsed.RequiredSkills.Select(skill => skill.Name));
+        Assert.All(parsed.RequiredSkills, skill => Assert.Null(skill.SkillKey));
+        Assert.Empty(parsed.NiceToHaveSkills);
+        Assert.Equal(["Design REST APIs", "Tune EF Core queries"], parsed.Responsibilities);
+    }
+
+    [Theory]
+    [InlineData("staff")]
+    [InlineData(null)]
+    public void Legacy_job_description_shape_uses_unknown_seniority_when_missing_or_invalid(string? seniority)
+    {
+        var legacy = seniority is null
+            ? """{"summary":"Summary","skills":["C#"],"responsibilities":[]}"""
+            : $$"""{"summary":"Summary","seniority":"{{seniority}}","skills":["C#"],"responsibilities":[]}""";
+
+        var normalized = AnalysisNormalizer.NormalizeStoredJson(DocumentKinds.JobDescription, legacy, Catalogue);
+        var parsed = JsonSerializer.Deserialize<JobDescriptionAnalysis>(
+            normalized,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+
+        Assert.Equal("unknown", parsed.Seniority);
+    }
+
+    [Fact]
+    public void Current_job_description_shape_stays_normalized()
+    {
+        var current = JsonSerializer.Serialize(
+            JobDescription("Summary") with
+            {
+                RequiredSkills = [new Skill("Entity Framework Core", "efcore"), new Skill("Invented", "nope")],
+            },
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        var normalized = AnalysisNormalizer.NormalizeStoredJson(DocumentKinds.JobDescription, current, Catalogue);
+        var parsed = JsonSerializer.Deserialize<JobDescriptionAnalysis>(
+            normalized,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+
+        Assert.Equal("Title", parsed.Title);
+        Assert.Equal("efcore", parsed.RequiredSkills[0].SkillKey);
+        Assert.Null(parsed.RequiredSkills[1].SkillKey);
     }
 
     private static JobDescriptionAnalysis JobDescription(string summary) =>

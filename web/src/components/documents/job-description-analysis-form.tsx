@@ -1,6 +1,7 @@
 "use client";
 
 import { SkillListEditor, StringListEditor } from "@/components/documents/list-editors";
+import { normalizeJobDescriptionAnalysis } from "@/lib/documents/normalize-job-description-analysis";
 import type { CatalogueSkill, JobDescriptionAnalysis } from "@/lib/documents/types";
 
 const fieldClass = "field-input";
@@ -21,19 +22,28 @@ export function JobDescriptionAnalysisForm({
   analysis,
   catalogue,
   onChange,
+  fallbackTitle,
+  fallbackCompany,
 }: {
   analysis: JobDescriptionAnalysis;
   catalogue: CatalogueSkill[];
   onChange: (next: JobDescriptionAnalysis) => void;
+  fallbackTitle?: string | null;
+  fallbackCompany?: string | null;
 }) {
+  const current = normalizeJobDescriptionAnalysis(analysis, {
+    title: fallbackTitle,
+    company: fallbackCompany,
+  });
+
   return (
     <div className="flex flex-col gap-4">
       <Field label="Title">
         <input
           aria-label="Title"
-          value={analysis.title}
+          value={current.title}
           maxLength={200}
-          onChange={(event) => onChange({ ...analysis, title: event.target.value })}
+          onChange={(event) => onChange({ ...current, title: event.target.value })}
           className={fieldClass}
         />
       </Field>
@@ -41,10 +51,13 @@ export function JobDescriptionAnalysisForm({
       <Field label="Company">
         <input
           aria-label="Company"
-          value={analysis.company ?? ""}
+          value={current.company ?? ""}
           maxLength={200}
           onChange={(event) =>
-            onChange({ ...analysis, company: event.target.value.trim() === "" ? null : event.target.value })
+            onChange({
+              ...current,
+              company: event.target.value.trim() === "" ? null : event.target.value,
+            })
           }
           className={fieldClass}
         />
@@ -53,10 +66,10 @@ export function JobDescriptionAnalysisForm({
       <Field label="Summary">
         <textarea
           aria-label="Summary"
-          value={analysis.summary}
+          value={current.summary}
           maxLength={500}
           rows={4}
-          onChange={(event) => onChange({ ...analysis, summary: event.target.value })}
+          onChange={(event) => onChange({ ...current, summary: event.target.value })}
           className="field-textarea"
         />
       </Field>
@@ -64,8 +77,8 @@ export function JobDescriptionAnalysisForm({
       <Field label="Seniority">
         <select
           aria-label="Seniority"
-          value={analysis.seniority}
-          onChange={(event) => onChange({ ...analysis, seniority: event.target.value })}
+          value={current.seniority}
+          onChange={(event) => onChange({ ...current, seniority: event.target.value })}
           className={fieldClass}
         >
           {seniorities.map((seniority) => (
@@ -80,9 +93,9 @@ export function JobDescriptionAnalysisForm({
         <span className="text-sm font-medium text-text-primary">Required skills</span>
         <SkillListEditor
           label="Required skill"
-          skills={analysis.requiredSkills}
+          skills={current.requiredSkills}
           catalogue={catalogue}
-          onChange={(requiredSkills) => onChange({ ...analysis, requiredSkills })}
+          onChange={(requiredSkills) => onChange({ ...current, requiredSkills })}
         />
       </div>
 
@@ -90,9 +103,9 @@ export function JobDescriptionAnalysisForm({
         <span className="text-sm font-medium text-text-primary">Nice-to-have skills</span>
         <SkillListEditor
           label="Nice-to-have skill"
-          skills={analysis.niceToHaveSkills}
+          skills={current.niceToHaveSkills}
           catalogue={catalogue}
-          onChange={(niceToHaveSkills) => onChange({ ...analysis, niceToHaveSkills })}
+          onChange={(niceToHaveSkills) => onChange({ ...current, niceToHaveSkills })}
         />
       </div>
 
@@ -100,8 +113,8 @@ export function JobDescriptionAnalysisForm({
         <span className="text-sm font-medium text-text-primary">Responsibilities</span>
         <StringListEditor
           label="Responsibility"
-          items={analysis.responsibilities}
-          onChange={(responsibilities) => onChange({ ...analysis, responsibilities })}
+          items={current.responsibilities}
+          onChange={(responsibilities) => onChange({ ...current, responsibilities })}
         />
       </div>
     </div>
