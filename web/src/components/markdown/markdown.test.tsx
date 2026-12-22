@@ -272,7 +272,7 @@ describe("MarkdownEditor", () => {
     fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "new" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    const busy = await screen.findByRole("button", { name: "Saving." });
+    const busy = await screen.findByRole("button", { name: "Saving…" });
     expect(busy.getAttribute("aria-busy")).toBe("true");
     expect((busy as HTMLButtonElement).disabled).toBe(true);
 

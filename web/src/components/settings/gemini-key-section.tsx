@@ -149,7 +149,7 @@ export function GeminiKeySection({
       </div>
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy || apiKey.trim() === ""} onClick={save}>
-          {busy ? "Saving." : metadata.state === "active" && metadata.source === "personal" ? "Replace key" : "Add API key"}
+          {busy ? "Saving…" : metadata.state === "active" && metadata.source === "personal" ? "Replace key" : "Add API key"}
         </Button>
         {metadata.state === "active" && metadata.source === "personal" && (
           <Button variant="outline" disabled={busy} onClick={revoke}>Revoke key</Button>

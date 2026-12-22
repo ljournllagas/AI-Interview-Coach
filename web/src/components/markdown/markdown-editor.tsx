@@ -125,7 +125,7 @@ export function MarkdownEditor({
           aria-busy={saving || undefined}
           onClick={() => void save()}
         >
-          {saving ? "Saving." : saveLabel}
+          {saving ? "Saving…" : saveLabel}
         </Button>
         <Button
           type="button"

@@ -283,7 +283,7 @@ export function DeveloperProfileForm({
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="outline" disabled={saving || !dirty}>
-          {saving ? "Saving." : "Save profile"}
+          {saving ? "Saving…" : "Save profile"}
         </Button>
         {dirty && !saving && (
           <span className="text-xs font-medium text-warning">Unsaved changes</span>
