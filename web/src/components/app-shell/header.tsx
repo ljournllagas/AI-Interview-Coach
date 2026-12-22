@@ -99,7 +99,7 @@ export function Header({
   const title = pageTitle(pathname);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border/80 bg-background/85 px-4 backdrop-blur-xl lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border/80 bg-background/85 px-4 backdrop-blur-xl max-[400px]:gap-1 max-[400px]:px-3 lg:px-8">
       <Button
         variant="ghost"
         size="icon-lg"
@@ -147,7 +147,7 @@ export function Header({
         <span className="hidden max-w-56 truncate text-sm text-text-secondary xl:inline">{email}</span>
         <span
           aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-full border border-primary/25 bg-primary-subtle text-xs font-semibold text-primary"
+          className="grid size-9 shrink-0 place-items-center rounded-full border border-primary/25 bg-primary-subtle text-xs font-semibold text-primary max-[400px]:hidden"
           title={email}
         >
           {initials(email)}

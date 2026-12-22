@@ -88,6 +88,42 @@ describe("AppShell", () => {
     expect(pageShortTitle("/")).toBe("Home");
   });
 
+  it("reserves narrow-header width for every short route title and hides the avatar below 400px", () => {
+    const cases: Array<[string, string]> = [
+      ["/", "Home"],
+      ["/review", "Review"],
+      ["/career-profiles", "Profiles"],
+      ["/study", "Study"],
+      ["/job-descriptions/new", "New job"],
+      ["/interviews", "History"],
+      ["/interviews/123", "Interview"],
+      ["/progress", "Progress"],
+      ["/answers", "Answers"],
+      ["/glossary", "Glossary"],
+      ["/coding", "Coding Lab"],
+      ["/resumes", "Resume"],
+      ["/settings", "Settings"],
+    ];
+
+    for (const [route, short] of cases) {
+      pathnameState.current = route;
+      const view = renderShell();
+      const header = document.querySelector("header") as HTMLElement;
+      const titleSpans = header.querySelectorAll<HTMLSpanElement>("p span");
+      expect(titleSpans[0]?.textContent).toBe(short);
+      expect(titleSpans[0]?.className).toContain("max-[400px]:inline");
+      expect(header.className).toContain("max-[400px]:px-3");
+      expect(header.className).toContain("max-[400px]:gap-1");
+      const avatar = header.querySelector<HTMLSpanElement>('span[title="dev@example.com"]');
+      expect(avatar?.className).toContain("max-[400px]:hidden");
+      expect(screen.getByRole("button", { name: "Open menu" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Search" })).toBeTruthy();
+      expect(screen.getByRole("switch", { name: "Dark theme" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+      view.unmount();
+    }
+  });
+
   it("tablet_rail_and_sidebar_navs_scroll_at_compact_heights_and_keep_settings", () => {
     pathnameState.current = "/glossary";
     render(
