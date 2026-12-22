@@ -345,6 +345,53 @@ describe("GlobalSearch", () => {
     expect(screen.getByRole("option", { name: /Async question/ })).toBeTruthy();
   });
 
+  it("refocuses_the_combobox_after_retry_failure_and_success_so_arrow_keys_keep_working", async () => {
+    const prep = makeItem({
+      id: "p1",
+      type: "prep_question",
+      title: "Async question",
+      deepLink: "/drills?question=p1#prep-bank",
+    });
+    const drill = makeItem({
+      id: "d1",
+      type: "drill",
+      title: "Async drill",
+      deepLink: "/drills?drill=d1",
+    });
+    renderSearch();
+    const input = openWithTrigger();
+    apiFetchMock.mockRejectedValueOnce(new NotReadyError());
+    typeQuery("async");
+    await advance(250);
+    await flushPromises();
+    expect(screen.getByRole("alert")).toBeTruthy();
+
+    const retry = screen.getByRole("button", { name: "Retry" });
+    retry.focus();
+    apiFetchMock.mockRejectedValueOnce(new NotReadyError());
+    fireEvent.click(retry);
+    await flushPromises();
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(document.activeElement).toBe(input);
+    expect(document.activeElement).not.toBe(screen.getByRole("dialog"));
+
+    const secondRetry = screen.getByRole("button", { name: "Retry" });
+    secondRetry.focus();
+    apiFetchMock.mockResolvedValueOnce(makeView([prep, drill]));
+    fireEvent.click(secondRetry);
+    await flushPromises();
+    expect(apiFetchMock).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute("aria-activedescendant")).toBe("search-option-0");
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input.getAttribute("aria-activedescendant")).toBe("search-option-1");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(pushMock).toHaveBeenCalledWith("/drills?drill=d1");
+  });
+
   it("shows_empty_copy_when_no_items_match", async () => {
     renderSearch();
     openWithTrigger();

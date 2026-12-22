@@ -105,6 +105,7 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
   }, []);
   const openRef = useRef(false);
   const restoreFocusRef = useRef(false);
+  const retryFocusRef = useRef(false);
   const epochRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -144,6 +145,7 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
       epochRef.current += 1;
       openRef.current = false;
       restoreFocusRef.current = restoreFocus;
+      retryFocusRef.current = false;
       setOpen(false);
       resetState();
     },
@@ -252,6 +254,13 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
     }
   }, [open]);
 
+  useEffect(() => {
+    if (status === "loading" && retryFocusRef.current) {
+      retryFocusRef.current = false;
+      inputRef.current?.focus();
+    }
+  }, [status]);
+
   useEffect(
     () => () => {
       if (debounceRef.current !== null) clearTimeout(debounceRef.current);
@@ -308,6 +317,7 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
   };
 
   const retry = () => {
+    retryFocusRef.current = true;
     runSearch(query, { type, profile, level });
   };
 
