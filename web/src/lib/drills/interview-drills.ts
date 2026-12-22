@@ -148,6 +148,11 @@ asyncio.run(main())
           publisher: "Microsoft Learn",
           url: "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying",
         },
+        {
+          title: "Loading Related Data",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/ef/core/querying/related-data/",
+        },
       ],
       prompt:
         "An orders endpoint takes two seconds. Entity Framework (EF) Core logs show hundreds of nearly identical structured query language (SQL) queries per request. How do you confirm the N+1 problem and fix it without changing the response shape?",
@@ -1946,14 +1951,14 @@ flowchart LR
       rubricFocus: "Technical Accuracy",
       sources: [
         {
-          title: "Sampling",
+          title: "Metrics",
           publisher: "OpenTelemetry",
-          url: "https://opentelemetry.io/docs/concepts/sampling/",
+          url: "https://opentelemetry.io/docs/concepts/signals/metrics/",
         },
         {
-          title: "Traces",
-          publisher: "OpenTelemetry Documentation",
-          url: "https://opentelemetry.io/docs/concepts/signals/traces/",
+          title: "Metric and label naming",
+          publisher: "Prometheus",
+          url: "https://prometheus.io/docs/practices/naming/",
         },
       ],
       prompt:
@@ -2268,14 +2273,14 @@ flowchart LR
       rubricFocus: "Practical Application",
       sources: [
         {
-          title: "Authorization - OWASP Cheat Sheet Series",
-          publisher: "OWASP",
-          url: "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+          title: "Respond to a compromised email account in Microsoft 365",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/defender-office-365/responding-to-a-compromised-email-account?view=o365-worldwide",
         },
         {
-          title: "Security best practices in IAM - AWS Identity and Access Management",
-          publisher: "Amazon Web Services",
-          url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html",
+          title: "SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile | CSRC",
+          publisher: "NIST",
+          url: "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
         },
       ],
       prompt:
