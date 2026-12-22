@@ -84,6 +84,7 @@ export function ReviewQueueBoard({
   }, [actionError]);
 
   useEffect(() => {
+    if (loading) return;
     const pending = pendingFocusRef.current;
     if (!pending) return;
     pendingFocusRef.current = null;
@@ -96,7 +97,7 @@ export function ReviewQueueBoard({
       const index = Math.min(pending.itemIndex, currentItems.length - 1);
       listRef.current?.querySelectorAll<HTMLElement>("h2")[index]?.focus();
     }
-  }, [queue]);
+  }, [loading, queue]);
 
   const retry = async () => {
     const requestId = ++loadRequestRef.current;
@@ -105,9 +106,11 @@ export function ReviewQueueBoard({
     try {
       const next = await apiFetch<ReviewQueueView>("/api/v1/review");
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
+      pendingFocusRef.current = { itemIndex: 0, failed: false };
       setQueue(normalizeReviewQueue(next));
     } catch {
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
+      pendingFocusRef.current = { itemIndex: 0, failed: true };
       setQueue(null);
     } finally {
       if (mountedRef.current && loadRequestRef.current === requestId) setLoading(false);

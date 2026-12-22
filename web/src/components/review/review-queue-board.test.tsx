@@ -410,6 +410,8 @@ describe("ReviewQueueBoard", () => {
     expect(await screen.findByText("Loading today's review…")).toBeTruthy();
     resolveQueue(queue());
     expect(await screen.findByText("1 due today")).toBeTruthy();
+    const heading = screen.getByRole("heading", { level: 2, name: "Async and concurrency" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/review");
 
     cleanup();
@@ -418,6 +420,37 @@ describe("ReviewQueueBoard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Couldn't load today's review. Try again.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    const alert = screen.getByRole("alert");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
+  });
+
+  it("focuses the empty-state heading after Retry succeeds with an empty queue", async () => {
+    renderBoard(null, { loadFailed: true });
+    apiFetchMock.mockResolvedValueOnce(
+      queue({
+        totalCount: 0,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, total: 0 },
+        items: [],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    const heading = await screen.findByRole("heading", { level: 2, name: "Nothing due today." });
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it("focuses the alert again when Retry fails from the already-empty load-error state", async () => {
+    renderBoard(null, { loadFailed: true });
+    apiFetchMock.mockRejectedValueOnce(new Error("offline"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Couldn't load today's review. Try again.")).toBeTruthy();
+    const alert = screen.getByRole("alert");
+    expect(alert.getAttribute("tabindex")).toBe("-1");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
   });
 
   it("marks reviewed with JSON, disables all buttons, announces from the completion before refetch", async () => {
