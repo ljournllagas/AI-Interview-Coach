@@ -78,7 +78,7 @@ The browser never receives the permanent Gemini API key. The backend creates a s
 
 ### Cloudflare R2
 - Private object storage for original PDF/DOCX files and weekly PostgreSQL backups.
-- Browser-to-R2 direct uploads using short-lived presigned URLs.
+- Browser-to-R2 direct uploads using short-lived presigned URLs. Testing environments serve the upload PUT from the API's same-origin in-memory test-storage endpoint; Production R2 behavior is unchanged.
 - Same bucket with separate prefixes and separate least-privilege credentials:
   - `resumes/`
   - `backups/postgres/`

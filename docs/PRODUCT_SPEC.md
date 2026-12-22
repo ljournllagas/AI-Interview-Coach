@@ -232,7 +232,7 @@ Every Coding Lab challenge includes key-free learning content: visible example t
 ## 9. Document processing
 
 - Accept PDF and DOCX only.
-- Upload directly from browser to private R2 using short-lived presigned URLs issued by the API.
+- Upload directly from browser to private R2 using short-lived presigned URLs issued by the API (Testing environments substitute the same-origin in-memory test-storage endpoint; Production R2 unchanged).
 - Verify extension, MIME type, and file signature; generate random object keys.
 - Extract text/structure locally in .NET using maintained PDF and Open XML libraries.
 - Apply configurable file-size/page-count/parser-time limits; reject encrypted, malformed, or unsupported files with a useful fallback.
