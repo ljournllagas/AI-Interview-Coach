@@ -135,14 +135,16 @@ describe("GlossaryBrowser rendering and filters", () => {
       .map((heading) => heading.textContent);
     expect(relatedHeadings).toEqual(["Related terms", "Related competencies", "Related prep questions"]);
     expect(within(sourceArticle).queryByRole("link", { name: "missing-entry" })).toBeNull();
-    expect(within(sourceArticle).getByRole("link", { name: "Beta Target" }).getAttribute("href")).toBe(
-      "/glossary#target-entry",
+    const relatedTermLink = within(sourceArticle).getByRole("link", { name: "Beta Target" });
+    expect(relatedTermLink.getAttribute("href")).toBe("/glossary#target-entry");
+    expect(relatedTermLink.className).toContain("min-w-11");
+    const relatedCompetencyLink = within(sourceArticle).getByRole("link", {
+      name: /Alpha competency/,
+    });
+    expect(relatedCompetencyLink.getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/dotnet.alpha",
     );
-    expect(
-      within(sourceArticle).getByRole("link", { name: /Alpha competency — \.NET Backend Engineer/ }).getAttribute(
-        "href",
-      ),
-    ).toBe("/career-profiles/dotnet-backend-engineer/competencies/dotnet.alpha");
+    expect(relatedCompetencyLink.className).toContain("min-w-11");
 
     const questionItems = within(sourceArticle).getAllByRole("listitem").slice(-2);
     expect(questionItems.map((item) => item.textContent)).toEqual([
@@ -154,6 +156,7 @@ describe("GlossaryBrowser rendering and filters", () => {
     expect(seniorItem.firstElementChild?.textContent).toBe("Senior");
     const questionLink = within(seniorItem).getByRole("link", { name: "Second List<T> question?" });
     expect(questionLink.getAttribute("href")).toBe("/drills?q=q-two#prep-bank");
+    expect(questionLink.className).toContain("min-w-11");
     expect(seniorItem.textContent).not.toContain("`");
 
     const targetArticle = container.querySelector("#target-entry") as HTMLElement;
@@ -166,6 +169,8 @@ describe("GlossaryBrowser rendering and filters", () => {
   it("searches term, alias and definition case-insensitively but not example text", () => {
     render(<GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />);
     const search = screen.getByLabelText("Search glossary") as HTMLInputElement;
+    expect(search.placeholder).toBe("Search terms, aliases, definitions");
+    expect(search.parentElement?.className).toContain("sm:col-span-2");
 
     fireEvent.change(search, { target: { value: "SHARED" } });
     expect(screen.getByRole("status").textContent).toBe("Showing 2 of 2 terms.");

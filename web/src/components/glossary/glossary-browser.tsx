@@ -405,7 +405,7 @@ export function GlossaryBrowser({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-3 rounded-panel border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
           <label htmlFor="glossary-search" className="text-sm font-medium text-text-primary">
             Search glossary
           </label>
@@ -415,7 +415,7 @@ export function GlossaryBrowser({
             maxLength={100}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search terms, aliases and definitions"
+            placeholder="Search terms, aliases, definitions"
             className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           />
         </div>
@@ -762,7 +762,7 @@ export function GlossaryBrowser({
                               <Link
                                 href={`/glossary#${related.id}`}
                                 onClick={(event) => handleRelatedTermClick(event, related.id)}
-                                className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
+                                className="inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
                               >
                                 {related.term}
                               </Link>
@@ -779,7 +779,7 @@ export function GlossaryBrowser({
                             <li key={`${related.profileKey}:${related.competencyKey}`}>
                               <Link
                                 href={related.deepLink}
-                                className="inline-flex min-h-11 flex-wrap items-center gap-x-1.5 text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
+                                className="inline-flex min-h-11 min-w-11 flex-wrap items-center gap-x-1.5 text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
                               >
                                 {related.competencyDisplayName} — {related.profileDisplayName}
                               </Link>
@@ -804,7 +804,7 @@ export function GlossaryBrowser({
                               </span>
                               <Link
                                 href={related.deepLink}
-                                className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
+                                className="inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
                               >
                                 {stripInlineCodeDelimiters(related.question)}
                               </Link>

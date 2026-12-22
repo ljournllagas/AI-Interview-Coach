@@ -323,7 +323,7 @@ export function AnswerLibraryBrowser({
       </div>
 
       <div className="grid gap-3 rounded-panel border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
           <label htmlFor="answer-library-search" className="text-sm font-medium text-text-primary">
             Search answers
           </label>
@@ -333,7 +333,7 @@ export function AnswerLibraryBrowser({
             maxLength={100}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search questions, answers and challenges"
+            placeholder="Search answers and questions"
             className="field-input min-h-11"
           />
         </div>
