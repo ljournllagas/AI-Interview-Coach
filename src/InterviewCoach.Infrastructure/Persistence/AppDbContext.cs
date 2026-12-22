@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Reflection;
 using InterviewCoach.Application.Auth;
 using InterviewCoach.Domain.Ai;
+using InterviewCoach.Domain.AnswerCoach;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.Coding;
@@ -149,6 +150,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<ReviewCompletion> ReviewCompletions => Set<ReviewCompletion>();
 
     public DbSet<GlossaryTermProgress> GlossaryTermProgresses => Set<GlossaryTermProgress>();
+
+    public DbSet<AnswerCoachEvaluation> AnswerCoachEvaluations => Set<AnswerCoachEvaluation>();
 
     public DbSet<InterviewTurnHint> InterviewTurnHints => Set<InterviewTurnHint>();
 
