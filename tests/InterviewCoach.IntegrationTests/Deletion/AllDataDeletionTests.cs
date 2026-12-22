@@ -151,6 +151,25 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
                 CreatedAt = progressNow,
                 UpdatedAt = progressNow,
             });
+            db.StudyLessons.Add(new StudyLesson
+            {
+                Id = Guid.NewGuid(),
+                StudyWorkspaceId = studyWorkspace.Id,
+                LessonNumber = 1,
+                Title = "Stored lesson",
+                MissionTie = "Tie.",
+                OneWin = "Win.",
+                BodyMarkdown = "Body.",
+                Citations = "[]",
+                FollowUpReminder = "Reminder.",
+                Quiz = "[]",
+                ExplainBack = """[{"id":"e1","prompt":"Prompt","keyPoints":["A","B"],"modelAnswer":"Answer","citations":[]}]""",
+                PromptVersion = "study-lesson-4",
+                ModelId = "test-reasoning",
+                InputHash = new string('c', 64),
+                CreatedAt = progressNow,
+                UpdatedAt = progressNow,
+            });
             await SeedJobDescriptionAsync(db, Hash('a'));
             resumeId = await SeedResumeAsync(db, Hash('b'));
             await SeedCacheAsync(db, "resume", Hash('b'));
@@ -239,6 +258,7 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.False(await check.LearningPlanItems.AnyAsync(Ct));
         Assert.False(await check.StudyWorkspaces.AnyAsync(Ct));
         Assert.False(await check.StudyResources.AnyAsync(Ct));
+        Assert.False(await check.StudyLessons.AnyAsync(Ct));
         Assert.False(await check.LearningRecommendationSources.AnyAsync(Ct));
         Assert.False(await check.CodingAttempts.AnyAsync(Ct));
         Assert.False(await check.InterviewDrillProgress.AnyAsync(Ct));

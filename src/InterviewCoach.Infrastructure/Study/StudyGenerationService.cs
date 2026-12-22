@@ -125,6 +125,7 @@ public sealed class StudyGenerationService(
             Citations = JsonSerializer.Serialize(normalized.Citations, JsonOptions),
             FollowUpReminder = normalized.FollowUpReminder,
             Quiz = JsonSerializer.Serialize(normalized.Quiz, JsonOptions),
+            ExplainBack = JsonSerializer.Serialize(normalized.ExplainBack, JsonOptions),
             PromptVersion = StudyPrompts.LessonPromptVersion,
             ModelId = result.ModelId,
             InputHash = inputHash,

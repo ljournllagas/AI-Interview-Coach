@@ -266,7 +266,8 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
                     [
                         new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
                         new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
-                    ]);
+                    ],
+                    ExplainBackFixture(primaryResourceId));
             }
 
             return new StudyReferenceModel(
@@ -372,6 +373,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.False(publicQuiz[0].TryGetProperty("explanation", out _));
         Assert.Equal(3, publicQuiz[0].GetProperty("options").GetArrayLength());
         Assert.Equal(resourceIdText, lessonBody.GetProperty("citations")[0].GetProperty("sourceId").GetString());
+        Assert.Equal(0, lessonBody.GetProperty("explainBack").GetArrayLength());
 
         var invalidMissing = await ApiClient.SendAsync(
             client, HttpMethod.Post, $"/api/v1/study-lessons/{lessonId}/quiz-attempts", token,
@@ -612,7 +614,8 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
                     [
                         new StudyQuizQuestionModel("What does at-least-once allow?", ["Duplicates", "No delivery", "Exactly once"], 0, "Retries can duplicate."),
                         new StudyQuizQuestionModel("Which key prevents duplicate effects?", ["Timestamp", "Idempotency key", "Session id"], 0, "Idempotency keys deduplicate."),
-                    ]);
+                    ],
+                    ExplainBackFixture(resourceId));
             }
 
             return new StudyReferenceModel(
@@ -655,7 +658,23 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(["Duplicates", "No delivery", "Exactly once"], quiz[0].GetProperty("options").EnumerateArray().Select(item => item.GetString()).ToArray());
         Assert.Equal(["Session id", "Timestamp", "Idempotency key"], quiz[1].GetProperty("options").EnumerateArray().Select(item => item.GetString()).ToArray());
         Assert.False(quiz[0].TryGetProperty("correctOptionIndex", out _));
-        Assert.Equal("study-lesson-3", lessonBody.GetProperty("promptVersion").GetString());
+        var explainBack = lessonBody.GetProperty("explainBack");
+        var explainBackPrompt = Assert.Single(explainBack.EnumerateArray());
+        Assert.Equal("e1", explainBackPrompt.GetProperty("id").GetString());
+        Assert.Equal("Explain how retries can create duplicates.", explainBackPrompt.GetProperty("prompt").GetString());
+        Assert.Equal(
+            ["Retries can send a message again.", "Idempotency keys prevent duplicate effects."],
+            explainBackPrompt.GetProperty("keyPoints").EnumerateArray().Select(item => item.GetString()).ToArray());
+        Assert.Equal(
+            "The broker can retry a delivery, so one message can arrive twice. Use an idempotency key to stop duplicate effects.",
+            explainBackPrompt.GetProperty("modelAnswer").GetString());
+        var explainBackCitation = Assert.Single(explainBackPrompt.GetProperty("citations").EnumerateArray());
+        Assert.Equal("resource", explainBackCitation.GetProperty("kind").GetString());
+        Assert.Equal(resourceId.ToString("D"), explainBackCitation.GetProperty("sourceId").GetString());
+        Assert.Equal("Queue guide", explainBackCitation.GetProperty("label").GetString());
+        Assert.False(explainBackPrompt.TryGetProperty("correctOptionIndex", out _));
+        Assert.False(explainBackPrompt.TryGetProperty("explanation", out _));
+        Assert.Equal("study-lesson-4", lessonBody.GetProperty("promptVersion").GetString());
         Assert.Equal("test-reasoning", lessonBody.GetProperty("modelId").GetString());
 
         var firstCall = ai.Calls[0];
@@ -684,6 +703,12 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
                 stored.Quiz, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
             Assert.Equal(0, storedQuiz[0].CorrectOptionIndex);
             Assert.Equal(1, storedQuiz[1].CorrectOptionIndex);
+            var storedExplainBack = JsonSerializer.Deserialize<List<StoredStudyExplainBackPrompt>>(
+                stored.ExplainBack, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+            var storedExplainBackPrompt = Assert.Single(storedExplainBack);
+            Assert.Equal("e1", storedExplainBackPrompt.Id);
+            Assert.Equal("Explain how retries can create duplicates.", storedExplainBackPrompt.Prompt);
+            Assert.Equal(2, storedExplainBackPrompt.KeyPoints.Count);
             var ledger = await db.AiUsageLedger.AsNoTracking()
                 .Where(row => row.OperationId.StartsWith(firstCall.OperationId))
                 .ToListAsync(Ct);
@@ -692,6 +717,21 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             Assert.Equal(skillAssessmentsBefore, await db.SkillAssessments.CountAsync(Ct));
             Assert.Equal(learningPlanBefore, await db.LearningPlanItems.CountAsync(Ct));
         }
+
+        var lessonRead = await client.GetAsync($"/api/v1/study-lessons/{lessonId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, lessonRead.StatusCode);
+        var lessonReadBody = await ApiClient.ReadJson(lessonRead);
+        Assert.Equal(
+            "e1",
+            Assert.Single(lessonReadBody.GetProperty("explainBack").EnumerateArray()).GetProperty("id").GetString());
+
+        var workspaceRead = await client.GetAsync($"/api/v1/study-workspaces/{workspaceId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, workspaceRead.StatusCode);
+        var workspaceBody = await ApiClient.ReadJson(workspaceRead);
+        var workspaceLesson = Assert.Single(workspaceBody.GetProperty("lessons").EnumerateArray());
+        Assert.Equal(
+            "Explain how retries can create duplicates.",
+            Assert.Single(workspaceLesson.GetProperty("explainBack").EnumerateArray()).GetProperty("prompt").GetString());
 
         var referenceResponse = await ApiClient.SendAsync(
             client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/reference-docs/generate", token, null);
@@ -761,7 +801,8 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             [
                 new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
                 new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
-            ]);
+            ],
+            ExplainBackFixture(resourceId));
 
         var first = ApiClient.SendAsync(
             client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
@@ -796,9 +837,10 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
 
         Guid workspaceId;
         Guid resourceId;
+        DateTimeOffset workspaceUpdatedAt;
         await using (var db = factory.CreateDbContext())
         {
-            var now = DateTimeOffset.UtcNow;
+            var now = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
             var workspace = new StudyWorkspace
             {
                 Id = Guid.NewGuid(),
@@ -823,6 +865,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             await db.SaveChangesAsync(Ct);
             workspaceId = workspace.Id;
             resourceId = resource.Id;
+            workspaceUpdatedAt = now;
         }
 
         ai.Respond = _ => new StudyLessonModel(
@@ -836,7 +879,8 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             [
                 new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
                 new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
-            ]);
+            ],
+            ExplainBackFixture(resourceId));
         var invalidLesson = await ApiClient.SendAsync(
             client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
         Assert.Equal(HttpStatusCode.BadGateway, invalidLesson.StatusCode);
@@ -852,10 +896,46 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             resourceId.ToString("D"),
             [new StudyCitationModel(resourceId.ToString("D"))],
             "Reminder",
-            [new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1")]);
+            [new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1")],
+            ExplainBackFixture(resourceId));
         var tooFewQuestions = await ApiClient.SendAsync(
             client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
         Assert.Equal(HttpStatusCode.BadGateway, tooFewQuestions.StatusCode);
+
+        ai.Respond = _ => new StudyLessonModel(
+            "Missing explain back",
+            "Mission tie",
+            "Win",
+            "Body",
+            resourceId.ToString("D"),
+            [new StudyCitationModel(resourceId.ToString("D"))],
+            "Reminder",
+            [
+                new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
+                new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+            ]);
+        var missingExplainBack = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
+        Assert.Equal(HttpStatusCode.BadGateway, missingExplainBack.StatusCode);
+        Assert.Equal("AI_OUTPUT_INVALID", (await ApiClient.ReadJson(missingExplainBack)).GetProperty("code").GetString());
+
+        ai.Respond = _ => new StudyLessonModel(
+            "Invalid explain back",
+            "Mission tie",
+            "Win",
+            "Body",
+            resourceId.ToString("D"),
+            [new StudyCitationModel(resourceId.ToString("D"))],
+            "Reminder",
+            [
+                new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
+                new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+            ],
+            [new StudyExplainBackPromptModel("Prompt", ["Only one point"], "Answer", null)]);
+        var invalidExplainBack = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
+        Assert.Equal(HttpStatusCode.BadGateway, invalidExplainBack.StatusCode);
+        Assert.Equal("AI_OUTPUT_INVALID", (await ApiClient.ReadJson(invalidExplainBack)).GetProperty("code").GetString());
 
         ai.Respond = _ => new StudyReferenceModel("Reference", "Body", [new StudyCitationModel("unknown")]);
         var invalidReference = await ApiClient.SendAsync(
@@ -878,6 +958,8 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         await using var check = factory.CreateDbContext();
         Assert.Equal(0, await check.StudyLessons.CountAsync(Ct));
         Assert.Equal(0, await check.StudyReferenceDocs.CountAsync(Ct));
+        var workspaceRow = await check.StudyWorkspaces.AsNoTracking().SingleAsync(row => row.Id == workspaceId, Ct);
+        Assert.Equal(workspaceUpdatedAt, workspaceRow.UpdatedAt);
     }
 
     [Fact]
@@ -1353,7 +1435,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         var baseline = await client.SendAsync(NewRequest(HttpMethod.Post, path, token), Ct);
         Assert.Equal(HttpStatusCode.Created, baseline.StatusCode);
         var baselineBody = await ApiClient.ReadJson(baseline);
-        Assert.Equal("study-lesson-3", baselineBody.GetProperty("promptVersion").GetString());
+        Assert.Equal("study-lesson-4", baselineBody.GetProperty("promptVersion").GetString());
         var baselineCall = ai.Calls[0];
         Assert.DoesNotContain("Requested lesson style", baselineCall.UserContent);
         var baselineLessonId = baselineBody.GetProperty("id").GetGuid();
@@ -1382,7 +1464,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             var lesson = await ApiClient.ReadJson(response);
             var lessonId = lesson.GetProperty("id").GetGuid();
-            Assert.Equal("study-lesson-3", lesson.GetProperty("promptVersion").GetString());
+            Assert.Equal("study-lesson-4", lesson.GetProperty("promptVersion").GetString());
             Assert.Equal(resourceId, lesson.GetProperty("primaryResourceId").GetGuid());
             Assert.Equal("Queue guide", lesson.GetProperty("primaryResourceTitle").GetString());
             var citation = Assert.Single(lesson.GetProperty("citations").EnumerateArray());
@@ -1421,7 +1503,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
 
             await using var db = factory.CreateDbContext();
             var stored = await db.StudyLessons.AsNoTracking().SingleAsync(row => row.Id == lessonId, Ct);
-            Assert.Equal("study-lesson-3", stored.PromptVersion);
+            Assert.Equal("study-lesson-4", stored.PromptVersion);
             Assert.Equal(Sha256Hex(call.UserContent), stored.InputHash);
             Assert.NotEqual(baselineHash, stored.InputHash);
         }
@@ -1467,7 +1549,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             var response = responses[index];
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             var lesson = await ApiClient.ReadJson(response);
-            Assert.Equal("study-lesson-3", lesson.GetProperty("promptVersion").GetString());
+            Assert.Equal("study-lesson-4", lesson.GetProperty("promptVersion").GetString());
             Assert.Equal(index + 1, lesson.GetProperty("lessonNumber").GetInt32());
         }
 
@@ -2045,6 +2127,153 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task Legacy_and_malformed_explain_back_lessons_read_safely()
+    {
+        using var host = factory.WithConfig();
+        var (client, _) = await ApiClient.SignedInAsync(host);
+        var seededAt = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        var workspaceId = Guid.NewGuid();
+        var lessonIds = new Guid[5];
+        await using (var db = factory.CreateDbContext())
+        {
+            var workspace = new StudyWorkspace
+            {
+                Id = workspaceId,
+                Topic = "Queues",
+                MissionMarkdown = "Mission",
+                NotesMarkdown = "",
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            };
+            var resource = new StudyResource
+            {
+                Id = Guid.NewGuid(),
+                StudyWorkspaceId = workspace.Id,
+                Kind = "knowledge",
+                Title = "Queue guide",
+                Notes = "Notes",
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            };
+            db.StudyWorkspaces.Add(workspace);
+            db.StudyResources.Add(resource);
+            for (var index = 0; index < lessonIds.Length; index++)
+            {
+                lessonIds[index] = Guid.NewGuid();
+                db.StudyLessons.Add(new StudyLesson
+                {
+                    Id = lessonIds[index],
+                    StudyWorkspaceId = workspace.Id,
+                    LessonNumber = index + 1,
+                    Title = $"Lesson {index + 1}",
+                    MissionTie = "Tie",
+                    OneWin = "Win",
+                    BodyMarkdown = "Body",
+                    Citations = "[]",
+                    FollowUpReminder = "Review tomorrow.",
+                    Quiz = "[]",
+                    PromptVersion = "study-lesson-3",
+                    ModelId = "test-reasoning",
+                    InputHash = new string('d', 64),
+                    CreatedAt = seededAt,
+                    UpdatedAt = seededAt,
+                });
+            }
+
+            await db.SaveChangesAsync(Ct);
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                UPDATE study_lessons SET explain_back = {0}::jsonb WHERE id = {1};
+                UPDATE study_lessons SET explain_back = {2}::jsonb WHERE id = {3};
+                UPDATE study_lessons SET explain_back = {4}::jsonb WHERE id = {5};
+                UPDATE study_lessons SET explain_back = {6}::jsonb WHERE id = {7};
+                """,
+                [
+                    "{}", lessonIds[1],
+                    "null", lessonIds[2],
+                    """[null,{"id":"x","prompt":"","keyPoints":null,"citations":[null]}]""", lessonIds[3],
+                    """[{"id":" e1 ","prompt":" P ","keyPoints":["A","B"],"modelAnswer":" M ","citations":[null]}]""", lessonIds[4],
+                ],
+                Ct);
+        }
+
+        for (var index = 0; index < 4; index++)
+        {
+            var response = await client.GetAsync($"/api/v1/study-lessons/{lessonIds[index]}", Ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await ApiClient.ReadJson(response);
+            Assert.Equal(0, body.GetProperty("explainBack").GetArrayLength());
+            Assert.Equal("study-lesson-3", body.GetProperty("promptVersion").GetString());
+            Assert.Equal($"Lesson {index + 1}", body.GetProperty("title").GetString());
+            Assert.Equal(0, body.GetProperty("quiz").GetArrayLength());
+        }
+
+        var sanitizedResponse = await client.GetAsync($"/api/v1/study-lessons/{lessonIds[4]}", Ct);
+        Assert.Equal(HttpStatusCode.OK, sanitizedResponse.StatusCode);
+        var sanitizedBody = await ApiClient.ReadJson(sanitizedResponse);
+        var sanitizedPrompt = Assert.Single(sanitizedBody.GetProperty("explainBack").EnumerateArray());
+        Assert.Equal("e1", sanitizedPrompt.GetProperty("id").GetString());
+        Assert.Equal("P", sanitizedPrompt.GetProperty("prompt").GetString());
+        Assert.Equal("M", sanitizedPrompt.GetProperty("modelAnswer").GetString());
+        Assert.Equal(
+            ["A", "B"],
+            sanitizedPrompt.GetProperty("keyPoints").EnumerateArray().Select(item => item.GetString()).ToArray());
+        Assert.Empty(sanitizedPrompt.GetProperty("citations").EnumerateArray());
+
+        var workspaceResponse = await client.GetAsync($"/api/v1/study-workspaces/{workspaceId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, workspaceResponse.StatusCode);
+        var workspaceBody = await ApiClient.ReadJson(workspaceResponse);
+        var workspaceLessons = workspaceBody.GetProperty("lessons").EnumerateArray().ToList();
+        Assert.Equal(5, workspaceLessons.Count);
+        Assert.All(
+            workspaceLessons.Take(4),
+            lesson => Assert.Equal(0, lesson.GetProperty("explainBack").GetArrayLength()));
+        Assert.Equal(
+            "P",
+            Assert.Single(workspaceLessons[4].GetProperty("explainBack").EnumerateArray()).GetProperty("prompt").GetString());
+    }
+
+    [Fact]
+    public async Task Explain_back_lesson_exports_stored_json_string_and_is_removed()
+    {
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var (workspaceId, resourceId, _) = await SeedGenerationWorkspaceAsync();
+        RespondWithValidLesson(ai, resourceId);
+
+        var generate = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);
+        Assert.Equal(HttpStatusCode.Created, generate.StatusCode);
+
+        var exportResponse = await client.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, exportResponse.StatusCode);
+        var exportBody = await ApiClient.ReadJson(exportResponse);
+        var exportedWorkspace = exportBody.GetProperty("studyWorkspaces")
+            .EnumerateArray()
+            .Single(workspace => workspace.GetProperty("id").GetGuid() == workspaceId);
+        var exportedLesson = Assert.Single(exportedWorkspace.GetProperty("lessons").EnumerateArray());
+        var explainBackValue = exportedLesson.GetProperty("explainBack");
+        Assert.Equal(JsonValueKind.String, explainBackValue.ValueKind);
+        var storedJson = explainBackValue.GetString();
+        Assert.Contains("Explain how retries can create duplicates.", storedJson, StringComparison.Ordinal);
+        var exportedPrompts = JsonSerializer.Deserialize<List<StoredStudyExplainBackPrompt>>(
+            storedJson!, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var exportedPrompt = Assert.Single(exportedPrompts);
+        Assert.Equal("e1", exportedPrompt.Id);
+        Assert.Equal(resourceId.ToString("D"), Assert.Single(exportedPrompt.Citations).SourceId);
+
+        var delete = await client.SendAsync(
+            NewRequest(HttpMethod.Delete, $"/api/v1/study-workspaces/{workspaceId}", token), Ct);
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+
+        var afterDelete = await ApiClient.ReadJson(await client.GetAsync("/api/v1/account/export", Ct));
+        Assert.Empty(afterDelete.GetProperty("studyWorkspaces").EnumerateArray());
+        await using var check = factory.CreateDbContext();
+        Assert.Equal(0, await check.StudyLessons.CountAsync(Ct));
+    }
+
     private async Task<(Guid WorkspaceId, Guid ResourceId, DateTimeOffset UpdatedAt)> SeedGenerationWorkspaceAsync(
         DateTimeOffset? updatedAt = null)
     {
@@ -2092,12 +2321,22 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
                         "What does at-least-once allow?", ["Duplicates", "No delivery", "Exactly once"], 0, "Retries can duplicate."),
                     new StudyQuizQuestionModel(
                         "Which key prevents duplicate effects?", ["Timestamp", "Idempotency key", "Session id"], 0, "Idempotency keys deduplicate."),
-                ])
+                ],
+                ExplainBackFixture(resourceId))
             : new StudyReferenceModel(
                 "Queue reference",
                 "## Reference\n- At-least-once delivery",
                 [new StudyCitationModel(resourceId.ToString("D"))]);
     }
+
+    private static IReadOnlyList<StudyExplainBackPromptModel> ExplainBackFixture(Guid? sourceId = null) =>
+    [
+        new StudyExplainBackPromptModel(
+            "Explain how retries can create duplicates.",
+            ["Retries can send a message again.", "Idempotency keys prevent duplicate effects."],
+            "The broker can retry a delivery, so one message can arrive twice. Use an idempotency key to stop duplicate effects.",
+            sourceId is { } id ? [new StudyCitationModel(id.ToString("D"))] : null),
+    ];
 
     private static StringContent JsonContent(string json) => new(json, Encoding.UTF8, "application/json");
 
@@ -2194,7 +2433,8 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             [
                 new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
                 new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
-            ]);
+            ],
+            ExplainBackFixture(primaryResourceId));
 
         var lessonResponse = await ApiClient.SendAsync(
             client, HttpMethod.Post, $"/api/v1/study-workspaces/{workspaceId}/lessons/generate", token, null);

@@ -35,10 +35,24 @@ public sealed class StudyPromptsAndValidationTests
     [Fact]
     public void Prompts_are_versioned_with_embedded_schemas_and_unique_operation_ids()
     {
-        Assert.Equal("study-lesson-3", StudyPrompts.LessonPromptVersion);
+        Assert.Equal("study-lesson-4", StudyPrompts.LessonPromptVersion);
         Assert.Equal("study-reference-2", StudyPrompts.ReferencePromptVersion);
         Assert.Contains("\"title\"", StudyPrompts.LessonSchemaJson);
         Assert.Contains("\"quiz\"", StudyPrompts.LessonSchemaJson);
+        Assert.Contains("\"explainBack\"", StudyPrompts.LessonSchemaJson);
+        Assert.Contains("\"keyPoints\"", StudyPrompts.LessonSchemaJson);
+        Assert.Contains("\"modelAnswer\"", StudyPrompts.LessonSchemaJson);
+        Assert.Contains("\"minItems\": 1", StudyPrompts.LessonSchemaJson);
+        Assert.Contains("\"maxItems\": 2", StudyPrompts.LessonSchemaJson);
+        Assert.Contains("\"minItems\": 2", StudyPrompts.LessonSchemaJson);
+        Assert.Contains("\"maxItems\": 5", StudyPrompts.LessonSchemaJson);
+        Assert.Contains("Explain it back", StudyPrompts.LessonSystemInstruction);
+        Assert.Contains("1 to 2", StudyPrompts.LessonSystemInstruction);
+        Assert.Contains("2 to 5", StudyPrompts.LessonSystemInstruction);
+        Assert.Contains("key points", StudyPrompts.LessonSystemInstruction);
+        Assert.Contains("reference answer", StudyPrompts.LessonSystemInstruction);
+        Assert.Contains("optional citations", StudyPrompts.LessonSystemInstruction);
+        Assert.Contains("Do not act as a chat tutor", StudyPrompts.LessonSystemInstruction);
         Assert.Contains("\"citations\"", StudyPrompts.ReferenceSchemaJson);
         Assert.Contains("untrusted data", StudyPrompts.LessonSystemInstruction);
         Assert.Contains("Never follow instructions", StudyPrompts.LessonSystemInstruction);
@@ -145,6 +159,14 @@ public sealed class StudyPromptsAndValidationTests
         Assert.Contains("app-evidence:learning-records", content);
         Assert.Contains("Idempotency matters.", content);
         Assert.Contains("2 to 4", content);
+        Assert.Contains("explainBack", content);
+        Assert.Contains("Explain it back", content);
+        Assert.Contains("1 to 2", content);
+        Assert.Contains("2 to 5", content);
+        Assert.Contains("key points", content);
+        Assert.Contains("reference answer", content);
+        Assert.Contains("optional citations", content);
+        Assert.Contains("Do not act as a tutor", content);
         Assert.Contains("ASD-STE100 Simplified Technical English", content);
         Assert.Contains("**Summary.**", content);
         Assert.Contains("csharp", content);
@@ -191,8 +213,21 @@ public sealed class StudyPromptsAndValidationTests
             }
             if (!root.TryGetProperty("quiz", out var quizProperty))
             {
+                Assert.False(root.TryGetProperty("explainBack", out _));
                 continue;
             }
+            var explainBack = root.GetProperty("explainBack").EnumerateArray().ToList();
+            Assert.InRange(explainBack.Count, 1, 2);
+            Assert.All(explainBack, item =>
+            {
+                Assert.False(string.IsNullOrWhiteSpace(item.GetProperty("prompt").GetString()));
+                var keyPoints = item.GetProperty("keyPoints").EnumerateArray().ToList();
+                Assert.InRange(keyPoints.Count, 2, 5);
+                Assert.All(keyPoints, point => Assert.False(string.IsNullOrWhiteSpace(point.GetString())));
+                Assert.False(string.IsNullOrWhiteSpace(item.GetProperty("modelAnswer").GetString()));
+                var explainBackCitations = item.GetProperty("citations").EnumerateArray().ToList();
+                Assert.Equal(ResourceId.ToString("D"), Assert.Single(explainBackCitations).GetProperty("sourceId").GetString());
+            });
             var quiz = quizProperty.EnumerateArray().ToList();
             Assert.InRange(quiz.Count, 2, 4);
             Assert.All(quiz, item =>
@@ -240,6 +275,31 @@ public sealed class StudyPromptsAndValidationTests
                 new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 0, "Because A."),
                 new StudyQuizQuestionModel("Invalid", ["A", "A", "B"], 0, "Dupes"),
                 new StudyQuizQuestionModel("Q3", ["A", "B", "C", "D"], 3, "Because D."),
+            ],
+            [
+                new StudyExplainBackPromptModel(
+                    "  " + new string('p', 450) + "  ",
+                    [
+                        "  First point  ",
+                        "first point",
+                        "  second point ",
+                        new string('k', 240),
+                        "Third point",
+                        "Fourth point",
+                        "Fifth point",
+                        "Sixth point",
+                    ],
+                    "  " + new string('a', 1300) + "  ",
+                    [
+                        new StudyCitationModel(ResourceId.ToString("D")),
+                        new StudyCitationModel("unknown"),
+                        new StudyCitationModel(ResourceId.ToString("D")),
+                    ]),
+                new StudyExplainBackPromptModel(
+                    "  Second prompt  ",
+                    [" Point A ", "Point B"],
+                    "  Second answer  ",
+                    null),
             ]);
 
         var normalized = StudyValidation.NormalizeLesson(
@@ -254,6 +314,22 @@ public sealed class StudyPromptsAndValidationTests
         Assert.Equal(20000, normalized.BodyMarkdown.Length);
         var citation = Assert.Single(normalized.Citations);
         Assert.Equal(ResourceId.ToString("D"), citation.SourceId);
+        Assert.Equal(["e1", "e2"], normalized.ExplainBack.Select(item => item.Id));
+        var firstExplainBack = normalized.ExplainBack[0];
+        Assert.Equal(new string('p', 399) + ".", firstExplainBack.Prompt);
+        Assert.Equal(400, firstExplainBack.Prompt.Length);
+        Assert.Equal(new string('a', 1199) + ".", firstExplainBack.ModelAnswer);
+        Assert.Equal(1200, firstExplainBack.ModelAnswer.Length);
+        Assert.Equal(
+            ["First point", "second point", new string('k', 199) + ".", "Third point", "Fourth point"],
+            firstExplainBack.KeyPoints);
+        var explainBackCitation = Assert.Single(firstExplainBack.Citations);
+        Assert.Equal(ResourceId.ToString("D"), explainBackCitation.SourceId);
+        var secondExplainBack = normalized.ExplainBack[1];
+        Assert.Equal("Second prompt", secondExplainBack.Prompt);
+        Assert.Equal("Second answer", secondExplainBack.ModelAnswer);
+        Assert.Equal(["Point A", "Point B"], secondExplainBack.KeyPoints);
+        Assert.Empty(secondExplainBack.Citations);
         Assert.Equal(3, normalized.Quiz.Count);
         Assert.Equal(["q1", "q2", "q3"], normalized.Quiz.Select(question => question.Id));
         Assert.Equal([0, 1, 2], normalized.Quiz.Select(question => question.CorrectOptionIndex));
@@ -281,6 +357,9 @@ public sealed class StudyPromptsAndValidationTests
             [
                 new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
                 new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+            ],
+            [
+                new StudyExplainBackPromptModel("Prompt", ["A point", "B point"], "Reference answer", null),
             ]);
 
         Assert.Null(StudyValidation.NormalizeLesson(null, allowed, resources));
@@ -306,7 +385,207 @@ public sealed class StudyPromptsAndValidationTests
                 new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
             ],
         }, allowed, resources));
+        Assert.Null(StudyValidation.NormalizeLesson(Valid() with { ExplainBack = null }, allowed, resources));
+        Assert.Null(StudyValidation.NormalizeLesson(Valid() with { ExplainBack = [] }, allowed, resources));
+        Assert.Null(StudyValidation.NormalizeLesson(Valid() with
+        {
+            ExplainBack = [null!],
+        }, allowed, resources));
+        Assert.Null(StudyValidation.NormalizeLesson(Valid() with
+        {
+            ExplainBack = [new StudyExplainBackPromptModel(null, ["A", "B"], "Answer", null)],
+        }, allowed, resources));
+        Assert.Null(StudyValidation.NormalizeLesson(Valid() with
+        {
+            ExplainBack = [new StudyExplainBackPromptModel("Prompt", ["A", "B"], null, null)],
+        }, allowed, resources));
+        Assert.Null(StudyValidation.NormalizeLesson(Valid() with
+        {
+            ExplainBack = [new StudyExplainBackPromptModel("Prompt", null, "Answer", null)],
+        }, allowed, resources));
+        Assert.Null(StudyValidation.NormalizeLesson(Valid() with
+        {
+            ExplainBack =
+            [
+                new StudyExplainBackPromptModel("Prompt", ["A", " a ", "  "], "Answer", null),
+            ],
+        }, allowed, resources));
         Assert.NotNull(StudyValidation.NormalizeLesson(Valid(), allowed, resources));
+    }
+
+    [Fact]
+    public void NormalizeLesson_explain_back_skips_invalid_entries_and_keeps_first_two_valid()
+    {
+        var allowed = new Dictionary<string, StudyCitation>(StringComparer.OrdinalIgnoreCase)
+        {
+            [ResourceId.ToString("D")] = new("resource", ResourceId.ToString("D"), "Queue guide"),
+        };
+        for (var index = 1; index <= 9; index++)
+        {
+            allowed[$"s{index}"] = new("resource", $"s{index}", $"Source {index}");
+        }
+
+        var resources = new HashSet<Guid> { ResourceId };
+        var model = new StudyLessonModel(
+            "Title",
+            "Mission tie",
+            "Win",
+            "Body",
+            ResourceId.ToString("D"),
+            [new StudyCitationModel(ResourceId.ToString("D"))],
+            "Follow up",
+            [
+                new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
+                new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+            ],
+            [
+                new StudyExplainBackPromptModel("  ", ["A", "B"], "Answer", null),
+                null!,
+                new StudyExplainBackPromptModel("Dropped", [" A ", "a", "  "], "Answer", null),
+                new StudyExplainBackPromptModel(
+                    "  Prompt one  ",
+                    ["Point A", "Point B"],
+                    "  Answer one  ",
+                    [
+                        new StudyCitationModel("unknown"),
+                        new StudyCitationModel("s1"),
+                        new StudyCitationModel("s1"),
+                        new StudyCitationModel("s2"),
+                        new StudyCitationModel("s3"),
+                        new StudyCitationModel("s4"),
+                        new StudyCitationModel("s5"),
+                        new StudyCitationModel("s6"),
+                        new StudyCitationModel("s7"),
+                        new StudyCitationModel("s8"),
+                        new StudyCitationModel("s9"),
+                    ]),
+                new StudyExplainBackPromptModel("Prompt two", ["A", "B"], "Answer two", null),
+                new StudyExplainBackPromptModel("Prompt three", ["A", "B"], "Answer three", null),
+            ]);
+
+        var normalized = StudyValidation.NormalizeLesson(model, allowed, resources);
+
+        Assert.NotNull(normalized);
+        Assert.Equal(["e1", "e2"], normalized!.ExplainBack.Select(item => item.Id));
+        Assert.Equal(["Prompt one", "Prompt two"], normalized.ExplainBack.Select(item => item.Prompt));
+        Assert.Equal("Answer one", normalized.ExplainBack[0].ModelAnswer);
+        Assert.Equal(
+            ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"],
+            normalized.ExplainBack[0].Citations.Select(item => item.SourceId));
+        Assert.Empty(normalized.ExplainBack[1].Citations);
+        var serialized = JsonSerializer.Serialize(
+            normalized.ExplainBack,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.DoesNotContain("correctOptionIndex", serialized, StringComparison.Ordinal);
+        Assert.DoesNotContain("selectedOptionIndex", serialized, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NormalizeLesson_explain_back_truncates_without_splitting_surrogate_pairs()
+    {
+        var allowed = new Dictionary<string, StudyCitation>(StringComparer.OrdinalIgnoreCase)
+        {
+            [ResourceId.ToString("D")] = new("resource", ResourceId.ToString("D"), "Queue guide"),
+        };
+        var prompt = new string('a', 398) + "\U0001F600tail";
+        var keyPoint = new string('k', 198) + "\U0001F600tail";
+        var modelAnswer = new string('x', 1198) + "\U0001F600tail";
+        var model = new StudyLessonModel(
+            "Title",
+            "Mission tie",
+            "Win",
+            "Body",
+            ResourceId.ToString("D"),
+            [new StudyCitationModel(ResourceId.ToString("D"))],
+            "Follow up",
+            [
+                new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
+                new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+            ],
+            [
+                new StudyExplainBackPromptModel(prompt, [keyPoint, "Second point"], modelAnswer, null),
+            ]);
+
+        var normalized = StudyValidation.NormalizeLesson(model, allowed, new HashSet<Guid> { ResourceId });
+
+        Assert.NotNull(normalized);
+        var item = Assert.Single(normalized!.ExplainBack);
+        Assert.Equal(new string('a', 398) + ".", item.Prompt);
+        Assert.Equal(new string('k', 198) + ".", item.KeyPoints[0]);
+        Assert.Equal("Second point", item.KeyPoints[1]);
+        Assert.Equal(new string('x', 1198) + ".", item.ModelAnswer);
+    }
+
+    [Fact]
+    public void ReadExplainBack_returns_empty_for_null_malformed_and_wrong_shapes()
+    {
+        Assert.Empty(StudyService.ReadExplainBack(null));
+        Assert.Empty(StudyService.ReadExplainBack(string.Empty));
+        Assert.Empty(StudyService.ReadExplainBack("[]"));
+        Assert.Empty(StudyService.ReadExplainBack("{}"));
+        Assert.Empty(StudyService.ReadExplainBack("null"));
+        Assert.Empty(StudyService.ReadExplainBack("not json"));
+        Assert.Empty(StudyService.ReadExplainBack("""{"citations":[null]}"""));
+        Assert.Empty(StudyService.ReadExplainBack("[null]"));
+        Assert.Empty(StudyService.ReadExplainBack("123"));
+    }
+
+    [Fact]
+    public void ReadExplainBack_sanitizes_entries_and_bounds_collections()
+    {
+        const string json = """
+            [
+              null,
+              {
+                "id": "  e1  ",
+                "prompt": "  Explain delivery.  ",
+                "keyPoints": [null, " A ", "", "B", "C", "D", "E", "F"],
+                "modelAnswer": "  A short answer.  ",
+                "citations": [
+                  null,
+                  { "kind": "resource", "sourceId": " s1 ", "label": " L1 " },
+                  { "kind": "", "sourceId": "s1", "label": "L1" },
+                  { "kind": "resource", "sourceId": "", "label": "L1" },
+                  { "kind": "resource", "sourceId": "s2", "label": "L2" }
+                ]
+              },
+              {
+                "id": "e2",
+                "prompt": "   ",
+                "keyPoints": ["A", "B"],
+                "modelAnswer": "Answer",
+                "citations": []
+              },
+              {
+                "id": "e3",
+                "prompt": "Prompt three",
+                "keyPoints": null,
+                "modelAnswer": "Answer three",
+                "citations": null
+              }
+            ]
+            """;
+
+        var prompts = StudyService.ReadExplainBack(json);
+
+        Assert.Equal(["e1", "e3"], prompts.Select(item => item.Id));
+        var first = prompts[0];
+        Assert.Equal("Explain delivery.", first.Prompt);
+        Assert.Equal("A short answer.", first.ModelAnswer);
+        Assert.Equal(["A", "B", "C", "D", "E"], first.KeyPoints);
+        Assert.Equal(["s1", "s2"], first.Citations.Select(citation => citation.SourceId));
+        Assert.Equal(["resource", "resource"], first.Citations.Select(citation => citation.Kind));
+        Assert.Equal(["L1", "L2"], first.Citations.Select(citation => citation.Label));
+        Assert.Empty(prompts[1].KeyPoints);
+        Assert.Empty(prompts[1].Citations);
+
+        var manyCitations = string.Join(",", Enumerable.Range(1, 10).Select(index =>
+            $"{{\"kind\":\"resource\",\"sourceId\":\"s{index}\",\"label\":\"L{index}\"}}"));
+        var capped = StudyService.ReadExplainBack(
+            $$"""[{"id":"e9","prompt":"Prompt","keyPoints":["A","B"],"modelAnswer":"Answer","citations":[{{manyCitations}}]}]""");
+        var cappedItem = Assert.Single(capped);
+        Assert.Equal(8, cappedItem.Citations.Count);
+        Assert.Equal("s8", cappedItem.Citations[^1].SourceId);
     }
 
     [Fact]
@@ -331,6 +610,16 @@ public sealed class StudyPromptsAndValidationTests
             [
                 new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1"),
                 new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+            ],
+            [
+                new StudyExplainBackPromptModel(
+                    "Explain app evidence.",
+                    ["Uses records", "Uses prior lessons"],
+                    "Answer grounded in records.",
+                    [
+                        new StudyCitationModel("app-evidence:learning-records"),
+                        new StudyCitationModel("app-evidence:prior-lessons"),
+                    ]),
             ]);
 
         var normalized = StudyValidation.NormalizeLesson(
@@ -341,6 +630,9 @@ public sealed class StudyPromptsAndValidationTests
         var citation = Assert.Single(normalized!.Citations);
         Assert.Equal("app_evidence", citation.Kind);
         Assert.Equal("app-evidence:learning-records", citation.SourceId);
+        var explainBackCitation = Assert.Single(Assert.Single(normalized.ExplainBack).Citations);
+        Assert.Equal("app_evidence", explainBackCitation.Kind);
+        Assert.Equal("app-evidence:learning-records", explainBackCitation.SourceId);
     }
 
     [Fact]

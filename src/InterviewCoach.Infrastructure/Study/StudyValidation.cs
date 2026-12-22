@@ -10,7 +10,8 @@ public sealed record NormalizedStudyLesson(
     Guid PrimaryResourceId,
     IReadOnlyList<StudyCitation> Citations,
     string FollowUpReminder,
-    IReadOnlyList<StoredStudyQuizQuestion> Quiz);
+    IReadOnlyList<StoredStudyQuizQuestion> Quiz,
+    IReadOnlyList<StoredStudyExplainBackPrompt> ExplainBack);
 
 public sealed record NormalizedStudyReference(
     string Title,
@@ -29,6 +30,13 @@ public static class StudyValidation
     private const int MaxQuizPrompt = 300;
     private const int MaxOption = 200;
     private const int MaxExplanation = 500;
+    private const int MinExplainBack = 1;
+    private const int MaxExplainBack = 2;
+    private const int MaxExplainBackPrompt = 400;
+    private const int MaxExplainBackAnswer = 1200;
+    private const int MinExplainBackKeyPoints = 2;
+    private const int MaxExplainBackKeyPoints = 5;
+    private const int MaxExplainBackKeyPoint = 200;
 
     public static NormalizedStudyLesson? NormalizeLesson(
         StudyLessonModel? model,
@@ -68,6 +76,12 @@ public static class StudyValidation
             return null;
         }
 
+        var explainBack = NormalizeExplainBack(model.ExplainBack, allowedSources);
+        if (explainBack is null)
+        {
+            return null;
+        }
+
         return new NormalizedStudyLesson(
             title,
             missionTie,
@@ -76,7 +90,8 @@ public static class StudyValidation
             primaryResourceId,
             citations,
             followUp,
-            quiz);
+            quiz,
+            explainBack);
     }
 
     public static NormalizedStudyReference? NormalizeReference(
@@ -108,6 +123,19 @@ public static class StudyValidation
             return null;
         }
 
+        var citations = OptionalCitations(raw, allowedSources);
+        return citations.Count == 0 ? null : citations;
+    }
+
+    private static IReadOnlyList<StudyCitation> OptionalCitations(
+        IReadOnlyList<StudyCitationModel>? raw,
+        IReadOnlyDictionary<string, StudyCitation> allowedSources)
+    {
+        if (raw is null)
+        {
+            return [];
+        }
+
         var citations = new List<StudyCitation>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in raw)
@@ -127,7 +155,69 @@ public static class StudyValidation
             }
         }
 
-        return citations.Count == 0 ? null : citations;
+        return citations;
+    }
+
+    private static IReadOnlyList<StoredStudyExplainBackPrompt>? NormalizeExplainBack(
+        IReadOnlyList<StudyExplainBackPromptModel>? raw,
+        IReadOnlyDictionary<string, StudyCitation> allowedSources)
+    {
+        if (raw is null)
+        {
+            return null;
+        }
+
+        var normalized = new List<StoredStudyExplainBackPrompt>();
+        foreach (var item in raw)
+        {
+            if (item is null)
+            {
+                continue;
+            }
+
+            var prompt = Required(item.Prompt, MaxExplainBackPrompt);
+            var modelAnswer = Required(item.ModelAnswer, MaxExplainBackAnswer);
+            if (prompt is null || modelAnswer is null || item.KeyPoints is null)
+            {
+                continue;
+            }
+
+            var keyPoints = new List<string>();
+            var seenPoints = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var rawPoint in item.KeyPoints)
+            {
+                var keyPoint = PrepTruncate((rawPoint ?? string.Empty).Trim(), MaxExplainBackKeyPoint);
+                if (keyPoint.Length == 0 || !seenPoints.Add(keyPoint))
+                {
+                    continue;
+                }
+
+                keyPoints.Add(keyPoint);
+                if (keyPoints.Count == MaxExplainBackKeyPoints)
+                {
+                    break;
+                }
+            }
+
+            if (keyPoints.Count < MinExplainBackKeyPoints)
+            {
+                continue;
+            }
+
+            var citations = OptionalCitations(item.Citations, allowedSources);
+            normalized.Add(new StoredStudyExplainBackPrompt(
+                $"e{normalized.Count + 1}",
+                prompt,
+                keyPoints,
+                modelAnswer,
+                citations));
+            if (normalized.Count == MaxExplainBack)
+            {
+                break;
+            }
+        }
+
+        return normalized.Count < MinExplainBack ? null : normalized;
     }
 
     private static IReadOnlyList<StoredStudyQuizQuestion>? NormalizeQuiz(

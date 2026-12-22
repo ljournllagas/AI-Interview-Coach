@@ -12,7 +12,8 @@
     "primaryResourceId",
     "citations",
     "followUpReminder",
-    "quiz"
+    "quiz",
+    "explainBack"
   ],
   "properties": {
     "title": {
@@ -86,6 +87,57 @@
           },
           "explanation": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "explainBack": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "description": "1 to 2 short-answer Explain it back prompts tied to the lesson's one win, mission and supplied sources. Ground only in supplied resources or app evidence, use plain language, include no outside facts and do not act as a tutor.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "prompt",
+          "keyPoints",
+          "modelAnswer"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "Learner-facing short-answer prompt tied to the lesson's one win, mission and supplied sources. Use plain language."
+          },
+          "keyPoints": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 5,
+            "description": "2 to 5 concise key points the answer should mention, grounded in supplied sources.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modelAnswer": {
+            "type": "string",
+            "description": "Short reference answer grounded only in supplied resources or app evidence. Use plain language and no outside facts."
+          },
+          "citations": {
+            "type": "array",
+            "description": "Optional citations that use only allowed citation source ids supplied in the prompt.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sourceId"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string",
+                  "description": "Allowed citation source id supplied in the prompt."
+                }
+              }
+            }
           }
         }
       }

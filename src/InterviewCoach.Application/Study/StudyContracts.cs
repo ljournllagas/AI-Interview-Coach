@@ -45,6 +45,26 @@ public sealed record StoredStudyQuizQuestion(
     int CorrectOptionIndex,
     string Explanation);
 
+public sealed record StoredStudyExplainBackPrompt(
+    string Id,
+    string Prompt,
+    IReadOnlyList<string> KeyPoints,
+    string ModelAnswer,
+    IReadOnlyList<StudyCitation> Citations);
+
+public sealed record StudyExplainBackPromptView(
+    string Id,
+    string Prompt,
+    IReadOnlyList<string> KeyPoints,
+    string ModelAnswer,
+    IReadOnlyList<StudyCitation> Citations);
+
+public sealed record StudyExplainBackPromptModel(
+    string? Prompt,
+    IReadOnlyList<string>? KeyPoints,
+    string? ModelAnswer,
+    IReadOnlyList<StudyCitationModel>? Citations);
+
 public sealed record StudyWorkspaceSummaryView(
     Guid Id,
     string Topic,
@@ -108,6 +128,7 @@ public sealed record StudyLessonView(
     IReadOnlyList<StudyCitation> Citations,
     string FollowUpReminder,
     IReadOnlyList<StudyQuizQuestionView> Quiz,
+    IReadOnlyList<StudyExplainBackPromptView> ExplainBack,
     DateTimeOffset? CompletedAt,
     int AttemptCount,
     StudyAttemptSummaryView? LatestAttempt,
@@ -159,7 +180,8 @@ public sealed record StudyLessonModel(
     string? PrimaryResourceId,
     IReadOnlyList<StudyCitationModel>? Citations,
     string? FollowUpReminder,
-    IReadOnlyList<StudyQuizQuestionModel>? Quiz);
+    IReadOnlyList<StudyQuizQuestionModel>? Quiz,
+    IReadOnlyList<StudyExplainBackPromptModel>? ExplainBack = null);
 
 public sealed record StudyCitationModel(string? SourceId);
 

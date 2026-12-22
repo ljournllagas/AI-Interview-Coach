@@ -21,6 +21,9 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
     public const int MaxRecordBodyCharacters = 20000;
     public const int MaxCompetencyKeyCharacters = 120;
 
+    private const int MaxExplainBackKeyPoints = 5;
+    private const int MaxExplainBackCitations = 8;
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<DocumentOutcome<IReadOnlyList<StudyWorkspaceSummaryView>>> ListAsync(
@@ -770,6 +773,7 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
         var quiz = ReadQuiz(lesson.Quiz)
             .Select(question => new StudyQuizQuestionView(question.Id, question.Prompt, question.Options))
             .ToList();
+        var explainBack = ReadExplainBack(lesson.ExplainBack);
         var latest = attempts.Count == 0 ? null : ToAttemptSummary(attempts[0]);
         return new StudyLessonView(
             lesson.Id,
@@ -784,6 +788,7 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
             ReadCitations(lesson.Citations),
             lesson.FollowUpReminder,
             quiz,
+            explainBack,
             lesson.CompletedAt,
             attempts.Count,
             latest,
@@ -983,6 +988,94 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
         {
             return [];
         }
+    }
+
+    internal static IReadOnlyList<StudyExplainBackPromptView> ReadExplainBack(string? json)
+    {
+        List<StoredStudyExplainBackPrompt?>? raw;
+        try
+        {
+            raw = JsonSerializer.Deserialize<List<StoredStudyExplainBackPrompt?>>(json ?? "[]", JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+        catch (NotSupportedException)
+        {
+            return [];
+        }
+
+        if (raw is null)
+        {
+            return [];
+        }
+
+        var prompts = new List<StudyExplainBackPromptView>(raw.Count);
+        foreach (var item in raw)
+        {
+            if (item is null)
+            {
+                continue;
+            }
+
+            var id = item.Id?.Trim();
+            var prompt = item.Prompt?.Trim();
+            var modelAnswer = item.ModelAnswer?.Trim();
+            if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(prompt) || string.IsNullOrEmpty(modelAnswer))
+            {
+                continue;
+            }
+
+            var keyPoints = new List<string>();
+            if (item.KeyPoints is not null)
+            {
+                foreach (var point in item.KeyPoints)
+                {
+                    var trimmed = point?.Trim();
+                    if (string.IsNullOrEmpty(trimmed))
+                    {
+                        continue;
+                    }
+
+                    keyPoints.Add(trimmed);
+                    if (keyPoints.Count == MaxExplainBackKeyPoints)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            var citations = new List<StudyCitation>();
+            if (item.Citations is not null)
+            {
+                foreach (var citation in item.Citations)
+                {
+                    if (citation is null)
+                    {
+                        continue;
+                    }
+
+                    var kind = citation.Kind?.Trim();
+                    var sourceId = citation.SourceId?.Trim();
+                    var label = citation.Label?.Trim();
+                    if (string.IsNullOrEmpty(kind) || string.IsNullOrEmpty(sourceId) || string.IsNullOrEmpty(label))
+                    {
+                        continue;
+                    }
+
+                    citations.Add(new StudyCitation(kind, sourceId, label));
+                    if (citations.Count == MaxExplainBackCitations)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            prompts.Add(new StudyExplainBackPromptView(id, prompt, keyPoints, modelAnswer, citations));
+        }
+
+        return prompts;
     }
 
     internal static IReadOnlyList<StudyQuizAnswerResultView> ReadAttemptResults(StudyQuizAttempt attempt) =>
