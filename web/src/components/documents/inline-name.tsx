@@ -180,7 +180,7 @@ export function InlineName({
           ref={alertRef}
           role="alert"
           tabIndex={-1}
-          className="rounded-field text-sm text-danger outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+          className="rounded-field text-sm text-danger outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]"
         >
           {error}
         </p>

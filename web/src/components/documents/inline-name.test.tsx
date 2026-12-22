@@ -128,7 +128,10 @@ describe("InlineName", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("Couldn't save. Try again.");
     expect(alert.tabIndex).toBe(-1);
-    expect(document.activeElement).toBe(alert);
+    expect(alert.className).toContain("focus:ring-2");
+    expect(alert.className).toContain("focus:ring-[var(--color-focus-ring)]");
+    expect(alert.className).not.toContain("focus-visible:ring");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
     expect((screen.getByRole("textbox", { name: "Name" }) as HTMLTextAreaElement).value).toBe(
       "New title",
     );
@@ -147,7 +150,7 @@ describe("InlineName", () => {
     fireEvent.blur(field);
 
     const alert = await screen.findByRole("alert");
-    expect(document.activeElement).toBe(alert);
+    await waitFor(() => expect(document.activeElement).toBe(alert));
 
     fireEvent.keyDown(alert, { key: "Escape" });
 
