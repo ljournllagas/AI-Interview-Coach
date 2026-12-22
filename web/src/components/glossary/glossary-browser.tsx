@@ -180,6 +180,7 @@ export function GlossaryBrowser({
       ? [focusEntry, ...candidates.filter((entry) => entry.id !== focusEntry.id)]
       : candidates;
     const session = buildGlossaryPracticeSession(pool, progressMap, focusEntry?.id ?? null);
+    practiceActionRef.current += 1;
     setPractice({ session, index: 0, revealed: false, pending: false, error: null });
     return true;
   };
@@ -493,7 +494,7 @@ export function GlossaryBrowser({
           variant="outline"
           className="min-h-11"
           aria-label="Practice terms"
-          disabled={progressState !== "ready"}
+          disabled={progressState !== "ready" || practiceBusy || articleBusy}
           onClick={() => startPracticeWith(null, progress ?? {}, visibleEntries)}
         >
           Practice terms

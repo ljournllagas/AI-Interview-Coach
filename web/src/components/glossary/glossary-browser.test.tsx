@@ -1172,4 +1172,56 @@ describe("GlossaryBrowser overlapping save flows", () => {
       await within(article("target-entry")).findByText("Progress: Not practiced · Saved"),
     ).toBeTruthy();
   });
+
+  it("disables Practice terms during a practice save and clears stale errors on restart", async () => {
+    let rejectPractice: (error: Error) => void = () => undefined;
+    saveGlossaryProgressMock.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectPractice = reject;
+        }),
+    );
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{
+          "source-entry": progressEntry("source-entry", {
+            rating: "needs-practice",
+            saved: false,
+          }),
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Reveal definition for Alpha Source" }),
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "Got it for Alpha Source" }));
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
+
+    const trigger = screen.getByRole("button", { name: "Practice terms" }) as HTMLButtonElement;
+    expect(trigger.disabled).toBe(true);
+    fireEvent.click(trigger);
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
+    expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
+
+    await act(async () => {
+      rejectPractice(new Error("rate failed"));
+      await Promise.resolve();
+    });
+    expect(within(panel).getByRole("alert").textContent).toBe(
+      "Couldn't save your rating. Try again.",
+    );
+    expect(trigger.disabled).toBe(false);
+
+    fireEvent.click(trigger);
+    expect(screen.queryByText("Couldn't save your rating. Try again.")).toBeNull();
+    const restartedPanel = screen.getByRole("region", { name: "Glossary practice" });
+    expect(within(restartedPanel).getByText("Term 1 of 2")).toBeTruthy();
+    expect(within(restartedPanel).getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+  });
 });
