@@ -906,7 +906,7 @@ describe("GlossaryBrowser practice mode", () => {
         initialPracticeTermId="source-entry"
       />,
     );
-    let panel = screen.getByRole("region", { name: "Glossary practice" });
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
     expect(within(panel).getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
     expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
     cleanup();
