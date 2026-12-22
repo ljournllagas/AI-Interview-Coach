@@ -133,12 +133,13 @@ export function PrepBriefPanel({
     setLoading(true);
     const query = new URLSearchParams({ careerProfileKey: profileKey });
     if (resumeVersionId !== "") query.set("resumeVersionId", resumeVersionId);
-    apiFetch<PrepBriefView>(
+    query.set("optional", "true");
+    apiFetch<PrepBriefView | null>(
       `/api/v1/job-descriptions/${jobDescriptionId}/prep-brief?${query.toString()}`,
     )
       .then((loaded) => {
         if (requestToken.current !== token) return;
-        setBrief(loaded);
+        setBrief(loaded ?? null);
         setError(null);
       })
       .catch((caught: unknown) => {

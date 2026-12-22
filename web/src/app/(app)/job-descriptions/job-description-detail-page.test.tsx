@@ -188,7 +188,7 @@ describe("JobDescriptionPage", () => {
     expect(paths).not.toContain("/api/v1/developer-profile");
     expect(paths).toContain("/api/v1/resumes/resume-1");
     expect(apiFetchMock).toHaveBeenCalledWith(
-      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&resumeVersionId=resume-version-1",
+      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&resumeVersionId=resume-version-1&optional=true",
     );
   });
 
@@ -249,7 +249,7 @@ describe("JobDescriptionPage", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Backend CV · version 2" })).toBeNull();
     expect(apiFetchMock).toHaveBeenCalledWith(
-      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer",
+      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&optional=true",
     );
   });
 

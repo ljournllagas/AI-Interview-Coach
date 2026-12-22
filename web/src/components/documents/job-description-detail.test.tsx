@@ -280,7 +280,7 @@ describe("JobDescriptionDetail", () => {
       await screen.findByText("No prep brief yet. Generate one for this job description."),
     ).toBeTruthy();
     expect(apiFetchMock).toHaveBeenCalledWith(
-      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&resumeVersionId=resume-version-1",
+      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&resumeVersionId=resume-version-1&optional=true",
     );
     const analysisHeading = screen.getByRole("heading", { name: "Analysis" });
     const prepHeading = screen.getByRole("heading", { name: "Prep brief" });

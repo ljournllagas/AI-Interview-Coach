@@ -152,7 +152,7 @@ describe("PrepBriefPanel", () => {
 
     expect(await screen.findByRole("heading", { name: "Requirement match" })).toBeTruthy();
     expect(apiFetchMock).toHaveBeenCalledWith(
-      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&resumeVersionId=resume-version-1",
+      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&resumeVersionId=resume-version-1&optional=true",
     );
     expect(screen.getByText("Strong backend fit.")).toBeTruthy();
     expect(screen.getByText("C# and .NET")).toBeTruthy();
@@ -377,7 +377,7 @@ describe("PrepBriefPanel", () => {
 
   it("empty_state_and_generate_posts_and_renders_result", async () => {
     apiFetchMock
-      .mockRejectedValueOnce(notFoundError())
+      .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(
         brief({
           resumeId: null,
@@ -391,6 +391,7 @@ describe("PrepBriefPanel", () => {
     expect(
       await screen.findByText("No prep brief yet. Generate one for this job description."),
     ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Generate prep brief" }));
 
     await waitFor(() =>
@@ -592,7 +593,7 @@ describe("PrepBriefPanel", () => {
     expect(screen.getByRole("status").textContent).toContain("Loading prep brief…");
     expect(screen.queryByText("From dotnet.")).toBeNull();
     expect(apiFetchMock).toHaveBeenLastCalledWith(
-      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=ai-engineer&resumeVersionId=resume-version-1",
+      "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=ai-engineer&resumeVersionId=resume-version-1&optional=true",
     );
   });
 

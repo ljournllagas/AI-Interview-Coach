@@ -1169,6 +1169,56 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Optional_nested_get_returns_null_until_generated_and_view_when_present()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+        var path = $"/api/v1/job-descriptions/{seeded.JobId}/prep-brief?careerProfileKey={ProfileKey}&resumeVersionId={seeded.ResumeVersionId}";
+
+        var optionalMissing = await client.GetAsync($"{path}&optional=true", Ct);
+        Assert.Equal(HttpStatusCode.OK, optionalMissing.StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await ApiClient.ReadJson(optionalMissing)).ValueKind);
+
+        await AssertProblem(
+            await client.GetAsync(path, Ct),
+            HttpStatusCode.NotFound,
+            "PREP_BRIEF_NOT_FOUND",
+            "Prep brief not found.");
+        await AssertProblem(
+            await client.GetAsync($"{path}&optional=false", Ct),
+            HttpStatusCode.NotFound,
+            "PREP_BRIEF_NOT_FOUND",
+            "Prep brief not found.");
+
+        var created = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var createdId = (await ApiClient.ReadJson(created)).GetProperty("id").GetGuid();
+
+        var optionalPresent = await client.GetAsync($"{path}&optional=true", Ct);
+        Assert.Equal(HttpStatusCode.OK, optionalPresent.StatusCode);
+        Assert.Equal(createdId, (await ApiClient.ReadJson(optionalPresent)).GetProperty("id").GetGuid());
+
+        await AssertProblem(
+            await client.GetAsync(
+                $"/api/v1/job-descriptions/{Guid.NewGuid()}/prep-brief?careerProfileKey={ProfileKey}&optional=true",
+                Ct),
+            HttpStatusCode.NotFound,
+            "JOB_DESCRIPTION_NOT_FOUND",
+            "Job description not found.");
+    }
+
+    [Fact]
     public async Task Deleting_job_or_resume_version_or_all_data_removes_briefs()
     {
         var ai = Ai();

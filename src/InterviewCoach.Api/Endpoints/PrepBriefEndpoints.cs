@@ -1,3 +1,4 @@
+using System.Text;
 using InterviewCoach.Api.Security;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.PrepBriefs;
@@ -39,9 +40,18 @@ public static class PrepBriefEndpoints
         Guid id,
         string? careerProfileKey,
         Guid? resumeVersionId,
+        bool? optional,
         PrepBriefService service,
-        CancellationToken cancellationToken) =>
-        DocumentResults.ToHttp(
-            await service.ReadLatestAsync(id, careerProfileKey, resumeVersionId, cancellationToken),
-            view => Results.Ok(view));
+        CancellationToken cancellationToken)
+    {
+        var outcome = await service.ReadLatestAsync(id, careerProfileKey, resumeVersionId, cancellationToken);
+        if (optional is true
+            && outcome is DocumentOutcome<PrepBriefView>.Failed { Status: StatusCodes.Status404NotFound } failed
+            && failed.Code == PrepBriefErrors.NotFound.Code)
+        {
+            return Results.Text("null", "application/json", Encoding.UTF8, StatusCodes.Status200OK);
+        }
+
+        return DocumentResults.ToHttp(outcome, view => Results.Ok(view));
+    }
 }
