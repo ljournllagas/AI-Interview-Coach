@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10-round-2 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10-round-2 (from main)
 
 **Goal:** Add a read-only, authenticated `GET /api/v1/answer-library` aggregation and a `/answers` "My Answers" page (linked from Progress) that lets a signed-in user revisit their own bounded previews and counts of saved Prep Bank practice progress, answered Practice Drills, answered Interview Turns, Coding Lab attempt metadata and AI answer coach evaluation snapshots, with server-built links to the exact Prep Bank question, practice drill/source report or Prep Brief, interview (report anchor when ended), Coding Lab challenge and answer-coach practice surface; no schema change, migration, new persisted data, AI call, prompt/consent/budget change, mastery/Proficiency/Prep Brief/review-scheduling change, content change, Prep Bank draft history or code/content duplication.
 
