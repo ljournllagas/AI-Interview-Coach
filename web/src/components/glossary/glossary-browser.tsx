@@ -105,7 +105,8 @@ export function GlossaryBrowser({
   const mountedRef = useRef(true);
   const requestIdRef = useRef(0);
   const progressRequestRef = useRef(0);
-  const actionEpochRef = useRef(0);
+  const articleActionRef = useRef(0);
+  const practiceActionRef = useRef(0);
   const initialHashHandledRef = useRef(false);
   const pendingPracticeFocusRef = useRef<string | null>(
     initialProgressState === "ready" ? null : initialSessionFocus,
@@ -117,7 +118,8 @@ export function GlossaryBrowser({
       mountedRef.current = false;
       requestIdRef.current += 1;
       progressRequestRef.current += 1;
-      actionEpochRef.current += 1;
+      articleActionRef.current += 1;
+      practiceActionRef.current += 1;
     };
   }, []);
 
@@ -203,10 +205,10 @@ export function GlossaryBrowser({
   };
 
   const toggleArticleSaved = async (entry: GlossaryEntryView) => {
-    if (progressState !== "ready" || pendingTermId !== null) return;
+    if (progressState !== "ready" || pendingTermId !== null || practice?.pending === true) return;
     const current = progress?.[entry.id];
     const nextSaved = !(current?.saved ?? false);
-    const epoch = ++actionEpochRef.current;
+    const epoch = ++articleActionRef.current;
     setPendingTermId(entry.id);
     setArticleErrors((previous) => {
       const next = { ...previous };
@@ -218,28 +220,36 @@ export function GlossaryBrowser({
         rating: current?.rating ?? null,
         saved: nextSaved,
       });
-      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      if (!mountedRef.current || epoch !== articleActionRef.current) return;
       setProgress((previous) => ({ ...(previous ?? {}), [entry.id]: updated }));
     } catch {
-      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      if (!mountedRef.current || epoch !== articleActionRef.current) return;
       setArticleErrors((previous) => ({
         ...previous,
         [entry.id]: "Couldn't update saved terms. Try again.",
       }));
     } finally {
-      if (mountedRef.current && epoch === actionEpochRef.current) {
+      if (mountedRef.current && epoch === articleActionRef.current) {
         setPendingTermId(null);
       }
     }
   };
 
   const ratePractice = async (value: GlossaryProgressRating) => {
-    if (!practice || !practice.revealed || practice.pending || progressState !== "ready") return;
+    if (
+      !practice ||
+      !practice.revealed ||
+      practice.pending ||
+      pendingTermId !== null ||
+      progressState !== "ready"
+    ) {
+      return;
+    }
     const term = practice.session[practice.index];
     if (!term) return;
     const current = progress?.[term.id];
     const nextRating = (current?.rating ?? null) === value ? null : value;
-    const epoch = ++actionEpochRef.current;
+    const epoch = ++practiceActionRef.current;
     setPractice((previous) =>
       previous ? { ...previous, pending: true, error: null } : previous,
     );
@@ -248,17 +258,17 @@ export function GlossaryBrowser({
         rating: nextRating,
         saved: current?.saved ?? false,
       });
-      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      if (!mountedRef.current || epoch !== practiceActionRef.current) return;
       setProgress((previous) => ({ ...(previous ?? {}), [term.id]: updated }));
     } catch {
-      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      if (!mountedRef.current || epoch !== practiceActionRef.current) return;
       setPractice((previous) =>
         previous
           ? { ...previous, error: "Couldn't save your rating. Try again." }
           : previous,
       );
     } finally {
-      if (mountedRef.current && epoch === actionEpochRef.current) {
+      if (mountedRef.current && epoch === practiceActionRef.current) {
         setPractice((previous) =>
           previous ? { ...previous, pending: false } : previous,
         );
@@ -267,12 +277,12 @@ export function GlossaryBrowser({
   };
 
   const togglePracticeSaved = async () => {
-    if (!practice || practice.pending || progressState !== "ready") return;
+    if (!practice || practice.pending || pendingTermId !== null || progressState !== "ready") return;
     const term = practice.session[practice.index];
     if (!term) return;
     const current = progress?.[term.id];
     const nextSaved = !(current?.saved ?? false);
-    const epoch = ++actionEpochRef.current;
+    const epoch = ++practiceActionRef.current;
     setPractice((previous) =>
       previous ? { ...previous, pending: true, error: null } : previous,
     );
@@ -281,17 +291,17 @@ export function GlossaryBrowser({
         rating: current?.rating ?? null,
         saved: nextSaved,
       });
-      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      if (!mountedRef.current || epoch !== practiceActionRef.current) return;
       setProgress((previous) => ({ ...(previous ?? {}), [term.id]: updated }));
     } catch {
-      if (!mountedRef.current || epoch !== actionEpochRef.current) return;
+      if (!mountedRef.current || epoch !== practiceActionRef.current) return;
       setPractice((previous) =>
         previous
           ? { ...previous, error: "Couldn't update saved terms. Try again." }
           : previous,
       );
     } finally {
-      if (mountedRef.current && epoch === actionEpochRef.current) {
+      if (mountedRef.current && epoch === practiceActionRef.current) {
         setPractice((previous) =>
           previous ? { ...previous, pending: false } : previous,
         );
@@ -388,6 +398,8 @@ export function GlossaryBrowser({
   const practiceTerm =
     practice && practice.session.length > 0 ? practice.session[practice.index] : null;
   const practiceEntryProgress = practiceTerm ? progress?.[practiceTerm.id] : undefined;
+  const practiceBusy = practice !== null && (practice.pending || pendingTermId !== null);
+  const articleBusy = pendingTermId !== null || practice?.pending === true;
 
   return (
     <div className="flex flex-col gap-6">
@@ -527,7 +539,7 @@ export function GlossaryBrowser({
               variant="outline"
               size="sm"
               className="min-h-11"
-              disabled={practice.pending}
+              disabled={practiceBusy}
               onClick={() => setPractice(null)}
             >
               Exit practice
@@ -560,7 +572,7 @@ export function GlossaryBrowser({
                   className="min-h-11"
                   aria-expanded={practice.revealed}
                   aria-label={`${practice.revealed ? "Hide" : "Reveal"} definition for ${practiceTerm.term}`}
-                  disabled={practice.pending}
+                  disabled={practiceBusy}
                   onClick={() =>
                     setPractice((current) =>
                       current ? { ...current, revealed: !current.revealed } : current,
@@ -595,7 +607,7 @@ export function GlossaryBrowser({
                   className="min-h-11"
                   aria-pressed={practiceEntryProgress?.rating === "needs-practice"}
                   aria-label={`Needs practice for ${practiceTerm.term}`}
-                  disabled={!practice.revealed || progressState !== "ready" || practice.pending}
+                  disabled={!practice.revealed || progressState !== "ready" || practiceBusy}
                   onClick={() => {
                     void ratePractice("needs-practice");
                   }}
@@ -609,7 +621,7 @@ export function GlossaryBrowser({
                   className="min-h-11"
                   aria-pressed={practiceEntryProgress?.rating === "got-it"}
                   aria-label={`Got it for ${practiceTerm.term}`}
-                  disabled={!practice.revealed || progressState !== "ready" || practice.pending}
+                  disabled={!practice.revealed || progressState !== "ready" || practiceBusy}
                   onClick={() => {
                     void ratePractice("got-it");
                   }}
@@ -623,7 +635,7 @@ export function GlossaryBrowser({
                   className="min-h-11"
                   aria-pressed={practiceEntryProgress?.saved === true}
                   aria-label={`${practiceEntryProgress?.saved ? "Saved" : "Save term"} in practice for ${practiceTerm.term}`}
-                  disabled={progressState !== "ready" || practice.pending}
+                  disabled={progressState !== "ready" || practiceBusy}
                   onClick={() => {
                     void togglePracticeSaved();
                   }}
@@ -642,7 +654,7 @@ export function GlossaryBrowser({
                   variant="outline"
                   size="sm"
                   className="min-h-11"
-                  disabled={practice.pending}
+                  disabled={practiceBusy}
                   onClick={advancePractice}
                 >
                   {practice.index >= practice.session.length - 1 ? "Finish practice" : "Next term"}
@@ -713,7 +725,7 @@ export function GlossaryBrowser({
                           className="min-h-11"
                           aria-pressed={entryProgress?.saved === true}
                           aria-label={`${entryProgress?.saved ? "Saved" : "Save term"} ${entry.term}`}
-                          disabled={pendingTermId === entry.id}
+                          disabled={articleBusy}
                           onClick={() => {
                             void toggleArticleSaved(entry);
                           }}

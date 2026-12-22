@@ -953,3 +953,223 @@ describe("GlossaryBrowser practice mode", () => {
     expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
   });
 });
+
+describe("GlossaryBrowser overlapping save flows", () => {
+  it("blocks article bookmarks while a practice rating saves and clears pending state", async () => {
+    mockSaveSuccess();
+    let resolvePractice: (value: GlossaryProgress[string]) => void = () => undefined;
+    saveGlossaryProgressMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePractice = resolve;
+        }),
+    );
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{
+          "source-entry": progressEntry("source-entry", {
+            rating: "needs-practice",
+            saved: false,
+          }),
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    expect(within(panel).getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Reveal definition for Alpha Source" }),
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "Got it for Alpha Source" }));
+
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
+    const targetSave = within(article("target-entry")).getByRole("button", {
+      name: "Save term Beta Target",
+    }) as HTMLButtonElement;
+    expect(targetSave.disabled).toBe(true);
+    expect(
+      (within(panel).getByRole("button", { name: "Exit practice" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.click(targetSave);
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolvePractice({
+        rating: "got-it",
+        ratedAt: "2026-12-20T10:00:00Z",
+        saved: false,
+        updatedAt: "2026-12-20T10:00:00Z",
+      });
+      await Promise.resolve();
+    });
+
+    expect(
+      (within(article("target-entry")).getByRole("button", {
+        name: "Save term Beta Target",
+      }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+    expect(
+      (within(panel).getByRole("button", { name: "Exit practice" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+
+    fireEvent.click(within(article("target-entry")).getByRole("button", { name: "Save term Beta Target" }));
+    await waitFor(() =>
+      expect(saveGlossaryProgressMock).toHaveBeenCalledWith("target-entry", {
+        rating: null,
+        saved: true,
+      }),
+    );
+    expect(
+      await within(article("target-entry")).findByText("Progress: Not practiced · Saved"),
+    ).toBeTruthy();
+  });
+
+  it("blocks article bookmarks while a practice bookmark saves and clears pending state", async () => {
+    mockSaveSuccess();
+    let resolveBookmark: (value: GlossaryProgress[string]) => void = () => undefined;
+    saveGlossaryProgressMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveBookmark = resolve;
+        }),
+    );
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{
+          "source-entry": progressEntry("source-entry", {
+            rating: "needs-practice",
+            saved: false,
+          }),
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Save term in practice for Alpha Source" }),
+    );
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
+
+    const targetSave = within(article("target-entry")).getByRole("button", {
+      name: "Save term Beta Target",
+    }) as HTMLButtonElement;
+    expect(targetSave.disabled).toBe(true);
+    fireEvent.click(targetSave);
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveBookmark({
+        rating: "needs-practice",
+        ratedAt: "2026-12-20T08:00:00Z",
+        saved: true,
+        updatedAt: "2026-12-20T10:00:00Z",
+      });
+      await Promise.resolve();
+    });
+
+    expect(
+      within(panel).getByRole("button", { name: "Saved in practice for Alpha Source" }),
+    ).toBeTruthy();
+    const enabledTargetSave = within(article("target-entry")).getByRole("button", {
+      name: "Save term Beta Target",
+    }) as HTMLButtonElement;
+    expect(enabledTargetSave.disabled).toBe(false);
+    fireEvent.click(enabledTargetSave);
+    await waitFor(() =>
+      expect(saveGlossaryProgressMock).toHaveBeenCalledWith("target-entry", {
+        rating: null,
+        saved: true,
+      }),
+    );
+  });
+
+  it("blocks practice rating and bookmark controls while an article bookmark saves", async () => {
+    mockSaveSuccess();
+    let resolveArticle: (value: GlossaryProgress[string]) => void = () => undefined;
+    saveGlossaryProgressMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveArticle = resolve;
+        }),
+    );
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{
+          "source-entry": progressEntry("source-entry", {
+            rating: "needs-practice",
+            saved: false,
+          }),
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Reveal definition for Alpha Source" }),
+    );
+
+    fireEvent.click(
+      within(article("target-entry")).getByRole("button", { name: "Save term Beta Target" }),
+    );
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
+
+    const gotIt = within(panel).getByRole("button", {
+      name: "Got it for Alpha Source",
+    }) as HTMLButtonElement;
+    const practiceSave = within(panel).getByRole("button", {
+      name: "Save term in practice for Alpha Source",
+    }) as HTMLButtonElement;
+    expect(gotIt.disabled).toBe(true);
+    expect(practiceSave.disabled).toBe(true);
+    fireEvent.click(gotIt);
+    fireEvent.click(practiceSave);
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveArticle({
+        rating: null,
+        ratedAt: null,
+        saved: true,
+        updatedAt: "2026-12-20T10:00:00Z",
+      });
+      await Promise.resolve();
+    });
+
+    const enabledPracticeSave = within(panel).getByRole("button", {
+      name: "Save term in practice for Alpha Source",
+    }) as HTMLButtonElement;
+    expect(
+      (within(panel).getByRole("button", { name: "Got it for Alpha Source" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    expect(enabledPracticeSave.disabled).toBe(false);
+    fireEvent.click(enabledPracticeSave);
+    await waitFor(() =>
+      expect(saveGlossaryProgressMock).toHaveBeenCalledWith("source-entry", {
+        rating: "needs-practice",
+        saved: true,
+      }),
+    );
+    expect(
+      await within(panel).findByRole("button", { name: "Saved in practice for Alpha Source" }),
+    ).toBeTruthy();
+    expect(
+      (within(panel).getByRole("button", { name: "Next term" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+    expect(
+      await within(article("target-entry")).findByText("Progress: Not practiced · Saved"),
+    ).toBeTruthy();
+  });
+});
