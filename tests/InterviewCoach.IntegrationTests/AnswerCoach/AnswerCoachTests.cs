@@ -1418,6 +1418,115 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task Export_deletes_and_account_cascade_cover_answer_coach_rows()
+    {
+        var clock = new MutableTimeProvider(Base);
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = CreateHost(ai, clock);
+        var (clientA, tokenA, userIdA) = await SignedInWithConsentAsync(host, "coach-life-a");
+        var (clientB, tokenB, userIdB) = await SignedInWithConsentAsync(host, "coach-life-b");
+        var (clientC, tokenC, userIdC) = await SignedInWithConsentAsync(host, "coach-life-c");
+        var prepAnswerId = Guid.NewGuid();
+        var drillAnswerId = Guid.NewGuid();
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await ApiClient.SendAsync(
+                clientA,
+                HttpMethod.Post,
+                PrepPath(Dotnet, PrepItem),
+                tokenA,
+                new { answerId = prepAnswerId.ToString(), answer = "A prep answer" })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await ApiClient.SendAsync(
+                clientA,
+                HttpMethod.Post,
+                DrillPath(DrillProfile, DrillId),
+                tokenA,
+                new { answerId = drillAnswerId.ToString(), answer = "A drill answer", question = "A drill question" })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await ApiClient.SendAsync(
+                clientB,
+                HttpMethod.Post,
+                PrepPath(Dotnet, PrepItem),
+                tokenB,
+                new { answerId = Guid.NewGuid().ToString(), answer = "B prep answer" })).StatusCode);
+
+        var exportA = await clientA.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, exportA.StatusCode);
+        AssertNoStore(exportA);
+        var exportAText = await exportA.Content.ReadAsStringAsync(Ct);
+        using var documentA = JsonDocument.Parse(exportAText);
+        var propertyNames = documentA.RootElement.EnumerateObject().Select(property => property.Name).ToList();
+        var prepBankIndex = propertyNames.IndexOf("prepBankProgress");
+        var glossaryIndex = propertyNames.IndexOf("glossaryTermProgress");
+        var answerCoachIndex = propertyNames.IndexOf("answerCoachEvaluations");
+        var reviewIndex = propertyNames.IndexOf("reviewCompletions");
+        Assert.True(prepBankIndex >= 0);
+        Assert.Equal(prepBankIndex + 1, glossaryIndex);
+        Assert.Equal(glossaryIndex + 1, answerCoachIndex);
+        Assert.Equal(answerCoachIndex + 1, reviewIndex);
+
+        var rowsA = documentA.RootElement.GetProperty("answerCoachEvaluations").EnumerateArray().ToList();
+        Assert.Equal(2, rowsA.Count);
+        Assert.Equal(
+            ["interview_drill", "prep_bank"],
+            rowsA.Select(row => row.GetProperty("source").GetString()!).ToList());
+        foreach (var row in rowsA)
+        {
+            Assert.Equal(
+                [
+                    "answer", "answerId", "competencyDisplayName", "competencyKey", "createdAt",
+                    "evaluatedAt", "evaluation", "id", "judgedLevel", "modelId", "profileKey",
+                    "profileVersion", "promptVersion", "question", "source", "sourceItemId",
+                    "targetLevel", "updatedAt", "userId",
+                ],
+                row.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(userIdA, row.GetProperty("userId").GetGuid());
+        }
+
+        Assert.Equal(drillAnswerId, rowsA[0].GetProperty("answerId").GetGuid());
+        Assert.Equal("A drill answer", rowsA[0].GetProperty("answer").GetString());
+        Assert.Equal("A drill question", rowsA[0].GetProperty("question").GetString());
+        Assert.Equal(prepAnswerId, rowsA[1].GetProperty("answerId").GetGuid());
+        Assert.Equal("A prep answer", rowsA[1].GetProperty("answer").GetString());
+        Assert.Equal("answer-eval-6", rowsA[1].GetProperty("promptVersion").GetString());
+        Assert.Equal("test-reasoning", rowsA[1].GetProperty("modelId").GetString());
+        Assert.Equal(JsonValueKind.String, rowsA[1].GetProperty("evaluation").ValueKind);
+        Assert.DoesNotContain("B prep answer", exportAText, StringComparison.Ordinal);
+
+        var exportBText = await (await clientB.GetAsync("/api/v1/account/export", Ct)).Content.ReadAsStringAsync(Ct);
+        var rowsB = JsonDocument.Parse(exportBText).RootElement.GetProperty("answerCoachEvaluations").EnumerateArray().ToList();
+        var rowB = Assert.Single(rowsB);
+        Assert.Equal("B prep answer", rowB.GetProperty("answer").GetString());
+        Assert.DoesNotContain("A prep answer", exportBText, StringComparison.Ordinal);
+
+        var deleteAll = await ApiClient.SendAsync(clientA, HttpMethod.Delete, "/api/v1/data", tokenA, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleteAll.StatusCode);
+        Assert.Equal(0, await WithUserDbAsync(userIdA, db => db.AnswerCoachEvaluations.CountAsync(Ct)));
+        Assert.Equal(1, await WithUserDbAsync(userIdB, db => db.AnswerCoachEvaluations.CountAsync(Ct)));
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await ApiClient.SendAsync(
+                clientC,
+                HttpMethod.Post,
+                PrepPath(Dotnet, PrepItem),
+                tokenC,
+                new { answerId = Guid.NewGuid().ToString(), answer = "C prep answer" })).StatusCode);
+        var deleteAccount = await ApiClient.SendAsync(clientC, HttpMethod.Delete, "/api/v1/account", tokenC, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleteAccount.StatusCode);
+        Assert.Equal(0, await WithUserDbAsync(userIdC, db => db.AnswerCoachEvaluations.CountAsync(Ct)));
+        Assert.Equal(1, await WithUserDbAsync(userIdB, db => db.AnswerCoachEvaluations.CountAsync(Ct)));
+        var listB = await clientB.GetAsync($"{BasePath}/evaluations", Ct);
+        Assert.Equal(HttpStatusCode.OK, listB.StatusCode);
+        Assert.Single((await ReadBodyAsync(listB)).EnumerateArray().ToList());
+    }
+
     private sealed record TableCounts(
         int SkillAssessments,
         int LearningPlanItems,

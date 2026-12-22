@@ -330,6 +330,7 @@ DELETE FROM study_workspaces WHERE user_id = ${user};
 DELETE FROM interview_drill_progress WHERE user_id = ${user};
 DELETE FROM prep_bank_progress WHERE user_id = ${user};
 DELETE FROM glossary_term_progress WHERE user_id = ${user};
+DELETE FROM answer_coach_evaluations WHERE user_id = ${user};
 DELETE FROM review_completions WHERE user_id = ${user};
 DELETE FROM interviews WHERE user_id = ${user};
 DELETE FROM job_descriptions WHERE user_id = ${user};

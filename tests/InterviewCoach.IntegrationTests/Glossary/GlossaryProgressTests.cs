@@ -412,10 +412,12 @@ public sealed class GlossaryProgressTests(ApiFactory factory) : IAsyncLifetime
         var propertyNames = document.RootElement.EnumerateObject().Select(property => property.Name).ToList();
         var prepBankIndex = propertyNames.IndexOf("prepBankProgress");
         var glossaryIndex = propertyNames.IndexOf("glossaryTermProgress");
+        var answerCoachIndex = propertyNames.IndexOf("answerCoachEvaluations");
         var reviewIndex = propertyNames.IndexOf("reviewCompletions");
         Assert.True(prepBankIndex >= 0);
         Assert.Equal(prepBankIndex + 1, glossaryIndex);
-        Assert.Equal(glossaryIndex + 1, reviewIndex);
+        Assert.Equal(glossaryIndex + 1, answerCoachIndex);
+        Assert.Equal(answerCoachIndex + 1, reviewIndex);
 
         var rows = document.RootElement.GetProperty("glossaryTermProgress").EnumerateArray().ToList();
         Assert.Equal(2, rows.Count);

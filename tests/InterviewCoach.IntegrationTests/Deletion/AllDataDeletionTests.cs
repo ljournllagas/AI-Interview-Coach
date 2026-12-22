@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using InterviewCoach.Domain.AnswerCoach;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.Coding;
@@ -230,6 +231,29 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
                 CreatedAt = progressNow,
                 UpdatedAt = progressNow,
             });
+            db.AnswerCoachEvaluations.Add(new AnswerCoachEvaluation
+            {
+                Id = Guid.NewGuid(),
+                Source = "prep_bank",
+                ProfileKey = "dotnet-backend-engineer",
+                ProfileVersion = 3,
+                SourceItemId = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1",
+                CompetencyKey = "dotnet.csharp-type-system",
+                CompetencyDisplayName = "C# type system",
+                Question = "Question",
+                TargetLevel = "junior",
+                JudgedLevel = "junior",
+                Answer = "Saved answer.",
+                AnswerId = Guid.NewGuid(),
+                Evaluation =
+                    "{\"dimensions\":[{\"key\":\"technical_accuracy\",\"displayName\":\"Technical Accuracy\",\"score\":8,\"assessed\":true,\"evidence\":\"Evidence.\"}],"
+                    + "\"strengths\":[],\"weaknesses\":[],\"improvedAnswer\":\"Better.\"}",
+                ModelId = "test-reasoning",
+                PromptVersion = "answer-eval-6",
+                EvaluatedAt = progressNow,
+                CreatedAt = progressNow,
+                UpdatedAt = progressNow,
+            });
 
             var profile = await db.DeveloperProfiles.SingleAsync(Ct);
             profile.DisplayName = "Ada";
@@ -275,6 +299,7 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
         Assert.False(await check.InterviewDrillProgress.AnyAsync(Ct));
         Assert.False(await check.PrepBankProgress.AnyAsync(Ct));
         Assert.False(await check.GlossaryTermProgresses.AnyAsync(Ct));
+        Assert.False(await check.AnswerCoachEvaluations.AnyAsync(Ct));
         Assert.False(await check.ReviewCompletions.AnyAsync(Ct));
         Assert.False(await check.JobDescriptions.AnyAsync(Ct));
         Assert.False(await check.JobDescriptionVersions.AnyAsync(Ct));

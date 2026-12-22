@@ -1,6 +1,7 @@
 using System.Net;
 using InterviewCoach.Api.Testing;
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Domain.AnswerCoach;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Deletion;
@@ -37,6 +38,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             DELETE FROM interview_drill_progress;
             DELETE FROM prep_bank_progress;
             DELETE FROM glossary_term_progress;
+            DELETE FROM answer_coach_evaluations;
             DELETE FROM review_completions;
             DELETE FROM prep_briefs;
             DELETE FROM skill_assessments;
@@ -275,6 +277,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 CreatedAt = seededAt,
                 UpdatedAt = seededAt,
             });
+            db.AnswerCoachEvaluations.Add(SeedAnswerCoachEvaluation(seededAt));
 
             var recommendationId = Guid.NewGuid();
             db.LearningRecommendations.Add(new LearningRecommendation
@@ -439,6 +442,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.InterviewDrillProgress.AnyAsync(Ct));
             Assert.False(await db.PrepBankProgress.AnyAsync(Ct));
             Assert.False(await db.GlossaryTermProgresses.AnyAsync(Ct));
+            Assert.False(await db.AnswerCoachEvaluations.AnyAsync(Ct));
             Assert.False(await db.ReviewCompletions.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendationSources.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendations.AnyAsync(Ct));
@@ -566,6 +570,31 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
         concrete.Reset();
         Assert.Null(await storage.ReadAsync("copy", 10, Ct));
     }
+
+    private static AnswerCoachEvaluation SeedAnswerCoachEvaluation(DateTimeOffset seededAt) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Source = "prep_bank",
+            ProfileKey = "dotnet-backend-engineer",
+            ProfileVersion = 3,
+            SourceItemId = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1",
+            CompetencyKey = "dotnet.csharp-type-system",
+            CompetencyDisplayName = "C# type system",
+            Question = "Question",
+            TargetLevel = "junior",
+            JudgedLevel = "junior",
+            Answer = "Saved answer.",
+            AnswerId = Guid.NewGuid(),
+            Evaluation =
+                "{\"dimensions\":[{\"key\":\"technical_accuracy\",\"displayName\":\"Technical Accuracy\",\"score\":8,\"assessed\":true,\"evidence\":\"Evidence.\"}],"
+                + "\"strengths\":[],\"weaknesses\":[],\"improvedAnswer\":\"Better.\"}",
+            ModelId = "test-reasoning",
+            PromptVersion = "answer-eval-6",
+            EvaluatedAt = seededAt,
+            CreatedAt = seededAt,
+            UpdatedAt = seededAt,
+        };
 
     private static HttpClient Client(WebApplicationFactory<Program> host) =>
         host.CreateClient(new WebApplicationFactoryClientOptions

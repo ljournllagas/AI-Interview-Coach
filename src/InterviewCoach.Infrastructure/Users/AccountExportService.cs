@@ -241,6 +241,12 @@ public sealed class AccountExportService(
         var glossaryTermProgress = glossaryRows
             .OrderBy(row => row.TermId, StringComparer.Ordinal)
             .ToList();
+        var answerCoachRows = await db.AnswerCoachEvaluations.AsNoTracking().ToListAsync(ct);
+        var answerCoachEvaluations = answerCoachRows
+            .OrderBy(row => row.Source, StringComparer.Ordinal)
+            .ThenBy(row => row.ProfileKey, StringComparer.Ordinal)
+            .ThenBy(row => row.SourceItemId, StringComparer.Ordinal)
+            .ToList();
         var reviewCompletions = await db.ReviewCompletions.AsNoTracking().ToListAsync(ct);
         reviewCompletions = reviewCompletions
             .OrderBy(row => row.Source, StringComparer.Ordinal)
@@ -292,6 +298,7 @@ public sealed class AccountExportService(
             interviewDrillProgress,
             prepBankProgress,
             glossaryTermProgress,
+            answerCoachEvaluations,
             reviewCompletions,
             usageLedger,
             auditEvents,

@@ -272,6 +272,7 @@ test('buildReplaySql resets all data with exact reservation accounting and retai
     `DELETE FROM interview_drill_progress WHERE user_id = '${legacy}';`,
     `DELETE FROM prep_bank_progress WHERE user_id = '${legacy}';`,
     `DELETE FROM glossary_term_progress WHERE user_id = '${legacy}';`,
+    `DELETE FROM answer_coach_evaluations WHERE user_id = '${legacy}';`,
     `DELETE FROM review_completions WHERE user_id = '${legacy}';`,
     `DELETE FROM interviews WHERE user_id = '${legacy}';`,
     `DELETE FROM job_descriptions WHERE user_id = '${legacy}';`,
