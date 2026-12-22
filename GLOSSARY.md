@@ -177,7 +177,7 @@ One targeted re-attempt of a graded question from an ended Interview or a likely
 _Avoid_: Retry, drill session, flashcard
 
 **Interview Drill**:
-A curated, key-free practice prompt on `/drills` with hidden key points, a model answer outline, an optional follow-up and a self-rating; distinct from a Practice Drill, never a mastery or Proficiency assessment, and not an Interview.
+A curated, key-free practice prompt on `/drills` with hidden key points, a model answer outline, an optional follow-up, an optional component-memory answer draft and a self-rating; explicit-request AI answer coach feedback is saved separately with the answer snapshot and never changes the rating, distinct from a Practice Drill, never a mastery or Proficiency assessment, and not an Interview.
 _Avoid_: Practice Drill, mock interview
 
 **Interview Drill Rating**:
@@ -225,8 +225,12 @@ One entry in the Interview Prep Bank: an interview question, accurate model answ
 _Avoid_: Flashcard, AI-generated question
 
 **Prep Bank Practice Progress**:
-A user's server-persisted per-question Prep Bank practice state (`prep_bank_progress`), keyed by Career Profile and question id: an optional bounded draft answer (max 2000 characters), an optional post-reveal self-rating (`needs-practice` or `got-it`) with paired rating timestamp, and a saved/bookmarked flag; the displayed status (`Not practiced`, `Needs review`, `Strong`) is derived by the web client, never stored. It survives reloads and devices, is a separate key-free practice/review tool that never changes mastery, Proficiency, Learning Plan evidence, assessments or Prep Briefs, and only a `Needs practice` rating feeds Today's Review as a `prep_bank` item.
+A user's server-persisted per-question Prep Bank practice state (`prep_bank_progress`), keyed by Career Profile and question id: an optional bounded draft answer (max 2000 characters), an optional post-reveal self-rating (`needs-practice` or `got-it`) with paired rating timestamp, and a saved/bookmarked flag; the displayed status (`Not practiced`, `Needs review`, `Strong`) is derived by the web client, never stored. It survives reloads and devices, is a separate key-free practice/review tool that never changes mastery, Proficiency, Learning Plan evidence, assessments or Prep Briefs, and only a `Needs practice` rating feeds Today's Review as a `prep_bank` item. A saved draft is sent to Gemini only on an explicit AI answer-coach request (never automatic and never logged), and that request stores feedback separately in `answer_coach_evaluations` without changing the draft or rating.
 _Avoid_: Mastery evidence, flashcard rating, proficiency grade
+
+**AI Answer Coach**:
+Explicit-request AI feedback on a saved Prep Bank draft or an optional Interview Drill answer, reusing the `answer-eval-6` evaluation pipeline and normalization to store the trimmed question/answer snapshot plus normalized feedback (dimensions, strengths, weaknesses, improved answer) in user-owned `answer_coach_evaluations` keyed by user, source (`prep_bank`/`interview_drill`), profile and source item, with `model_id` and `prompt_version` and one latest row per key (same `answerId` replays, a new `answerId` replaces). It runs only when the learner clicks `Get AI feedback`/`Get new feedback` under current AI consent, the user's key and the monthly budget guard, never logs content, ignores AI failures non-destructively, and is isolated from Interview reports, comparable trends, mastery, Proficiency, Learning Plan evidence, Prep Briefs, Practice Drills and Today's Review scheduling.
+_Avoid_: Practice Drill, general AI tutor, chat tutor
 
 **Guided Study Lesson**:
 A numbered, source-grounded Markdown lesson in a Guided Study Workspace with a mission tie, one win, primary workspace resource, citations restricted to supplied resources or app evidence, follow-up reminder, 2-4 retrieval multiple-choice questions with balanced correct answers, 1-2 Explain It Back short-answer prompts on new lessons (`study-lesson-4`) and completion/provenance metadata.
