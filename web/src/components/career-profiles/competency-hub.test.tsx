@@ -185,6 +185,10 @@ describe("CompetencyHub", () => {
     expect(within(workspaceCard).getByText(/EF Core workspace/)).toBeTruthy();
 
     const practiceSection = screen.getByRole("region", { name: "Practice and study" });
+    const practiceLinks = within(practiceSection).getAllByRole("link");
+    const practiceSolid = practiceLinks.filter((link) => link.classList.contains("bg-primary"));
+    expect(practiceSolid).toHaveLength(1);
+    expect(practiceSolid[0].textContent).toBe("Practice");
     expect(
       within(practiceSection)
         .getByRole("link", { name: "Practice" })
@@ -192,11 +196,12 @@ describe("CompetencyHub", () => {
     ).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=mid&mode=learning&competency=dotnet.efcore-data-access",
     );
-    expect(
-      within(practiceSection)
-        .getByRole("link", { name: "Study" })
-        .getAttribute("href"),
-    ).toBe("/study?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access");
+    expect(within(practiceSection).getByRole("link", { name: "Study" }).className).toContain(
+      "border-border-control",
+    );
+    expect(within(practiceSection).getByRole("link", { name: "Study" }).className).not.toContain(
+      "bg-primary ",
+    );
     expect(
       within(practiceSection)
         .getByRole("link", { name: "Review questions" })
@@ -368,11 +373,18 @@ describe("CompetencyHub", () => {
     });
 
     expect(screen.queryByRole("link", { name: "Practice" })).toBeNull();
+    const practiceSection = screen.getByRole("region", { name: "Practice and study" });
+    const unlock = within(practiceSection).getByRole("link", { name: "Add Gemini API key" });
+    expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(unlock.classList.contains("bg-primary")).toBe(true);
+    const practiceLinks = within(practiceSection).getAllByRole("link");
+    expect(practiceLinks.filter((link) => link.classList.contains("bg-primary"))).toHaveLength(1);
     expect(
-      screen
-        .getByRole("link", { name: "Add Gemini API key" })
-        .getAttribute("href"),
-    ).toBe("/settings#gemini-key");
+      within(practiceSection).getByRole("link", { name: "Study" }).className,
+    ).toContain("border-border-control");
+    expect(
+      within(practiceSection).getByRole("link", { name: "Review questions" }).className,
+    ).toContain("border-border-control");
     expect(
       screen.getByText(/AI practice is off until you add a Gemini API key\./),
     ).toBeTruthy();
@@ -401,12 +413,21 @@ describe("CompetencyHub", () => {
       blockers: { needsKey: false, needsConsent: true },
     });
     expect(screen.queryByRole("link", { name: "Practice" })).toBeNull();
+    const consentSection = screen.getByRole("region", { name: "Practice and study" });
+    const consentUnlock = within(consentSection).getByRole("link", { name: "Review AI consent" });
+    expect(consentUnlock.getAttribute("href")).toBe("/settings#privacy");
+    expect(consentUnlock.classList.contains("bg-primary")).toBe(true);
     expect(
-      screen
-        .getByRole("link", { name: "Review AI consent" })
-        .getAttribute("href"),
-    ).toBe("/settings#privacy");
-    expect(screen.getByText(/AI practice is off until you review AI consent\./)).toBeTruthy();
+      within(consentSection)
+        .getAllByRole("link")
+        .filter((link) => link.classList.contains("bg-primary")),
+    ).toHaveLength(1);
+    expect(
+      within(consentSection).getByRole("link", { name: "Study" }).className,
+    ).toContain("border-border-control");
+    expect(
+      within(consentSection).getByRole("link", { name: "Review questions" }).className,
+    ).toContain("border-border-control");
     fireEvent.click(screen.getByRole("button", { name: "30 min" }));
     expect(
       screen

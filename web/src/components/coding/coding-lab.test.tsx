@@ -278,6 +278,14 @@ describe("CodingLab", () => {
     expect(
       screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
     ).toBe("/drills?profile=engineering-manager");
+    const solid = [...document.querySelectorAll("a[data-slot='button'], button[data-slot='button']")].filter(
+      (element) => element.classList.contains("bg-primary"),
+    );
+    expect(solid).toHaveLength(1);
+    expect(solid[0].textContent).toBe("Practice in an interview");
+    expect(
+      screen.getByRole("link", { name: "Open Interview Drills" }).className,
+    ).toContain("border-border-control");
   });
 
   it("routes the interview-only CTA to key settings for a non-EM default user in limited mode", () => {
@@ -295,9 +303,15 @@ describe("CodingLab", () => {
 
     const cta = screen.getByRole("link", { name: "Add Gemini API key to practice" });
     expect(cta.getAttribute("href")).toBe("/settings#gemini-key");
-    expect(
-      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
-    ).toBe("/drills?profile=engineering-manager");
+    expect(cta.classList.contains("bg-primary")).toBe(true);
+    const drills = screen.getByRole("link", { name: "Open Interview Drills" });
+    expect(drills.getAttribute("href")).toBe("/drills?profile=engineering-manager");
+    expect(drills.className).toContain("border-border-control");
+    const solid = [...document.querySelectorAll("a[data-slot='button'], button[data-slot='button']")].filter(
+      (element) => element.classList.contains("bg-primary"),
+    );
+    expect(solid).toHaveLength(1);
+    expect(solid[0].textContent).toBe("Add Gemini API key to practice");
   });
 
   it("routes the interview-only card CTA to the key settings when AI is unavailable", () => {

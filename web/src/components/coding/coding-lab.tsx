@@ -615,7 +615,7 @@ export function CodingLab({
                     ? "/settings#gemini-key"
                     : `/interviews/new?profile=${encodeURIComponent(profileFilter)}`
                 }
-                variant={aiBlocked ? "default" : "outline"}
+                variant="default"
                 size="sm"
                 className="w-fit"
               >

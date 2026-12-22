@@ -234,9 +234,7 @@ export function CompetencyHub({
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-3">
               {aiBlocked ? (
-                <LinkButton href={unlockHref} variant="outline">
-                  {unlockLabel}
-                </LinkButton>
+                <LinkButton href={unlockHref}>{unlockLabel}</LinkButton>
               ) : (
                 <LinkButton href={practiceHref}>Practice</LinkButton>
               )}
