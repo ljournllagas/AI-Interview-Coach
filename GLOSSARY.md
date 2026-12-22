@@ -229,8 +229,12 @@ A user's server-persisted per-question Prep Bank practice state (`prep_bank_prog
 _Avoid_: Mastery evidence, flashcard rating, proficiency grade
 
 **Guided Study Lesson**:
-A numbered, source-grounded Markdown lesson in a Guided Study Workspace with a mission tie, one win, primary workspace resource, citations restricted to supplied resources or app evidence, follow-up reminder, 2-4 retrieval multiple-choice questions with balanced correct answers and completion/provenance metadata.
+A numbered, source-grounded Markdown lesson in a Guided Study Workspace with a mission tie, one win, primary workspace resource, citations restricted to supplied resources or app evidence, follow-up reminder, 2-4 retrieval multiple-choice questions with balanced correct answers, 1-2 Explain It Back short-answer prompts on new lessons (`study-lesson-4`) and completion/provenance metadata.
 _Avoid_: Slide, flashcard deck, chat response
+
+**Explain It Back**:
+A generated, key-free short-answer self-check prompt stored with a Guided Study Lesson: the learner writes a short explanation from memory, reveals 2-5 key points to self-check against, compares a resource-grounded reference answer with optional allowed-source citations, and may optionally save the answer as a Learning Record. Attempts, reveals and checks are client-side only and are never mastery, Proficiency or review evidence.
+_Avoid_: Quiz attempt, flashcard, mastery check, AI grading
 
 **Learning Record**:
 A learner-authored Markdown note stored in a Guided Study Workspace and supplied (bounded) to later lesson/reference generation; editable and deletable, and never a mastery or proficiency assessment.

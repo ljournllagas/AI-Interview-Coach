@@ -213,6 +213,13 @@
 - [x] Wired `GuidedPath` into the Competency Learning Hub after the page header and added anchor ids `hub-target-expectation`/`hub-resources` on the two linked cards with no other hub copy/link/behavior change.
 - [x] Added helper, glossary page/browser, guided path and hub tests and updated `DESIGN_SYSTEM`, `PRODUCT_SPEC`, `GLOSSARY`, `DECISION_LOG` D-111/2.21.0, `ROADMAP` and the round-2 handoff row; full web gates (`npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`) pass with no backend/schema/API/AI/consent/persistence/package change.
 
+## Phase 24 - "Explain it back" short-answer retrieval (Done)
+
+- [x] Added `study_lessons.explain_back jsonb not null default '[]'::jsonb` via `AddStudyLessonExplainBack` (schema 2.6; `Up` adds only the column/default, `Down` drops it), updated the EF snapshot and schema docs, and added migration/default/export/deletion/reset coverage.
+- [x] Bumped Guided Study lesson prompt to `study-lesson-4` (reference `study-reference-2` unchanged) with schema/validation requiring 1–2 Explain it back prompts (bounded prompt/reference answer/2–5 key points/optional allowed-source citations, ids `e1`/`e2`, fail-closed 502) using the existing single consent-gated AI call, input categories, model, budget and ledger path, with tolerant `explainBack` reads (`[]` for legacy or malformed stored JSON).
+- [x] Added optional `explainBack` types and key-free `StudyExplainBack` component (sanitized prompts capped at 2, explanation textarea, reveal key points/reference answer/citations, key-point self-check, optional save to the existing learning-records endpoint with clipped UTF-16 title, loading/success/error/stale/independent states) rendered in the lesson quiz container before `StudyQuiz` with legacy lessons unchanged.
+- [x] Added unit/integration/component/workspace tests and updated `API_SPEC`, `AI_INTEGRATION`, `CONTENT_VALIDATION`, `PRODUCT_SPEC`, `DESIGN_SYSTEM`, `SECURITY_PRIVACY`, `GLOSSARY`, `DECISION_LOG` D-112/2.22.0 and the round-2 handoff row; full .NET and web gates pass with no new AI call/consent/budget/ledger, quiz/mastery/Proficiency/review or package change.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
