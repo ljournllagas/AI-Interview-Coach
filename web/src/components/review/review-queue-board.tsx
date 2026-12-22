@@ -66,6 +66,7 @@ export function ReviewQueueBoard({
   const listRef = useRef<HTMLUListElement | null>(null);
   const emptyRef = useRef<HTMLHeadingElement | null>(null);
   const alertRef = useRef<HTMLDivElement | null>(null);
+  const actionErrorRef = useRef<HTMLParagraphElement | null>(null);
   const pendingFocusRef = useRef<{ itemIndex: number; failed: boolean } | null>(null);
 
   useEffect(() => {
@@ -76,6 +77,11 @@ export function ReviewQueueBoard({
       completionRequestRef.current += 1;
     };
   }, []);
+
+  useEffect(() => {
+    if (!actionError) return;
+    actionErrorRef.current?.focus();
+  }, [actionError]);
 
   useEffect(() => {
     const pending = pendingFocusRef.current;
@@ -248,7 +254,12 @@ export function ReviewQueueBoard({
             <p className="text-sm text-text-secondary">{formatReviewBreakdown(queue.counts)}</p>
           </div>
           {actionError && (
-            <p role="alert" className="text-sm font-medium text-danger">
+            <p
+              ref={actionErrorRef}
+              role="alert"
+              tabIndex={-1}
+              className="rounded-field text-sm font-medium text-danger outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
               {actionError}
             </p>
           )}

@@ -568,6 +568,10 @@ describe("ReviewQueueBoard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Mark reviewed Async and concurrency" }));
     expect(await screen.findByText("Couldn't update this review item. Try again.")).toBeTruthy();
+    const actionAlert = screen.getByRole("alert");
+    expect(actionAlert.getAttribute("tabindex")).toBe("-1");
+    expect(actionAlert.className).toContain("focus-visible:ring-2");
+    await waitFor(() => expect(document.activeElement).toBe(actionAlert));
     expect(screen.getByRole("heading", { level: 2, name: "Async and concurrency" })).toBeTruthy();
     const retryButton = screen.getByRole("button", { name: "Mark reviewed Async and concurrency" });
     expect((retryButton as HTMLButtonElement).disabled).toBe(false);
