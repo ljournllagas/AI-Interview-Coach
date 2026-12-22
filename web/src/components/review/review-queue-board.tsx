@@ -1,8 +1,10 @@
 "use client";
 
+import { CheckCircle2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { apiFetch } from "@/lib/api/client";
 import type { LearningLevel } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
@@ -62,7 +64,7 @@ export function ReviewQueueBoard({
   const completionRequestRef = useRef(0);
   const mountedRef = useRef(true);
   const listRef = useRef<HTMLUListElement | null>(null);
-  const emptyRef = useRef<HTMLParagraphElement | null>(null);
+  const emptyRef = useRef<HTMLHeadingElement | null>(null);
   const alertRef = useRef<HTMLDivElement | null>(null);
   const pendingFocusRef = useRef<{ itemIndex: number; failed: boolean } | null>(null);
 
@@ -120,7 +122,7 @@ export function ReviewQueueBoard({
     }
   };
 
-  const markReviewed = async (item: ReviewItemView) => {
+  const markReviewed = async (item: ReviewItemView, removedIndex: number) => {
     const key = itemId(item);
     const completionId = ++completionRequestRef.current;
     setCompletingKey(key);
@@ -145,6 +147,7 @@ export function ReviewQueueBoard({
         ) {
           return;
         }
+        pendingFocusRef.current = { itemIndex: removedIndex, failed: false };
         setQueue(normalizeReviewQueue(next));
       } catch {
         if (
@@ -154,6 +157,7 @@ export function ReviewQueueBoard({
         ) {
           return;
         }
+        pendingFocusRef.current = { itemIndex: removedIndex, failed: true };
         setQueue(null);
       }
     } catch {
@@ -205,13 +209,34 @@ export function ReviewQueueBoard({
           </Button>
         </div>
       ) : items.length === 0 ? (
-        <p
-          ref={emptyRef}
-          tabIndex={-1}
-          className="rounded-field text-sm leading-relaxed text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          {formatReviewEmptyCopy(queue.nextReviewAt)}
-        </p>
+        <EmptyState
+          icon={CheckCircle2}
+          title={formatReviewEmptyCopy(queue.nextReviewAt)}
+          description="You're caught up for now. Keep the loop going with a drill or a study session."
+          titleRef={emptyRef}
+          titleTabIndex={-1}
+          titleClassName="rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          action={
+            <>
+              <LinkButton
+                href="/drills"
+                variant="outline"
+                size="sm"
+                className="min-h-11 w-full justify-center sm:w-auto"
+              >
+                Open Interview Drills
+              </LinkButton>
+              <LinkButton
+                href="/study"
+                variant="outline"
+                size="sm"
+                className="min-h-11 w-full justify-center sm:w-auto"
+              >
+                Study next topic
+              </LinkButton>
+            </>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
@@ -337,7 +362,7 @@ export function ReviewQueueBoard({
                       size="sm"
                       className="min-h-11 w-full justify-center sm:w-auto"
                       disabled={completingKey !== null}
-                      onClick={() => markReviewed(item)}
+                      onClick={() => markReviewed(item, index)}
                       aria-label={`Mark reviewed ${suffix}`}
                     >
                       {saving ? "Saving…" : "Mark reviewed"}

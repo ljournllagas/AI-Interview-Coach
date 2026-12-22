@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -7,6 +7,9 @@ export function EmptyState({
   icon: Icon,
   title,
   titleAs: Title = "h2",
+  titleRef,
+  titleTabIndex,
+  titleClassName,
   description,
   action,
   className,
@@ -15,6 +18,9 @@ export function EmptyState({
   title: string;
   /** The standalone 404 has no other heading, so it promotes the title. */
   titleAs?: "h1" | "h2";
+  titleRef?: Ref<HTMLHeadingElement>;
+  titleTabIndex?: number;
+  titleClassName?: string;
   description: string;
   action?: ReactNode;
   className?: string;
@@ -39,9 +45,12 @@ export function EmptyState({
       </span>
       <div className="flex flex-col items-center gap-1.5">
         <Title
+          ref={titleRef}
+          tabIndex={titleTabIndex}
           className={cn(
             "font-heading font-semibold tracking-[-0.03em] text-text-primary",
             Title === "h1" ? "text-2xl sm:text-3xl" : "text-xl",
+            titleClassName,
           )}
         >
           {title}

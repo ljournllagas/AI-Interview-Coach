@@ -365,7 +365,21 @@ describe("ReviewQueueBoard", () => {
       }),
     );
     expect(
-      screen.getByText(`Nothing due today; next review on ${formatManilaDate(nextReviewAt)}.`),
+      screen.getByRole("heading", {
+        level: 2,
+        name: `Nothing due today; next review on ${formatManilaDate(nextReviewAt)}.`,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href")).toBe(
+      "/drills",
+    );
+    expect(screen.getByRole("link", { name: "Study next topic" }).getAttribute("href")).toBe(
+      "/study",
+    );
+    expect(
+      screen.getByText(
+        "You're caught up for now. Keep the loop going with a drill or a study session.",
+      ),
     ).toBeTruthy();
 
     cleanup();
@@ -377,7 +391,9 @@ describe("ReviewQueueBoard", () => {
         items: [],
       }),
     );
-    expect(screen.getByText("Nothing due today.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Nothing due today." })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Interview Drills" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Study next topic" })).toBeTruthy();
   });
 
   it("shows a load error, retries through loading to success, and restores the alert on failure", async () => {
@@ -468,6 +484,55 @@ describe("ReviewQueueBoard", () => {
         `Marked reviewed. Next review on ${formatManilaDate(completion.nextReviewAt)}.`,
       ),
     ).toBeTruthy();
+    const emptyHeading = screen.getByRole("heading", { level: 2, name: "Nothing due today." });
+    expect(emptyHeading.getAttribute("tabindex")).toBe("-1");
+    await waitFor(() => expect(document.activeElement).toBe(emptyHeading));
+  });
+
+  it("focuses the next remaining item heading after Mark reviewed removes the current item", async () => {
+    const completion: ReviewCompletionView = {
+      source: "learning_plan",
+      itemKey: "key-1",
+      completedAt: "2026-12-21T09:00:00Z",
+      nextReviewAt: "2026-12-22T09:00:00Z",
+    };
+    const first = item();
+    const second = item({
+      itemKey: "key-2",
+      competencyKey: "dotnet.csharp-type-system",
+      competencyDisplayName: "C# type system and language features",
+      title: "C# type system and language features",
+    });
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/review/complete") return completion;
+      if (path === "/api/v1/review") {
+        return queue({
+          totalCount: 1,
+          counts: { learningPlan: 1, quizMiss: 0, drill: 0, prepBank: 0, total: 1 },
+          items: [second],
+        });
+      }
+      throw new Error(`unexpected request: ${path}`);
+    });
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: { learningPlan: 2, quizMiss: 0, drill: 0, prepBank: 0, total: 2 },
+        items: [first, second],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: `Mark reviewed ${first.title}` }));
+
+    const heading = await screen.findByRole("heading", { level: 2, name: second.title });
+    expect(
+      await screen.findByText(
+        `Marked reviewed. Next review on ${formatManilaDate(completion.nextReviewAt)}.`,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(first.title)).toBeNull();
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
   it("refills the queue after a successful refetch", async () => {
@@ -550,6 +615,9 @@ describe("ReviewQueueBoard", () => {
         `Marked reviewed. Next review on ${formatManilaDate(completion.nextReviewAt)}.`,
       ),
     ).toBeTruthy();
+    const alert = screen.getByRole("alert");
+    expect(alert.getAttribute("tabindex")).toBe("-1");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
   });
 
   it("ignores a retry response that resolves after unmount", async () => {
