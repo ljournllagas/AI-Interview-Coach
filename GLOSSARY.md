@@ -221,7 +221,7 @@ The versioned content catalog of source-validated Interview Prep Questions cover
 _Avoid_: Question dump, scraped question bank
 
 **Interview Prep Question**:
-One entry in the Interview Prep Bank: an interview question, accurate model answer, rubric signal naming the rubric dimension and observable evidence, level tag (`junior`/`mid`/`senior`) and one live authoritative source citation.
+One entry in the Interview Prep Bank: an interview question, accurate model answer, rubric signal naming the rubric dimension and observable evidence, level tag (`junior`/`mid`/`senior`) and one live authoritative source citation. After reveal, an explicit Grounded Explainer mode click can explain the question, model answer and rubric signal using only that server-resolved content with a validated citation; explanations are not persisted beyond the existing usage-ledger row and never change the question, draft, rating or saved state.
 _Avoid_: Flashcard, AI-generated question
 
 **Prep Bank Practice Progress**:
