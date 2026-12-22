@@ -15,6 +15,7 @@ const appRoutes = [
   "/coding",
   "/glossary",
   "/progress",
+  "/answers",
   "/settings",
 ] as const;
 
@@ -220,9 +221,13 @@ test("signed-in routes stay responsive and accessible", async ({ page }) => {
 
     await expect(page.locator('aside[aria-label="Workspace navigation"]')).toBeVisible();
     await expect(page.locator('nav[aria-label="Main"]:visible')).toBeVisible();
-    await expect(
-      page.locator('nav[aria-label="Main"] a[aria-current="page"]:visible').first(),
-    ).toBeVisible();
+    if (route === "/answers") {
+      await expect(page.locator('nav[aria-label="Main"] a[aria-current="page"]:visible')).toHaveCount(0);
+    } else {
+      await expect(
+        page.locator('nav[aria-label="Main"] a[aria-current="page"]:visible').first(),
+      ).toBeVisible();
+    }
     if (route === "/drills") {
       await expect(
         page.getByRole("heading", { level: 2, name: "Interview Prep Bank for .NET Backend Engineer" }),
