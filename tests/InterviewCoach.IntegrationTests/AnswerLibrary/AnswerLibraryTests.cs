@@ -462,7 +462,7 @@ public sealed class AnswerLibraryTests(ApiFactory factory) : IAsyncLifetime
         var longDraftItem = SingleBy(items, "questionId", bank.Items[4].Id);
         var clippedDraft = longDraftItem.GetProperty("answerDraft").GetString()!;
         Assert.Equal(AnswerLibraryRules.ClipPreview(longDraft), clippedDraft);
-        Assert.EndsWith(".", clippedDraft);
+        Assert.EndsWith("…", clippedDraft);
         Assert.True(clippedDraft.EnumerateRunes().Count() <= 240);
         Assert.DoesNotContain("\n", clippedDraft, StringComparison.Ordinal);
 
@@ -470,7 +470,7 @@ public sealed class AnswerLibraryTests(ApiFactory factory) : IAsyncLifetime
         var longQuestion = SingleBy(items, "questionId", longQuestionItem.Id);
         var clippedQuestion = longQuestion.GetProperty("question").GetString()!;
         Assert.Equal(AnswerLibraryRules.ClipTitle(longQuestionItem.Question), clippedQuestion);
-        Assert.EndsWith(".", clippedQuestion);
+        Assert.EndsWith("…", clippedQuestion);
         Assert.True(clippedQuestion.EnumerateRunes().Count() <= 120);
 
         Assert.DoesNotContain(bank.Items[25].Id, text, StringComparison.Ordinal);
@@ -739,19 +739,19 @@ public sealed class AnswerLibraryTests(ApiFactory factory) : IAsyncLifetime
         var clippedQuestion = evaluatedItem.GetProperty("question").GetString()!;
         var clippedAnswer = evaluatedItem.GetProperty("answer").GetString()!;
         Assert.Equal(AnswerLibraryRules.ClipTitle(longQuestion), clippedQuestion);
-        Assert.EndsWith(".", clippedQuestion);
+        Assert.EndsWith("…", clippedQuestion);
         Assert.True(clippedQuestion.EnumerateRunes().Count() <= 120);
         Assert.Equal(AnswerLibraryRules.ClipPreview(longAnswer), clippedAnswer);
-        Assert.EndsWith(".", clippedAnswer);
+        Assert.EndsWith("…", clippedAnswer);
         Assert.True(clippedAnswer.EnumerateRunes().Count() <= 240);
         Assert.Equal(
             AnswerLibraryRules.ClipPreview(longSourceAnswer),
             evaluatedItem.GetProperty("originalAnswer").GetString());
-        Assert.EndsWith(".", evaluatedItem.GetProperty("originalAnswer").GetString());
+        Assert.EndsWith("…", evaluatedItem.GetProperty("originalAnswer").GetString());
         Assert.Equal(
             AnswerLibraryRules.ClipPreview(longImproved),
             evaluatedItem.GetProperty("improvedAnswer").GetString());
-        Assert.EndsWith(".", evaluatedItem.GetProperty("improvedAnswer").GetString());
+        Assert.EndsWith("…", evaluatedItem.GetProperty("improvedAnswer").GetString());
         Assert.Equal("evaluated", evaluatedItem.GetProperty("status").GetString());
 
         for (var index = 0; index < 5; index++)
@@ -973,10 +973,10 @@ public sealed class AnswerLibraryTests(ApiFactory factory) : IAsyncLifetime
         var clippedQuestion = longItem.GetProperty("question").GetString()!;
         var clippedAnswer = longItem.GetProperty("answer").GetString()!;
         Assert.Equal(AnswerLibraryRules.ClipTitle(longQuestion), clippedQuestion);
-        Assert.EndsWith(".", clippedQuestion);
+        Assert.EndsWith("…", clippedQuestion);
         Assert.True(clippedQuestion.EnumerateRunes().Count() <= 120);
         Assert.Equal(AnswerLibraryRules.ClipPreview(longAnswer), clippedAnswer);
-        Assert.EndsWith(".", clippedAnswer);
+        Assert.EndsWith("…", clippedAnswer);
         Assert.True(clippedAnswer.EnumerateRunes().Count() <= 240);
 
         var fallbackItem = SingleById(items, "turnId", turnIds["fallback"]);
@@ -1333,13 +1333,13 @@ public sealed class AnswerLibraryTests(ApiFactory factory) : IAsyncLifetime
         var clippedAnswer = longItem.GetProperty("answer").GetString()!;
         var clippedImproved = longItem.GetProperty("improvedAnswer").GetString()!;
         Assert.Equal(AnswerLibraryRules.ClipTitle(longQuestion), clippedQuestion);
-        Assert.EndsWith(".", clippedQuestion);
+        Assert.EndsWith("…", clippedQuestion);
         Assert.True(clippedQuestion.EnumerateRunes().Count() <= 120);
         Assert.Equal(AnswerLibraryRules.ClipPreview(longAnswer), clippedAnswer);
-        Assert.EndsWith(".", clippedAnswer);
+        Assert.EndsWith("…", clippedAnswer);
         Assert.True(clippedAnswer.EnumerateRunes().Count() <= 240);
         Assert.Equal(AnswerLibraryRules.ClipPreview(longImproved), clippedImproved);
-        Assert.EndsWith(".", clippedImproved);
+        Assert.EndsWith("…", clippedImproved);
         Assert.True(clippedImproved.EnumerateRunes().Count() <= 240);
         Assert.Equal(
             $"/drills?profile={Esc("unknown-profile-key")}&competency={Esc("coach.competency")}&question={Esc("a-item")}#prep-bank",

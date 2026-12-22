@@ -27,10 +27,31 @@ public static class AnswerLibraryRules
             return normalized;
         }
 
-        var length = max - 1;
+        const char ellipsis = '…';
+        var limit = max - 1;
+        var length = limit;
         while (length > 0 && Rune.IsWhiteSpace(runes[length - 1]))
         {
             length--;
+        }
+
+        // Keep the cut at a word boundary when the prefix ends mid-word; hard-cut long single words.
+        if (length > 0 && !Rune.IsWhiteSpace(runes[length]))
+        {
+            var boundary = length - 1;
+            while (boundary >= 0 && !Rune.IsWhiteSpace(runes[boundary]))
+            {
+                boundary--;
+            }
+
+            if (boundary > 0)
+            {
+                length = boundary;
+                while (length > 0 && Rune.IsWhiteSpace(runes[length - 1]))
+                {
+                    length--;
+                }
+            }
         }
 
         var builder = new StringBuilder();
@@ -39,7 +60,7 @@ public static class AnswerLibraryRules
             builder.Append(runes[index].ToString());
         }
 
-        builder.Append('.');
+        builder.Append(ellipsis);
         return builder.ToString();
     }
 

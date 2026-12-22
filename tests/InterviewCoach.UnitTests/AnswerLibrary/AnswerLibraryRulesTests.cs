@@ -45,26 +45,39 @@ public sealed class AnswerLibraryRulesTests
     }
 
     [Fact]
-    public void ClipTitle_and_ClipPreview_clip_over_bound_with_dot_inside_bound_and_trim_trailing_space()
+    public void ClipTitle_and_ClipPreview_clip_over_bound_with_ellipsis_inside_bound_and_trim_trailing_space()
     {
         var titleOver = AnswerLibraryRules.ClipTitle(new string('a', 121));
-        Assert.Equal(new string('a', 119) + ".", titleOver);
+        Assert.Equal(new string('a', 119) + "…", titleOver);
         Assert.True(titleOver.EnumerateRunes().Count() <= 120);
-        Assert.Equal('.', titleOver[^1]);
-        Assert.DoesNotContain("…", titleOver);
+        Assert.Equal('…', titleOver[^1]);
+        Assert.DoesNotContain(".", titleOver);
 
         var previewOver = AnswerLibraryRules.ClipPreview(new string('a', 241));
-        Assert.Equal(new string('a', 239) + ".", previewOver);
+        Assert.Equal(new string('a', 239) + "…", previewOver);
         Assert.True(previewOver.EnumerateRunes().Count() <= 240);
-        Assert.Equal('.', previewOver[^1]);
+        Assert.Equal('…', previewOver[^1]);
 
         var titleSpace = AnswerLibraryRules.ClipTitle(new string('a', 118) + " " + new string('b', 10));
-        Assert.Equal(new string('a', 118) + ".", titleSpace);
+        Assert.Equal(new string('a', 118) + "…", titleSpace);
 
         var previewSpace = AnswerLibraryRules.ClipPreview(new string('a', 238) + " " + "bbbb");
-        Assert.Equal(new string('a', 238) + ".", previewSpace);
-        Assert.DoesNotContain(" .", titleSpace);
-        Assert.DoesNotContain(" .", previewSpace);
+        Assert.Equal(new string('a', 238) + "…", previewSpace);
+        Assert.DoesNotContain(" …", titleSpace);
+        Assert.DoesNotContain(" …", previewSpace);
+    }
+
+    [Fact]
+    public void ClipTitle_and_ClipPreview_cut_at_a_word_boundary_when_possible()
+    {
+        var title = AnswerLibraryRules.ClipTitle("alpha beta gamma " + new string('x', 120));
+        var preview = AnswerLibraryRules.ClipPreview("alpha beta gamma " + new string('y', 260));
+
+        Assert.Equal("alpha beta gamma…", title);
+        Assert.Equal("alpha beta gamma…", preview);
+        Assert.True(title.EnumerateRunes().Count() <= 120);
+        Assert.True(preview.EnumerateRunes().Count() <= 240);
+        Assert.Equal("alpha beta gamma", title[..^1]);
     }
 
     [Fact]
@@ -78,10 +91,11 @@ public sealed class AnswerLibraryRulesTests
         Assert.Equal(fits, AnswerLibraryRules.ClipTitle(fits));
 
         var over = AnswerLibraryRules.ClipTitle(new string('a', 118) + "😀bc");
-        Assert.Equal(new string('a', 118) + "😀.", over);
+        Assert.Equal(new string('a', 118) + "😀…", over);
 
         var emojiOver = AnswerLibraryRules.ClipTitle(new string('a', 120) + "😀");
-        Assert.Equal(new string('a', 119) + ".", emojiOver);
+        Assert.Equal(new string('a', 119) + "…", emojiOver);
+        Assert.Equal(120, emojiOver.EnumerateRunes().Count());
 
         var unpaired = AnswerLibraryRules.ClipTitle("a\uD83Db");
         Assert.Equal("a\uFFFDb", unpaired);
