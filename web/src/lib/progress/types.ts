@@ -162,3 +162,42 @@ export type LearningPlanView = {
   items: LearningPlanItemView[];
   suggested: LearningPlanSuggestionView[];
 };
+
+export type ProgressActivityType =
+  | "review_completed"
+  | "lesson_completed"
+  | "quiz_attempt"
+  | "drill_rated"
+  | "prep_bank_rated"
+  | "glossary_rated"
+  | "coding_attempt"
+  | "practice_drill_started"
+  | "interview_ended";
+
+export type ProgressActivityCounts = {
+  reviews: number;
+  lessons: number;
+  quizAttempts: number;
+  quizMisses: number;
+  drillRatings: number;
+  prepBankRatings: number;
+  glossaryRatings: number;
+  practiceDrills: number;
+  codingAttempts: number;
+  interviews: number;
+  total: number;
+};
+
+export type ProgressActivityEvent = {
+  id: string;
+  type: ProgressActivityType;
+  occurredAt: string;
+  href: string;
+};
+
+export type ProgressActivityView = {
+  weekStart: string;
+  weekEnd: string;
+  counts: ProgressActivityCounts;
+  timeline: ProgressActivityEvent[];
+};
