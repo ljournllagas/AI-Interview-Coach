@@ -2,7 +2,7 @@
 
 **Aligned-to:** _pending_
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/learning-top-10-round-2 (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/learning-top-10-round-2 (from main)
 
 **Goal:** Add per-user glossary term progress (saved bookmark + `Needs practice`/`Got it` self-rating with paired rating timestamp) stored server-side in a user-owned `glossary_term_progress` table, expose key-free `/api/v1/glossary-progress` read/full-replacement endpoints validated against the 174-entry curated Glossary, surface progress/saved status and saved-only filtering on `/glossary`, add a reveal-then-self-rate "Practice terms" short mixed session (including `?practice={termId}` deep links from Today's Review), and feed `Needs practice` terms into Today's Review as a new `glossary` review source with the fixed 2-day weak-item interval and no rating mutation on `Mark reviewed`, with full migration/export/deletion/test-reset/backup-replay coverage.
 
