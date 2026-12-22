@@ -74,13 +74,14 @@ function fencedLanguages(markdown: string): string[] {
 }
 
 describe("interviewDrills", () => {
-  it("covers every Career Profile with at least three complete drills", () => {
+  it("covers every Career Profile with at least five complete drills", () => {
     expect(Object.keys(interviewDrills).sort()).toEqual([...profileKeys].sort());
+    expect(Object.values(interviewDrills).flat()).toHaveLength(41);
 
     const seenIds = new Set<string>();
     for (const profileKey of profileKeys) {
       const drills = drillsForProfile(profileKey);
-      expect(drills.length).toBeGreaterThanOrEqual(3);
+      expect(drills.length).toBeGreaterThanOrEqual(5);
       for (const drill of drills) {
         expect(drill.id).toMatch(/^[a-z0-9-]+$/);
         expect(seenIds.has(drill.id)).toBe(false);
@@ -134,6 +135,9 @@ describe("interviewDrills", () => {
     expect(competencyKeys).toContain("engineering.delivery-risk");
     expect(competencyKeys).toContain("engineering.hiring-team-building");
     expect(competencyKeys).toContain("engineering.ai-native-engineering");
+    expect(competencyKeys).toContain("engineering.stakeholder-communication");
+    expect(competencyKeys).toContain("engineering.team-health-culture");
+    expect(managerDrills).toHaveLength(6);
   });
 
   it("returns no drills for an unknown profile and maps rating options safely", () => {

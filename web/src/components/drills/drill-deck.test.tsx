@@ -354,7 +354,7 @@ describe("DrillDeck", () => {
         .getByRole("button", { name: /Engineering Manager/ })
         .getAttribute("aria-pressed"),
     ).toBe("false");
-    expect(screen.getByText("0 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("0 of 5 drilled")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Drills for AI Engineer" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: aiDrills[0].title })).toBeTruthy();
 
@@ -383,7 +383,7 @@ describe("DrillDeck", () => {
     fireEvent.click(solidRadio);
 
     expect(solidRadio.checked).toBe(true);
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Coaching feedback" }).textContent).toContain(
       "Move to the next drill",
     );
@@ -397,7 +397,7 @@ describe("DrillDeck", () => {
     expect(screen.getByRole("heading", { level: 2, name: aiDrills[1].title })).toBeTruthy();
     expect(screen.queryByText(aiDrills[1].keyPoints[0])).toBeNull();
     expect(screen.getByRole("button", { name: "Reveal key points" })).toBeTruthy();
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
   });
 
   it("restores saved ratings loaded from the server and keeps the rating checked", async () => {
@@ -405,7 +405,7 @@ describe("DrillDeck", () => {
 
     await renderReadyDeck("ai-engineer");
 
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
     expect(screen.getByText("Rated: Strong", { selector: "span" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
     expect((screen.getByRole("radio", { name: "Strong" }) as HTMLInputElement).checked).toBe(true);
@@ -426,7 +426,7 @@ describe("DrillDeck", () => {
 
     expect(screen.queryByText(aiDrills[0].keyPoints[0])).toBeNull();
     expect(screen.getByRole("button", { name: "Reveal key points" })).toBeTruthy();
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain("Key points hidden.");
   });
 
@@ -434,7 +434,7 @@ describe("DrillDeck", () => {
     const { unmount } = await renderReadyDeck("ai-engineer");
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
     fireEvent.click(screen.getByRole("radio", { name: "Solid" }));
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
     await waitFor(() =>
       expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain("Saved rating: Solid."),
     );
@@ -444,11 +444,11 @@ describe("DrillDeck", () => {
 
     expect(screen.getByRole("heading", { level: 2, name: "Drills for Engineering Manager" })).toBeTruthy();
     await waitForPanelReady();
-    expect(screen.getByText("0 of 4 drilled")).toBeTruthy();
+    expect(screen.getByText("0 of 6 drilled")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: managerDrills[0].title })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
     fireEvent.click(screen.getByRole("radio", { name: "Strong" }));
-    expect(screen.getByText("1 of 4 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 6 drilled")).toBeTruthy();
     await waitFor(() =>
       expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain("Saved rating: Strong."),
     );
@@ -457,7 +457,7 @@ describe("DrillDeck", () => {
     const confirmGroup = screen.getByRole("group", { name: "Confirm reset progress" });
     expect(confirmGroup.textContent).toContain("Reset 1 saved rating for Engineering Manager?");
     fireEvent.click(within(confirmGroup).getByRole("button", { name: "Keep progress" }));
-    expect(screen.getByText("1 of 4 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 6 drilled")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Reset progress/ }));
     fireEvent.click(
@@ -465,7 +465,7 @@ describe("DrillDeck", () => {
         name: "Reset progress",
       }),
     );
-    await waitFor(() => expect(screen.getByText("0 of 4 drilled")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("0 of 6 drilled")).toBeTruthy());
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain(
       "Reset 1 saved rating for Engineering Manager.",
     );
@@ -477,7 +477,7 @@ describe("DrillDeck", () => {
 
     fireEvent.click(within(nav).getByRole("button", { name: /AI Engineer/ }));
     await waitForPanelReady();
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain("Switched to AI Engineer drills.");
     unmount();
   });
@@ -485,7 +485,7 @@ describe("DrillDeck", () => {
   it("keeps profile and drill buttons at 44px", async () => {
     await renderReadyDeck("engineering-manager");
 
-    expect(screen.getByText("0 of 4 drilled")).toBeTruthy();
+    expect(screen.getByText("0 of 6 drilled")).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Career Profile" });
     for (const button of within(nav).getAllByRole("button")) {
       expect(button.className).toContain("min-h-11");
@@ -724,7 +724,7 @@ describe("DrillDeck", () => {
 
     const loadingLine = screen.getByText("Loading saved drill progress.");
     expect(loadingLine.textContent).toBe("Loading saved drill progress.");
-    expect(screen.queryByText("0 of 3 drilled")).toBeNull();
+    expect(screen.queryByText("0 of 5 drilled")).toBeNull();
     expect(screen.queryByText(/Rated:|Up next|Not started/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Reset progress/ })).toBeNull();
     expect(
@@ -740,9 +740,9 @@ describe("DrillDeck", () => {
     await act(async () => {
       load.resolve([]);
     });
-    expect(await screen.findByText("0 of 3 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 5 drilled")).toBeTruthy();
     expect(screen.getByText("Up next")).toBeTruthy();
-    expect(screen.getAllByText("Not started")).toHaveLength(2);
+    expect(screen.getAllByText("Not started")).toHaveLength(aiDrills.length - 1);
     expect((screen.getByRole("radio", { name: "Solid" }) as HTMLInputElement).disabled).toBe(false);
   });
 
@@ -773,7 +773,7 @@ describe("DrillDeck", () => {
 
     fireEvent.click(retry);
 
-    expect(await screen.findByText("0 of 3 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 5 drilled")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect((screen.getByRole("radio", { name: "Strong" }) as HTMLInputElement).disabled).toBe(false);
   });
@@ -810,7 +810,7 @@ describe("DrillDeck", () => {
     fireEvent.click(strongRadio);
 
     expect(strongRadio.checked).toBe(true);
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
     expect(ratingGroup.getAttribute("aria-busy")).toBe("true");
     expect(strongRadio.disabled).toBe(true);
     expect((screen.getByRole("button", { name: /Reset progress/ }) as HTMLButtonElement).disabled).toBe(
@@ -864,7 +864,7 @@ describe("DrillDeck", () => {
 
     fireEvent.click(solidRadio);
     expect(solidRadio.checked).toBe(true);
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
 
     await act(async () => {
       failedSave.reject(new Error("offline"));
@@ -873,7 +873,7 @@ describe("DrillDeck", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("Couldn't save your rating. Try again.");
     expect(solidRadio.checked).toBe(false);
-    expect(screen.getByText("0 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("0 of 5 drilled")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Coaching feedback" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Next drill/ })).toBeNull();
     expect(solidRadio.disabled).toBe(false);
@@ -910,7 +910,7 @@ describe("DrillDeck", () => {
     );
     expect(solidRadio.checked).toBe(true);
     expect(strongRadio.checked).toBe(false);
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Reset progress/ }));
     expect(screen.getByRole("group", { name: "Confirm reset progress" })).toBeTruthy();
@@ -921,7 +921,7 @@ describe("DrillDeck", () => {
       }),
     );
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
   });
 
   it("clears saveError when switching profiles", async () => {
@@ -941,7 +941,7 @@ describe("DrillDeck", () => {
     const nav = screen.getByRole("navigation", { name: "Career Profile" });
     fireEvent.click(within(nav).getByRole("button", { name: /Engineering Manager/ }));
 
-    expect(await screen.findByText("0 of 4 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 6 drilled")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -956,7 +956,7 @@ describe("DrillDeck", () => {
       return undefined;
     });
     await renderReadyDeck("ai-engineer");
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
 
     fireEvent.click(screen.getByRole("button", { name: /Reset progress/ }));
@@ -990,18 +990,18 @@ describe("DrillDeck", () => {
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).not.toContain("Reset cancelled");
     expect(resetCalls()).toHaveLength(1);
     expect(saveCalls()).toHaveLength(0);
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
 
     await act(async () => {
       reset.resolve(undefined);
     });
 
-    await waitFor(() => expect(screen.getByText("0 of 3 drilled")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("0 of 5 drilled")).toBeTruthy());
     expect(screen.queryByRole("group", { name: "Confirm reset progress" })).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: aiDrills[0].title })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reveal key points" })).toBeTruthy();
     await waitFor(() =>
-      expect(document.activeElement?.textContent).toContain("0 of 3 drilled"),
+      expect(document.activeElement?.textContent).toContain("0 of 5 drilled"),
     );
     expect((document.activeElement as HTMLElement).tabIndex).toBe(-1);
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain(
@@ -1009,7 +1009,7 @@ describe("DrillDeck", () => {
     );
 
     fireEvent.click(within(nav).getByRole("button", { name: /Engineering Manager/ }));
-    expect(await screen.findByText("1 of 4 drilled")).toBeTruthy();
+    expect(await screen.findByText("1 of 6 drilled")).toBeTruthy();
   });
 
   it("keeps rows and confirm open on reset failure, restores focus and clears resetError on retry", async () => {
@@ -1035,7 +1035,7 @@ describe("DrillDeck", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("Couldn't reset progress. Try again.");
     expect(screen.getByRole("group", { name: "Confirm reset progress" })).toBeTruthy();
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
     expect((within(confirmGroup).getByRole("button", { name: "Keep progress" }) as HTMLButtonElement).disabled).toBe(false);
     expect(confirmButton.disabled).toBe(false);
     const nav = screen.getByRole("navigation", { name: "Career Profile" });
@@ -1050,7 +1050,7 @@ describe("DrillDeck", () => {
 
     fireEvent.click(confirmButton);
     expect(screen.queryByRole("alert")).toBeNull();
-    await waitFor(() => expect(screen.getByText("0 of 3 drilled")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("0 of 5 drilled")).toBeTruthy());
     expect(screen.queryByRole("alert")).toBeNull();
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain(
       "Reset 1 saved rating for AI Engineer.",
@@ -1094,7 +1094,7 @@ describe("DrillDeck", () => {
 
     const nav = screen.getByRole("navigation", { name: "Career Profile" });
     fireEvent.click(within(nav).getByRole("button", { name: /Engineering Manager/ }));
-    expect(await screen.findByText("0 of 4 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 6 drilled")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("group", { name: "Confirm reset progress" })).toBeNull();
   });
@@ -1138,7 +1138,7 @@ describe("DrillDeck", () => {
     expect(alert.textContent).toBe("Couldn't reset progress. Try again.");
     expect(screen.getByRole("group", { name: "Confirm reset progress" })).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(confirmButton));
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
   });
 
   it("merges a late save success after a profile switch without announcing it", async () => {
@@ -1150,11 +1150,11 @@ describe("DrillDeck", () => {
     await renderReadyDeck("ai-engineer");
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
     fireEvent.click(screen.getByRole("radio", { name: "Strong" }));
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
 
     const nav = screen.getByRole("navigation", { name: "Career Profile" });
     fireEvent.click(within(nav).getByRole("button", { name: /Engineering Manager/ }));
-    expect(await screen.findByText("0 of 4 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 6 drilled")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain(
       "Switched to Engineering Manager drills.",
     );
@@ -1170,11 +1170,11 @@ describe("DrillDeck", () => {
     });
 
     expect(screen.getByRole("heading", { level: 2, name: "Drills for Engineering Manager" })).toBeTruthy();
-    expect(screen.getByText("0 of 4 drilled")).toBeTruthy();
+    expect(screen.getByText("0 of 6 drilled")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).not.toContain("Saved rating");
 
     fireEvent.click(within(nav).getByRole("button", { name: /AI Engineer/ }));
-    expect(await screen.findByText("1 of 3 drilled")).toBeTruthy();
+    expect(await screen.findByText("1 of 5 drilled")).toBeTruthy();
     expect(screen.getByText("Rated: Strong", { selector: "span" })).toBeTruthy();
   });
 
@@ -1190,19 +1190,19 @@ describe("DrillDeck", () => {
 
     const nav = screen.getByRole("navigation", { name: "Career Profile" });
     fireEvent.click(within(nav).getByRole("button", { name: /Engineering Manager/ }));
-    expect(await screen.findByText("0 of 4 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 6 drilled")).toBeTruthy();
 
     await act(async () => {
       save.reject(new Error("offline"));
     });
 
     expect(screen.getByRole("heading", { level: 2, name: "Drills for Engineering Manager" })).toBeTruthy();
-    expect(screen.getByText("0 of 4 drilled")).toBeTruthy();
+    expect(screen.getByText("0 of 6 drilled")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).not.toContain("Couldn't save");
 
     fireEvent.click(within(nav).getByRole("button", { name: /AI Engineer/ }));
-    expect(await screen.findByText("0 of 3 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 5 drilled")).toBeTruthy();
     expect(screen.queryByText(/Rated:/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
     expect((screen.getByRole("radio", { name: "Solid" }) as HTMLInputElement).checked).toBe(false);
@@ -1235,7 +1235,7 @@ describe("DrillDeck", () => {
     expect(screen.queryByRole("group", { name: "Confirm reset progress" })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /Reset progress/ }));
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain("Reset cancelled. Saved progress kept.");
-    expect(screen.getByText("1 of 3 drilled")).toBeTruthy();
+    expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Reset progress/ }));
     fireEvent.keyDown(screen.getByRole("group", { name: "Confirm reset progress" }), {
@@ -1251,9 +1251,9 @@ describe("DrillDeck", () => {
       }),
     );
 
-    await waitFor(() => expect(screen.getByText("0 of 3 drilled")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("0 of 5 drilled")).toBeTruthy());
     await waitFor(() =>
-      expect(document.activeElement?.textContent).toContain("0 of 3 drilled"),
+      expect(document.activeElement?.textContent).toContain("0 of 5 drilled"),
     );
     expect((document.activeElement as HTMLElement).tabIndex).toBe(-1);
     expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain(
@@ -1688,7 +1688,7 @@ describe("DrillDeck", () => {
         name: "Reset progress",
       }),
     );
-    await waitFor(() => expect(screen.getByText("0 of 3 drilled")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("0 of 5 drilled")).toBeTruthy());
     expect(drillAnswerTextarea().value).toBe("Newer typing");
     expect(screen.getByLabelText("AI answer feedback")).toBeTruthy();
   });

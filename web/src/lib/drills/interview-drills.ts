@@ -333,6 +333,107 @@ print(f"Payments created: {payments}")
       followUp:
         "What do you return when the first request is still in progress, and why?",
     },
+    {
+      id: "dotnet-memory-leak-gc",
+      title: "Tracking down a memory leak in a long-running service",
+      competencyKey: "dotnet.memory-gc",
+      competencyName: "Memory management and the garbage collector",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Fundamentals of garbage collection",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals",
+        },
+        {
+          title: "Debug a memory leak in .NET",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/debug-memory-leak",
+        },
+      ],
+      prompt:
+        "A long-running web service grows in memory for days and then restarts. You suspect a managed memory leak in .NET. How do you confirm it and find the cause?",
+      keyPoints: [
+        "Take two memory dumps hours apart after a forced garbage collection. Compare object counts by type to see what keeps growing.",
+        "Inspect the object graph to find which root still points to the growing objects. A root is a live reference that the runtime treats as reachable.",
+        "Check common causes such as static collections, unbounded caches, event handlers, timers, and background tasks. Each one can hold references after its work ends.",
+        "Use a memory profiler or dump analysis tool to trace allocation sites and retention paths. Check whether a cache lacks an eviction limit or an event handler never unsubscribes.",
+        "Fix ownership first, then add tests or load tests that watch memory growth. Capture metrics so the fix stays visible after release.",
+      ],
+      modelAnswer: `**Summary.** A managed memory leak means that live references keep objects alive after their work ends. The garbage collector cannot free those objects, so memory grows over time. Take dumps hours apart to find which objects grow and which references keep them alive.
+
+- **Cause:** A managed object stays alive while a live reference reaches it from a root. A root includes static fields, thread stacks, timers, and active tasks.
+- Common leak sources include static collections, caches without an eviction limit, event subscriptions, timers, and long-lived background workers.
+- **Confirm:** Capture two memory dumps several hours apart and force a full garbage collection before each one. A forced full garbage collection clears temporary objects so true growth shows up.
+- Compare object count and retained size by type across the two dumps. A type whose count keeps climbing after a full collection points to the leak.
+- **Find the root:** Inspect the object graph and retention paths from roots to growing objects. A retention path shows which references keep an object alive.
+- Look for an event handler that never unsubscribes or a static list that only adds work items. A background worker that stores state in a dictionary can grow without limit.
+- **Fix:** Bound every cache with size and time limits, and remove handlers when their owner ends. Replace long-lived lists with bounded queues or streams when possible.
+- **Verify:** Run a load test for several hours and watch managed heap size after full collections. Add a metric or dump trigger when memory crosses a baseline.
+- Track one active item per request and dispose it at the end. An unclosed stream or timer keeps its owner alive through the callback.
+
+\`\`\`mermaid
+flowchart TD
+    Growth["Memory grows over days"] --> Dump["Take two dumps hours apart"]
+    Dump --> Compare["Compare type counts after full collection"]
+    Compare --> Guess{"Type count keeps growing?"}
+    Guess -- Yes --> Path["Find retention path from root"]
+    Path --> Fix["Bound cache and remove stale handlers"]
+    Fix --> Verify["Run multi-hour load test and watch memory"]
+\`\`\``,
+      followUp:
+        "A cache keeps growing even after you set a size limit. What reference could still keep old entries alive?",
+    },
+    {
+      id: "dotnet-di-singleton-scope",
+      title: "A singleton holds a scoped service",
+      competencyKey: "dotnet.aspnet-pipeline-di",
+      competencyName: "ASP.NET Core pipeline, hosting and dependency injection",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Service lifetimes",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes",
+        },
+        {
+          title: "ASP.NET Core middleware",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/",
+        },
+      ],
+      prompt:
+        "A request in an ASP.NET Core application reads stale data from a repository. The service is a singleton that receives a scoped database context. Explain the bug and the fix.",
+      keyPoints: [
+        "A singleton lives for the whole application, so it holds one dependency instance forever. A scoped service should live for one request.",
+        "Do not inject a scoped database context into a singleton. The context becomes a long-lived object that another request still uses.",
+        "Inject a factory, an interface provider, or the request service provider instead. Create the scoped dependency inside the request scope when needed.",
+        "Check startup validation for captive dependency errors. Turn on scope validation in development so the container fails fast.",
+        "Keep singletons stateless and cache only safe immutable data. Store per-request state in a scoped service, not in a shared field.",
+      ],
+      modelAnswer: `**Summary.** A singleton service lives for the whole application lifetime. If it receives a scoped service, that scoped object also lives for the whole application. Requests then share one database context, which causes stale data and concurrency failures.
+
+- A dependency injection container creates services and controls how long each service lives. A singleton has one instance for the application lifetime.
+- A scoped service has one instance per request. A transient service gets a new instance each time code requests one.
+- **Bug:** A singleton constructor accepts a scoped service, so the container gives the singleton one scoped instance. That instance stays alive far past the request that created it.
+- The shared database context keeps tracking old entities and changes. Two requests can also use the same context at the same time and fail.
+- **Fix:** Inject a factory such as a service factory function and create the scoped service inside each operation. Resolve from the current request scope when the framework provides one.
+- Another valid design moves the singleton state into a singleton and keeps the database context in a scoped wrapper service. Keep the boundary easy to see in code review.
+- **Prevent:** Enable scope validation in development so the container throws on a captive dependency at startup. A captive dependency is a longer-lived service that holds a shorter-lived service.
+- Keep singletons stateless and thread-safe. A singleton that stores request data needs a lock or a different lifetime.
+
+\`\`\`mermaid
+flowchart TD
+    Request["Request arrives"] --> Singleton["Singleton service handles work"]
+    Singleton --> Scoped["Scoped database context created once"]
+    Scoped --> Stale["Next request sees old tracked state"]
+    Stale --> Fix["Inject a factory and resolve per request"]
+    Fix --> Validate["Enable scope validation in development"]
+    Validate --> Clean["Each request gets its own scope"]
+\`\`\``,
+      followUp:
+        "Why does scope validation fail during development when the same registration works in production?",
+    },
   ],
   "ai-engineer": [
     {
@@ -562,6 +663,115 @@ flowchart TD
       followUp:
         "Your offline evaluation improves 4%, but online task success drops slightly. What do you check next?",
     },
+    {
+      id: "ai-agent-loop-recovery",
+      title: "Keeping an agent loop recoverable",
+      competencyKey: "ai.agent-patterns",
+      competencyName: "Agent patterns",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Building effective agents",
+          publisher: "Anthropic",
+          url: "https://www.anthropic.com/research/building-effective-agents",
+        },
+        {
+          title: "Effective context engineering for AI agents",
+          publisher: "Anthropic",
+          url: "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+        },
+      ],
+      prompt:
+        "A support agent calls tools in a loop and sometimes retries a failed payment twice. How do you design the loop so it can recover from errors without repeating side effects?",
+      keyPoints: [
+        "Give the model a small set of typed tools with clear inputs, limits, and error messages. Validate every tool call in code before execution.",
+        "Save each step in a durable log with a step id and idempotency key. A retry then reads the saved state instead of starting from the beginning.",
+        "Stop after a fixed number of steps and return a clear failure. A bounded loop prevents runaway cost and repeated actions.",
+        "Separate read tools from write tools and require confirmation for writes. Retry only safe reads automatically and send the same key for write retries.",
+        "Test failure paths such as timeout, empty result, and bad arguments. Record a trace for each step so you can replay and inspect the run.",
+      ],
+      modelAnswer: `**Summary.** An agent loop plans a step, calls a tool, reads the result, and decides what to do next. A failed call can repeat side effects unless the loop saves state and uses idempotency keys. Bound the loop and validate every tool call in code before execution.
+
+- **Model:** Treat the model as a planner that proposes one tool call at a time. The runtime owns permissions, input validation, retries, and side effects.
+- **Tools:** Define a small set of typed tools with strict schemas and explicit limits. Return short, structured errors that tell the model what to fix.
+- **State:** Save the conversation, tool calls, results, and status in a durable store after each step. A step record needs a stable id and an idempotency key.
+- An idempotency key is a unique value that lets a server recognize a repeated request. Send the same key when the loop retries a write.
+- **Loops:** Set a maximum step count, a time limit, and a cost limit for each run. Stop on repeated identical errors and return the saved trace to the user.
+- **Recovery:** Retry transient read failures with backoff and a small retry count. For write calls, check the saved outcome first and replay it instead of calling the tool again.
+- **Humans:** Pause before high-impact writes and show the proposed action, inputs, and reason. A human approves, edits, or rejects the action.
+- **Testing:** Simulate timeout, partial failure, and garbled tool output in tests. Replay saved traces to verify recovery without duplicate writes.
+
+\`\`\`mermaid
+flowchart TD
+    Plan["Model proposes a tool call"] --> Check1{"Schema and permission checks pass?"}
+    Check1 -- No --> Err["Return a short error to the model"]
+    Err --> Plan
+    Check1 -- Yes --> Save["Save step with idempotency key"]
+    Save --> Invoke["Call tool and record result"]
+    Invoke --> Outcome{"Call succeeded?"}
+    Outcome -- No --> CanRetry{"Retry safe and within limits?"}
+    CanRetry -- Yes --> Invoke
+    CanRetry -- No --> Halt["Stop loop and return saved trace"]
+    Outcome -- Yes --> More{"Task complete?"}
+    More -- No --> Plan
+    More -- Yes --> Finish["Return final answer with trace"]
+\`\`\``,
+      followUp:
+        "A write tool times out after it succeeds on the server. How does the loop find the outcome without charging twice?",
+    },
+    {
+      id: "ai-grounded-citations",
+      title: "Grounded answers that cite the right source",
+      competencyKey: "ai.grounding-citations",
+      competencyName: "Grounding and answer generation",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Reduce hallucinations",
+          publisher: "Claude Platform Docs (Anthropic)",
+          url: "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
+        },
+        {
+          title: "Faithfulness",
+          publisher: "Ragas documentation",
+          url: "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/",
+        },
+      ],
+      prompt:
+        "A retrieval assistant answers questions from internal policy pages. Reviewers notice confident answers that do not match any retrieved passage. How do you make the answers grounded and auditable?",
+      keyPoints: [
+        "Require the model to answer only from the numbered source passages. Instruct it to say the sources do not cover the question when evidence is missing.",
+        "Require a citation for each factual claim using the passage identifier. Reject or flag claims that lack a matching passage.",
+        "Check citations in code after generation and verify that each quoted span exists in the source. A semantic check alone misses exact quote errors.",
+        "Run a faithfulness check that asks whether each claim follows from the cited text. Log the unsupported claims and review a sample each week.",
+        "Use lower temperature and small focused passages instead of dumping many pages into context. Show the passage title and link beside every citation for audit.",
+      ],
+      modelAnswer: `**Summary.** A grounded answer uses only the retrieved passages and cites each factual claim. Without a grounding rule, a fluent model can answer from memory or invent a detail. Add citations, verify them in code, and measure faithfulness on a real test set.
+
+- **Grounding:** Put each retrieved passage in a numbered block with its source id and title. Tell the model to answer only from those blocks and cite block numbers.
+- If the passages do not contain the answer, the model must say that the evidence is missing. A missing passage is not evidence of absence.
+- **Citations:** Map each block number back to an exact document chunk and version. Show the title, section, and link beside each claim in the response.
+- **Verification:** Parse citations in code and reject unknown block numbers. Check that each claim has at least one citation when the question asks for a fact.
+- Keep quotes exact or mark them as a summary. An exact quote check is simple to automate and catches paraphrase drift.
+- **Faithfulness:** Run a separate check that asks whether each claim follows from its cited passage. Treat the check as a quality signal, not as perfect proof.
+- Track faithfulness, answer coverage, and refusal rate on a fixed evaluation set. Review low-scoring answers with a human each week.
+- **Tuning:** Use lower randomness and fewer, more focused chunks. More text in context can dilute the signal and add conflicting facts.
+- **Audit:** Save the prompt version, passage ids, model id, and final answer for each response. Never log private passage text beyond the retention rule.
+
+\`\`\`mermaid
+flowchart LR
+    Query["User question"] --> Retrieve["Retrieve relevant passages"]
+    Retrieve --> Number["Number each passage and attach source id"]
+    Number --> Generate["Model answers with numbered citations"]
+    Generate --> Verify{"Citations valid and claims supported?"}
+    Verify -- No --> Repair["Repair answer or return an evidence gap"]
+    Repair --> Verify
+    Verify -- Yes --> Show["Show answer with source titles and links"]
+    Show --> Log["Save passages, model id, and answer for audit"]
+\`\`\``,
+      followUp:
+        "The model cites passage 2 for a claim that appears only in passage 5. What does your checker do?",
+    },
   ],
   "cloud-solutions-architect": [
     {
@@ -748,6 +958,112 @@ print(f"Cost per request in USD: {last_unit:.4f} to {this_unit:.4f}")
 `,
       followUp:
         "How do you decide between reserved capacity and pay-as-you-go when traffic grows quickly?",
+    },
+    {
+      id: "cloud-hub-spoke-connectivity",
+      title: "Hub-and-spoke network that still scales",
+      competencyKey: "cloud.network-architecture",
+      competencyName: "Cloud networking and connectivity",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Hub-spoke network topology in Azure",
+          publisher: "Microsoft Learn (Azure Architecture Center)",
+          url: "https://learn.microsoft.com/en-us/azure/architecture/networking/architecture/hub-spoke",
+        },
+        {
+          title: "What is a private endpoint?",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview",
+        },
+      ],
+      prompt:
+        "A company grows from three cloud applications to forty. Teams complain about firewall costs, overlapping address ranges, and slow new projects. How do you redesign the network with a hub-and-spoke model?",
+      keyPoints: [
+        "Plan internet protocol address ranges from one central table before you add spokes. Reserve room in every range so future applications and regions do not overlap.",
+        "Keep shared services in the hub: firewall, domain name resolution, gateway, and logging. Connect each spoke to the hub through virtual network peering.",
+        "Use user-defined routes and central egress for internet traffic. A spoke that needs direct egress can use a local gateway only with a clear exception.",
+        "Reach private storage and databases through private endpoints inside each spoke. Private endpoints keep data traffic off the public internet and simplify access rules.",
+        "Automate spoke creation with templates that create subnets, routes, peerings, and monitoring. Review network rules and cost per spoke each quarter and retire unused address space.",
+      ],
+      modelAnswer: `**Summary.** A hub-and-spoke network connects many workload networks to one shared hub. The hub holds shared firewalls, gateways, name resolution, and logging. Spokes hold applications and peer with the hub so traffic can flow under central rules.
+
+- A spoke is a virtual network for one workload or environment. The hub is a central virtual network for shared network services.
+- **Address plan:** Keep one address table for the whole company and reserve blocks for hubs, spokes, and future regions. Overlapping address ranges make peering and private connectivity hard to repair later.
+- **Shared services:** Put firewalls, virtual private network gateways, name resolution, and central logs in the hub. Use a dedicated operations subscription for shared network resources.
+- **Traffic flow:** Peer each spoke with the hub, and route spoke internet traffic through a central firewall. User-defined routes direct traffic to the firewall without adding peerings between spokes.
+- Use private endpoints for storage and database services inside each spoke. A private endpoint gives a service a private address inside the virtual network.
+- **Isolation:** Deny spoke-to-spoke traffic by default unless a workload needs it. Separate production and non-production hubs when compliance or blast radius requires it.
+- **Scale and cost:** Automate spoke creation with templates that add subnets, routes, peerings, and monitoring together. Review firewall rules, peering cost, and unused address space every quarter.
+- **Name resolution:** Provide central private name resolution for spoke services and private endpoints. Make the lookup path explicit so a new spoke works without manual records.
+
+\`\`\`mermaid
+flowchart TD
+    Internet["Internet"] --> Hub["Hub virtual network: firewall, gateway, name resolution, logs"]
+    Hub --> SpokeA["Spoke A: production application"]
+    Hub --> SpokeB["Spoke B: analytics application"]
+    SpokeA -.-> Peering["Virtual network peering to hub"]
+    SpokeB -.-> Peering
+    SpokeA --> Endpoint["Private endpoint for database"]
+    SpokeB --> Storage["Private endpoint for storage"]
+    Peering --> Review["Review rules, cost, and address space each quarter"]
+\`\`\``,
+      followUp:
+        "Two teams need the same address range in separate spokes. What options do you compare before you renumber a subnet?",
+    },
+    {
+      id: "cloud-platform-observability",
+      title: "Observability for a multi-service platform",
+      competencyKey: "cloud.operability-slo",
+      competencyName: "Operability, observability, and SLOs",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Observability primer",
+          publisher: "OpenTelemetry",
+          url: "https://opentelemetry.io/docs/concepts/observability-primer/",
+        },
+        {
+          title: "Service Level Objectives",
+          publisher: "Google SRE",
+          url: "https://sre.google/sre-book/service-level-objectives/",
+        },
+      ],
+      prompt:
+        "A platform team runs thirty cloud services and receives alerts for every failed request. On-call engineers feel busy but still miss real customer impact. How do you improve observability and alerting?",
+      keyPoints: [
+        "Define a small set of service level indicators from the user's view: availability, latency, and correctness. Pick a service level objective for each critical user journey.",
+        "Instrument every service with consistent traces, metrics, and structured logs. Propagate one request id across calls so a trace joins the whole journey.",
+        "Alert on symptoms of user impact and on error-budget burn, not on every internal error. Route each alert with a runbook and an owner to the right on-call rotation.",
+        "Use synthetic checks to test critical journeys from outside the platform. Keep dashboards short and start each one with the customer-facing health signals.",
+        "Review noisy alerts each week and remove or tune them. Track time to detect and time to mitigate so the team can see the change.",
+      ],
+      modelAnswer: `**Summary.** Observability uses traces, metrics, and logs to explain how a request moves through a system. Start with a few service level indicators that reflect the user experience. Alert on user impact and error-budget burn instead of every internal error.
+
+- A service level indicator is a measured ratio or latency for a user journey. For example, measure successful checkout requests under 300 milliseconds.
+- **Three signals:** Traces follow one request across services, metrics count and summarize events, and logs carry detailed context. Use all three with shared identifiers.
+- Keep a naming standard for services, routes, and event names. Consistent labels make dashboards and queries reusable across thirty services.
+- **Sampling:** Keep all errors and slow traces, and sample routine successful traces at a low rate. Sampling lowers storage cost while preserving the traces you need for investigation.
+- **Alerts:** Page only for fast burn or clear user impact, and open a ticket for slower trends. Every page needs a runbook, a clear owner, and a test that proves it fires.
+- Remove duplicate alerts that restate the same symptom. Group related alerts during an incident so one page covers the affected journey.
+- **Journeys:** Add synthetic probes for login, search, and checkout from outside the platform. A synthetic probe shows the customer view before real traffic reaches a threshold.
+- **Improve:** Review noisy and missed alerts every week with service owners. Track detection time and mitigation time, and adjust thresholds from real incidents.
+
+\`\`\`mermaid
+flowchart LR
+    User["User request"] --> Service["Service handles request"]
+    Service --> Trace["Trace spans across services with one request id"]
+    Service --> Metric["Metrics count and time each route"]
+    Service --> Log["Structured logs with service and route"]
+    Trace --> Dashboard["User journey dashboard"]
+    Metric --> Dashboard
+    Log --> Dashboard
+    Dashboard --> Alert{"Error budget burn or user impact?"}
+    Alert -- Yes --> Page["Page on-call with runbook and owner"]
+    Alert -- No --> Ticket["Open ticket for a slow trend"]
+\`\`\``,
+      followUp:
+        "An on-call engineer gets ten pages for one outage. What change to alert design prevents that next time?",
     },
   ],
   "data-engineer": [
@@ -1034,6 +1350,111 @@ print(f"Prorated monthly revenue: {total:.2f}")
       followUp:
         "Why is an average of monthly averages misleading here, and what do you compute instead?",
     },
+    {
+      id: "data-quality-silent-failures",
+      title: "Catching silent data quality failures",
+      competencyKey: "data.data-quality",
+      competencyName: "Data quality and observability",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Data quality use cases",
+          publisher: "Great Expectations",
+          url: "https://docs.greatexpectations.io/docs/reference/learn/data_quality_use_cases/dq_use_cases_lp/",
+        },
+        {
+          title: "About OpenLineage",
+          publisher: "OpenLineage",
+          url: "https://openlineage.io/docs/",
+        },
+      ],
+      prompt:
+        "A nightly sales report shows a sudden drop in revenue, but every pipeline run reports success. How do you find and prevent silent data quality failures?",
+      keyPoints: [
+        "Define expectations for freshness, row counts, uniqueness, completeness, and valid ranges. Check each table where it arrives, not only at the final report.",
+        "Compare new batches with recent baselines and fail the run when a critical check breaks. Send a clear alert with the failing check and sample rows.",
+        "Use data contracts between producers and consumers for required fields and field meanings. Version each contract and reject breaking changes before deployment.",
+        "Record lineage for every dataset from source to report. Lineage shows which upstream table change caused a downstream failure and who owns the source.",
+        "Quarantine bad rows instead of dropping them silently. Track a small set of quality metrics over time and review failures with the data owners each week.",
+      ],
+      modelAnswer: `**Summary.** A silent data failure happens when a pipeline completes but the data is wrong. Row counts, ranges, and freshness can drift while runs report success. Add checks at ingestion, compare against baselines, and keep lineage so owners can trace the cause.
+
+- A pipeline run status tells you whether the job ran, not whether the output data meets expectations. Validate the data itself, then record the result.
+- **At ingestion:** Check delimiter parsing, schema shape, row count, and freshness against the source. Reject an empty or stale batch before it spreads downstream.
+- **Quality checks:** Assert uniqueness on keys, completeness on required fields, allowed values on categories, and sane ranges on numbers. Expect the revenue total to sit within a recent tolerance band.
+- **Baselines:** Compare each new partition with the same day last week and with a rolling median. An anomaly test catches a drop that a fixed range misses.
+- **Contracts:** Publish field names, types, meanings, and allowed values in a versioned contract. Reject a breaking producer change at review time and test both sides.
+- **Lineage:** Store lineage edges from source table to intermediate model to report. When a check fails, walk upstream edges to find the changed table and its owner.
+- **Response:** Quarantine bad rows into an error table with the failed rule and sample values. Notify the data owner with the rule, row count, and affected downstream reports.
+- **Track:** Measure failure count, detection time, and freshness lag for each critical table. Review trends weekly and add a check after every incident.
+
+\`\`\`mermaid
+flowchart TD
+    Source["Source system delivers batch"] --> Contract["Validate schema contract and freshness"]
+    Contract --> Rules["Run row count, range, uniqueness, and completeness rules"]
+    Rules --> Check{"Critical rule failed?"}
+    Check -- No --> Publish["Publish partition and record lineage"]
+    Check -- Yes --> Quarantine["Quarantine bad rows with rule details"]
+    Quarantine --> Alert["Alert data owner with affected tables"]
+    Publish --> Baseline["Compare with baseline and review trends weekly"]
+\`\`\``,
+      followUp:
+        "Revenue drops by half but the row count stays the same. Which check or comparison catches that first?",
+    },
+    {
+      id: "data-access-governance-catalog",
+      title: "Governing data access without slowing teams",
+      competencyKey: "data.governance-catalog",
+      competencyName: "Data governance and cataloging",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Introduction to object tagging",
+          publisher: "Snowflake Documentation",
+          url: "https://docs.snowflake.com/en/user-guide/object-tagging/introduction",
+        },
+        {
+          title: "Introduction to sensitive data classification",
+          publisher: "Snowflake Documentation",
+          url: "https://docs.snowflake.com/en/user-guide/classify-intro",
+        },
+      ],
+      prompt:
+        "Analysts wait days for access approvals while auditors cannot find who owns a dataset. How do you build data governance and a catalog that teams actually use?",
+      keyPoints: [
+        "Classify datasets by sensitivity and give each one a named owner and steward. Publish owners, descriptions, and refresh times in a searchable catalog.",
+        "Tag columns and tables with consistent labels for personal data, confidentiality, and retention. Enforce default-deny access on the sensitive classes in code.",
+        "Grant access through roles and attribute-based policies instead of one-off grants. Review role membership and unused permissions on a schedule.",
+        "Record lineage and data quality checks in the catalog so users can see where data comes from. A catalog entry without ownership or freshness becomes stale and unused.",
+        "Make the common case self-service: template policies, clear request paths, and an automatic expiry. Reserve manual review for high-risk data and protected columns.",
+      ],
+      modelAnswer: `**Summary.** Data governance sets who can use which data and for what purpose. A catalog records datasets, owners, meanings, and lineage in one searchable place. Good governance makes routine access fast and puts manual review only on high-risk data.
+
+- Start with business terms and a classification scheme before you buy tooling. Classify data as public, internal, confidential, or restricted, and map each class to a policy.
+- **Ownership:** Give every dataset one accountable owner and one steward for quality questions. An owner approves access and answers questions about meaning and freshness.
+- **Catalog:** Store the dataset name, description, column meanings, tags, refresh cadence, quality status, and lineage. Make search and a request link the first thing a new analyst opens.
+- **Access:** Grant roles, not individual permissions, and use attribute-based policies for row and column rules. Write default-deny rules for restricted classes, then add approved paths.
+- **Sensitive data:** Tag personal and regulated columns, mask them by default, and log every access to restricted data. Add an expiry date to every broad access grant.
+- **Self-service:** Provide templates and an automated approval path for low-risk internal datasets. Route restricted data to the owner with a short form that states purpose and duration.
+- **Operations:** Review role membership, unused grants, and ownerless assets every quarter. Remove stale catalog entries and stale grants with a clear owner notification.
+- **Measure:** Track time to access, percent of assets with an owner, and percent of sensitive columns tagged. Share the trends with data teams and auditors each month.
+
+\`\`\`mermaid
+flowchart TD
+    Asset["New dataset"] --> Classify["Classify sensitivity and assign owner"]
+    Classify --> Catalog["Register dataset, columns, tags, and lineage in catalog"]
+    Catalog --> Request{"Access request level"}
+    Request -- Low risk --> Template["Auto-approve role from template with expiry"]
+    Request -- High risk --> Owner["Route request to data owner with purpose and duration"]
+    Owner --> Approve{"Owner approves?"}
+    Approve -- Yes --> Grant["Grant time-bound access and log it"]
+    Approve -- No --> Deny["Return reason and safer alternative"]
+    Template --> Review["Quarterly review of grants and owners"]
+    Grant --> Review
+\`\`\``,
+      followUp:
+        "An analyst needs urgent access to restricted customer data for a board meeting. Which control still applies?",
+    },
   ],
   "ml-platform-engineer": [
     {
@@ -1228,6 +1649,115 @@ flowchart TD
       followUp:
         "What is the risk of time-slicing graphics processing units (GPUs) between tenants? When do you require Multi-Instance GPU (MIG) instead?",
     },
+    {
+      id: "ml-inference-batching",
+      title: "Serving a model with predictable batching",
+      competencyKey: "ml.serving-inference",
+      competencyName: "Model serving and inference optimization",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Batchers - NVIDIA Triton Inference Server",
+          publisher: "NVIDIA",
+          url: "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/batcher.html",
+        },
+        {
+          title: "Endpoints for inference - Azure Machine Learning",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/machine-learning/concept-endpoints?view=azureml-api-2",
+        },
+      ],
+      prompt:
+        "A model endpoint has high average latency during bursts and idle graphics processors between bursts. How do you use batching and limits to improve throughput without breaking tail latency?",
+      keyPoints: [
+        "Measure request rate, batch size, queue wait, and tail latency under real traffic. Average latency hides the slowest requests that users notice.",
+        "Set a maximum batch size and a short batching window from the latency budget. A request waits in the queue only up to the remaining time budget.",
+        "Split traffic by workload: small fast models for interactive calls and large batches for offline jobs. Keep separate worker pools so long jobs do not delay short calls.",
+        "Size the batch to memory and compute, then benchmark throughput at several batch sizes. Pick the smallest hardware shape that meets the latency target with headroom for bursts.",
+        "Handle overload with admission control, timeouts, and bounded queues. Drop or reject work early with a clear signal instead of letting queues grow without limit.",
+      ],
+      modelAnswer: `**Summary.** Batching groups several requests into one model call to use hardware better. A large batch improves throughput but adds queue delay. Tune batch size and wait window against a latency target, and protect the queue under overload.
+
+- Throughput is requests completed per second, and tail latency is the slow tail of the request-time distribution. Track both, not only the average.
+- **Batching:** Group requests that arrive within a short window, such as 5 to 20 milliseconds. Set a batch size cap and a maximum wait time so one request never waits too long.
+- A batch larger than the compute sweet spot adds time per request instead of saving it. Benchmark several batch sizes on the hardware you plan to run.
+- **Budgets:** Derive the batching window from the user latency target and model time. Leave room for network hops, tokenization, and response streaming.
+- **Workloads:** Separate interactive calls from batch jobs with independent worker pools and queues. A long offline job must not block short interactive requests.
+- **Overload:** Bound every queue and add a request timeout with a clear overload response. Reject new work early when the queue is full so existing requests can finish.
+- **Capacity:** Scale workers on queue depth and arrival rate, not only processor use. Reserve headroom for bursts and test failover when a worker disappears.
+- **Verify:** Run a load test at peak and at two times peak, then compare throughput and tail latency. Watch batch efficiency and queue wait after every model or driver change.
+
+\`\`\`mermaid
+flowchart LR
+    Calls["Requests arrive"] --> Queue["Bounded queue with wait budget"]
+    Queue --> Batch["Collect up to max batch size"]
+    Batch --> Model["Run model on one batch"]
+    Model --> Split["Split results back to each caller"]
+    Split --> Caller["Return response"]
+    Queue --> Check{"Queue wait near limit?"}
+    Check -- Yes --> Reject["Reject early with overload response"]
+    Check -- No --> Batch
+    Model --> Monitor["Track queue wait and tail latency"]
+\`\`\``,
+      followUp:
+        "A larger batch raises throughput by 30 percent but doubles the slowest request time. What do you change first?",
+    },
+    {
+      id: "ml-model-registry-release",
+      title: "A model registry that makes releases reproducible",
+      competencyKey: "ml.mlops-lifecycle",
+      competencyName: "MLOps lifecycle and model registry",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "ML Model Registry",
+          publisher: "MLflow",
+          url: "https://mlflow.org/docs/latest/ml/model-registry/",
+        },
+        {
+          title: "ML Experiment Tracking",
+          publisher: "MLflow",
+          url: "https://mlflow.org/docs/latest/ml/tracking/",
+        },
+      ],
+      prompt:
+        "A data scientist trains a better model, but the team cannot rebuild the exact release from six weeks ago. What should the model registry and release process record?",
+      keyPoints: [
+        "Version the code, training data snapshot, configuration, and evaluation set with every run. Record the environment and random seeds so another engineer can reproduce the result.",
+        "Register a model only after automated evaluation gates pass on the fixed test set. Store the metrics, slice results, and approval together with the artifact.",
+        "Promote an immutable model version through staging and production stages. Production serves one named version, and rollback switches to a previous version in one step.",
+        "Record the lineage from model version to dataset version, code commit, and training job. A release should point to one version record, not to a mutable file path.",
+        "Add monitoring for input drift, prediction quality, and latency after release. Trigger retraining or rollback from measured thresholds and keep an audit trail.",
+      ],
+      modelAnswer: `**Summary.** A model registry stores each trained model as a version with its metrics, metadata, and lineage. A reproducible release links that version to exact code, data, settings, and evaluation results. Promotion moves one immutable version through review, staging, and production with a fast rollback path.
+
+- A model version is more than a file of weights. It includes preprocessing code, feature list, thresholds, tokenizer, runtime version, and configuration.
+- **Lineage:** Link every run to a code commit, data snapshot, configuration, random seeds, and evaluation set. A commit is a fixed point in version control that you can check out again.
+- **Gates:** Run automated checks on a fixed hidden test set before registration. Compare the candidate with the current production model on quality, safety, cost, and latency slices.
+- **Registry:** Store each model version once with an immutable identifier. Attach metrics, owner, approval, stage, and the evaluation report to that identifier.
+- **Stages:** Promote a version from development to staging, then to production after a review. Only one version serves production traffic for a given endpoint unless a controlled test splits traffic.
+- **Release:** Pin the exact model version, serving image, and configuration in the deployment manifest. A manifest is the versioned file that describes what the deployment runs.
+- **Rollback:** Keep the previous two versions ready to serve and test the rollback path. Roll back on a quality, safety, or latency threshold breach, and open an incident review.
+- **Operations:** Monitor input drift, prediction quality, error rate, and latency after release. Retrain on a stated trigger, then send the new candidate through the same gates.
+
+\`\`\`mermaid
+flowchart LR
+    Train["Training run"] --> Eval["Run gates on fixed test set"]
+    Eval --> Gate{"Gates pass?"}
+    Gate -- No --> Reject["Keep version out of registry release candidates"]
+    Gate -- Yes --> Register["Register immutable version with lineage and metrics"]
+    Register --> Stage["Promote to staging and verify"]
+    Stage --> Prod{"Approved for production?"}
+    Prod -- No --> Hold["Keep in staging and request review"]
+    Prod -- Yes --> Serve["Serve one pinned version in production"]
+    Serve --> Monitor["Monitor drift, quality, and latency"]
+    Monitor --> Rollback{"Threshold breached?"}
+    Rollback -- Yes --> Prev["Roll back to previous version"]
+    Rollback -- No --> Watch["Keep monitoring"]
+\`\`\``,
+      followUp:
+        "A production metric drops, and the registry shows that the current model did not change. What else do you check before a rollback?",
+    },
   ],
   "platform-sre-engineer": [
     {
@@ -1407,6 +1937,112 @@ flowchart LR
 `,
       followUp:
         "How do you roll out a breaking application programming interface (API) change? How do you keep existing clients working during and after the deploy?",
+    },
+    {
+      id: "sre-telemetry-cardinality",
+      title: "A cardinality blowup in service metrics",
+      competencyKey: "platform.observability-telemetry",
+      competencyName: "Observability and telemetry engineering",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Sampling",
+          publisher: "OpenTelemetry",
+          url: "https://opentelemetry.io/docs/concepts/sampling/",
+        },
+        {
+          title: "Traces",
+          publisher: "OpenTelemetry Documentation",
+          url: "https://opentelemetry.io/docs/concepts/signals/traces/",
+        },
+      ],
+      prompt:
+        "The monitoring bill triples after a service adds a user identifier and request path as metric labels. Queries slow down and some series disappear. What happened and how do you fix it?",
+      keyPoints: [
+        "Metric cardinality is the number of unique label combinations a series produces. A user identifier or full request path creates a new series for almost every event.",
+        "Keep high-cardinality identifiers in traces or logs, not in metric labels. Use bounded labels such as service, route template, method, status class, and region.",
+        "Set a label budget and a series limit for every metric before launch. Review label names in code review and add a test that rejects unbounded values.",
+        "Normalize route paths to templates such as order by id before you emit a metric. Map unknown users into an other bucket instead of using the raw value.",
+        "Watch series count and churn as first-class telemetry signals. Alert when a metric grows faster than traffic or crosses its series limit.",
+      ],
+      modelAnswer: `**Summary.** Cardinality means the number of unique label value combinations that a metric produces. A user identifier or raw request path can multiply series count and slow every query. Keep unbounded values in traces and logs, and give every metric a bounded label set.
+
+- A time series is one metric name with one exact set of label values. A label such as route template has a small set of values, while a full path grows with every page.
+- **Symptom:** Query time rises, memory and storage costs jump, and the collector drops new series when its limit triggers. Dashboards then show gaps that look like missing data.
+- **Fix labels:** Remove user identifier, session, email, full path, and trace id from metric labels. Replace a path with a route template such as /orders/{id}.
+- Keep user and session data in traces or logs where the backend stores individual records with sampling and retention limits.
+- **Bound the source:** Add a label budget and a per-metric series limit in code. Reject unknown label names in code review and test the allowed label values in unit tests.
+- **Control cost:** Lower retention on high-volume metrics and sample or aggregate at the collector. Aggregate by service and route template before export.
+- **Detect:** Chart series count and new-series rate beside traffic for each metric. Alert when series count grows faster than request rate or nears the limit.
+- **Recover:** Find the top label values with a query, then remove the offending label and watch series count drop. Backfill the affected metric with bounded labels if history matters.
+
+\`\`\`mermaid
+flowchart TD
+    Event["Request completes"] --> Labels["Labels: service, route template, method, status class"]
+    Labels --> Metric["Emit metric with bounded labels"]
+    Event --> Trace["Send user identifier to sampled traces"]
+    Event --> Log["Write detailed request context to logs"]
+    Metric --> Count["Chart series count against traffic"]
+    Count --> Limit{"Near series limit?"}
+    Limit -- Yes --> Fix["Remove unbounded label and lower retention"]
+    Limit -- No --> Keep["Keep monitoring series growth"]
+\`\`\``,
+      followUp:
+        "A metric already in production uses the full request path as a label. How do you migrate dashboards and alerts safely?",
+    },
+    {
+      id: "sre-capacity-traffic-peak",
+      title: "Planning capacity for a seasonal peak",
+      competencyKey: "platform.capacity-performance",
+      competencyName: "Capacity planning and performance engineering",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "The USE Method",
+          publisher: "Brendan Gregg",
+          url: "https://www.brendangregg.com/usemethod.html",
+        },
+        {
+          title: "Managing Load",
+          publisher: "Google SRE Workbook",
+          url: "https://sre.google/workbook/managing-load/",
+        },
+      ],
+      prompt:
+        "Your service handles five times its normal traffic on a holiday sale. Last year it stayed up but latency rose sharply. How do you plan capacity and load test before the next peak?",
+      keyPoints: [
+        "Model peak load from last year's traffic, current growth, and the expected sale lift. Measure cost and latency per request for each resource that limits throughput.",
+        "Find the bottleneck with the use, saturation, and errors method for every resource. The resource at high use with a growing queue sets your real capacity.",
+        "Run a load test at two times peak with a realistic mix of reads, writes, and slow requests. Ramp traffic until latency or errors cross the target, then record headroom.",
+        "Fix limits before the test: connection pools, thread limits, queue sizes, timeouts, and rate limits. Add autoscaling rules that react to queue depth and latency, not only processor use.",
+        "Create a runbook for peak day with dashboards, thresholds, and a go or no-go review. Keep spare capacity, a rollback plan, and an owner for each dependency.",
+      ],
+      modelAnswer: `**Summary.** Peak capacity planning turns expected traffic into a tested resource budget. Find the resource that limits throughput, then load test at and above the target rate. Keep headroom, clear limits, and a runbook for the day of the peak.
+
+- A capacity plan starts with a demand forecast: last year's peak, current growth, campaign size, and retry traffic. Add a safety margin for forecast error and failover.
+- **Find the bottleneck:** For each resource, measure use, saturation, and errors. A saturated resource with a growing queue sets the service limit before average use looks high.
+- Use means how busy a resource is, and saturation means the share of time that work waits in a queue. Errors count failed work and retries.
+- **Limits:** Size connection pools, worker threads, queue depth, and timeouts together. A large queue hides overload and adds latency, so bound it and reject early.
+- **Autoscale:** Scale on queue depth, arrival rate, and latency, not only processor use. Test scale-up and scale-down under ramp traffic and check the cold start delay.
+- **Load test:** Send a realistic mix from recorded traffic and ramp past the expected peak. Test a slow dependency and a failing dependency in a separate run.
+- **Headroom:** Keep capacity for one region or zone loss during the peak. A failover that sends all traffic to the other region changes its load too.
+- **Day of peak:** Publish live dashboards for traffic, errors, latency, queue depth, and capacity. Hold a go or no-go meeting with clear thresholds and an incident commander.
+- **After:** Compare actual traffic, latency, and cost with the forecast. Update the model and fix the top bottleneck before the next event.
+
+\`\`\`mermaid
+flowchart LR
+    Forecast["Forecast peak traffic and safety margin"] --> Bottleneck["Measure use, saturation, and errors"]
+    Bottleneck --> Limit["Size pools, queues, timeouts, and autoscale rules"]
+    Limit --> Test["Load test from normal to two times peak"]
+    Test --> Check{"Latency and errors within target?"}
+    Check -- No --> Tune["Fix bottleneck and repeat test"]
+    Tune --> Test
+    Check -- Yes --> Runbook["Publish dashboards, thresholds, and go or no-go review"]
+    Runbook --> Peak["Run peak with headroom and incident owner"]
+    Peak --> Review["Compare actuals with forecast and update plan"]
+\`\`\``,
+      followUp:
+        "A load test passes at two times peak, but one dependency fails during the real sale. What capacity assumption do you revisit?",
     },
   ],
   "security-engineer": [
@@ -1624,6 +2260,109 @@ flowchart LR
       followUp:
         "You revoke the key in under five minutes. Why do you still check provider audit logs and notify according to policy?",
     },
+    {
+      id: "security-compromised-account-access",
+      title: "Locking down a compromised user account",
+      competencyKey: "security.identity-access",
+      competencyName: "Identity and access security",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Authorization - OWASP Cheat Sheet Series",
+          publisher: "OWASP",
+          url: "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+        },
+        {
+          title: "Security best practices in IAM - AWS Identity and Access Management",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html",
+        },
+      ],
+      prompt:
+        "An employee reports a suspicious login from another country, and the security team confirms an attacker controls the account. What steps do you take to contain access and protect other accounts?",
+      keyPoints: [
+        "Revoke all active sessions, refresh tokens, and application passwords for the account. Reset the password and require a strong second factor at the next login.",
+        "Disable the account only when containment needs it, and keep the evidence before you wipe devices or data. Preserve logs, sessions, and mailbox rules for the investigation.",
+        "Check what the account could reach and review recent actions for privilege changes, new credentials, and mailbox forwarding rules. Revoke any session or key that the attacker created.",
+        "Require step-up verification for risky actions and alert on impossible travel or new device sign-ins. Keep role permissions small so one account limits the blast radius.",
+        "Review logs for other affected accounts and report the incident under policy. Add a short after-action note with detection, response, and prevention fixes.",
+      ],
+      modelAnswer: `**Summary.** Treat a confirmed compromise as an active incident and contain it first. Revoke sessions and credentials, review what the account could access, and check for new attacker persistence. Then tighten access, add monitoring, and record what happened.
+
+- **Contain:** Disable the account or revoke all sessions and refresh tokens, then reset the password. Rotate every credential the account can read or create.
+- Check mailbox forwarding rules, recovery methods, registered devices, and application consents for attacker changes. Remove any change the user did not make.
+- **Evidence:** Copy authentication logs, audit logs, endpoint alerts, and mailbox settings before cleanup. Record the timeline in the incident ticket.
+- **Scope:** List what the account could reach and review recent actions for privilege changes, data downloads, and new keys. Check whether the account is a shared or service account.
+- **Other accounts:** Look for the same unusual address, device, or session token on other accounts. Revoke related sessions and warn users who received suspicious messages.
+- **Monitor:** Add alerts for impossible travel, new device sign-ins, and sensitive role changes. Require a second factor before privileged actions.
+- **Prevent:** Reduce standing privileges and use short-lived roles for administrative work. Require phishing-resistant sign-in for high-risk roles where available.
+- **Close:** Follow the incident and privacy policy for notification and legal review. Write a short after-action review with owners for each prevention fix.
+
+\`\`\`mermaid
+flowchart TD
+    Report["Suspicious login confirmed"] --> Contain["Revoke sessions and reset password"]
+    Contain --> Evidence["Preserve logs and mailbox rules"]
+    Evidence --> Scope["Review actions and reachable data"]
+    Scope --> More{"Other accounts affected?"}
+    More -- Yes --> RevokeMore["Revoke related sessions and notify users"]
+    More -- No --> Monitor["Alert on impossible travel and new devices"]
+    RevokeMore --> Monitor
+    Monitor --> Harden["Reduce standing roles and require strong second factor"]
+    Harden --> Close["Follow policy and write after-action review"]
+\`\`\``,
+      followUp:
+        "The attacker created a mailbox rule that forwards messages to an external address. Why does that matter after a password reset?",
+    },
+    {
+      id: "security-idor-remediation",
+      title: "Fixing an insecure direct object reference",
+      competencyKey: "security.secure-coding",
+      competencyName: "Secure coding and vulnerability remediation",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Insecure Direct Object Reference Prevention - OWASP Cheat Sheet Series",
+          publisher: "OWASP",
+          url: "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html",
+        },
+        {
+          title: "CWE Top 25 Most Dangerous Software Weaknesses",
+          publisher: "MITRE",
+          url: "https://cwe.mitre.org/top25/index.html",
+        },
+      ],
+      prompt:
+        "A code review finds an endpoint where changing an invoice id returns another customer's invoice. How do you fix the flaw and prevent similar access bugs?",
+      keyPoints: [
+        "Authorize every object lookup against the current user and tenant after loading the record. Do not rely on a hidden link, a random id, or a client check.",
+        "Query with the owner or tenant filter in the same database statement. A separate check that misses one route still leaves a hole.",
+        "Return not found for objects the user cannot access so the response does not confirm their existence. Use one central access helper for list, read, update, and delete paths.",
+        "Add negative tests where one user tries another user's or tenant's object id on every action. Test list filters and batch endpoints too, since they return many rows.",
+        "Scan for direct object ids in route parameters and request bodies, then review each handler. Log denied access without exposing whether the object exists.",
+      ],
+      modelAnswer: `**Summary.** An insecure direct object reference lets a user reach another user's record by changing an identifier. The server trusts a guessable id and skips an ownership check. Fix it with an owner or tenant check on every query, not only in the user interface.
+
+- The identifier in a request is input from an untrusted client. The server must prove that the caller owns or may use the target object on every action.
+- **Fix the query:** Include the user or tenant filter in the database query that loads the object. For example, load the invoice where its id matches and its tenant matches the session tenant.
+- **Central check:** Put one authorization helper on the object path and call it in list, read, update, and delete handlers. Do not copy a check into one endpoint and forget the others.
+- Return not found when the record does not belong to the caller. A forbidden response can reveal that the object exists.
+- **Tests:** Add a negative test for each endpoint where user A requests user B's object. Cover bulk updates, exports, and nested resources that include ids.
+- **Review:** Search for route ids and body ids that map directly to database keys. Prefer opaque random identifiers, but keep the ownership check even with random ids.
+- **Detect:** Log denied access attempts with user, route, and object id, and alert on repeated attempts. Exclude sensitive values from logs and monitor for enumeration patterns.
+- **Prevent:** Add a shared repository method that always applies the tenant filter, and require its use in code review. Add a lint rule or test for raw finds in request handlers.
+
+\`\`\`mermaid
+flowchart TD
+    Call["Client requests invoice by id"] --> Load["Load invoice with id and tenant filter"]
+    Load --> Found{"Row found for caller?"}
+    Found -- No --> NotFound["Return not found"]
+    Found -- Yes --> Action["Apply update or return invoice"]
+    Action --> Log["Log access and audit result"]
+    NotFound --> Monitor["Track denied attempts for enumeration"]
+\`\`\``,
+      followUp:
+        "The ids are long random values that nobody can guess. Do you still need an ownership check? Why?",
+    },
   ],
   "engineering-manager": [
     {
@@ -1827,6 +2566,111 @@ flowchart LR
 `,
       followUp:
         "Review time for artificial intelligence (AI)-assisted pull requests is rising. Reviewers also report fatigue. What do you do?",
+    },
+    {
+      id: "em-stakeholder-plan-change",
+      title: "Telling leadership the plan needs to change",
+      competencyKey: "engineering.stakeholder-communication",
+      competencyName: "Stakeholder communication and influence",
+      rubricFocus: "Communication & Stakeholder Influence",
+      sources: [
+        {
+          title: "DACI: A Decision-Making Framework | Atlassian Team Playbook",
+          publisher: "Atlassian",
+          url: "https://www.atlassian.com/team-playbook/plays/daci",
+        },
+        {
+          title: "15 Ways to Improve Leadership Communication Skills",
+          publisher: "Center for Creative Leadership",
+          url: "https://www.ccl.org/articles/leading-effectively-articles/communication-1-idea-3-facts-5-tips/",
+        },
+      ],
+      prompt:
+        "Halfway through a quarter, your team learns that a vendor dependency slips by two months. The original commitment is no longer realistic. How do you tell leadership and drive a decision?",
+      keyPoints: [
+        "Share the news early with verified facts: what changed, impact, and the decision needed. Do not hide behind optimism or vague risk language.",
+        "Bring options with costs and trade-offs: cut scope, move the date, add people, or phase the launch. Recommend one option and explain why.",
+        "Name the decision maker, the deadline, and the people who must agree. Use a one-page brief with the ask, evidence, options, and recommendation.",
+        "Take ownership for the earlier estimate and explain the new learning. Point to the concrete change you make in planning so the team catches slips sooner.",
+        "Confirm the decision in writing to everyone in the room and affected teams. Set a date to check progress and report any new risk immediately.",
+      ],
+      modelAnswer: `**Summary.** When a commitment stops being realistic, tell leadership early with facts and a clear ask. Present options with costs and trade-offs, recommend one, and name who decides by when. Take ownership for the old estimate and explain what changes in planning.
+
+- **Timing:** Raise the risk as soon as the slip is credible, before the old date causes wasted work. Early news gives leadership time to choose among options.
+- **Facts:** State what changed, when you learned it, the impact on scope and dates, and what remains certain. Separate confirmed facts from estimates, and label each estimate.
+- **Options:** Bring two or three real choices. Examples include reducing scope, moving the date, adding a vendor or contractor, or launching in phases. List cost, risk, and customer impact for each one.
+- **Recommendation:** State the option you recommend and why it protects the most important outcome. A clear recommendation makes the meeting a decision, not a debate about facts.
+- **Decision:** Use a simple decision framework that names one driver, approvers, contributors, and informed people. Ask for a decision by a specific date and record it in writing.
+- **Ownership:** Own the earlier estimate and describe the new information that changed it. Avoid blaming another team, and show the change you make to planning or risk review.
+- **Follow-up:** Send a short written summary with the decision, new date, owner, and next checkpoint. Report progress against the new plan and raise the next risk early.
+
+\`\`\`mermaid
+flowchart TD
+    Signal["Vendor slip becomes credible"] --> Facts["Confirm impact, dates, and remaining uncertainty"]
+    Facts --> Choice1["Prepare scope, date, staffing, and phased options"]
+    Choice1 --> Brief["Send one-page brief with ask and recommendation"]
+    Brief --> Meeting["Hold decision meeting with named driver and approvers"]
+    Meeting --> Made{"Decision made?"}
+    Made -- No --> More["Set a decision deadline and next checkpoint"]
+    More --> Meeting
+    Made -- Yes --> Write["Write decision, new date, and owner"]
+    Write --> Track["Check progress on agreed date and report risk early"]
+\`\`\``,
+      followUp:
+        "Leadership asks you to keep the original date and add two contractors. What do you say and what do you need?",
+    },
+    {
+      id: "em-team-health-concerns",
+      title: "A team that stopped raising concerns",
+      competencyKey: "engineering.team-health-culture",
+      competencyName: "Team health and culture",
+      rubricFocus: "People & Delivery Outcomes",
+      sources: [
+        {
+          title: "Understand team effectiveness",
+          publisher: "Google re:Work",
+          url: "https://rework.withgoogle.com/intl/en/guides/understand-team-effectiveness",
+        },
+        {
+          title: "Well-being",
+          publisher: "DORA",
+          url: "https://dora.dev/capabilities/well-being/",
+        },
+      ],
+      prompt:
+        "In team meetings, engineers agree quickly and nobody raises risks until after a release slips. How do you diagnose the silence and build a healthier team?",
+      keyPoints: [
+        "Look at the conditions behind silence: fear of blame, unclear ownership, overload, or a manager who fills every pause. Ask open questions and listen first.",
+        "Separate the person from the problem when a risk surfaces. Thank the person for the early warning and focus the group on the next safe step.",
+        "Make concerns easy to raise in writing and in one-to-one meetings before the group review. Follow up visibly on a sample so people see that speaking early changes outcomes.",
+        "Review delivery data such as review wait time, handoffs, and unplanned work with the team. Use the numbers to open a conversation, not to assign blame.",
+        "Agree on small experiments with the team and check them in two weeks. Model the behavior you want, such as saying what you do not know.",
+      ],
+      modelAnswer: `**Summary.** A quiet team can be a warning sign, not proof that all is well. Look for fear, unclear roles, or overload behind the silence, and make it safer to raise a risk early. Respond well to the first concerns so people see that speaking up helps.
+
+- **Diagnose:** Team health is the shared ability to do good work without hidden harm. Look at workload, clarity, trust, and whether people can disagree with the manager.
+- Ask the quiet people first in small groups or one-to-one meetings. Some people share a risk in writing sooner than in a full meeting.
+- **Safety:** When someone raises a concern, thank them and focus on the system, not the person. Never punish an early warning because the news is inconvenient.
+- **Clarity:** Confirm who owns each decision and what the team can decide alone. Unclear ownership makes people wait or stay quiet to avoid conflict.
+- **Load:** Check for long hours, constant interruptions, and too many priorities. A tired team has less room to notice and report a risk.
+- **Team review:** Discuss delivery signals such as review wait time, handoffs, and unplanned work. Ask what makes a task harder, and treat the answers as information, not blame.
+- **Action:** Pick two small changes with the team, such as a weekly risk slot and a shorter review queue. Assign an owner and check the result in two weeks.
+- **Model:** Say what you do not know, admit your own mistakes, and ask for dissenting views. A manager who hears bad news calmly gets more early warnings.
+
+\`\`\`mermaid
+flowchart TD
+    Silent["Team agrees quickly but raises no risks"] --> Diagnose["Check workload, clarity, trust, and meeting habits"]
+    Diagnose --> Listen["Ask quiet members in small groups and one-to-one meetings"]
+    Listen --> Round{"Early concern raised?"}
+    Round -- Yes --> Respond["Thank the person and focus on the system and next step"]
+    Respond --> Visible["Follow up visibly so the team sees the change"]
+    Round -- No --> Experiment["Try a written risk channel and a weekly risk slot"]
+    Experiment --> Visible
+    Visible --> Review["Check delivery signals and team feedback in two weeks"]
+    Review --> Repeat["Keep the habits that raise early warnings"]
+\`\`\``,
+      followUp:
+        "An engineer tells you in private that a teammate's behavior is hurting the team. What do you do next?",
     },
   ],
 };

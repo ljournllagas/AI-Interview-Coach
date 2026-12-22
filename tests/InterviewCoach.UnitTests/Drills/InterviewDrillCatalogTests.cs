@@ -22,21 +22,21 @@ public sealed partial class InterviewDrillCatalogTests
     private static partial Regex CompetencyKeyPattern();
 
     [Fact]
-    public void Catalog_has_twenty_five_unique_entries_across_eight_profiles()
+    public void Catalog_has_forty_one_unique_entries_across_eight_profiles()
     {
-        Assert.True(InterviewDrillCatalog.Entries.Count == 25,
-            $"Expected 25 drill catalog entries but found {InterviewDrillCatalog.Entries.Count}. {UpdateBothCatalogs}");
+        Assert.True(InterviewDrillCatalog.Entries.Count == 41,
+            $"Expected 41 drill catalog entries but found {InterviewDrillCatalog.Entries.Count}. {UpdateBothCatalogs}");
         Assert.True(
             InterviewDrillCatalog.Entries.Select(entry => entry.ProfileKey).Distinct(StringComparer.Ordinal).Count() == 8,
             $"Expected 8 profiles in the drill catalog. {UpdateBothCatalogs}");
         Assert.True(
-            InterviewDrillCatalog.Entries.Select(entry => entry.DrillId).Distinct(StringComparer.Ordinal).Count() == 25,
+            InterviewDrillCatalog.Entries.Select(entry => entry.DrillId).Distinct(StringComparer.Ordinal).Count() == 41,
             $"Drill ids must be unique across the catalog. {UpdateBothCatalogs}");
         Assert.True(
             InterviewDrillCatalog.Entries
                 .Select(entry => (entry.ProfileKey, entry.DrillId))
                 .Distinct()
-                .Count() == 25,
+                .Count() == 41,
             $"Profile key and drill id pairs must be unique. {UpdateBothCatalogs}");
     }
 
@@ -126,9 +126,9 @@ public sealed partial class InterviewDrillCatalogTests
             $"Expected 8 profile blocks in interview-drills.ts but parsed {profiles.Count}. {UpdateBothCatalogs}");
         Assert.True(profiles.Distinct(StringComparer.Ordinal).Count() == 8,
             $"Profile keys in interview-drills.ts must be unique. {UpdateBothCatalogs}");
-        Assert.True(parsed.Count == 25,
-            $"Expected 25 drills in interview-drills.ts but parsed {parsed.Count}. {UpdateBothCatalogs}");
-        Assert.True(parsed.Select(entry => entry.DrillId).Distinct(StringComparer.Ordinal).Count() == 25,
+        Assert.True(parsed.Count == 41,
+            $"Expected 41 drills in interview-drills.ts but parsed {parsed.Count}. {UpdateBothCatalogs}");
+        Assert.True(parsed.Select(entry => entry.DrillId).Distinct(StringComparer.Ordinal).Count() == 41,
             $"Drill ids in interview-drills.ts must be unique. {UpdateBothCatalogs}");
         Assert.Equal(
             InterviewDrillCatalog.Entries.Select(entry => entry.Title).ToList(),

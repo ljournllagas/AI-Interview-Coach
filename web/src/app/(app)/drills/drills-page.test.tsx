@@ -156,7 +156,7 @@ describe("DrillsPage", () => {
       screen.getByText(/Practice role-specific interview answers.*No Gemini API key needed\./),
     ).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Drills for Engineering Manager" })).toBeTruthy();
-    expect(await screen.findByText("0 of 4 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 6 drilled")).toBeTruthy();
     await screen.findByRole("group", { name: "Filter prep questions by status" });
     expect(
       screen.getByRole("navigation", { name: "Career Profile" })
@@ -188,7 +188,7 @@ describe("DrillsPage", () => {
         {await DrillsPage()}
       </AiAccessProvider>,
     );
-    await screen.findByText("0 of 3 drilled");
+    await screen.findByText("0 of 5 drilled");
     await screen.findByRole("group", { name: "Filter prep questions by status" });
     await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
     expect(screen.getByLabelText("Write your answer (optional)")).toBeTruthy();
@@ -215,7 +215,7 @@ describe("DrillsPage", () => {
     render(await DrillsPage({ searchParams: Promise.resolve({ profile: "ai-engineer" }) }));
 
     expect(screen.getByRole("heading", { level: 2, name: "Drills for AI Engineer" })).toBeTruthy();
-    expect(await screen.findByText("0 of 3 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 5 drilled")).toBeTruthy();
     expect(
       screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
     ).toBeTruthy();
@@ -293,7 +293,7 @@ describe("DrillsPage", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Drills for .NET Backend Engineer" }),
     ).toBeTruthy();
-    expect(await screen.findByText("0 of 3 drilled")).toBeTruthy();
+    expect(await screen.findByText("0 of 5 drilled")).toBeTruthy();
   });
 
   it("focuses the requested drill from the query string", async () => {
