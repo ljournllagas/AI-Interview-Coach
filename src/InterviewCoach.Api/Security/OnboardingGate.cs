@@ -72,10 +72,11 @@ public static class OnboardingGate
 
         if (HttpMethods.IsPut(method))
         {
-            return value is "/api/v1/developer-profile"
-                or "/api/v1/career-profile-selections"
-                or "/api/v1/settings/gemini-key"
-                or "/api/v1/settings/gemini-key/app-managed";
+            return (value is "/api/v1/developer-profile"
+                    or "/api/v1/career-profile-selections"
+                    or "/api/v1/settings/gemini-key"
+                    or "/api/v1/settings/gemini-key/app-managed")
+                || value.StartsWith("/api/v1/test-storage/", StringComparison.Ordinal);
         }
 
         if (HttpMethods.IsPost(method))

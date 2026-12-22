@@ -8,7 +8,7 @@ public sealed class InMemoryTestDocumentStorage : IDocumentStorage
     private readonly ConcurrentDictionary<string, byte[]> _objects = new(StringComparer.Ordinal);
 
     public PresignedUpload CreateUploadUrl(string key, string contentType, TimeSpan lifetime) =>
-        new($"https://test-r2.local/{key}", DateTimeOffset.UtcNow.Add(lifetime));
+        new($"/api/v1/test-storage/{key}", DateTimeOffset.UtcNow.Add(lifetime));
 
     public Task<StoredObject?> ReadAsync(string key, long maxBytes, CancellationToken cancellationToken)
     {

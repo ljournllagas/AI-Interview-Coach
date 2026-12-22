@@ -545,7 +545,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
         Assert.Same(concrete, storage);
 
         var upload = storage.CreateUploadUrl("key", "application/pdf", TimeSpan.FromMinutes(5));
-        Assert.Equal("https://test-r2.local/key", upload.Url);
+        Assert.Equal("/api/v1/test-storage/key", upload.Url);
 
         byte[] content = [1, 2, 3];
         await storage.WriteAsync("key", content, "application/pdf", Ct);
@@ -569,6 +569,86 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
 
         concrete.Reset();
         Assert.Null(await storage.ReadAsync("copy", 10, Ct));
+    }
+
+    [Fact]
+    public async Task Test_storage_put_is_not_mapped_when_disabled()
+    {
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        using var content = new ByteArrayContent([1, 2, 3]);
+
+        using var response = await client.PutAsync(
+            $"/api/v1/test-storage/incoming/{Guid.NewGuid():D}", content, Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Test_storage_put_is_not_mapped_in_production()
+    {
+        using var host = factory
+            .WithConfig(
+                ("TestStorage:Enabled", "true"),
+                ("Origin:SharedSecret", "s3cret"))
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        using var client = Client(host);
+        using var request = new HttpRequestMessage(
+            HttpMethod.Put, $"/api/v1/test-storage/incoming/{Guid.NewGuid():D}");
+        request.Headers.Add("X-Origin-Auth", "s3cret");
+        request.Content = new ByteArrayContent([1, 2, 3]);
+
+        using var response = await client.SendAsync(request, Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Test_storage_put_stores_incoming_bytes_rejects_other_keys_and_limits_size()
+    {
+        using var host = factory.WithConfig(("TestStorage:Enabled", "true"));
+        using var client = Client(host);
+        var storage = host.Services.GetRequiredService<InMemoryTestDocumentStorage>();
+        byte[] content = [1, 2, 3, 4];
+        var key = $"incoming/{Guid.NewGuid():D}";
+
+        using (var upload = new ByteArrayContent(content))
+        using (var response = await client.PutAsync($"/api/v1/test-storage/{key}", upload, Ct))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+
+        var stored = await storage.ReadAsync(key, 10, Ct);
+        Assert.NotNull(stored);
+        Assert.Equal(content, stored.Content);
+
+        using (var other = new ByteArrayContent([9]))
+        using (var response = await client.PutAsync("/api/v1/test-storage/not-incoming/key", other, Ct))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        using (var emptySuffix = new ByteArrayContent([9]))
+        using (var response = await client.PutAsync("/api/v1/test-storage/incoming/", emptySuffix, Ct))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        using (var traversal = new ByteArrayContent([9]))
+        using (var response = await client.PutAsync(
+            "/api/v1/test-storage/incoming/%2E%2E/resumes/object", traversal, Ct))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        var oversizedKey = $"incoming/{Guid.NewGuid():D}";
+        using (var oversized = new ByteArrayContent(new byte[DocumentLimits.MaxFileBytes + 1]))
+        using (var response = await client.PutAsync($"/api/v1/test-storage/{oversizedKey}", oversized, Ct))
+        {
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        }
+
+        Assert.Null(await storage.ReadAsync(oversizedKey, DocumentLimits.MaxFileBytes + 1, Ct));
     }
 
     private static AnswerCoachEvaluation SeedAnswerCoachEvaluation(DateTimeOffset seededAt) =>

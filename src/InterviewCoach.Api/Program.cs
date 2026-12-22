@@ -193,6 +193,10 @@ if (testResetEnabled)
 {
     TestResetEndpoints.Map(app);
 }
+if (testStorageEnabled)
+{
+    TestStorageEndpoints.Map(app);
+}
 
 app.Run();
 return 0;

@@ -1,13 +1,18 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
+using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Infrastructure.Documents;
 using InterviewCoach.Infrastructure.Documents.Analysis;
 using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace InterviewCoach.IntegrationTests.Documents;
 
@@ -84,6 +89,39 @@ public sealed class ResumeUploadTests(ApiFactory factory)
             new { uploadId = new string('a', 44) });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Complete_upload_via_testing_storage_endpoint_returns_created()
+    {
+        using var host = factory
+            .WithConfig(("TestStorage:Enabled", "true"))
+            .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IGenerativeAIProvider>();
+                services.AddSingleton<IGenerativeAIProvider>(Ai());
+            }));
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var content = TextPdf();
+        var intent = await CreateIntentAsync(client, token, "cv.pdf", Pdf, content);
+        var uploadUrl = intent.GetProperty("uploadUrl").GetString()!;
+        Assert.StartsWith("/api/v1/test-storage/incoming/", uploadUrl);
+
+        using (var upload = new HttpRequestMessage(HttpMethod.Put, uploadUrl))
+        {
+            upload.Content = new ByteArrayContent(content);
+            upload.Content.Headers.ContentType = new MediaTypeHeaderValue(Pdf);
+            using var uploaded = await client.SendAsync(upload, Ct);
+            Assert.Equal(HttpStatusCode.NoContent, uploaded.StatusCode);
+        }
+
+        var completed = await CompleteAsync(client, token, intent);
+
+        Assert.Equal(HttpStatusCode.Created, completed.StatusCode);
+        var body = await ApiClient.ReadJson(completed);
+        Assert.Equal("cv", body.GetProperty("displayName").GetString());
+        Assert.Equal("cv.pdf", body.GetProperty("latestVersion").GetProperty("originalFileName").GetString());
+        Assert.Equal("completed", body.GetProperty("latestVersion").GetProperty("extractionStatus").GetString());
     }
 
     [Fact]
