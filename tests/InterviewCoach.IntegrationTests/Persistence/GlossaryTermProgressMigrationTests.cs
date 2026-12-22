@@ -6,6 +6,7 @@ using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 
 namespace InterviewCoach.IntegrationTests.Persistence;
@@ -279,5 +280,127 @@ public sealed class GlossaryTermProgressMigrationTests(ApiFactory factory) : IAs
         var check = entity!.GetCheckConstraints()
             .Single(constraint => constraint.Name == "ck_review_completions_source");
         Assert.Contains("'glossary'", check.Sql);
+    }
+
+    [Fact]
+    public async Task Down_migration_removes_glossary_completions_restores_source_check_and_drops_table()
+    {
+        const string previousMigration = "20261222000202_AddStudyLessonExplainBack";
+        const string latestMigration = "20261222003230_AddGlossaryTermProgress";
+        var now = new DateTimeOffset(2026, 12, 22, 9, 0, 0, TimeSpan.Zero);
+        var glossaryCompletionId = Guid.NewGuid();
+        var drillCompletionId = Guid.NewGuid();
+        await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId))
+        {
+            db.ReviewCompletions.AddRange(
+                new ReviewCompletion
+                {
+                    Id = glossaryCompletionId,
+                    Source = "glossary",
+                    ItemKey = "async-await",
+                    CompletedAt = now,
+                    NextReviewAt = now.AddDays(2),
+                },
+                new ReviewCompletion
+                {
+                    Id = drillCompletionId,
+                    Source = "drill",
+                    ItemKey = "ai-engineer:ai-rag-retrieval-quality",
+                    CompletedAt = now,
+                    NextReviewAt = now.AddDays(2),
+                });
+            db.GlossaryTermProgresses.Add(new GlossaryTermProgress
+            {
+                Id = Guid.NewGuid(),
+                TermId = "async-await",
+                Rating = GlossaryTermRatings.NeedsPractice,
+                RatedAt = now,
+                Saved = true,
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        try
+        {
+            await using (var db = factory.CreateDbContext())
+            {
+                var migrator = db.GetService<IMigrator>();
+                await migrator.MigrateAsync(previousMigration, Ct);
+            }
+
+            await using (var db = factory.CreateDbContext())
+            {
+                var glossaryRows = await db.Database
+                    .SqlQuery<Guid>($"SELECT id FROM review_completions WHERE id = {glossaryCompletionId}")
+                    .ToListAsync(Ct);
+                Assert.Empty(glossaryRows);
+                var drillRows = await db.Database
+                    .SqlQuery<Guid>($"SELECT id FROM review_completions WHERE id = {drillCompletionId}")
+                    .ToListAsync(Ct);
+                Assert.Equal(new[] { drillCompletionId }, drillRows);
+                var tables = await db.Database
+                    .SqlQuery<string>(
+                        $"SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'glossary_term_progress'")
+                    .ToListAsync(Ct);
+                Assert.Empty(tables);
+                var checks = await db.Database
+                    .SqlQuery<string>(
+                        $"SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'ck_review_completions_source'")
+                    .ToListAsync(Ct);
+                var check = Assert.Single(checks);
+                Assert.DoesNotContain("'glossary'", check, StringComparison.Ordinal);
+                Assert.Contains("'learning_plan'", check, StringComparison.Ordinal);
+                Assert.Contains("'prep_bank'", check, StringComparison.Ordinal);
+            }
+
+            await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId))
+            {
+                db.ReviewCompletions.Add(new ReviewCompletion
+                {
+                    Id = Guid.NewGuid(),
+                    Source = "glossary",
+                    ItemKey = "second-term",
+                    CompletedAt = now,
+                    NextReviewAt = now.AddDays(2),
+                });
+                var exception = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
+                Assert.Equal("23514", Assert.IsType<PostgresException>(exception.InnerException).SqlState);
+            }
+        }
+        finally
+        {
+            await using (var db = factory.CreateDbContext())
+            {
+                var migrator = db.GetService<IMigrator>();
+                await migrator.MigrateAsync(latestMigration, Ct);
+            }
+
+            await using (var db = factory.CreateDbContext())
+            {
+                await db.Database.ExecuteSqlAsync($"DELETE FROM glossary_term_progress;", Ct);
+                await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
+            }
+        }
+
+        await using (var restored = factory.CreateDbContext())
+        {
+            var tables = await restored.Database
+                .SqlQuery<string>(
+                    $"SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'glossary_term_progress'")
+                .ToListAsync(Ct);
+            Assert.Single(tables);
+            var checks = await restored.Database
+                .SqlQuery<string>(
+                    $"SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'ck_review_completions_source'")
+                .ToListAsync(Ct);
+            Assert.Contains("'glossary'", Assert.Single(checks), StringComparison.Ordinal);
+            var history = await restored.Database
+                .SqlQuery<string>(
+                    $"SELECT migration_id FROM \"__EFMigrationsHistory\" ORDER BY migration_id DESC LIMIT 1")
+                .ToListAsync(Ct);
+            Assert.Equal(latestMigration, Assert.Single(history));
+        }
     }
 }
