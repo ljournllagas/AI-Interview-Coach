@@ -58,16 +58,16 @@
 - Consumes: none
 - Produces: none
 
-- [ ] **Step 1: Write the failing test.** Add this line to `Login_redirects_to_google_with_public_origin_callback`:
+- [x] **Step 1: Write the failing test.** Add this line to `Login_redirects_to_google_with_public_origin_callback`:
 
 ```csharp
 Assert.Equal("select_account", query["prompt"]);
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~LoginChallengeTests"`. Expected: FAIL, expected `select_account`, actual `null`.
-- [ ] **Step 3: Implement.** Set `context.ProtocolMessage.Prompt = "select_account"` beside the existing `ResponseMode` line.
-- [ ] **Step 4: See it pass.** Run the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `fix(auth): ask Google for the account picker (R1)`.
+- [x] **Step 2: See it fail.** Run `rtk dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~LoginChallengeTests"`. Expected: FAIL, expected `select_account`, actual `null`.
+- [x] **Step 3: Implement.** Set `context.ProtocolMessage.Prompt = "select_account"` beside the existing `ResponseMode` line.
+- [x] **Step 4: See it pass.** Run the same command. Expected: PASS.
+- [x] **Step 5: Commit** `fix(auth): ask Google for the account picker (R1)`.
 
 ### Task 2: Seen-state columns
 
@@ -88,7 +88,7 @@ Assert.Equal("select_account", query["prompt"]);
 - Consumes: none
 - Produces: `AppSettings.TourSeenAt : DateTimeOffset?` and `AppSettings.WhatsNewSeenId : string?`
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 In `Delete_all_empties_user_data_and_keeps_integrity_records`, seed both values beside the other settings (line 264) and assert the reset (line 329):
 
@@ -108,15 +108,15 @@ Assert.Equal("2026-12-product-tour", settings.GetProperty("whatsNewSeenId").GetS
 Assert.Equal(JsonValueKind.String, settings.GetProperty("tourSeenAt").ValueKind);
 ```
 
-- [ ] **Step 2: See them fail.** Run `rtk dotnet build`. Expected: FAIL, `AppSettings` has no definition for `TourSeenAt`.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: See them fail.** Run `rtk dotnet build`. Expected: FAIL, `AppSettings` has no definition for `TourSeenAt`.
+- [x] **Step 3: Implement.**
   - Add the two properties. Set `HasMaxLength(40)` on `WhatsNewSeenId`. Add no backfill and no check constraint.
   - Run `rtk dotnet ef migrations add AddTourAndWhatsNewSeenState --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`.
   - Confirm that `Up` contains only two nullable `AddColumn` calls, and that `Down` contains only two `DropColumn` calls.
   - Add both values to the export and set both to null in the delete.
   - Add `tour_seen_at timestamp with time zone` and `whats_new_seen_id character varying(40)` to `schema.sql`.
-- [ ] **Step 4: See them pass.** Run `rtk dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~AllDataDeletionTests|FullyQualifiedName~SettingsTests|FullyQualifiedName~InitialMigrationTests"`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(settings): store tour and What's New state (R14, R18)`.
+- [x] **Step 4: See them pass.** Run `rtk dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~AllDataDeletionTests|FullyQualifiedName~SettingsTests|FullyQualifiedName~InitialMigrationTests"`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(settings): store tour and What's New state (R14, R18)`.
 
 The spec section "Rollback" covers a rollback: the previous API version ignores the columns.
 
@@ -144,7 +144,7 @@ The spec section "Rollback" covers a rollback: the previous API version ignores 
   - `PUT /api/v1/settings` accepts `tourSeen` and `whatsNewSeenId`
   - `GET /api/v1/bootstrap` returns `tourSeen`, `whatsNewSeenId` and `accountCreatedAt`
 
-- [ ] **Step 1: Write the failing tests.** Reset both columns to null at the start of each test that reads them, because the collection shares one database.
+- [x] **Step 1: Write the failing tests.** Reset both columns to null at the start of each test that reads them, because the collection shares one database.
 
 `SettingsTests`:
 
@@ -176,14 +176,14 @@ Assert.True(after.GetProperty("tourSeen").GetBoolean());
 Assert.Equal("2026-12-product-tour", after.GetProperty("whatsNewSeenId").GetString());
 ```
 
-- [ ] **Step 2: See them fail.** Run `rtk dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~SettingsTests|FullyQualifiedName~BootstrapTests"`. Expected: FAIL. The invalid values return 200, and `tourSeen` is missing from bootstrap.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: See them fail.** Run `rtk dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~SettingsTests|FullyQualifiedName~BootstrapTests"`. Expected: FAIL. The invalid values return 200, and `tourSeen` is missing from bootstrap.
+- [x] **Step 3: Implement.**
   - Validate in `Update` with the pattern of the existing fields. Check the characters of `whatsNewSeenId` in code (`a`–`z`, `0`–`9`, `-`), not with a `$` pattern.
   - Use these messages: `Send true to mark the tour as seen.` and `Send an update id of 1 to 40 lowercase letters, digits or hyphens.`
   - In `UpdateAsync`, set `TourSeenAt` only if it is null.
   - `GetSeenStateAsync` reads `CreatedAt` from `db.Users` with the `UserId` of the settings row.
-- [ ] **Step 4: See them pass.** Run the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(settings): accept and return tour and What's New state (R15, R16, R17)`.
+- [x] **Step 4: See them pass.** Run the same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat(settings): accept and return tour and What's New state (R15, R16, R17)`.
 
 ### Task 4: Reliable sign-out
 
@@ -264,16 +264,16 @@ it("keeps_the_drafts_when_sign_out_fails_after_discard")
 - Consumes: none
 - Produces: `DeleteAccountDialog({ email }: { email: string })` and `DeleteAllData({ email }: { email: string })`
 
-- [ ] **Step 1: Write the failing tests.** Pass `email="ada@example.com"` in each existing render. Add one test for each dialog that opens it and asserts:
+- [x] **Step 1: Write the failing tests.** Pass `email="ada@example.com"` in each existing render. Add one test for each dialog that opens it and asserts:
 
 ```ts
 expect(within(screen.getByRole("dialog")).getByText("ada@example.com")).toBeTruthy();
 ```
 
-- [ ] **Step 2: See them fail.** Run `rtk npx vitest run src/components/settings/delete-account-dialog.test.tsx src/components/deletion/delete-all-data.test.tsx`. Expected: FAIL, unable to find `ada@example.com`.
-- [ ] **Step 3: Implement.** Show `Signed in as <email>` below the description, with the markup from `account-section.tsx`. Long addresses must wrap.
-- [ ] **Step 4: See them pass.** Run the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(settings): name the account in the delete dialogs (R7)`.
+- [x] **Step 2: See them fail.** Run `rtk npx vitest run src/components/settings/delete-account-dialog.test.tsx src/components/deletion/delete-all-data.test.tsx`. Expected: FAIL, unable to find `ada@example.com`.
+- [x] **Step 3: Implement.** Show `Signed in as <email>` below the description, with the markup from `account-section.tsx`. Long addresses must wrap.
+- [x] **Step 4: See them pass.** Run the same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat(settings): name the account in the delete dialogs (R7)`.
 
 ### Task 6: What's New data, page and Dashboard card
 

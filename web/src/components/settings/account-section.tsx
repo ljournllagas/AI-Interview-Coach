@@ -20,7 +20,7 @@ export function AccountSection({ email }: { email: string }) {
         <SignOutButton showLabel />
       </div>
       <div className="border-t border-border pt-4">
-        <DeleteAccountDialog />
+        <DeleteAccountDialog email={email} />
       </div>
     </div>
   );

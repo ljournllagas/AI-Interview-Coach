@@ -18,7 +18,7 @@ import { discardDrafts } from "@/lib/unsaved-drafts";
 
 import { isReauth, ReauthNotice } from "@/components/deletion/delete-dialog";
 
-export function DeleteAccountDialog() {
+export function DeleteAccountDialog({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,6 +65,9 @@ export function DeleteAccountDialog() {
           <DialogDescription id="delete-account-consequence" className="text-text-secondary">
             This permanently deletes your account, all interviews, documents, progress, study data, Career Profile selections and your stored Gemini API key. Other accounts are not affected.
           </DialogDescription>
+          <p className="min-w-0 text-sm wrap-anywhere text-text-secondary">
+            Signed in as <span className="font-medium text-text-primary">{email}</span>
+          </p>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="delete-account-confirm" className="text-sm font-medium text-text-primary">Type DELETE to confirm</label>
             <input

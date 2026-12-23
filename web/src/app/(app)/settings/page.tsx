@@ -223,7 +223,7 @@ export default async function SettingsPage() {
               <CardDescription>Permanently remove every record in this workspace.</CardDescription>
             </CardHeader>
             <CardContent>
-              <DeleteAllData />
+              <DeleteAllData email={email} />
             </CardContent>
           </Card>
 

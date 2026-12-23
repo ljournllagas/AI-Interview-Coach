@@ -27,7 +27,7 @@ it("keeps_the_delete_confirm_button_focusable_while_the_request_is_running", asy
       }),
   );
 
-  render(<DeleteAllData />);
+  render(<DeleteAllData email="ada@example.com" />);
   const trigger = screen.getByRole("button", { name: "Delete all data" });
   expect(trigger.className).toContain("border-danger/40");
   expect(trigger.className.split(/\s+/)).toContain("bg-surface");
@@ -64,7 +64,7 @@ it("clears saved drill progress when deleting all data succeeds", async () => {
   );
   window.localStorage.setItem("theme", "dark");
 
-  render(<DeleteAllData />);
+  render(<DeleteAllData email="ada@example.com" />);
   fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
@@ -79,4 +79,11 @@ it("clears saved drill progress when deleting all data succeeds", async () => {
   expect(window.localStorage.getItem("interview-drills-v1")).toBeNull();
   expect(window.localStorage.getItem("interview-drills-v1:account-a")).toBeNull();
   expect(window.localStorage.getItem("theme")).toBe("dark");
+});
+
+it("names_the_account_in_the_dialog", async () => {
+  render(<DeleteAllData email="ada@example.com" />);
+  fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
+
+  expect(within(await screen.findByRole("dialog")).getByText("ada@example.com")).toBeTruthy();
 });

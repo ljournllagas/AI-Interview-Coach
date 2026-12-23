@@ -23,7 +23,7 @@ const body =
   "This deletes every interview and its transcript and report, every job description, resume, Prep Brief, Practice Drill and Coding Lab attempt, all skill evidence, assessments and recommendations, and your Developer Profile and settings. Backups age out within 30 days, and deletion tombstones stop a restored backup from bringing deleted records back.";
 
 /** R8: Settings' destructive action; success reloads the app so the reset theme and consent apply. */
-export function DeleteAllData() {
+export function DeleteAllData({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,6 +89,9 @@ export function DeleteAllData() {
           <DialogDescription id="delete-all-consequence" className="text-text-secondary">
             {body}
           </DialogDescription>
+          <p className="min-w-0 text-sm wrap-anywhere text-text-secondary">
+            Signed in as <span className="font-medium text-text-primary">{email}</span>
+          </p>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="delete-confirm" className="text-sm font-medium text-text-primary">
               Type DELETE to confirm

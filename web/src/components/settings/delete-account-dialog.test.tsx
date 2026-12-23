@@ -57,7 +57,7 @@ describe("DeleteAccountDialog", () => {
       JSON.stringify({ "ai-engineer": { drill: { rating: "solid", updatedAt: "now" } } }),
     );
     window.localStorage.setItem("theme", "dark");
-    render(<DeleteAccountDialog />);
+    render(<DeleteAccountDialog email="ada@example.com" />);
 
     await openAndConfirm();
 
@@ -73,11 +73,18 @@ describe("DeleteAccountDialog", () => {
     expect(window.localStorage.getItem("theme")).toBe("dark");
   });
 
+  it("names_the_account_in_the_dialog", async () => {
+    render(<DeleteAccountDialog email="ada@example.com" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+
+    expect(within(await screen.findByRole("dialog")).getByText("ada@example.com")).toBeTruthy();
+  });
+
   it("shows the re-authentication notice on REAUTH_REQUIRED", async () => {
     apiFetchMock.mockRejectedValue(
       new ApiError(403, "Sign in again to delete your account.", "REAUTH_REQUIRED"),
     );
-    render(<DeleteAccountDialog />);
+    render(<DeleteAccountDialog email="ada@example.com" />);
 
     const dialog = await openAndConfirm();
 
