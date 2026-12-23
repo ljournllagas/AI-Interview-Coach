@@ -1,6 +1,6 @@
 # Three Career Profiles and Content Depth Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 
 **Spec:** docs/superpowers/specs/2026-12-24-three-career-profiles-design.md
 
