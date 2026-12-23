@@ -55,6 +55,9 @@ ${env:Gemini__RateCard__Models__test-economy__OutputPerMillionUsd} = "2"
 ${env:Gemini__RateCard__Models__test-reasoning__InputPerMillionUsd} = "3"
 ${env:Gemini__RateCard__Models__test-reasoning__OutputPerMillionUsd} = "4"
 $env:AiBudget__FxPhpPerUsd = "58"
+# The specs share one account and one IP address, and run fast enough to reach the default limits.
+$env:RateLimiting__Auth__PermitLimit = "100000"
+$env:RateLimiting__Fallback__PermitLimit = "100000"
 
 # Through cmd so the API owns its log file and this script can exit while it runs.
 $api = Start-Process cmd `

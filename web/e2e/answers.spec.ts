@@ -36,8 +36,11 @@ function clipQuestion(question: string): string {
   const normalized = question.replace(/\s+/g, " ").trim();
   const runes = [...normalized];
   if (runes.length <= 120) return normalized;
-  const prefix = runes.slice(0, 119).join("").replace(/\s+$/u, "");
-  return `${prefix}.`;
+  let prefix = runes.slice(0, 119).join("");
+  // The API cuts at a word boundary.
+  if (runes[119] !== " ") prefix = prefix.replace(/ [^ ]*$/u, "");
+  prefix = prefix.trimEnd();
+  return `${prefix}…`;
 }
 
 test("fresh_account_sees_empty_answer_library_from_progress", async ({ page }) => {
@@ -121,7 +124,7 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   expect(titleText.length).toBeGreaterThan(0);
   expect(titleText).toBe(clipQuestion(selectedItem!.question));
   expect([...titleText].length).toBeLessThanOrEqual(120);
-  expect(titleText.endsWith(".")).toBe(true);
+  expect(titleText.endsWith("…")).toBe(true);
   await expect(card.getByText(`Your draft: ${draftText}`)).toBeVisible();
   await expect(card.getByText("Rating: Needs practice")).toBeVisible();
   await expect(card.getByText("Saved", { exact: true })).toBeVisible();
