@@ -8,7 +8,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-2
 
 **Risk (REQUIRES-HUMAN):** the confident-match rule (a business rule), and one additive API endpoint that writes to the existing `learning_plan_items` table. No migration, prompt, input-hash, AI or consent change.
 
-**Ownership note:** besides the handoff's R3-2 files, this branch edits `LearningPlanService.cs`, `ProgressEndpoints.cs` and `docs/API_SPEC.md`. No other Wave 1 feature owns those files. R3-3 also edits `docs/API_SPEC.md` in a different section; the integrator resolves that file once.
+**Ownership note:** besides the handoff's R3-2 files, this branch edits `LearningPlanService.cs`, `ProgressEndpoints.cs` and `docs/API_SPEC.md`. No other Wave 1 feature owns those files. R3-3 also edits `docs/API_SPEC.md`, and R3-1, R3-3 and R3-4 also edit `docs/PRODUCT_SPEC.md`, each in a different section. The integrator resolves those shared docs once.
 
 **Autonomy note:** The owner ran this work autonomously and pre-approved recommended answers. The orchestrator made every Decision below, so each one is tagged `(default)`.
 
@@ -57,7 +57,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-2
 **R5 — Web types.**
 - `web/src/lib/prep-briefs/types.ts` must add `PrepBriefStudyLink = { section: "gap" | "requirement" | "study_action"; index: number; competencyKey: string; competencyDisplayName: string }`.
 - `PrepBriefView` must gain `studyLinks?: PrepBriefStudyLink[]`. The panel must treat a missing or malformed value as an empty list. It must ignore an entry with an unknown section, a non-integer index, an index outside the matching list, or a blank key or name.
-- If two entries have the same section and index, the panel must use the first one.
+- If two valid entries have the same section and index, the panel must use the first valid one. The panel must drop invalid entries before this rule.
 
 **R6 — Panel links.**
 - In `web/src/components/prep-briefs/prep-brief-panel.tsx`, each gap, requirement row and study action with a valid study link must show a `Study this gap` group under the item text.
@@ -71,7 +71,8 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-2
 - Items without a valid study link must render exactly as today.
 
 **R7 — Add to Learning Plan action.**
-- Each `Study this gap` group must show an `Add to learning plan` button with the accessible name `Add {competencyDisplayName} to learning plan`.
+- Each `Study this gap` group must show an `Add to learning plan` button. After the visible text, the button must contain a visually hidden span ` ({competencyDisplayName})`, so the accessible name keeps the visible text first.
+- The accessible name must be exactly `Add to learning plan ({competencyDisplayName})` when idle and `Adding… ({competencyDisplayName})` while the request runs.
 - The add state must be keyed by `competencyKey`. All groups for the same competency must show the same state and result.
 - The add state must reset when `brief.id` changes.
 - The button must call `POST /api/v1/learning-plan/items?careerProfileKey={key}&competencyKey={key}` once per click through `apiFetch`, which adds the antiforgery header.
