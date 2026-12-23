@@ -1,6 +1,6 @@
 # Three Career Profiles and content depth
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/three-career-profiles (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/three-career-profiles (from main)
 
 ## Goal
 
