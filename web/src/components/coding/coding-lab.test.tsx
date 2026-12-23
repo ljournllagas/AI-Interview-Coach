@@ -1376,6 +1376,260 @@ describe("CodingLab", () => {
     expect(await screen.findByText("Time complexity")).toBeTruthy();
   });
 
+  describe("Compare with reference", () => {
+    it("does not show a Compare with reference button before an attempt", async () => {
+      render(<CodingLab challenges={challenges} />);
+      expect(await screen.findByTestId("editor-coding/distinct-in-order.cs")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Compare with reference" })).toBeNull();
+    });
+
+    it("does not show a Compare with reference button when the server locks the solution", async () => {
+      installApiMock(
+        () => {
+          throw new Error("unexpected request");
+        },
+        () =>
+          Promise.reject(
+            new ApiError(
+              403,
+              "Run tests on this challenge at least once to unlock the reference solution.",
+              "CODING_SOLUTION_LOCKED",
+            ),
+          ),
+      );
+      render(
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{
+            "distinct-in-order": [historyItem({ status: "failed", passedTests: 1, totalTests: 4 })],
+          }}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+      fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+      expect(
+        await screen.findByText("Run tests at least once to unlock the reference solution."),
+      ).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Compare with reference" })).toBeNull();
+    });
+
+    it("does not show a Compare with reference button before the solution loads", async () => {
+      installApiMock(
+        () => {
+          throw new Error("unexpected request");
+        },
+        () => new Promise(() => {}),
+      );
+      render(
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{ "distinct-in-order": [historyItem({ status: "passed" })] }}
+        />,
+      );
+      expect(await screen.findByText("Loading reference solution.")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Compare with reference" })).toBeNull();
+    });
+
+    it("does not show a Compare with reference button when the latest attempt code is blank", async () => {
+      installApiMock(() => {
+        throw new Error("unexpected request");
+      });
+      render(
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{
+            "distinct-in-order": [historyItem({ status: "passed", code: "  " })],
+          }}
+        />,
+      );
+      await screen.findByRole("region", { name: "Reference solution code" });
+      expect(screen.queryByRole("button", { name: "Compare with reference" })).toBeNull();
+    });
+
+    it("toggles the comparison region with aria-expanded and aria-controls", async () => {
+      installApiMock(() => {
+        throw new Error("unexpected request");
+      });
+      render(
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{ "distinct-in-order": [historyItem({ status: "passed" })] }}
+        />,
+      );
+      await screen.findByRole("region", { name: "Reference solution code" });
+      const button = screen.getByRole("button", { name: "Compare with reference" });
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(button.getAttribute("aria-controls")).toBe("code-compare-distinct-in-order");
+      expect(
+        screen.queryByRole("region", { name: "Your latest attempt compared with the reference solution" }),
+      ).toBeNull();
+
+      fireEvent.click(button);
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      expect(
+        screen.getByRole("region", { name: "Your latest attempt compared with the reference solution" }),
+      ).toBeTruthy();
+
+      fireEvent.click(button);
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(
+        screen.queryByRole("region", { name: "Your latest attempt compared with the reference solution" }),
+      ).toBeNull();
+    });
+
+    it("renders the diff summary, markers and screen-reader labels", async () => {
+      installApiMock(
+        () => attempt(),
+        (key) => ({ ...solutionView(key), referenceSolution: "a\nb" }),
+      );
+      render(
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{
+            "distinct-in-order": [historyItem({ status: "passed", code: "a\nc" })],
+          }}
+        />,
+      );
+      await screen.findByRole("region", { name: "Reference solution code" });
+      fireEvent.click(screen.getByRole("button", { name: "Compare with reference" }));
+
+      expect(
+        screen.getByText(
+          "Lines only in the reference: 1. Lines only in your attempt: 1. Lines the same: 1.",
+        ),
+      ).toBeTruthy();
+      const comparison = screen.getByRole("region", { name: "Code comparison" });
+      expect(comparison.tabIndex).toBe(0);
+      expect(comparison.className.split(/\s+/)).toContain("overflow-x-auto");
+      expect(screen.getByText("Only in the reference:")).toBeTruthy();
+      expect(screen.getByText("Only in your attempt:")).toBeTruthy();
+      const plus = within(comparison).getByText("+");
+      const minus = within(comparison).getByText("-");
+      expect(plus.getAttribute("aria-hidden")).toBe("true");
+      expect(minus.getAttribute("aria-hidden")).toBe("true");
+    });
+
+    it("shows the fallback message when the code is too long to compare", async () => {
+      const longCode = Array.from({ length: 401 }, (_, index) => `line ${index}`).join("\n");
+      installApiMock(() => {
+        throw new Error("unexpected request");
+      });
+      render(
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{
+            "distinct-in-order": [historyItem({ status: "passed", code: longCode })],
+          }}
+        />,
+      );
+      await screen.findByRole("region", { name: "Reference solution code" });
+      fireEvent.click(screen.getByRole("button", { name: "Compare with reference" }));
+
+      expect(screen.getByText("This code is too long or empty to compare here.")).toBeTruthy();
+      expect(screen.queryByRole("region", { name: "Code comparison" })).toBeNull();
+      expect(screen.queryByText(/Lines only in the reference/)).toBeNull();
+    });
+
+    it("does not make an API call when the comparison is toggled", async () => {
+      installApiMock(() => {
+        throw new Error("unexpected request");
+      });
+      render(
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{ "distinct-in-order": [historyItem({ status: "passed" })] }}
+        />,
+      );
+      await screen.findByRole("region", { name: "Reference solution code" });
+      const callCount = apiFetchMock.mock.calls.length;
+      const button = screen.getByRole("button", { name: "Compare with reference" });
+      fireEvent.click(button);
+      fireEvent.click(button);
+      expect(apiFetchMock.mock.calls.length).toBe(callCount);
+    });
+
+    it("keeps comparison open state per challenge", async () => {
+      installApiMock(() => {
+        throw new Error("unexpected request");
+      });
+      render(
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{
+            "distinct-in-order": [historyItem({ status: "passed" })],
+            "top-k-tokens": [
+              historyItem({ id: "attempt-b", challengeKey: "top-k-tokens", status: "passed" }),
+            ],
+          }}
+        />,
+      );
+      await screen.findByRole("region", { name: "Reference solution code" });
+      fireEvent.click(screen.getByRole("button", { name: "Compare with reference" }));
+      expect(
+        screen.getByRole("region", { name: "Your latest attempt compared with the reference solution" }),
+      ).toBeTruthy();
+
+      fireEvent.click(
+        within(screen.getByRole("navigation", { name: "Career Profile" })).getByRole("button", {
+          name: /AI Engineer/,
+        }),
+      );
+      await screen.findByTestId("editor-coding/top-k-tokens.py");
+      const pythonButton = await screen.findByRole("button", { name: "Compare with reference" });
+      expect(pythonButton.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.queryByRole("region", { name: "Your latest attempt compared with the reference solution" })).toBeNull();
+
+      fireEvent.click(
+        within(screen.getByRole("navigation", { name: "Career Profile" })).getByRole("button", {
+          name: /\.NET Backend Engineer/,
+        }),
+      );
+      await screen.findByTestId("editor-coding/distinct-in-order.cs");
+      const csharpButton = screen.getByRole("button", { name: "Compare with reference" });
+      expect(csharpButton.getAttribute("aria-expanded")).toBe("true");
+      expect(
+        screen.getByRole("region", { name: "Your latest attempt compared with the reference solution" }),
+      ).toBeTruthy();
+    });
+
+    it("recomputes the diff after a new run while open", async () => {
+      installApiMock((url) => {
+        if (url === "/api/v1/coding-attempts") {
+          return attempt({ id: "fresh-1" });
+        }
+        throw new Error(`unexpected ${url}`);
+      });
+      render(
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{ "distinct-in-order": [historyItem({ status: "passed" })] }}
+        />,
+      );
+      await screen.findByRole("region", { name: "Reference solution code" });
+      fireEvent.click(screen.getByRole("button", { name: "Compare with reference" }));
+      expect(
+        screen.getByText(
+          "Lines only in the reference: 1. Lines only in your attempt: 1. Lines the same: 0.",
+        ),
+      ).toBeTruthy();
+
+      const editor = (await screen.findByTestId(
+        "editor-coding/distinct-in-order.cs",
+      )) as HTMLTextAreaElement;
+      fireEvent.change(editor, { target: { value: "reference code for distinct-in-order" } });
+      fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+
+      expect(
+        await screen.findByText(
+          "Lines only in the reference: 0. Lines only in your attempt: 0. Lines the same: 1.",
+        ),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Compare with reference" }).getAttribute("aria-expanded"),
+      ).toBe("true");
+    });
+  });
+
   it("highlights the focused challenge and falls back to starter code without history", async () => {
     const { container, rerender } = render(
       <CodingLab challenges={challenges} focusChallengeKey="top-k-tokens" />,
