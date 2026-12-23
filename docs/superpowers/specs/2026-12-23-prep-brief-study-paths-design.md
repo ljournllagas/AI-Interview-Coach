@@ -1,6 +1,6 @@
 # Prep Brief Gaps to Linked Study Paths and Learning Plan (R3-2)
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/r3-prep-brief-paths (from feat/learning-round-3)
+**Tier:** Full · **Status:** approved · **Branch:** feat/r3-prep-brief-paths (from feat/learning-round-3)
 
 **Goal:** A Prep Brief lists gaps, requirements and study actions as plain text. The learner cannot go from a gap to the app's study content. This change links each confidently matched gap, weak requirement and study action to a competency of the brief's Career Profile. Each link opens the Competency Hub (which holds the guided path), the filtered Prep Bank and the glossary. The learner can also add the matched competency to their Learning Plan with one explicit click. Items without a confident match stay plain text.
 
