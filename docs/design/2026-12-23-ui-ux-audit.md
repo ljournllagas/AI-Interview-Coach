@@ -96,3 +96,32 @@ Evidence: 33 of 33 acceptance checks pass, axe reports no violation on 26 page a
 | **Overall** | **7.2** | **8.4** | **8.7** | Mean of the nine criteria, rounded |
 
 Requirements R52 to R61 cover the defects that code can fix.
+
+## Round 3 and 4 reassessment
+
+Same accounts, sizes and tools. The orchestrator scored the screens. The workers did not.
+Round 4 (R62 to R66) corrected the small defects that the round 3 screens showed.
+Evidence after round 4: 61 of 61 acceptance checks pass, axe reports no violation, and no captured page overflows.
+
+| Criterion | Round 0 | Round 1 | Round 2 | Round 4 | What still limits the score |
+|---|---|---|---|---|---|
+| Learning effectiveness | 7.0 | 8.5 | 9.0 | 9.0 | There is no certification path: no exam blueprint, objectives or timed exam. No learner data shows that the changes improve results. |
+| Career-specific UX | 7.0 | 8.0 | 8.5 | 9.0 | The Glossary has only topic areas for Engineering Manager. |
+| Readability | 6.5 | 8.0 | 8.5 | 9.0 | Coding Lab instructions hold code names without code formatting in the stored content. |
+| Visual hierarchy | 6.0 | 8.0 | 8.5 | 9.0 | Each report dimension still has two disclosures below it. |
+| Consistency | 8.0 | 8.5 | 9.0 | 9.0 | Evidence links have two names: "View evidence" on the report and "See evidence" on Progress. |
+| Alignment | 8.0 | 8.5 | 8.5 | 9.0 | Some paired cards still end at different heights. |
+| Responsiveness | 8.0 | 9.0 | 9.0 | 9.0 | The report is 7,000 px or more long on a phone. |
+| Accessibility | 8.0 | 9.0 | 9.0 | 9.0 | No test with a screen reader user. |
+| Usability | 6.5 | 8.0 | 8.5 | 9.0 | The competency hub checklist is not saved. No test with learners. |
+| **Overall** | **7.2** | **8.4** | **8.7** | **9.0** | Mean of the nine criteria, rounded |
+
+### Plateau
+
+The target was 10 of 10. The result is 9.0. The gains were 1.2, 0.3 and 0.3.
+More layout changes would raise the score only on paper. The remaining limits need a decision or data that this work does not have:
+
+- **Certification preparation:** needs new content and probably new stored data.
+- **Learner evidence:** needs sessions with real learners, and with at least one person who uses a screen reader.
+- **Content gaps:** Engineering Manager glossary terms and code formatting in Coding Lab instructions.
+- **Saved checklist:** needs a database and API change.
