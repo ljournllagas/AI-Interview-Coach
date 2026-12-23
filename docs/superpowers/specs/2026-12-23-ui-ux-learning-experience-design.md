@@ -1,6 +1,6 @@
 # UI/UX learning experience
 
-**Tier:** Spec-only · **Status:** approved · **Branch:** feat/ui-ux-learning-experience (from main)
+**Tier:** Spec-only · **Status:** built · **Branch:** feat/ui-ux-learning-experience (from main)
 
 ## Goal
 
