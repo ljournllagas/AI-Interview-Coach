@@ -80,6 +80,19 @@ Learners who prepare for technical interviews meet avoidable friction between a 
 - **R50:** On the report, the text of the study prompt must be in a closed disclosure, and "Copy prompt" must be an outline button. If the copy fails, the disclosure must open.
 - **R51:** If only consent is missing, the interview link in the Coding Lab must ask for consent, not for a key.
 
+### Round 3: defects that the second reassessment found
+
+- **R52:** In a lesson, "Mark lesson complete" must come after the recall prompts and the quiz. If the primary source is also the only citation, the lesson must name it one time.
+- **R53:** From 640 px, the study workspace header must show the profile, the competency, the hub link and "Rename workspace" in one row that can wrap. "Delete this workspace" must be at the end of the page, not in the header.
+- **R54:** The report must show its sections in this order: score, strengths and priority improvements, per-question review, dimensions, language and delivery, recommended practice, study prompt. The page navigation must use the same order.
+- **R55:** On the report, the question that is open at first must be the weakest answer. If there is no weakest answer, it must be the first question. The scores of a question must use the full card width below the answer and the feedback. "Explain this" must look like a text disclosure, not an outline button.
+- **R56:** On Progress, the rubric guidance and "See evidence" of a dimension must share one row when the guidance is closed. A recurring gap must not have an empty line before "See evidence". A learning plan item must show mastery, evidence and the last practice date in one line that can wrap.
+- **R57:** If a review is due and no interview is open, the primary dashboard action must be "Start today's review", also when AI is available. "Start interview" must then be the second action, and "Progress & insights" must not render in the hero. From 1280 px, "AI budget" must be below "Recent interviews".
+- **R58:** In Today's review, if AI is blocked, the first action of a learning plan item must be "Practice questions", which opens the Prep Bank for that competency. The item must not repeat the key or consent link. The first action of the first item must be the only solid button, for each type of item.
+- **R59:** From 1024 px, each step of the guided path in the competency hub must be one row: the step on the left and its links on the right. On Career Profiles, a closed competency must be at most 72 px high, and its hub link must be named "Open competency hub".
+- **R60:** A Prep Bank list item must show a practice status only after the learner rates the question. In the Coding Lab, the limited-mode notice must be below the challenge, because the tests need no key. If the profile has no challenge, the notice must keep its current position.
+- **R61:** Backticks in a report question, a lesson quiz or a recall prompt must render as inline code.
+
 ## Decisions
 
 - Put the AI coach after self-rating content, because the key-free loop must work without interruption. (default)
@@ -92,6 +105,9 @@ Learners who prepare for technical interviews meet avoidable friction between a 
 - Accept one test failure in this checkout: `build-tokens.test.ts` compares LF text with a file that Git checked out as CRLF. The committed file is correct. (default)
 - The goal owner asked for an autonomous run, so the orchestrator approves the gates. (user)
 - Add R38 to R51 after measurement and reassessment of the first round. The orchestrator approved them under the autonomous run. (default)
+- Add R52 to R61 after the second reassessment. The orchestrator approved them under the autonomous run. (default)
+- Lead the dashboard with the due review for every learner, because recall at the due time has more learning value than a new interview. (default)
+- Put feedback before the rubric on the report, because the learner acts on feedback. The rubric explains the score. (default)
 - Find topic areas by name, because the glossary data has no type field and stored content is out of scope. (default)
 
 ## Out of scope
@@ -116,6 +132,9 @@ OpenCode workers implement. The orchestrator reviews and reassesses.
 | E (round 2) | R42, R47 in the hub, R49 | `components/drills/*`, `components/glossary/*`, `lib/glossary/*`, `components/career-profiles/competency-hub.tsx`, search and answers |
 | F (round 2) | R43–R46, R50 | `components/study/*`, `components/interviews/*`, `components/progress/*` |
 | G (round 2) | R47 on Career Profiles, R48, R51 | `components/career-profiles/career-profile-explorer.tsx`, `components/review/review-queue-card.tsx`, `components/coding/*` |
+| H (round 3) | R59 in the hub, R60 in the Prep Bank | `components/career-profiles/guided-path.tsx`, `components/drills/*` |
+| I (round 3) | R52–R56, R61 | `components/study/*`, `components/interviews/*`, `components/progress/*`, `app/(app)/progress` |
+| J (round 3) | R57, R58, R59 on Career Profiles, R60 in the Coding Lab | `app/(app)/page.tsx`, `components/review/*`, `components/coding/*`, `components/career-profiles/career-profile-explorer.tsx` |
 
 Packages A to C also apply R34 to their own files.
 Component tests cover each requirement. Playwright and the audit probe cover R9, R10, R12, R35 and R36.

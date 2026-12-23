@@ -76,3 +76,23 @@ Evidence: 33 of 33 acceptance checks pass, axe reports no violation on 26 page a
 | **Overall** | **7.2** | **8.4** | Mean of the nine criteria, rounded |
 
 Requirements R42 to R51 cover the defects that code can fix.
+
+## Round 2 reassessment
+
+Same accounts, sizes and tools. The orchestrator scored the screens. The workers did not.
+Evidence: 33 of 33 acceptance checks pass, axe reports no violation on 26 page and theme pairs, and no captured page overflows.
+
+| Criterion | Round 0 | Round 1 | Round 2 | What still limits the score |
+|---|---|---|---|---|
+| Learning effectiveness | 7.0 | 8.5 | 9.0 | "Mark lesson complete" comes before the recall practice. The dashboard does not lead with a due review. |
+| Career-specific UX | 7.0 | 8.0 | 8.5 | Without a key, Today's review offers the key link on each item, not practice. |
+| Readability | 6.5 | 8.0 | 8.5 | Plan items use six lines of metadata. |
+| Visual hierarchy | 6.0 | 8.0 | 8.5 | The report shows the rubric before the improvements. "Delete this workspace" is in the study header. |
+| Consistency | 8.0 | 8.5 | 9.0 | The hub link has two names. |
+| Alignment | 8.0 | 8.5 | 8.5 | Empty half column in the question review. Unequal column ends on the dashboard. |
+| Responsiveness | 8.0 | 9.0 | 9.0 | The report and Career Profiles are long. |
+| Accessibility | 8.0 | 9.0 | 9.0 | No test with a screen reader user. |
+| Usability | 6.5 | 8.0 | 8.5 | The report repeats a large "Explain this" button for each item. |
+| **Overall** | **7.2** | **8.4** | **8.7** | Mean of the nine criteria, rounded |
+
+Requirements R52 to R61 cover the defects that code can fix.
