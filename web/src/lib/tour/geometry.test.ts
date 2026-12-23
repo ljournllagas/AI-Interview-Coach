@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cursorMoveMs, cursorPoint, placeBubble, typedLength, type Box } from "./geometry";
+import { cursorMoveMs, cursorPoint, keepCursorVisible, placeBubble, typedLength, type Box } from "./geometry";
 import { tourStops } from "./stops";
 
 const barHeight = 88;
@@ -68,4 +68,17 @@ it("types_each_message_within_two_seconds", () => {
     expect(typedLength(message, 2000)).toBe(message.length);
   }
   expect(cursorMoveMs).toBeLessThanOrEqual(600);
+});
+
+describe("keepCursorVisible", () => {
+  const cover = { targetTop: 144, bubbleTop: 343, floor: 483 };
+
+  it("moves_a_cursor_under_the_bar_to_just_above_the_bubble", () => {
+    expect(keepCursorVisible({ x: 168, y: 568 }, cover)).toEqual({ x: 168, y: 315 });
+  });
+
+  it("keeps_a_visible_cursor_and_never_leaves_the_target", () => {
+    expect(keepCursorVisible({ x: 168, y: 300 }, cover)).toEqual({ x: 168, y: 300 });
+    expect(keepCursorVisible({ x: 168, y: 568 }, { ...cover, targetTop: 400 }).y).toBe(412);
+  });
 });

@@ -610,7 +610,7 @@ it("reopens_after_discard_and_then_starts_the_tour")
 - Consumes: `enterOnboarding`, `completeOnboardingViaApi`, `signIn`, `skipTour`, `resetAppState`
 - Produces: `completeOnboardingViaApi(page, profile?, options?: { tourSeen?: boolean })`; the default of `tourSeen` is `true`
 
-- [ ] **Step 1: Write the tests.** Give `completeOnboardingViaApi` the option above. Cover:
+- [x] **Step 1: Write the tests.** Give `completeOnboardingViaApi` the option above. Cover:
   - **Full tour, 1280×800:** a new user goes through nine stops. Assert the URL and the message of each stop. After the last stop, the avatar has focus. After a reload, no tour appears.
   - **Skip at stop 3:** the URL stays `/study`. After a reload of `/`, no tour appears.
   - **Reload at stop 2:** on the next visit to `/`, the tour starts again.
@@ -621,9 +621,11 @@ it("reopens_after_discard_and_then_starts_the_tour")
   - **Stop 8:** the focus stays on the continue button, not on the Gemini key input.
   - **Slow page:** delay the request for `/study` by 3 seconds with `page.route`. The bar shows "Loading…", and "Skip" works.
   - **Failed tour code:** sign in with `tourSeen: true` and wait for the Dashboard. Then abort each new request to `**/_next/static/**` with `page.route`. "Take the tour" shows the alert, and the menu stays open.
-- [ ] **Step 2: Run them.** Run `rtk npx playwright test product-tour` from `web/`. Expected: PASS. If a test finds a defect, fix it in the owning file and add a unit test there.
-- [ ] **Step 3: Check the look by hand.** Take screenshots of stops 1, 2, 4, 8 and 9 at 320, 768 and 1280 pixels, in both themes. Expected: no clipped text, no overlap with the bar, and a clear lit element.
-- [ ] **Step 4: Commit** `test(tour): cover the tour in a real browser (R28-R46, R50)`.
+- [x] **Step 2: Run them.** Run `rtk npx playwright test product-tour` from `web/`. Expected: PASS. If a test finds a defect, fix it in the owning file and add a unit test there.
+- [x] **Step 3: Check the look by hand.** Take screenshots of stops 1, 2, 4, 8 and 9 at 320, 768 and 1280 pixels, in both themes. Expected: no clipped text, no overlap with the bar, and a clear lit element.
+- [x] **Step 4: Commit** `test(tour): cover the tour in a real browser (R28-R46, R50)`.
+
+**Ruling:** the tour scrolls a lit element to the start of the view, not to its centre. At 320px the Dashboard and Gemini cards are taller than the screen, and centring hid their headings behind the sticky header. The cursor also stays above the control bar when the card continues below it.
 
 ### Task 12: Documents and release date
 

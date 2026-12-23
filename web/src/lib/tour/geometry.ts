@@ -3,6 +3,7 @@ type Size = { width: number; height: number };
 
 const edge = 12;
 const gap = 16;
+const cursorSize = 28;
 
 /** Matches `--duration-tour`. */
 export const cursorMoveMs = 600;
@@ -17,6 +18,16 @@ export function cursorPoint(target: Box | null, viewport: Size): { x: number; y:
     x: clamp(target.left + Math.min(target.width - 12, 160), 0, viewport.width),
     y: clamp(target.top + target.height - Math.min(12, target.height / 2), 0, viewport.height),
   };
+}
+
+/** Moves a cursor that the control bar would hide up to just above the bubble, on the target. */
+export function keepCursorVisible(
+  cursor: { x: number; y: number },
+  { targetTop, bubbleTop, floor }: { targetTop: number; bubbleTop: number; floor: number },
+): { x: number; y: number } {
+  if (cursor.y <= floor - cursorSize) return cursor;
+
+  return { x: cursor.x, y: Math.max(targetTop + edge, bubbleTop - cursorSize) };
 }
 
 /** Puts the bubble right of, below, above or left of the target, always above the control bar. */

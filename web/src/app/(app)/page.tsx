@@ -334,7 +334,7 @@ export default async function DashboardPage() {
       )}
 
       {learningProfile && learningPresentation && LearningIcon && (
-        <section aria-label="Your next step" data-tour="next-step">
+        <section aria-label="Your next step" data-tour="next-step" className="scroll-mt-24">
           <Card
             data-profile-accent={learningPresentation.accent}
             className="overflow-hidden"

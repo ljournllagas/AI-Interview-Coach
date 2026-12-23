@@ -7,7 +7,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BrandTile } from "@/components/app-shell/brand-mark";
 import { Button } from "@/components/ui/button";
-import { cursorMoveMs, cursorPoint, placeBubble, typedLength, type Box } from "@/lib/tour/geometry";
+import {
+  cursorMoveMs,
+  cursorPoint,
+  keepCursorVisible,
+  placeBubble,
+  typedLength,
+  type Box,
+} from "@/lib/tour/geometry";
 import { findTarget, readPageState } from "@/lib/tour/page-state";
 import {
   interviewStopIndex,
@@ -142,7 +149,7 @@ export default function TourPlayer({
         readyAt.current = now;
         const rect = target?.getBoundingClientRect();
         if (rect && (rect.top < 0 || rect.bottom > viewport.height - barHeight)) {
-          target?.scrollIntoView({ block: "center", behavior: "instant" });
+          target?.scrollIntoView({ block: "start", behavior: "instant" });
         }
       }
 
@@ -151,6 +158,16 @@ export default function TourPlayer({
         ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
         : null;
       const elapsed = now - readyAt.current;
+      const bubble = placeBubble({
+        target: box,
+        bubble: {
+          width: bubbleRef.current?.offsetWidth ?? 0,
+          height: bubbleRef.current?.offsetHeight ?? 0,
+        },
+        viewport,
+        barHeight,
+      });
+      const cursor = cursorPoint(box, viewport);
       const next: View = {
         ready: true,
         moving: !reducedMotion && elapsed < cursorMoveMs,
@@ -159,16 +176,14 @@ export default function TourPlayer({
             ? stop.message.length
             : typedLength(stop.message, Math.max(0, elapsed - cursorMoveMs)),
         box,
-        cursor: cursorPoint(box, viewport),
-        bubble: placeBubble({
-          target: box,
-          bubble: {
-            width: bubbleRef.current?.offsetWidth ?? 0,
-            height: bubbleRef.current?.offsetHeight ?? 0,
-          },
-          viewport,
-          barHeight,
-        }),
+        cursor: box
+          ? keepCursorVisible(cursor, {
+              targetTop: box.top,
+              bubbleTop: bubble.top,
+              floor: viewport.height - barHeight,
+            })
+          : cursor,
+        bubble,
       };
       setView((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
     };
@@ -303,7 +318,7 @@ export default function TourPlayer({
                 />
               ))}
             </span>
-            <span className="contents max-md:flex max-md:items-center max-md:gap-2">
+            <span className="flex items-center gap-2 md:contents">
               <Button
                 ref={continueRef}
                 type="button"
