@@ -44,7 +44,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var email = UniqueEmail("explain-save");
         var (client, token) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
-        var lessonId = await SeedLessonAsync(userId, DefaultExplainBackJson);
+        var (_, lessonId) = await SeedLessonAsync(userId, DefaultExplainBackJson);
 
         var response = await PostAttemptAsync(client, token, lessonId, new
         {
@@ -77,7 +77,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var email = UniqueEmail("explain-validation");
         var (client, token) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
-        var lessonId = await SeedLessonAsync(userId, DefaultExplainBackJson);
+        var (_, lessonId) = await SeedLessonAsync(userId, DefaultExplainBackJson);
 
         var unknownPrompt = await PostAttemptAsync(client, token, lessonId, new
         {
@@ -136,12 +136,12 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var email = UniqueEmail("explain-malformed");
         var (client, token) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
-        var malformedLessonId = await SeedLessonAsync(
+        var (_, malformedLessonId) = await SeedLessonAsync(
             userId,
             """
             [{"id":"e123456789012345678901","prompt":"P","keyPoints":["A","B"],"modelAnswer":"M"},{"id":"e1","prompt":"P","keyPoints":["A"," "],"modelAnswer":"M"}]
             """);
-        var emptyLessonId = await SeedLessonAsync(userId, "[]");
+        var (_, emptyLessonId) = await SeedLessonAsync(userId, "[]");
 
         var longId = await PostAttemptAsync(client, token, malformedLessonId, new
         {
@@ -175,7 +175,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
         var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
         var userIdA = await UserIdAsync(emailA);
-        var lessonId = await SeedLessonAsync(userIdA, DefaultExplainBackJson);
+        var (_, lessonId) = await SeedLessonAsync(userIdA, DefaultExplainBackJson);
         var missingId = Guid.NewGuid();
 
         await AssertLessonNotFoundAsync(await PostAttemptAsync(clientA, tokenA, missingId, new
@@ -206,7 +206,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var email = UniqueEmail("explain-retention");
         var (client, token) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
-        var lessonId = await SeedLessonAsync(userId, DefaultExplainBackJson);
+        var (_, lessonId) = await SeedLessonAsync(userId, DefaultExplainBackJson);
 
         for (var index = 0; index < 12; index++)
         {
@@ -255,7 +255,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var email = UniqueEmail("explain-concurrent");
         var (client, token) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
-        var lessonId = await SeedLessonAsync(userId, DefaultExplainBackJson);
+        var (_, lessonId) = await SeedLessonAsync(userId, DefaultExplainBackJson);
         for (var index = 0; index < 10; index++)
         {
             await SeedAttemptAsync(userId, lessonId, "e1", Base.AddMinutes(-20 + index), $"Seed {index}");
@@ -309,7 +309,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var email = UniqueEmail("explain-bad-json");
         var (client, _) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
-        var lessonId = await SeedLessonAsync(userId, DefaultExplainBackJson);
+        var (_, lessonId) = await SeedLessonAsync(userId, DefaultExplainBackJson);
         await SeedAttemptAsync(userId, lessonId, "e1", Base.AddMinutes(-2), "Bad object", "{\"x\":1}");
         await SeedAttemptAsync(userId, lessonId, "e2", Base.AddMinutes(-1), "Bad array", "[\"a\"]");
 
@@ -331,7 +331,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var email = UniqueEmail("explain-isolated");
         var (client, token) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
-        var lessonId = await SeedLessonAsync(userId, DefaultExplainBackJson);
+        var (_, lessonId) = await SeedLessonAsync(userId, DefaultExplainBackJson);
 
         var before = await SnapshotAsync(userId, lessonId);
         var response = await PostAttemptAsync(client, token, lessonId, new
@@ -355,7 +355,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var email = UniqueEmail("explain-logs");
         var (client, token) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
-        var lessonId = await SeedLessonAsync(userId, DefaultExplainBackJson);
+        var (_, lessonId) = await SeedLessonAsync(userId, DefaultExplainBackJson);
         var marker = $"private-explanation-marker-{Guid.NewGuid():N}";
 
         var response = await PostAttemptAsync(client, token, lessonId, new
@@ -376,7 +376,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var email = UniqueEmail("explain-new-client");
         var (client, token) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
-        var lessonId = await SeedLessonAsync(userId, DefaultExplainBackJson);
+        var (_, lessonId) = await SeedLessonAsync(userId, DefaultExplainBackJson);
 
         var saved = await PostAttemptAsync(client, token, lessonId, new
         {
@@ -392,6 +392,183 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
         var attempt = Assert.Single(list);
         Assert.Equal(savedId, attempt.GetProperty("id").GetGuid());
         Assert.Equal("It keeps results", attempt.GetProperty("explanation").GetString());
+    }
+
+    [Fact]
+    public async Task Export_contains_attempts_after_quiz_attempts_and_is_isolated()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var emailA = UniqueEmail("explain-export-a");
+        var emailB = UniqueEmail("explain-export-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, _) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var (_, lessonId) = await SeedLessonAsync(userIdA, DefaultExplainBackJson);
+        var marker = $"exported-explanation-{Guid.NewGuid():N}";
+
+        var saved = await PostAttemptAsync(clientA, tokenA, lessonId, new
+        {
+            promptId = "e1",
+            explanation = marker,
+            checkedKeyPointIndexes = new[] { 0, 2 },
+        });
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+        var savedId = (await ApiClient.ReadJson(saved)).GetProperty("id").GetGuid();
+
+        var exportA = await clientA.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, exportA.StatusCode);
+        var textA = await exportA.Content.ReadAsStringAsync(Ct);
+        var quizIndex = textA.IndexOf("\"studyQuizAttempts\"", StringComparison.Ordinal);
+        var explainIndex = textA.IndexOf("\"studyExplainBackAttempts\"", StringComparison.Ordinal);
+        Assert.True(quizIndex >= 0);
+        Assert.True(explainIndex > quizIndex);
+        Assert.Contains(marker, textA, StringComparison.Ordinal);
+
+        using var document = JsonDocument.Parse(textA);
+        var row = Assert.Single(document.RootElement.GetProperty("studyExplainBackAttempts").EnumerateArray());
+        Assert.Equal(
+            [
+                "checkedCount",
+                "checkedKeyPoints",
+                "createdAt",
+                "explanation",
+                "id",
+                "keyPointCount",
+                "promptId",
+                "studyLessonId",
+                "userId",
+            ],
+            row.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToList());
+        Assert.Equal(savedId, row.GetProperty("id").GetGuid());
+        Assert.Equal(marker, row.GetProperty("explanation").GetString());
+        using var checkedPoints = JsonDocument.Parse(row.GetProperty("checkedKeyPoints").GetString()!);
+        Assert.Equal(
+            [0, 2],
+            checkedPoints.RootElement.EnumerateArray().Select(item => item.GetInt32()).ToArray());
+        Assert.Equal(2, row.GetProperty("checkedCount").GetInt32());
+        Assert.Equal(3, row.GetProperty("keyPointCount").GetInt32());
+
+        var exportB = await clientB.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, exportB.StatusCode);
+        var textB = await exportB.Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain(marker, textB, StringComparison.Ordinal);
+        Assert.DoesNotContain(savedId.ToString("D"), textB, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Workspace_delete_removes_attempts()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("explain-ws-delete");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (workspaceId, lessonId) = await SeedLessonAsync(userId, DefaultExplainBackJson);
+        var saved = await PostAttemptAsync(client, token, lessonId, new
+        {
+            promptId = "e1",
+            explanation = "It keeps results",
+            checkedKeyPointIndexes = new[] { 0 },
+        });
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+
+        var deleted = await ApiClient.SendAsync(
+            client, HttpMethod.Delete, $"/api/v1/study-workspaces/{workspaceId}", token, null);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        await WithUserDbAsync(userId, async db =>
+        {
+            Assert.Equal(0, await db.StudyExplainBackAttempts.CountAsync(Ct));
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Delete_all_data_removes_attempts_and_keeps_other_user()
+    {
+        using var host = factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage());
+        var emailA = UniqueEmail("explain-data-a");
+        var emailB = UniqueEmail("explain-data-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var userIdB = await UserIdAsync(emailB);
+        var (_, lessonA) = await SeedLessonAsync(userIdA, DefaultExplainBackJson);
+        var (_, lessonB) = await SeedLessonAsync(userIdB, DefaultExplainBackJson);
+        Assert.Equal(
+            HttpStatusCode.Created,
+            (await PostAttemptAsync(clientA, tokenA, lessonA, new
+            {
+                promptId = "e1",
+                explanation = "User A explanation",
+                checkedKeyPointIndexes = new[] { 0 },
+            })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Created,
+            (await PostAttemptAsync(clientB, tokenB, lessonB, new
+            {
+                promptId = "e1",
+                explanation = "User B explanation",
+                checkedKeyPointIndexes = new[] { 0 },
+            })).StatusCode);
+
+        var deleted = await ApiClient.SendAsync(
+            clientA, HttpMethod.Delete, "/api/v1/data", tokenA, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        await WithUserDbAsync(userIdA, async db =>
+        {
+            Assert.Equal(0, await db.StudyExplainBackAttempts.CountAsync(Ct));
+            return true;
+        });
+        await WithUserDbAsync(userIdB, async db =>
+        {
+            Assert.Equal(1, await db.StudyExplainBackAttempts.CountAsync(Ct));
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Account_delete_removes_attempts_and_keeps_other_user()
+    {
+        using var host = factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage());
+        var emailA = UniqueEmail("explain-account-a");
+        var emailB = UniqueEmail("explain-account-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var userIdB = await UserIdAsync(emailB);
+        var (_, lessonA) = await SeedLessonAsync(userIdA, DefaultExplainBackJson);
+        var (_, lessonB) = await SeedLessonAsync(userIdB, DefaultExplainBackJson);
+        Assert.Equal(
+            HttpStatusCode.Created,
+            (await PostAttemptAsync(clientA, tokenA, lessonA, new
+            {
+                promptId = "e1",
+                explanation = "User A explanation",
+                checkedKeyPointIndexes = new[] { 0 },
+            })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Created,
+            (await PostAttemptAsync(clientB, tokenB, lessonB, new
+            {
+                promptId = "e1",
+                explanation = "User B explanation",
+                checkedKeyPointIndexes = new[] { 0 },
+            })).StatusCode);
+
+        var deleted = await ApiClient.SendAsync(
+            clientA, HttpMethod.Delete, "/api/v1/account", tokenA, new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        await WithUserDbAsync(userIdA, async db =>
+        {
+            Assert.Equal(0, await db.StudyExplainBackAttempts.CountAsync(Ct));
+            return true;
+        });
+        await WithUserDbAsync(userIdB, async db =>
+        {
+            Assert.Equal(1, await db.StudyExplainBackAttempts.CountAsync(Ct));
+            return true;
+        });
     }
 
     private WebApplicationFactory<Program> HostWithClock(TimeProvider clock) =>
@@ -430,7 +607,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
             return true;
         });
 
-    private async Task<Guid> SeedLessonAsync(Guid userId, string explainBackJson)
+    private async Task<(Guid WorkspaceId, Guid LessonId)> SeedLessonAsync(Guid userId, string explainBackJson)
     {
         var workspaceId = Guid.NewGuid();
         var lessonId = Guid.NewGuid();
@@ -455,7 +632,7 @@ public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
             });
             await db.SaveChangesAsync(Ct);
         });
-        return lessonId;
+        return (workspaceId, lessonId);
     }
 
     private async Task SeedAttemptAsync(

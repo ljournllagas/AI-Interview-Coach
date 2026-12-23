@@ -334,9 +334,10 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 CreatedAt = seededAt,
                 UpdatedAt = seededAt,
             });
+            var studyLessonId = Guid.NewGuid();
             db.StudyLessons.Add(new StudyLesson
             {
-                Id = Guid.NewGuid(),
+                Id = studyLessonId,
                 StudyWorkspaceId = studyWorkspace.Id,
                 LessonNumber = 1,
                 Title = "Stored lesson",
@@ -352,6 +353,17 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 InputHash = new string('c', 64),
                 CreatedAt = seededAt,
                 UpdatedAt = seededAt,
+            });
+            db.StudyExplainBackAttempts.Add(new StudyExplainBackAttempt
+            {
+                Id = Guid.NewGuid(),
+                StudyLessonId = studyLessonId,
+                PromptId = "e1",
+                Explanation = "Saved attempt.",
+                CheckedKeyPoints = "[0]",
+                CheckedCount = 1,
+                KeyPointCount = 2,
+                CreatedAt = seededAt,
             });
             db.DocumentAnalysisCache.Add(new DocumentAnalysisCacheEntry
             {
@@ -450,6 +462,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.StudyWorkspaces.AnyAsync(Ct));
             Assert.False(await db.StudyResources.AnyAsync(Ct));
             Assert.False(await db.StudyLessons.AnyAsync(Ct));
+            Assert.False(await db.StudyExplainBackAttempts.AnyAsync(Ct));
             Assert.False(await db.Interviews.AnyAsync(Ct));
             Assert.False(await db.InterviewTurnHints.AnyAsync(Ct));
             Assert.False(await db.InterviewTurns.AnyAsync(Ct));

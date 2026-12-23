@@ -227,6 +227,9 @@ public sealed class AccountExportService(
                     .Where(record => record.StudyWorkspaceId == row.Id).ToList(),
             }).ToListAsync(ct);
         var quizAttempts = await db.StudyQuizAttempts.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var explainBackAttempts = await db.StudyExplainBackAttempts.AsNoTracking()
+            .OrderBy(row => row.CreatedAt)
+            .ToListAsync(ct);
         var drillProgress = await db.InterviewDrillProgress.AsNoTracking().ToListAsync(ct);
         var interviewDrillProgress = drillProgress
             .OrderBy(row => row.ProfileKey, StringComparer.Ordinal)
@@ -297,6 +300,7 @@ public sealed class AccountExportService(
             learningPlanItems,
             studyWorkspaces,
             studyQuizAttempts = quizAttempts,
+            studyExplainBackAttempts = explainBackAttempts,
             interviewDrillProgress,
             prepBankProgress,
             glossaryTermProgress,
