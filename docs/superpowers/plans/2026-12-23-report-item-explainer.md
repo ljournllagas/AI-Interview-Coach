@@ -1,6 +1,6 @@
 # Report-Item Grounded Explainer Implementation Plan
 
-**Status:** draft
+**Status:** reviewed
 
 **Spec:** `docs/superpowers/specs/2026-12-23-report-item-explainer-design.md`
 
@@ -243,7 +243,7 @@ grounded-explainer.test.tsx:
 - [ ] **Step 1: Write the failing tests** (mock `@/lib/explainer/client`, then `vi.mocked(requestReportItemExplainer).mockResolvedValue({ mode: "simpler", explanation: "x", citations: [{ kind: "report", sourceId: "report:priority:1", label: "Report: priority improvement 1" }] })` after any mock reset, and render inside the same AI-access provider setup as `grounded-explainer.test.tsx`).
 
 ```
-renders collapsed: button name "Explain this (question 1, stronger answer)", aria-expanded "false", no aria-controls, no "Explain this simply" button, no request
+renders collapsed: button name "Explain this (question 1, stronger answer)", aria-expanded "false", no aria-controls, no button matching /^Explain this simply for/, no request
 open: click -> aria-expanded "true", aria-controls equals the panel id, panel holds the mode buttons, still no request
 mode click: "Explain this simply for question 1, stronger answer" -> requestReportItemExplainer called once with (interviewId, "simpler", item)
 collapse: click toggle again -> panel gone, no extra request
