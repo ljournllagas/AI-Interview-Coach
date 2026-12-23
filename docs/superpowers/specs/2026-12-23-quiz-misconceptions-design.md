@@ -30,16 +30,20 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-3
 - `StudyQuizQuestionModel` must gain a trailing optional `IReadOnlyList<string>? OptionExplanations = null`.
 - `StoredStudyQuizQuestion` must gain a trailing optional `IReadOnlyList<string>? OptionExplanations = null`.
 - `StudyValidation.NormalizeQuiz` must trim each rationale and truncate it to 300 characters with the existing `PrepTruncate` rule.
-- If `optionExplanations` is missing, or its count differs from the normalized option count, or any entry is blank after trimming, the validator must store `OptionExplanations = null` for that question. The question itself must still be kept under the existing rules.
+- In production, `GeminiProvider` checks each response against the schema before validation. A quiz item without `optionExplanations`, or with fewer than 3 or more than 4 entries, fails that check. The existing repair-then-reject path (one repair call, then `AI_OUTPUT_INVALID`) applies to it like any other required field. This spec does not change that path.
+- After the schema check, if the `optionExplanations` count differs from the normalized option count, or any entry is blank after trimming, the validator must store `OptionExplanations = null` for that question. The question itself must still be kept under the existing rules.
+- If `optionExplanations` is `null` in the model (for example from `FakeAiProvider`, which skips the schema check), the validator must store `OptionExplanations = null` and keep the question.
 - When the validator rotates options to vary the correct position, it must rotate the rationales by the same offset. After rotation, `OptionExplanations[i]` must describe `Options[i]`.
-- A missing or malformed `optionExplanations` must never reject the lesson or drop the question.
+- In `StudyValidation`, a malformed `optionExplanations` must never reject the lesson or drop the question.
 
 **R4 — Check and submit responses return targeted feedback after the answer only.**
 - `StudyQuizAnswerResultView` must gain trailing optional `string? SelectedOptionExplanation = null, string? CorrectOptionExplanation = null`.
 - If the answer is wrong and the stored question has rationales, `POST /api/v1/study-lessons/{id}/quiz-checks` and `POST /api/v1/study-lessons/{id}/quiz-attempts` must set `SelectedOptionExplanation` to the rationale of the selected option and `CorrectOptionExplanation` to the rationale of the correct option.
 - If the answer is correct, or the stored question has no rationales, both fields must be `null`.
+- If a stored question's `OptionExplanations` count differs from its `Options` count when the service reads it (for example corrupt JSON), the service must treat the question as having no rationales. It must not throw.
 - `Explanation` must stay unchanged in every case.
-- No GET response may contain option rationales. This covers the lesson view (`StudyQuizQuestionView`), the workspace view and the review queue (`ReviewQuizQuestionView`).
+- The lesson view (`StudyQuizQuestionView`), the workspace view and the review queue GET (`ReviewQuizQuestionView`) must never contain option rationales.
+- The attempt-history GETs (`GET /api/v1/study-lessons/{id}/quiz-attempts` and the single-attempt GET) must return the frozen rationales from R5. These reads come after a submit, so they are allowed.
 
 **R5 — Attempt history freezes the feedback.**
 - `SubmitQuizAttemptAsync` must store both new fields in the attempt `Answers` JSON, as it stores `Explanation` today.
@@ -71,12 +75,14 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-3
 - `docs/AI_INTEGRATION.md` must name `study-lesson-5` and describe option rationales.
 - `docs/API_SPEC.md` must document the two new result fields and state that they appear only after a check or submit.
 - `docs/PRODUCT_SPEC.md` must describe the targeted feedback and the legacy fallback.
+- `docs/SECURITY_PRIVACY.md` (the Today's Review recall line) must state that `quiz-checks` returns the selected and correct option rationales after a check, and that the review GET still never returns them.
 - The worker must not edit `docs/DECISION_LOG.md`, `GLOSSARY.md` or the handoff. The integrator adds those entries.
 
 ## Decisions
 
 - Store one rationale per option, aligned to `options`, not only rationales for wrong options. Reason: rotation stays a simple index shift, and the correct option gets its own "why right" line. (default)
-- Invalid rationales become `null` instead of rejecting the lesson. Reason: lesson generation costs a paid AI call, and the generic explanation is a safe fallback. (default)
+- The schema requires `optionExplanations`, so a missing field follows the existing repair-then-reject path. Reason: structured output then asks the model for the field every time, which gives the feature real coverage. (default)
+- A count mismatch or blank rationale after the schema check becomes `null` instead of rejecting the lesson. Reason: the schema cannot compare two array lengths, and the generic explanation is a safe fallback for one question. (default)
 - Return rationales only for a wrong answer. Reason: the handoff says a correct answer keeps the existing explanation; this also keeps the response small. (default)
 - Freeze the rationales into the attempt JSON at submit time. Reason: `Explanation` is frozen the same way today, and history must not change if the lesson JSON changes. (default)
 - Do not show rationales for the other wrong options. Reason: the handoff makes this optional; the smallest useful change is selected plus correct. (default)
@@ -96,9 +102,9 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-3
 
 Tasks in order (each a commit with its tests):
 
-1. **Contracts and validation (R2, R3).** `StudyContracts.cs`, `StudyLesson.schema.json`, `StudyValidation.cs`. Unit tests in `tests/InterviewCoach.UnitTests/Study/StudyPromptsAndValidationTests.cs`: aligned rationales stored; rotation keeps alignment for each correct position; count mismatch, missing and blank entries give `null` and keep the question; truncation at 300 characters; schema lists the field as required.
+1. **Contracts and validation (R2, R3).** `StudyContracts.cs`, `StudyLesson.schema.json`, `StudyValidation.cs`. Unit tests in `tests/InterviewCoach.UnitTests/Study/StudyPromptsAndValidationTests.cs`: aligned rationales stored; rotation keeps alignment for each correct position; count mismatch, `null` and blank entries give `null` and keep the question; truncation at 300 characters; the schema (evaluated as `GeminiProvider` evaluates it) rejects a quiz item without the field.
 2. **Prompt (R1).** `StudyPrompts.cs`. Unit tests assert the version string, the prompt text and that the example JSON parses with matching counts. Update tests and fixtures that assert `study-lesson-4` as the current version; leave fixtures that model a legacy lesson.
-3. **Service responses and history (R4, R5).** `StudyService.cs`. Integration tests in `tests/InterviewCoach.IntegrationTests/Study/StudyTests.cs`: wrong check returns both rationales; correct check returns `null`; legacy lesson returns `null`; submit stores and history returns the fields; a pre-change attempt JSON reads back; lesson GET and review GET contain no `optionExplanations` or rationale text.
+3. **Service responses and history (R4, R5).** `StudyService.cs`. Integration tests in `tests/InterviewCoach.IntegrationTests/Study/StudyTests.cs`: wrong check returns both rationales; correct check returns `null`; legacy lesson returns `null`; a stored count mismatch returns `null` without error; submit stores and history returns the fields; a pre-change attempt JSON reads back; lesson GET and review GET contain no `optionExplanations` or rationale text.
 4. **Web types and StudyQuiz (R6, R7).** Vitest in `study-quiz.test.tsx` for check and submit paths, the omission rule and the line order.
 5. **History and recall card (R8, R9).** Vitest in `study-quiz-history.test.tsx` and the review recall card test file.
 6. **Docs (R11)** and the full gates.
