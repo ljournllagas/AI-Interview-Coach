@@ -206,6 +206,7 @@ The recurring six-month drill is in `docs/runbooks/restore-drill.md`.
 
    ```bash
    dotnet tool restore
+   dotnet restore src/InterviewCoach.Api
    dotnet ef database update --project src/InterviewCoach.Infrastructure \
      --startup-project src/InterviewCoach.Api --connection "$RESTORE_DATABASE_URL_NPGSQL"
    ```

@@ -24,7 +24,8 @@ branch, `backups/postgres/` or `deletion-ledger/`.
       R2 bucket; permission to create a Neon branch.
 - [ ] At least one backup under `backups/postgres/` exists and was written by the weekly workflow
       (the step summary or issue history shows a `backup_result=` key and byte count).
-- [ ] `pg_restore` (PostgreSQL 17 client), `psql`, `aws` and Node 24 are on `PATH`; an `aws`
+- [ ] `pg_restore` (PostgreSQL 17 client), `psql`, `aws`, Node 24 and the .NET SDK
+      (version in `global.json`) are on `PATH`; an `aws`
       profile or environment variables can read/write the bucket and use the R2 endpoint.
 - [ ] The replay credential can list/read `deletion-ledger/` and list/read/delete `resumes/` (the
       dedicated backup token is bucket-wide Object Read & Write and works because the script only
@@ -77,6 +78,7 @@ branch, `backups/postgres/` or `deletion-ledger/`.
 
       ```bash
       dotnet tool restore
+      dotnet restore src/InterviewCoach.Api
       dotnet ef database update --project src/InterviewCoach.Infrastructure \
         --startup-project src/InterviewCoach.Api --connection "$RESTORE_DATABASE_URL_NPGSQL"
       ```
