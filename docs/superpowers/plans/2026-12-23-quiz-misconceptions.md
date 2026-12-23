@@ -1,6 +1,6 @@
 # Misconception Feedback for Retrieval Quizzes Implementation Plan
 
-**Status:** draft
+**Status:** reviewed
 
 **Spec:** `docs/superpowers/specs/2026-12-23-quiz-misconceptions-design.md`
 
@@ -160,7 +160,7 @@
 - Modify: `docs/AI_INTEGRATION.md`, `docs/API_SPEC.md`, `docs/PRODUCT_SPEC.md`, `docs/SECURITY_PRIVACY.md`, `docs/CONTENT_VALIDATION.md`
 
 - [ ] **Step 1:** `AI_INTEGRATION.md`: in the Guided Study bullet (about line 87), change "Lesson prompt `study-lesson-4`" and "`prompt_version` stores `study-lesson-4`" to `study-lesson-5`, keep "`study-lesson-4` additionally requires…" as history, and add one sentence: each quiz item has `optionExplanations`, one short reason per option in option order; a count mismatch or blank entry stores no rationales for that question.
-- [ ] **Step 2:** `API_SPEC.md`: change the lines that name `study-lesson-4` as the current lesson prompt version (about lines 425–426) to `study-lesson-5`, keeping any sentence that describes what `study-lesson-4` introduced. In the quiz-checks and quiz-attempts result shape, add `selectedOptionExplanation` and `correctOptionExplanation` (string or null). State that they are set only for a wrong answer on a lesson with rationales, appear only in check and submit responses and the attempt-history reads, and never in the lesson, workspace or review GETs.
+- [ ] **Step 2:** `API_SPEC.md`: change the lines that name `study-lesson-4` as the current lesson prompt version (about lines 425–426) to `study-lesson-5`, keeping any sentence that describes what `study-lesson-4` introduced. In the quiz-checks and quiz-attempts result shapes (the table row at about line 414 and the shape at about line 425; update both), add `selectedOptionExplanation` and `correctOptionExplanation` (string or null). State that they are set only for a wrong answer on a lesson with rationales, appear only in check and submit responses and the attempt-history reads, and never in the lesson, workspace or review GETs.
 - [ ] **Step 3:** `PRODUCT_SPEC.md`: change the current-version mention at about line 198 to `study-lesson-5` (keep history sentences). In the Study quiz section, describe the two lines and that lessons generated before `study-lesson-5` show only the generic explanation.
 - [ ] **Step 4:** `SECURITY_PRIVACY.md`: keep the existing `study-lesson-4` history sentence at about line 49 unchanged and add after it: "Lesson prompt `study-lesson-5` adds only generated per-option rationales to the output, with no new input category or consent version bump." In the line about Today's Review recall (`quiz-checks`, about line 75): add that `quiz-checks` returns the selected and correct option rationales after a check, and that the review GET still never returns them.
 - [ ] **Step 4b:** `CONTENT_VALIDATION.md`: in the "Guided Study prompts and rendering" paragraph (about line 177), change "lesson prompt `study-lesson-4`" to `study-lesson-5`.
