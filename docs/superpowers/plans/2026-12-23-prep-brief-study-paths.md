@@ -1,6 +1,6 @@
 # Prep Brief Study Paths Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 
 **Spec:** `docs/superpowers/specs/2026-12-23-prep-brief-study-paths-design.md`
 
