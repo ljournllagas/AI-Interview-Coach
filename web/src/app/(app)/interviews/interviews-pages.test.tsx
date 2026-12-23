@@ -156,6 +156,8 @@ function mockSetupApis(interviews: InterviewHistoryItem[]) {
             currentVersion: 1,
           },
         ] as never;
+      case "/auth/me":
+        return { email: "ada@example.com" } as never;
       case "/api/v1/developer-profile":
         return {
           displayName: "Ada",
