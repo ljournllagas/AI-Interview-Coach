@@ -118,6 +118,8 @@ public static class AuthSetup
                 // The framework omits response_mode when it is the default for response_type=code;
                 // the plan pins it explicitly in the authorization request.
                 context.ProtocolMessage.ResponseMode = OpenIdConnectResponseMode.Query;
+                // Without this, Google reuses the last account and offers no way to pick another.
+                context.ProtocolMessage.Prompt = "select_account";
                 context.ProtocolMessage.RedirectUri = $"{publicOrigin}{CallbackPath}";
                 return Task.CompletedTask;
             };

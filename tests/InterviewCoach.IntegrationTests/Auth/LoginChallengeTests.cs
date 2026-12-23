@@ -38,6 +38,7 @@ public sealed class LoginChallengeTests(ApiFactory factory)
         Assert.Equal("https://x.workers.dev/auth/signin-google", query["redirect_uri"]);
         Assert.Equal("S256", query["code_challenge_method"]);
         Assert.Equal("query", query["response_mode"]);
+        Assert.Equal("select_account", query["prompt"]);
         Assert.False(string.IsNullOrEmpty(query["nonce"]));
         Assert.False(string.IsNullOrEmpty(query["state"]));
     }
