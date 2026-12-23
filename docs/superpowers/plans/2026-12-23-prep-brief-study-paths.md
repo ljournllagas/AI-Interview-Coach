@@ -1,6 +1,6 @@
 # Prep Brief Study Paths Implementation Plan
 
-**Status:** draft
+**Status:** reviewed
 
 **Spec:** `docs/superpowers/specs/2026-12-23-prep-brief-study-paths-design.md`
 
@@ -260,7 +260,9 @@ resets_add_state_after_regenerate:
     -> no "Added to your learning plan."; add buttons are enabled
   repeat with brief-1's add request still pending at regenerate, then resolve it -> same result
 late_response_for_old_brief_is_ignored:
-  click add on brief A with a deferred promise; load brief B (different id); resolve A's request -> brief B shows no "Added to your learning plan." text and its button is enabled
+  click add on brief A (deferred A); load brief B (different id); click add on brief B (deferred B); resolve A -> B's buttons are still named "Adding… (EF Core data access)" and disabled, and no "Added to your learning plan." shows
+resets_add_state_when_the_same_brief_reloads:
+  after "Added…" on brief-1, switch Career Profile to brief B, then switch back so the GET returns brief-1 again -> no "Added to your learning plan." and the buttons are enabled
 ```
 
 - [ ] **Step 2: See it fail.** `npx vitest run src/components/prep-briefs/prep-brief-panel.test.tsx`. Expected: FAIL (button not found).
