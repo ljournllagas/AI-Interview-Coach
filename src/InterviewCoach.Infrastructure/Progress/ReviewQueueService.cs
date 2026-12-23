@@ -53,6 +53,7 @@ public sealed class ReviewQueueService(
             drillItems.Count,
             prepBankItems.Count,
             glossaryItems.Count,
+            0,
             learningPlanItems.Count + quizItems.Count + drillItems.Count + prepBankItems.Count + glossaryItems.Count);
         return new DocumentOutcome<ReviewQueueView>.Ok(
             new ReviewQueueView(ReviewQueueRules.ManilaToday(now), counts.Total, items, counts, nextReviewAt));

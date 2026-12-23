@@ -14,6 +14,8 @@ public static class ReviewQueueRules
 
     public const string SourceGlossary = "glossary";
 
+    public const string SourceExplainBack = "explain_back";
+
     public const int MaxSessionItems = 5;
 
     public static TimeSpan WeakReviewInterval => LearningPlanRules.ReviewInterval(2, null);
@@ -47,10 +49,13 @@ public static class ReviewQueueRules
 
     public static string DrillKey(string profileKey, string drillId) => $"{profileKey}:{drillId}";
 
+    public static string ExplainBackKey(Guid lessonId, string promptId) =>
+        $"{lessonId.ToString("D").ToLowerInvariant()}:{promptId}";
+
     public static string? CanonicalizeSource(string? source)
     {
         var trimmed = source?.Trim();
-        return trimmed is SourceLearningPlan or SourceQuizMiss or SourceDrill or SourcePrepBank or SourceGlossary
+        return trimmed is SourceLearningPlan or SourceQuizMiss or SourceDrill or SourcePrepBank or SourceGlossary or SourceExplainBack
             ? trimmed
             : null;
     }
@@ -97,6 +102,24 @@ public static class ReviewQueueRules
         for (var index = 2; index < questionId.Length; index++)
         {
             if (questionId[index] is < '0' or > '9')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public static bool IsCanonicalExplainBackPromptId(string? promptId)
+    {
+        if (promptId is not { Length: >= 2 and <= 20 } || promptId[0] != 'e' || promptId[1] is < '1' or > '9')
+        {
+            return false;
+        }
+
+        for (var index = 2; index < promptId.Length; index++)
+        {
+            if (promptId[index] is < '0' or > '9')
             {
                 return false;
             }
@@ -182,6 +205,17 @@ public static class ReviewQueueRules
                 canonicalKey = trimmedKey;
                 return true;
 
+            case SourceExplainBack:
+                if (!TrySplitTwoSegments(trimmedKey, out var explainBackLessonSegment, out var promptId)
+                    || !TryParseGuidSegment(explainBackLessonSegment, out var explainBackLessonId)
+                    || !IsCanonicalExplainBackPromptId(promptId))
+                {
+                    return false;
+                }
+
+                canonicalKey = ExplainBackKey(explainBackLessonId, promptId);
+                return true;
+
             default:
                 return false;
         }
@@ -201,9 +235,19 @@ public static class ReviewQueueRules
         IReadOnlyList<T> drill,
         IReadOnlyList<T> prepBank,
         IReadOnlyList<T> glossary,
+        int maxItems = MaxSessionItems) =>
+        SelectSession(learningPlan, quizMiss, drill, prepBank, glossary, Array.Empty<T>(), maxItems);
+
+    public static IReadOnlyList<T> SelectSession<T>(
+        IReadOnlyList<T> learningPlan,
+        IReadOnlyList<T> quizMiss,
+        IReadOnlyList<T> drill,
+        IReadOnlyList<T> prepBank,
+        IReadOnlyList<T> glossary,
+        IReadOnlyList<T> explainBack,
         int maxItems = MaxSessionItems)
     {
-        IReadOnlyList<T>[] sources = [learningPlan, quizMiss, drill, prepBank, glossary];
+        IReadOnlyList<T>[] sources = [learningPlan, quizMiss, drill, prepBank, glossary, explainBack];
         var indices = new int[sources.Length];
         var selected = new List<T>(maxItems);
         var progressed = true;
