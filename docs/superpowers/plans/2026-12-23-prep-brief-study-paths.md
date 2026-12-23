@@ -28,7 +28,7 @@
 - The competency-key message is a new constant `ProgressErrors.LearningPlanCompetencyInvalid = "Choose a competency from this career profile."` next to `ProgressErrors.CareerProfileRequired`. Reason: the existing messages live there.
 - `AddItemAsync` checks `careerProfileKey` first (existing `LoadProfileAsync`), then `competencyKey`. Reason: same order as the other plan routes; an unknown profile cannot validate a competency.
 - The client parser lives in a new file `web/src/lib/prep-briefs/study-links.ts` (`normalizeStudyLinks`), unit-tested on its own. Reason: R5's tolerance rules are pure logic and easier to test outside the panel.
-- The add state is `useState<{ briefId: string | null; byKey: Record<string, AddState> }>`. The load effect clears it (`{ briefId: null, byKey: {} }`) next to its `setBrief(null)`. A click stores the clicked brief's id; each later update is functional and does nothing when the stored `briefId` differs from that id. Reason: resets per brief (R7), and a late response for an old brief cannot overwrite the new brief's state.
+- The add state is `useState<{ briefId: string | null; byKey: Record<string, AddState> }>`. Rendering reads `byKey` only when `adds.briefId === brief.id`, and uses `{}` otherwise. The load effect also clears the state (`{ briefId: null, byKey: {} }`) after its `setBrief(null)`. A click runs `setAdds((prev) => ({ briefId: clickedId, byKey: { ...(prev.briefId === clickedId ? prev.byKey : {}), [competencyKey]: { status: "busy" } } }))`; each later update is functional and does nothing when the stored `briefId` differs from that id. Reason: resets per brief (R7), and a late response for an old brief cannot overwrite the new brief's state.
 - Each button is disabled only while its own competency's request runs. Reason: R7 keys state by competency; other competencies stay usable.
 - The study-actions list changes from `map((action) => …)` with `key={action}` to `map((action, index) => …)` with `key={`${action}-${index}`}`, each `<li>` keeps `flex gap-2` and its bullet dot, and only a linked action wraps its text span and `StudyLinkGroup` in `<div className="flex min-w-0 flex-col gap-2">`. Reason: the index is the R2 address, and duplicate action text must not collide.
 
@@ -196,7 +196,7 @@ Add_item_does_not_touch_another_user:
 const valid = { section: "gap", index: 0, competencyKey: "k1", competencyDisplayName: "Name 1" };
 returns_empty_map_for_missing_or_non_array: studyLinks undefined, null, "x", {} -> size 0
 keeps_valid_entries_keyed_by_section_and_index: [valid] -> get("gap:0") equals valid
-drops_invalid_entries: unknown section "likely_question"; index 1.5; index -1; index 5 with 1 gap; competencyKey "  "; competencyDisplayName ""; null entry -> size 0
+drops_invalid_entries: unknown section "likely_question"; index 1.5; index -1; index 5 with 1 gap; competencyKey "  "; competencyKey 5; competencyDisplayName ""; missing competencyDisplayName; null entry -> size 0
 first_valid_duplicate_wins_after_dropping_invalid:
   [{...valid, competencyKey: " "}, {...valid, competencyKey: "k2", competencyDisplayName: "Two"}, {...valid, competencyKey: "k3", competencyDisplayName: "Three"}]
   -> get("gap:0").competencyKey === "k2"
@@ -220,7 +220,7 @@ malformed_study_links_are_ignored:
 ```
 
 - [ ] **Step 2: See it fail.** From `web/`: `npx vitest run src/lib/prep-briefs/study-links.test.ts src/components/prep-briefs/prep-brief-panel.test.tsx`. Expected: FAIL (module not found, then missing text).
-- [ ] **Step 3: Implement.** Add the types and `normalizeStudyLinks` (R5 rules: non-array → empty; drop entries that are not objects, have an unknown section, a non-integer or negative index, an index not below the matching list length, or a blank trimmed key or name; then keep the first entry per key). In the panel, compute the map once per render from `brief`, and render a local `StudyLinkGroup` under the item text for each gap, requirement and study action whose `` `${section}:${index}` `` has a link (study-action list change: see Choices). The group: a `<div role="group" aria-label="Study this gap">` holding a `<p>` `Study this gap`, a `<p>` `Linked competency: {name}`, and three `Link`s with `className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"`, visible text as in Global Constraints and `aria-label` with ` for {name}`.
+- [ ] **Step 3: Implement.** Add the types and `normalizeStudyLinks` (R5 rules: non-array → empty; drop entries that are not objects, have an unknown section, a non-integer or negative index, an index not below the matching list length, or a `competencyKey` or `competencyDisplayName` that is not a string with non-blank trimmed text; then keep the first entry per key). In the panel, compute the map once per render from `brief`, and render a local `StudyLinkGroup` under the item text for each gap, requirement and study action whose `` `${section}:${index}` `` has a link (study-action list change: see Choices). The group: a `<div role="group" aria-label="Study this gap">` holding a `<p>` `Study this gap`, a `<p>` `Linked competency: {name}`, and three `Link`s with `className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"`, visible text as in Global Constraints and `aria-label` with ` for {name}`.
 - [ ] **Step 4: See it pass.** Same command. Expected: PASS. Commit `task 4: render prep brief study links`.
 
 ### Task 5: Add to learning plan button
@@ -254,6 +254,11 @@ shows_error_and_re_enables:
   reject new Error("x") -> role="alert" "Couldn't add to the learning plan. Try again."
 resets_add_state_for_new_brief:
   after "Added…", load a brief with a different id (change the selected job or profile the same way the existing load tests do) -> no "Added to your learning plan." text
+resets_add_state_after_regenerate:
+  click add on brief-1, resolve -> "Added to your learning plan." shows
+  click "Regenerate prep brief"; the POST returns id "brief-2" with the same studyLinks
+    -> no "Added to your learning plan."; add buttons are enabled
+  repeat with brief-1's add request still pending at regenerate, then resolve it -> same result
 late_response_for_old_brief_is_ignored:
   click add on brief A with a deferred promise; load brief B (different id); resolve A's request -> brief B shows no "Added to your learning plan." text and its button is enabled
 ```
