@@ -101,7 +101,7 @@ ReportOperationId matches ^explainer:report:{id:D}:why:gen:[0-9a-f]{8}$
 - Consumes: Task 1 contracts and `ExplainerPrompts.ReportOperationId`.
 - Produces: `public sealed record ReportSnapshot(ReportDocument Document, IReadOnlyList<ReportEvaluationView> Evaluations);` in `ReportContracts.cs`; `public async Task<DocumentOutcome<ReportSnapshot>> ReadSnapshotAsync(Guid interviewId, CancellationToken ct)` on `ReportService`; `public async Task<DocumentOutcome<ExplainerView>> ExplainReportItemAsync(Guid interviewId, ReportExplainerRequestInput? input, CancellationToken ct)` on `ExplainerService` (constructor gains `ReportService reports` as the last parameter); route `POST /api/v1/explainer/interviews/{interviewId:guid}/report-items`.
 
-- [ ] **Step 1: Write the failing tests.** Add a helper `ReportItemPath(Guid interviewId) => $"{BasePath}/interviews/{interviewId:D}/report-items"` and `SeedReportAsync(Guid userId, …)` returning `(Guid InterviewId, Guid Turn1Id, Guid Turn2Id)`. The default seed: an `ended` interview with `Plan` holding marker `PLANMARK`; turn 1 (sequence 1) question `"Q1 How do you cache?"`, answer `ANSWERMARK`; turn 2 (sequence 2) question `OTHERQUESTIONMARK`; one `InterviewTurnHints` row on turn 1 with text `HINTMARK`; evaluations for both turns with `Weaknesses` turn 1 `["Name the trade-off.", "Mention TTL."]`, turn 2 `["OTHERTURNWEAKMARK"]`, turn 1 `ImprovedAnswer` `"Use a cache-aside pattern."`, turn 2 `ImprovedAnswer` `""`, `Strengths` `["STRENGTHMARK"]`, `Directive` containing `DIRECTIVEMARK`; a `completed` report (version 1) whose `ReportDocument` (serialized with `new JsonSerializerOptions(JsonSerializerDefaults.Web)`) has dimensions `dotnet.caching` (display `"Caching"`, assessed, evidence `"Explained cache-aside."`), `communication` (display `"Communication"`, assessed, evidence `OTHERDIMMARK`), `dotnet.unassessed` (assessed false, evidence `"x"`), `dotnet.blank` (assessed, evidence `"  "`); weaknesses `["Practise eviction.", "OTHERREPORTWEAKMARK", " "]`; strengths `["STRENGTHMARK"]`; recommended practice `PRACTICEMARK`; coverage with `COVERAGEMARK`; one recommendation with `RECOMMARK`; assessed level `mid`. Use the existing fake AI capture pattern from `Success_per_source_returns_view_and_captured_request_identity`.
+- [ ] **Step 1: Write the failing tests.** Add a helper `ReportItemPath(Guid interviewId) => $"{BasePath}/interviews/{interviewId:D}/report-items"` and `SeedReportAsync(Guid userId, …)` returning `(Guid InterviewId, Guid Turn1Id, Guid Turn2Id)`. The default seed: an `ended` interview with `Plan` holding marker `PLANMARK`; turn 1 (sequence 1) question `"Q1 How do you cache?"`, answer `ANSWERMARK`; turn 2 (sequence 2) question `OTHERQUESTIONMARK`; one `InterviewTurnHints` row on turn 1 with text `HINTMARK`; evaluations for both turns with `Weaknesses` turn 1 `["Name the trade-off.", "Mention TTL."]`, turn 2 `["OTHERTURNWEAKMARK"]`, turn 1 `ImprovedAnswer` `"Use a cache-aside pattern."`, turn 2 `ImprovedAnswer` `""`, `Strengths` `["STRENGTHMARK"]`, `Directive` containing `DIRECTIVEMARK`; a `completed` report (version 1) whose `ReportDocument` (serialized with `new JsonSerializerOptions(JsonSerializerDefaults.Web)`) has dimensions `dotnet.caching` (display `"Caching"`, assessed, evidence `"Explained cache-aside."`), `communication` (display `"Communication"`, assessed, evidence `OTHERDIMMARK`), `dotnet.unassessed` (assessed false, evidence `"x"`), `dotnet.blank` (assessed, evidence `"  "`); weaknesses `["Practise eviction.", "OTHERREPORTWEAKMARK", " "]`; strengths `["STRENGTHMARK"]`; recommended practice `PRACTICEMARK`; coverage with `COVERAGEMARK`; one recommendation with `RECOMMARK`; assessed level `mid`. Use the existing fake AI capture pattern from `Success_per_source_returns_view_and_captured_request_identity`, but with `CreateHost(ai, recordLedger: true)` wherever a test counts ledger rows. Seed the report's assessed level as `LEVELMARK`.
 
 ```
 Report_items_succeed_with_citation_and_request_identity (one per kind, Theory or four blocks):
@@ -113,7 +113,7 @@ Report_items_succeed_with_citation_and_request_identity (one per kind, Theory or
 
 Report_prompt_contains_only_the_selected_item:
   turn_improvement Turn1Id index 1 -> prompt contains "Report item: question 1, improvement 2", "Question: Q1 How do you cache?", "Text: Mention TTL."
-  prompt contains none of: ANSWERMARK HINTMARK PLANMARK DIRECTIVEMARK STRENGTHMARK PRACTICEMARK COVERAGEMARK RECOMMARK OTHERDIMMARK OTHERQUESTIONMARK OTHERTURNWEAKMARK OTHERREPORTWEAKMARK, nor "Name the trade-off.", nor rubric anchor text of the profile, nor "mid" assessed-level line ("Assessed level")
+  prompt contains none of: ANSWERMARK HINTMARK PLANMARK DIRECTIVEMARK STRENGTHMARK PRACTICEMARK COVERAGEMARK RECOMMARK OTHERDIMMARK OTHERQUESTIONMARK OTHERTURNWEAKMARK OTHERREPORTWEAKMARK, nor "Name the trade-off.", nor LEVELMARK, nor one named rubric anchor string read from the seeded interview's published `dotnet-backend-engineer` rubric (pick one band description and assert it is absent)
   report_dimension dotnet.caching -> no "Question:" line; contains "Text: Explained cache-aside."
 
 Report_prompt_escapes_markers:
@@ -122,13 +122,13 @@ Report_prompt_escapes_markers:
 Report_resolution_404s_precede_validation (body {"mode":"nope"} so validation would fail if reached; assert no AI call each time):
   unknown interview id -> 404 INTERVIEW_NOT_FOUND
   another user's ended interview with a report -> 404 INTERVIEW_NOT_FOUND
-  interview status active / abandoned / paused with a completed report row -> 404 REPORT_NOT_FOUND
+  interview status active / abandoned / paused with a completed report row -> 404 REPORT_NOT_FOUND (one interview whose status is changed between cases; `ux_interviews_one_open` allows only one ready/active/paused/interrupted interview per user)
   ended interview with no report row -> 404 REPORT_NOT_FOUND
   latest report pending / failed (older version 1 completed) -> 404 REPORT_NOT_FOUND
-  latest completed report with Report JSON "not json" and with "null" -> 404 REPORT_NOT_FOUND
+  latest completed report with Report JSON "[]" (valid jsonb, deserialization throws JsonException) and with "null" -> 404 REPORT_NOT_FOUND
 
 Report_request_does_not_run_the_sweep:
-  same user also has an active interview with last_seen_at 2 days ago; successful report-item request; that interview's status is still "active"
+  same user also has (as its single open interview) an active interview with last_seen_at 2 days ago; successful report-item request; that interview's status is still "active"
 
 Report_validation_collects_field_errors (each: 400, exact error-key set, no AI call):
   {} -> mode, itemKind
@@ -149,7 +149,7 @@ Report_consent_and_auth:
   GET, PUT, PATCH, DELETE on the route -> not mapped (405 or 404 as the existing route test asserts)
 
 Report_provider_failure_and_invalid_output:
-  provider throws AiException(AI_PROVIDER_ERROR) -> 502 AI_PROVIDER_ERROR, ledger row written (follow Ledger_records_one_row_per_call_and_survives_provider_failure)
+  `ai.Fail = new AiProviderException()` -> 502 AI_PROVIDER_ERROR, ledger row written (follow Ledger_records_one_row_per_call_and_survives_provider_failure)
   model explanation "" / 2001 chars / citation sourceId "report:priority:9" -> 502 AI_OUTPUT_INVALID
 
 Report_writes_only_ledger_rows:
@@ -159,7 +159,9 @@ Report_logs_and_problems_hold_no_content:
   CapturingLoggerProvider logs and every problem body from the 404/400/403/502 cases contain none of the item text or markers
 ```
 
-Add the new route to the existing `Auth_onboarding_antiforgery_binding_and_routes_are_enforced` lists where that test iterates routes.
+Add the new route to the existing `Auth_onboarding_antiforgery_binding_and_routes_are_enforced` `paths` list (about line 85), with a seeded completed report for that user so the `"null"` and `"{}"` payloads reach validation and return the `mode` error.
+
+Also add `Report_null_lists_count_as_empty`: a completed report whose JSON is `{}` -> report_dimension `dimensionKey "x"` gives 400 on `dimensionKey`, priority_improvement `itemIndex 0` gives 400 on `itemIndex` (not 500).
 
 - [ ] **Step 2: See it fail.** `dotnet test tests/InterviewCoach.IntegrationTests -v:q --filter "FullyQualifiedName~ExplainerTests"`. Expected: FAIL (404 on the new route).
 - [ ] **Step 3: Implement.**
@@ -246,7 +248,7 @@ open: click -> aria-expanded "true", aria-controls equals the panel id, panel ho
 mode click: "Explain this simply for question 1, stronger answer" -> requestReportItemExplainer called once with (interviewId, "simpler", item)
 collapse: click toggle again -> panel gone, no extra request
 wrapper has class "print:hidden"
-AI unavailable (consent outdated in the provider mock) -> expanded panel shows the AiUnavailableNotice text and mode buttons are disabled
+AI unavailable (pass the `missingKey` access with `aiAvailable: false` and consent "outdated", as `grounded-explainer.test.tsx` lines ~435-439 do) -> expanded panel shows the AiUnavailableNotice text and mode buttons are disabled
 ```
 
 - [ ] **Step 2: See it fail.** `npx vitest run src/components/interviews/report-item-explainer.test.tsx`. Expected: FAIL (module not found).
@@ -263,7 +265,7 @@ AI unavailable (consent outdated in the provider mock) -> expanded panel shows t
 **Interfaces:**
 - Consumes: `ReportItemExplainer` (Task 5).
 
-- [ ] **Step 1: Write the failing tests** (extend the existing completed-report fixture; give it a technical dimension, a language dimension, two priority weaknesses including `"—"`, a turn with weaknesses `["Name the trade-off.", " "]` and a non-blank improved answer, and a turn with a blank improved answer).
+- [ ] **Step 1: Write the failing tests** (add `vi.mock("@/lib/explainer/client")` so `requestReportItemExplainer` is a mock; extend the existing completed-report fixture; give it a technical dimension, a language dimension, two priority weaknesses including `"—"`, a turn with weaknesses `["Name the trade-off.", " "]` and a non-blank improved answer, and a turn with a blank improved answer).
 
 ```
 completed report: toggles named
@@ -274,7 +276,7 @@ completed report: toggles named
   "Explain this (question {seq}, stronger answer)" x1; none for the turn with a blank improved answer
 unassessed dimension or dimension with blank evidence -> no toggle for it
 pending and failed reports -> no "Explain this (" button at all
-no apiFetch call to "/report-items" on load
+`requestReportItemExplainer` not called on load
 clicking a priority toggle then "Explain this simply for priority improvement 1" -> requestReportItemExplainer(interviewId, "simpler", { itemKind: "priority_improvement", itemIndex: 0 })
 a newer report attempt (different report.id) re-renders toggles collapsed
 ```
