@@ -14,30 +14,30 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-1
 
 **R1 — Report source and item kinds.** `ExplainerSources` gains `Report = "report"` (added to `All`). A new static class `ReportExplainerItemKinds` in `ExplainerContracts.cs` holds `ReportDimension = "report_dimension"`, `PriorityImprovement = "priority_improvement"`, `TurnImprovement = "turn_improvement"`, `StrongerAnswer = "stronger_answer"` and `All`. A new record `ReportExplainerRequestInput(string? Mode, string? ItemKind, string? DimensionKey, Guid? TurnId, int? ItemIndex)` is the request body.
 
-**R2 — Endpoint.** `POST /api/v1/explainer/interviews/{interviewId:guid}/report-items` joins the existing `/api/v1/explainer` group with the same rules as the other explainer routes: authenticated, onboarding-gated, `AntiforgerySetup.Filter`, handler-set `Cache-Control: no-store`, nullable JSON body (a missing body is treated as all-null fields), and `DocumentResults.ToHttp`. It returns `200` with the existing `ExplainerView` shape `{ mode, explanation, citations }`. There is no GET, PUT, PATCH or DELETE route.
+**R2 — Endpoint.** `POST /api/v1/explainer/interviews/{interviewId:guid}/report-items` joins the existing `/api/v1/explainer` group with the same rules as the other explainer routes: authenticated, onboarding-gated, `AntiforgerySetup.Filter`, handler-set `Cache-Control: no-store`, nullable JSON body (a missing body is treated as all-null fields), and `DocumentResults.ToHttp`. It returns `200` with the existing `ExplainerView` shape `{ mode, explanation, citations }`. There is no GET, PUT, PATCH or DELETE route. Malformed JSON, a non-object body, a non-GUID `turnId` or a non-integer `itemIndex` fails framework binding with the framework's `400` (no field error, no AI call), as for the existing explainer routes.
 
-**R3 — Item resolution from the frozen report.** `ExplainerService.ExplainReportItemAsync(interviewId, input, ct)` reads the report through `ReportService.ReadAsync(interviewId, ct)`, the same read path as `GET /api/v1/interviews/{id}/report`, so it explains exactly the text the report page shows and keeps the report's frozen dimension names. Order of checks:
-1. `ReadAsync` failure is returned unchanged: an unknown interview, another user's interview or a deleted interview gives `404 INTERVIEW_NOT_FOUND`; an interview that is not ended (active or abandoned) or has no report gives `404 REPORT_NOT_FOUND`.
-2. If the latest report attempt's status is not `completed` (`pending` or `failed`), or its document is null or does not deserialize to `ReportDocument`, return `404 REPORT_NOT_FOUND`.
+**R3 — Item resolution from the frozen report.** `ReportService` gains `public async Task<DocumentOutcome<ReportSnapshot>> ReadSnapshotAsync(Guid interviewId, CancellationToken ct)`, with `public sealed record ReportSnapshot(ReportDocument Document, IReadOnlyList<ReportEvaluationView> Evaluations)` in `ReportContracts.cs`. It applies the same lookups as `ReadAsync` (the user-filtered interview, the existing private `LatestAsync` and `LoadEvaluationViewsAsync`) but does not run the interview sweep or `ComparableAsync`, and writes nothing. So it explains exactly the text the report page shows, with the report's frozen dimension names. `ExplainerService` gains a `ReportService` constructor parameter (`ReportService` is already registered in `DependencyInjection.cs`). `ExplainerService.ExplainReportItemAsync(interviewId, input, ct)` checks in this order:
+1. An unknown interview, another user's interview or a deleted interview gives `404 INTERVIEW_NOT_FOUND`. An interview that is not ended (active, abandoned, interrupted or expired) or has no report row gives `404 REPORT_NOT_FOUND`.
+2. If the latest report row's status is not `completed` (`pending` or `failed`), or its `Report` JSON is null, or `JsonSerializer.Deserialize<ReportDocument>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))` returns null or throws `JsonException`, return `404 REPORT_NOT_FOUND`. Null `Dimensions` or `Weaknesses` lists count as empty, and a null `Evidence` counts as blank.
 3. Validate the request, collecting all field errors into one `400` validation problem:
    - `mode`: trimmed, ordinal allowlist (`ExplainerRules.TryNormalizeMode`); else `"Choose an explanation type."`
    - `itemKind`: trimmed, ordinal match in `ReportExplainerItemKinds.All`; else `"Choose a report item."` on `itemKind`. If `itemKind` is invalid, no item-field check runs.
    - Item fields, each failure `"Choose a report item."` on the named field:
      - `report_dimension`: `dimensionKey` (trimmed, ordinal) must name a dimension in `ReportDocument.Dimensions` with `Assessed == true` and non-blank `Evidence`. `turnId` and `itemIndex` must be null.
      - `priority_improvement`: `itemIndex` must be a valid 0-based index into `ReportDocument.Weaknesses`, and that entry must be non-blank. `dimensionKey` and `turnId` must be null.
-     - `turn_improvement`: `turnId` must match a `ReportEvaluationView.TurnId` in `ReportView.Evaluations`; `itemIndex` must be a valid 0-based index into that evaluation's `Weaknesses`, with a non-blank entry. `dimensionKey` must be null.
+     - `turn_improvement`: `turnId` must match a `ReportEvaluationView.TurnId` in the snapshot's `Evaluations`; `itemIndex` must be a valid 0-based index into that evaluation's `Weaknesses`, with a non-blank entry. `dimensionKey` must be null.
      - `stronger_answer`: `turnId` must match an evaluation whose `ImprovedAnswer` is non-blank. `dimensionKey` and `itemIndex` must be null.
      - A non-null field that the kind does not use fails on that field.
 4. Consent must be `AiConsentState.Current`; else `403 CONSENT_REQUIRED` (checked after the source and the request are valid, as for the other sources).
 5. One AI call through the existing `GenerateAsync` path (`TaskAliases.TextEconomy`, `InterviewId = null` monthly budget guard with no reservation or protected override), then `ExplainerValidation.Normalize` (`502 AI_OUTPUT_INVALID` when nothing valid remains). Operation id: `explainer:report:{interviewId:D}:{mode}:gen:{8 hex}`.
 
 **R4 — Prompt input allowlist.** For source `report`, `ExplainerPromptInput` carries only:
-- `Title`: the item label (R5 label text without the `Report: ` prefix), cap 500.
+- `Title`: the item label, which is the unclipped R5 label text without the `Report: ` prefix (for example `question 3, improvement 2`), cap 500.
 - `Question`: the turn's question for `turn_improvement` and `stronger_answer`; null for the other kinds. Cap 2000.
 - `Body`: the item text: the dimension `Evidence`, the selected report weakness, the selected turn weakness, or the turn `ImprovedAnswer`. Cap 4000.
 - All other `ExplainerPromptInput` fields are null.
 
-`ExplainerPrompts.Fields` gains a `report` case that emits, inside the existing fenced untrusted-data block and 6000-character budget, the lines `Report item: {Title}`, then `Question: {Question}` only when `Question` is non-null, then `Text: {Body}`. `Source type: report.` comes from the existing line. Marker escaping (`[data marker removed]`) applies to every field as today. The prompt never contains the learner's answer or transcript, the interview plan, directives, rubric anchors or instructions, scores, the judged or assessed level, strengths, recommended practice, coverage, other turns, other report items, internal ids, other users' data or PII beyond what the selected item text itself contains.
+`ExplainerPrompts.Fields` gains a `report` case that emits, inside the existing fenced untrusted-data block and 6000-character budget, the lines `Report item: {Title}`, then `Question: {Question}` only when `Question` is non-null, then `Text: {Body}`. `Source type: report.` comes from the existing line. Marker escaping (`[data marker removed]`) applies to every field as today. The prompt never contains the learner's answer or transcript, learning-mode hint exchanges, the interview plan, directives, rubric anchors or instructions, scores, the judged or assessed level, strengths, recommended practice, coverage, recommendations, other dimensions' evidence, other turns, other report items, internal ids, other users' data or PII beyond what the selected item text itself contains.
 
 **R5 — Citation.** The single allowed citation comes from `ExplainerRules.CreateCitation("report", sourceId, label)`. The source id holds no internal id:
 
@@ -52,23 +52,25 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-1
 
 **R6 — Prompt version and system instruction.** `ExplainerPrompts.PromptVersion` becomes `explainer-2`. `SystemInstruction` starts `"You explain one selected piece of study content or interview report feedback for a learner. "` instead of `"You explain one selected piece of study content for a learner. "`, and adds, before the citation sentence, `"For interview report feedback, explain the supplied feedback only; do not score the answer again, do not judge the learner, and do not add new feedback. "`. The rest of the instruction, the schema and the user-content header are unchanged. Lesson, reference and Prep Bank requests keep their fields and behaviour.
 
-**R7 — No side effects.** A report-item request writes only the provider's existing `ai_usage_ledger` row (one per provider call; validation, source and consent rejections write none). It does not change the report, evaluations, interview, mastery, Proficiency, Learning Plan, review state, recommendations or any other table, and it logs no content, mode or output. Problem Details carry fixed messages only.
+**R7 — No side effects.** A report-item request does not run the interview sweep (R3) and writes only the provider's existing `ai_usage_ledger` row (one per provider call; validation, source and consent rejections write none). It does not change the report, evaluations, interview, mastery, Proficiency, Learning Plan, review state, recommendations or any other table, and it logs no content, mode or output. Problem Details carry fixed messages only.
 
 **R8 — Web client.** `web/src/lib/explainer/client.ts` exports `requestReportItemExplainer(interviewId, mode, item)`, where `item` is `{ itemKind: "report_dimension"; dimensionKey: string } | { itemKind: "priority_improvement"; itemIndex: number } | { itemKind: "turn_improvement"; turnId: string; itemIndex: number } | { itemKind: "stronger_answer"; turnId: string }`. It POSTs `{ mode, ...item }` (only the fields of that kind) to `/api/v1/explainer/interviews/{encodeURIComponent(interviewId)}/report-items` through the existing private `requestExplainer`, and returns the normalized `ExplainerResult`. The type is exported from `web/src/lib/explainer/types.ts` as `ReportExplainerItem`.
 
 **R9 — Toggle component.** A new `ReportItemExplainer({ interviewId, item, sourceLabel })` in `web/src/components/interviews/report-item-explainer.tsx`:
-- Renders `<Button type="button" variant="outline" size="sm" className="min-h-11 w-fit">` with visible text `Explain this` and a visually hidden ` ({sourceLabel})`, so its accessible name is `Explain this ({sourceLabel})`. It has `aria-expanded` and `aria-controls` pointing at the panel id (from `useId`).
+- Renders `<Button type="button" variant="outline" size="sm" className="min-h-11 w-fit">` with visible text `Explain this` and a visually hidden ` ({sourceLabel})`, so its accessible name is `Explain this ({sourceLabel})`. It has `aria-expanded` and `aria-controls={open ? panelId : undefined}` (panel id from `useId`), as in `glossary-term.tsx`.
 - When expanded, renders `GroundedExplainer` with `sourceLabel` and `request={({ mode }) => requestReportItemExplainer(interviewId, mode, item)}` inside the controlled panel. Collapsing unmounts it (the existing stale-request guard drops a late response). Opening or collapsing makes no request.
 - Its wrapper has `print:hidden`, so a printed report shows no explainer controls.
+- It renders whatever the AI access state is. When AI is unavailable (no key, outdated or withdrawn consent), the expanded `GroundedExplainer` shows its existing `AiUnavailableNotice` with disabled mode buttons.
 
-**R10 — Placement in `report-view.tsx`.** Only when `report?.status === "completed"`. `sourceLabel` values:
-- Technical dimension evidence (the evidence paragraph per dimension): after the existing `View evidence` / `View questions` paragraph, for each dimension with `assessed` and non-blank evidence; item `{ itemKind: "report_dimension", dimensionKey: dimension.key }`; label `{displayName} evidence`.
+**R10 — Placement in `report-view.tsx`.** Only when `report?.status === "completed"`. Text checks use the file's existing `hasSubstance`. Where a toggle sits in a bullet `<li>` (`flex gap-2`), the item text and the toggle stack in a column (`flex min-w-0 flex-col gap-2`) beside the bullet, so an expanded explainer keeps the full width at 320 px. Those `<li>` elements use index-based keys (`${index}-${text}`) instead of `key={weakness}`. `sourceLabel` values (the same text as the R4 Title):
+- Technical dimension evidence (the evidence paragraph per dimension): after the existing `View evidence` / `View questions` paragraph, for each dimension with `assessed` and `hasSubstance(evidence)`; item `{ itemKind: "report_dimension", dimensionKey: dimension.key }`; label `{displayName} evidence`.
 - Language and delivery dimension evidence: in both the desktop cell and the mobile row, the same way the evidence and the rubric guidance already render twice, with the same item and label rules.
-- Priority improvements: inside each `<li>` of `reportDocument.weaknesses`, after the text; item `{ itemKind: "priority_improvement", itemIndex: index }`; label `priority improvement {index + 1}`.
-- Per-question `What to improve`: inside each `<li>` of `evaluation.weaknesses`; item `{ itemKind: "turn_improvement", turnId: evaluation.turnId, itemIndex: index }`; label `question {evaluation.sequence} improvement {index + 1}`.
-- `Stronger answer`: inside its section, after the answer paragraph; item `{ itemKind: "stronger_answer", turnId: evaluation.turnId }`; label `question {evaluation.sequence} stronger answer`.
+- Priority improvements: inside each `<li>` of `reportDocument.weaknesses`, after the text; item `{ itemKind: "priority_improvement", itemIndex: index }`; label `priority improvement {index + 1}`. Only for a weakness with `hasSubstance`.
+- Per-question `What to improve`: inside each `<li>` of `evaluation.weaknesses`; item `{ itemKind: "turn_improvement", turnId: evaluation.turnId, itemIndex: index }`; label `question {evaluation.sequence}, improvement {index + 1}`. Only for a weakness with `hasSubstance`.
+- `Stronger answer`: inside its section (which already renders only when `hasSubstance(evaluation.improvedAnswer)`), after the answer paragraph; item `{ itemKind: "stronger_answer", turnId: evaluation.turnId }`; label `question {evaluation.sequence}, stronger answer`.
 - Each `ReportItemExplainer` gets a React `key` that includes `report.id`, so a newer report attempt resets every toggle.
-- No explainer renders for a pending, failed or missing report, an unassessed dimension, blank evidence or a blank stronger answer.
+- No explainer renders for a pending, failed or missing report, an unassessed dimension, or evidence, a weakness or a stronger answer without `hasSubstance`.
+- Web tests find two toggles per language dimension, because jsdom ignores `md:hidden`.
 
 **R11 — Error copy.** `describeError` in `grounded-explainer.tsx` maps `INTERVIEW_NOT_FOUND`, `REPORT_NOT_FOUND`, and a field error on `itemKind`, `dimensionKey`, `turnId` or `itemIndex` to `"This report item is no longer available for an explanation."`. The other mappings are unchanged.
 
@@ -79,15 +81,23 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-1
 - `src/InterviewCoach.Api/appsettings.json` and `deploy/cloudrun.env.json`: `AiConsent:CurrentVersion` becomes `2026-12-23-report-explainer`.
 - Every backend, unit, web and e2e test fixture that names `2026-12-22-grounded-explainer` as the current version changes to the new version (find them with `git grep -l 2026-12-22-grounded-explainer -- tests web/src web/e2e`). A test that checks the old entry as history keeps the old value.
 - Voice consent stays `2026-12-19-user-keys`.
+- Existing users: every user who accepted `2026-12-22-grounded-explainer` becomes `outdated`, so every AI feature returns `403 CONSENT_REQUIRED` until they accept the new notice, as after each earlier bump. Key-free features keep working.
+- Deploy order: the web build with the new `notices.ts` entry ships with or before the API config change (a version with no notice entry keeps AI off).
+- Rollback: reverting the config to `2026-12-22-grounded-explainer` makes users who accepted only the new version `outdated` again; they accept the old notice once. No data changes.
 
-**R13 — Tests.** Backend integration tests in `tests/InterviewCoach.IntegrationTests/Explainer/ExplainerTests.cs`, unit tests in `tests/InterviewCoach.UnitTests/Explainer/ExplainerPromptsTests.cs`, web tests for the client, the toggle, `report-view.tsx` and `describeError`. They cover each `R` above, including:
-- each item kind succeeds with one AI call, one ledger row and the R5 citation;
-- the captured prompt contains the item text and label and, for turn items, the question, and does not contain the learner's answer, another turn's question or weakness, the directive, plan content, rubric text or another report item (seed distinct marker strings in each and assert they are absent);
-- another user's interview, an unknown interview, an active or abandoned interview, a pending or failed report → 404 with the R3 code and no AI call;
-- every invalid field case in R3 step 3 → 400 on the named field and no AI call;
-- outdated consent → 403 and no AI call;
+**R13 — Tests.** Backend integration tests in `tests/InterviewCoach.IntegrationTests/Explainer/ExplainerTests.cs`, unit tests in `tests/InterviewCoach.UnitTests/Explainer/ExplainerPromptsTests.cs`, and web tests for the client, the toggle, `report-view.tsx` and `describeError`. They must include:
+- each item kind succeeds with one AI call, one ledger row, the R5 citation, an operation id matching `^explainer:report:{interviewId:D}:{mode}:gen:[0-9a-f]{8}$`, `TaskAliases.TextEconomy` and `InterviewId == null`;
+- boundary: seed a distinct marker string in each excluded field (learner answer, a hint exchange, plan, directive, rubric text, strengths, recommended practice, coverage, recommendations, assessed level, another dimension's evidence, another turn's question and weaknesses, another report weakness) and assert every marker is absent from the captured prompt, while the item text, label and (turn items) question are present;
+- `[data marker removed]` escaping in Title, Question and Body;
+- seeded markers are absent from captured logs and from every Problem Details body;
+- another user's interview, an unknown interview, an active or abandoned interview, a pending or failed report, and a malformed stored report → 404 with the R3 code and no AI call;
+- a user with a stale open interview: the request leaves that interview's status unchanged (no sweep);
+- every invalid field case in R3 step 3 → 400 on the named field and no AI call; malformed JSON, a non-object body, a non-GUID `turnId` and a non-integer `itemIndex` → framework 400 and no AI call;
+- outdated consent → 403 and no AI call; anonymous → 401; onboarding not complete → `ONBOARDING_REQUIRED`; missing antiforgery token → 400; responses carry `Cache-Control: no-store`; GET, PUT and DELETE on the route are not mapped;
+- provider failure → 502 `AI_PROVIDER_ERROR` with the ledger row still written; blank, too-long or wrong-`sourceId` output → 502 `AI_OUTPUT_INVALID`;
 - the report, evaluations and interview rows are unchanged after a request;
-- no request on report load, on toggle open or on collapse.
+- unit: the `report` fields case with and without `Question`; `PromptVersion == "explainer-2"` (update the existing `explainer-1` assertion at `ExplainerPromptsTests.cs:39`); the new system-instruction sentences (update the existing system-instruction assertions);
+- web: no request on report load, on toggle open or on collapse; one POST with the R8 URL and body per mode click; the R11 message; no toggle for pending reports or for items without `hasSubstance`; the toggle's accessible name and `aria-expanded`.
 
 **R14 — Docs.** Update `docs/AI_INTEGRATION.md` (explainer prompt section: `explainer-2`, the report fields, the boundary), `docs/API_SPEC.md` (the new route, body, errors; remove "Report-item explainers are deferred"), `docs/PRODUCT_SPEC.md` (report section and the explainer bullets; remove the two "report-item explainers are deferred" mentions), `docs/SECURITY_PRIVACY.md` (consent version and the new input category), `docs/DESIGN_SYSTEM.md` (the `ReportItemExplainer` toggle), and `docs/setup/foundation-setup.md` (current consent version, if it names it). The worker reports the `DECISION_LOG.md`, `GLOSSARY.md` (`Explainer Source` gains `report`) and `ROADMAP.md` text for the integrator.
 
@@ -95,7 +105,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-1
 
 - Explain four item kinds: dimension evidence, priority improvements, per-question improvements, stronger answer. (default) These are the handoff's required items; the optional `What worked` items are cut.
 - One new route with an `itemKind` body field, not one route per kind. (default) One handler and one validation path.
-- Read through `ReportService.ReadAsync`. (default) The explained text is the same text the report page shows, the frozen dimension names come with it, and there is no new read path to secure.
+- Read through a new `ReportService.ReadSnapshotAsync` that reuses `ReadAsync`'s lookups without the sweep or comparables. (default) The explained text is the same text the report page shows, the request writes nothing, and a click does not load every ended interview.
 - Item addresses are the dimension key, a 0-based index and the turn id in the request; citations use the dimension key, a 1-based number and the question sequence. (default) The request can address an item exactly; the citation holds no internal id.
 - Omit the dimension score from the prompt. (default) The evidence text carries the meaning; fewer fields means a smaller boundary to review.
 - No current rubric band text in the prompt. (default) Rubric text is the current published profile, not the frozen report, and the handoff forbids raw rubric instructions.
@@ -108,7 +118,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-1
 
 ## Out of scope
 
-- `What worked` (strengths) items, the overall summary, recommended practice, coverage, comparables and the answer diff.
+- `What worked` (strengths) items, per-question dimension evidence, the overall summary, recommended practice, coverage, comparables and the answer diff.
 - Practice Drill evaluations, Prep Brief items and answer-coach feedback.
 - Follow-up questions, free-form input, chat history, streaming and saving explanations.
 - Any change to report generation, evaluations, the report prompt or the report page layout beyond the toggles.
