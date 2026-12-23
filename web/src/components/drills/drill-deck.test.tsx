@@ -459,6 +459,19 @@ function solidButtons() {
 }
 
 describe("DrillDeck", () => {
+  it("shows backtick spans in the prompt and key points as inline code", async () => {
+    await renderReadyDeck("full-stack-product-engineer");
+    expect(screen.getByText("setTimeout").tagName).toBe("CODE");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Accessible name and keyboard focus for an icon button/ }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    const keyPoints = screen.getByRole("region", { name: "Key points" });
+    expect(within(keyPoints).getByText("aria-label").tagName).toBe("CODE");
+    expect(keyPoints.textContent).not.toContain("`");
+  });
+
   it("shows every Career Profile, the current deck and a reveal-first practice loop", async () => {
     await renderReadyDeck("ai-engineer");
 

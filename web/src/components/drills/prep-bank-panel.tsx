@@ -950,7 +950,7 @@ export function PrepBankPanel({
                           Rubric signal
                         </h4>
                         <p className="text-sm leading-relaxed text-text-secondary">
-                          {selected.rubricSignal}
+                          {renderInlineCode(selected.rubricSignal)}
                         </p>
                       </section>
 

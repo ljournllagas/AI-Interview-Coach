@@ -312,7 +312,7 @@ export function CompetencyHub({
                     {resourceKindLabels[resource.kind] ?? resource.kind}
                   </p>
                   <p className="max-w-prose text-sm leading-relaxed break-words text-text-secondary">
-                    {resource.notes}
+                    {renderInlineCode(resource.notes)}
                   </p>
                 </li>
               ))}

@@ -233,7 +233,7 @@
       "source": {
         "title": "Quantization - vLLM",
         "publisher": "vLLM",
-        "url": "https://docs.vllm.ai/en/latest/features/quantization/"
+        "url": "https://github.com/vllm-project/vllm/blob/main/docs/features/quantization/README.md"
       }
     },
     {
@@ -610,7 +610,7 @@
       "source": {
         "title": "Automatic Prefix Caching - vLLM",
         "publisher": "vLLM",
-        "url": "https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/"
+        "url": "https://github.com/vllm-project/vllm/blob/main/docs/features/automatic_prefix_caching.md"
       }
     },
     {

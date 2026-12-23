@@ -2321,7 +2321,7 @@ flowchart LR
         {
           title: "Automatic Prefix Caching - vLLM",
           publisher: "vLLM",
-          url: "https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/",
+          url: "https://github.com/vllm-project/vllm/blob/main/docs/features/automatic_prefix_caching.md",
         },
       ],
       prompt:

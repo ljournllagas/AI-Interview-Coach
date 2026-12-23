@@ -169,11 +169,11 @@ for (const role of ["Forward deployed AI engineer", "Forward-deployed engineer",
 - Modify: `docs/CAREER_PROFILE_FRAMEWORK.md`, `docs/CONTENT_VALIDATION.md`, `docs/PRODUCT_SPEC.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/API_SPEC.md`, `docs/AI_INTEGRATION.md`, `docs/AI_INTERVIEWER_GUIDELINES.md`, `docs/DECISION_LOG.md` (entry D-126), `docs/ROADMAP.md` where they list profiles or counts
 - Test: `web/e2e/glossary-recall.spec.ts`, `web/e2e/glossary.spec.ts`
 
-- [ ] **Step 1: Update each list and count.** Run `grep -rniE "eight (selectable|profiles|career)|\b(36|41|174|221|522)\b" docs/*.md`. Expected: no current-state line has an old total. Dated history stays.
-- [ ] **Step 2: Check all links.** Run `node web/scripts/check-citations.mjs`. Expected: 0 failures.
-- [ ] **Step 3: Run the e2e suite.** Run `scripts/e2e-up.sh`, then `npm run e2e` in `web`. Expected: 0 failures.
-- [ ] **Step 4: Open each new profile in the running app:** onboarding, explorer, drills, Prep Bank, Coding Lab and glossary. Expected: each page shows the new content and the console shows no error.
-- [ ] **Step 5: Commit.**
+- [x] **Step 1: Update each list and count.** Run `grep -rniE "eight (selectable|profiles|career)|\b(36|41|174|221|522)\b" docs/*.md`. Expected: no current-state line has an old total. Dated history stays.
+- [x] **Step 2: Check all links.** Run `node web/scripts/check-citations.mjs`. Expected: 0 failures.
+- [x] **Step 3: Run the e2e suite.** Run `scripts/e2e-up.sh`, then `npm run e2e` in `web`. Expected: 0 failures.
+- [x] **Step 4: Open each new profile in the running app:** onboarding, explorer, drills, Prep Bank, Coding Lab and glossary. Expected: each page shows the new content and the console shows no error.
+- [x] **Step 5: Commit.**
 
 ### Task 8: Grow five Coding Lab tracks to eight challenges
 
@@ -212,5 +212,5 @@ Each track gets four challenges on competencies that its track does not cover:
 **Files:**
 - Create: `docs/superpowers/specs/2026-12-24-architect-prep-bank-design.md`
 
-- [ ] **Step 1: Write the spec** with `/speccing` and get a clean `spec-reviewer` result. If the result is not clean or the time is 11:00, stop and report the item as incomplete.
+- [x] **Step 1: Write the spec** with `/speccing` and get a clean `spec-reviewer` result. If the result is not clean or the time is 11:00, stop and report the item as incomplete.
 - [ ] **Step 2: Build it** by `/planning` if time remains before 11:00.

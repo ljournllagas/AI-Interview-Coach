@@ -481,7 +481,7 @@ function ExplainBackPrompt({
                       setAttemptSaved(false);
                     }}
                   />
-                  <span>{keyPoint}</span>
+                  <span>{renderInlineCode(keyPoint)}</span>
                 </label>
               );
             })}

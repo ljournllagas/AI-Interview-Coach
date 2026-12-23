@@ -343,7 +343,7 @@ test("limited-mode accounts see compact answer coach notices without feedback co
   await page.getByLabel("Display name").fill("Coach Limited");
   await page.getByLabel("Current role").fill("Career switcher");
   await page.getByRole("button", { name: "Save and continue" }).click();
-  await page.getByRole("checkbox", { name: /AI Engineer/ }).check();
+  await page.getByRole("checkbox", { name: "AI Engineer", exact: true }).check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await page.getByRole("radio", { name: /Continue in limited mode/ }).check();
   await page.getByRole("button", { name: "Continue in limited mode" }).click();

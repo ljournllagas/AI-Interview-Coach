@@ -33,6 +33,7 @@ import {
   saveDrillRating,
   type DrillProgress,
 } from "@/lib/drills/progress";
+import { inlineCodeHeadingClassName, renderInlineCode } from "@/lib/glossary/inline-code";
 import type { PrepBank } from "@/lib/prep-bank/types";
 import { cn } from "@/lib/utils";
 
@@ -994,7 +995,7 @@ export function DrillDeck({
                     Interview prompt
                   </p>
                   <p className="mt-1.5 text-base leading-relaxed text-text-primary">
-                    {currentDrill.prompt}
+                    {renderInlineCode(currentDrill.prompt, inlineCodeHeadingClassName)}
                   </p>
                   {!revealed && (
                     <p className="mt-2 text-sm leading-relaxed text-text-secondary">
@@ -1048,7 +1049,7 @@ export function DrillDeck({
                       </h3>
                       <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
                         {currentDrill.keyPoints.map((point) => (
-                          <li key={point}>{point}</li>
+                          <li key={point}>{renderInlineCode(point)}</li>
                         ))}
                       </ul>
                     </section>
@@ -1093,7 +1094,7 @@ export function DrillDeck({
                           Follow-up probe
                         </h3>
                         <p className="text-sm leading-relaxed text-text-secondary">
-                          {currentDrill.followUp}
+                          {renderInlineCode(currentDrill.followUp)}
                         </p>
                       </section>
                     )}

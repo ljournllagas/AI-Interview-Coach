@@ -35,9 +35,9 @@ test("limited-mode onboarding unlocks Study and Coding Lab and explains the gate
   // Step 2: profile tiles with hooks and current-role suggestions.
   await expect(page.getByRole("heading", { name: "Choose your Career Profiles" })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("Select at least one profile");
-  await expect(page.getByRole("checkbox", { name: /AI Engineer/ })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "AI Engineer", exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /Security Engineer/ })).toBeVisible();
-  await page.getByRole("checkbox", { name: /AI Engineer/ }).check();
+  await page.getByRole("checkbox", { name: "AI Engineer", exact: true }).check();
   await expect(page.getByRole("status")).toContainText("1 selected");
   await expect(page.getByRole("radio", { name: "Primary profile: AI Engineer" })).toBeChecked();
   await page.getByRole("button", { name: "Save and continue" }).click();
