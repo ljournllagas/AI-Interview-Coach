@@ -501,12 +501,15 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
                 correctCount++;
             }
 
+            var rationales = OptionRationales(question, selected, correct);
             results.Add(new StudyQuizAnswerResultView(
                 question.Id,
                 selected,
                 question.CorrectOptionIndex,
                 correct,
-                question.Explanation));
+                question.Explanation,
+                rationales.Selected,
+                rationales.Correct));
         }
 
         var now = clock.GetUtcNow();
@@ -559,12 +562,16 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
                 "Choose one listed option for this quiz question.");
         }
 
+        var correct = selected.Value == question.CorrectOptionIndex;
+        var rationales = OptionRationales(question, selected.Value, correct);
         return Ok(new StudyQuizAnswerResultView(
             question.Id,
             selected.Value,
             question.CorrectOptionIndex,
-            selected.Value == question.CorrectOptionIndex,
-            question.Explanation ?? ""));
+            correct,
+            question.Explanation ?? "",
+            rationales.Selected,
+            rationales.Correct));
     }
 
     public async Task<DocumentOutcome<IReadOnlyList<StudyQuizAttemptView>>> ListQuizAttemptsAsync(
@@ -1110,11 +1117,40 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
                 continue;
             }
 
-            results.Add(item with { QuestionId = item.QuestionId.Trim(), Explanation = item.Explanation ?? "" });
+            results.Add(item with
+            {
+                QuestionId = item.QuestionId.Trim(),
+                Explanation = item.Explanation ?? "",
+                SelectedOptionExplanation = Clean(item.SelectedOptionExplanation),
+                CorrectOptionExplanation = Clean(item.CorrectOptionExplanation),
+            });
         }
 
         return results;
     }
+
+    private static (string? Selected, string? Correct) OptionRationales(
+        StoredStudyQuizQuestion question,
+        int selected,
+        bool correct)
+    {
+        if (correct
+            || question.OptionExplanations is null
+            || question.OptionExplanations.Count != question.Options.Count)
+        {
+            return (null, null);
+        }
+
+        return (
+            RationaleAt(question.OptionExplanations, selected),
+            RationaleAt(question.OptionExplanations, question.CorrectOptionIndex));
+    }
+
+    private static string? RationaleAt(IReadOnlyList<string> rationales, int index) =>
+        index < 0 || index >= rationales.Count ? null : Clean(rationales[index]);
+
+    private static string? Clean(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);
 

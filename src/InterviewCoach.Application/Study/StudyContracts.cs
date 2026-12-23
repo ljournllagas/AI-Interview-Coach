@@ -162,7 +162,9 @@ public sealed record StudyQuizAnswerResultView(
     int SelectedOptionIndex,
     int CorrectOptionIndex,
     bool Correct,
-    string Explanation);
+    string Explanation,
+    string? SelectedOptionExplanation = null,
+    string? CorrectOptionExplanation = null);
 
 public sealed record StudyQuizAttemptView(
     Guid Id,
