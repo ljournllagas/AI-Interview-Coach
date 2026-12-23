@@ -1,7 +1,9 @@
+using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.PrepBank;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Application.Study;
+using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.PrepBank;
@@ -44,6 +46,7 @@ public sealed class ReviewQueueService(
         var prepBankItems = await BuildPrepBankItemsAsync(now, completions, ct);
         var glossaryItems = await BuildGlossaryItemsAsync(now, completions, ct);
         var explainBackItems = await BuildExplainBackItemsAsync(now, completions, ct);
+        var codingAttemptItems = await BuildCodingAttemptItemsAsync(now, completions, ct);
         var items = ReviewQueueRules.SelectSession(
             learningPlanItems,
             quizItems,
@@ -51,7 +54,7 @@ public sealed class ReviewQueueService(
             prepBankItems,
             glossaryItems,
             explainBackItems,
-            [],
+            codingAttemptItems,
             []);
         var counts = new ReviewSourceCounts(
             learningPlanItems.Count,
@@ -60,14 +63,15 @@ public sealed class ReviewQueueService(
             prepBankItems.Count,
             glossaryItems.Count,
             explainBackItems.Count,
-            0,
+            codingAttemptItems.Count,
             0,
             learningPlanItems.Count
                 + quizItems.Count
                 + drillItems.Count
                 + prepBankItems.Count
                 + glossaryItems.Count
-                + explainBackItems.Count);
+                + explainBackItems.Count
+                + codingAttemptItems.Count);
         return new DocumentOutcome<ReviewQueueView>.Ok(
             new ReviewQueueView(ReviewQueueRules.ManilaToday(now), counts.Total, items, counts, nextReviewAt));
     }
@@ -114,6 +118,7 @@ public sealed class ReviewQueueService(
             ReviewQueueRules.SourceDrill => await CompleteDrillAsync(canonicalKey, now, ct),
             ReviewQueueRules.SourceGlossary => await CompleteGlossaryAsync(canonicalKey, now, ct),
             ReviewQueueRules.SourceExplainBack => await CompleteExplainBackAsync(canonicalKey, now, ct),
+            ReviewQueueRules.SourceCodingAttempt => await CompleteCodingAttemptAsync(canonicalKey, now, ct),
             _ => await CompletePrepBankAsync(canonicalKey, now, ct),
         };
     }
@@ -789,6 +794,96 @@ public sealed class ReviewQueueService(
             .ToList();
     }
 
+    private async Task<IReadOnlyList<ReviewItemView>> BuildCodingAttemptItemsAsync(
+        DateTimeOffset now,
+        IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        CancellationToken ct)
+    {
+        var latestAttempts = await db.CodingAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.Id == db.CodingAttempts
+                .Where(inner => inner.CareerProfileKey == attempt.CareerProfileKey
+                    && inner.ChallengeKey == attempt.ChallengeKey)
+                .OrderByDescending(inner => inner.CreatedAt)
+                .ThenByDescending(inner => inner.Id)
+                .Select(inner => inner.Id)
+                .First())
+            .Where(attempt => attempt.Status != "passed")
+            .Select(attempt => new
+            {
+                attempt.CareerProfileKey,
+                attempt.ChallengeKey,
+                attempt.PassedTests,
+                attempt.TotalTests,
+                attempt.CreatedAt,
+            })
+            .ToListAsync(ct);
+        if (latestAttempts.Count == 0)
+        {
+            return [];
+        }
+
+        var candidates = new List<CodingAttemptCandidate>();
+        foreach (var attempt in latestAttempts)
+        {
+            var entry = CodingChallengeCatalog.Find(attempt.ChallengeKey);
+            if (entry is null
+                || !string.Equals(entry.Challenge.CareerProfileKey, attempt.CareerProfileKey, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var key = ReviewQueueRules.CodingAttemptKey(attempt.CareerProfileKey, attempt.ChallengeKey);
+            completions.TryGetValue((ReviewQueueRules.SourceCodingAttempt, key), out var completion);
+            if (completion is not null
+                && ReviewQueueRules.IsFixedIntervalSuppressed(
+                    completion.CompletedAt,
+                    attempt.CreatedAt,
+                    completion.NextReviewAt,
+                    now))
+            {
+                continue;
+            }
+
+            var description = attempt.TotalTests > 0
+                ? $"Latest attempt passed {attempt.PassedTests} of {attempt.TotalTests} tests."
+                : "Latest attempt did not run its tests.";
+            candidates.Add(new CodingAttemptCandidate(
+                attempt.CreatedAt,
+                attempt.CareerProfileKey,
+                attempt.ChallengeKey,
+                new ReviewItemView(
+                    ReviewQueueRules.SourceCodingAttempt,
+                    key,
+                    attempt.CareerProfileKey,
+                    entry.Challenge.CareerProfileDisplayName,
+                    null,
+                    null,
+                    entry.Challenge.Title,
+                    description,
+                    attempt.CreatedAt,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    attempt.ChallengeKey,
+                    null,
+                    null,
+                    null)));
+        }
+
+        return candidates
+            .OrderBy(candidate => candidate.DueAt)
+            .ThenBy(candidate => candidate.ProfileKey, StringComparer.Ordinal)
+            .ThenBy(candidate => candidate.ChallengeKey, StringComparer.Ordinal)
+            .Select(candidate => candidate.Item)
+            .ToList();
+    }
+
     private async Task<DocumentOutcome<ReviewCompletionView>> CompleteExplainBackAsync(
         string canonicalKey,
         DateTimeOffset now,
@@ -849,6 +944,58 @@ public sealed class ReviewQueueService(
         return await UpsertAsync(
             completion,
             ReviewQueueRules.SourceExplainBack,
+            canonicalKey,
+            now,
+            now + ReviewQueueRules.WeakReviewInterval,
+            ct);
+    }
+
+    private async Task<DocumentOutcome<ReviewCompletionView>> CompleteCodingAttemptAsync(
+        string canonicalKey,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var colon = canonicalKey.IndexOf(':');
+        if (colon <= 0)
+        {
+            return NotFound();
+        }
+
+        var profileKey = canonicalKey[..colon];
+        var challengeKey = canonicalKey[(colon + 1)..];
+        var entry = CodingChallengeCatalog.Find(challengeKey);
+        if (entry is null
+            || !string.Equals(entry.Challenge.CareerProfileKey, profileKey, StringComparison.Ordinal))
+        {
+            return NotFound();
+        }
+
+        var latest = await db.CodingAttempts
+            .AsNoTracking()
+            .Where(row => row.CareerProfileKey == profileKey && row.ChallengeKey == challengeKey)
+            .OrderByDescending(row => row.CreatedAt)
+            .ThenByDescending(row => row.Id)
+            .Select(row => new { row.Status, row.CreatedAt })
+            .FirstOrDefaultAsync(ct);
+        if (latest is null || latest.Status == "passed")
+        {
+            return NotFound();
+        }
+
+        var completion = await FindCompletionAsync(ReviewQueueRules.SourceCodingAttempt, canonicalKey, ct);
+        if (completion is not null
+            && ReviewQueueRules.IsFixedIntervalSuppressed(
+                completion.CompletedAt,
+                latest.CreatedAt,
+                completion.NextReviewAt,
+                now))
+        {
+            return Ok(completion);
+        }
+
+        return await UpsertAsync(
+            completion,
+            ReviewQueueRules.SourceCodingAttempt,
             canonicalKey,
             now,
             now + ReviewQueueRules.WeakReviewInterval,
@@ -1254,5 +1401,11 @@ public sealed class ReviewQueueService(
         DateTimeOffset DueAt,
         string LessonSortKey,
         string PromptId,
+        ReviewItemView Item);
+
+    private sealed record CodingAttemptCandidate(
+        DateTimeOffset DueAt,
+        string ProfileKey,
+        string ChallengeKey,
         ReviewItemView Item);
 }
