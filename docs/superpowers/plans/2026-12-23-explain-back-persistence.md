@@ -1,6 +1,6 @@
 # Persisted Explain It Back Attempts and Recall Review Implementation Plan
 
-**Status:** draft
+**Status:** reviewed
 
 **Spec:** `docs/superpowers/specs/2026-12-23-explain-back-persistence-design.md`
 
