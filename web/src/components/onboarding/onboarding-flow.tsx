@@ -711,7 +711,7 @@ export function OnboardingFlow({
                             </span>
                             <span
                               id={`${optionId}-desc`}
-                              className="line-clamp-2 min-h-10 text-xs leading-relaxed text-text-secondary"
+                              className="line-clamp-2 min-h-10 text-sm leading-relaxed text-text-secondary"
                             >
                               {option.description}
                             </span>
@@ -736,7 +736,7 @@ export function OnboardingFlow({
 
                 <fieldset className="flex flex-col gap-2 rounded-tile border border-border bg-background/40 p-3 sm:p-3.5">
                   <legend className="field-label px-1">Primary profile</legend>
-                  <p className="text-xs leading-relaxed text-text-secondary">
+                  <p className="text-sm leading-relaxed text-text-secondary">
                     Choose the main profile for your dashboard quick start, Coding Lab default and
                     Progress view.
                   </p>
@@ -953,7 +953,7 @@ export function OnboardingFlow({
                   href="/privacy"
                   target="_blank"
                   rel="noreferrer"
-                  className="tap-link inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  className="tap-link inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-primary-hover hover:underline"
                 >
                   Open the privacy page (new tab)
                   <ExternalLink aria-hidden className="size-3.5" />

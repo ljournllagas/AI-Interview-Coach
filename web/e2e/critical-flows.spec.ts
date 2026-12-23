@@ -81,18 +81,31 @@ test("coding lab: run the first challenge, reload history and load the attempt",
   await signIn(page);
   await page.goto("/coding");
 
-  // The saved primary Career Profile (.NET Backend Engineer) is preselected.
-  await expect(
-    page.getByRole("navigation", { name: "Career Profile" }).getByRole("button", { name: /\.NET Backend Engineer/ }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: /AI Engineer/ }).click();
+  // The saved primary Career Profile (.NET Backend Engineer) is preselected in one labelled select.
+  const profileSelect = page.getByLabel("Career Profile", { exact: true });
+  await expect(profileSelect).toHaveValue("dotnet-backend-engineer");
+  await profileSelect.selectOption("ai-engineer");
+  const challengeSelect = page.getByLabel("Challenge", { exact: true });
+  await expect(challengeSelect).toHaveValue("cosine-similarity");
+  await expect(challengeSelect.locator("option:checked")).toContainText("Medium");
 
-  const firstCard = page.locator('[id^="challenge-"]').first();
+  const firstCard = page.locator("#challenge-cosine-similarity");
   await expect(firstCard.getByRole("heading", { name: "Cosine similarity" })).toBeVisible();
   await expect(firstCard.getByRole("heading", { name: "Examples" })).toBeVisible();
   await expect(firstCard.getByText("Example 1")).toBeVisible();
   await expect(firstCard.getByText("Input", { exact: true }).first()).toBeVisible();
   await expect(firstCard.getByText("Output", { exact: true }).first()).toBeVisible();
+  const moreExamples = firstCard
+    .locator("details")
+    .filter({ hasText: /More examples \(\d+\)/ })
+    .first();
+  await expect(moreExamples.locator("summary")).toHaveText(/^More examples \(\d+\)$/);
+  await expect(moreExamples).toHaveJSProperty("open", false);
+  await moreExamples.locator("summary").click();
+  await expect(moreExamples).toHaveJSProperty("open", true);
+  await expect(moreExamples.getByText("Example 2")).toBeVisible();
+  await moreExamples.locator("summary").click();
+  await expect(moreExamples).toHaveJSProperty("open", false);
   await expect(firstCard.getByRole("heading", { name: "Hints" })).toBeVisible();
   await expect(
     firstCard.getByText("Run tests at least once to unlock the reference solution."),
@@ -133,8 +146,9 @@ test("coding lab: run the first challenge, reload history and load the attempt",
   expect(submit.status()).toBe(201);
 
   await page.reload();
-  await page.getByRole("button", { name: /AI Engineer/ }).click();
-  const reloadedCard = page.locator('[id^="challenge-"]').first();
+  await page.getByLabel("Career Profile", { exact: true }).selectOption("ai-engineer");
+  await expect(page.getByLabel("Challenge", { exact: true })).toHaveValue("cosine-similarity");
+  const reloadedCard = page.locator("#challenge-cosine-similarity");
   await expect(reloadedCard.getByRole("heading", { name: "Cosine similarity" })).toBeVisible();
   await expect(reloadedCard.getByRole("heading", { name: "Attempt history" })).toBeVisible();
   const loadAttempt = reloadedCard.getByRole("button", { name: /Load attempt/ }).first();

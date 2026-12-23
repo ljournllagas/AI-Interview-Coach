@@ -1064,7 +1064,7 @@ describe("DashboardPage", () => {
     ).toContain("Done");
   });
 
-  it("shows a returning blocked learner one compact notice beside the hero unlock action", async () => {
+  it("shows a returning blocked learner one compact notice and a key-free primary action", async () => {
     const limitedAccess = {
       keyState: "missing" as const,
       keySource: "none" as const,
@@ -1092,10 +1092,52 @@ describe("DashboardPage", () => {
     expect(
       [...notice.querySelectorAll("a")].map((link) => link.getAttribute("href")),
     ).toEqual(["/settings#gemini-key"]);
+    const primary = screen.getByRole("link", { name: "Practice an interview drill" });
+    expect(primary.getAttribute("href")).toBe("/drills");
+    expect(primary.className).toContain("bg-[linear-gradient");
     const unlockLinks = screen.getAllByRole("link", { name: "Add Gemini API key" });
     expect(unlockLinks).toHaveLength(2);
-    expect(unlockLinks.some((link) => link.className.includes("bg-[linear-gradient"))).toBe(true);
+    expect(unlockLinks.some((link) => link.className.includes("bg-[linear-gradient"))).toBe(false);
+    expect(unlockLinks.some((link) => link.className.includes("border-white/15"))).toBe(true);
     expect(screen.queryByText(/You're in limited mode/)).toBeNull();
+  });
+
+  it("starts today's review for a returning blocked learner when a review is due", async () => {
+    const limitedAccess = {
+      keyState: "missing" as const,
+      keySource: "none" as const,
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { displayName: "Ada" };
+      if (path === "/api/v1/interviews") return [interview("ended")];
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/career-profiles") return [];
+      if (path === "/api/v1/review") {
+        return {
+          ...emptyReviewQueue,
+          totalCount: 1,
+          counts: { learningPlan: 0, quizMiss: 0, drill: 1, prepBank: 0, total: 1 },
+          items: [reviewItem("drill", "dr-1", "Rate this drill again")],
+        } satisfies ReviewQueueView;
+      }
+      if (path.startsWith("/api/v1/learning-plan")) return null;
+      return { ...bootstrap, profileComplete: true, aiConsentState: "current", aiAccess: limitedAccess };
+    });
+
+    render(await DashboardPage());
+
+    const primary = screen.getByRole("link", { name: "Start today's review" });
+    expect(primary.getAttribute("href")).toBe("/review");
+    expect(primary.className).toContain("bg-[linear-gradient");
+    expect(screen.queryByRole("link", { name: "Practice an interview drill" })).toBeNull();
+    const unlock = screen
+      .getAllByRole("link", { name: "Add Gemini API key" })
+      .find((link) => link.className.includes("border-white/15"));
+    expect(unlock?.getAttribute("href")).toBe("/settings#gemini-key");
   });
 
   it("says AI consent is missing on the interview step when only consent blocks AI", async () => {

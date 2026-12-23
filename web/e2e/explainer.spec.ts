@@ -42,8 +42,8 @@ test("limited-mode Prep Bank explainers stay disabled and never call AI on revea
   await expect(page).toHaveURL("http://localhost:3000/");
   await skipTour(page);
 
-  await page.goto("/drills");
-  await expect(page.getByRole("group", { name: "Filter prep questions by status" })).toBeVisible();
+  await page.goto("/drills?view=prep-bank");
+  await expect(page.getByRole("group", { name: "Filter prep questions" })).toBeVisible();
   await expect(page.getByText("Loading saved AI feedback.")).toHaveCount(0);
 
   const explainer = page.locator('#prep-bank section[aria-label="Explain this"]');

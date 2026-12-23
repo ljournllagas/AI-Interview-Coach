@@ -506,9 +506,9 @@ describe("AnswerLibraryBrowser tabs and filters", () => {
         counts: { ...library().counts, [field]: 21 },
       });
 
-      expect(
-        screen.getAllByText("Only the latest 20 items per source are shown here."),
-      ).toHaveLength(1);
+      const notes = screen.getAllByText("Only the latest 20 items per source are shown here.");
+      expect(notes).toHaveLength(1);
+      expect(notes[0].className).toContain("text-sm");
     },
   );
 

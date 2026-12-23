@@ -191,7 +191,7 @@ export function BudgetForm({
             className="field-input rounded-l-none"
           />
         </div>
-        <p className="text-xs text-text-secondary">₱500–1,000 per month.</p>
+        <p className="text-sm text-text-secondary">₱500–1,000 per month.</p>
         {fieldError && (
           <p id="monthly-budget-error" role="alert" className="text-sm text-danger">
             {fieldError}

@@ -336,6 +336,7 @@ describe("OnboardingFlow", () => {
     for (const key of ["ai-engineer", "dotnet-backend-engineer"]) {
       const desc = document.getElementById(`onboarding-profile-${key}-desc`);
       expect(desc?.className).toContain("line-clamp-2");
+      expect(desc?.className).toContain("text-sm");
       expect(desc?.className).not.toContain("sr-only");
     }
     expect(document.getElementById("onboarding-profile-ai-engineer-desc")?.textContent).toBe(

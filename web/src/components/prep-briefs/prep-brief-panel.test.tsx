@@ -12,6 +12,8 @@ import {
 import type { PrepBriefCodingRecommendation, PrepBriefView } from "@/lib/prep-briefs/types";
 import type { LearningPlanView } from "@/lib/progress/types";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
+
 import { PrepBriefPanel } from "./prep-brief-panel";
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
@@ -1199,6 +1201,37 @@ describe("PrepBriefPanel", () => {
     for (const button of buttons) {
       expect((button as HTMLButtonElement).disabled).toBe(false);
     }
+  });
+
+  it("uses the compact limited-mode notice", async () => {
+    const missingKey = {
+      keyState: "missing" as const,
+      keySource: "none" as const,
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    apiFetchMock.mockResolvedValueOnce(null);
+    render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
+        <PrepBriefPanel {...props()} />
+      </AiAccessProvider>,
+    );
+
+    const notice = await waitFor(() => {
+      const found = document.querySelector('[data-feature="prep-brief"]') as HTMLElement | null;
+      expect(found).toBeTruthy();
+      return found as HTMLElement;
+    });
+    expect(notice.className).toContain("items-start");
+    expect(notice.className).not.toContain("flex-col");
+    expect(notice.querySelectorAll("p")).toHaveLength(1);
+    expect(notice.textContent).toContain("AI features need your own Gemini API key.");
+    expect(within(notice).getAllByRole("link")).toHaveLength(1);
+    expect(
+      within(notice).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+    ).toBe("/settings#gemini-key");
   });
 
   it("practice_failure_shows_alert_and_re_enables", async () => {

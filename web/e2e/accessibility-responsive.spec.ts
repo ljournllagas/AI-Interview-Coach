@@ -8,6 +8,7 @@ const appRoutes = [
   "/",
   "/review",
   "/drills",
+  "/drills?view=prep-bank",
   "/career-profiles",
   "/interviews",
   "/interviews/new",
@@ -192,7 +193,7 @@ test("signed-in routes stay responsive and accessible", async ({ page }) => {
   // Mobile drawer opens, keeps focus inside, closes on Escape and restores focus.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welcome/ })).toBeVisible();
   const menuButton = page.getByRole("button", { name: "Open menu" });
   await menuButton.click();
   const drawer = page.getByRole("dialog", { name: "Navigation" });
@@ -221,20 +222,31 @@ test("signed-in routes stay responsive and accessible", async ({ page }) => {
 
     await expect(page.locator('aside[aria-label="Workspace navigation"]')).toBeVisible();
     await expect(page.locator('nav[aria-label="Main"]:visible')).toBeVisible();
+    const currentLink = page.locator('nav[aria-label="Main"] a[aria-current="page"]:visible');
     if (route === "/answers") {
-      await expect(page.locator('nav[aria-label="Main"] a[aria-current="page"]:visible')).toHaveCount(0);
+      await expect(currentLink).toHaveCount(0);
     } else {
-      await expect(
-        page.locator('nav[aria-label="Main"] a[aria-current="page"]:visible').first(),
-      ).toBeVisible();
+      await expect(currentLink.first()).toBeVisible();
+      if (route === "/") await expect(currentLink.first()).toHaveText("Dashboard");
+      if (route === "/review") await expect(currentLink.first()).toHaveText("Today's review");
     }
     if (route === "/drills") {
+      const practiceType = page.getByRole("navigation", { name: "Practice type" });
+      await expect(practiceType).toBeVisible();
+      await expect(
+        practiceType.getByRole("link", { name: "Practice drills" }),
+      ).toHaveAttribute("aria-current", "page");
+      await expect(practiceType.getByRole("link", { name: "Prep Bank" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Reveal key points" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Interview Prep Bank for .NET Backend Engineer" }),
+      ).toHaveCount(0);
+    }
+    if (route === "/drills?view=prep-bank") {
       await expect(
         page.getByRole("heading", { level: 2, name: "Interview Prep Bank for .NET Backend Engineer" }),
       ).toBeVisible();
-      await expect(
-        page.getByRole("group", { name: "Filter prep questions by status" }),
-      ).toBeVisible();
+      await expect(page.getByRole("group", { name: "Filter prep questions" })).toBeVisible();
       await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
     }
 
@@ -330,4 +342,158 @@ test("compact height collapsed sidebar scrolls to settings", async ({ page, cont
   await expect(settings).toBeVisible();
   await settings.focus();
   await expect(settings).toBeFocused();
+});
+
+test("Coding Lab and drills keep their key-free layout at 1280 and 1440", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setExtraHTTPHeaders({
+    "X-Test-Email": "layout-limited@example.test",
+    "X-Test-Google-Sub": "test-sub:layout-limited@example.test",
+  });
+  await signIn(page);
+
+  const box = async (locator: import("@playwright/test").Locator) => {
+    const found = await locator.boundingBox();
+    if (!found) throw new Error("The element has no box.");
+    return found;
+  };
+
+  // R9: problem left, editor and Run tests right from 1280px.
+  await page.goto("/coding");
+  const card = page.locator('[id^="challenge-"]').first();
+  const problemHeading = card.getByRole("heading", { name: "Examples" });
+  const editor = card.locator('[role="group"][aria-label$=" code"]').first();
+  const runButton = card.getByRole("button", { name: /^Run tests for / });
+  await expect(problemHeading).toBeVisible();
+  await expect(editor).toBeVisible();
+  await expect(runButton).toBeVisible();
+  const problemAt1280 = await box(problemHeading);
+  const editorAt1280 = await box(editor);
+  expect(problemAt1280.x).toBeLessThan(editorAt1280.x);
+
+  // R12: below 1280px the order is problem, editor, Run tests.
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  const problemAt1024 = await box(problemHeading);
+  const editorAt1024 = await box(editor);
+  const runAt1024 = await box(runButton);
+  expect(problemAt1024.y).toBeLessThan(editorAt1024.y);
+  expect(editorAt1024.y).toBeLessThan(runAt1024.y);
+
+  // R10: at 1440x900 with the sidebar expanded the editor top and whole Run tests button show without scrolling.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  const sidebar = page.locator('aside[aria-label="Workspace navigation"]');
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).toHaveAttribute("data-collapsed", "false");
+  const editorAt1440 = await box(editor);
+  const runAt1440 = await box(runButton);
+  expect(editorAt1440.y).toBeGreaterThanOrEqual(0);
+  expect(editorAt1440.y).toBeLessThan(900);
+  expect(runAt1440.y).toBeGreaterThanOrEqual(0);
+  expect(runAt1440.y + runAt1440.height).toBeLessThanOrEqual(900);
+
+  // R39: the selected Prep Bank question is fully visible; the drills view shows prompt, answer box and reveal.
+  await page.goto("/drills?view=prep-bank");
+  const prepQuestion = page.locator("#prep-bank h3").first();
+  await expect(prepQuestion).toBeVisible();
+  await expect(prepQuestion).toBeInViewport({ ratio: 1 });
+
+  await page.goto("/drills?view=drills");
+  const prompt = page.getByText("Interview prompt").locator("..").locator("p").nth(1);
+  await expect(prompt).toBeVisible();
+  await expect(prompt).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel("Write your answer (optional)")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Reveal key points" })).toBeInViewport({ ratio: 1 });
+  expect(errors).toEqual([]);
+});
+
+test("drills and Prep Bank start with the question on a phone", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+
+  const box = async (locator: import("@playwright/test").Locator) => {
+    const found = await locator.boundingBox();
+    if (!found) throw new Error("The element has no box.");
+    return found;
+  };
+  const expectNoHorizontalOverflow = async (label: string) => {
+    const metrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(metrics.scrollWidth, label).toBeLessThanOrEqual(metrics.innerWidth);
+  };
+
+  // R41: the drill prompt starts inside the first screen, and the list is a closed disclosure above it.
+  await page.goto("/drills?view=drills");
+  await expect(page.getByRole("heading", { level: 1, name: "Interview Drills" })).toBeVisible();
+  const prompt = page.getByText("Interview prompt").locator("..").locator("p").nth(1);
+  await expect(prompt).toBeVisible();
+  const promptBox = await box(prompt);
+  expect(promptBox.y).toBeGreaterThanOrEqual(0);
+  expect(promptBox.y).toBeLessThan(844);
+  await expectNoHorizontalOverflow("drills at 390px");
+
+  const drillListDetails = page
+    .locator("details")
+    .filter({ has: page.locator('aside[aria-label="Drill list"]') })
+    .first();
+  await expect(drillListDetails).toHaveJSProperty("open", false);
+  await drillListDetails.locator("summary").click();
+  await expect(drillListDetails).toHaveJSProperty("open", true);
+  await page
+    .getByRole("complementary", { name: "Drill list" })
+    .getByRole("button")
+    .nth(1)
+    .click();
+  await expect(drillListDetails).toHaveJSProperty("open", false);
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.getAttribute("data-slot")))
+    .toBe("card-title");
+
+  // R41: the selected Prep Bank question starts inside the first screen, filters and list are closed.
+  await page.goto("/drills?view=prep-bank");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Interview Prep Bank for .NET Backend Engineer" }),
+  ).toBeVisible();
+  await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
+  const prepQuestion = page.locator("#prep-bank h3").first();
+  await expect(prepQuestion).toBeVisible();
+  const prepBox = await box(prepQuestion);
+  expect(prepBox.y).toBeGreaterThanOrEqual(0);
+  expect(prepBox.y).toBeLessThan(844);
+  await expectNoHorizontalOverflow("Prep Bank at 390px");
+
+  const filtersDetails = page
+    .locator("#prep-bank details")
+    .filter({ has: page.locator('[role="group"][aria-label="Filter prep questions"]') })
+    .first();
+  const questionListDetails = page
+    .locator("#prep-bank details")
+    .filter({ has: page.locator('aside[aria-label="Prep question list"]') })
+    .first();
+  await expect(filtersDetails).toHaveJSProperty("open", false);
+  await expect(questionListDetails).toHaveJSProperty("open", false);
+  await questionListDetails.locator("summary").click();
+  await expect(questionListDetails).toHaveJSProperty("open", true);
+  await page
+    .getByRole("complementary", { name: "Prep question list" })
+    .getByRole("button")
+    .nth(1)
+    .click();
+  await expect(questionListDetails).toHaveJSProperty("open", false);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document.activeElement?.closest("#prep-bank")
+          ? document.activeElement.tagName
+          : null,
+      ),
+    )
+    .toBe("H3");
+
+  expect(errors).toEqual([]);
 });

@@ -398,6 +398,10 @@ describe("SettingsPage", () => {
         /AI interviews and generation are off\. Study workspaces, Career Profiles, available Coding Lab challenges and key-free Interview Drills stay available\./,
       ),
     ).toBeTruthy();
+    const keyLink = within(banner).getByRole("link", { name: "Add Gemini API key" });
+    expect(keyLink.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(keyLink.className).toContain("text-primary-hover");
+    expect(keyLink.className.split(/\s+/)).not.toContain("text-primary");
     expect(
       screen.getByText("Used for AI interviews and study generation once you add a Gemini API key."),
     ).toBeTruthy();

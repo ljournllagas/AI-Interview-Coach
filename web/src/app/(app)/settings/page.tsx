@@ -119,7 +119,7 @@ export default async function SettingsPage() {
           </span>
           <Link
             href={blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy"}
-            className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+            className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary-hover hover:underline"
           >
             {blockers.needsKey ? "Add Gemini API key" : "Review AI consent"}
           </Link>
@@ -148,7 +148,7 @@ export default async function SettingsPage() {
             <CardContent className="flex flex-col gap-4">
               <DeveloperProfileForm initialProfile={profile} account={email} />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-                <p className="text-xs text-text-muted">
+                <p className="text-sm text-text-muted">
                   Walk through onboarding again; your saved profile and selections are kept.
                 </p>
                 <LinkButton href="/onboarding?mode=edit" variant="outline" size="sm">

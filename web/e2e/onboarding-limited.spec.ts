@@ -67,19 +67,25 @@ test("limited-mode onboarding unlocks Study and Coding Lab and explains the gate
   // Dashboard: limited status visible, primary CTA unlocks AI, no dead-end interview CTA.
   await expect(page).toHaveURL("http://localhost:3000/");
   await skipTour(page);
-  await expect(page.getByRole("heading", { name: "Welcome back, Maya" })).toBeVisible();
-  await expect(page.getByText(/You're in limited mode/)).toBeVisible();
-  const unlock = page.getByRole("link", { name: "Add Gemini API key" }).first();
+  await expect(page.getByRole("heading", { name: "Welcome, Maya" })).toBeVisible();
+  await expect(page.getByText(/You're in limited mode/)).toHaveCount(0);
+  const unlock = page.getByRole("link", { name: "Add Gemini API key" });
+  await expect(unlock).toHaveCount(1);
   await expect(unlock).toHaveAttribute("href", "/settings#gemini-key");
   await expect(page.getByRole("link", { name: "Start interview" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Explore Coding Lab" })).toHaveAttribute(
-    "href",
-    "/coding",
-  );
-  await expect(page.getByRole("link", { name: "Open Interview Drills" }).first()).toHaveAttribute(
-    "href",
-    "/drills?profile=ai-engineer",
-  );
+  await expect(page.getByRole("heading", { name: "AI budget" })).toHaveCount(0);
+  const firstWeek = page.locator("[data-slot='card']").filter({
+    has: page.getByRole("heading", { name: "Your first week" }),
+  });
+  await expect(
+    firstWeek.getByRole("link", { name: "Try a Coding Lab challenge" }),
+  ).toHaveAttribute("href", "/coding");
+  await expect(
+    firstWeek.getByRole("link", { name: "Try an Interview Drill" }),
+  ).toHaveAttribute("href", "/drills?profile=ai-engineer");
+  await expect(
+    firstWeek.getByRole("link", { name: "Run a learning interview" }),
+  ).toHaveAttribute("href", "/settings#gemini-key");
 
   // New Interview renders a focused gate instead of a fillable blocked form.
   await page.goto("/interviews/new");
@@ -97,10 +103,16 @@ test("limited-mode onboarding unlocks Study and Coding Lab and explains the gate
   );
   await expect(page.getByRole("button", { name: "Review session plan" })).toHaveCount(0);
 
-  // Progress does not send the learner to a blocked interview.
+  // Progress shows the compact AI notice and does not send the learner to a blocked interview.
   await page.goto("/progress");
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-  await expect(page.getByText(/limited mode/i).first()).toBeVisible();
+  const progressNotice = page.locator('[data-feature="progress"]');
+  await expect(progressNotice).toBeVisible();
+  await expect(progressNotice).toContainText("AI features need your own Gemini API key.");
+  await expect(progressNotice.getByRole("link", { name: "Add Gemini API key" })).toHaveAttribute(
+    "href",
+    "/settings#gemini-key",
+  );
 
   // Settings deep link focuses the API key input and the card has one add-key action.
   await page.goto("/settings#gemini-key");

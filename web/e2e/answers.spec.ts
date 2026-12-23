@@ -72,7 +72,7 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   const draftText = "Active practice draft for My Answers.";
   await signIn(page);
 
-  await page.goto("/drills");
+  await page.goto("/drills?view=prep-bank");
   await expect(
     page.getByRole("heading", { level: 2, name: "Interview Prep Bank for .NET Backend Engineer" }),
   ).toBeVisible();

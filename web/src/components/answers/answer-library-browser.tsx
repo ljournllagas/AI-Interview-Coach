@@ -387,7 +387,7 @@ export function AnswerLibraryBrowser({
         {`Showing ${visible.length} of ${entries.length} answers.`}
       </p>
       {showCapNote && (
-        <p className="text-xs text-text-muted">
+        <p className="text-sm text-text-muted">
           Only the latest 20 items per source are shown here.
         </p>
       )}

@@ -444,7 +444,7 @@ export function PrepBriefPanel({
               </div>
             </div>
 
-            {aiBlocked && <AiUnavailableNotice feature="prep-brief" />}
+            {aiBlocked && <AiUnavailableNotice feature="prep-brief" compact />}
             {!aiBlocked && <AiTierNotice />}
 
             {disabledReason && (
@@ -454,7 +454,7 @@ export function PrepBriefPanel({
                     {disabledReason}{" "}
                     <Link
                       href="/settings#privacy"
-                      className="tap-link font-medium text-primary hover:underline"
+                      className="tap-link font-medium text-primary-hover hover:underline"
                     >
                       Open Privacy settings
                     </Link>

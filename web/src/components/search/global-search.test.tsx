@@ -445,7 +445,9 @@ describe("GlobalSearch", () => {
       }),
     );
 
-    expect(screen.getByText("Showing 3 of 7 results. Refine your search to see more.")).toBeTruthy();
+    expect(
+      screen.getByText("Showing 3 of 7 results. Refine your search to see more.").className,
+    ).toContain("text-sm");
     const groups = screen.getAllByRole("group");
     expect(groups).toHaveLength(2);
     expect(groups[0].getAttribute("aria-labelledby")).toBe("search-group-prep_question");
@@ -478,6 +480,7 @@ describe("GlobalSearch", () => {
 
     const prepTwoText = options[1].textContent ?? "";
     expect(prepTwoText).toContain("Secondary snippet");
+    expect(screen.getByText("Secondary snippet").className).toContain("text-sm");
     expect(prepTwoText.match(/How LLMs work/g)).toHaveLength(1);
 
     const drillText = options[2].textContent ?? "";

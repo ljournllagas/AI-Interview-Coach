@@ -30,7 +30,7 @@ async function goToStop(page: Page, number: number): Promise<void> {
 
 /** The tour starts after a request, so this gives it time to appear. */
 async function expectNoTour(page: Page): Promise<void> {
-  await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welcome/ })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(tour(page)).toHaveCount(0);
 }

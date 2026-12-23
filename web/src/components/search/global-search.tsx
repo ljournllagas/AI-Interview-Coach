@@ -509,7 +509,7 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
               {status === "ready" && view && view.items.length > 0 && (
                 <div className="flex flex-col gap-3">
                   {view.totalCount > view.items.length && (
-                    <p className="text-xs text-text-secondary">
+                    <p className="text-sm text-text-secondary">
                       {`Showing ${view.items.length} of ${view.totalCount} results. Refine your search to see more.`}
                     </p>
                   )}
@@ -555,7 +555,7 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                               {option.item.title}
                             </span>
                             {option.item.snippet && option.item.snippet !== option.item.title && (
-                              <span className="text-xs break-words text-text-secondary">
+                              <span className="text-sm break-words text-text-secondary">
                                 {option.item.snippet}
                               </span>
                             )}

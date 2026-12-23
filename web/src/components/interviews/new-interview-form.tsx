@@ -360,7 +360,7 @@ export function NewInterviewForm({
               </Button>
             }
           />
-          <p className="text-xs text-text-muted">
+          <p className="text-sm text-text-muted">
             Operator action: run{" "}
             <code className="rounded bg-surface px-1 py-0.5 font-mono text-xs break-all text-text-secondary">
               dotnet run --project src/InterviewCoach.Api -- publish-career-profiles --content
@@ -569,7 +569,7 @@ export function NewInterviewForm({
                       </span>
                       <span
                         className={cn(
-                          "text-xs leading-relaxed text-text-secondary",
+                          "text-sm leading-relaxed text-text-secondary",
                           selected ? "mt-1 block" : "sr-only",
                         )}
                       >
@@ -731,7 +731,7 @@ export function NewInterviewForm({
                             </span>
                           )}
                         </span>
-                        <span className="text-xs leading-relaxed text-text-secondary">
+                        <span className="text-sm leading-relaxed text-text-secondary">
                           {option.hint}
                         </span>
                       </span>
@@ -771,7 +771,7 @@ export function NewInterviewForm({
                           <ChannelIcon aria-hidden className="size-4 text-primary" />
                           {option.label}
                         </span>
-                        <span className="text-xs leading-relaxed text-text-secondary">
+                        <span className="text-sm leading-relaxed text-text-secondary">
                           {option.hint}
                         </span>
                       </span>
@@ -781,7 +781,7 @@ export function NewInterviewForm({
               </div>
             </fieldset>
 
-            <p className="rounded-field border border-border bg-background/50 px-3.5 py-3 text-xs leading-relaxed text-text-muted">
+            <p className="rounded-field border border-border bg-background/50 px-3.5 py-3 text-sm leading-relaxed text-text-muted">
               Text interviews can include a code exercise with static review only where the Career
               Profile declares a coding capability. Voice interviews stay conversation-only.
             </p>
@@ -877,7 +877,7 @@ export function NewInterviewForm({
               <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-white">
                 Your session
               </h2>
-              <p className="text-xs text-stage-muted">
+              <p className="text-sm text-stage-muted">
                 A quick read of the room before you review the plan.
               </p>
             </div>
@@ -921,7 +921,7 @@ export function NewInterviewForm({
             </div>
           </dl>
 
-          <div className="flex flex-col gap-2.5 text-xs leading-relaxed text-stage-secondary">
+          <div className="flex flex-col gap-2.5 text-sm leading-relaxed text-stage-secondary">
             <p className="flex items-start gap-2">
               <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0 text-stage-mint" />
               {jobDescriptionId || resumeId
@@ -936,7 +936,7 @@ export function NewInterviewForm({
           </div>
 
           {restored && (
-            <p role="status" className="text-xs text-stage-muted">
+            <p role="status" className="text-sm text-stage-muted">
               Restored your unsaved setup.
             </p>
           )}
@@ -948,7 +948,7 @@ export function NewInterviewForm({
           )}
 
           {disabled && !busy && missing.length > 0 && (
-            <p id="new-interview-missing" className="text-xs leading-relaxed text-stage-secondary">
+            <p id="new-interview-missing" className="text-sm leading-relaxed text-stage-secondary">
               Choose {missing.join(" and ")} to continue.
             </p>
           )}
@@ -983,7 +983,7 @@ export function NewInterviewForm({
           )}
         </div>
 
-        <p className="px-1 text-xs leading-relaxed text-text-secondary">
+        <p className="px-1 text-sm leading-relaxed text-text-secondary">
           The plan is adaptive: question count is not fixed. In Interview Mode you will not see
           scores until the session ends.
         </p>

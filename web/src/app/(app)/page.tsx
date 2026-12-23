@@ -213,6 +213,7 @@ export default async function DashboardPage() {
   const blockers = aiAccessBlockers(bootstrap.aiAccess, bootstrap.aiConsentState);
   const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
   const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";
+  const reviewDue = (reviewQueue?.totalCount ?? 0) > 0;
   const isNewLearner =
     interviews.length === 0 &&
     workspaceList.length === 0 &&
@@ -393,7 +394,11 @@ export default async function DashboardPage() {
                 </>
               ) : aiBlocked ? (
                 <>
-                  <LinkButton href={unlockHref} variant="stage">
+                  <LinkButton href={reviewDue ? "/review" : drillsHref} variant="stage">
+                    {reviewDue ? <CalendarDays aria-hidden /> : <Dumbbell aria-hidden />}
+                    {reviewDue ? "Start today's review" : "Practice an interview drill"}
+                  </LinkButton>
+                  <LinkButton href={unlockHref} variant="stageGhost">
                     <Sparkles aria-hidden />
                     {unlockLabel}
                   </LinkButton>

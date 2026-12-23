@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch, getBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
+
 import { AnalysisPanel } from "./analysis-panel";
 
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn(), getBootstrap: vi.fn(async () => ({ budget: { remainingPhp: 500 } })) }));
@@ -384,6 +386,63 @@ describe("AnalysisPanel", () => {
       ),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("uses the compact limited-mode notice on its call sites", () => {
+    const missingKey = {
+      keyState: "missing" as const,
+      keySource: "none" as const,
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    const { container, unmount } = render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
+        <AnalysisPanel
+          documentPath={path}
+          version={version}
+          textAvailable
+          consentCurrent={false}
+          renderForm={renderForm}
+          onUpdated={vi.fn()}
+        />
+      </AiAccessProvider>,
+    );
+
+    const completedNotice = container.querySelector('[data-feature="analysis"]') as HTMLElement;
+    expect(completedNotice).toBeTruthy();
+    expect(completedNotice.className).toContain("items-start");
+    expect(completedNotice.className).not.toContain("flex-col");
+    expect(completedNotice.querySelectorAll("p")).toHaveLength(1);
+    expect(completedNotice.textContent).toContain("AI features need your own Gemini API key.");
+    expect(within(completedNotice).getAllByRole("link")).toHaveLength(1);
+    expect(
+      within(completedNotice).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+    ).toBe("/settings#gemini-key");
+    unmount();
+
+    const consent = render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
+        <AnalysisPanel
+          documentPath={path}
+          version={{ ...version, analysisStatus: "consent_required" as const, analysis: null }}
+          textAvailable
+          consentCurrent
+          renderForm={renderForm}
+          onUpdated={vi.fn()}
+        />
+      </AiAccessProvider>,
+    );
+    const consentNotice = consent.container.querySelector(
+      '[data-feature="analysis"]',
+    ) as HTMLElement;
+    expect(consentNotice).toBeTruthy();
+    expect(consentNotice.querySelectorAll("p")).toHaveLength(1);
+    expect(within(consentNotice).getByRole("link", { name: "Add Gemini API key" })).toBeTruthy();
+    expect(
+      screen.getByText("Analysis sends this text to Google Gemini and uses your AI budget.").className,
+    ).toContain("text-sm");
   });
 
   it("failed_reanalyse_keeps_existing_analysis_and_shows_message", async () => {

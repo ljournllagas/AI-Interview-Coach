@@ -172,7 +172,7 @@ export function InlineName({
           className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-text-muted"
         />
       </div>
-      <p id="inline-name-help" className="text-xs text-text-muted">
+      <p id="inline-name-help" className="text-sm text-text-muted">
         Edit the title here; it saves when you leave the field.
       </p>
       {error && (

@@ -848,7 +848,7 @@ export function CodingLab({
                           {consentErrors[challenge.key] && (
                             <Link
                               href="/settings#privacy"
-                              className="tap-link font-medium text-primary hover:underline"
+                              className="tap-link font-medium text-primary-hover hover:underline"
                             >
                               Open Privacy settings
                             </Link>
@@ -879,7 +879,7 @@ export function CodingLab({
                                     {test.passed ? "Passed" : "Failed"} · {test.name}
                                   </span>
                                   {test.message && (
-                                    <span className="text-xs text-text-secondary">
+                                    <span className="text-sm text-text-secondary">
                                       {test.message}
                                     </span>
                                   )}

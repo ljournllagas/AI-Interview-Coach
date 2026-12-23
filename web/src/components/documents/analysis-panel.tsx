@@ -134,7 +134,7 @@ export function AnalysisPanel({
     return (
       <>
         <form onSubmit={save} className="flex flex-col gap-4">
-          {aiBlocked && <AiUnavailableNotice feature="analysis" />}
+          {aiBlocked && <AiUnavailableNotice feature="analysis" compact />}
           {!aiBlocked && <AiTierNotice />}
           {error && (
             <p role="alert" className="text-sm text-danger">
@@ -220,11 +220,11 @@ export function AnalysisPanel({
     // The stored status is a snapshot; consent was granted after it was written.
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
-        {aiBlocked && <AiUnavailableNotice feature="analysis" />}
+        {aiBlocked && <AiUnavailableNotice feature="analysis" compact />}
         {!aiBlocked && <AiTierNotice />}
         {errorNotice}
         <p>Analysis hasn&apos;t run yet. AI features are on, so you can analyse this text now.</p>
-        <p className="text-xs text-text-muted">
+        <p className="text-sm text-text-muted">
           Analysis sends this text to Google Gemini and uses your AI budget.
         </p>
         <div>
@@ -239,7 +239,7 @@ export function AnalysisPanel({
   if (version.analysisStatus === "consent_required") {
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
-        {aiBlocked && <AiUnavailableNotice feature="analysis" />}
+        {aiBlocked && <AiUnavailableNotice feature="analysis" compact />}
         {errorNotice}
         {!aiBlocked && (
           <p>
@@ -272,7 +272,7 @@ export function AnalysisPanel({
   if (version.analysisStatus === "failed") {
     return (
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
-        {aiBlocked && <AiUnavailableNotice feature="analysis" />}
+        {aiBlocked && <AiUnavailableNotice feature="analysis" compact />}
         {errorNotice}
         {!error && <p className="font-medium text-text-primary">Analysis failed.</p>}
         <FailureReason consentCurrent={consentCurrent} />
@@ -284,7 +284,7 @@ export function AnalysisPanel({
 
   return (
     <div className="flex flex-col gap-3 text-sm text-text-secondary">
-      {aiBlocked && <AiUnavailableNotice feature="analysis" />}
+      {aiBlocked && <AiUnavailableNotice feature="analysis" compact />}
       {errorNotice}
       <p>{message}</p>
       {retryButton}

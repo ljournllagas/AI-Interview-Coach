@@ -25,6 +25,19 @@ test("interview drills run without an AI key and persist self-ratings", async ({
 
   await expect(page.getByRole("heading", { level: 1, name: "Interview Drills" })).toBeVisible();
   await expect(page.getByText(/No Gemini API key needed/)).toBeVisible();
+  const practiceType = page.getByRole("navigation", { name: "Practice type" });
+  await expect(
+    practiceType.getByRole("link", { name: "Practice drills" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(practiceType.getByRole("link", { name: "Prep Bank" })).toHaveAttribute(
+    "href",
+    "/drills?view=prep-bank&profile=dotnet-backend-engineer",
+  );
+  const profileSelect = page.getByLabel("Career Profile", { exact: true });
+  await expect(profileSelect).toHaveValue("dotnet-backend-engineer");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Interview Prep Bank for .NET Backend Engineer" }),
+  ).toHaveCount(0);
   await expect(page.getByText("0 of 5 drilled")).toBeVisible();
 
   // The owner account has AI available, and the optional answer draft stays local until requested.
@@ -36,7 +49,7 @@ test("interview drills run without an AI key and persist self-ratings", async ({
       "Your draft stays on this page until you request AI feedback. Requesting feedback saves your answer with the feedback.",
     ),
   ).toBeVisible();
-  const drillCoach = page.locator('section[aria-label="AI answer coach"]').first();
+  const drillCoach = page.locator('section[aria-label="AI answer coach"]:visible');
   await expect(drillCoach).toBeVisible();
   await expect(drillCoach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
   await expect(drillCoach.getByText("Write your answer to get AI feedback.")).toBeVisible();
@@ -49,21 +62,21 @@ test("interview drills run without an AI key and persist self-ratings", async ({
     ),
   ).toBeVisible();
   await expect(drillDraft).toHaveValue("Draft answer for the AI coach.");
-  const prepBankCoach = page.locator('#prep-bank section[aria-label="AI answer coach"]');
-  await expect(prepBankCoach).toBeVisible();
-  await expect(prepBankCoach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
-  await expect(page.getByText(/AI features need your own Gemini API key/)).toHaveCount(0);
 
-  await expect(page.getByRole("heading", { level: 2, name: "Interview Prep Bank for .NET Backend Engineer" })).toBeVisible();
-  await expect(page.getByText(/57 questions across 19 competencies/)).toBeVisible();
-  await page.getByRole("button", { name: "Mid (19)" }).click();
-  await expect(page.getByText("Showing 19 of 57 questions for .NET Backend Engineer.")).toBeVisible();
-  await page.getByRole("button", { name: "Reveal model answer" }).click();
-  await expect(page.getByRole("region", { name: "Model answer" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Rubric signal" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Source" }).getByRole("link")).toBeVisible();
+  // The reveal control precedes the coach in reading order.
+  const revealButton = page.getByRole("button", { name: "Reveal key points" });
+  await expect(revealButton).toBeVisible();
+  expect(
+    await revealButton.evaluate((button) => {
+      const coach = [...document.querySelectorAll('section[aria-label="AI answer coach"]')].find(
+        (section) => (section as HTMLElement).offsetParent !== null,
+      );
+      return Boolean(coach) &&
+        Boolean(button.compareDocumentPosition(coach!) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }),
+  ).toBe(true);
 
-  await page.getByRole("button", { name: "Reveal key points" }).click();
+  await revealButton.click();
   await expect(page.getByRole("region", { name: "Key points" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Model answer outline" })).toBeVisible();
 
@@ -101,16 +114,29 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   ).toBe(0);
   expect(answerCoachPosts).toEqual([]);
 
-  // All eight career profiles remain reachable; Engineering Manager has its own deck.
-  await page.getByRole("navigation", { name: "Career Profile" }).getByRole("button", { name: /Engineering Manager/ }).click();
+  // All eight career profiles remain reachable through one select; one view shows at a time.
+  await profileSelect.selectOption("engineering-manager");
   await expect(page.getByRole("heading", { name: "Drills for Engineering Manager" })).toBeVisible();
   await expect(page.getByText("0 of 6 drilled")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Interview Prep Bank for Engineering Manager" })).toBeVisible();
+  await practiceType.getByRole("link", { name: "Prep Bank" }).click();
+  await expect(page).toHaveURL(/\/drills\?view=prep-bank&profile=engineering-manager$/);
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Interview Prep Bank for Engineering Manager" }),
+  ).toBeVisible();
   await expect(page.getByText(/69 questions across 23 competencies/)).toBeVisible();
-  await page.getByRole("button", { name: /AI Engineer/ }).click();
+  await practiceType.getByRole("link", { name: "Practice drills" }).click();
+  await expect(page).toHaveURL(/\/drills\?view=drills&profile=engineering-manager$/);
+  await expect(page.getByRole("heading", { name: "Drills for Engineering Manager" })).toBeVisible();
+
+  await profileSelect.selectOption("ai-engineer");
   await expect(page.getByRole("heading", { name: "Drills for AI Engineer" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" })).toBeVisible();
+  await practiceType.getByRole("link", { name: "Prep Bank" }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+  ).toBeVisible();
   await expect(page.getByText(/66 questions across 22 competencies/)).toBeVisible();
+  await practiceType.getByRole("link", { name: "Practice drills" }).click();
+  await expect(page.getByRole("heading", { name: "Drills for AI Engineer" })).toBeVisible();
 
   // Rate a drill on a different profile, then sign out and back in.
   await page.getByRole("button", { name: "Reveal key points" }).click();
@@ -124,8 +150,13 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await signIn(page);
   await page.goto("/drills");
   await expect(page.getByText("0 of 5 drilled")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Get AI feedback" })).toHaveCount(2);
-  await page.getByRole("navigation", { name: "Career Profile" }).getByRole("button", { name: /AI Engineer/ }).click();
+  await expect(
+    page.locator('section[aria-label="AI answer coach"]:visible').getByRole("button", {
+      name: "Get AI feedback",
+    }),
+  ).toHaveCount(1);
+  await expect(page.locator("#prep-bank")).toBeHidden();
+  await page.getByLabel("Career Profile", { exact: true }).selectOption("ai-engineer");
   await expect(page.getByRole("heading", { name: "Drills for AI Engineer" })).toBeVisible();
   await expect(page.getByText("1 of 5 drilled")).toBeVisible();
   const drillList = page.getByRole("complementary", { name: "Drill list" });
@@ -158,20 +189,23 @@ test("prep bank active practice works without an AI key and persists across relo
   const prepBankCoach = page.locator('#prep-bank section[aria-label="AI answer coach"]');
   const prepBankHeading = (profileName: string) =>
     page.getByRole("heading", { level: 2, name: `Interview Prep Bank for ${profileName}` });
-  const statusGroup = page.getByRole("group", { name: "Filter prep questions by status" });
+  const filterGroup = page.getByRole("group", { name: "Filter prep questions" });
+  const statusSelect = page.getByLabel("Status", { exact: true });
   const questionList = page.getByRole("complementary", { name: "Prep question list" });
   const draftBox = page.getByLabel("Write your answer first (optional)");
+  const practiceType = page.getByRole("navigation", { name: "Practice type" });
 
   const awaitDefaultPrepBankReady = async () => {
     await expect(prepBankHeading(".NET Backend Engineer")).toBeVisible();
-    await expect(statusGroup).toBeVisible();
+    await expect(filterGroup).toBeVisible();
+    await expect(statusSelect).toBeVisible();
     await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
   };
   const assertPersistedPractice = async () => {
     await awaitDefaultPrepBankReady();
     await expect(draftBox).toHaveValue(draftText);
     await expect(page.locator("#prep-bank").getByText("Needs review", { exact: true }).first()).toBeVisible();
-    await page.getByRole("button", { name: "Needs review (1)" }).click();
+    await statusSelect.selectOption("needs-review");
     await page.getByRole("button", { name: "Saved only" }).click();
     await expect(questionList.getByRole("button")).toHaveCount(1);
     await page.getByRole("button", { name: "Reveal model answer" }).click();
@@ -184,8 +218,12 @@ test("prep bank active practice works without an AI key and persists across relo
   };
 
   await signIn(page);
-  await page.goto("/drills");
+  await page.goto("/drills?view=prep-bank");
   await awaitDefaultPrepBankReady();
+  await expect(
+    practiceType.getByRole("link", { name: "Prep Bank" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Reveal model answer" })).toBeVisible();
   await expect(prepBankCoach).toBeVisible();
   await expect(prepBankCoach.getByText("Save your draft, then get AI feedback.")).toBeVisible();
   await expect(prepBankCoach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
@@ -217,7 +255,7 @@ test("prep bank active practice works without an AI key and persists across relo
   const savedToggle = page.locator("#prep-bank").getByRole("button", { name: "Saved", exact: true });
   await expect(savedToggle).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("button", { name: "Needs review (1)" }).click();
+  await statusSelect.selectOption("needs-review");
   await page.getByRole("button", { name: "Saved only" }).click();
   await expect(questionList.getByRole("button")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Saved only" })).toHaveAttribute(
@@ -231,10 +269,10 @@ test("prep bank active practice works without an AI key and persists across relo
   await signOutFromHeader(page);
   await expect(page).toHaveURL(/\/signin$/);
   await signIn(page);
-  await page.goto("/drills");
+  await page.goto("/drills?view=prep-bank");
   await assertPersistedPractice();
 
-  await page.getByRole("button", { name: /^All statuses/ }).click();
+  await statusSelect.selectOption("all");
   await page.getByRole("button", { name: "Saved only" }).click();
   await expect(page.getByRole("button", { name: "Saved only" })).toHaveAttribute(
     "aria-pressed",
@@ -252,10 +290,10 @@ test("prep bank active practice works without an AI key and persists across relo
   );
   await expect(page.getByRole("region", { name: "Model answer" })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Career Profile" }).getByRole("button", { name: /AI Engineer/ }).click();
-  await expect(page.getByRole("heading", { name: "Drills for AI Engineer" })).toBeVisible();
+  const profileSelect = page.getByLabel("Career Profile", { exact: true });
+  await profileSelect.selectOption("ai-engineer");
   await expect(prepBankHeading("AI Engineer")).toBeVisible();
-  await expect(statusGroup).toBeVisible();
+  await expect(statusSelect).toBeVisible();
   await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
   await expect(draftBox).toHaveValue("");
   await expect(prepBankCoach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
@@ -264,7 +302,7 @@ test("prep bank active practice works without an AI key and persists across relo
   expect(errors).toEqual([]);
 });
 
-test("limited-mode accounts see answer coach notices with disabled feedback controls", async ({
+test("limited-mode accounts see compact answer coach notices with disabled feedback controls", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -298,29 +336,38 @@ test("limited-mode accounts see answer coach notices with disabled feedback cont
   await expect(page).toHaveURL("http://localhost:3000/");
   await skipTour(page);
 
-  await page.goto("/drills");
+  await page.goto("/drills?view=drills");
   await expect(page.getByText("0 of 5 drilled")).toBeVisible();
-  await expect(page.getByRole("group", { name: "Filter prep questions by status" })).toBeVisible();
-  await expect(page.getByText("Loading saved AI feedback.")).toHaveCount(0);
-
-  const drillCoach = page.locator('section[aria-label="AI answer coach"]').first();
-  const prepBankCoach = page.locator('#prep-bank section[aria-label="AI answer coach"]');
-  for (const coach of [drillCoach, prepBankCoach]) {
-    await expect(coach).toBeVisible();
-    await expect(coach.getByRole("status")).toContainText(
-      "AI features need your own Gemini API key",
-    );
-    await expect(coach.getByRole("link", { name: "Add Gemini API key" })).toHaveAttribute(
-      "href",
-      "/settings#gemini-key",
-    );
-    await expect(coach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
-  }
-
+  const drillCoach = page.locator('section[aria-label="AI answer coach"]:visible');
+  await expect(drillCoach).toBeVisible();
+  await expect(drillCoach.getByRole("status")).toContainText(
+    "AI features need your own Gemini API key.",
+  );
+  await expect(drillCoach.getByRole("link", { name: "Add Gemini API key" })).toHaveAttribute(
+    "href",
+    "/settings#gemini-key",
+  );
+  await expect(drillCoach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
   const drillDraft = page.getByLabel("Write your answer (optional)");
   await drillDraft.fill("Limited-mode drill draft.");
   await expect(drillCoach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
   await expect(drillDraft).toHaveValue("Limited-mode drill draft.");
+
+  await page.goto("/drills?view=prep-bank");
+  await expect(page.getByRole("group", { name: "Filter prep questions" })).toBeVisible();
+  await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
+  await expect(page.getByText("Loading saved AI feedback.")).toHaveCount(0);
+  const prepBankCoach = page.locator('#prep-bank section[aria-label="AI answer coach"]');
+  await expect(prepBankCoach).toBeVisible();
+  await expect(prepBankCoach.getByRole("status")).toContainText(
+    "AI features need your own Gemini API key.",
+  );
+  await expect(prepBankCoach.getByRole("link", { name: "Add Gemini API key" })).toHaveAttribute(
+    "href",
+    "/settings#gemini-key",
+  );
+  await expect(prepBankCoach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
+
   expect(answerCoachPosts).toEqual([]);
   expect(errors).toEqual([]);
 });

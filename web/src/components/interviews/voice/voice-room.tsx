@@ -631,7 +631,7 @@ export function VoiceRoom({
             </p>
           )}
           {isLive && !snap?.speaking && !snap?.awaitingResponse && (
-            <p className="text-xs text-text-muted">
+            <p className="text-sm text-text-muted">
               Speak your answer, then pause or select Done answering.
             </p>
           )}
