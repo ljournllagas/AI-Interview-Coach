@@ -15,7 +15,7 @@ import { ApiError, userMessage } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { applyFeedback } from "@/lib/coding/feedback";
 import { isSolutionLockedError, loadChallengeSolution } from "@/lib/coding/learning";
-import { codingFailureGuidance, codingStatusSummary } from "@/lib/coding/status";
+import { codingDebugChecklist, codingFailureGuidance, codingStatusSummary } from "@/lib/coding/status";
 import type {
   CodingAttemptHistoryView,
   CodingAttemptView,
@@ -885,7 +885,27 @@ export function CodingLab({
                         </div>
                       )}
                       {result && failureGuidance && (
-                        <p className="text-sm text-text-secondary">{failureGuidance}</p>
+                        <>
+                          <p className="text-sm text-text-secondary">{failureGuidance}</p>
+                          {codingDebugChecklist(result.status).length > 0 && (
+                            <div className="flex flex-col gap-1">
+                              <h4
+                                id={`debug-checklist-${challenge.key}`}
+                                className="font-heading text-sm font-semibold text-text-primary"
+                              >
+                                Debugging checklist
+                              </h4>
+                              <ul
+                                aria-labelledby={`debug-checklist-${challenge.key}`}
+                                className="flex list-disc flex-col gap-1 pl-5 text-sm text-text-secondary"
+                              >
+                                {codingDebugChecklist(result.status).map((item) => (
+                                  <li key={item}>{item}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </>
                       )}
                       {result && (
                         <div className="flex flex-col gap-3">

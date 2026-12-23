@@ -1051,6 +1051,42 @@ describe("CodingLab", () => {
     expect(screen.queryByText(/Compare your output with the examples/)).toBeNull();
   });
 
+  it("shows a debugging checklist under failure guidance for a failed run", async () => {
+    installApiMock(() =>
+      attempt({
+        status: "failed",
+        passedTests: 1,
+        totalTests: 2,
+        tests: [{ name: "hidden-ish name", passed: false, message: "expected 3 got 4" }],
+      }),
+    );
+    render(<CodingLab challenges={challenges} />);
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    expect(
+      await screen.findByRole("heading", { name: "Debugging checklist" }),
+    ).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Debugging checklist" });
+    expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Compare your output with each visible example.",
+      "Test edge cases: empty input, one item, duplicates and the largest values.",
+      "Check the return type and output format.",
+    ]);
+    expect(within(list).queryByText(/hidden-ish name|expected 3 got 4/)).toBeNull();
+    expect(
+      screen.getByText(
+        "Compare your output with the examples and check edge cases, then run the tests again.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("does not show a debugging checklist for a passed run", async () => {
+    installApiMock(() => attempt());
+    render(<CodingLab challenges={challenges} />);
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    await screen.findByText("Time complexity");
+    expect(screen.queryByRole("heading", { name: "Debugging checklist" })).toBeNull();
+  });
+
   it("locks the reference solution before any attempt and reveals only after confirmation", async () => {
     installApiMock(() => {
       throw new Error("unexpected request");
