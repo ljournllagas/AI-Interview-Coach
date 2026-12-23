@@ -66,6 +66,9 @@ public sealed class SettingsTests(ApiFactory factory)
     [InlineData("""{"whatsNewSeenId":"Has-Capitals"}""", "whatsNewSeenId")]
     [InlineData("""{"whatsNewSeenId":"ends-with-newline\n"}""", "whatsNewSeenId")]
     [InlineData("""{"whatsNewSeenId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}""", "whatsNewSeenId")]
+    [InlineData("""{"whatsNewSeenId":"é"}""", "whatsNewSeenId")]
+    [InlineData("""{"whatsNewSeenId":"\ud800"}""", "whatsNewSeenId")]
+    [InlineData("""{"theme":"\ud800"}""", "theme")]
     public async Task Invalid_seen_state_is_400(string json, string field)
     {
         using var host = factory.WithConfig();
@@ -73,8 +76,11 @@ public sealed class SettingsTests(ApiFactory factory)
         await SignInAsync(client);
         var token = await CsrfToken(client);
 
-        var response = await Send(
-            client, HttpMethod.Put, "/api/v1/settings", token, JsonSerializer.Deserialize<JsonElement>(json));
+        // Raw text: an invalid escape would not survive a parse and a second serialization.
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/settings");
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        request.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var body = await ReadJson(response);
@@ -85,35 +91,70 @@ public sealed class SettingsTests(ApiFactory factory)
     public async Task First_tour_seen_time_is_kept()
     {
         await SetSeenStateAsync(null, null);
-        using var host = factory.WithConfig();
-        using var client = Client(host);
-        await SignInAsync(client);
-        var token = await CsrfToken(client);
+        try
+        {
+            using var host = factory.WithConfig();
+            using var client = Client(host);
+            await SignInAsync(client);
+            var token = await CsrfToken(client);
 
-        await Send(client, HttpMethod.Put, "/api/v1/settings", token, new { tourSeen = true });
-        var first = await TourSeenAtAsync();
-        await Send(client, HttpMethod.Put, "/api/v1/settings", token, new { tourSeen = true });
+            var firstPut = await Send(client, HttpMethod.Put, "/api/v1/settings", token, new { tourSeen = true });
+            var first = await TourSeenAtAsync();
+            var secondPut = await Send(client, HttpMethod.Put, "/api/v1/settings", token, new { tourSeen = true });
 
-        Assert.NotNull(first);
-        Assert.Equal(first, await TourSeenAtAsync());
-        await SetSeenStateAsync(null, null);
+            Assert.Equal(HttpStatusCode.OK, firstPut.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, secondPut.StatusCode);
+            Assert.NotNull(first);
+            Assert.Equal(first, await TourSeenAtAsync());
+        }
+        finally
+        {
+            await SetSeenStateAsync(null, null);
+        }
+    }
+
+    [Fact]
+    public async Task Longest_whats_new_id_is_accepted()
+    {
+        try
+        {
+            using var host = factory.WithConfig();
+            using var client = Client(host);
+            await SignInAsync(client);
+            var token = await CsrfToken(client);
+
+            var response = await Send(
+                client, HttpMethod.Put, "/api/v1/settings", token, new { whatsNewSeenId = new string('a', 40) });
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+        finally
+        {
+            await SetSeenStateAsync(null, null);
+        }
     }
 
     [Fact]
     public async Task Export_includes_tour_and_whats_new_state()
     {
         await SetSeenStateAsync(DateTimeOffset.UtcNow, "2026-12-product-tour");
-        using var host = factory.WithConfig();
-        using var client = Client(host);
-        await SignInAsync(client);
+        try
+        {
+            using var host = factory.WithConfig();
+            using var client = Client(host);
+            await SignInAsync(client);
 
-        var export = await ReadJson(
-            await client.GetAsync("/api/v1/account/export", TestContext.Current.CancellationToken));
+            var export = await ReadJson(
+                await client.GetAsync("/api/v1/account/export", TestContext.Current.CancellationToken));
 
-        var settings = export.GetProperty("settings");
-        Assert.Equal("2026-12-product-tour", settings.GetProperty("whatsNewSeenId").GetString());
-        Assert.Equal(JsonValueKind.String, settings.GetProperty("tourSeenAt").ValueKind);
-        await SetSeenStateAsync(null, null);
+            var settings = export.GetProperty("settings");
+            Assert.Equal("2026-12-product-tour", settings.GetProperty("whatsNewSeenId").GetString());
+            Assert.Equal(JsonValueKind.String, settings.GetProperty("tourSeenAt").ValueKind);
+        }
+        finally
+        {
+            await SetSeenStateAsync(null, null);
+        }
     }
 
     private async Task<DateTimeOffset?> TourSeenAtAsync()

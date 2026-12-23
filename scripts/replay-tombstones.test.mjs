@@ -291,7 +291,7 @@ test('buildReplaySql resets all data with exact reservation accounting and retai
     assert.equal(sql.includes(`DELETE FROM ${retained}`), false, `must retain ${retained}`);
   }
 
-  assert.match(sql, /UPDATE developer_profile\s+SET display_name = NULL,\s+current_role = NULL,\s+years_experience = NULL,\s+default_target_level = NULL,\s+updated_at = now\(\)\s+WHERE user_id = '00000000-0000-0000-0000-000000000001';/);
+  assert.match(sql, /UPDATE developer_profile\s+SET display_name = NULL,\s+"current_role" = NULL,\s+years_experience = NULL,\s+default_target_level = NULL,\s+updated_at = now\(\)\s+WHERE user_id = '00000000-0000-0000-0000-000000000001';/);
   assert.match(sql, /UPDATE app_settings\s+SET theme_preference = 'system',\s+monthly_budget_php = 1000,\s+default_duration_minutes = 30,\s+ai_consent_at = NULL,\s+ai_consent_version = NULL,\s+ai_consent_withdrawn_at = NULL,\s+voice_consent_at = NULL,\s+voice_consent_version = NULL,\s+voice_consent_withdrawn_at = NULL,\s+tour_seen_at = NULL,\s+whats_new_seen_id = NULL,\s+updated_at = now\(\)\s+WHERE user_id = '00000000-0000-0000-0000-000000000001';/);
 
   assert.match(sql, /INSERT INTO deletion_tombstones/);

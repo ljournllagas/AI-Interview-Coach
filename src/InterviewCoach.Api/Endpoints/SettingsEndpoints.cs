@@ -51,7 +51,7 @@ public static class SettingsEndpoints
         }
 
         if (body.TryGetProperty("theme", out var theme)
-            && (theme.ValueKind != JsonValueKind.String || !Themes.Contains(theme.GetString()!)))
+            && (ReadText(theme) is not { } themeValue || !Themes.Contains(themeValue)))
         {
             errors["theme"] = ["Theme must be light, dark or system."];
         }
@@ -78,7 +78,7 @@ public static class SettingsEndpoints
         }
 
         if (body.TryGetProperty("whatsNewSeenId", out var whatsNewSeenId)
-            && (whatsNewSeenId.ValueKind != JsonValueKind.String || !IsUpdateId(whatsNewSeenId.GetString()!)))
+            && (ReadText(whatsNewSeenId) is not { } updateId || !IsUpdateId(updateId)))
         {
             errors["whatsNewSeenId"] = ["Send an update id of 1 to 40 lowercase letters, digits or hyphens."];
         }
@@ -89,6 +89,21 @@ public static class SettingsEndpoints
         }
 
         return Results.Ok(await settings.UpdateAsync(body, cancellationToken));
+    }
+
+    /// <summary>The string value, or null for another JSON type or an invalid escape such as "\ud800".</summary>
+    private static string? ReadText(JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.String) return null;
+
+        try
+        {
+            return value.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static bool IsUpdateId(string value) =>

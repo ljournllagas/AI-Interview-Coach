@@ -69,8 +69,19 @@ branch, `backups/postgres/` or `deletion-ledger/`.
       pg_restore --no-owner --no-privileges --dbname "$RESTORE_DATABASE_URL" ./20261217T030000Z.dump
       ```
 
-- [ ] Confirm `pg_restore` exited zero and the restored database migrated cleanly (no restore
-      errors in the log).
+- [ ] Confirm `pg_restore` exited zero (no restore errors in the log).
+- [ ] Apply the current migrations, from a checkout of the release that is in production. The
+      replay in section 3 fails on a dump that is older than the last migration.
+      `RESTORE_DATABASE_URL_NPGSQL` is the same connection in the
+      `Host=…;Database=…;Username=…;Password=…;SSL Mode=Require` form:
+
+      ```bash
+      dotnet tool restore
+      dotnet ef database update --project src/InterviewCoach.Infrastructure \
+        --startup-project src/InterviewCoach.Api --connection "$RESTORE_DATABASE_URL_NPGSQL"
+      ```
+
+- [ ] Confirm that the command exited zero.
 
 ## 3. Replay deletion tombstones and resume reconciliation
 

@@ -341,7 +341,7 @@ DELETE FROM user_gemini_api_keys WHERE user_id = ${user};
 
 UPDATE developer_profile
 SET display_name = NULL,
-    current_role = NULL,
+    "current_role" = NULL,
     years_experience = NULL,
     default_target_level = NULL,
     updated_at = now()

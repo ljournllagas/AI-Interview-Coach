@@ -180,7 +180,7 @@ Do not run production deployment while an interview is active. Before deployment
 ### Database restore
 
 Order: freeze writes → pick a valid dump → restore to a new Neon branch/database →
-run the tombstone replay → verify → point the API at the restored database → reopen.
+apply the current migrations → run the tombstone replay → verify → point the API at the restored database → reopen.
 The recurring six-month drill is in `docs/runbooks/restore-drill.md`.
 
 1. Freeze app writes and disable production access (stop/scale the API to zero or block the
@@ -199,7 +199,18 @@ The recurring six-month drill is in `docs/runbooks/restore-drill.md`.
    pg_restore --no-owner --no-privileges --dbname "$RESTORE_DATABASE_URL" ./20261217T030000Z.dump
    ```
 
-4. Replay deletions recorded after the backup. The replay script needs Node 24, `psql` and
+4. Apply the current migrations to the restored database, from a checkout of the release that is
+   in production. The replay script writes to current columns, so it fails on a dump that is
+   older than the last migration. This needs the .NET SDK. `RESTORE_DATABASE_URL_NPGSQL` is the
+   same connection in the `Host=…;Database=…;Username=…;Password=…;SSL Mode=Require` form:
+
+   ```bash
+   dotnet tool restore
+   dotnet ef database update --project src/InterviewCoach.Infrastructure \
+     --startup-project src/InterviewCoach.Api --connection "$RESTORE_DATABASE_URL_NPGSQL"
+   ```
+
+5. Replay deletions recorded after the backup. The replay script needs Node 24, `psql` and
    `aws` on `PATH`, plus this environment block (direct connection to the restored database,
    R2 bucket and a token with list/read on `deletion-ledger/` and list/read/delete on
    `resumes/`; the dedicated backup token is bucket-wide Object Read & Write and works because
@@ -235,14 +246,14 @@ The recurring six-month drill is in `docs/runbooks/restore-drill.md`.
    `--prune-orphan-resumes` deletes `resumes/` objects not referenced by the restored
    `resume_versions` rows.
 
-5. Verify row counts, the latest interview timestamp, deletion tombstone expectations and R2
+6. Verify row counts, the latest interview timestamp, deletion tombstone expectations and R2
    object references (see `docs/runbooks/restore-drill.md` for the query list).
-6. Run health checks (`/health/live`, `/health/ready`) and critical read/write smoke tests
+7. Run health checks (`/health/live`, `/health/ready`) and critical read/write smoke tests
    (sign-in, read lists, create/delete a document) against the restored database.
-7. Point the API at the restored database (update its `ConnectionStrings__Postgres` secret and
+8. Point the API at the restored database (update its `ConnectionStrings__Postgres` secret and
    redeploy, or switch the connection string to the new Neon branch), then reopen application
    access.
-8. Record the recovery start/end time, the dump timestamp used and the data-loss window.
+9. Record the recovery start/end time, the dump timestamp used and the data-loss window.
 
 Post-backup data-loss window: writes and uploads after the dump timestamp are lost unless
 recorded in the deletion ledger — the replay restores deletions, not new or edited rows.
