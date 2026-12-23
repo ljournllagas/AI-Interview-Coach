@@ -650,7 +650,7 @@ export function CareerProfileExplorer({
                     const expectation = competency.levelExpectations?.[selectedLevel]?.trim();
 
                     return (
-                      <Card key={competency.key}>
+                      <Card key={competency.key} className="gap-0 py-0">
                         <details
                           name={`competency-${detail.key}`}
                           open={group.category === groups[0]?.category && index === 0}
@@ -670,7 +670,7 @@ export function CareerProfileExplorer({
                               {formatWeight(competency.coverageWeight)}
                             </StatusPill>
                           </summary>
-                          <CardContent className="flex flex-col gap-3 pb-4">
+                          <CardContent className="flex flex-col gap-3 pb-(--card-spacing)">
                             <p className="text-sm leading-relaxed text-text-secondary">
                               {competency.description}
                             </p>
@@ -695,12 +695,12 @@ export function CareerProfileExplorer({
                               </LinkButton>
                               <LinkButton
                                 href={competencyHubHref(detail.key, competency.key)}
-                                aria-label={`Open learning hub for ${competency.displayName}`}
+                                aria-label={`Open competency hub for ${competency.displayName}`}
                                 variant="outline"
                                 size="sm"
                               >
                                 <Library aria-hidden className="size-4" />
-                                Learning hub
+                                Open competency hub
                               </LinkButton>
                             </div>
                             <div className="flex flex-col gap-1 rounded-field bg-background/60 p-3">

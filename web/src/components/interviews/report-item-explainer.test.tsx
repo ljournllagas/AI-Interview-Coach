@@ -75,6 +75,11 @@ describe("ReportItemExplainer", () => {
     expect(screen.queryByRole("button", { name: new RegExp(`^Explain this simply for`) })).toBeNull();
     expect(requestMock).not.toHaveBeenCalled();
     expect(button.parentElement?.className).toContain("print:hidden");
+    expect(button.className).toContain("min-h-11");
+    expect(button.className).toContain("text-primary");
+    expect(button.className).not.toContain("border-border-control");
+    expect(button.querySelector("svg")).toBeTruthy();
+    expect(button.querySelector("svg")?.classList.contains("rotate-90")).toBe(false);
   });
 
   it("opens the controlled panel without making a request", () => {
@@ -84,6 +89,7 @@ describe("ReportItemExplainer", () => {
     fireEvent.click(button);
 
     expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.querySelector("svg")?.classList.contains("rotate-90")).toBe(true);
     const panelId = button.getAttribute("aria-controls");
     expect(panelId).toBeTruthy();
     const panel = document.getElementById(panelId!);

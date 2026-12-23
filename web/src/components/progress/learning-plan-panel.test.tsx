@@ -176,15 +176,20 @@ describe("LearningPlanPanel", () => {
 
     expect(screen.getAllByText("Next best action")).toHaveLength(1);
     expect(screen.getByText("Review due — practice this competency again.")).toBeTruthy();
-    expect(screen.getByText("Mastery 80/100")).toBeTruthy();
-    expect(
-      screen.getByText("Evidence: 3 · 1 interview, 1 drill, 1 Coding Lab attempt"),
-    ).toBeTruthy();
+    const mastery = screen.getByText("Mastery 80/100");
+    const evidence = screen.getByText(
+      "Evidence: 3 · 1 interview, 1 drill, 1 Coding Lab attempt",
+    );
+    const lastPracticed = screen.getByText(/Last practiced/);
+    const reviewDue = screen.getByText("Review due");
+    const metadataRow = mastery.parentElement as HTMLElement;
+    expect(metadataRow.className).toContain("flex-wrap");
+    expect(evidence.parentElement).toBe(metadataRow);
+    expect(lastPracticed.parentElement?.parentElement).toBe(metadataRow);
+    expect(reviewDue.parentElement).toBe(lastPracticed.parentElement);
     expect(
       screen.getByText("No evidence yet — practice or study this topic to start."),
     ).toBeTruthy();
-    expect(screen.getByText(/Last practiced/)).toBeTruthy();
-    expect(screen.getByText("Review due")).toBeTruthy();
     expect(screen.getByText("Not started")).toBeTruthy();
     expect(screen.getAllByText("Proficient")).toHaveLength(1);
     const practices = screen.getAllByRole("link", { name: /with a learning interview/ });

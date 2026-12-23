@@ -34,6 +34,7 @@ import { userMessage } from "@/lib/api/errors";
 import { competencyHubHref } from "@/lib/career-profiles/links";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import { scoreBand } from "@/lib/interviews/score-band";
 import {
   buildStudyPrompt,
@@ -211,6 +212,8 @@ export function ReportView({
       };
     }
   }
+
+  const initialOpenQuestionIndex = weakestEvaluation?.index ?? 0;
 
   const focusQuestion = (turnId: string) => {
     const target = revealSection(`review-${turnId}`);
@@ -528,6 +531,323 @@ export function ReportView({
             </Card>
           </div>
 
+          <div id="report-plan" className="grid scroll-mt-32 gap-4 md:grid-cols-2 xl:scroll-mt-24">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle2 aria-hidden className="size-4 text-success" />
+                  Strengths
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="flex flex-col gap-2 text-sm text-text-secondary">
+                  {reportDocument.strengths.map((strength) => (
+                    <li key={strength} className="flex gap-2">
+                      <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-success" />
+                      {strength}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <AlertTriangle aria-hidden className="size-4 text-warning" />
+                  Priority improvements
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="flex flex-col gap-2 text-sm text-text-secondary">
+                  {reportDocument.weaknesses.map((weakness, index) => (
+                    <li key={`${index}-${weakness}`} className="flex gap-2">
+                      <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />
+                      {hasSubstance(weakness) ? (
+                        <div className="flex min-w-0 flex-col gap-2">
+                          <span className="text-pretty">{weakness}</span>
+                          {report?.status === "completed" && (
+                            <ReportItemExplainer
+                              key={`${report.id}-priority-${index}`}
+                              interviewId={interview.id}
+                              item={{ itemKind: "priority_improvement", itemIndex: index }}
+                              sourceLabel={`priority improvement ${index + 1}`}
+                            />
+                          )}
+                        </div>
+                      ) : (
+                        weakness
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
+
+          {report != null && report.evaluations.length > 0 && (
+            <Card id="report-questions" className="scroll-mt-32 xl:scroll-mt-24">
+              <CardHeader>
+                <CardTitle>Per-question review</CardTitle>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
+                  <span className="text-xs text-text-muted">Jump to</span>
+                  {report.evaluations.map((evaluation) => (
+                    <a
+                      key={evaluation.turnId}
+                      href={`#review-${evaluation.turnId}`}
+                      onClick={() => revealSection(`review-${evaluation.turnId}`)}
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border px-2.5 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+                    >
+                      Question {evaluation.sequence}
+                    </a>
+                  ))}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {drillError && (
+                  <p
+                    role="alert"
+                    className="mb-3 rounded-field border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
+                  >
+                    {drillError}
+                  </p>
+                )}
+                <ul className="flex flex-col">
+                  {report.evaluations.map((evaluation, index) => {
+                    const answer = turns.find((turn) => turn.id === evaluation.turnId)?.answer;
+                    const hints = hintsByTurn.get(evaluation.turnId);
+                    const hasScores = evaluation.dimensions.length > 0;
+                    return (
+                      <li
+                        key={evaluation.turnId}
+                        id={`review-${evaluation.turnId}`}
+                        tabIndex={-1}
+                        className="scroll-mt-32 border-t border-border py-4 outline-none first:border-t-0 first:pt-0 last:pb-0 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:scroll-mt-24"
+                      >
+                        <details open={index === initialOpenQuestionIndex} className="group">
+                          <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+                            <span className="flex min-w-0 flex-col gap-1">
+                              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted">
+                                <span>Question {evaluation.sequence}</span>
+                                <span aria-hidden>·</span>
+                                <span>Judged at {levelLabel(evaluation.judgedLevel)}</span>
+                                {evaluation.isHinted && (
+                                  <>
+                                    <span aria-hidden>·</span>
+                                    <span className="rounded-full bg-surface px-2 py-0.5 font-medium text-text-secondary ring-1 ring-border">
+                                      Hinted
+                                    </span>
+                                  </>
+                                )}
+                              </span>
+                              <span className="font-medium text-pretty text-text-primary">
+                                {renderInlineCode(evaluation.question)}
+                              </span>
+                              {hasScores && (
+                                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-text-secondary">
+                                  {evaluation.dimensions.map((dimension, dimensionIndex) => (
+                                    <Fragment key={dimension.key}>
+                                      {dimensionIndex > 0 && <span aria-hidden>·</span>}
+                                      <span>
+                                        {`${dimension.displayName} ${scoreLabel(dimension.score, dimension.assessed)}`}
+                                      </span>
+                                    </Fragment>
+                                  ))}
+                                </span>
+                              )}
+                            </span>
+                            <ChevronDown
+                              aria-hidden
+                              className="mt-1 size-4 shrink-0 text-text-muted transition-transform group-open:rotate-180"
+                            />
+                          </summary>
+                          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+                            <div className="flex flex-col gap-4">
+                              {evaluation.isHinted && hints && hints.length > 0 && (
+                                <section className="flex flex-col gap-2 rounded-tile border border-border bg-background/60 px-3 py-2.5">
+                                  <h3 className="font-heading text-sm font-semibold text-text-primary">
+                                    Hints used
+                                  </h3>
+                                  <HintExchange hints={hints} />
+                                </section>
+                              )}
+                              {answer && (
+                                <blockquote className="flex flex-col gap-1 rounded-tile border border-border bg-background/60 px-3 py-2.5">
+                                  <span className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
+                                    Your answer
+                                  </span>
+                                  <p className="text-sm leading-relaxed text-pretty text-text-primary">
+                                    {answer}
+                                  </p>
+                                </blockquote>
+                              )}
+                            </div>
+                            <div className="flex flex-col gap-4">
+                              {evaluation.strengths.length > 0 && (
+                                <section className="flex flex-col gap-1.5">
+                                  <h3 className="font-heading text-sm font-semibold text-success">
+                                    What worked
+                                  </h3>
+                                  <ul className="flex flex-col gap-1 text-sm text-text-secondary">
+                                    {evaluation.strengths.map((strength) => (
+                                      <li key={strength} className="flex gap-2">
+                                        <span
+                                          aria-hidden
+                                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-success"
+                                        />
+                                        <span className="text-pretty">{strength}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </section>
+                              )}
+                              {evaluation.weaknesses.length > 0 && (
+                                <section className="flex flex-col gap-1.5">
+                                  <h3 className="font-heading text-sm font-semibold text-warning">
+                                    What to improve
+                                  </h3>
+                                  <ul className="flex flex-col gap-1 text-sm text-text-secondary">
+                                    {evaluation.weaknesses.map((weakness, index) => (
+                                      <li key={`${index}-${weakness}`} className="flex gap-2">
+                                        <span
+                                          aria-hidden
+                                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
+                                        />
+                                        {hasSubstance(weakness) ? (
+                                          <div className="flex min-w-0 flex-col gap-2">
+                                            <span className="text-pretty">{weakness}</span>
+                                            {report?.status === "completed" && (
+                                              <ReportItemExplainer
+                                                key={`${report.id}-turn-${evaluation.turnId}-improvement-${index}`}
+                                                interviewId={interview.id}
+                                                item={{
+                                                  itemKind: "turn_improvement",
+                                                  turnId: evaluation.turnId,
+                                                  itemIndex: index,
+                                                }}
+                                                sourceLabel={`question ${evaluation.sequence}, improvement ${index + 1}`}
+                                              />
+                                            )}
+                                          </div>
+                                        ) : (
+                                          <span className="text-pretty">{weakness}</span>
+                                        )}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </section>
+                              )}
+                              {hasSubstance(evaluation.improvedAnswer) && (
+                                <>
+                                  <section className="flex flex-col gap-1.5 rounded-tile border border-primary/25 bg-primary-subtle px-3 py-2.5">
+                                    <h3 className="font-heading text-sm font-semibold text-primary">
+                                      Stronger answer
+                                    </h3>
+                                    <p className="text-sm leading-relaxed text-pretty text-text-primary">
+                                      {evaluation.improvedAnswer}
+                                    </p>
+                                    {report?.status === "completed" && (
+                                      <ReportItemExplainer
+                                        key={`${report.id}-turn-${evaluation.turnId}-stronger`}
+                                        interviewId={interview.id}
+                                        item={{
+                                          itemKind: "stronger_answer",
+                                          turnId: evaluation.turnId,
+                                        }}
+                                        sourceLabel={`question ${evaluation.sequence}, stronger answer`}
+                                      />
+                                    )}
+                                  </section>
+                                  {hasSubstance(answer) && (
+                                    <AnswerDiffView
+                                      original={answer}
+                                      stronger={evaluation.improvedAnswer}
+                                    />
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          {hasScores && (
+                            <ul
+                              aria-label="Dimension scores"
+                              className="mt-4 grid gap-2 lg:grid-cols-2 lg:gap-3"
+                            >
+                              {evaluation.dimensions.map((dimension) => (
+                                <li
+                                  key={dimension.key}
+                                  className="flex flex-col gap-1.5 rounded-tile border border-border px-3 py-2.5"
+                                >
+                                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                                    <span className="text-sm font-medium text-text-primary">
+                                      {dimension.displayName}
+                                    </span>
+                                    <span className="text-sm font-semibold text-text-primary tabular-nums">
+                                      {scoreLabel(dimension.score, dimension.assessed)}
+                                    </span>
+                                  </div>
+                                  {dimension.assessed && dimension.score !== null && (
+                                    <ScoreBar value={dimension.score} />
+                                  )}
+                                  {dimension.evidence !== "" && (
+                                    <p className="text-sm text-pretty text-text-secondary">
+                                      {dimension.evidence}
+                                    </p>
+                                  )}
+                                  {dimension.assessed && dimension.score !== null && (
+                                    <RubricBandExplainer
+                                      rubric={rubric}
+                                      dimensionKey={dimension.key}
+                                      displayName={dimension.displayName}
+                                      score={dimension.score}
+                                    />
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {report?.status === "completed" && (
+                            <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                              {canStudyHub(evaluation.competencyKey) && (
+                                <Link
+                                  href={competencyHubHref(
+                                    interview.careerProfileKey,
+                                    evaluation.competencyKey,
+                                  )}
+                                  aria-label={`Study this gap: ${competencyName(evaluation.competencyKey)}`}
+                                  className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary print:hidden"
+                                >
+                                  Study this gap
+                                </Link>
+                              )}
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="w-fit print:hidden"
+                                disabled={drillBusyTurnId !== null}
+                                aria-busy={drillBusyTurnId === evaluation.turnId}
+                                onClick={() => void startPracticeDrill(evaluation.turnId)}
+                              >
+                                {drillBusyTurnId === evaluation.turnId ? (
+                                  <>
+                                    <Loader2 aria-hidden className="animate-spin" />
+                                    Starting…
+                                  </>
+                                ) : (
+                                  "Re-answer this question"
+                                )}
+                              </Button>
+                            </div>
+                          )}
+                        </details>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+
           <Card id="report-dimensions" className="scroll-mt-32 xl:scroll-mt-24">
             <CardHeader>
               <CardTitle>Dimensions</CardTitle>
@@ -724,60 +1044,6 @@ export function ReportView({
             </Card>
           )}
 
-          <div id="report-plan" className="grid scroll-mt-32 gap-4 md:grid-cols-2 xl:scroll-mt-24">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CheckCircle2 aria-hidden className="size-4 text-success" />
-                  Strengths
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="flex flex-col gap-2 text-sm text-text-secondary">
-                  {reportDocument.strengths.map((strength) => (
-                    <li key={strength} className="flex gap-2">
-                      <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-success" />
-                      {strength}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <AlertTriangle aria-hidden className="size-4 text-warning" />
-                  Priority improvements
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="flex flex-col gap-2 text-sm text-text-secondary">
-                  {reportDocument.weaknesses.map((weakness, index) => (
-                    <li key={`${index}-${weakness}`} className="flex gap-2">
-                      <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />
-                      {hasSubstance(weakness) ? (
-                        <div className="flex min-w-0 flex-col gap-2">
-                          <span className="text-pretty">{weakness}</span>
-                          {report?.status === "completed" && (
-                            <ReportItemExplainer
-                              key={`${report.id}-priority-${index}`}
-                              interviewId={interview.id}
-                              item={{ itemKind: "priority_improvement", itemIndex: index }}
-                              sourceLabel={`priority improvement ${index + 1}`}
-                            />
-                          )}
-                        </div>
-                      ) : (
-                        weakness
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          </div>
-
           <div
             className={
               studyPrompt ? "grid items-start gap-4 xl:grid-cols-2 print:block" : undefined
@@ -852,268 +1118,6 @@ export function ReportView({
             )}
           </div>
 
-          {report != null && report.evaluations.length > 0 && (
-            <Card id="report-questions" className="scroll-mt-32 xl:scroll-mt-24">
-              <CardHeader>
-                <CardTitle>Per-question review</CardTitle>
-                <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
-                  <span className="text-xs text-text-muted">Jump to</span>
-                  {report.evaluations.map((evaluation) => (
-                    <a
-                      key={evaluation.turnId}
-                      href={`#review-${evaluation.turnId}`}
-                      onClick={() => revealSection(`review-${evaluation.turnId}`)}
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border px-2.5 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
-                    >
-                      Question {evaluation.sequence}
-                    </a>
-                  ))}
-                </div>
-              </CardHeader>
-              <CardContent>
-                {drillError && (
-                  <p
-                    role="alert"
-                    className="mb-3 rounded-field border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger dark:border-danger/50 dark:bg-danger/10"
-                  >
-                    {drillError}
-                  </p>
-                )}
-                <ul className="flex flex-col">
-                  {report.evaluations.map((evaluation, index) => {
-                    const answer = turns.find((turn) => turn.id === evaluation.turnId)?.answer;
-                    const hints = hintsByTurn.get(evaluation.turnId);
-                    const hasScores = evaluation.dimensions.length > 0;
-                    return (
-                      <li
-                        key={evaluation.turnId}
-                        id={`review-${evaluation.turnId}`}
-                        tabIndex={-1}
-                        className="scroll-mt-32 border-t border-border py-4 outline-none first:border-t-0 first:pt-0 last:pb-0 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:scroll-mt-24"
-                      >
-                        <details open={index === 0} className="group">
-                          <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
-                            <span className="flex min-w-0 flex-col gap-1">
-                              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted">
-                                <span>Question {evaluation.sequence}</span>
-                                <span aria-hidden>·</span>
-                                <span>Judged at {levelLabel(evaluation.judgedLevel)}</span>
-                                {evaluation.isHinted && (
-                                  <>
-                                    <span aria-hidden>·</span>
-                                    <span className="rounded-full bg-surface px-2 py-0.5 font-medium text-text-secondary ring-1 ring-border">
-                                      Hinted
-                                    </span>
-                                  </>
-                                )}
-                              </span>
-                              <span className="font-medium text-pretty text-text-primary">
-                                {evaluation.question}
-                              </span>
-                              {hasScores && (
-                                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-text-secondary">
-                                  {evaluation.dimensions.map((dimension, dimensionIndex) => (
-                                    <Fragment key={dimension.key}>
-                                      {dimensionIndex > 0 && <span aria-hidden>·</span>}
-                                      <span>
-                                        {`${dimension.displayName} ${scoreLabel(dimension.score, dimension.assessed)}`}
-                                      </span>
-                                    </Fragment>
-                                  ))}
-                                </span>
-                              )}
-                            </span>
-                            <ChevronDown
-                              aria-hidden
-                              className="mt-1 size-4 shrink-0 text-text-muted transition-transform group-open:rotate-180"
-                            />
-                          </summary>
-                          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-                            <div className="flex flex-col gap-4">
-                              {evaluation.isHinted && hints && hints.length > 0 && (
-                                <section className="flex flex-col gap-2 rounded-tile border border-border bg-background/60 px-3 py-2.5">
-                                  <h3 className="font-heading text-sm font-semibold text-text-primary">
-                                    Hints used
-                                  </h3>
-                                  <HintExchange hints={hints} />
-                                </section>
-                              )}
-                              {answer && (
-                                <blockquote className="flex flex-col gap-1 rounded-tile border border-border bg-background/60 px-3 py-2.5">
-                                  <span className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
-                                    Your answer
-                                  </span>
-                                  <p className="text-sm leading-relaxed text-pretty text-text-primary">
-                                    {answer}
-                                  </p>
-                                </blockquote>
-                              )}
-                              {hasScores && (
-                                <ul
-                                  aria-label="Dimension scores"
-                                  className="flex flex-col divide-y divide-border rounded-tile border border-border"
-                                >
-                                  {evaluation.dimensions.map((dimension) => (
-                                    <li
-                                      key={dimension.key}
-                                      className="flex flex-col gap-1.5 px-3 py-2.5"
-                                    >
-                                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                                        <span className="text-sm font-medium text-text-primary">
-                                          {dimension.displayName}
-                                        </span>
-                                        <span className="text-sm font-semibold text-text-primary tabular-nums">
-                                          {scoreLabel(dimension.score, dimension.assessed)}
-                                        </span>
-                                      </div>
-                                      {dimension.assessed && dimension.score !== null && (
-                                        <ScoreBar value={dimension.score} />
-                                      )}
-                                      {dimension.evidence !== "" && (
-                                        <p className="text-sm text-pretty text-text-secondary">
-                                          {dimension.evidence}
-                                        </p>
-                                      )}
-                                      {dimension.assessed && dimension.score !== null && (
-                                        <RubricBandExplainer
-                                          rubric={rubric}
-                                          dimensionKey={dimension.key}
-                                          displayName={dimension.displayName}
-                                          score={dimension.score}
-                                        />
-                                      )}
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-                            <div className="flex flex-col gap-4">
-                              {evaluation.strengths.length > 0 && (
-                                <section className="flex flex-col gap-1.5">
-                                  <h3 className="font-heading text-sm font-semibold text-success">
-                                    What worked
-                                  </h3>
-                                  <ul className="flex flex-col gap-1 text-sm text-text-secondary">
-                                    {evaluation.strengths.map((strength) => (
-                                      <li key={strength} className="flex gap-2">
-                                        <span
-                                          aria-hidden
-                                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-success"
-                                        />
-                                        <span className="text-pretty">{strength}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </section>
-                              )}
-                              {evaluation.weaknesses.length > 0 && (
-                                <section className="flex flex-col gap-1.5">
-                                  <h3 className="font-heading text-sm font-semibold text-warning">
-                                    What to improve
-                                  </h3>
-                                  <ul className="flex flex-col gap-1 text-sm text-text-secondary">
-                                    {evaluation.weaknesses.map((weakness, index) => (
-                                      <li key={`${index}-${weakness}`} className="flex gap-2">
-                                        <span
-                                          aria-hidden
-                                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
-                                        />
-                                        {hasSubstance(weakness) ? (
-                                          <div className="flex min-w-0 flex-col gap-2">
-                                            <span className="text-pretty">{weakness}</span>
-                                            {report?.status === "completed" && (
-                                              <ReportItemExplainer
-                                                key={`${report.id}-turn-${evaluation.turnId}-improvement-${index}`}
-                                                interviewId={interview.id}
-                                                item={{
-                                                  itemKind: "turn_improvement",
-                                                  turnId: evaluation.turnId,
-                                                  itemIndex: index,
-                                                }}
-                                                sourceLabel={`question ${evaluation.sequence}, improvement ${index + 1}`}
-                                              />
-                                            )}
-                                          </div>
-                                        ) : (
-                                          <span className="text-pretty">{weakness}</span>
-                                        )}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </section>
-                              )}
-                              {hasSubstance(evaluation.improvedAnswer) && (
-                                <>
-                                  <section className="flex flex-col gap-1.5 rounded-tile border border-primary/25 bg-primary-subtle px-3 py-2.5">
-                                    <h3 className="font-heading text-sm font-semibold text-primary">
-                                      Stronger answer
-                                    </h3>
-                                    <p className="text-sm leading-relaxed text-pretty text-text-primary">
-                                      {evaluation.improvedAnswer}
-                                    </p>
-                                    {report?.status === "completed" && (
-                                      <ReportItemExplainer
-                                        key={`${report.id}-turn-${evaluation.turnId}-stronger`}
-                                        interviewId={interview.id}
-                                        item={{
-                                          itemKind: "stronger_answer",
-                                          turnId: evaluation.turnId,
-                                        }}
-                                        sourceLabel={`question ${evaluation.sequence}, stronger answer`}
-                                      />
-                                    )}
-                                  </section>
-                                  {hasSubstance(answer) && (
-                                    <AnswerDiffView
-                                      original={answer}
-                                      stronger={evaluation.improvedAnswer}
-                                    />
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          </div>
-                          {report?.status === "completed" && (
-                            <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-                              {canStudyHub(evaluation.competencyKey) && (
-                                <Link
-                                  href={competencyHubHref(
-                                    interview.careerProfileKey,
-                                    evaluation.competencyKey,
-                                  )}
-                                  aria-label={`Study this gap: ${competencyName(evaluation.competencyKey)}`}
-                                  className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary print:hidden"
-                                >
-                                  Study this gap
-                                </Link>
-                              )}
-                              <Button
-                                type="button"
-                                variant="outline"
-                                className="w-fit print:hidden"
-                                disabled={drillBusyTurnId !== null}
-                                aria-busy={drillBusyTurnId === evaluation.turnId}
-                                onClick={() => void startPracticeDrill(evaluation.turnId)}
-                              >
-                                {drillBusyTurnId === evaluation.turnId ? (
-                                  <>
-                                    <Loader2 aria-hidden className="animate-spin" />
-                                    Starting…
-                                  </>
-                                ) : (
-                                  "Re-answer this question"
-                                )}
-                              </Button>
-                            </div>
-                          )}
-                        </details>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
         </>
       )}
 

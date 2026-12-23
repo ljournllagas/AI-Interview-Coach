@@ -553,17 +553,18 @@ export function CodingLab({
   const selectedProfileName = profileDisplayName(profileFilter);
   const preparation = profilePresentation(profileFilter);
   const PreparationIcon = preparation.icon;
+  const limitedNotice = aiBlocked ? (
+    <AiUnavailableNotice
+      feature="coding"
+      actionVariant="outline"
+      showAction={profileChallenges.length > 0}
+      compact
+    />
+  ) : null;
 
   return (
     <div className="flex flex-col gap-5">
-      {aiBlocked && (
-        <AiUnavailableNotice
-          feature="coding"
-          actionVariant="outline"
-          showAction={profileChallenges.length > 0}
-          compact
-        />
-      )}
+      {profileChallenges.length === 0 && limitedNotice}
       {!aiBlocked && <AiTierNotice />}
       {activeJobContext && (
         <p className="flex min-w-0 flex-wrap items-center gap-1 rounded-tile border border-border p-3 text-sm text-text-secondary">
@@ -1229,6 +1230,7 @@ export function CodingLab({
           </Card>
         )
       )}
+      {profileChallenges.length > 0 && limitedNotice}
     </div>
   );
 }

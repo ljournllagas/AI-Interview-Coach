@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { formatManilaDate } from "@/lib/dates";
+import { renderInlineCode, stripInlineCodeDelimiters } from "@/lib/glossary/inline-code";
 import type {
   StudyCitation,
   StudyExplainBackAttemptView,
@@ -336,7 +337,9 @@ function ExplainBackPrompt({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: clipTitleUtf16(`Explain it back: ${prompt.prompt}`),
+            title: clipTitleUtf16(
+              `Explain it back: ${stripInlineCodeDelimiters(prompt.prompt)}`,
+            ),
             bodyMarkdown: trimmedAnswer,
           }),
         },
@@ -393,7 +396,7 @@ function ExplainBackPrompt({
       <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
         {`Prompt ${index}`}
       </p>
-      <p className="text-sm text-text-primary">{prompt.prompt}</p>
+      <p className="text-sm text-text-primary">{renderInlineCode(prompt.prompt)}</p>
       <label htmlFor={answerId} className="text-xs font-medium text-text-secondary">
         Your explanation
       </label>

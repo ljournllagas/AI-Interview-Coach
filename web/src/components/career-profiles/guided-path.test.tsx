@@ -133,6 +133,46 @@ describe("GuidedPath", () => {
     }
   });
 
+  it("lays each step out as one row from lg with the step left and links right", () => {
+    renderPath();
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    const list = screen.getByRole("list", { name: "Guided competency path steps" });
+    const steps = within(list).getAllByRole("listitem");
+    expect(steps.length).toBeGreaterThan(0);
+    for (const step of steps) {
+      const tokens = step.className.split(/\s+/);
+      expect(tokens).toEqual(
+        expect.arrayContaining(["flex", "flex-col", "lg:flex-row", "lg:items-center", "lg:justify-between"]),
+      );
+      expect(tokens).not.toContain("gap-1.5");
+      const stepColumn = step.firstElementChild as HTMLElement;
+      const linksColumn = step.lastElementChild as HTMLElement;
+      expect(stepColumn.contains(within(step).getByRole("checkbox"))).toBe(true);
+      expect(stepColumn.querySelector("p.text-sm")).toBeTruthy();
+      expect(linksColumn.contains(within(step).getAllByRole("link")[0])).toBe(true);
+      expect(linksColumn.className.split(/\s+/)).toContain("lg:justify-end");
+    }
+  });
+
+  it("keeps the prove-it notes readable at 14px with limited line length", () => {
+    renderPath({ aiBlocked: true, blockers: { needsKey: true, needsConsent: false } });
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    const proveItStep = screen.getByRole("checkbox", { name: "Prove it" }).closest("li") as HTMLElement;
+    const notes = [
+      within(proveItStep).getByText("Guided practice stays locked until you add a Gemini API key."),
+      within(proveItStep).getByText(
+        "Study opens a prefilled workspace form; nothing is created until you submit. Interview practice needs a Gemini API key and current AI consent.",
+      ),
+    ];
+    for (const note of notes) {
+      expect(note.className).toContain("text-sm");
+      expect(note.className).toContain("max-w-prose");
+    }
+    expect(proveItStep.className.split(/\s+/)).not.toContain("gap-1.5");
+  });
+
   it("updates the next-step status as steps are checked and unchecked", () => {
     renderPath();
 

@@ -272,7 +272,15 @@ describe("ReviewQueueBoard", () => {
     expect(link.getAttribute("href")).toBe(
       "/drills?profile=dotnet-backend-engineer&competency=dotnet.async-concurrency&question=dotnet-backend-engineer%3Adotnet.async-concurrency%3Ajunior%3A1#prep-bank",
     );
-    expect(screen.queryByRole("link", { name: /Add Gemini API key/ })).toBeNull();
+    expect(link.classList.contains("bg-primary")).toBe(true);
+    const settingsLink = screen.getByRole("link", { name: "Add Gemini API key" });
+    expect(settingsLink.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(
+      settingsLink.compareDocumentPosition(
+        screen.getByRole("list", { name: "Due review items" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Add Gemini API key for/ })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Mark reviewed Explain async all the way." }));
     await waitFor(() =>
@@ -379,19 +387,28 @@ describe("ReviewQueueBoard", () => {
     expect(document.body.textContent).not.toContain("options");
   });
 
-  it("replaces Practice with the AI settings link while keeping Study and Mark reviewed", () => {
+  it("uses Practice questions and one settings link above the list when AI practice is unavailable", () => {
     const { rerender } = renderBoard(queue(), {
       practiceAccess: { available: false, label: "Add Gemini API key", href: "/settings#gemini-key" },
     });
 
-    expect(screen.queryByRole("link", { name: /^Practice/ })).toBeNull();
+    const practice = screen.getByRole("link", { name: "Practice questions Async and concurrency" });
+    expect(practice.getAttribute("href")).toBe(
+      "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=dotnet.async-concurrency",
+    );
+    expect(practice.classList.contains("bg-primary")).toBe(true);
+    const study = screen.getByRole("link", { name: "Study Async and concurrency" });
+    expect(study.classList.contains("bg-primary")).toBe(false);
+    const mark = screen.getByRole("button", { name: "Mark reviewed Async and concurrency" });
+    expect(mark.classList.contains("bg-primary")).toBe(false);
+    const list = screen.getByRole("list", { name: "Due review items" });
+    const settingsLinks = screen.getAllByRole("link", { name: "Add Gemini API key" });
+    expect(settingsLinks).toHaveLength(1);
+    expect(settingsLinks[0].getAttribute("href")).toBe("/settings#gemini-key");
     expect(
-      screen
-        .getByRole("link", { name: "Add Gemini API key for Async and concurrency" })
-        .getAttribute("href"),
-    ).toBe("/settings#gemini-key");
-    expect(screen.getByRole("link", { name: "Study Async and concurrency" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Mark reviewed Async and concurrency" })).toBeTruthy();
+      settingsLinks[0].compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Add Gemini API key for/ })).toBeNull();
 
     rerender(
       <ReviewQueueBoard
@@ -405,11 +422,13 @@ describe("ReviewQueueBoard", () => {
         }}
       />,
     );
+    const consentLinks = screen.getAllByRole("link", { name: "Review AI consent" });
+    expect(consentLinks).toHaveLength(1);
+    expect(consentLinks[0].getAttribute("href")).toBe("/settings#privacy");
+    expect(screen.queryByRole("link", { name: /Review AI consent for/ })).toBeNull();
     expect(
-      screen
-        .getByRole("link", { name: "Review AI consent for Async and concurrency" })
-        .getAttribute("href"),
-    ).toBe("/settings#privacy");
+      screen.getByRole("link", { name: "Practice questions Async and concurrency" }),
+    ).toBeTruthy();
   });
 
   it("renders the empty copy with and without a next review date", () => {
@@ -1263,12 +1282,14 @@ describe("ReviewQueueBoard", () => {
     expect(screen.queryByRole("link", { name: /^Open practice drill/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /^Open report/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /^Open prep brief/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Mark reviewed Distinct values in order" })).toBeTruthy();
-    expect(
-      screen.getByRole("button", {
-        name: `Mark reviewed Question? Evaluated ${formatManilaDate(practice.dueAt)}`,
-      }),
-    ).toBeTruthy();
+    const firstMark = screen.getByRole("button", {
+      name: "Mark reviewed Distinct values in order",
+    });
+    expect(firstMark.classList.contains("bg-primary")).toBe(true);
+    const secondMark = screen.getByRole("button", {
+      name: `Mark reviewed Question? Evaluated ${formatManilaDate(practice.dueAt)}`,
+    });
+    expect(secondMark.classList.contains("bg-primary")).toBe(false);
   });
 
   it("gives same-question practice drills distinct Mark reviewed names by evaluated date", () => {
@@ -1380,5 +1401,59 @@ describe("ReviewQueueBoard", () => {
       }),
     );
     expect(await screen.findByText("Nothing due today.")).toBeTruthy();
+  });
+
+  it("makes only the first action of the first item solid for every source type", () => {
+    const glossaryItem = item({
+      source: "glossary",
+      itemKey: "async-await",
+      profileKey: null,
+      profileDisplayName: null,
+      competencyKey: null,
+      competencyDisplayName: null,
+      title: "Async and await",
+    });
+    const codingItem = item({
+      source: "coding_attempt",
+      itemKey: "coding-1",
+      title: "Distinct values in order",
+      quizQuestionId: null,
+      codingChallengeKey: "distinct-in-order",
+    });
+    const practiceDrillItem = item({
+      source: "practice_drill",
+      itemKey: "practice-1",
+      title: "Practice answer",
+      quizQuestionId: null,
+      practiceDrillId: "pd-1",
+    });
+    const cases: Array<{ entry: ReviewItemView; action: RegExp }> = [
+      { entry: item(), action: /^Practice Async and concurrency$/ },
+      { entry: quizItem(), action: /^Open lesson Lesson A q1$/ },
+      { entry: drillItem(), action: /^Open drill A confidently wrong RAG answer$/ },
+      { entry: prepBankItem(), action: /^Open question Explain async all the way\.$/ },
+      { entry: glossaryItem, action: /^Practice term Async and await$/ },
+      { entry: codingItem, action: /^Open challenge Distinct values in order$/ },
+      { entry: practiceDrillItem, action: /^Open practice drill Practice answer/ },
+    ];
+
+    for (const { entry, action } of cases) {
+      renderBoard(queue({ totalCount: 1, items: [entry] }));
+      const link = screen.getByRole("link", { name: action });
+      expect(link.classList.contains("bg-primary")).toBe(true);
+      const mark = screen.getByRole("button", { name: /^Mark reviewed/ });
+      expect(mark.classList.contains("bg-primary")).toBe(false);
+      cleanup();
+    }
+
+    renderBoard(queue({ totalCount: 2, items: [quizItem(), drillItem()] }));
+    expect(
+      screen.getByRole("link", { name: "Open lesson Lesson A q1" }).classList.contains("bg-primary"),
+    ).toBe(true);
+    expect(
+      screen
+        .getByRole("link", { name: /^Open drill A confidently wrong RAG answer$/ })
+        .classList.contains("bg-primary"),
+    ).toBe(false);
   });
 });

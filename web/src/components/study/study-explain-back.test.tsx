@@ -1064,4 +1064,39 @@ describe("StudyExplainBack", () => {
     expect(postCalls[0][0]).toBe("/api/v1/study-workspaces/ws-1/learning-records");
     expect(postCalls.some(([url]) => String(url).includes("explain-back-attempts"))).toBe(false);
   });
+
+  it("renders backticked recall prompts as inline code and strips delimiters from saved titles", async () => {
+    apiFetchMock.mockResolvedValueOnce([]).mockResolvedValueOnce({ id: "record-1" });
+    render(
+      <StudyExplainBack
+        lessonId="lesson-1"
+        lessonNumber={1}
+        workspaceId="ws-1"
+        prompts={[prompt({ prompt: "Explain why `List<T>` and `IEnumerable` differ." })]}
+      />,
+    );
+    await settleHistory();
+
+    const region = screen.getByRole("region", { name: "Explain it back" });
+    expect(region.textContent).toContain("Explain why List<T> and IEnumerable differ.");
+    expect(region.textContent).not.toContain("`");
+    expect([...region.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "List<T>",
+      "IEnumerable",
+    ]);
+
+    fireEvent.change(
+      within(region).getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" }),
+      { target: { value: "Answer." } },
+    );
+    fireEvent.click(
+      within(region).getByRole("button", {
+        name: "Save as learning record for Lesson 1, prompt 1",
+      }),
+    );
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(2));
+    const [, init] = apiFetchMock.mock.calls[1];
+    const body = JSON.parse(String(init?.body)) as { title: string; bodyMarkdown: string };
+    expect(body.title).toBe("Explain it back: Explain why List<T> and IEnumerable differ.");
+  });
 });

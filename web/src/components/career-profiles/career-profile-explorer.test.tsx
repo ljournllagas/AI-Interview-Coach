@@ -724,8 +724,9 @@ describe("CareerProfileExplorer", () => {
       );
     }
 
-    const hubLinks = screen.getAllByRole("link", { name: "Open learning hub for Alpha one" });
+    const hubLinks = screen.getAllByRole("link", { name: "Open competency hub for Alpha one" });
     expect(hubLinks).toHaveLength(1);
+    expect(hubLinks[0].textContent).toContain("Open competency hub");
     for (const link of hubLinks) {
       expect(link.getAttribute("href")).toBe(
         "/career-profiles/dotnet-backend-engineer/competencies/alpha.one",
@@ -733,9 +734,24 @@ describe("CareerProfileExplorer", () => {
     }
     expect(
       screen
-        .getByRole("link", { name: "Open learning hub for Beta one" })
+        .getByRole("link", { name: "Open competency hub for Beta one" })
         .getAttribute("href"),
     ).toBe("/career-profiles/dotnet-backend-engineer/competencies/beta.one");
+  });
+
+  it("keeps closed competency summaries within the compact card height", () => {
+    renderExplorer();
+
+    const summary = screen
+      .getAllByText("Alpha one")
+      .map((element) => element.closest("summary"))
+      .find(Boolean) as HTMLElement;
+    expect(summary).toBeTruthy();
+    expect(summary.className).toContain("min-h-14");
+    const card = summary.closest("[data-slot='card']") as HTMLElement;
+    expect(card).toBeTruthy();
+    expect(card.className).toContain("py-0");
+    expect(card.className).toContain("gap-0");
   });
 
   it("ranks_learning_priorities_with_rounding_ties_and_null_progress", () => {

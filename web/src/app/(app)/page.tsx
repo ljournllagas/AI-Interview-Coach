@@ -362,6 +362,52 @@ export default async function DashboardPage() {
     </Card>
   );
 
+  const showHeroProgress = !reviewDue || (!aiBlocked && Boolean(openInterview));
+  const budgetCard = aiBlocked ? (
+    <Card>
+      <CardHeader>
+        <CardTitle>AI budget</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        <p className="text-sm leading-relaxed text-text-secondary">
+          No AI budget is used while AI features are off. Study workspaces, Interview Drills
+          {canCodeLab ? ", Coding Lab test runs" : ""} and Career Profiles stay available without
+          a key.
+        </p>
+      </CardContent>
+    </Card>
+  ) : (
+    <Card>
+      <CardHeader>
+        <CardTitle>AI budget</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="metric text-lg font-semibold text-text-primary tabular-nums">
+            {pesos.format(bootstrap.budget.remainingPhp)}
+            <span className="ml-1.5 font-sans text-xs font-normal text-text-secondary">
+              left
+            </span>
+          </span>
+          <Link
+            href="/settings#ai-budget"
+            className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+          >
+            Manage
+          </Link>
+        </div>
+        <ScoreBar
+          value={Math.max(0, bootstrap.budget.capPhp - bootstrap.budget.remainingPhp)}
+          max={Math.max(1, bootstrap.budget.capPhp)}
+        />
+        <p className="text-xs text-text-muted">
+          {pesos.format(bootstrap.budget.spentPhp)} of{" "}
+          {pesos.format(bootstrap.budget.capPhp)} spent this month
+        </p>
+      </CardContent>
+    </Card>
+  );
+
   return (
     <div className="flex flex-col gap-6 lg:gap-7">
       <section className="stage-panel rise-in px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
@@ -409,6 +455,17 @@ export default async function DashboardPage() {
                     </LinkButton>
                   )}
                 </>
+              ) : reviewDue && !openInterview ? (
+                <>
+                  <LinkButton href="/review" variant="stage">
+                    <CalendarDays aria-hidden />
+                    Start today&apos;s review
+                  </LinkButton>
+                  <LinkButton href="/interviews/new" variant="stageGhost">
+                    <Sparkles aria-hidden />
+                    Start interview
+                  </LinkButton>
+                </>
               ) : (
                 <LinkButton
                   href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
@@ -418,10 +475,12 @@ export default async function DashboardPage() {
                   {openInterview ? "Resume interview" : "Start interview"}
                 </LinkButton>
               )}
-              <LinkButton href="/progress" variant="stageGhost">
-                <ChartNoAxesCombined aria-hidden />
-                Progress &amp; insights
-              </LinkButton>
+              {showHeroProgress && (
+                <LinkButton href="/progress" variant="stageGhost">
+                  <ChartNoAxesCombined aria-hidden />
+                  Progress &amp; insights
+                </LinkButton>
+              )}
             </div>
             {!openInterview && recentJobDescription && !aiBlocked && (
               <p className="flex flex-wrap items-center gap-x-2 text-sm text-stage-secondary">
@@ -703,7 +762,7 @@ export default async function DashboardPage() {
           className={
             isNewLearner
               ? "flex flex-col gap-4"
-              : "grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] xl:gap-5"
+              : "grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] xl:grid-rows-[auto_1fr] xl:gap-5"
           }
         >
           {!isNewLearner && (
@@ -799,8 +858,15 @@ export default async function DashboardPage() {
             </Card>
           )}
 
-          <div className={isNewLearner ? "flex flex-col gap-4" : "flex flex-col gap-4 xl:gap-5"}>
-            {improvements.length > 0 ? (
+          {(improvements.length > 0 || !isNewLearner) && (
+            <div
+              className={
+                isNewLearner
+                  ? "flex flex-col gap-4"
+                  : "flex flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:gap-5"
+              }
+            >
+              {improvements.length > 0 ? (
                 <Card>
                   <CardHeader>
                     <CardTitle>Focus next</CardTitle>
@@ -833,56 +899,17 @@ export default async function DashboardPage() {
                     )}
                   </CardContent>
                 </Card>
-            ) : isNewLearner ? null : (
-              firstWeekCard
-            )}
-
-            {!(isNewLearner && aiBlocked) &&
-              (aiBlocked ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>AI budget</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-2">
-                    <p className="text-sm leading-relaxed text-text-secondary">
-                      No AI budget is used while AI features are off. Study workspaces, Interview
-                      Drills{canCodeLab ? ", Coding Lab test runs" : ""} and Career Profiles stay
-                      available without a key.
-                    </p>
-                  </CardContent>
-                </Card>
               ) : (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>AI budget</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-2.5">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="metric text-lg font-semibold text-text-primary tabular-nums">
-                        {pesos.format(bootstrap.budget.remainingPhp)}
-                        <span className="ml-1.5 font-sans text-xs font-normal text-text-secondary">
-                          left
-                        </span>
-                      </span>
-                      <Link
-                        href="/settings#ai-budget"
-                        className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-                      >
-                        Manage
-                      </Link>
-                    </div>
-                    <ScoreBar
-                      value={Math.max(0, bootstrap.budget.capPhp - bootstrap.budget.remainingPhp)}
-                      max={Math.max(1, bootstrap.budget.capPhp)}
-                    />
-                    <p className="text-xs text-text-muted">
-                      {pesos.format(bootstrap.budget.spentPhp)} of{" "}
-                      {pesos.format(bootstrap.budget.capPhp)} spent this month
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
-          </div>
+                firstWeekCard
+              )}
+            </div>
+          )}
+
+          {!(isNewLearner && aiBlocked) && (
+            <div className={isNewLearner ? undefined : "xl:col-start-1 xl:row-start-2"}>
+              {budgetCard}
+            </div>
+          )}
         </div>
       )}
     </div>

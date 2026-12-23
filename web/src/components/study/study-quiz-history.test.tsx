@@ -420,4 +420,48 @@ describe("StudyQuizHistory", () => {
     ).toBeTruthy();
     expect(screen.getByText(/Attempt 1: 1\/2/)).toBeTruthy();
   });
+
+  it("renders_backticked_history_content_as_inline_code", async () => {
+    const codedQuiz = [
+      {
+        id: "q1",
+        prompt: "What does `List<T>` allow?",
+        options: ["`IEnumerable<T>`", "No delivery"],
+      },
+    ];
+    apiFetchMock.mockResolvedValueOnce([
+      attempt({
+        results: [
+          {
+            questionId: "q1",
+            selectedOptionIndex: 1,
+            correctOptionIndex: 0,
+            correct: false,
+            explanation: "Use `Span<T>` here.",
+            selectedOptionExplanation: "`IEnumerable` is lazy.",
+            correctOptionExplanation: "`IReadOnlyList<T>` fits.",
+          },
+        ],
+        missedQuestionIds: ["q1"],
+      }),
+    ]);
+    render(<StudyQuizHistory lessonId="lesson-1" quiz={codedQuiz} attemptCount={1} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show attempt history (1)" }));
+
+    const region = document.getElementById("attempt-history-lesson-1") as HTMLElement;
+    await waitFor(() => expect(within(region).getByText("Your answer: No delivery")).toBeTruthy());
+    expect(region.textContent).toContain("What does List<T> allow?");
+    expect(region.textContent).toContain("Correct answer: IEnumerable<T>");
+    expect(region.textContent).not.toContain("`");
+    const codes = [...region.querySelectorAll("code")].map((node) => node.textContent);
+    for (const text of [
+      "List<T>",
+      "IEnumerable<T>",
+      "Span<T>",
+      "IEnumerable",
+      "IReadOnlyList<T>",
+    ]) {
+      expect(codes).toContain(text);
+    }
+  });
 });

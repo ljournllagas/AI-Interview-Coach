@@ -26,7 +26,8 @@ type GuidedStep = {
 
 const durations: readonly GuidedDuration[] = [10, 20, 30];
 
-const linkClass = "tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline";
+const linkClass =
+  "tap-link inline-flex min-h-11 items-start text-sm font-medium text-primary hover:underline lg:items-center";
 
 const GUIDED_STEPS: readonly GuidedStep[] = [
   {
@@ -122,29 +123,44 @@ export function GuidedPath({
             {visibleSteps.map((step) => (
               <li
                 key={step.id}
-                className="flex flex-col gap-1.5 border-t border-border pt-3 first:border-t-0 first:pt-0"
+                className="flex flex-col border-t border-border pt-3 first:border-t-0 first:pt-0 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
               >
-                <label
-                  htmlFor={`${instanceId}-${step.id}`}
-                  className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-2 self-start font-heading text-sm font-semibold text-text-primary"
-                >
-                  <input
-                    type="checkbox"
-                    id={`${instanceId}-${step.id}`}
-                    checked={Boolean(completed[step.id])}
-                    onChange={(event) =>
-                      setCompleted((prev) => ({ ...prev, [step.id]: event.target.checked }))
-                    }
-                    className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  />
-                  <span>{step.title}</span>
-                </label>
-                <p className="text-sm leading-relaxed text-text-secondary">
-                  {step.id === "know-target"
-                    ? `Read the ${levelLabel} expectation for this competency.`
-                    : step.description}
-                </p>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <div className="flex min-w-0 flex-col lg:flex-1">
+                  <label
+                    htmlFor={`${instanceId}-${step.id}`}
+                    className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-2 self-start font-heading text-sm font-semibold text-text-primary"
+                  >
+                    <input
+                      type="checkbox"
+                      id={`${instanceId}-${step.id}`}
+                      checked={Boolean(completed[step.id])}
+                      onChange={(event) =>
+                        setCompleted((prev) => ({ ...prev, [step.id]: event.target.checked }))
+                      }
+                      className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    />
+                    <span>{step.title}</span>
+                  </label>
+                  <p className="text-sm leading-relaxed text-text-secondary">
+                    {step.id === "know-target"
+                      ? `Read the ${levelLabel} expectation for this competency.`
+                      : step.description}
+                  </p>
+                  {step.id === "prove-it" && (
+                    <div className="flex flex-col">
+                      {aiBlocked && (
+                        <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
+                          {blockedNote}
+                        </p>
+                      )}
+                      <p className="max-w-prose text-sm leading-relaxed text-text-muted">
+                        Study opens a prefilled workspace form; nothing is created until you submit.
+                        Interview practice needs a Gemini API key and current AI consent.
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-start gap-x-4 lg:items-center lg:justify-end">
                   {step.id === "know-target" && (
                     <a href="#hub-target-expectation" className={linkClass}>
                       Read target expectation
@@ -219,18 +235,13 @@ export function GuidedPath({
                   {step.id === "prove-it" && (
                     <>
                       {aiBlocked ? (
-                        <>
-                          <Link
-                            href={unlockHref}
-                            className={linkClass}
-                            aria-label={`${unlockLabel} for guided practice`}
-                          >
-                            {unlockLabel}
-                          </Link>
-                          <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
-                            {blockedNote}
-                          </p>
-                        </>
+                        <Link
+                          href={unlockHref}
+                          className={linkClass}
+                          aria-label={`${unlockLabel} for guided practice`}
+                        >
+                          {unlockLabel}
+                        </Link>
                       ) : (
                         <Link
                           href={learningInterviewHref(
@@ -249,10 +260,6 @@ export function GuidedPath({
                       >
                         Open Study
                       </Link>
-                      <p className="max-w-prose text-sm leading-relaxed text-text-muted">
-                        Study opens a prefilled workspace form; nothing is created until you submit.
-                        Interview practice needs a Gemini API key and current AI consent.
-                      </p>
                     </>
                   )}
                 </div>

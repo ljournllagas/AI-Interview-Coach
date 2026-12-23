@@ -1,3 +1,5 @@
+import { renderInlineCode } from "@/lib/glossary/inline-code";
+
 export function QuizOptionRationales({
   selected,
   correct,
@@ -13,12 +15,12 @@ export function QuizOptionRationales({
     <>
       {selectedText !== "" && (
         <p className="text-sm leading-relaxed text-text-secondary">
-          {`Why your answer is not right: ${selectedText}`}
+          Why your answer is not right: {renderInlineCode(selectedText)}
         </p>
       )}
       {correctText !== "" && (
         <p className="text-sm leading-relaxed text-text-secondary">
-          {`Why the correct answer is right: ${correctText}`}
+          Why the correct answer is right: {renderInlineCode(correctText)}
         </p>
       )}
     </>

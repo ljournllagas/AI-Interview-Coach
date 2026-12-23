@@ -825,13 +825,28 @@ describe("ProgressPage", () => {
     expect(
       communication.compareDocumentPosition(technical) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.getByText("Assessed in 1 report")).toBeTruthy();
+    const assessed = screen.getByText("Assessed in 1 report");
+    const dimensionRow = assessed.parentElement as HTMLElement;
+    expect(dimensionRow.className).toContain("flex-wrap");
+    expect(dimensionRow.className).toContain("[&_details[open]]:basis-full");
+    expect(dimensionRow.querySelector("details")).not.toBeNull();
+    const dimensionEvidence = within(dimensionRow).getByRole("link", { name: "See evidence" });
+    expect(dimensionEvidence.getAttribute("href")).toBe("/interviews/i1#report-dimensions");
+    expect(dimensionEvidence.className).toContain("min-h-11");
+
     expect(screen.getByText("Rarely mentions monitoring")).toBeTruthy();
     expect(screen.getByText("(reported 2 times)")).toBeTruthy();
     const gapLink = screen
       .getAllByRole("link", { name: "See evidence" })
       .find((link) => link.getAttribute("href") === "/interviews/i2");
     expect(gapLink).toBeTruthy();
+    const gapText = gapLink?.parentElement as HTMLElement;
+    expect(gapText.textContent).toContain("Rarely mentions monitoring");
+    expect(gapText.textContent).toContain("(reported 2 times)");
+    expect(gapText.className).toContain("min-w-0");
+    expect(gapText.className).toContain("leading-relaxed");
+    expect(gapText.className).not.toContain("justify-between");
+    expect(gapLink?.className).toContain("min-h-11");
     expect(screen.getByText("Comparable")).toBeTruthy();
     expect(screen.getByText("Not comparable")).toBeTruthy();
     expect(screen.getAllByText(/rubric 1/).length).toBeGreaterThan(0);

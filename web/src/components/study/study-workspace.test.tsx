@@ -151,6 +151,74 @@ describe("StudyWorkspace", () => {
     expect(screen.queryByRole("link", { name: /Open competency hub/ })).toBeNull();
   });
 
+  it("puts the workspace header items in one wrapping row below Back to Study and the delete dialog in an end-of-page danger zone", () => {
+    const { container } = render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const back = screen.getByRole("link", { name: "Back to Study" });
+    const profile = screen.getByText("Linked to .NET Backend Engineer");
+    const hub = screen.getByRole("link", {
+      name: "Open competency hub for Async and concurrency",
+    });
+    const rename = screen.getByRole("button", { name: "Rename workspace" });
+    const row = hub.parentElement as HTMLElement;
+
+    expect(row.className).toContain("sm:flex-row");
+    expect(row.className).toContain("sm:flex-wrap");
+    expect(row.contains(profile)).toBe(true);
+    expect(row.contains(rename)).toBe(true);
+    expect(row.contains(back)).toBe(false);
+    expect(back.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const dangerTrigger = screen.getByRole("button", { name: "Delete this workspace" });
+    const dangerZone = screen.getByText("Danger zone").closest("div") as HTMLElement;
+    expect(dangerZone.className).toContain("border-danger/30");
+    expect(dangerZone.className).toContain("print:hidden");
+    expect(dangerZone.contains(dangerTrigger)).toBe(true);
+    expect(dangerZone.className).not.toContain("sticky");
+    const notes = container.querySelector("#study-notes") as HTMLElement;
+    expect(
+      notes.compareDocumentPosition(dangerZone) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(row.contains(dangerTrigger)).toBe(false);
+  });
+
+  it("names the primary source once when it is the only citation and keeps both lines otherwise", () => {
+    const base = workspace().lessons[0];
+    const { container } = render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+    const lessonLi = container.querySelector("#study-lesson-lesson-1") as HTMLElement;
+    expect(within(lessonLi).getByText("Source: Queue guide")).toBeTruthy();
+    expect(within(lessonLi).queryByText(/Primary source:/)).toBeNull();
+    expect(within(lessonLi).queryByText("Sources")).toBeNull();
+    expect(within(lessonLi).getAllByText(/Queue guide/)).toHaveLength(1);
+
+    cleanup();
+    const multi = render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [
+            {
+              ...base,
+              citations: [
+                { kind: "resource", sourceId: "res-1", label: "Queue guide" },
+                { kind: "app_evidence", sourceId: "app:1", label: "Learning records" },
+              ],
+            },
+          ],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    const multiLesson = multi.container.querySelector("#study-lesson-lesson-1") as HTMLElement;
+    expect(within(multiLesson).getByText("Primary source: Queue guide")).toBeTruthy();
+    expect(within(multiLesson).getByText("Sources")).toBeTruthy();
+    expect(within(multiLesson).getByText("Learning records")).toBeTruthy();
+  });
+
   it("keeps_disclosures_closed_by_default_and_lets_users_toggle_them", () => {
     render(
       <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
@@ -347,8 +415,7 @@ describe("StudyWorkspace", () => {
     expect(screen.getByRole("heading", { name: "Lesson 1: Delivery semantics" })).toBeTruthy();
     expect(screen.getByText("One win").tagName).toBe("P");
     expect(screen.getByText("Retrieval quiz").tagName).toBe("P");
-    expect(screen.getByText("Primary source: Queue guide")).toBeTruthy();
-    expect(screen.getAllByText("Queue guide").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Source: Queue guide")).toBeTruthy();
     expect(screen.getByText("Follow-up: Review tomorrow.")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Queue reference" })).toBeTruthy();
     expect(screen.getByText("Queues trade latency for resilience.")).toBeTruthy();
@@ -745,6 +812,10 @@ describe("StudyWorkspace", () => {
     expect(
       within(explainBack).getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" }),
     ).toBeTruthy();
+    const missionTie = screen.getByText("Ties delivery to reliable messaging.");
+    expect(
+      missionTie.compareDocumentPosition(explainBack) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       explainBack.compareDocumentPosition(quizLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -756,6 +827,12 @@ describe("StudyWorkspace", () => {
     expect(explanationWrapper.className).toContain("sm:p-3.5");
     expect(
       quizLabel.compareDocumentPosition(historyToggle) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const markComplete = within(lessonCard).getByRole("button", {
+      name: "Mark lesson complete",
+    });
+    expect(
+      historyToggle.compareDocumentPosition(markComplete) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
     expect(apiFetchMock).toHaveBeenCalledWith(
@@ -1685,7 +1762,7 @@ describe("StudyWorkspace", () => {
       "Uses your Gemini API key and monthly AI budget. The selected content and your chosen explanation type are sent to Gemini only when you choose one. Explanations are not saved.",
     );
     const body = within(lessonLi).getByText("idempotency keys");
-    const footer = within(lessonLi).getByText(/Primary source:/);
+    const footer = within(lessonLi).getByText(/Source:/);
     expect(body.compareDocumentPosition(lessonExplainer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(lessonExplainer.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 

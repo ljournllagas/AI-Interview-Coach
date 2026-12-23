@@ -360,6 +360,14 @@ describe("CodingLab", () => {
       </AiAccessProvider>,
     );
 
+    const notice = document.querySelector("[data-feature='coding']") as HTMLElement;
+    const heading = screen.getByRole("heading", {
+      name: "Engineering Manager is an interview-only track",
+    });
+    expect(notice).toBeTruthy();
+    expect(
+      notice.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     const cta = screen.getByRole("link", { name: "Add Gemini API key to practice" });
     expect(cta.getAttribute("href")).toBe("/settings#gemini-key");
     expect(cta.className.split(/\s+/)).toContain("bg-surface");
@@ -1827,9 +1835,15 @@ describe("CodingLab", () => {
     );
 
     expect(screen.getByRole("group", { name: "Coding Lab controls" })).toBeTruthy();
-    expect(document.querySelector("[data-feature='coding']")).toBeTruthy();
+    const notice = document.querySelector("[data-feature='coding']") as HTMLElement;
+    expect(notice).toBeTruthy();
     const editor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
     expect(editor.getAttribute("data-height")).toBe("18rem");
+    const card = editor.closest("[data-slot='card']") as HTMLElement;
+    expect(card).toBeTruthy();
+    expect(
+      card.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Run tests for Distinct values in order" }),
     ).toBeTruthy();

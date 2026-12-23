@@ -1134,6 +1134,7 @@ describe("DashboardPage", () => {
     expect(primary.getAttribute("href")).toBe("/review");
     expect(primary.className).toContain("bg-[linear-gradient");
     expect(screen.queryByRole("link", { name: "Practice an interview drill" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Progress & insights/ })).toBeNull();
     const unlock = screen
       .getAllByRole("link", { name: "Add Gemini API key" })
       .find((link) => link.className.includes("border-white/15"));
@@ -1178,5 +1179,128 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: "Review AI consent" }).getAttribute("href")).toBe(
       "/settings#privacy",
     );
+  });
+
+  it("starts today's review first when a review is due for an AI learner and places AI budget below Recent interviews", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") {
+        return { displayName: "Ada", defaultTargetLevel: "senior" };
+      }
+      if (path === "/api/v1/interviews") return [interview("ended")];
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "Backend.",
+            currentVersion: 2,
+          },
+        ];
+      }
+      if (path === "/api/v1/review") {
+        return {
+          ...emptyReviewQueue,
+          totalCount: 1,
+          counts: { learningPlan: 1, quizMiss: 0, drill: 0, prepBank: 0, total: 1 },
+          items: [reviewItem("learning_plan", "lp-1", "Async and concurrency")],
+        } satisfies ReviewQueueView;
+      }
+      if (path === "/api/v1/job-descriptions") {
+        return [
+          {
+            id: "jd-1",
+            title: "Backend engineer",
+            company: null,
+            status: "active",
+            latestVersionNumber: 1,
+            analysisStatus: "completed",
+            updatedAt: "2026-12-20T00:00:00Z",
+          },
+        ];
+      }
+      if (path.startsWith("/api/v1/learning-plan")) return null;
+      return {
+        ...bootstrap,
+        profileComplete: true,
+        aiConsentState: "current",
+        aiAccess: { ...bootstrap.aiAccess, aiAvailable: true, keyState: "active" },
+      };
+    });
+
+    render(await DashboardPage());
+
+    const reviewAction = screen.getByRole("link", { name: "Start today's review" });
+    expect(reviewAction.getAttribute("href")).toBe("/review");
+    expect(reviewAction.className).toContain("bg-[linear-gradient");
+    const startInterview = screen.getByRole("link", { name: "Start interview" });
+    expect(startInterview.getAttribute("href")).toBe("/interviews/new");
+    expect(startInterview.className).toContain("border-white/15");
+    expect(
+      reviewAction.compareDocumentPosition(startInterview) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Progress & insights/ })).toBeNull();
+    expect(screen.getByText("Reuse your latest job description:")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Backend engineer" }).getAttribute("href")).toBe(
+      "/interviews/new?jd=jd-1",
+    );
+
+    const budgetHeadings = screen.getAllByRole("heading", { name: "AI budget" });
+    expect(budgetHeadings).toHaveLength(1);
+    const recentHeading = screen.getByRole("heading", { name: "Recent interviews" });
+    const firstWeekHeading = screen.getByRole("heading", { name: "Your first week" });
+    expect(
+      recentHeading.compareDocumentPosition(firstWeekHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      firstWeekHeading.compareDocumentPosition(budgetHeadings[0]!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const budgetWrapper = budgetHeadings[0]!.closest("[data-slot='card']")
+      ?.parentElement as HTMLElement;
+    expect(budgetWrapper.className).toContain("xl:col-start-1");
+    expect(budgetWrapper.className).toContain("xl:row-start-2");
+    const rightColumn = firstWeekHeading.closest("[data-slot='card']")
+      ?.parentElement as HTMLElement;
+    expect(rightColumn.className).toContain("xl:col-start-2");
+    expect(rightColumn.className).toContain("xl:row-start-1");
+    expect(rightColumn.className).toContain("xl:row-span-2");
+    const grid = rightColumn.parentElement as HTMLElement;
+    expect(grid.className).toContain("xl:grid-rows-[auto_1fr]");
+  });
+
+  it("keeps Resume interview primary for an AI learner with an open interview and a review due", async () => {
+    const paused = interview("paused");
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { displayName: "Ada" };
+      if (path === "/api/v1/interviews") return [paused];
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/career-profiles") return [];
+      if (path === "/api/v1/review") {
+        return {
+          ...emptyReviewQueue,
+          totalCount: 1,
+          counts: { learningPlan: 1, quizMiss: 0, drill: 0, prepBank: 0, total: 1 },
+          items: [reviewItem("learning_plan", "lp-1", "Async and concurrency")],
+        } satisfies ReviewQueueView;
+      }
+      if (path.startsWith("/api/v1/learning-plan")) return null;
+      return {
+        ...bootstrap,
+        profileComplete: true,
+        aiConsentState: "current",
+        aiAccess: { ...bootstrap.aiAccess, aiAvailable: true, keyState: "active" },
+      };
+    });
+
+    render(await DashboardPage());
+
+    expect(screen.queryByRole("link", { name: "Start today's review" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Progress & insights/ })).toBeTruthy();
+    const resumeLinks = screen.getAllByRole("link", { name: "Resume interview" });
+    expect(resumeLinks.some((link) => link.className.includes("bg-[linear-gradient"))).toBe(true);
+    for (const link of resumeLinks) {
+      expect(link.getAttribute("href")).toBe(`/interviews/${paused.id}`);
+    }
   });
 });

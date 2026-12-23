@@ -682,6 +682,29 @@ describe("PrepBankPanel", () => {
     expect(screen.getAllByText("Not practiced").length).toBeGreaterThan(0);
   });
 
+  it("shows list status pills only for rated questions and keeps Not practiced in the detail panel", async () => {
+    mockProgressGet([
+      progressRow({ questionId: bank.items[0].id, rating: "needs-practice", saved: false }),
+      progressRow({ questionId: bank.items[1].id, rating: "got-it", saved: false }),
+    ]);
+    renderPanel();
+    await waitReady();
+
+    const list = screen.getByRole("complementary", { name: "Prep question list" });
+    const buttons = within(list).getAllByRole("button");
+    expect(buttons).toHaveLength(3);
+    expect(within(buttons[0]).getByText("Needs review")).toBeTruthy();
+    expect(buttons[0].textContent).toContain("Needs review");
+    expect(within(buttons[1]).getByText("Strong")).toBeTruthy();
+    expect(buttons[1].textContent).toContain("Strong");
+    expect(within(buttons[2]).queryByText("Not practiced")).toBeNull();
+    expect(buttons[2].textContent).not.toContain("Not practiced");
+
+    fireEvent.click(buttons[2]);
+    expect(screen.getByRole("heading", { level: 3, name: bank.items[2].question })).toBeTruthy();
+    expect(screen.getAllByText("Not practiced")).toHaveLength(1);
+  });
+
   it("shows progress error, retries through loading and success, and stays in error on repeated failure", async () => {
     apiFetchMock.mockReset();
     const secondLoad = deferred<PrepBankProgressRow[]>();

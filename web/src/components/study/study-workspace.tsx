@@ -822,35 +822,56 @@ export function StudyWorkspace({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link
-            href="/study"
-            className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
-          >
-            <ArrowLeft aria-hidden className="size-4" />
-            Back to Study
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            {!renaming && (
-              <Button
-                ref={renameTriggerRef}
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={openRename}
+        <Link
+          href="/study"
+          className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
+        >
+          <ArrowLeft aria-hidden className="size-4" />
+          Back to Study
+        </Link>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
+            {profile && ProfileIcon ? (
+              <span
+                data-profile-accent={profile.accent}
+                className="inline-flex items-center gap-1.5"
               >
-                Rename workspace
-              </Button>
+                <span className="profile-icon grid size-6 place-items-center rounded-field">
+                  <ProfileIcon aria-hidden className="size-3.5" />
+                </span>
+                {`Linked to ${workspace.careerProfileDisplayName}`}
+              </span>
+            ) : (
+              <span>Topic-agnostic study workspace</span>
             )}
-            <DeleteDialog
-              path={`/api/v1/study-workspaces/${workspace.id}`}
-              title={`Delete "${workspace.topic}"?`}
-              body="This deletes the workspace and its resources, lessons, references, learning records and quiz attempts. This cannot be undone."
-              triggerLabel="Delete this workspace"
-              confirmLabel="Delete workspace"
-              onDeleted={() => router.push("/study")}
-            />
-          </div>
+            {workspace.competencyDisplayName && (
+              <>
+                <span aria-hidden>·</span>
+                <span>{workspace.competencyDisplayName}</span>
+              </>
+            )}
+          </p>
+          {workspace.careerProfileKey && workspace.competencyKey && (
+            <Link
+              href={competencyHubHref(workspace.careerProfileKey, workspace.competencyKey)}
+              aria-label={`Open competency hub for ${workspace.competencyDisplayName ?? workspace.topic}`}
+              className="tap-link inline-flex min-h-11 w-fit max-w-full items-center break-words text-sm font-medium text-primary hover:underline"
+            >
+              Open competency hub
+            </Link>
+          )}
+          {!renaming && (
+            <Button
+              ref={renameTriggerRef}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-fit"
+              onClick={openRename}
+            >
+              Rename workspace
+            </Button>
+          )}
         </div>
         {renaming && (
           <form
@@ -909,36 +930,6 @@ export function StudyWorkspace({
               </p>
             )}
           </form>
-        )}
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
-          {profile && ProfileIcon ? (
-            <span
-              data-profile-accent={profile.accent}
-              className="inline-flex items-center gap-1.5"
-            >
-              <span className="profile-icon grid size-6 place-items-center rounded-field">
-                <ProfileIcon aria-hidden className="size-3.5" />
-              </span>
-              {`Linked to ${workspace.careerProfileDisplayName}`}
-            </span>
-          ) : (
-            <span>Topic-agnostic study workspace</span>
-          )}
-          {workspace.competencyDisplayName && (
-            <>
-              <span aria-hidden>·</span>
-              <span>{workspace.competencyDisplayName}</span>
-            </>
-          )}
-        </p>
-        {workspace.careerProfileKey && workspace.competencyKey && (
-          <Link
-            href={competencyHubHref(workspace.careerProfileKey, workspace.competencyKey)}
-            aria-label={`Open competency hub for ${workspace.competencyDisplayName ?? workspace.topic}`}
-            className="tap-link inline-flex min-h-11 w-fit max-w-full items-center break-words text-sm font-medium text-primary hover:underline"
-          >
-            Open competency hub
-          </Link>
         )}
       </div>
 
@@ -1133,26 +1124,9 @@ export function StudyWorkspace({
                         />
                       </summary>
                       <div className="mt-3 flex flex-col gap-3">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                          <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
-                            {lesson.missionTie}
-                          </p>
-                          {!lesson.completedAt && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="w-fit shrink-0"
-                              disabled={completingLessonId === lesson.id}
-                              aria-busy={completingLessonId === lesson.id || undefined}
-                              onClick={() => void completeLesson(lesson.id)}
-                            >
-                              {completingLessonId === lesson.id
-                                ? "Completing."
-                                : "Mark lesson complete"}
-                            </Button>
-                          )}
-                        </div>
+                        <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
+                          {lesson.missionTie}
+                        </p>
                         <div className="flex flex-col gap-1 rounded-field border border-primary/20 bg-primary-subtle/60 px-3.5 py-3">
                           <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                             One win
@@ -1181,13 +1155,28 @@ export function StudyWorkspace({
                           </div>
                         </details>
                         <div className="flex flex-col gap-1.5 border-t border-border pt-3 text-sm leading-relaxed text-text-secondary">
-                          <p>
-                            {`Primary source: ${
-                              lesson.primaryResourceTitle ??
-                              (lesson.primaryResourceId ? "Resource unavailable" : "No primary source")
-                            }`}
-                          </p>
-                          <CitationList citations={lesson.citations} />
+                          {lesson.citations.length === 1 &&
+                          lesson.primaryResourceId !== null &&
+                          lesson.citations[0].kind === "resource" &&
+                          lesson.citations[0].sourceId === lesson.primaryResourceId ? (
+                            <p>
+                              {`Source: ${
+                                lesson.primaryResourceTitle ?? lesson.citations[0].label
+                              }`}
+                            </p>
+                          ) : (
+                            <>
+                              <p>
+                                {`Primary source: ${
+                                  lesson.primaryResourceTitle ??
+                                  (lesson.primaryResourceId
+                                    ? "Resource unavailable"
+                                    : "No primary source")
+                                }`}
+                              </p>
+                              <CitationList citations={lesson.citations} />
+                            </>
+                          )}
                           <p>{`Follow-up: ${lesson.followUpReminder}`}</p>
                           {lesson.attemptCount > 0 && lesson.latestAttempt && (
                             <p className="text-text-muted">
@@ -1216,6 +1205,21 @@ export function StudyWorkspace({
                             />
                           )}
                         </div>
+                        {!lesson.completedAt && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="w-fit shrink-0"
+                            disabled={completingLessonId === lesson.id}
+                            aria-busy={completingLessonId === lesson.id || undefined}
+                            onClick={() => void completeLesson(lesson.id)}
+                          >
+                            {completingLessonId === lesson.id
+                              ? "Completing."
+                              : "Mark lesson complete"}
+                          </Button>
+                        )}
                       </div>
                     </details>
                   </li>
@@ -1687,6 +1691,26 @@ export function StudyWorkspace({
           </CardContent>
         </Card>
       </section>
+        </div>
+      </div>
+
+      <div className="flex max-w-[820px] flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 p-4 print:hidden dark:border-danger/50 dark:bg-danger/10">
+        <p className="text-xs font-semibold tracking-[0.12em] text-danger uppercase">
+          Danger zone
+        </p>
+        <p className="text-sm text-text-secondary">
+          This removes the workspace, its resources, lessons, references, learning records and quiz
+          attempts. It cannot be undone.
+        </p>
+        <div>
+          <DeleteDialog
+            path={`/api/v1/study-workspaces/${workspace.id}`}
+            title={`Delete "${workspace.topic}"?`}
+            body="This deletes the workspace and its resources, lessons, references, learning records and quiz attempts. This cannot be undone."
+            triggerLabel="Delete this workspace"
+            confirmLabel="Delete workspace"
+            onDeleted={() => router.push("/study")}
+          />
         </div>
       </div>
     </div>

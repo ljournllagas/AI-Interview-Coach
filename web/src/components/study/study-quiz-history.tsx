@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import type {
   StudyQuizAttemptView,
   StudyQuizQuestionView,
@@ -145,15 +146,17 @@ export function StudyQuizHistory({
                             key={`${attempt.id}-${entry.questionId}-${resultIndex}`}
                             className="flex flex-col gap-1"
                           >
-                            <p className="font-medium text-text-primary">{prompt}</p>
+                            <p className="font-medium text-text-primary">{renderInlineCode(prompt)}</p>
                             <p className={entry.correct ? "text-primary" : "text-danger"}>
                               {entry.correct ? "Correct" : "Incorrect"}
                             </p>
                             <p className="text-text-secondary">
-                              {`Your answer: ${optionText(question, entry.selectedOptionIndex)}`}
+                              Your answer:{" "}
+                              {renderInlineCode(optionText(question, entry.selectedOptionIndex))}
                             </p>
                             <p className="text-text-secondary">
-                              {`Correct answer: ${optionText(question, entry.correctOptionIndex)}`}
+                              Correct answer:{" "}
+                              {renderInlineCode(optionText(question, entry.correctOptionIndex))}
                             </p>
                             {!entry.correct && (
                               <QuizOptionRationales
@@ -161,7 +164,9 @@ export function StudyQuizHistory({
                                 correct={entry.correctOptionExplanation}
                               />
                             )}
-                            {explanation && <p className="text-text-secondary">{explanation}</p>}
+                            {explanation && (
+                              <p className="text-text-secondary">{renderInlineCode(explanation)}</p>
+                            )}
                           </li>
                         );
                       })}

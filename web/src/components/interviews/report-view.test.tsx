@@ -323,6 +323,140 @@ describe("ReportView", () => {
     expect(answers[1].open).toBe(true);
   });
 
+  it("orders_the_report_sections_and_keeps_each_section_in_print_output", () => {
+    renderReport(report());
+
+    const orderedIds = [
+      "report-score",
+      "report-plan",
+      "report-questions",
+      "report-dimensions",
+      "report-language",
+      "report-study",
+    ];
+    for (let index = 1; index < orderedIds.length; index += 1) {
+      const previous = globalThis.document.getElementById(orderedIds[index - 1]) as HTMLElement;
+      const current = globalThis.document.getElementById(orderedIds[index]) as HTMLElement;
+      expect(previous).toBeTruthy();
+      expect(current).toBeTruthy();
+      expect(
+        previous.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    const language = globalThis.document.getElementById("report-language") as HTMLElement;
+    const practice = screen.getByRole("heading", { name: "Recommended practice" });
+    const study = globalThis.document.getElementById("report-study") as HTMLElement;
+    expect(
+      language.compareDocumentPosition(practice) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      practice.compareDocumentPosition(study) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    for (const id of orderedIds.slice(0, 5)) {
+      expect(globalThis.document.getElementById(id)?.className).not.toContain("print:hidden");
+    }
+  });
+
+  it("opens_the_weakest_question_initially_and_falls_back_to_the_first_question", () => {
+    const { container } = renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            turnId: "turn-1",
+            sequence: 1,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 7 })],
+          }),
+          evaluation({
+            turnId: "turn-2",
+            sequence: 2,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 4 })],
+          }),
+        ],
+      }),
+    );
+    const details = [...container.querySelectorAll<HTMLDetailsElement>("#report-questions details")];
+    expect(details[0].open).toBe(false);
+    expect(details[1].open).toBe(true);
+
+    cleanup();
+    const fallback = renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            turnId: "turn-1",
+            dimensions: [dimension({ key: "a", displayName: "A", assessed: false, score: null })],
+          }),
+          evaluation({
+            turnId: "turn-2",
+            sequence: 2,
+            dimensions: [dimension({ key: "a", displayName: "A", assessed: false, score: null })],
+          }),
+        ],
+      }),
+    );
+    const fallbackDetails = [
+      ...fallback.container.querySelectorAll<HTMLDetailsElement>("#report-questions details"),
+    ];
+    expect(fallbackDetails[0].open).toBe(true);
+    expect(fallbackDetails[1].open).toBe(false);
+  });
+
+  it("opens_the_question_targeted_by_a_review_hash_link", () => {
+    window.history.replaceState(null, "", "/interviews/interview-1#review-turn-1");
+    const { container } = renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            turnId: "turn-1",
+            sequence: 1,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 8 })],
+          }),
+          evaluation({
+            turnId: "turn-2",
+            sequence: 2,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 4 })],
+          }),
+        ],
+      }),
+    );
+    const details = [...container.querySelectorAll<HTMLDetailsElement>("#report-questions details")];
+    expect(details[0].open).toBe(true);
+    expect(details[1].open).toBe(true);
+  });
+
+  it("shows_question_dimension_scores_full_width_below_both_columns_in_two_columns_from_lg", () => {
+    const { container } = renderReport(report());
+
+    const list = screen.getByRole("list", { name: "Dimension scores" });
+    expect(list.className).toContain("lg:grid-cols-2");
+    const grid = list.previousElementSibling as HTMLElement;
+    expect(grid.className).toContain("lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]");
+    expect(grid.contains(list)).toBe(false);
+    const worked = within(container.querySelector("#report-questions") as HTMLElement).getByRole(
+      "heading",
+      { name: "What worked" },
+    );
+    expect(
+      worked.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("renders_backticks_in_report_questions_as_inline_code", () => {
+    const { container } = renderReport(
+      report({
+        evaluations: [
+          evaluation({ question: "How does `List<T>` compare with `IEnumerable`?" }),
+        ],
+      }),
+    );
+
+    const questions = container.querySelector("#report-questions") as HTMLElement;
+    expect(questions.textContent).toContain("How does List<T> compare with IEnumerable?");
+    expect(questions.textContent).not.toContain("`");
+    expect(within(questions).getByText("List<T>").tagName).toBe("CODE");
+    expect(within(questions).getByText("IEnumerable").tagName).toBe("CODE");
+  });
+
   it("makes_the_score_section_programmatically_focusable_with_a_visible_focus_style", () => {
     renderReport(report());
 
@@ -944,6 +1078,9 @@ describe("ReportView", () => {
 
     const target = container.querySelector("#review-turn-2") as HTMLElement;
     const details = target.querySelector("details") as HTMLDetailsElement;
+    expect(details.open).toBe(true);
+
+    fireEvent.click(target.querySelector("summary") as HTMLElement);
     expect(details.open).toBe(false);
 
     fireEvent.click(weakest);

@@ -559,20 +559,20 @@ export default async function ProgressPage(
                               </span>
                             </div>
                             <ScoreBar value={dimension.score} />
-                            <RubricBandExplainer
-                              rubric={showRubric ? rubric : null}
-                              dimensionKey={dimension.key}
-                              displayName={dimension.displayName}
-                              score={dimension.score}
-                            />
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
-                              <span>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 [&_details[open]]:basis-full">
+                              <RubricBandExplainer
+                                rubric={showRubric ? rubric : null}
+                                dimensionKey={dimension.key}
+                                displayName={dimension.displayName}
+                                score={dimension.score}
+                              />
+                              <span className="text-xs text-text-muted">
                                 Assessed in {dimension.assessedCount}{" "}
                                 {dimension.assessedCount === 1 ? "report" : "reports"}
                               </span>
                               <Link
                                 href={`/interviews/${dimension.latestInterviewId}#report-dimensions`}
-                                className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+                                className="tap-link inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
                               >
                                 See evidence
                               </Link>
@@ -613,15 +613,13 @@ export default async function ProgressPage(
                               aria-hidden
                               className="mt-2 size-1.5 shrink-0 rounded-full bg-warning"
                             />
-                            <span className="flex flex-1 flex-wrap items-center justify-between gap-2">
-                              <span className="leading-relaxed">
-                                {gap.label}
-                                {gap.count > 1 && (
-                                  <span className="ml-1 text-text-muted">
-                                    (reported {gap.count} times)
-                                  </span>
-                                )}
-                              </span>
+                            <span className="min-w-0 flex-1 leading-relaxed">
+                              {gap.label}
+                              {gap.count > 1 && (
+                                <span className="ml-1 text-text-muted">
+                                  (reported {gap.count} times)
+                                </span>
+                              )}{" "}
                               <Link
                                 href={`/interviews/${gap.latestInterviewId}`}
                                 className="tap-link inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"

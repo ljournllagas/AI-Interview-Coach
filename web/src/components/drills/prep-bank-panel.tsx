@@ -616,15 +616,13 @@ export function PrepBankPanel({
                 <span className="text-xs leading-relaxed text-text-secondary">
                   {item.competencyDisplayName || item.competencyKey}
                 </span>
-                {ready && (
-                  <>
-                    <StatusPill tone={prepBankStatusTone(itemEntry.rating)}>
-                      {prepBankStatusLabel(itemEntry.rating)}
-                    </StatusPill>
-                    {itemEntry.saved && (
-                      <span className="text-xs font-medium text-text-secondary">Saved</span>
-                    )}
-                  </>
+                {ready && itemEntry.rating !== null && (
+                  <StatusPill tone={prepBankStatusTone(itemEntry.rating)}>
+                    {prepBankStatusLabel(itemEntry.rating)}
+                  </StatusPill>
+                )}
+                {ready && itemEntry.saved && (
+                  <span className="text-xs font-medium text-text-secondary">Saved</span>
                 )}
               </span>
             </button>

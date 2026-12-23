@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -842,5 +842,57 @@ describe("StudyQuiz", () => {
     expect((screen.getByLabelText("Duplicates") as HTMLInputElement).checked).toBe(false);
     expect((screen.getByLabelText("Duplicates") as HTMLInputElement).disabled).toBe(false);
     expect(screen.getByRole("button", { name: "Check answer for question 1" })).toBeTruthy();
+  });
+
+  it("renders_backticked_quiz_content_as_inline_code", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      attempt({
+        results: [
+          {
+            questionId: "q1",
+            selectedOptionIndex: 1,
+            correctOptionIndex: 0,
+            correct: false,
+            explanation: "Use `List<T>` carefully.",
+            selectedOptionExplanation: "`IEnumerable` is lazy.",
+            correctOptionExplanation: "`IReadOnlyList<T>` fits.",
+          },
+        ],
+        missedQuestionIds: ["q1"],
+      }),
+    );
+    const { container } = render(
+      <StudyQuiz
+        lessonId="lesson-1"
+        quiz={[
+          {
+            id: "q1",
+            prompt: "What does `List<T>` implement?",
+            options: ["`IEnumerable<T>`", "No delivery"],
+          },
+        ]}
+      />,
+    );
+
+    const legend = container.querySelector("legend") as HTMLElement;
+    expect(legend.textContent).toBe("1. What does List<T> implement?");
+    expect(within(legend).getByText("List<T>").tagName).toBe("CODE");
+    const optionCodes = [...container.querySelectorAll("fieldset label span code")].map(
+      (node) => node.textContent,
+    );
+    expect(optionCodes).toEqual(["IEnumerable<T>"]);
+    expect(container.textContent).not.toContain("`");
+
+    fireEvent.click(screen.getByLabelText("No delivery"));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
+
+    const feedback = (await screen.findByText("Incorrect")).parentElement as HTMLElement;
+    expect(feedback.textContent).toContain("Correct answer: IEnumerable<T>");
+    expect(feedback.textContent).not.toContain("`");
+    const feedbackCodes = [...feedback.querySelectorAll("code")].map((node) => node.textContent);
+    expect(feedbackCodes).toContain("IEnumerable<T>");
+    expect(feedbackCodes).toContain("List<T>");
+    expect(feedbackCodes).toContain("IReadOnlyList<T>");
+    expect(feedbackCodes).toContain("IEnumerable");
   });
 });

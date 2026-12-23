@@ -1,7 +1,8 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -186,13 +187,6 @@ export function ReviewQueueBoard({
   };
 
   const items = queue?.items ?? [];
-  const firstPracticeItem = practiceAccess.available
-    ? items.find(
-        (candidate) =>
-          candidate.source === "learning_plan" && candidate.profileKey && candidate.competencyKey,
-      )
-    : undefined;
-  const firstPracticeKey = firstPracticeItem ? itemId(firstPracticeItem) : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -262,6 +256,14 @@ export function ReviewQueueBoard({
             </p>
             <p className="text-sm text-text-secondary">{formatReviewBreakdown(queue.counts)}</p>
           </div>
+          {!practiceAccess.available && (
+            <Link
+              href={practiceAccess.href}
+              className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
+            >
+              {practiceAccess.label}
+            </Link>
+          )}
           {actionError && (
             <p
               ref={actionErrorRef}
@@ -277,6 +279,165 @@ export function ReviewQueueBoard({
               const key = itemId(item);
               const saving = completingKey === key;
               const suffix = itemAriaSuffix(item);
+              const actionVariant = index === 0 ? "default" : "outline";
+              const actions: ReactNode[] = [];
+              if (item.source === "learning_plan" && item.profileKey && item.competencyKey) {
+                actions.push(
+                  practiceAccess.available ? (
+                    <LinkButton
+                      key="practice"
+                      href={`/interviews/new?profile=${encodeURIComponent(item.profileKey)}&level=${learningLevel}&mode=learning&competency=${encodeURIComponent(item.competencyKey)}`}
+                      variant={actionVariant}
+                      size="sm"
+                      className="min-h-11 w-full justify-center sm:w-auto"
+                      aria-label={`Practice ${suffix}`}
+                    >
+                      Practice
+                    </LinkButton>
+                  ) : (
+                    <LinkButton
+                      key="practice"
+                      href={`/drills?view=prep-bank&profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
+                      variant={actionVariant}
+                      size="sm"
+                      className="min-h-11 w-full justify-center sm:w-auto"
+                      aria-label={`Practice questions ${suffix}`}
+                    >
+                      Practice questions
+                    </LinkButton>
+                  ),
+                );
+                actions.push(
+                  <LinkButton
+                    key="study"
+                    href={`/study?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11 w-full justify-center sm:w-auto"
+                    aria-label={`Study ${suffix}`}
+                  >
+                    Study
+                  </LinkButton>,
+                );
+              }
+              if (
+                (item.source === "quiz_miss" || item.source === "explain_back") &&
+                item.studyWorkspaceId &&
+                item.studyLessonId
+              ) {
+                actions.push(
+                  <LinkButton
+                    key="lesson"
+                    href={`/study/${item.studyWorkspaceId}#study-lesson-${item.studyLessonId}`}
+                    variant={actionVariant}
+                    size="sm"
+                    className="min-h-11 w-full justify-center sm:w-auto"
+                    aria-label={`Open lesson ${suffix}`}
+                  >
+                    Open lesson
+                  </LinkButton>,
+                );
+              }
+              if (item.source === "prep_bank" && item.profileKey && item.competencyKey) {
+                actions.push(
+                  <LinkButton
+                    key="prep-bank"
+                    href={`/drills?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}&question=${encodeURIComponent(item.itemKey)}#prep-bank`}
+                    variant={actionVariant}
+                    size="sm"
+                    className="min-h-11 w-full justify-center sm:w-auto"
+                    aria-label={`Open question ${suffix}`}
+                  >
+                    Open question
+                  </LinkButton>,
+                );
+              }
+              if (item.source === "drill" && item.profileKey && item.drillId) {
+                actions.push(
+                  <LinkButton
+                    key="drill"
+                    href={`/drills?profile=${encodeURIComponent(item.profileKey)}&drill=${encodeURIComponent(item.drillId)}`}
+                    variant={actionVariant}
+                    size="sm"
+                    className="min-h-11 w-full justify-center sm:w-auto"
+                    aria-label={`Open drill ${suffix}`}
+                  >
+                    Open drill
+                  </LinkButton>,
+                );
+              }
+              if (item.source === "glossary") {
+                actions.push(
+                  <LinkButton
+                    key="glossary"
+                    href={`/glossary?practice=${encodeURIComponent(item.itemKey)}`}
+                    variant={actionVariant}
+                    size="sm"
+                    className="min-h-11 w-full justify-center sm:w-auto"
+                    aria-label={`Practice term ${suffix}`}
+                  >
+                    Practice term
+                  </LinkButton>,
+                );
+              }
+              if (item.source === "coding_attempt" && item.codingChallengeKey) {
+                actions.push(
+                  <LinkButton
+                    key="coding"
+                    href={`/coding?challenge=${encodeURIComponent(item.codingChallengeKey)}`}
+                    variant={actionVariant}
+                    size="sm"
+                    className="min-h-11 w-full justify-center sm:w-auto"
+                    aria-label={`Open challenge ${suffix}`}
+                  >
+                    Open challenge
+                  </LinkButton>,
+                );
+              }
+              if (item.source === "practice_drill") {
+                if (item.practiceDrillId) {
+                  actions.push(
+                    <LinkButton
+                      key="practice-drill"
+                      href={`/practice/${item.practiceDrillId}`}
+                      variant={actions.length === 0 ? actionVariant : "outline"}
+                      size="sm"
+                      className="min-h-11 w-full justify-center sm:w-auto"
+                      aria-label={`Open practice drill ${suffix}`}
+                    >
+                      Open practice drill
+                    </LinkButton>,
+                  );
+                }
+                if (item.practiceDrillSourceInterviewId) {
+                  actions.push(
+                    <LinkButton
+                      key="report"
+                      href={`/interviews/${item.practiceDrillSourceInterviewId}#report-questions`}
+                      variant={actions.length === 0 ? actionVariant : "outline"}
+                      size="sm"
+                      className="min-h-11 w-full justify-center sm:w-auto"
+                      aria-label={`Open report ${suffix}`}
+                    >
+                      Open report
+                    </LinkButton>,
+                  );
+                }
+                if (item.practiceDrillSourceJobDescriptionId) {
+                  actions.push(
+                    <LinkButton
+                      key="prep-brief"
+                      href={`/job-descriptions/${item.practiceDrillSourceJobDescriptionId}#prep-brief`}
+                      variant={actions.length === 0 ? actionVariant : "outline"}
+                      size="sm"
+                      className="min-h-11 w-full justify-center sm:w-auto"
+                      aria-label={`Open prep brief ${suffix}`}
+                    >
+                      Open prep brief
+                    </LinkButton>,
+                  );
+                }
+              }
               return (
                 <li
                   key={key}
@@ -300,134 +461,10 @@ export function ReviewQueueBoard({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    {item.source === "learning_plan" && item.profileKey && item.competencyKey && (
-                      <>
-                        {practiceAccess.available ? (
-                          <LinkButton
-                            href={`/interviews/new?profile=${encodeURIComponent(item.profileKey)}&level=${learningLevel}&mode=learning&competency=${encodeURIComponent(item.competencyKey)}`}
-                            variant={key === firstPracticeKey ? "default" : "outline"}
-                            size="sm"
-                            className="min-h-11 w-full justify-center sm:w-auto"
-                            aria-label={`Practice ${suffix}`}
-                          >
-                            Practice
-                          </LinkButton>
-                        ) : (
-                          <LinkButton
-                            href={practiceAccess.href}
-                            variant="outline"
-                            size="sm"
-                            className="min-h-11 w-full justify-center sm:w-auto"
-                            aria-label={`${practiceAccess.label} for ${suffix}`}
-                          >
-                            {practiceAccess.label}
-                          </LinkButton>
-                        )}
-                        <LinkButton
-                          href={`/study?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
-                          variant="outline"
-                          size="sm"
-                          className="min-h-11 w-full justify-center sm:w-auto"
-                          aria-label={`Study ${suffix}`}
-                        >
-                          Study
-                        </LinkButton>
-                      </>
-                    )}
-                    {(item.source === "quiz_miss" || item.source === "explain_back") &&
-                      item.studyWorkspaceId &&
-                      item.studyLessonId && (
-                        <LinkButton
-                          href={`/study/${item.studyWorkspaceId}#study-lesson-${item.studyLessonId}`}
-                          variant="outline"
-                          size="sm"
-                          className="min-h-11 w-full justify-center sm:w-auto"
-                          aria-label={`Open lesson ${suffix}`}
-                        >
-                          Open lesson
-                        </LinkButton>
-                      )}
-                    {item.source === "prep_bank" && item.profileKey && item.competencyKey && (
-                      <LinkButton
-                        href={`/drills?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}&question=${encodeURIComponent(item.itemKey)}#prep-bank`}
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 w-full justify-center sm:w-auto"
-                        aria-label={`Open question ${suffix}`}
-                      >
-                        Open question
-                      </LinkButton>
-                    )}
-                    {item.source === "drill" && item.profileKey && item.drillId && (
-                      <LinkButton
-                        href={`/drills?profile=${encodeURIComponent(item.profileKey)}&drill=${encodeURIComponent(item.drillId)}`}
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 w-full justify-center sm:w-auto"
-                        aria-label={`Open drill ${suffix}`}
-                      >
-                        Open drill
-                      </LinkButton>
-                    )}
-                    {item.source === "glossary" && (
-                      <LinkButton
-                        href={`/glossary?practice=${encodeURIComponent(item.itemKey)}`}
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 w-full justify-center sm:w-auto"
-                        aria-label={`Practice term ${suffix}`}
-                      >
-                        Practice term
-                      </LinkButton>
-                    )}
-                    {item.source === "coding_attempt" && item.codingChallengeKey && (
-                      <LinkButton
-                        href={`/coding?challenge=${encodeURIComponent(item.codingChallengeKey)}`}
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 w-full justify-center sm:w-auto"
-                        aria-label={`Open challenge ${suffix}`}
-                      >
-                        Open challenge
-                      </LinkButton>
-                    )}
-                    {item.source === "practice_drill" && item.practiceDrillId && (
-                      <LinkButton
-                        href={`/practice/${item.practiceDrillId}`}
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 w-full justify-center sm:w-auto"
-                        aria-label={`Open practice drill ${suffix}`}
-                      >
-                        Open practice drill
-                      </LinkButton>
-                    )}
-                    {item.source === "practice_drill" && item.practiceDrillSourceInterviewId && (
-                      <LinkButton
-                        href={`/interviews/${item.practiceDrillSourceInterviewId}#report-questions`}
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 w-full justify-center sm:w-auto"
-                        aria-label={`Open report ${suffix}`}
-                      >
-                        Open report
-                      </LinkButton>
-                    )}
-                    {item.source === "practice_drill" &&
-                      item.practiceDrillSourceJobDescriptionId && (
-                        <LinkButton
-                          href={`/job-descriptions/${item.practiceDrillSourceJobDescriptionId}#prep-brief`}
-                          variant="outline"
-                          size="sm"
-                          className="min-h-11 w-full justify-center sm:w-auto"
-                          aria-label={`Open prep brief ${suffix}`}
-                        >
-                          Open prep brief
-                        </LinkButton>
-                      )}
+                    {actions}
                     <Button
                       type="button"
-                      variant="outline"
+                      variant={index === 0 && actions.length === 0 ? "default" : "outline"}
                       size="sm"
                       className="min-h-11 w-full justify-center sm:w-auto"
                       disabled={completingKey !== null}

@@ -223,12 +223,22 @@ describe("ReviewPage", () => {
 
     render(await ReviewPage());
 
-    expect(screen.queryByRole("link", { name: /^Practice/ })).toBeNull();
+    const practice = screen.getByRole("link", {
+      name: "Practice questions Async and concurrency",
+    });
+    expect(practice.getAttribute("href")).toBe(
+      "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=dotnet.async-concurrency",
+    );
+    expect(practice.classList.contains("bg-primary")).toBe(true);
+    const settingsLinks = screen.getAllByRole("link", { name: "Add Gemini API key" });
+    expect(settingsLinks).toHaveLength(1);
+    expect(settingsLinks[0].getAttribute("href")).toBe("/settings#gemini-key");
     expect(
-      screen
-        .getByRole("link", { name: "Add Gemini API key for Async and concurrency" })
-        .getAttribute("href"),
-    ).toBe("/settings#gemini-key");
+      settingsLinks[0].compareDocumentPosition(
+        screen.getByRole("list", { name: "Due review items" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Add Gemini API key for/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Study Async and concurrency" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mark reviewed Async and concurrency" })).toBeTruthy();
   });
@@ -247,11 +257,16 @@ describe("ReviewPage", () => {
 
     render(await ReviewPage());
 
-    expect(screen.queryByRole("link", { name: /^Practice/ })).toBeNull();
     expect(
       screen
-        .getByRole("link", { name: "Review AI consent for Async and concurrency" })
+        .getByRole("link", { name: "Practice questions Async and concurrency" })
         .getAttribute("href"),
-    ).toBe("/settings#privacy");
+    ).toBe(
+      "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=dotnet.async-concurrency",
+    );
+    const consentLinks = screen.getAllByRole("link", { name: "Review AI consent" });
+    expect(consentLinks).toHaveLength(1);
+    expect(consentLinks[0].getAttribute("href")).toBe("/settings#privacy");
+    expect(screen.queryByRole("link", { name: /Review AI consent for/ })).toBeNull();
   });
 });
