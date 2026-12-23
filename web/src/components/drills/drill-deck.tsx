@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Lightbulb, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronRight, Lightbulb, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -35,6 +35,8 @@ import {
 import type { PrepBank } from "@/lib/prep-bank/types";
 import { cn } from "@/lib/utils";
 
+import { useWideLayout } from "./use-wide-layout";
+
 export type DrillView = "drills" | "prep-bank";
 
 export function DrillDeck({
@@ -59,6 +61,8 @@ export function DrillDeck({
     : (profiles[0]?.key ?? "");
   const [activeProfileKey, setActiveProfileKey] = useState(startingProfileKey);
   const [view, setView] = useState<DrillView>(initialView);
+  const wideLayout = useWideLayout();
+  const [listOpen, setListOpen] = useState(false);
   const activeProfileKeyRef = useRef(startingProfileKey);
   const pendingPrepBankScrollRef = useRef(false);
   const [pendingPrepFocus, setPendingPrepFocus] = useState<{
@@ -292,8 +296,11 @@ export function DrillDeck({
   useEffect(() => {
     if (!pendingDrillTitleFocusRef.current) return;
     pendingDrillTitleFocusRef.current = false;
-    drillTitleRef.current?.focus();
-  }, [activeDrillId, activeProfileKey]);
+    const title = drillTitleRef.current;
+    if (!title) return;
+    title.scrollIntoView?.({ block: "start" });
+    title.focus({ preventScroll: true });
+  }, [activeDrillId, activeProfileKey, listOpen]);
 
   const viewHref = (target: DrillView) =>
     `/drills?view=${target}&profile=${encodeURIComponent(activeProfileKey)}`;
@@ -577,6 +584,66 @@ export function DrillDeck({
     }
   };
 
+  const pickDrill = (drillId: string) => {
+    if (wideLayout) {
+      openDrill(drillId);
+      return;
+    }
+    setListOpen(false);
+    openDrill(drillId, undefined, true);
+  };
+
+  const drillList = (
+    <ol className="flex flex-col gap-2">
+      {drills.map((drill, index) => {
+        const current = drill.id === currentDrill.id;
+        const entry = profileProgress[drill.id];
+        const statusText = entry
+          ? `Rated: ${drillRatingOption(entry.rating).label}`
+          : drill.id === firstUnrated?.id
+            ? "Up next"
+            : "Not started";
+
+        return (
+          <li key={drill.id}>
+            <button
+              type="button"
+              aria-pressed={current}
+              onClick={() => pickDrill(drill.id)}
+              className={cn(
+                "flex min-h-11 w-full flex-col gap-1 rounded-tile border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                current
+                  ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                  : "border-border bg-surface hover:border-border-strong hover:bg-background",
+              )}
+            >
+              <span className="flex items-start justify-between gap-2">
+                <span className="text-sm leading-snug font-medium text-text-primary">
+                  {index + 1}. {drill.title}
+                </span>
+              </span>
+              <span className="text-xs leading-relaxed text-text-secondary">
+                {drill.competencyName}
+              </span>
+              {progressState === "ready" && (
+                <span
+                  className={cn(
+                    "text-xs",
+                    entry && entry.rating !== "needs-practice"
+                      ? "text-success"
+                      : "text-text-muted",
+                  )}
+                >
+                  {statusText}
+                </span>
+              )}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+
   return (
     <div className="flex flex-col gap-3">
       <nav aria-label="Practice type" className="flex flex-wrap items-center gap-2">
@@ -749,62 +816,48 @@ export function DrillDeck({
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-5 xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start">
-            <aside
-              aria-label="Drill list"
-              data-profile-accent={presentation.accent}
-              className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-24"
-            >
-              <h2 className="sr-only">Drills for {profileName}</h2>
-              <ol className="flex flex-col gap-2">
-                {drills.map((drill, index) => {
-                  const current = drill.id === currentDrill.id;
-                  const entry = profileProgress[drill.id];
-                  const statusText = entry
-                    ? `Rated: ${drillRatingOption(entry.rating).label}`
-                    : drill.id === firstUnrated?.id
-                      ? "Up next"
-                      : "Not started";
-
-                  return (
-                    <li key={drill.id}>
-                      <button
-                        type="button"
-                        aria-pressed={current}
-                        onClick={() => openDrill(drill.id)}
-                        className={cn(
-                          "flex min-h-11 w-full flex-col gap-1 rounded-tile border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                          current
-                            ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                            : "border-border bg-surface hover:border-border-strong hover:bg-background",
-                        )}
-                      >
-                        <span className="flex items-start justify-between gap-2">
-                          <span className="text-sm leading-snug font-medium text-text-primary">
-                            {index + 1}. {drill.title}
-                          </span>
-                        </span>
-                        <span className="text-xs leading-relaxed text-text-secondary">
-                          {drill.competencyName}
-                        </span>
-                        {progressState === "ready" && (
-                          <span
-                            className={cn(
-                              "text-xs",
-                              entry && entry.rating !== "needs-practice"
-                                ? "text-success"
-                                : "text-text-muted",
-                            )}
-                          >
-                            {statusText}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </aside>
+          <>
+            <h2 className="sr-only">Drills for {profileName}</h2>
+            <div className="grid gap-5 xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start">
+              {wideLayout ? (
+                <aside
+                  aria-label="Drill list"
+                  data-profile-accent={presentation.accent}
+                  className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-24"
+                >
+                  {drillList}
+                </aside>
+              ) : (
+                <details
+                  className="group rounded-tile border border-border bg-surface"
+                  open={listOpen}
+                >
+                  <summary
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setListOpen((open) => !open);
+                    }}
+                    className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    <span className="line-clamp-1">
+                      {listOpen
+                        ? "Choose another question"
+                        : `Question ${currentIndex + 1} of ${drills.length}: ${currentDrill.title}`}
+                    </span>
+                    <ChevronRight
+                      aria-hidden
+                      className="size-4 shrink-0 transition-transform group-open:rotate-90"
+                    />
+                  </summary>
+                  <aside
+                    aria-label="Drill list"
+                    data-profile-accent={presentation.accent}
+                    className="max-h-80 min-w-0 overflow-y-auto border-t border-border p-3"
+                  >
+                    {drillList}
+                  </aside>
+                </details>
+              )}
 
             <Card
               data-profile-accent={presentation.accent}
@@ -1038,7 +1091,8 @@ export function DrillDeck({
                 />
               </CardContent>
             </Card>
-          </div>
+            </div>
+          </>
         )}
       </div>
 

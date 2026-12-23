@@ -196,7 +196,21 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  vi.unstubAllGlobals();
 });
+
+function mockWideLayout(wide: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: wide && query.includes("1280px"),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+}
 
 function renderDeck(
   initialProfileKey = "ai-engineer",
@@ -433,15 +447,51 @@ describe("DrillDeck", () => {
     expect(screen.getByText("1 of 5 drilled")).toBeTruthy();
   });
 
-  it("keeps focus on the drill list button when opening a drill from the list", async () => {
+  it("keeps focus on the drill list button when opening a drill from the desktop list", async () => {
+    mockWideLayout(true);
     await renderReadyDeck("ai-engineer");
-    const drillList = screen.getByRole("complementary", { name: "Drill list" });
-    const buttons = within(drillList).getAllByRole("button");
+    expect(screen.queryByText(/Question 1 of 5:/)).toBeNull();
+    const drillLists = screen.getAllByRole("complementary", { name: "Drill list" });
+    expect(drillLists).toHaveLength(1);
+    const buttons = within(drillLists[0]).getAllByRole("button");
     buttons[1].focus();
     fireEvent.click(buttons[1]);
     expect(buttons[1].getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("heading", { level: 2, name: aiDrills[1].title })).toBeTruthy();
     expect(document.activeElement).toBe(buttons[1]);
+  });
+
+  it("puts the drill list in a closed phone disclosure and focuses the picked drill heading", async () => {
+    mockWideLayout(false);
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value: scrollIntoView,
+    });
+    await renderReadyDeck("ai-engineer");
+
+    const summary = screen
+      .getByText(new RegExp(`^Question 1 of 5: ${aiDrills[0].title}$`))
+      .closest("summary");
+    if (!summary) throw new Error("Missing drill list disclosure summary");
+    const disclosure = summary.closest("details");
+    expect(disclosure?.open).toBe(false);
+    expect(summary.querySelector("svg")).toBeTruthy();
+    expect(screen.getAllByRole("complementary", { name: "Drill list" })).toHaveLength(1);
+
+    fireEvent.click(summary);
+    expect(disclosure?.open).toBe(true);
+    expect(screen.getByText("Choose another question")).toBeTruthy();
+
+    const drillList = screen.getByRole("complementary", { name: "Drill list" });
+    const nextButton = within(drillList).getAllByRole("button")[1];
+    fireEvent.click(nextButton);
+    expect(disclosure?.open).toBe(false);
+    expect(summary.textContent).toContain(`Question 2 of 5: ${aiDrills[1].title}`);
+    const title = screen.getByRole("heading", { level: 2, name: aiDrills[1].title });
+    expect(document.activeElement).toBe(title);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
   });
 
   it("restores saved ratings loaded from the server and keeps the rating checked", async () => {
@@ -1347,6 +1397,8 @@ describe("DrillDeck", () => {
       within(panel).getByRole("heading", { level: 4, name: "AI answer coach" }),
     ).toBeTruthy();
     const promptParagraph = screen.getByText(drill.prompt);
+    expect(promptParagraph.tagName).toBe("P");
+    expect(screen.queryByRole("heading", { name: drill.prompt })).toBeNull();
     const reveal = screen.getByRole("button", { name: "Reveal key points" });
     expect(
       promptParagraph.compareDocumentPosition(draftSection) & Node.DOCUMENT_POSITION_FOLLOWING,

@@ -77,16 +77,18 @@ export function AiAccessNotice({
         id={id}
         role="status"
         data-feature={feature}
-        className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-field border border-warning/30 bg-warning/5 px-3 py-1.5 text-sm text-text-secondary"
+        className="flex items-start gap-2 rounded-field border border-warning/30 bg-warning/5 px-3 py-1.5 text-sm text-text-secondary"
       >
-        <AlertTriangle aria-hidden className="size-4 shrink-0 text-warning" />
-        <p className="min-w-0 text-sm leading-relaxed">{message}</p>
-        <Link
-          href={href}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
-        >
-          {consentOnly ? "Review AI consent" : "Add Gemini API key"}
-        </Link>
+        <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+        <p className="min-w-0 flex-1 text-sm leading-relaxed">
+          {message}{" "}
+          <Link
+            href={href}
+            className="tap-link font-medium text-primary-hover underline underline-offset-2 hover:text-primary focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+          >
+            {consentOnly ? "Review AI consent" : "Add Gemini API key"}
+          </Link>
+        </p>
       </div>
     );
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Lightbulb } from "lucide-react";
+import { ChevronRight, ExternalLink, Lightbulb } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
@@ -32,6 +32,8 @@ import {
   type PrepBankStatus,
 } from "@/lib/prep-bank/types";
 import { cn } from "@/lib/utils";
+
+import { useWideLayout } from "./use-wide-layout";
 
 const levelFilters = ["all", "junior", "mid", "senior"] as const;
 type LevelFilter = (typeof levelFilters)[number];
@@ -132,6 +134,9 @@ export function PrepBankPanel({
     bank && initialPending
       ? resolveInitialPrefill(bank, initialPending.competencyKey, initialPending.questionId)
       : null;
+  const wideLayout = useWideLayout();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
   const [competencyFilter, setCompetencyFilter] = useState(initialResolved?.competency ?? "all");
   const [statusFilter, setStatusFilter] = useState<"all" | PrepBankStatus>("all");
@@ -159,6 +164,8 @@ export function PrepBankPanel({
   const revealedHeadingRef = useRef<HTMLHeadingElement>(null);
   const revealButtonRef = useRef<HTMLButtonElement>(null);
   const pendingRevealFocusRef = useRef<"revealed-heading" | "reveal-button" | null>(null);
+  const questionHeadingRef = useRef<HTMLHeadingElement>(null);
+  const pendingQuestionFocusRef = useRef(false);
   const mountedRef = useRef(true);
 
   const items = bank?.items ?? [];
@@ -250,6 +257,9 @@ export function PrepBankPanel({
   );
   const filteredIndex = selectedId ? filteredItems.findIndex((item) => item.id === selectedId) : -1;
   const selected = filteredIndex >= 0 ? filteredItems[filteredIndex] : (filteredItems[0] ?? null);
+  const selectedPosition = selected
+    ? filteredItems.findIndex((item) => item.id === selected.id)
+    : -1;
   const bankProfileKey = bank?.profileKey ?? null;
   const revealed = selected !== null && revealedId === selected.id;
   const selectedEntry = selected ? entryFor(selected.id) : EMPTY_PREP_BANK_PROGRESS_ENTRY;
@@ -285,6 +295,15 @@ export function PrepBankPanel({
   useEffect(() => {
     selectedIdRef.current = selected?.id ?? null;
   }, [selected?.id]);
+
+  useEffect(() => {
+    if (!pendingQuestionFocusRef.current) return;
+    const heading = questionHeadingRef.current;
+    if (!heading) return;
+    pendingQuestionFocusRef.current = false;
+    heading.scrollIntoView?.({ block: "start" });
+    heading.focus({ preventScroll: true });
+  }, [selected?.id, listOpen]);
 
   useEffect(() => {
     const target = pendingRevealFocusRef.current;
@@ -461,24 +480,198 @@ export function PrepBankPanel({
     }
   };
 
+  const activeFilterCount =
+    (levelFilter !== "all" ? 1 : 0) +
+    (competencyFilter !== "all" ? 1 : 0) +
+    (statusFilter !== "all" ? 1 : 0) +
+    (savedOnly ? 1 : 0);
+  const filtersLabel =
+    activeFilterCount > 0 ? `Filters (${activeFilterCount} active)` : "Filters";
+
+  const pickQuestion = (itemId: string) => {
+    pendingRevealFocusRef.current = null;
+    if (!wideLayout) {
+      setListOpen(false);
+      pendingQuestionFocusRef.current = true;
+    }
+    setSelectedId(itemId);
+    setRevealedId(null);
+    clearActionFeedback();
+  };
+
+  const filterControls = (
+    <>
+      <div className="flex min-w-[9.5rem] flex-1 flex-col gap-1 sm:max-w-[12rem]">
+        <label
+          htmlFor={`prep-level-${bank?.profileKey ?? ""}`}
+          className="text-sm font-medium text-text-primary"
+        >
+          Level
+        </label>
+        <select
+          id={`prep-level-${bank?.profileKey ?? ""}`}
+          value={levelFilter}
+          onChange={(event) => {
+            setLevelFilter(event.target.value as LevelFilter);
+            resetSelection();
+          }}
+          className="field-input min-h-11 text-sm"
+        >
+          {levelFilters.map((level) => {
+            const count =
+              level === "all" ? items.length : items.filter((item) => item.level === level).length;
+            return (
+              <option key={level} value={level}>
+                {level === "all" ? "All levels" : levelLabel(level)} ({count})
+              </option>
+            );
+          })}
+        </select>
+      </div>
+
+      <div className="flex min-w-[11rem] flex-1 flex-col gap-1 sm:max-w-[16rem]">
+        <label
+          htmlFor={`prep-competency-${bank?.profileKey ?? ""}`}
+          className="text-sm font-medium text-text-primary"
+        >
+          Competency
+        </label>
+        <select
+          id={`prep-competency-${bank?.profileKey ?? ""}`}
+          value={competencyFilter}
+          onChange={(event) => {
+            setCompetencyFilter(event.target.value);
+            resetSelection();
+          }}
+          className="field-input min-h-11 text-sm"
+        >
+          <option value="all">All competencies ({competencyOptions.length})</option>
+          {competencyOptions.map((option) => (
+            <option key={option.key} value={option.key}>
+              {option.displayName}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {ready && (
+        <>
+          <div className="flex min-w-[10rem] flex-1 flex-col gap-1 sm:max-w-[13rem]">
+            <label
+              htmlFor={`prep-status-${bank?.profileKey ?? ""}`}
+              className="text-sm font-medium text-text-primary"
+            >
+              Status
+            </label>
+            <select
+              id={`prep-status-${bank?.profileKey ?? ""}`}
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value as "all" | PrepBankStatus);
+                resetSelection();
+              }}
+              className="field-input min-h-11 text-sm"
+            >
+              {statusFilters.map((status) => (
+                <option key={status} value={status}>
+                  {statusFilterLabels[status]} ({statusCounts[status]})
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            aria-pressed={savedOnly}
+            onClick={() => {
+              setSavedOnly((value) => !value);
+              resetSelection();
+            }}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-1 rounded-field border px-3.5 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              savedOnly
+                ? "border-primary bg-primary-subtle text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                : "border-border-control bg-surface text-text-primary hover:border-primary/45 hover:bg-primary-subtle",
+            )}
+          >
+            Saved only
+          </button>
+        </>
+      )}
+    </>
+  );
+
+  const questionList = (
+    <ol className="flex flex-col gap-2">
+      {filteredItems.map((item, index) => {
+        const current = selected !== null && item.id === selected.id;
+        const itemEntry = entryFor(item.id);
+        return (
+          <li key={item.id}>
+            <button
+              type="button"
+              aria-pressed={current}
+              onClick={() => pickQuestion(item.id)}
+              className={cn(
+                "flex min-h-11 w-full flex-col gap-1.5 rounded-tile border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                current
+                  ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                  : "border-border bg-surface hover:border-border-strong hover:bg-background",
+              )}
+            >
+              <span className="flex items-start justify-between gap-2">
+                <span className="line-clamp-2 text-sm leading-snug font-medium text-text-primary">
+                  {index + 1}. {stripInlineCodeDelimiters(item.question)}
+                </span>
+              </span>
+              <span className="flex flex-wrap items-center gap-2">
+                <StatusPill tone="neutral">{levelLabel(item.level)}</StatusPill>
+                <span className="text-xs leading-relaxed text-text-secondary">
+                  {item.competencyDisplayName || item.competencyKey}
+                </span>
+                {ready && (
+                  <>
+                    <StatusPill tone={prepBankStatusTone(itemEntry.rating)}>
+                      {prepBankStatusLabel(itemEntry.rating)}
+                    </StatusPill>
+                    {itemEntry.saved && (
+                      <span className="text-xs font-medium text-text-secondary">Saved</span>
+                    )}
+                  </>
+                )}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+
   return (
     <section
       id="prep-bank"
       aria-label="Interview Prep Bank"
-      className="flex scroll-mt-32 flex-col gap-3 border-t border-border pt-5"
+      className="flex scroll-mt-32 flex-col gap-2 border-t border-border pt-2 sm:gap-3 sm:pt-5"
     >
       <div className="flex flex-col gap-1">
         <h2 className="font-heading text-xl leading-snug font-semibold tracking-[-0.03em] text-text-primary sm:text-2xl">
-          Interview Prep Bank for {profileName}
+          Interview Prep Bank <span className="hidden sm:inline">for {profileName}</span>
         </h2>
         <p className="text-sm leading-relaxed text-text-secondary">
-          {loading
-            ? "Loading prep questions for this Career Profile."
-            : error
-              ? "The prep bank could not be loaded for this Career Profile."
-              : bank && items.length > 0
-                ? `${items.length} questions across ${competencyOptions.length} competencies and junior, mid and senior levels. Write a draft answer, reveal the model answer, rubric signal and source, then rate and save questions you want to revisit.`
-                : "No prep questions are available for this Career Profile yet."}
+          {loading ? (
+            "Loading prep questions for this Career Profile."
+          ) : error ? (
+            "The prep bank could not be loaded for this Career Profile."
+          ) : bank && items.length > 0 ? (
+            <>
+              {`${items.length} questions across ${competencyOptions.length} competencies and junior, mid and senior levels. `}
+              <span className="hidden sm:inline">
+                Write a draft answer, reveal the model answer, rubric signal and source, then rate
+                and save questions you want to revisit.
+              </span>
+            </>
+          ) : (
+            "No prep questions are available for this Career Profile yet."
+          )}
         </p>
       </div>
 
@@ -537,172 +730,87 @@ export function PrepBankPanel({
         </Card>
       ) : bank && items.length > 0 ? (
         <>
-          <div
-            role="group"
-            aria-label="Filter prep questions"
-            className="flex flex-wrap items-end gap-2.5"
-          >
-            <div className="flex min-w-[9.5rem] flex-1 flex-col gap-1 sm:max-w-[12rem]">
-              <label
-                htmlFor={`prep-level-${bank.profileKey}`}
-                className="text-sm font-medium text-text-primary"
-              >
-                Level
-              </label>
-              <select
-                id={`prep-level-${bank.profileKey}`}
-                value={levelFilter}
-                onChange={(event) => {
-                  setLevelFilter(event.target.value as LevelFilter);
-                  resetSelection();
-                }}
-                className="field-input min-h-11 text-sm"
-              >
-                {levelFilters.map((level) => {
-                  const count =
-                    level === "all"
-                      ? items.length
-                      : items.filter((item) => item.level === level).length;
-                  return (
-                    <option key={level} value={level}>
-                      {level === "all" ? "All levels" : levelLabel(level)} ({count})
-                    </option>
-                  );
-                })}
-              </select>
+          {wideLayout ? (
+            <div
+              role="group"
+              aria-label="Filter prep questions"
+              className="flex flex-wrap items-end gap-2.5"
+            >
+              {filterControls}
             </div>
-
-            <div className="flex min-w-[11rem] flex-1 flex-col gap-1 sm:max-w-[16rem]">
-              <label
-                htmlFor={`prep-competency-${bank.profileKey}`}
-                className="text-sm font-medium text-text-primary"
-              >
-                Competency
-              </label>
-              <select
-                id={`prep-competency-${bank.profileKey}`}
-                value={competencyFilter}
-                onChange={(event) => {
-                  setCompetencyFilter(event.target.value);
-                  resetSelection();
+          ) : (
+            <details
+              className="group rounded-tile border border-border bg-surface"
+              open={filtersOpen}
+            >
+              <summary
+                onClick={(event) => {
+                  event.preventDefault();
+                  setFiltersOpen((open) => !open);
                 }}
-                className="field-input min-h-11 text-sm"
+                className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
-                <option value="all">All competencies ({competencyOptions.length})</option>
-                {competencyOptions.map((option) => (
-                  <option key={option.key} value={option.key}>
-                    {option.displayName}
-                  </option>
-                ))}
-              </select>
-            </div>
+                <span>{filtersLabel}</span>
+                <ChevronRight
+                  aria-hidden
+                  className="size-4 shrink-0 transition-transform group-open:rotate-90"
+                />
+              </summary>
+              <div
+                role="group"
+                aria-label="Filter prep questions"
+                className="flex flex-wrap items-end gap-2.5 border-t border-border p-3"
+              >
+                {filterControls}
+              </div>
+            </details>
+          )}
 
-            {ready && (
-              <>
-                <div className="flex min-w-[10rem] flex-1 flex-col gap-1 sm:max-w-[13rem]">
-                  <label
-                    htmlFor={`prep-status-${bank.profileKey}`}
-                    className="text-sm font-medium text-text-primary"
-                  >
-                    Status
-                  </label>
-                  <select
-                    id={`prep-status-${bank.profileKey}`}
-                    value={statusFilter}
-                    onChange={(event) => {
-                      setStatusFilter(event.target.value as "all" | PrepBankStatus);
-                      resetSelection();
-                    }}
-                    className="field-input min-h-11 text-sm"
-                  >
-                    {statusFilters.map((status) => (
-                      <option key={status} value={status}>
-                        {statusFilterLabels[status]} ({statusCounts[status]})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <button
-                  type="button"
-                  aria-pressed={savedOnly}
-                  onClick={() => {
-                    setSavedOnly((value) => !value);
-                    resetSelection();
-                  }}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-1 rounded-field border px-3.5 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                    savedOnly
-                      ? "border-primary bg-primary-subtle text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                      : "border-border-control bg-surface text-text-primary hover:border-primary/45 hover:bg-primary-subtle",
-                  )}
-                >
-                  Saved only
-                </button>
-              </>
-            )}
-          </div>
-
-          <p className="text-sm text-text-secondary">
+          <p className="text-sm text-text-secondary max-sm:sr-only">
             Showing {filteredItems.length} of {items.length} questions for {profileName}.
           </p>
 
           {selected ? (
             <div className="grid gap-5 xl:grid-cols-[22rem_minmax(0,1fr)] xl:items-start">
-              <aside
-                aria-label="Prep question list"
-                className="flex max-h-80 min-w-0 flex-col gap-2 overflow-y-auto pr-1 xl:sticky xl:top-24 xl:max-h-[44rem]"
-              >
-                <ol className="flex flex-col gap-2">
-                  {filteredItems.map((item, index) => {
-                    const current = item.id === selected.id;
-                    const itemEntry = entryFor(item.id);
-                    return (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          aria-pressed={current}
-                          onClick={() => {
-                            pendingRevealFocusRef.current = null;
-                            setSelectedId(item.id);
-                            setRevealedId(null);
-                            clearActionFeedback();
-                          }}
-                          className={cn(
-                            "flex min-h-11 w-full flex-col gap-1.5 rounded-tile border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                            current
-                              ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                              : "border-border bg-surface hover:border-border-strong hover:bg-background",
-                          )}
-                        >
-                          <span className="flex items-start justify-between gap-2">
-                            <span className="line-clamp-2 text-sm leading-snug font-medium text-text-primary">
-                              {index + 1}. {stripInlineCodeDelimiters(item.question)}
-                            </span>
-                          </span>
-                          <span className="flex flex-wrap items-center gap-2">
-                            <StatusPill tone="neutral">{levelLabel(item.level)}</StatusPill>
-                            <span className="text-xs leading-relaxed text-text-secondary">
-                              {item.competencyDisplayName || item.competencyKey}
-                            </span>
-                            {ready && (
-                              <>
-                                <StatusPill tone={prepBankStatusTone(itemEntry.rating)}>
-                                  {prepBankStatusLabel(itemEntry.rating)}
-                                </StatusPill>
-                                {itemEntry.saved && (
-                                  <span className="text-xs font-medium text-text-secondary">Saved</span>
-                                )}
-                              </>
-                            )}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </aside>
+              {wideLayout ? (
+                <aside
+                  aria-label="Prep question list"
+                  className="flex max-h-80 min-w-0 flex-col gap-2 overflow-y-auto pr-1 xl:sticky xl:top-24 xl:max-h-[44rem]"
+                >
+                  {questionList}
+                </aside>
+              ) : (
+                <details
+                  className="group rounded-tile border border-border bg-surface"
+                  open={listOpen}
+                >
+                  <summary
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setListOpen((open) => !open);
+                    }}
+                    className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    <span className="line-clamp-1">
+                      {listOpen
+                        ? "Choose another question"
+                        : `Question ${selectedPosition + 1} of ${filteredItems.length}: ${stripInlineCodeDelimiters(selected.question)}`}
+                    </span>
+                    <ChevronRight
+                      aria-hidden
+                      className="size-4 shrink-0 transition-transform group-open:rotate-90"
+                    />
+                  </summary>
+                  <aside
+                    aria-label="Prep question list"
+                    className="max-h-80 min-w-0 overflow-y-auto border-t border-border p-3"
+                  >
+                    {questionList}
+                  </aside>
+                </details>
+              )}
 
-              <Card className="min-w-0">
+              <Card className="min-w-0 [--card-spacing:--spacing(4)]">
                 <CardHeader>
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusPill tone="neutral">{levelLabel(selected.level)}</StatusPill>
@@ -721,16 +829,20 @@ export function PrepBankPanel({
                     )}
                   </div>
                 </CardHeader>
-                <CardContent className="flex min-w-0 flex-col gap-4">
-                  <div className="rounded-tile border border-border bg-background/50 p-4">
-                    <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                <CardContent className="flex min-w-0 flex-col gap-3">
+                  <div className="rounded-tile border border-border bg-background/50 p-3.5">
+                    <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase max-sm:sr-only">
                       Interview question
                     </p>
-                    <h3 className="mt-1.5 font-heading text-lg leading-relaxed font-semibold tracking-[-0.02em] text-text-primary sm:text-xl">
+                    <h3
+                      ref={questionHeadingRef}
+                      tabIndex={-1}
+                      className="scroll-mt-24 font-heading text-lg leading-relaxed font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:mt-1.5 sm:text-xl"
+                    >
                       {renderQuestion(selected.question)}
                     </h3>
                     {!revealed && (
-                      <p className="mt-3 text-sm leading-relaxed text-text-secondary">
+                      <p className="mt-2 text-sm leading-relaxed text-text-secondary">
                         Draft your answer out loud or in notes before revealing the model answer and
                         rubric signal.
                       </p>

@@ -199,12 +199,23 @@ describe("AiUnavailableNotice", () => {
     const status = screen.getByRole("status");
     expect(status.getAttribute("data-feature")).toBe("answer-coach");
     expect(status.textContent).toContain("AI features need your own Gemini API key.");
-    expect(status.className).toContain("flex-wrap");
-    expect(status.querySelector("p")?.className).toContain("text-sm");
+    expect(status.className).toContain("items-start");
+    expect(status.className).not.toContain("flex-wrap");
+    expect(status.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    const message = status.querySelector("p");
+    expect(message?.className).toContain("text-sm");
+    expect(message?.className).toContain("flex-1");
+    expect(message?.textContent).toContain("AI features need your own Gemini API key.");
     const links = within(status).getAllByRole("link");
     expect(links).toHaveLength(1);
+    expect(message?.contains(links[0])).toBe(true);
     expect(links[0].textContent).toBe("Add Gemini API key");
     expect(links[0].getAttribute("href")).toBe("/settings#gemini-key");
+    expect(links[0].className).toContain("text-primary-hover");
+    expect(links[0].className).toContain("tap-link");
+    expect(links[0].className.split(/\s+/)).not.toContain("text-primary");
+    expect(links[0].className.split(/\s+/)).not.toContain("min-h-11");
+    expect(links[0].className.split(/\s+/)).not.toContain("inline-flex");
     expect(container.querySelector('a[href="https://aistudio.google.com/apikey"]')).toBeNull();
   });
 

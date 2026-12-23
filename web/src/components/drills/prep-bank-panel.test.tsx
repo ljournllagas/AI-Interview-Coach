@@ -232,16 +232,33 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
+
+function mockWideLayout(wide: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: wide && query.includes("1280px"),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+}
 
 describe("PrepBankPanel", () => {
   it("renders every question, filters by level and competency, and reveals answer, rubric and source", async () => {
     renderPanel();
     await waitReady();
 
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
-    ).toBeTruthy();
+    const prepHeading = screen.getByRole("heading", {
+      level: 2,
+      name: "Interview Prep Bank for AI Engineer",
+    });
+    expect(prepHeading).toBeTruthy();
+    expect(prepHeading.querySelector("span")?.className).toContain("hidden");
     expect(screen.getByText(/3 questions across 2 competencies/)).toBeTruthy();
     expect(screen.getByText(/Write a draft answer, reveal the model answer/)).toBeTruthy();
     expect(screen.getByText("Showing 3 of 3 questions for AI Engineer.")).toBeTruthy();
@@ -304,6 +321,76 @@ describe("PrepBankPanel", () => {
         name: "Design a chunking evaluation for a production RAG pipeline.",
       }),
     ).toBeTruthy();
+  });
+
+  it("puts filters and the question list in closed phone disclosures and focuses the picked question", async () => {
+    mockWideLayout(false);
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value: scrollIntoView,
+    });
+    renderPanel();
+    await waitReady();
+
+    const filtersSummary = screen.getByText("Filters");
+    const filtersDisclosure = filtersSummary.closest("details");
+    expect(filtersDisclosure?.open).toBe(false);
+
+    const listSummary = screen.getByText(/^Question 1 of 3:/);
+    const listDisclosure = listSummary.closest("details");
+    expect(listDisclosure?.open).toBe(false);
+    fireEvent.click(listSummary);
+    expect(listDisclosure?.open).toBe(true);
+    expect(screen.getByText("Choose another question")).toBeTruthy();
+
+    const list = screen.getByRole("complementary", { name: "Prep question list" });
+    expect(screen.getAllByRole("complementary", { name: "Prep question list" })).toHaveLength(1);
+    fireEvent.click(within(list).getAllByRole("button")[1]);
+    expect(listDisclosure?.open).toBe(false);
+    expect(listSummary.textContent).toContain("Question 2 of 3: Debug a request");
+    const heading = screen.getByRole("heading", {
+      level: 3,
+      name: "Debug a request that overflows the context window.",
+    });
+    expect(document.activeElement).toBe(heading);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+
+    fireEvent.click(filtersSummary);
+    expect(filtersDisclosure?.open).toBe(true);
+    chooseLevel("mid");
+    expect(screen.getByText("Filters (1 active)")).toBeTruthy();
+  });
+
+  it("shows active filters in the closed phone Filters label for a deep link", async () => {
+    mockWideLayout(false);
+    renderPanel({
+      initialCompetencyKey: "ai.rag-ingestion-chunking",
+      initialQuestionId: "ai-engineer:ai.rag-ingestion-chunking:senior:1",
+    });
+    await waitReady();
+
+    const summary = screen.getByText("Filters (1 active)");
+    expect(summary.closest("details")?.open).toBe(false);
+    expect(screen.getByText(/^Question 1 of 1: Design a chunking evaluation/)).toBeTruthy();
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "ai.rag-ingestion-chunking",
+    );
+  });
+
+  it("keeps desktop filters and the question list visible without phone disclosures", async () => {
+    mockWideLayout(true);
+    renderPanel();
+    await waitReady();
+
+    expect(screen.queryByText("Filters")).toBeNull();
+    expect(screen.queryByText(/^Question 1 of 3:/)).toBeNull();
+    expect(screen.getAllByRole("group", { name: "Filter prep questions" })).toHaveLength(1);
+    expect(screen.getAllByRole("complementary", { name: "Prep question list" })).toHaveLength(1);
+    expect(screen.getByLabelText("Level")).toBeTruthy();
+    expect(screen.getByLabelText("Competency")).toBeTruthy();
+    expect(screen.getByLabelText("Status")).toBeTruthy();
   });
 
   it("renders the revealed model answer as safe Markdown with code blocks and no raw HTML", async () => {
