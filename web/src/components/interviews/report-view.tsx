@@ -18,6 +18,7 @@ import { ScoreRing } from "@/components/ui/score-ring";
 
 import { AnswerDiffView } from "./answer-diff";
 import { HintExchange } from "./learning-hints";
+import { ReportItemExplainer } from "./report-item-explainer";
 import { ReportNav, revealSection } from "./report-nav";
 import { Fragment, useEffect, useState } from "react";
 
@@ -540,6 +541,16 @@ export function ReportView({
                         score={dimension.score}
                       />
                     )}
+                    {report?.status === "completed" &&
+                      dimension.assessed &&
+                      hasSubstance(dimension.evidence) && (
+                        <ReportItemExplainer
+                          key={`${report.id}-dimension-${dimension.key}`}
+                          interviewId={interview.id}
+                          item={{ itemKind: "report_dimension", dimensionKey: dimension.key }}
+                          sourceLabel={`${dimension.displayName} evidence`}
+                        />
+                      )}
                   </div>
                 ))}
               </div>
@@ -601,6 +612,19 @@ export function ReportView({
                                 score={dimension.score}
                               />
                             )}
+                            {report?.status === "completed" &&
+                              dimension.assessed &&
+                              hasSubstance(dimension.evidence) && (
+                                <ReportItemExplainer
+                                  key={`${report.id}-language-desktop-${dimension.key}`}
+                                  interviewId={interview.id}
+                                  item={{
+                                    itemKind: "report_dimension",
+                                    dimensionKey: dimension.key,
+                                  }}
+                                  sourceLabel={`${dimension.displayName} evidence`}
+                                />
+                              )}
                           </td>
                         </tr>
                         <tr className="md:hidden">
@@ -620,6 +644,19 @@ export function ReportView({
                                 score={dimension.score}
                               />
                             )}
+                            {report?.status === "completed" &&
+                              dimension.assessed &&
+                              hasSubstance(dimension.evidence) && (
+                                <ReportItemExplainer
+                                  key={`${report.id}-language-mobile-${dimension.key}`}
+                                  interviewId={interview.id}
+                                  item={{
+                                    itemKind: "report_dimension",
+                                    dimensionKey: dimension.key,
+                                  }}
+                                  sourceLabel={`${dimension.displayName} evidence`}
+                                />
+                              )}
                           </td>
                         </tr>
                       </Fragment>
@@ -668,10 +705,24 @@ export function ReportView({
               </CardHeader>
               <CardContent>
                 <ul className="flex flex-col gap-2 text-sm text-text-secondary">
-                  {reportDocument.weaknesses.map((weakness) => (
-                    <li key={weakness} className="flex gap-2">
+                  {reportDocument.weaknesses.map((weakness, index) => (
+                    <li key={`${index}-${weakness}`} className="flex gap-2">
                       <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />
-                      {weakness}
+                      {hasSubstance(weakness) ? (
+                        <div className="flex min-w-0 flex-col gap-2">
+                          <span className="text-pretty">{weakness}</span>
+                          {report?.status === "completed" && (
+                            <ReportItemExplainer
+                              key={`${report.id}-priority-${index}`}
+                              interviewId={interview.id}
+                              item={{ itemKind: "priority_improvement", itemIndex: index }}
+                              sourceLabel={`priority improvement ${index + 1}`}
+                            />
+                          )}
+                        </div>
+                      ) : (
+                        weakness
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -899,13 +950,31 @@ export function ReportView({
                                     What to improve
                                   </h3>
                                   <ul className="flex flex-col gap-1 text-sm text-text-secondary">
-                                    {evaluation.weaknesses.map((weakness) => (
-                                      <li key={weakness} className="flex gap-2">
+                                    {evaluation.weaknesses.map((weakness, index) => (
+                                      <li key={`${index}-${weakness}`} className="flex gap-2">
                                         <span
                                           aria-hidden
                                           className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
                                         />
-                                        <span className="text-pretty">{weakness}</span>
+                                        {hasSubstance(weakness) ? (
+                                          <div className="flex min-w-0 flex-col gap-2">
+                                            <span className="text-pretty">{weakness}</span>
+                                            {report?.status === "completed" && (
+                                              <ReportItemExplainer
+                                                key={`${report.id}-turn-${evaluation.turnId}-improvement-${index}`}
+                                                interviewId={interview.id}
+                                                item={{
+                                                  itemKind: "turn_improvement",
+                                                  turnId: evaluation.turnId,
+                                                  itemIndex: index,
+                                                }}
+                                                sourceLabel={`question ${evaluation.sequence}, improvement ${index + 1}`}
+                                              />
+                                            )}
+                                          </div>
+                                        ) : (
+                                          <span className="text-pretty">{weakness}</span>
+                                        )}
                                       </li>
                                     ))}
                                   </ul>
@@ -920,6 +989,17 @@ export function ReportView({
                                     <p className="text-sm leading-relaxed text-pretty text-text-primary">
                                       {evaluation.improvedAnswer}
                                     </p>
+                                    {report?.status === "completed" && (
+                                      <ReportItemExplainer
+                                        key={`${report.id}-turn-${evaluation.turnId}-stronger`}
+                                        interviewId={interview.id}
+                                        item={{
+                                          itemKind: "stronger_answer",
+                                          turnId: evaluation.turnId,
+                                        }}
+                                        sourceLabel={`question ${evaluation.sequence}, stronger answer`}
+                                      />
+                                    )}
                                   </section>
                                   {hasSubstance(answer) && (
                                     <AnswerDiffView
