@@ -21,7 +21,8 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-4
 - A new file `web/src/lib/coding/code-diff.ts` must export `diffCode(attempt: string, reference: string): CodeDiff | null`.
 - `CodeDiff` must be `{ lines: CodeDiffLine[]; counts: { added: number; removed: number; same: number } }`.
 - `CodeDiffLine` must be `{ kind: "same" | "added" | "removed"; text: string }`. `added` means the line is only in the reference solution. `removed` means the line is only in the attempt.
-- The helper must convert `\r\n` and `\r` to `\n`, then split into lines.
+- The helper must convert `\r\n` and `\r` to `\n`, then remove all leading and trailing blank lines from each input, then split into lines. Reason: every catalog reference solution ends with `\n`, and the server trims attempt code. Without this rule an identical solution would show one stray `added` line.
+- The 400-line cap in this requirement counts lines after this trim.
 - The helper must compare lines with trailing spaces and tabs removed. Leading indentation must stay significant, because Python depends on it.
 - The helper must keep the attempt's text for `same` and `removed` lines, and the reference's text for `added` lines, with trailing whitespace removed.
 - The helper must use a longest-common-subsequence match on lines. Among equal-length matches, it must list a `removed` line before an `added` line at the same position.
@@ -35,15 +36,19 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-4
   - the latest attempt exists and its `code` is non-blank after trimming.
 - The button must use `aria-expanded` and `aria-controls` that point at the diff region.
 - The button must toggle the diff open and closed. The diff must start closed.
+- `CodingLab` must keep the open state per challenge, keyed by `challenge.key`. Opening the diff for one challenge must not open it for another.
+- The open diff must always compare `history[challenge.key][0]`. If a new run prepends an attempt while the diff is open, the diff must show the new latest attempt.
+- The button must render below `SolutionContent`, inside the Reference solution section.
 - The button must never call an API. It must use only data already in state.
 
 **R3 — Diff rendering is accessible and overflow-safe.**
-- The diff region must be a `<section>` with the heading `Your latest attempt compared with the reference solution`.
-- Under the heading, the region must show a summary line: `{added} lines only in the reference, {removed} lines only in your attempt, {same} lines the same.`
-- Each line must render in monospace in a container with horizontal scrolling (`overflow-x-auto`), so long lines do not widen the page.
+- The diff region must be a `<section>` with an `h4` heading `Your latest attempt compared with the reference solution`.
+- If `diffCode` returns a result, the region must show a summary line under the heading: `Lines only in the reference: {added}. Lines only in your attempt: {removed}. Lines the same: {same}.` This wording needs no singular form.
+- All diff lines must render in monospace inside one shared scroll container with `overflow-x-auto`, so long lines do not widen the page.
+- The scroll container must be keyboard-focusable, like the existing `SolutionContent` `<pre role="region" tabIndex={0}>`, with the accessible name `Code comparison`.
 - Each line must show a visible text marker: `+` for `added`, `-` for `removed`, and a space for `same`.
 - Each `added` and `removed` line must also have a screen-reader label: `Only in the reference:` or `Only in your attempt:`. Meaning must not depend on colour only.
-- If `diffCode` returns `null`, the region must show `This code is too long or empty to compare here.` in place of the lines.
+- If `diffCode` returns `null`, the region must show `This code is too long or empty to compare here.` and must show no summary line and no scroll container.
 
 **R4 — Debugging checklist.**
 - `web/src/lib/coding/status.ts` must export `codingDebugChecklist(status: string): string[]`.
@@ -74,7 +79,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-4
 - Compare only the latest attempt, not a selected history attempt. Reason: the smallest useful change; `Load` on a history row already lets the learner revisit older code. (default)
 - Write a new line-based helper instead of reusing `diffAnswer`. Reason: `diffAnswer` splits prose into sentences and collapses whitespace, which breaks code and Python indentation. (default)
 - Ignore trailing whitespace but keep leading indentation. Reason: trailing spaces are noise; indentation carries meaning in Python. (default)
-- 400-line cap. Reason: the LCS table stays below 160,000 cells, which is fast on mobile; challenge solutions are far shorter. (default)
+- 400-line cap. Reason: the LCS table stays at about 160,800 cells or fewer, which is fast on mobile; challenge solutions are far shorter. (default)
 - Show a unified diff with text markers, not two columns. Reason: it fits narrow screens and screen readers read it in order. (default)
 - Keep the existing failure sentence and add the checklist below it. Reason: existing tests and copy stay valid. (default)
 - No structural notes beyond the existing explanation and complexity. Reason: `SolutionContent` already shows them next to the diff. (default)
@@ -90,8 +95,8 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-4
 
 Tasks in order (each a commit with its tests):
 
-1. **Diff helper (R1).** `web/src/lib/coding/code-diff.ts` and `code-diff.test.ts`: same input; added and removed lines; CRLF input; trailing-whitespace-only change is `same`; indentation change is `removed` plus `added`; blank input gives `null`; 401 lines gives `null`; removed is listed before added.
+1. **Diff helper (R1).** `web/src/lib/coding/code-diff.ts` and `code-diff.test.ts`: same input; a reference ending in `\n` against the same trimmed attempt gives only `same` lines; added and removed lines; CRLF input; trailing-whitespace-only change is `same`; indentation change is `removed` plus `added`; blank input gives `null`; 401 lines gives `null`; removed is listed before added.
 2. **Checklist helper (R4).** `status.ts` and `status.test.ts`: each status returns its exact list; unknown and `passed` return `[]`.
-3. **Checklist rendering (R5).** `coding-lab.tsx` and `coding-lab.test.tsx`: failed result shows the heading and items; passed result shows none; rendered text contains no test name or message from the result.
+3. **Checklist rendering (R5).** `coding-lab.tsx` and `coding-lab.test.tsx`: failed result shows the heading and items; passed result shows none; the `Debugging checklist` list contains no test name or test message from the result (the result panel above it already shows them, so check the list only).
 4. **Compare control and diff view (R2, R3, R6).** `coding-lab.tsx` (a small `CodeCompare` component in the same file) and `coding-lab.test.tsx`: no button before an attempt; no button when locked; no button before the solution loads; button toggles the region; summary counts; markers and screen-reader labels; fallback message for `null`; no extra `fetch` call when the button is used.
 5. **Docs (R7)** and the full gates.
