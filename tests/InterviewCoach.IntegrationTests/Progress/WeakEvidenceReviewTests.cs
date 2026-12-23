@@ -3,6 +3,9 @@ using System.Text.Json;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Coding;
+using InterviewCoach.Domain.Documents;
+using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Drills;
 using InterviewCoach.IntegrationTests.Infrastructure;
@@ -340,6 +343,597 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(CodingKey, itemB.GetProperty("itemKey").GetString());
     }
 
+    [Fact]
+    public async Task Practice_weak_latest_drill_is_due_with_fields()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("weak-practice-fields");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var source = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+        var drillId = await SeedPracticeDrillAsync(
+            userId,
+            source.InterviewId,
+            source.TurnId,
+            null,
+            null,
+            source.CareerProfileId,
+            source.CareerProfileVersionId,
+            "  How do you prevent deadlocks?  ",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((6, true), (7, true)),
+            Base);
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(1, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(0, counts.GetProperty("codingAttempt").GetInt32());
+        Assert.Equal(1, counts.GetProperty("practiceDrill").GetInt32());
+        Assert.Equal(1, counts.GetProperty("total").GetInt32());
+        var item = Assert.Single(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal("practice_drill", item.GetProperty("source").GetString());
+        Assert.Equal(drillId.ToString("D").ToLowerInvariant(), item.GetProperty("itemKey").GetString());
+        Assert.Equal(drillId, item.GetProperty("practiceDrillId").GetGuid());
+        Assert.Equal(source.InterviewId, item.GetProperty("practiceDrillSourceInterviewId").GetGuid());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("practiceDrillSourceJobDescriptionId").ValueKind);
+        Assert.Equal("dotnet-backend-engineer", item.GetProperty("profileKey").GetString());
+        Assert.Equal(".NET Backend Engineer", item.GetProperty("profileDisplayName").GetString());
+        Assert.Equal("dotnet.async-concurrency", item.GetProperty("competencyKey").GetString());
+        Assert.Equal("Async and concurrency", item.GetProperty("competencyDisplayName").GetString());
+        Assert.Equal("How do you prevent deadlocks?", item.GetProperty("title").GetString());
+        Assert.Equal("Scored below target in your latest practice drill.", item.GetProperty("description").GetString());
+        Assert.Equal(Base, item.GetProperty("dueAt").GetDateTimeOffset());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("codingChallengeKey").ValueKind);
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("drillId").ValueKind);
+    }
+
+    [Fact]
+    public async Task Practice_mean_exactly_seven_is_not_due()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("weak-practice-seven");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var source = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+        await SeedPracticeDrillAsync(
+            userId,
+            source.InterviewId,
+            source.TurnId,
+            null,
+            null,
+            source.CareerProfileId,
+            source.CareerProfileVersionId,
+            "Question?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((7, true), (7, true)),
+            Base);
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(0, queue.GetProperty("totalCount").GetInt32());
+        Assert.Empty(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal(0, queue.GetProperty("counts").GetProperty("practiceDrill").GetInt32());
+    }
+
+    [Fact]
+    public async Task Practice_malformed_evaluations_are_skipped()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("weak-practice-malformed");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var malformed = new string?[]
+        {
+            null,
+            "null",
+            "{}",
+            "[]",
+            "\"text\"",
+            """{"dimensions":null}""",
+            """{"dimensions":"x"}""",
+            """{"dimensions":[{"assessed":null}]}""",
+            """{"dimensions":[{"key":"k","displayName":"K","score":8,"assessed":false,"evidence":""}]}""",
+        };
+        foreach (var evaluationJson in malformed)
+        {
+            var source = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+            await SeedPracticeDrillAsync(
+                userId,
+                source.InterviewId,
+                source.TurnId,
+                null,
+                null,
+                source.CareerProfileId,
+                source.CareerProfileVersionId,
+                "Malformed?",
+                "dotnet.async-concurrency",
+                PracticeDrillStatuses.Evaluated,
+                evaluationJson,
+                Base);
+        }
+
+        var skipped = await GetReviewAsync(client);
+        Assert.Equal(0, skipped.GetProperty("totalCount").GetInt32());
+        Assert.Empty(skipped.GetProperty("items").EnumerateArray());
+
+        var validSource = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+        var validDrillId = await SeedPracticeDrillAsync(
+            userId,
+            validSource.InterviewId,
+            validSource.TurnId,
+            null,
+            null,
+            validSource.CareerProfileId,
+            validSource.CareerProfileVersionId,
+            "Valid?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            """{"dimensions":[null,{"key":"k","displayName":"K","score":3,"assessed":true,"evidence":""}],"strengths":[],"weaknesses":[],"improvedAnswer":""}""",
+            Base);
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(1, queue.GetProperty("totalCount").GetInt32());
+        var item = Assert.Single(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal(validDrillId.ToString("D").ToLowerInvariant(), item.GetProperty("itemKey").GetString());
+    }
+
+    [Fact]
+    public async Task Practice_ready_and_answered_drills_are_ignored()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("weak-practice-ignored");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var readySource = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+        await SeedPracticeDrillAsync(
+            userId,
+            readySource.InterviewId,
+            readySource.TurnId,
+            null,
+            null,
+            readySource.CareerProfileId,
+            readySource.CareerProfileVersionId,
+            "Ready?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Ready,
+            EvaluationJson((4, true), (4, true)),
+            Base);
+        var answeredSource = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+        await SeedPracticeDrillAsync(
+            userId,
+            answeredSource.InterviewId,
+            answeredSource.TurnId,
+            null,
+            null,
+            answeredSource.CareerProfileId,
+            answeredSource.CareerProfileVersionId,
+            "Answered?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Answered,
+            EvaluationJson((4, true), (4, true)),
+            Base);
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(0, queue.GetProperty("totalCount").GetInt32());
+        Assert.Empty(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal(0, queue.GetProperty("counts").GetProperty("practiceDrill").GetInt32());
+    }
+
+    [Fact]
+    public async Task Practice_newer_strong_drill_clears_and_newer_weak_drill_replaces()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("weak-practice-replace");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var source = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+        await SeedPracticeDrillAsync(
+            userId,
+            source.InterviewId,
+            source.TurnId,
+            null,
+            null,
+            source.CareerProfileId,
+            source.CareerProfileVersionId,
+            "Question?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((6, true), (7, true)),
+            Base);
+        await SeedPracticeDrillAsync(
+            userId,
+            source.InterviewId,
+            source.TurnId,
+            null,
+            null,
+            source.CareerProfileId,
+            source.CareerProfileVersionId,
+            "Question?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((8, true), (8, true)),
+            Base.AddHours(1));
+
+        var cleared = await GetReviewAsync(client);
+        Assert.Equal(0, cleared.GetProperty("totalCount").GetInt32());
+        Assert.Empty(cleared.GetProperty("items").EnumerateArray());
+
+        var newestId = await SeedPracticeDrillAsync(
+            userId,
+            source.InterviewId,
+            source.TurnId,
+            null,
+            null,
+            source.CareerProfileId,
+            source.CareerProfileVersionId,
+            "Question?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((5, true), (6, true)),
+            Base.AddHours(2));
+
+        var replaced = await GetReviewAsync(client);
+        Assert.Equal(1, replaced.GetProperty("totalCount").GetInt32());
+        var item = Assert.Single(replaced.GetProperty("items").EnumerateArray());
+        Assert.Equal(newestId.ToString("D").ToLowerInvariant(), item.GetProperty("itemKey").GetString());
+        Assert.Equal(newestId, item.GetProperty("practiceDrillId").GetGuid());
+        Assert.Equal(Base.AddHours(2), item.GetProperty("dueAt").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task Practice_prep_brief_drills_group_by_question_and_link_job_description()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("weak-practice-prep-brief");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var brief = await SeedPrepBriefAsync(userId);
+        await SeedPracticeDrillAsync(
+            userId,
+            null,
+            null,
+            brief.PrepBriefId,
+            0,
+            brief.CareerProfileId,
+            brief.CareerProfileVersionId,
+            "  Question zero?  ",
+            "prep-brief",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((6, true), (6, true)),
+            Base);
+        var newestQuestionZeroId = await SeedPracticeDrillAsync(
+            userId,
+            null,
+            null,
+            brief.PrepBriefId,
+            0,
+            brief.CareerProfileId,
+            brief.CareerProfileVersionId,
+            "  Question zero?  ",
+            "prep-brief",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((6, true), (7, true)),
+            Base.AddHours(1));
+        var questionOneId = await SeedPracticeDrillAsync(
+            userId,
+            null,
+            null,
+            brief.PrepBriefId,
+            1,
+            brief.CareerProfileId,
+            brief.CareerProfileVersionId,
+            "  Question one?  ",
+            "prep-brief",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((5, true), (7, true)),
+            Base);
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(2, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(2, counts.GetProperty("practiceDrill").GetInt32());
+        Assert.Equal(2, counts.GetProperty("total").GetInt32());
+        var items = queue.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(
+            [
+                questionOneId.ToString("D").ToLowerInvariant(),
+                newestQuestionZeroId.ToString("D").ToLowerInvariant(),
+            ],
+            items.Select(item => item.GetProperty("itemKey").GetString()!).ToList());
+        Assert.Equal(
+            ["Question one?", "Question zero?"],
+            items.Select(item => item.GetProperty("title").GetString()!).ToList());
+        Assert.Equal([Base, Base.AddHours(1)], items.Select(item => item.GetProperty("dueAt").GetDateTimeOffset()).ToList());
+        foreach (var item in items)
+        {
+            Assert.Equal(brief.JobDescriptionId, item.GetProperty("practiceDrillSourceJobDescriptionId").GetGuid());
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("practiceDrillSourceInterviewId").ValueKind);
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("competencyKey").ValueKind);
+            Assert.Equal("Prep brief question", item.GetProperty("competencyDisplayName").GetString());
+            Assert.Equal("dotnet-backend-engineer", item.GetProperty("profileKey").GetString());
+            Assert.Equal(".NET Backend Engineer", item.GetProperty("profileDisplayName").GetString());
+            Assert.Equal("Scored below target in your latest practice drill.", item.GetProperty("description").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task Practice_missing_evaluated_at_uses_updated_at()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("weak-practice-null-evaluated");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var source = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+        await SeedPracticeDrillAsync(
+            userId,
+            source.InterviewId,
+            source.TurnId,
+            null,
+            null,
+            source.CareerProfileId,
+            source.CareerProfileVersionId,
+            "Question?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((6, true), (7, true)),
+            null,
+            Base);
+
+        var queue = await GetReviewAsync(client);
+        var item = Assert.Single(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal(Base, item.GetProperty("dueAt").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task Practice_completion_suppresses_for_two_days()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("weak-practice-suppress");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var source = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+        var drillId = await SeedPracticeDrillAsync(
+            userId,
+            source.InterviewId,
+            source.TurnId,
+            null,
+            null,
+            source.CareerProfileId,
+            source.CareerProfileVersionId,
+            "Question?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((6, true), (7, true)),
+            Base);
+        var key = drillId.ToString("D").ToLowerInvariant();
+
+        var first = await CompleteAsync(client, token, "practice_drill", key);
+        Assert.Equal("practice_drill", first.GetProperty("source").GetString());
+        Assert.Equal(key, first.GetProperty("itemKey").GetString());
+        Assert.Equal(Base, first.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(
+            Base + ReviewQueueRules.WeakReviewInterval,
+            first.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddHours(1);
+        var second = await CompleteAsync(client, token, "practice_drill", key);
+        Assert.Equal(Base, second.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(
+            Base + ReviewQueueRules.WeakReviewInterval,
+            second.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddDays(1);
+        var hidden = await GetReviewAsync(client);
+        Assert.Equal(0, hidden.GetProperty("totalCount").GetInt32());
+        Assert.Empty(hidden.GetProperty("items").EnumerateArray());
+
+        clock.Now = Base + ReviewQueueRules.WeakReviewInterval;
+        var dueAgain = await GetReviewAsync(client);
+        Assert.Equal(1, dueAgain.GetProperty("totalCount").GetInt32());
+        Assert.Single(dueAgain.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Practice_completion_404s_and_400()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var emailA = UniqueEmail("weak-practice-complete-a");
+        var emailB = UniqueEmail("weak-practice-complete-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var userIdB = await UserIdAsync(emailB);
+
+        var invalid = await ApiClient.SendAsync(
+            clientA,
+            HttpMethod.Post,
+            "/api/v1/review/complete",
+            tokenA,
+            new { source = "practice_drill", itemKey = "not-a-guid" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        var invalidBody = await ApiClient.ReadJson(invalid);
+        Assert.Equal(
+            "Choose a review item.",
+            invalidBody.GetProperty("errors").GetProperty("itemKey").EnumerateArray().Single().GetString());
+
+        var unknownKey = Guid.NewGuid().ToString("D");
+        await AssertNotFoundAsync(clientA, tokenA, "practice_drill", unknownKey);
+
+        var answeredSource = await SeedEndedInterviewAsync(userIdA, "dotnet-backend-engineer");
+        var answeredId = await SeedPracticeDrillAsync(
+            userIdA,
+            answeredSource.InterviewId,
+            answeredSource.TurnId,
+            null,
+            null,
+            answeredSource.CareerProfileId,
+            answeredSource.CareerProfileVersionId,
+            "Answered?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Answered,
+            EvaluationJson((4, true), (4, true)),
+            Base);
+        await AssertNotFoundAsync(clientA, tokenA, "practice_drill", answeredId.ToString("D").ToLowerInvariant());
+
+        var supersededSource = await SeedEndedInterviewAsync(userIdA, "dotnet-backend-engineer");
+        var olderId = await SeedPracticeDrillAsync(
+            userIdA,
+            supersededSource.InterviewId,
+            supersededSource.TurnId,
+            null,
+            null,
+            supersededSource.CareerProfileId,
+            supersededSource.CareerProfileVersionId,
+            "Superseded?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((5, true), (5, true)),
+            Base);
+        await SeedPracticeDrillAsync(
+            userIdA,
+            supersededSource.InterviewId,
+            supersededSource.TurnId,
+            null,
+            null,
+            supersededSource.CareerProfileId,
+            supersededSource.CareerProfileVersionId,
+            "Superseded?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((5, true), (6, true)),
+            Base.AddHours(1));
+        await AssertNotFoundAsync(clientA, tokenA, "practice_drill", olderId.ToString("D").ToLowerInvariant());
+
+        var strongSource = await SeedEndedInterviewAsync(userIdA, "dotnet-backend-engineer");
+        var strongId = await SeedPracticeDrillAsync(
+            userIdA,
+            strongSource.InterviewId,
+            strongSource.TurnId,
+            null,
+            null,
+            strongSource.CareerProfileId,
+            strongSource.CareerProfileVersionId,
+            "Strong?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((8, true), (8, true)),
+            Base);
+        await AssertNotFoundAsync(clientA, tokenA, "practice_drill", strongId.ToString("D").ToLowerInvariant());
+
+        var otherSource = await SeedEndedInterviewAsync(userIdB, "dotnet-backend-engineer");
+        var otherId = await SeedPracticeDrillAsync(
+            userIdB,
+            otherSource.InterviewId,
+            otherSource.TurnId,
+            null,
+            null,
+            otherSource.CareerProfileId,
+            otherSource.CareerProfileVersionId,
+            "Other user?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((5, true), (5, true)),
+            Base);
+        await AssertNotFoundAsync(clientA, tokenA, "practice_drill", otherId.ToString("D").ToLowerInvariant());
+    }
+
+    [Fact]
+    public async Task Practice_completion_does_not_change_drills()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("weak-practice-snapshot");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var source = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+        var drillId = await SeedPracticeDrillAsync(
+            userId,
+            source.InterviewId,
+            source.TurnId,
+            null,
+            null,
+            source.CareerProfileId,
+            source.CareerProfileVersionId,
+            "Question?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((6, true), (7, true)),
+            Base);
+
+        var before = await SnapshotDrillsAsync(userId);
+        await CompleteAsync(client, token, "practice_drill", drillId.ToString("D").ToLowerInvariant());
+        var after = await SnapshotDrillsAsync(userId);
+
+        Assert.Equal(before, after);
+        Assert.Single(before);
+        await WithUserDbAsync(userId, async db =>
+        {
+            var completion = await db.ReviewCompletions.SingleAsync(Ct);
+            Assert.Equal("practice_drill", completion.Source);
+            Assert.Equal(drillId.ToString("D").ToLowerInvariant(), completion.ItemKey);
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Practice_other_user_drills_never_appear()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var emailA = UniqueEmail("weak-practice-other-a");
+        var emailB = UniqueEmail("weak-practice-other-b");
+        var (clientA, _) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, _) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var userIdB = await UserIdAsync(emailB);
+        var sourceA = await SeedEndedInterviewAsync(userIdA, "dotnet-backend-engineer");
+        var drillA = await SeedPracticeDrillAsync(
+            userIdA,
+            sourceA.InterviewId,
+            sourceA.TurnId,
+            null,
+            null,
+            sourceA.CareerProfileId,
+            sourceA.CareerProfileVersionId,
+            "Question A?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((5, true), (5, true)),
+            Base);
+        var sourceB = await SeedEndedInterviewAsync(userIdB, "dotnet-backend-engineer");
+        var drillB = await SeedPracticeDrillAsync(
+            userIdB,
+            sourceB.InterviewId,
+            sourceB.TurnId,
+            null,
+            null,
+            sourceB.CareerProfileId,
+            sourceB.CareerProfileVersionId,
+            "Question B?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((5, true), (5, true)),
+            Base);
+
+        var queueA = await GetReviewAsync(clientA);
+        var itemA = Assert.Single(queueA.GetProperty("items").EnumerateArray());
+        Assert.Equal(drillA.ToString("D").ToLowerInvariant(), itemA.GetProperty("itemKey").GetString());
+
+        var queueB = await GetReviewAsync(clientB);
+        var itemB = Assert.Single(queueB.GetProperty("items").EnumerateArray());
+        Assert.Equal(drillB.ToString("D").ToLowerInvariant(), itemB.GetProperty("itemKey").GetString());
+    }
+
     private static async Task CleanupAsync(AppDbContext db)
     {
         await db.Database.ExecuteSqlAsync(
@@ -417,6 +1011,209 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
         });
     }
 
+    private async Task<Guid> SeedPracticeDrillAsync(
+        Guid userId,
+        Guid? sourceInterviewId,
+        Guid? sourceTurnId,
+        Guid? sourcePrepBriefId,
+        int? sourceQuestionIndex,
+        Guid careerProfileId,
+        Guid careerProfileVersionId,
+        string question,
+        string competencyKey,
+        string status,
+        string? evaluationJson,
+        DateTimeOffset? evaluatedAt,
+        DateTimeOffset? updatedAt = null)
+    {
+        var drillId = Guid.NewGuid();
+        var isPrepBrief = sourcePrepBriefId is not null;
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.PracticeDrills.Add(new PracticeDrill
+            {
+                Id = drillId,
+                SourceInterviewId = sourceInterviewId,
+                SourceTurnId = sourceTurnId,
+                SourcePrepBriefId = sourcePrepBriefId,
+                SourceQuestionIndex = sourceQuestionIndex,
+                CareerProfileId = careerProfileId,
+                CareerProfileVersionId = careerProfileVersionId,
+                Question = question,
+                CompetencyKey = competencyKey,
+                QuestionType = isPrepBrief ? "behavioral" : "concept",
+                TargetLevel = isPrepBrief ? "ai_assessed" : "mid",
+                JudgedLevel = "mid",
+                Status = status,
+                Evaluation = evaluationJson,
+                EvaluatedAt = evaluatedAt,
+                CreatedAt = evaluatedAt ?? Base,
+                UpdatedAt = updatedAt ?? evaluatedAt ?? Base,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+        return drillId;
+    }
+
+    private async Task<InterviewSource> SeedEndedInterviewAsync(Guid userId, string profileKey)
+    {
+        await using var lookup = factory.CreateDbContext();
+        var profile = await lookup.CareerProfiles
+            .AsNoTracking()
+            .SingleAsync(row => row.ProfileKey == profileKey, Ct);
+        var version = await lookup.CareerProfileVersions
+            .AsNoTracking()
+            .SingleAsync(
+                row => row.CareerProfileId == profile.Id
+                    && row.VersionNumber == profile.CurrentVersionNumber
+                    && row.Status == "published",
+                Ct);
+        var interviewId = Guid.NewGuid();
+        var turnId = Guid.NewGuid();
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.Interviews.Add(new Interview
+            {
+                Id = interviewId,
+                Status = InterviewStatuses.Ended,
+                CareerProfileKey = profile.ProfileKey,
+                CareerProfileId = profile.Id,
+                CareerProfileVersionId = version.Id,
+                ProfileVersionNumber = version.VersionNumber,
+                RubricVersion = version.RubricVersion,
+                Mode = InterviewModes.Interview,
+                Channel = InterviewChannels.Text,
+                TargetLevel = InterviewTargetLevels.Mid,
+                StartingLevel = InterviewTargetLevels.Mid,
+                TargetRoleTitle = "Engineer",
+                DurationLimitMinutes = 30,
+                Plan = "{}",
+                EndedAt = Base,
+                LastCheckpointAt = Base,
+                CreatedAt = Base,
+                UpdatedAt = Base,
+            });
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                Id = turnId,
+                InterviewId = interviewId,
+                Sequence = 1,
+                Question = "Question?",
+                Answer = "Answer.",
+                CompetencyKey = "dotnet.async-concurrency",
+                QuestionType = "concept",
+                CreatedAt = Base,
+                AnsweredAt = Base,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+        return new InterviewSource(interviewId, turnId, profile.Id, version.Id);
+    }
+
+    private async Task<PrepBriefSource> SeedPrepBriefAsync(Guid userId)
+    {
+        await using var lookup = factory.CreateDbContext();
+        var profile = await lookup.CareerProfiles
+            .AsNoTracking()
+            .SingleAsync(row => row.ProfileKey == "dotnet-backend-engineer", Ct);
+        var version = await lookup.CareerProfileVersions
+            .AsNoTracking()
+            .SingleAsync(
+                row => row.CareerProfileId == profile.Id
+                    && row.VersionNumber == profile.CurrentVersionNumber
+                    && row.Status == "published",
+                Ct);
+        var jobId = Guid.NewGuid();
+        var jobVersionId = Guid.NewGuid();
+        var briefId = Guid.NewGuid();
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.JobDescriptions.Add(new JobDescription
+            {
+                Id = jobId,
+                Title = "Backend Engineer",
+                Company = "Acme",
+                Status = "active",
+                LatestVersionNumber = 1,
+                CreatedAt = Base,
+                UpdatedAt = Base,
+            });
+            db.JobDescriptionVersions.Add(new JobDescriptionVersion
+            {
+                Id = jobVersionId,
+                JobDescriptionId = jobId,
+                VersionNumber = 1,
+                RawText = "Build APIs.",
+                Analysis = "{}",
+                AnalysisStatus = "completed",
+                ParserVersion = "paste-1",
+                PromptVersion = "jd-analysis-1",
+                ModelId = "test-economy",
+                CreatedAt = Base,
+                UpdatedAt = Base,
+            });
+            db.PrepBriefs.Add(new PrepBrief
+            {
+                Id = briefId,
+                JobDescriptionVersionId = jobVersionId,
+                ResumeVersionId = null,
+                CareerProfileId = profile.Id,
+                InputHash = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"),
+                PromptVersion = "prep-brief-1",
+                ModelId = "test-reasoning",
+                Content = """{"summary":"fit","requirements":[],"gaps":[],"likelyQuestions":[],"studyActions":[]}""",
+                CreatedAt = Base,
+                UpdatedAt = Base,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+        return new PrepBriefSource(briefId, jobId, profile.Id, version.Id);
+    }
+
+    private static string EvaluationJson(params (int? Score, bool Assessed)[] dimensions)
+    {
+        var entries = dimensions.Select(dimension =>
+        {
+            var score = dimension.Score is { } value
+                ? value.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : "null";
+            var assessed = dimension.Assessed ? "true" : "false";
+            return $$"""{"key":"k","displayName":"K","score":{{score}},"assessed":{{assessed}},"evidence":""}""";
+        });
+        return $$"""{"dimensions":[{{string.Join(",", entries)}}],"strengths":[],"weaknesses":[],"improvedAnswer":""}""";
+    }
+
+    private async Task<List<PracticeDrillSnapshot>> SnapshotDrillsAsync(Guid userId) =>
+        await WithUserDbAsync(userId, async db =>
+            await db.PracticeDrills
+                .AsNoTracking()
+                .OrderBy(row => row.Id)
+                .Select(row => new PracticeDrillSnapshot(
+                    row.UserId,
+                    row.Id,
+                    row.SourceInterviewId,
+                    row.SourceTurnId,
+                    row.SourcePrepBriefId,
+                    row.SourceQuestionIndex,
+                    row.CareerProfileId,
+                    row.CareerProfileVersionId,
+                    row.Question,
+                    row.CompetencyKey,
+                    row.QuestionType,
+                    row.TargetLevel,
+                    row.JudgedLevel,
+                    row.Status,
+                    row.AnswerId,
+                    row.Answer,
+                    row.AnsweredAt,
+                    row.Evaluation,
+                    row.ModelId,
+                    row.PromptVersion,
+                    row.EvaluatedAt,
+                    row.CreatedAt,
+                    row.UpdatedAt))
+                .ToListAsync(Ct));
+
     private static string UniqueEmail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@example.test";
 
     private static async Task<JsonElement> GetReviewAsync(HttpClient client)
@@ -476,4 +1273,41 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
         string? FeedbackModelId,
         DateTimeOffset? FeedbackAt,
         DateTimeOffset CreatedAt);
+
+    private sealed record InterviewSource(
+        Guid InterviewId,
+        Guid TurnId,
+        Guid CareerProfileId,
+        Guid CareerProfileVersionId);
+
+    private sealed record PrepBriefSource(
+        Guid PrepBriefId,
+        Guid JobDescriptionId,
+        Guid CareerProfileId,
+        Guid CareerProfileVersionId);
+
+    private sealed record PracticeDrillSnapshot(
+        Guid UserId,
+        Guid Id,
+        Guid? SourceInterviewId,
+        Guid? SourceTurnId,
+        Guid? SourcePrepBriefId,
+        int? SourceQuestionIndex,
+        Guid CareerProfileId,
+        Guid CareerProfileVersionId,
+        string Question,
+        string CompetencyKey,
+        string QuestionType,
+        string TargetLevel,
+        string JudgedLevel,
+        string Status,
+        Guid? AnswerId,
+        string? Answer,
+        DateTimeOffset? AnsweredAt,
+        string? Evaluation,
+        string? ModelId,
+        string? PromptVersion,
+        DateTimeOffset? EvaluatedAt,
+        DateTimeOffset CreatedAt,
+        DateTimeOffset UpdatedAt);
 }

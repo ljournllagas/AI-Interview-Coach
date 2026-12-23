@@ -6,6 +6,7 @@ using InterviewCoach.Application.Study;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Glossary;
+using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Infrastructure.Drills;
@@ -47,6 +48,7 @@ public sealed class ReviewQueueService(
         var glossaryItems = await BuildGlossaryItemsAsync(now, completions, ct);
         var explainBackItems = await BuildExplainBackItemsAsync(now, completions, ct);
         var codingAttemptItems = await BuildCodingAttemptItemsAsync(now, completions, ct);
+        var practiceDrillItems = await BuildPracticeDrillItemsAsync(now, completions, ct);
         var items = ReviewQueueRules.SelectSession(
             learningPlanItems,
             quizItems,
@@ -55,7 +57,7 @@ public sealed class ReviewQueueService(
             glossaryItems,
             explainBackItems,
             codingAttemptItems,
-            []);
+            practiceDrillItems);
         var counts = new ReviewSourceCounts(
             learningPlanItems.Count,
             quizItems.Count,
@@ -64,14 +66,15 @@ public sealed class ReviewQueueService(
             glossaryItems.Count,
             explainBackItems.Count,
             codingAttemptItems.Count,
-            0,
+            practiceDrillItems.Count,
             learningPlanItems.Count
                 + quizItems.Count
                 + drillItems.Count
                 + prepBankItems.Count
                 + glossaryItems.Count
                 + explainBackItems.Count
-                + codingAttemptItems.Count);
+                + codingAttemptItems.Count
+                + practiceDrillItems.Count);
         return new DocumentOutcome<ReviewQueueView>.Ok(
             new ReviewQueueView(ReviewQueueRules.ManilaToday(now), counts.Total, items, counts, nextReviewAt));
     }
@@ -119,6 +122,7 @@ public sealed class ReviewQueueService(
             ReviewQueueRules.SourceGlossary => await CompleteGlossaryAsync(canonicalKey, now, ct),
             ReviewQueueRules.SourceExplainBack => await CompleteExplainBackAsync(canonicalKey, now, ct),
             ReviewQueueRules.SourceCodingAttempt => await CompleteCodingAttemptAsync(canonicalKey, now, ct),
+            ReviewQueueRules.SourcePracticeDrill => await CompletePracticeDrillAsync(canonicalKey, now, ct),
             _ => await CompletePrepBankAsync(canonicalKey, now, ct),
         };
     }
@@ -884,6 +888,179 @@ public sealed class ReviewQueueService(
             .ToList();
     }
 
+    private IQueryable<PracticeDrill> LatestEvaluatedDrills() =>
+        db.PracticeDrills
+            .AsNoTracking()
+            .Where(drill => drill.Status == PracticeDrillStatuses.Evaluated
+                && drill.Id == db.PracticeDrills
+                    .Where(inner =>
+                        inner.Status == PracticeDrillStatuses.Evaluated
+                        && ((drill.SourceTurnId != null && inner.SourceTurnId == drill.SourceTurnId)
+                            || (drill.SourceTurnId == null
+                                && drill.SourcePrepBriefId != null
+                                && inner.SourceTurnId == null
+                                && inner.SourcePrepBriefId == drill.SourcePrepBriefId
+                                && inner.SourceQuestionIndex == drill.SourceQuestionIndex)
+                            || (drill.SourceTurnId == null
+                                && drill.SourcePrepBriefId == null
+                                && inner.Id == drill.Id)))
+                    .OrderByDescending(inner => inner.EvaluatedAt ?? inner.UpdatedAt)
+                    .ThenByDescending(inner => inner.Id)
+                    .Select(inner => inner.Id)
+                    .First());
+
+    private async Task<IReadOnlyList<ReviewItemView>> BuildPracticeDrillItemsAsync(
+        DateTimeOffset now,
+        IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        CancellationToken ct)
+    {
+        var drills = await LatestEvaluatedDrills()
+            .Select(drill => new
+            {
+                drill.Id,
+                drill.SourceInterviewId,
+                drill.SourceTurnId,
+                drill.SourcePrepBriefId,
+                drill.SourceQuestionIndex,
+                drill.CareerProfileId,
+                drill.CareerProfileVersionId,
+                drill.CompetencyKey,
+                drill.Question,
+                drill.Evaluation,
+                drill.EvaluatedAt,
+                drill.UpdatedAt,
+            })
+            .ToListAsync(ct);
+        if (drills.Count == 0)
+        {
+            return [];
+        }
+
+        var profileKeys = new Dictionary<Guid, string?>();
+        var profileDisplays = new Dictionary<Guid, string?>();
+        var competencyDisplays = new Dictionary<(Guid VersionId, string CompetencyKey), string?>();
+        var jobDescriptionIds = new Dictionary<Guid, Guid?>();
+        var candidates = new List<PracticeDrillCandidate>();
+        foreach (var drill in drills)
+        {
+            if (!ReviewQueueRules.IsWeakPracticeDrillEvaluation(drill.Evaluation))
+            {
+                continue;
+            }
+
+            var evaluatedAt = drill.EvaluatedAt ?? drill.UpdatedAt;
+            var key = ReviewQueueRules.PracticeDrillKey(drill.Id);
+            completions.TryGetValue((ReviewQueueRules.SourcePracticeDrill, key), out var completion);
+            if (completion is not null
+                && ReviewQueueRules.IsFixedIntervalSuppressed(
+                    completion.CompletedAt,
+                    evaluatedAt,
+                    completion.NextReviewAt,
+                    now))
+            {
+                continue;
+            }
+
+            if (!profileKeys.TryGetValue(drill.CareerProfileId, out var profileKey))
+            {
+                profileKey = await db.CareerProfiles
+                    .AsNoTracking()
+                    .Where(row => row.Id == drill.CareerProfileId)
+                    .Select(row => row.ProfileKey)
+                    .FirstOrDefaultAsync(ct);
+                profileKeys[drill.CareerProfileId] = profileKey;
+            }
+
+            if (!profileDisplays.TryGetValue(drill.CareerProfileVersionId, out var profileDisplayName))
+            {
+                profileDisplayName = await db.CareerProfileVersions
+                    .AsNoTracking()
+                    .Where(row => row.Id == drill.CareerProfileVersionId)
+                    .Select(row => row.DisplayName)
+                    .FirstOrDefaultAsync(ct);
+                profileDisplays[drill.CareerProfileVersionId] = profileDisplayName;
+            }
+
+            string? competencyKey;
+            string? competencyDisplayName;
+            Guid? sourceJobDescriptionId = null;
+            if (drill.SourcePrepBriefId is not null)
+            {
+                competencyKey = null;
+                competencyDisplayName = "Prep brief question";
+                if (!jobDescriptionIds.TryGetValue(drill.SourcePrepBriefId.Value, out sourceJobDescriptionId))
+                {
+                    sourceJobDescriptionId = await (
+                        from brief in db.PrepBriefs.AsNoTracking()
+                        join version in db.JobDescriptionVersions.AsNoTracking()
+                            on brief.JobDescriptionVersionId equals version.Id
+                        join job in db.JobDescriptions.AsNoTracking()
+                            on version.JobDescriptionId equals job.Id
+                        where brief.Id == drill.SourcePrepBriefId.Value
+                        select (Guid?)job.Id).FirstOrDefaultAsync(ct);
+                    jobDescriptionIds[drill.SourcePrepBriefId.Value] = sourceJobDescriptionId;
+                }
+            }
+            else
+            {
+                competencyKey = string.IsNullOrEmpty(drill.CompetencyKey) ? null : drill.CompetencyKey;
+                if (competencyKey is null)
+                {
+                    competencyDisplayName = null;
+                }
+                else
+                {
+                    var cacheKey = (drill.CareerProfileVersionId, competencyKey);
+                    if (!competencyDisplays.TryGetValue(cacheKey, out competencyDisplayName))
+                    {
+                        competencyDisplayName = await (
+                            from profileCompetency in db.ProfileCompetencies.AsNoTracking()
+                            join competency in db.CareerCompetencies.AsNoTracking()
+                                on profileCompetency.CompetencyId equals competency.Id
+                            where profileCompetency.CareerProfileVersionId == drill.CareerProfileVersionId
+                                && competency.CompetencyKey == competencyKey
+                            select competency.DisplayName).FirstOrDefaultAsync(ct);
+                        competencyDisplays[cacheKey] = competencyDisplayName;
+                    }
+
+                    competencyDisplayName ??= competencyKey;
+                }
+            }
+
+            candidates.Add(new PracticeDrillCandidate(
+                evaluatedAt,
+                drill.Id,
+                new ReviewItemView(
+                    ReviewQueueRules.SourcePracticeDrill,
+                    key,
+                    profileKey,
+                    profileDisplayName,
+                    competencyKey,
+                    competencyDisplayName,
+                    drill.Question.Trim(),
+                    "Scored below target in your latest practice drill.",
+                    evaluatedAt,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    drill.Id,
+                    drill.SourcePrepBriefId is null ? drill.SourceInterviewId : null,
+                    sourceJobDescriptionId)));
+        }
+
+        return candidates
+            .OrderBy(candidate => candidate.DueAt)
+            .ThenBy(candidate => candidate.DrillId.ToString("D"), StringComparer.Ordinal)
+            .Select(candidate => candidate.Item)
+            .ToList();
+    }
+
     private async Task<DocumentOutcome<ReviewCompletionView>> CompleteExplainBackAsync(
         string canonicalKey,
         DateTimeOffset now,
@@ -996,6 +1173,46 @@ public sealed class ReviewQueueService(
         return await UpsertAsync(
             completion,
             ReviewQueueRules.SourceCodingAttempt,
+            canonicalKey,
+            now,
+            now + ReviewQueueRules.WeakReviewInterval,
+            ct);
+    }
+
+    private async Task<DocumentOutcome<ReviewCompletionView>> CompletePracticeDrillAsync(
+        string canonicalKey,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        if (!Guid.TryParse(canonicalKey, out var drillId))
+        {
+            return NotFound();
+        }
+
+        var drill = await LatestEvaluatedDrills()
+            .Where(row => row.Id == drillId)
+            .Select(row => new { row.Evaluation, row.EvaluatedAt, row.UpdatedAt })
+            .FirstOrDefaultAsync(ct);
+        if (drill is null || !ReviewQueueRules.IsWeakPracticeDrillEvaluation(drill.Evaluation))
+        {
+            return NotFound();
+        }
+
+        var evaluatedAt = drill.EvaluatedAt ?? drill.UpdatedAt;
+        var completion = await FindCompletionAsync(ReviewQueueRules.SourcePracticeDrill, canonicalKey, ct);
+        if (completion is not null
+            && ReviewQueueRules.IsFixedIntervalSuppressed(
+                completion.CompletedAt,
+                evaluatedAt,
+                completion.NextReviewAt,
+                now))
+        {
+            return Ok(completion);
+        }
+
+        return await UpsertAsync(
+            completion,
+            ReviewQueueRules.SourcePracticeDrill,
             canonicalKey,
             now,
             now + ReviewQueueRules.WeakReviewInterval,
@@ -1407,5 +1624,10 @@ public sealed class ReviewQueueService(
         DateTimeOffset DueAt,
         string ProfileKey,
         string ChallengeKey,
+        ReviewItemView Item);
+
+    private sealed record PracticeDrillCandidate(
+        DateTimeOffset DueAt,
+        Guid DrillId,
         ReviewItemView Item);
 }
