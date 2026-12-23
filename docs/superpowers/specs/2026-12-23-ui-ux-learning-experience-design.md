@@ -93,6 +93,14 @@ Learners who prepare for technical interviews meet avoidable friction between a 
 - **R60:** A Prep Bank list item must show a practice status only after the learner rates the question. In the Coding Lab, the limited-mode notice must be below the challenge, because the tests need no key. If the profile has no challenge, the notice must keep its current position.
 - **R61:** Backticks in a report question, a lesson quiz or a recall prompt must render as inline code.
 
+### Round 4: defects found in the third reassessment
+
+- **R62:** An evidence link inside a sentence must not change the line spacing of that sentence. Its touch target must stay at least 44 px high. This applies to the report dimensions, the report language section and the recurring gaps.
+- **R63:** All facts in a learning-plan metadata line must use one text size.
+- **R64:** When the report shows "Work on your weakest answer", it must not also show "See evidence". Both actions go to the same section.
+- **R65:** From `sm`, the recall actions must be in one row at their natural width. The study danger zone must be as wide as the page content.
+- **R66:** On Career Profiles, a linked skill with no evidence must not show "Evidence details". The coding capability pill must be as wide as its text.
+
 ## Decisions
 
 - Put the AI coach after self-rating content, because the key-free loop must work without interruption. (default)
@@ -106,6 +114,7 @@ Learners who prepare for technical interviews meet avoidable friction between a 
 - The goal owner asked for an autonomous run, so the orchestrator approves the gates. (user)
 - Add R38 to R51 after measurement and reassessment of the first round. The orchestrator approved them under the autonomous run. (default)
 - Add R52 to R61 after the second reassessment. The orchestrator approved them under the autonomous run. (default)
+- Add R62 to R66 after the third reassessment. The orchestrator approved them under the autonomous run. (default)
 - Lead the dashboard with the due review for every learner, because recall at the due time has more learning value than a new interview. (default)
 - Put feedback before the rubric on the report, because the learner acts on feedback. The rubric explains the score. (default)
 - Find topic areas by name, because the glossary data has no type field and stored content is out of scope. (default)
@@ -135,6 +144,7 @@ OpenCode workers implement. The orchestrator reviews and reassesses.
 | H (round 3) | R59 in the hub, R60 in the Prep Bank | `components/career-profiles/guided-path.tsx`, `components/drills/*` |
 | I (round 3) | R52–R56, R61 | `components/study/*`, `components/interviews/*`, `components/progress/*`, `app/(app)/progress` |
 | J (round 3) | R57, R58, R59 on Career Profiles, R60 in the Coding Lab | `app/(app)/page.tsx`, `components/review/*`, `components/coding/*`, `components/career-profiles/career-profile-explorer.tsx` |
+| K (round 4) | R62–R66 | The files of package I, `components/career-profiles/career-profile-explorer.tsx` |
 
 Packages A to C also apply R34 to their own files.
 Component tests cover each requirement. Playwright and the audit probe cover R9, R10, R12, R35 and R36.
