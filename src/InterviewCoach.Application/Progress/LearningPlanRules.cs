@@ -100,6 +100,14 @@ public static class LearningPlanRules
             [("data-scientist", "cohen-kappa-agreement")] = "data.text-llm-analysis",
             [("data-scientist", "shapley-attributions")] = "data.explainability-fairness",
             [("data-scientist", "item-based-recommendations")] = "data.recommendation-ranking",
+            [("forward-deployed-ai-engineer", "canonical-field-names")] = "forward.customer-data-onboarding",
+            [("forward-deployed-ai-engineer", "agent-allowed-path")] = "forward.agent-safety-controls",
+            [("forward-deployed-ai-engineer", "oidc-claim-checks")] = "forward.identity-access",
+            [("forward-deployed-ai-engineer", "wilson-lower-bound")] = "forward.customer-evaluation",
+            [("forward-deployed-ai-engineer", "workflow-efficiency")] = "forward.customer-discovery",
+            [("forward-deployed-ai-engineer", "trace-error-origin")] = "forward.field-debugging",
+            [("forward-deployed-ai-engineer", "mmr-selection")] = "forward.knowledge-grounding",
+            [("forward-deployed-ai-engineer", "critical-path")] = "forward.delivery-leadership",
         };
 
     public static string? CompetencyForChallenge(string profileKey, string challengeKey) =>

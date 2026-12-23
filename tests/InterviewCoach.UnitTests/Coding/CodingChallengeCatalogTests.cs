@@ -15,7 +15,7 @@ public sealed class CodingChallengeCatalogTests
         CodingChallengeCatalog.ValidateCatalog();
         var challenges = CodingChallengeCatalog.Challenges;
 
-        Assert.Equal(52, challenges.Count);
+        Assert.Equal(60, challenges.Count);
         Assert.Equal(
             [
                 "cosine-similarity", "eval-pass-at-k", "merge-intervals", "reciprocal-rank-fusion", "text-chunk-overlap", "token-f1", "tool-loop-budget", "top-k-tokens",
@@ -23,6 +23,7 @@ public sealed class CodingChallengeCatalogTests
                 "partition-late-events", "schema-drift-fields", "streaming-window-totals", "upsert-latest-rows",
                 "cohen-kappa-agreement", "guardrail-launch-decision", "item-based-recommendations", "missingness-summary", "past-only-group-mean", "poisson-pmf", "sample-ratio-pvalue", "shapley-attributions",
                 "chunk-by-size", "distinct-in-order", "group-totals", "keyset-page-filter", "outbox-dispatch-plan", "paginate-window", "rate-limit-window", "retry-delays",
+                "agent-allowed-path", "canonical-field-names", "critical-path", "mmr-selection", "oidc-claim-checks", "trace-error-origin", "wilson-lower-bound", "workflow-efficiency",
                 "describe-tagged-event", "evaluate-if-none-match", "funnel-event-counts", "merge-offline-edits", "parse-sse-events", "rate-core-web-vitals", "stale-response-filter", "wcag-contrast-ratio",
                 "normalize-features", "probability-log-loss", "prune-stale-versions", "reliability-calibration-error",
                 "error-budget-minutes", "merged-downtime-minutes", "rollout-canary-decision", "slo-window-burn",
@@ -36,6 +37,7 @@ public sealed class CodingChallengeCatalogTests
                 "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer",
                 "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist",
                 ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer",
+                "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer",
                 "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer",
                 "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer",
                 "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer",
@@ -49,6 +51,7 @@ public sealed class CodingChallengeCatalogTests
                 "python", "python", "python", "python",
                 "python", "python", "python", "python", "python", "python", "python", "python",
                 "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp",
+                "python", "python", "python", "python", "python", "python", "python", "python",
                 "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp",
                 "python", "python", "python", "python",
                 "python", "python", "python", "python",
@@ -62,6 +65,7 @@ public sealed class CodingChallengeCatalogTests
                 "medium", "medium", "hard", "medium",
                 "medium", "medium", "hard", "easy", "medium", "easy", "medium", "hard",
                 "easy", "easy", "medium", "medium", "hard", "medium", "medium", "medium",
+                "easy", "easy", "hard", "hard", "medium", "medium", "medium", "medium",
                 "medium", "medium", "medium", "hard", "hard", "easy", "medium", "easy",
                 "easy", "medium", "medium", "hard",
                 "easy", "hard", "medium", "medium",
@@ -79,6 +83,7 @@ public sealed class CodingChallengeCatalogTests
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "dotnet-backend-engineer"));
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "full-stack-product-engineer"));
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "data-scientist"));
+        Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "forward-deployed-ai-engineer"));
         foreach (var profileKey in new[]
         {
             "cloud-solutions-architect",
@@ -243,7 +248,7 @@ public sealed class CodingChallengeCatalogTests
                 group => group.OrderBy(file => file.Content.Version).Last().Content,
                 StringComparer.Ordinal);
 
-        Assert.Equal(52, CodingChallengeCatalog.Challenges.Count);
+        Assert.Equal(60, CodingChallengeCatalog.Challenges.Count);
         foreach (var challenge in CodingChallengeCatalog.Challenges)
         {
             Assert.NotEmpty(challenge.CompetencyKeys);

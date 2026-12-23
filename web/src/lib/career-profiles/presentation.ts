@@ -5,6 +5,7 @@ import {
   ChartScatter,
   Cloud,
   Database,
+  Handshake,
   Layers,
   Server,
   ShieldCheck,
@@ -89,6 +90,12 @@ const presentations: Record<string, ProfilePresentation> = {
     accent: "indigo",
     hook: "Turn data into sound decisions",
     displayName: "Data Scientist",
+  },
+  "forward-deployed-ai-engineer": {
+    icon: Handshake,
+    accent: "mint",
+    hook: "Deliver AI with customers",
+    displayName: "Forward-Deployed AI Engineer",
   },
 };
 

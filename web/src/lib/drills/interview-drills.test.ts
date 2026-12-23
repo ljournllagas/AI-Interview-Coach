@@ -16,6 +16,7 @@ const profileKeys = [
   "data-engineer",
   "ml-platform-engineer",
   "engineering-manager",
+  "forward-deployed-ai-engineer",
   "data-scientist",
   "full-stack-product-engineer",
 ] as const;
@@ -29,6 +30,7 @@ const competencyPrefixes: Record<(typeof profileKeys)[number], string> = {
   "data-engineer": "data.",
   "ml-platform-engineer": "ml.",
   "engineering-manager": "engineering.",
+  "forward-deployed-ai-engineer": "forward.",
   "data-scientist": "data.",
   "full-stack-product-engineer": "full.",
 };
@@ -80,7 +82,7 @@ function fencedLanguages(markdown: string): string[] {
 describe("interviewDrills", () => {
   it("covers every Career Profile with at least five complete drills", () => {
     expect(Object.keys(interviewDrills).sort()).toEqual([...profileKeys].sort());
-    expect(Object.values(interviewDrills).flat()).toHaveLength(53);
+    expect(Object.values(interviewDrills).flat()).toHaveLength(59);
 
     const seenIds = new Set<string>();
     for (const profileKey of profileKeys) {

@@ -1,0 +1,909 @@
+{
+  "profileKey": "forward-deployed-ai-engineer",
+  "displayName": "Forward-Deployed AI Engineer",
+  "description": "Working on the customer's problem, systems and people to deliver AI that fits their workflow. Covers discovery, solution design, enterprise integration, evaluation, responsible use, adoption and customer leadership.",
+  "version": 1,
+  "changeNotes": "First version of the Forward-Deployed AI Engineer profile.",
+  "codingCapabilities": [
+    {
+      "language": "python",
+      "editorMode": "static-review",
+      "staticReview": true,
+      "execution": false
+    }
+  ],
+  "questionTypeMix": {
+    "junior": {
+      "concept": 0.25,
+      "scenarioDesign": 0.25,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.1,
+      "codeWriting": 0.1,
+      "behavioral": 0.1
+    },
+    "mid": {
+      "concept": 0.15,
+      "scenarioDesign": 0.3,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.1,
+      "codeWriting": 0.1,
+      "behavioral": 0.15
+    },
+    "senior": {
+      "concept": 0.1,
+      "scenarioDesign": 0.4,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.05,
+      "codeWriting": 0.1,
+      "behavioral": 0.15
+    },
+    "architect": {
+      "concept": 0.05,
+      "scenarioDesign": 0.5,
+      "diagnoseDebug": 0.15,
+      "codeReading": 0.05,
+      "codeWriting": 0.05,
+      "behavioral": 0.2
+    }
+  },
+  "competencies": [
+    {
+      "key": "forward.customer-discovery",
+      "category": "Discovery and scoping",
+      "displayName": "Customer discovery and workflow mapping",
+      "description": "Mapping customer workflows through interviews, observation and evidence from real work.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Interviews one customer team, observes a workflow and records each step with the people, tools and handoffs involved.",
+        "mid": "Runs discovery across several customer teams, maps current and future workflows and separates stated requests from observed pain.",
+        "senior": "Leads discovery for a complex enterprise account, quantifies workflow bottlenecks and aligns customer leaders on where AI fits.",
+        "architect": "Sets the discovery method and evidence standards for a portfolio of customers, balancing speed of sale with depth of understanding."
+      },
+      "skills": [
+        {
+          "key": "customer-discovery",
+          "relevance": 1
+        },
+        {
+          "key": "workflow-mapping",
+          "relevance": 1
+        },
+        {
+          "key": "requirements-elicitation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A claims team asks for a chatbot, but observation shows adjusters copy data between three systems for every claim.",
+        "Two customer departments describe the same onboarding workflow differently, and the delivery plan depends on which version is true.",
+        "A plant manager can spare operators for only twenty minutes of shadowing during a night shift."
+      ]
+    },
+    {
+      "key": "forward.use-case-selection",
+      "category": "Discovery and scoping",
+      "displayName": "Use case selection and value",
+      "description": "Choosing which customer use cases merit AI by weighing feasibility, value, risk and simpler alternatives.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Compares two use cases on data readiness, value and risk, and names one where a simple rule is enough.",
+        "mid": "Scores a customer backlog by value, feasibility and risk, then recommends a first slice and where AI does not fit.",
+        "senior": "Facilitates a customer steering group through use-case trade-offs, retires weak candidates early and defends where AI does not fit.",
+        "architect": "Sets a repeatable portfolio method for qualifying customer AI opportunities across industries and account teams."
+      },
+      "skills": [
+        {
+          "key": "ai-solution-design",
+          "relevance": 1
+        },
+        {
+          "key": "llm-limitations",
+          "relevance": 1
+        },
+        {
+          "key": "risk-based-prioritization",
+          "relevance": 0.6
+        },
+        {
+          "key": "build-buy-make",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer lists twelve AI ideas for a six-week pilot, and three of them need data the customer cannot share.",
+        "A bank wants an LLM to approve small business loans, but the decision needs a documented rule path for auditors.",
+        "A retailer's highest-value use case has no labelled training data and its lowest-value one could ship as a simple checklist."
+      ]
+    },
+    {
+      "key": "forward.scope-success-criteria",
+      "category": "Discovery and scoping",
+      "displayName": "Scope and success criteria",
+      "description": "Defining acceptance criteria, assumptions and change control for a customer engagement.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Writes clear acceptance criteria for one small feature and lists the assumptions the customer must confirm.",
+        "mid": "Negotiates scope for a pilot with measurable success criteria, documented assumptions and a change process the customer signs.",
+        "senior": "Holds scope across competing customer stakeholders, trades features for value and manages change requests without losing trust.",
+        "architect": "Sets engagement contracting standards that tie technical scope, commercial terms and measurable customer outcomes together."
+      },
+      "skills": [
+        {
+          "key": "requirements-elicitation",
+          "relevance": 1
+        },
+        {
+          "key": "requirements-tradeoffs",
+          "relevance": 1
+        },
+        {
+          "key": "quality-gates",
+          "relevance": 0.6
+        },
+        {
+          "key": "delivery-risk-management",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "The pilot succeeds on accuracy but the customer adds two new departments before the original success metric is measured.",
+        "A customer asks for a fixed delivery date before the data access agreement is signed.",
+        "Sales promised a custom dashboard that sits outside the signed statement of work."
+      ]
+    },
+    {
+      "key": "forward.prototype-pilot",
+      "category": "Discovery and scoping",
+      "displayName": "Prototypes and pilots",
+      "description": "Building thin-slice prototypes and time-boxed pilots with explicit exit criteria.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Builds a small prototype on a sample of customer data and demonstrates the core idea to the project team.",
+        "mid": "Designs and runs a time-boxed pilot with baseline measures, exit criteria and a realistic user group.",
+        "senior": "Leads a multi-team pilot that tests adoption, cost and reliability in a customer environment and decides whether to scale.",
+        "architect": "Sets the prototype-to-production model for a portfolio, including funding gates, component reuse and exit paths for unsuccessful pilots."
+      },
+      "skills": [
+        {
+          "key": "pilot-design",
+          "relevance": 1
+        },
+        {
+          "key": "agile-delivery",
+          "relevance": 1
+        },
+        {
+          "key": "outcome-metrics",
+          "relevance": 0.6
+        },
+        {
+          "key": "quality-gates",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A prototype built on clean demo data works in a meeting, then fails on the customer's scanned and duplicated records.",
+        "A four-week pilot reaches its accuracy target on day twenty, but only five users ever open the tool.",
+        "The customer wants to scale to all regions after one location pilot, with no baseline for the current process."
+      ]
+    },
+    {
+      "key": "forward.solution-architecture",
+      "category": "AI solution design",
+      "displayName": "AI solution architecture for customers",
+      "description": "Designing customer AI solutions that fit existing systems, constraints and reusable components.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Draws the main components of a customer AI feature and traces a request from user to answer.",
+        "mid": "Designs a customer solution that fits existing systems and constraints, with clear component boundaries and build or reuse choices.",
+        "senior": "Leads solution architecture for large customer programs, resolves conflicting quality attributes and documents decisions the customer can own.",
+        "architect": "Sets reusable reference architectures and design standards for customer solutions across accounts and industries."
+      },
+      "skills": [
+        {
+          "key": "ai-solution-design",
+          "relevance": 1
+        },
+        {
+          "key": "cloud-solution-design",
+          "relevance": 1
+        },
+        {
+          "key": "rag-architecture",
+          "relevance": 0.6
+        },
+        {
+          "key": "build-buy-make",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer's contact centre keeps its legacy case system, and the AI answer needs data from three internal sources.",
+        "A hospital requires model calls to stay inside its network, while the account team wants a reusable cloud deployment.",
+        "The customer asks for an agent platform, but the first release only needs document search and routing."
+      ]
+    },
+    {
+      "key": "forward.knowledge-grounding",
+      "category": "AI solution design",
+      "displayName": "Grounding on customer knowledge",
+      "description": "Grounding answers in customer content while respecting permissions, freshness and content gaps.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains how a customer document becomes searchable and why an answer must cite the source it used.",
+        "mid": "Builds a grounded answer flow with permission-aware retrieval, citations and a clear path when customer content is missing.",
+        "senior": "Designs knowledge pipelines for large customer repositories with access controls, freshness rules and gap reporting for content owners.",
+        "architect": "Sets the knowledge architecture and governance a customer needs to keep grounded answers trustworthy as sources and permissions change."
+      },
+      "skills": [
+        {
+          "key": "grounding-citations",
+          "relevance": 1
+        },
+        {
+          "key": "metadata-filtering",
+          "relevance": 1
+        },
+        {
+          "key": "document-ingestion",
+          "relevance": 0.6
+        },
+        {
+          "key": "retrieval-evaluation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer's sales assistant cites last quarter's price list because the shared drive updates only on manual upload.",
+        "A support answer includes a snippet from an HR policy that the asking employee is not allowed to read.",
+        "A customer has forty thousand wiki pages with duplicate owners and no review dates, and asks where to start."
+      ]
+    },
+    {
+      "key": "forward.workflow-automation",
+      "category": "AI solution design",
+      "displayName": "Agent and workflow automation",
+      "description": "Choosing deterministic steps or agentic steps, approval points and exception handling for customer workflows.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Breaks a customer task into ordered steps and explains which steps call a model and which run as plain code.",
+        "mid": "Builds a bounded customer workflow with state, exception handling and human approval where the process requires a sign-off.",
+        "senior": "Designs durable automations that recover from tool failures, route exceptions to people and stay observable in customer operations.",
+        "architect": "Sets workflow automation standards for customer solutions, including autonomy limits, audit needs and reuse across accounts."
+      },
+      "skills": [
+        {
+          "key": "workflow-state-machines",
+          "relevance": 1
+        },
+        {
+          "key": "agent-loops-planning",
+          "relevance": 1
+        },
+        {
+          "key": "tool-function-calling",
+          "relevance": 0.6
+        },
+        {
+          "key": "structured-outputs",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer's invoice process needs human approval on every payment above a threshold, while the agent handles the rest.",
+        "An automation retries a failed order in the customer's ERP and creates two deliveries for one purchase.",
+        "The customer's exceptions queue grows because the workflow sends every unclear case to the same general inbox."
+      ]
+    },
+    {
+      "key": "forward.cost-latency-capacity",
+      "category": "AI solution design",
+      "displayName": "Cost, latency and capacity planning",
+      "description": "Forecasting usage and setting quotas, caching and model tiers to meet customer cost and latency targets.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Estimates the monthly model cost of a customer feature from call volume and token use, and names a saving.",
+        "mid": "Builds a usage forecast and cost model for a customer deployment with caching, quotas and suitable model tiers.",
+        "senior": "Designs capacity plans for peak customer demand with model fallback, quota isolation and cost controls the account can monitor.",
+        "architect": "Sets the cost, latency and capacity strategy across a customer portfolio, including commitments and tiering per tenant."
+      },
+      "skills": [
+        {
+          "key": "token-cost-budgeting",
+          "relevance": 1
+        },
+        {
+          "key": "llm-latency-caching",
+          "relevance": 1
+        },
+        {
+          "key": "rate-limiting-quotas",
+          "relevance": 0.6
+        },
+        {
+          "key": "model-selection",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer's month-end close sends ten times normal volume, and the shared quota blocks other tenants.",
+        "The customer needs a first token within two seconds, but the chosen model averages six seconds per reply.",
+        "Finance asks why the pilot bill is higher than forecast, and the usage dashboard shows only total spend."
+      ]
+    },
+    {
+      "key": "forward.enterprise-integration",
+      "category": "Integration and deployment",
+      "displayName": "Enterprise system integration",
+      "description": "Connecting AI features to customer APIs, webhooks and legacy systems with safe retries and limits.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Calls a customer API from an AI feature, handles its errors and explains why retries need idempotency.",
+        "mid": "Integrates an AI workflow with customer APIs and webhooks using explicit contracts, idempotent writes and rate-limit handling.",
+        "senior": "Designs integration for legacy and modern customer systems, managing schema changes, retries, reconciliation and failure recovery.",
+        "architect": "Sets integration standards for customer deployments, including contract versioning, ownership and patterns that survive platform upgrades."
+      },
+      "skills": [
+        {
+          "key": "rest-api-design",
+          "relevance": 1
+        },
+        {
+          "key": "idempotency",
+          "relevance": 1
+        },
+        {
+          "key": "enterprise-integration-patterns",
+          "relevance": 1
+        },
+        {
+          "key": "rate-limiting-quotas",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer's legacy ticketing API times out after twenty seconds, and the AI workflow retries and creates duplicate tickets.",
+        "A customer's webhook delivers the same approval event twice during a network retry.",
+        "The customer's ERP vendor changes a field name in the purchase-order response and the integration fails silently in production."
+      ]
+    },
+    {
+      "key": "forward.identity-access",
+      "category": "Integration and deployment",
+      "displayName": "Customer identity and access",
+      "description": "Designing single sign-on, provisioning, delegated access and tenant boundaries for customer deployments.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Configures sign-in through a customer identity provider and explains how a user's role limits what they can see.",
+        "mid": "Designs single sign-on, directory provisioning and role rules that map customer groups to the right data and actions.",
+        "senior": "Designs delegated access and tenant isolation across a customer's partners and regions, with audit trails and working offboarding.",
+        "architect": "Sets the identity and access model for customer deployments across tenants, including federation, least privilege and lifecycle governance."
+      },
+      "skills": [
+        {
+          "key": "authentication-oidc",
+          "relevance": 1
+        },
+        {
+          "key": "federation-rbac-abac",
+          "relevance": 1
+        },
+        {
+          "key": "scim-directory-provisioning",
+          "relevance": 0.6
+        },
+        {
+          "key": "tenant-isolation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An employee leaves the customer, and their AI assistant access stays active because offboarding lives in another system.",
+        "A customer wants their external auditors to query one project without seeing other tenants or internal notes.",
+        "The customer's identity team supports two sign-in protocols and cannot change either before the pilot starts."
+      ]
+    },
+    {
+      "key": "forward.customer-data-onboarding",
+      "category": "Integration and deployment",
+      "displayName": "Customer data onboarding",
+      "description": "Profiling, mapping and validating customer data while protecting sensitive records.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Profiles a customer data sample, maps its fields to the target schema and flags missing or sensitive values.",
+        "mid": "Onboards a customer dataset end to end with profiling, mapping, validation rules and handling for sensitive fields.",
+        "senior": "Designs repeatable onboarding for messy customer data with quality gates, lineage, reprocessing and a clear owner for fixes.",
+        "architect": "Sets the data onboarding framework across accounts, covering validation standards, sensitive data controls and reusable connectors."
+      },
+      "skills": [
+        {
+          "key": "customer-data-onboarding",
+          "relevance": 1
+        },
+        {
+          "key": "data-validation-cleaning",
+          "relevance": 1
+        },
+        {
+          "key": "data-classification",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-masking",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer's export has three date formats, two customer identifiers and blank rows, and the pilot starts in five days.",
+        "A customer sends a spreadsheet of employee records that includes national identity numbers in a free-text column.",
+        "A CRM migration leaves old owner names in a field the AI search uses to filter by team."
+      ]
+    },
+    {
+      "key": "forward.deployment-environments",
+      "category": "Integration and deployment",
+      "displayName": "Deployment in customer environments",
+      "description": "Deploying into customer networks, regions and disconnected sites with upgrades and residency controls.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Deploys a component into a customer test environment and follows the customer's change and access rules.",
+        "mid": "Deploys a solution into a customer's private network or region with configuration for residency, upgrades and rollback.",
+        "senior": "Designs deployments for regulated and disconnected sites, plans upgrades across customer environments and proves recovery.",
+        "architect": "Sets the deployment model for customer environments across accounts, covering private networks, residency, air-gapped sites and support."
+      },
+      "skills": [
+        {
+          "key": "cloud-networking",
+          "relevance": 1
+        },
+        {
+          "key": "hybrid-cloud",
+          "relevance": 1
+        },
+        {
+          "key": "data-privacy-regulation",
+          "relevance": 0.6
+        },
+        {
+          "key": "disconnected-deployments",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer's factory has no outbound internet, so the model runs on local hardware with carried-in monthly updates.",
+        "A European customer requires prompts and logs to stay in its region, while support staff sit elsewhere.",
+        "The customer's change board approves production releases only once a month, and a security fix is due next week."
+      ]
+    },
+    {
+      "key": "forward.customer-evaluation",
+      "category": "Evaluation and reliability",
+      "displayName": "Evaluation with customer experts",
+      "description": "Evaluating solutions with customer-labelled cases, rubrics, expert agreement and release gates.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Collects a small set of real customer cases and records the expected answer with a customer expert.",
+        "mid": "Builds an evaluation set with customer experts, writes a task rubric and measures agreement before a release decision.",
+        "senior": "Designs a customer evaluation programme with expert review, regression sets, agreement checks and release gates the customer accepts.",
+        "architect": "Sets the evaluation and acceptance approach for customer engagements, balancing expert judgement, cost and repeatable release evidence."
+      },
+      "skills": [
+        {
+          "key": "llm-evaluation-datasets",
+          "relevance": 1
+        },
+        {
+          "key": "annotator-agreement",
+          "relevance": 1
+        },
+        {
+          "key": "quality-gates",
+          "relevance": 0.6
+        },
+        {
+          "key": "evaluation-pipelines",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer's two experts grade the same fifty answers, and one marks half wrong while the other accepts them.",
+        "Accuracy rises after a prompt change, but the customer's compliance reviewer finds a citation error in a high-risk case.",
+        "The customer has no labelled cases, and the pilot launch is in three weeks."
+      ]
+    },
+    {
+      "key": "forward.production-handover",
+      "category": "Evaluation and reliability",
+      "displayName": "Production readiness and handover",
+      "description": "Preparing runbooks, support models and ownership transfer so a customer can run the solution.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Follows a readiness checklist, documents one operational procedure and confirms the customer knows how to raise an issue.",
+        "mid": "Prepares handover materials with runbooks, support contacts, monitoring and a joint readiness review before go-live.",
+        "senior": "Leads the transition of a customer solution to its operations team, covering escalation paths, training and ownership.",
+        "architect": "Sets the handover and support model across accounts so customers can own operations without hidden team dependencies."
+      },
+      "skills": [
+        {
+          "key": "runbooks-playbooks",
+          "relevance": 1
+        },
+        {
+          "key": "operational-readiness-review",
+          "relevance": 1
+        },
+        {
+          "key": "service-ownership",
+          "relevance": 0.6
+        },
+        {
+          "key": "technical-documentation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Three months after go-live, the customer's support team still emails the delivery engineer for every password reset.",
+        "The customer's service desk has no on-call rota for the assistant, and the launch date is fixed.",
+        "A handover pack lists twenty alerts, and the customer's operations team has never seen the dashboards."
+      ]
+    },
+    {
+      "key": "forward.field-debugging",
+      "category": "Evaluation and reliability",
+      "displayName": "Field debugging and incidents",
+      "description": "Reproducing field issues from traces, limited access and clear customer updates.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Reproduces a reported issue from logs and traces and writes a clear update on known facts.",
+        "mid": "Diagnoses a live customer incident with limited access, using traces, reproduction steps and a structured update cadence.",
+        "senior": "Leads field incidents across customer and internal teams, finds root causes and prevents repeats without blaming customer staff.",
+        "architect": "Sets the incident and field-debugging practice across engagements, including evidence capture, escalation and shared post-incident learning."
+      },
+      "skills": [
+        {
+          "key": "incident-response",
+          "relevance": 1
+        },
+        {
+          "key": "root-cause-analysis",
+          "relevance": 1
+        },
+        {
+          "key": "distributed-tracing",
+          "relevance": 0.6
+        },
+        {
+          "key": "llm-observability",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer reports wrong answers only on Thursdays, and the team has no direct access to the customer's production logs.",
+        "An agent stops calling the customer's CRM after an update, and the customer's IT team blames the model.",
+        "The customer's status page says the tool is down, but the delivery team sees healthy model latency."
+      ]
+    },
+    {
+      "key": "forward.security-privacy-review",
+      "category": "Trust and responsible use",
+      "displayName": "Security and privacy reviews",
+      "description": "Supporting customer security reviews, data-flow mapping, retention and subprocessor duties.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Completes a customer security questionnaire with accurate facts and draws the data flow for one feature.",
+        "mid": "Leads a customer security and privacy review with a data-flow diagram, retention settings and answers that match reality.",
+        "senior": "Resolves complex customer security reviews, negotiates retention and subprocessor needs and closes gaps with the customer's risk team.",
+        "architect": "Sets the security and privacy review model across accounts, keeping evidence current and reducing repeated customer questions."
+      },
+      "skills": [
+        {
+          "key": "privacy-data-protection",
+          "relevance": 1
+        },
+        {
+          "key": "security-risk-assessment",
+          "relevance": 1
+        },
+        {
+          "key": "data-privacy-regulation",
+          "relevance": 0.6
+        },
+        {
+          "key": "third-party-risk",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer's security questionnaire asks where prompts are stored, and the honest answer differs from the standard product sheet.",
+        "A customer demands deletion of all its data within seven days, but the system keeps debug traces for ninety days.",
+        "A bank's risk team asks which subprocessors see customer documents and in which countries."
+      ]
+    },
+    {
+      "key": "forward.agent-safety-controls",
+      "category": "Trust and responsible use",
+      "displayName": "Agent permissions and safety controls",
+      "description": "Containing prompt injection and limiting agent tools with least privilege and human approval.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Explains how a prompt injection can steer an agent and why customer tools need explicit permission checks.",
+        "mid": "Configures an agent with least-privilege tools, input separation and approval steps for actions that change customer data.",
+        "senior": "Threat-models a customer agent deployment, designs defence in depth and tests that injected content cannot reach sensitive tools.",
+        "architect": "Sets agent safety standards for customer deployments, including tool scopes, approval policy and evidence for customer risk teams."
+      },
+      "skills": [
+        {
+          "key": "prompt-injection-defense",
+          "relevance": 1
+        },
+        {
+          "key": "guardrails-content-safety",
+          "relevance": 1
+        },
+        {
+          "key": "privileged-access-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "authorization-policies",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer's supplier portal hides an instruction in an invoice, and an agent with payment write access reads it.",
+        "An agent can email customers and refund orders, but the customer wants human approval above one thousand.",
+        "The customer asks for one shared service account for an agent that serves five departments with different data rights."
+      ]
+    },
+    {
+      "key": "forward.responsible-ai-obligations",
+      "category": "Trust and responsible use",
+      "displayName": "Responsible AI and obligations",
+      "description": "Handling risk classification, impact assessment, transparency and records for customer AI deployments.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Identifies whether a customer use case affects people and lists the transparency or record-keeping steps the customer expects.",
+        "mid": "Completes a risk and impact assessment with the customer and sets transparency notices, human review and records for a deployment.",
+        "senior": "Guides customers through regulatory and policy obligations, prepares audit evidence and escalates cases that need legal or ethics review.",
+        "architect": "Sets the responsible AI approach across customer engagements, including risk tiers, documentation standards and review ownership."
+      },
+      "skills": [
+        {
+          "key": "ai-governance",
+          "relevance": 1
+        },
+        {
+          "key": "regulatory-ai-compliance",
+          "relevance": 1
+        },
+        {
+          "key": "model-cards-documentation",
+          "relevance": 0.6
+        },
+        {
+          "key": "audit-evidence",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer uses AI screening for job applicants and asks whether that use counts as high risk.",
+        "An auditor asks how the assistant decided to deny a claim and who reviewed the model last quarter.",
+        "The customer wants to hide that answers come from an AI assistant, and its own policy forbids that."
+      ]
+    },
+    {
+      "key": "forward.adoption-change",
+      "category": "Adoption and customer leadership",
+      "displayName": "Adoption and change management",
+      "description": "Driving user adoption through training, champions, workflow change and usage measures.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Trains a small customer group on a new AI workflow and collects feedback on what blocks daily use.",
+        "mid": "Plans adoption for a customer team with training, champions, workflow changes and usage measures tied to the pilot.",
+        "senior": "Leads adoption across customer departments, builds a champion network and adjusts the workflow and product usage from evidence.",
+        "architect": "Sets the adoption and change approach across accounts, measuring durable use and tying it to customer outcomes."
+      },
+      "skills": [
+        {
+          "key": "change-leadership",
+          "relevance": 1
+        },
+        {
+          "key": "platform-adoption-enablement",
+          "relevance": 1
+        },
+        {
+          "key": "onboarding-programs",
+          "relevance": 0.6
+        },
+        {
+          "key": "outcome-metrics",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A customer buys two hundred licences, and after one month twelve people use the assistant.",
+        "A team's new workflow removes a review step that managers refuse to drop, so users return to the old spreadsheet.",
+        "The customer's champion leaves the company during the rollout and adoption stalls."
+      ]
+    },
+    {
+      "key": "forward.executive-communication",
+      "category": "Adoption and customer leadership",
+      "displayName": "Executive and stakeholder communication",
+      "description": "Presenting demonstrations, bad news and decisions to customer executives and stakeholders.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Gives a clear demo to the project team and answers basic questions about limits without overstating results.",
+        "mid": "Presents progress and risks to customer sponsors, shows honest evidence and frames the next decision with options.",
+        "senior": "Advises customer executives through difficult trade-offs and bad news, and turns a contested steering meeting into a clear decision.",
+        "architect": "Sets the executive communication standard for accounts, ensuring bad news and decisions are surfaced early with evidence."
+      },
+      "skills": [
+        {
+          "key": "executive-communication",
+          "relevance": 1
+        },
+        {
+          "key": "stakeholder-communication",
+          "relevance": 1
+        },
+        {
+          "key": "conflict-negotiation",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-storytelling",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "The pilot misses its accuracy target two days before the customer's executive review.",
+        "Two customer executives want opposite scopes for the same budget and ask you to pick a side in the meeting.",
+        "A customer sponsor asks for a demo of an unbuilt capability and wants it shown to their board."
+      ]
+    },
+    {
+      "key": "forward.delivery-leadership",
+      "category": "Adoption and customer leadership",
+      "displayName": "Customer delivery leadership",
+      "description": "Leading engagement plans, risks, expectations and conflicting customer stakeholders.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Tracks tasks and risks for a small workstream and raises slips to the engagement lead early.",
+        "mid": "Runs a customer workstream with a clear plan, a risk log and regular expectation checks with the customer's project manager.",
+        "senior": "Leads a complex customer engagement across several workstreams, conflicts and dependencies, and protects the team from scope churn.",
+        "architect": "Sets the delivery leadership model across accounts, covering governance, escalation, staffing and portfolio risk."
+      },
+      "skills": [
+        {
+          "key": "delivery-risk-management",
+          "relevance": 1
+        },
+        {
+          "key": "delivery-forecasting",
+          "relevance": 1
+        },
+        {
+          "key": "conflict-negotiation",
+          "relevance": 0.6
+        },
+        {
+          "key": "stakeholder-communication",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Two customer departments compete for the same delivery engineers in the final month before launch.",
+        "A customer dependency slips by three weeks, and the contract milestone is fixed with financial penalties.",
+        "The engagement has four open high risks and the account lead learns of them only during the weekly review."
+      ]
+    },
+    {
+      "key": "forward.field-product-feedback",
+      "category": "Adoption and customer leadership",
+      "displayName": "Field learning into product",
+      "description": "Turning repeated customer needs into product evidence and clear custom or product decisions.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Logs a customer requirement with context and checks whether the product already has a matching feature.",
+        "mid": "Clusters field requests by pattern, brings evidence to product reviews and recommends product or custom handling.",
+        "senior": "Turns needs that repeat across accounts into a funded product case with adoption data, field effort saved and clear trade-offs.",
+        "architect": "Sets how field learning reaches the product roadmap across regions, balancing customer commitments with product strategy."
+      },
+      "skills": [
+        {
+          "key": "field-to-product-feedback",
+          "relevance": 1
+        },
+        {
+          "key": "product-strategy",
+          "relevance": 0.6
+        },
+        {
+          "key": "build-buy-make",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-informed-decisions",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Five customers ask for the same export format, and each account has built its own script.",
+        "A large customer's custom feature request would take a quarter, and product has no roadmap item for it.",
+        "Support tickets repeat the same integration failure across ten accounts, but the field notes are scattered in emails."
+      ]
+    }
+  ],
+  "rubric": {
+    "rubricVersion": "2",
+    "dimensions": [
+      {
+        "key": "technical_accuracy",
+        "displayName": "Technical Accuracy",
+        "weight": 0.25,
+        "evidenceRequirement": "A checkable claim about a customer solution, integration, workflow or deployment decision, or how an AI system behaves.",
+        "anchors": {
+          "1-2": "For the Target Level, core claims about the solution or AI behavior are wrong, or the proposal would fail.",
+          "3-4": "For the Target Level, several significant misconceptions (for example about permissions, grounding, retries or evaluation) undermine the answer.",
+          "5-6": "For the Target Level, the answer is mostly correct with minor errors that would not cause a customer-facing failure.",
+          "7-8": "For the Target Level, the answer is correct, including failure modes and operational limits a careful engineer would raise.",
+          "9-10": "For the Target Level, the answer is correct and precise, separates practice from assumptions, and corrects common misconceptions."
+        }
+      },
+      {
+        "key": "depth_of_knowledge",
+        "displayName": "Depth of Knowledge",
+        "weight": 0.2,
+        "evidenceRequirement": "An explanation of why a customer solution works, where it fails, or a trade-off beyond naming a model or tool.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer only names models or tools, with no understanding of how they work together.",
+          "3-4": "For the Target Level, the answer describes what a component does but not why it fits or when it fails.",
+          "5-6": "For the Target Level, the answer explains the main mechanism and the obvious trade-off in context.",
+          "7-8": "For the Target Level, the answer explains failure modes and trade-offs (for example permissions, data gaps or adoption) with evidence.",
+          "9-10": "For the Target Level, the answer connects workflow, data, systems, evaluation and change, and knows the limits of each option."
+        }
+      },
+      {
+        "key": "communication_clarity",
+        "displayName": "Communication & Clarity",
+        "weight": 0.2,
+        "evidenceRequirement": "An answer long enough to show structure: an explanation, a design walk-through or a justified choice. A one-line factual reply is Not Assessed.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer is hard to follow: no structure, key terms misused, and the listener cannot tell what was claimed.",
+          "3-4": "For the Target Level, the main point can be found but is buried; the order jumps around and terms are vague or inconsistent.",
+          "5-6": "For the Target Level, the answer is understandable with some effort: a recognisable structure, mostly precise terms, occasional rambling or gaps in the reasoning chain.",
+          "7-8": "For the Target Level, the answer leads with the point, follows a clear order, uses precise terms and states assumptions; a listener could repeat the argument.",
+          "9-10": "For the Target Level, the answer is concise and well ordered, adapts depth to the question, signposts trade-offs and makes a complex idea easy to follow without losing accuracy."
+        }
+      },
+      {
+        "key": "confidence_delivery",
+        "displayName": "Confidence & Delivery",
+        "weight": 0.05,
+        "evidenceRequirement": "Observable behaviour in the answer only: whether it commits to a position, states uncertainty honestly and recovers from a challenge. Never inferred from accent, gender, writing style or speaking style. Not Assessed when the answer gives nothing to observe.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer avoids committing to anything, or asserts guesses as facts with no sign of uncertainty, and collapses when challenged.",
+          "3-4": "For the Target Level, the answer hedges most claims or overstates weak ones; when challenged it abandons its position without reasoning.",
+          "5-6": "For the Target Level, the answer commits to a position on familiar ground and hedges elsewhere, sometimes without saying why.",
+          "7-8": "For the Target Level, the answer commits to a clear position, separates what it knows from what it is assuming, and holds or revises the position with reasons when challenged.",
+          "9-10": "For the Target Level, the answer is decisive where evidence supports it, explicit about uncertainty where it does not, and handles a challenge by testing the claim rather than defending it."
+        }
+      },
+      {
+        "key": "practical_application",
+        "displayName": "Practical Application",
+        "weight": 0.3,
+        "evidenceRequirement": "An answer applied to a real customer situation: the scenario given, a rollout, code or the candidate's own field experience.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer stays abstract and offers nothing a customer team could use.",
+          "3-4": "For the Target Level, the proposal is generic, ignores customer constraints or skips how the customer would adopt it.",
+          "5-6": "For the Target Level, the proposal fits the scenario but lacks a plan to validate outcomes or hand over operations.",
+          "7-8": "For the Target Level, the proposal fits the constraints, includes evaluation with customer experts, and covers adoption, handover and cost.",
+          "9-10": "For the Target Level, the proposal is the simplest approach that works in the customer environment, measured and handed over."
+        }
+      }
+    ]
+  }
+}

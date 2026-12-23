@@ -111,7 +111,7 @@ expect(suggestedProfileKeys("Full-stack .NET developer", allKeys).slice(0, 2)).t
 
 - [x] **Step 1:** Do Steps 2 to 5 of Task 1 for `data-scientist`. New glossary ids must differ from the existing `data-*` ids.
 
-**Ruling:** A source check does not find an answer that is wrong for its question. Checkers now also test the reasoning: the diagnosis must explain each fact in the question, and the code output must agree with the text. This test failed 7 data scientist items and 9 full-stack items that had passed the source check. The authors fixed all 16 and a checker passed them again.
+**Ruling:** A source check does not find an answer that is wrong for its question. Checkers now also test the reasoning: the diagnosis must explain each fact in the question, and the code output must agree with the text. This test failed 5 data scientist items and 9 full-stack items that had passed the source check. All 14 are fixed, and a checker who did not write the fix passed them again.
 
 ### Task 4: Publish and wire data-scientist
 
@@ -142,7 +142,9 @@ expect(suggestedProfileKeys("Data engineer", allKeys)).toEqual(["data-engineer"]
 
 **Interfaces:** as Task 1.
 
-- [ ] **Step 1:** Do Steps 2 to 5 of Task 1 for `forward-deployed-ai-engineer`.
+- [x] **Step 1:** Do Steps 2 to 5 of Task 1 for `forward-deployed-ai-engineer`.
+
+**Ruling:** The authors got the reasoning rules before their reviews began. Two glossary parts defined "change control", so the second one was dropped. All 220 items passed the independent check after the fixes.
 
 ### Task 6: Publish and wire forward-deployed-ai-engineer
 
@@ -150,14 +152,14 @@ expect(suggestedProfileKeys("Data engineer", allKeys)).toEqual(["data-engineer"]
 
 **Files:** as Task 2, with `forward-deployed-ai-engineer` in each path.
 
-- [ ] **Step 1: Write the failing onboarding test:**
+- [x] **Step 1: Write the failing onboarding test:**
 
 ```ts
 for (const role of ["Forward deployed AI engineer", "Forward-deployed engineer", "Solutions engineer", "Customer engineer", "AI consultant", "FDE"])
   expect(suggestedProfileKeys(role, allKeys)[0]).toBe("forward-deployed-ai-engineer");
 ```
 
-- [ ] **Step 2: See it fail,** then do Steps 3 to 6 of Task 2 for `forward-deployed-ai-engineer`. Expected counts: 44 profile files, 11 profiles, 240 competencies, 720 prep items, 59 drills, 60 challenges.
+- [x] **Step 2: See it fail,** then do Steps 3 to 6 of Task 2 for `forward-deployed-ai-engineer`. Expected counts: 44 profile files, 11 profiles, 240 competencies, 720 prep items, 59 drills, 60 challenges.
 
 ### Task 7: Update the docs and check the app
 

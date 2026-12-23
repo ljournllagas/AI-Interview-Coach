@@ -18,6 +18,7 @@ Research combined 2027+ labor-market and skills reports with representative job 
 - **2027 enterprise trends reward governance, evaluation and architecture, not just model access.** Gartner predicts 70% of software teams will use eval-driven development by 2028, 60% of regulated enterprises will move AI workloads to local infrastructure by 2028, and 25% of breaches will be linked to AI agent abuse by 2028. This makes evaluation pipelines, agent identity, model gateways, AI governance and cloud/security architecture first-class interview topics.
 - **Front-end-only work is giving way to full-stack work.** BLS projects software developers, quality assurance analysts and testers +10% for 2025–35, with about 106,100 openings a year, but web developers and digital designers only +5%. The Pragmatic Engineer reports that front-end-only roles are shrinking while full-stack becomes the norm. In the Stack Overflow 2026 survey, 62.0% of respondents used JavaScript, 43.8% used TypeScript and 41.5% used React.
 - **Data science remains one of the fastest-growing occupations.** BLS projects data scientists +35% for 2025–35, from 275,600 to 371,000 jobs, with about 24,800 openings a year. The occupation is among the ten fastest growing in that release.
+- **Forward-deployed engineering is growing fast from a small base.** Fortune, citing Lightcast, reports that forward-deployed postings rose by more than 1,000% year over year in January–August 2026, against 13% for tech postings overall. The median advertised pay was over $188,000, against about $145,000 for software engineers.
 
 ## 3. Demand ranking and .NET Backend Engineer roadmap fit
 
@@ -40,6 +41,7 @@ These profiles came after the ranking above. They have no demand score, because 
 |---|---|---|
 | Full-Stack Product Engineer | `full-stack-product-engineer` | Product route from backend: browser, React and TypeScript concepts, accessibility, web performance, server boundaries and product judgement. |
 | Data Scientist | `data-scientist` | Analysis route from data work: statistics, experiments, causal inference, modelling and decision support. |
+| Forward-Deployed AI Engineer | `forward-deployed-ai-engineer` | Customer-facing AI route: discovery, scoping, integration, evaluation, rollout and handover in a customer's environment. |
 
 ## 4. Profile-by-profile assessment and coverage
 
@@ -84,6 +86,7 @@ The sources below were accessed on 24 December 2026.
 24. CIO, reporting Indeed Hiring Lab data, *IT hiring sees a boost as software development jobs slowly bounce back* — https://www.cio.com/article/4195780/it-hiring-sees-a-boost-as-software-development-jobs-slowly-bounce-back.html
 25. US BLS, *Occupational Outlook Handbook: Data Scientists* (30 November 2026) — https://www.bls.gov/ooh/math/data-scientists.htm
 26. US BLS, *Employment Projections 2025–35* news release USDL-26-1422 (27 August 2026) — https://www.bls.gov/news.release/ecopro.nr0.htm
+27. Fortune, reporting Lightcast data on forward-deployed engineers (3 September 2026) — https://fortune.com/2026/09/03/forward-deployed-engineers-fast-growing-six-figure-silicon-valley-job-integrate-ai-with-customers-tech-careers-palantir/
 
 ## 6. Detailed competency and linked-skill coverage
 
@@ -718,3 +721,109 @@ The sources below were accessed on 24 December 2026.
 - `data.decision-communication`: An analyst presents a 40-slide regression output to executives who need a go or no-go on pricing.
 - `data.decision-communication`: Leaders ask for a single forecast number, but the honest answer is a wide range with clear drivers.
 - `data.decision-communication`: A chart truncates the y-axis and makes a two-point conversion gap look like a doubling.
+
+### Forward-Deployed AI Engineer (`forward-deployed-ai-engineer`)
+
+**Competency prefix:** `forward.` · **Version:** 1 · **Coding language:** Python
+
+**Description:** Working on the customer's problem, systems and people to deliver AI that fits their workflow. Covers discovery, solution design, enterprise integration, evaluation, responsible use, adoption and customer leadership.
+
+**Assessment:** Lightcast data reported by Fortune shows forward-deployed postings up more than 1,000% year over year in January–August 2026, with median advertised pay over $188,000. The Pragmatic Engineer also reports rapid growth. The base is small, so percentage growth overstates the number of jobs, and no official occupation exists for this title. **Bridge from .NET Backend Engineer:** integration, authentication, deployment and debugging carry over. The gap is customer discovery, scoping, AI evaluation on customer data, stakeholder communication and handover. The profile leaves general LLM application building to AI Engineer.
+
+**Rubric:** Technical Accuracy 25%, Depth of Knowledge 20%, Communication & Clarity 20%, Confidence & Delivery 5%, Practical Application 30%.
+
+**Question-type mix:** junior concept 25%/scenarioDesign 25%/diagnoseDebug 20%/codeReading 10%/codeWriting 10%/behavioral 10%; mid concept 15%/scenarioDesign 30%/diagnoseDebug 20%/codeReading 10%/codeWriting 10%/behavioral 15%; senior concept 10%/scenarioDesign 40%/diagnoseDebug 20%/codeReading 5%/codeWriting 10%/behavioral 15%; architect concept 5%/scenarioDesign 50%/diagnoseDebug 15%/codeReading 5%/codeWriting 5%/behavioral 20%.
+
+| Category | Competency key | Competency | Weight | Linked skills (relevance) |
+|---|---|---|---:|---|
+| Discovery and scoping | `forward.customer-discovery` | Customer discovery and workflow mapping | 0.060 | `customer-discovery` (1.0), `workflow-mapping` (1.0), `requirements-elicitation` (0.6) |
+| Discovery and scoping | `forward.use-case-selection` | Use case selection and value | 0.040 | `ai-solution-design` (1.0), `llm-limitations` (1.0), `risk-based-prioritization` (0.6), `build-buy-make` (0.6) |
+| Discovery and scoping | `forward.scope-success-criteria` | Scope and success criteria | 0.040 | `requirements-elicitation` (1.0), `requirements-tradeoffs` (1.0), `quality-gates` (0.6), `delivery-risk-management` (0.6) |
+| Discovery and scoping | `forward.prototype-pilot` | Prototypes and pilots | 0.040 | `pilot-design` (1.0), `agile-delivery` (1.0), `outcome-metrics` (0.6), `quality-gates` (0.6) |
+| AI solution design | `forward.solution-architecture` | AI solution architecture for customers | 0.060 | `ai-solution-design` (1.0), `cloud-solution-design` (1.0), `rag-architecture` (0.6), `build-buy-make` (0.6) |
+| AI solution design | `forward.knowledge-grounding` | Grounding on customer knowledge | 0.040 | `grounding-citations` (1.0), `metadata-filtering` (1.0), `document-ingestion` (0.6), `retrieval-evaluation` (0.6) |
+| AI solution design | `forward.workflow-automation` | Agent and workflow automation | 0.040 | `workflow-state-machines` (1.0), `agent-loops-planning` (1.0), `tool-function-calling` (0.6), `structured-outputs` (0.6) |
+| AI solution design | `forward.cost-latency-capacity` | Cost, latency and capacity planning | 0.040 | `token-cost-budgeting` (1.0), `llm-latency-caching` (1.0), `rate-limiting-quotas` (0.6), `model-selection` (0.6) |
+| Integration and deployment | `forward.enterprise-integration` | Enterprise system integration | 0.060 | `rest-api-design` (1.0), `idempotency` (1.0), `enterprise-integration-patterns` (1.0), `rate-limiting-quotas` (0.6) |
+| Integration and deployment | `forward.identity-access` | Customer identity and access | 0.040 | `authentication-oidc` (1.0), `federation-rbac-abac` (1.0), `scim-directory-provisioning` (0.6), `tenant-isolation` (0.6) |
+| Integration and deployment | `forward.customer-data-onboarding` | Customer data onboarding | 0.040 | `customer-data-onboarding` (1.0), `data-validation-cleaning` (1.0), `data-classification` (0.6), `data-masking` (0.6) |
+| Integration and deployment | `forward.deployment-environments` | Deployment in customer environments | 0.040 | `cloud-networking` (1.0), `hybrid-cloud` (1.0), `data-privacy-regulation` (0.6), `disconnected-deployments` (0.6) |
+| Evaluation and reliability | `forward.customer-evaluation` | Evaluation with customer experts | 0.060 | `llm-evaluation-datasets` (1.0), `annotator-agreement` (1.0), `quality-gates` (0.6), `evaluation-pipelines` (0.6) |
+| Evaluation and reliability | `forward.production-handover` | Production readiness and handover | 0.040 | `runbooks-playbooks` (1.0), `operational-readiness-review` (1.0), `service-ownership` (0.6), `technical-documentation` (0.6) |
+| Evaluation and reliability | `forward.field-debugging` | Field debugging and incidents | 0.040 | `incident-response` (1.0), `root-cause-analysis` (1.0), `distributed-tracing` (0.6), `llm-observability` (0.6) |
+| Trust and responsible use | `forward.security-privacy-review` | Security and privacy reviews | 0.040 | `privacy-data-protection` (1.0), `security-risk-assessment` (1.0), `data-privacy-regulation` (0.6), `third-party-risk` (0.6) |
+| Trust and responsible use | `forward.agent-safety-controls` | Agent permissions and safety controls | 0.060 | `prompt-injection-defense` (1.0), `guardrails-content-safety` (1.0), `privileged-access-management` (0.6), `authorization-policies` (0.6) |
+| Trust and responsible use | `forward.responsible-ai-obligations` | Responsible AI and obligations | 0.040 | `ai-governance` (1.0), `regulatory-ai-compliance` (1.0), `model-cards-documentation` (0.6), `audit-evidence` (0.6) |
+| Adoption and customer leadership | `forward.adoption-change` | Adoption and change management | 0.060 | `change-leadership` (1.0), `platform-adoption-enablement` (1.0), `onboarding-programs` (0.6), `outcome-metrics` (0.6) |
+| Adoption and customer leadership | `forward.executive-communication` | Executive and stakeholder communication | 0.040 | `executive-communication` (1.0), `stakeholder-communication` (1.0), `conflict-negotiation` (0.6), `data-storytelling` (0.6) |
+| Adoption and customer leadership | `forward.delivery-leadership` | Customer delivery leadership | 0.040 | `delivery-risk-management` (1.0), `delivery-forecasting` (1.0), `conflict-negotiation` (0.6), `stakeholder-communication` (0.6) |
+| Adoption and customer leadership | `forward.field-product-feedback` | Field learning into product | 0.040 | `field-to-product-feedback` (1.0), `product-strategy` (0.6), `build-buy-make` (0.6), `data-informed-decisions` (0.6) |
+
+**Scenario seeds:**
+
+- `forward.customer-discovery`: A claims team asks for a chatbot, but observation shows adjusters copy data between three systems for every claim.
+- `forward.customer-discovery`: Two customer departments describe the same onboarding workflow differently, and the delivery plan depends on which version is true.
+- `forward.customer-discovery`: A plant manager can spare operators for only twenty minutes of shadowing during a night shift.
+- `forward.use-case-selection`: A customer lists twelve AI ideas for a six-week pilot, and three of them need data the customer cannot share.
+- `forward.use-case-selection`: A bank wants an LLM to approve small business loans, but the decision needs a documented rule path for auditors.
+- `forward.use-case-selection`: A retailer's highest-value use case has no labelled training data and its lowest-value one could ship as a simple checklist.
+- `forward.scope-success-criteria`: The pilot succeeds on accuracy but the customer adds two new departments before the original success metric is measured.
+- `forward.scope-success-criteria`: A customer asks for a fixed delivery date before the data access agreement is signed.
+- `forward.scope-success-criteria`: Sales promised a custom dashboard that sits outside the signed statement of work.
+- `forward.prototype-pilot`: A prototype built on clean demo data works in a meeting, then fails on the customer's scanned and duplicated records.
+- `forward.prototype-pilot`: A four-week pilot reaches its accuracy target on day twenty, but only five users ever open the tool.
+- `forward.prototype-pilot`: The customer wants to scale to all regions after one location pilot, with no baseline for the current process.
+- `forward.solution-architecture`: A customer's contact centre keeps its legacy case system, and the AI answer needs data from three internal sources.
+- `forward.solution-architecture`: A hospital requires model calls to stay inside its network, while the account team wants a reusable cloud deployment.
+- `forward.solution-architecture`: The customer asks for an agent platform, but the first release only needs document search and routing.
+- `forward.knowledge-grounding`: A customer's sales assistant cites last quarter's price list because the shared drive updates only on manual upload.
+- `forward.knowledge-grounding`: A support answer includes a snippet from an HR policy that the asking employee is not allowed to read.
+- `forward.knowledge-grounding`: A customer has forty thousand wiki pages with duplicate owners and no review dates, and asks where to start.
+- `forward.workflow-automation`: A customer's invoice process needs human approval on every payment above a threshold, while the agent handles the rest.
+- `forward.workflow-automation`: An automation retries a failed order in the customer's ERP and creates two deliveries for one purchase.
+- `forward.workflow-automation`: The customer's exceptions queue grows because the workflow sends every unclear case to the same general inbox.
+- `forward.cost-latency-capacity`: A customer's month-end close sends ten times normal volume, and the shared quota blocks other tenants.
+- `forward.cost-latency-capacity`: The customer needs a first token within two seconds, but the chosen model averages six seconds per reply.
+- `forward.cost-latency-capacity`: Finance asks why the pilot bill is higher than forecast, and the usage dashboard shows only total spend.
+- `forward.enterprise-integration`: A customer's legacy ticketing API times out after twenty seconds, and the AI workflow retries and creates duplicate tickets.
+- `forward.enterprise-integration`: A customer's webhook delivers the same approval event twice during a network retry.
+- `forward.enterprise-integration`: The customer's ERP vendor changes a field name in the purchase-order response and the integration fails silently in production.
+- `forward.identity-access`: An employee leaves the customer, and their AI assistant access stays active because offboarding lives in another system.
+- `forward.identity-access`: A customer wants their external auditors to query one project without seeing other tenants or internal notes.
+- `forward.identity-access`: The customer's identity team supports two sign-in protocols and cannot change either before the pilot starts.
+- `forward.customer-data-onboarding`: A customer's export has three date formats, two customer identifiers and blank rows, and the pilot starts in five days.
+- `forward.customer-data-onboarding`: A customer sends a spreadsheet of employee records that includes national identity numbers in a free-text column.
+- `forward.customer-data-onboarding`: A CRM migration leaves old owner names in a field the AI search uses to filter by team.
+- `forward.deployment-environments`: A customer's factory has no outbound internet, so the model runs on local hardware with carried-in monthly updates.
+- `forward.deployment-environments`: A European customer requires prompts and logs to stay in its region, while support staff sit elsewhere.
+- `forward.deployment-environments`: The customer's change board approves production releases only once a month, and a security fix is due next week.
+- `forward.customer-evaluation`: A customer's two experts grade the same fifty answers, and one marks half wrong while the other accepts them.
+- `forward.customer-evaluation`: Accuracy rises after a prompt change, but the customer's compliance reviewer finds a citation error in a high-risk case.
+- `forward.customer-evaluation`: The customer has no labelled cases, and the pilot launch is in three weeks.
+- `forward.production-handover`: Three months after go-live, the customer's support team still emails the delivery engineer for every password reset.
+- `forward.production-handover`: The customer's service desk has no on-call rota for the assistant, and the launch date is fixed.
+- `forward.production-handover`: A handover pack lists twenty alerts, and the customer's operations team has never seen the dashboards.
+- `forward.field-debugging`: A customer reports wrong answers only on Thursdays, and the team has no direct access to the customer's production logs.
+- `forward.field-debugging`: An agent stops calling the customer's CRM after an update, and the customer's IT team blames the model.
+- `forward.field-debugging`: The customer's status page says the tool is down, but the delivery team sees healthy model latency.
+- `forward.security-privacy-review`: A customer's security questionnaire asks where prompts are stored, and the honest answer differs from the standard product sheet.
+- `forward.security-privacy-review`: A customer demands deletion of all its data within seven days, but the system keeps debug traces for ninety days.
+- `forward.security-privacy-review`: A bank's risk team asks which subprocessors see customer documents and in which countries.
+- `forward.agent-safety-controls`: A customer's supplier portal hides an instruction in an invoice, and an agent with payment write access reads it.
+- `forward.agent-safety-controls`: An agent can email customers and refund orders, but the customer wants human approval above one thousand.
+- `forward.agent-safety-controls`: The customer asks for one shared service account for an agent that serves five departments with different data rights.
+- `forward.responsible-ai-obligations`: A customer uses AI screening for job applicants and asks whether that use counts as high risk.
+- `forward.responsible-ai-obligations`: An auditor asks how the assistant decided to deny a claim and who reviewed the model last quarter.
+- `forward.responsible-ai-obligations`: The customer wants to hide that answers come from an AI assistant, and its own policy forbids that.
+- `forward.adoption-change`: A customer buys two hundred licences, and after one month twelve people use the assistant.
+- `forward.adoption-change`: A team's new workflow removes a review step that managers refuse to drop, so users return to the old spreadsheet.
+- `forward.adoption-change`: The customer's champion leaves the company during the rollout and adoption stalls.
+- `forward.executive-communication`: The pilot misses its accuracy target two days before the customer's executive review.
+- `forward.executive-communication`: Two customer executives want opposite scopes for the same budget and ask you to pick a side in the meeting.
+- `forward.executive-communication`: A customer sponsor asks for a demo of an unbuilt capability and wants it shown to their board.
+- `forward.delivery-leadership`: Two customer departments compete for the same delivery engineers in the final month before launch.
+- `forward.delivery-leadership`: A customer dependency slips by three weeks, and the contract milestone is fixed with financial penalties.
+- `forward.delivery-leadership`: The engagement has four open high risks and the account lead learns of them only during the weekly review.
+- `forward.field-product-feedback`: Five customers ask for the same export format, and each account has built its own script.
+- `forward.field-product-feedback`: A large customer's custom feature request would take a quarter, and product has no roadmap item for it.
+- `forward.field-product-feedback`: Support tickets repeat the same integration failure across ten accounts, but the field notes are scattered in emails.

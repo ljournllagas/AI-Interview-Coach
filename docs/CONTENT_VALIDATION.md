@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-20
 
-This report records the coverage and source validation for the two curated content catalogs that ship with AI Interview Coach. Both catalogs target the latest published version of every Career Profile (8 profiles, 174 competencies).
+The sections up to "Three new Career Profiles" are dated history. That section, at the end, holds the current totals (11 profiles, 240 competencies).
+
+This report records the coverage and source validation for the two curated content catalogs that ship with AI Interview Coach. Both catalogs target the latest published version of every Career Profile (8 profiles and 174 competencies on that date).
 
 ## Curated study resources
 
@@ -99,7 +101,7 @@ Separate per-profile author subagents produced one question for every competency
 
 ## UI integration
 
-All 522 prep questions across all 8 Career Profiles are surfaced in the `/drills` Interview Drills page:
+All prep questions across all Career Profiles are surfaced in the `/drills` Interview Drills page:
 
 - The prep bank files are embedded into the Infrastructure assembly and served read-only by `GET /api/v1/interview-prep/{profileKey}` (authenticated, onboarding-gated, no writes or AI calls); `competencyDisplayName` is resolved from the current published profile version and unknown profiles return `404 CAREER_PROFILE_NOT_FOUND`. The API container build copies `content/` so the embedded resource is present in production.
 - `/drills` server-loads the selected profile's bank and the client `DrillDeck` loads the selected profile's bank on profile switches via `apiFetch`, caching per profile and showing loading/error/retry states.
@@ -193,3 +195,29 @@ The curated resources (item 1) and interview prep bank (item 2) are scored by a 
   - Resolution: the owning Data Engineer curation subagent replaced the IIBA URL with Atlassian's publicly reachable requirements-gathering page (`https://www.atlassian.com/work-management/project-management/requirements-gathering`, HTTP 200 with matching title/content and updated title/notes); the owning ML Platform curation subagent replaced the PEFT URL with `https://huggingface.co/docs/peft/main/en/conceptual_guides/lora` (HTTP 200 with real LoRA guide content); a full re-sweep of all 489 resource URLs returned HTTP 200 with 0 failures; this report states the exact 516 knowledge / 9 community split and the roadmap was reopened (`In review`) until re-review passed. Independent reviewer re-verified both replacement URLs and content, the structural checks, duplicates and the full 489-URL sweep, then approved Item 1.
   - Resubmission result: **10/10 - approved** (all six criteria PASS, no blocking issues).
 - Final independent reviewer outcome: **Item 1 = 10/10, Item 2 = 10/10; both approved.**
+
+## Three new Career Profiles (2026-12-24)
+
+This section holds the current totals. It covers `full-stack-product-engineer`, `data-scientist` and `forward-deployed-ai-engineer` (D-126).
+
+| Profile | Version | Competencies | Prep | Resources | Drills | Competencies with a drill | Coding (easy/medium/hard) | Glossary links |
+|---|---:|---:|---:|---:|---:|---:|---|---:|
+| AI Engineer | 2 | 22 | 66 | 66 | 5 | 5 | 8 (2/4/2) | 28 |
+| Cloud & Solutions Architect | 6 | 22 | 66 | 66 | 5 | 5 | 4 (0/3/1) | 23 |
+| Data Engineer | 6 | 22 | 66 | 66 | 5 | 5 | 4 (0/3/1) | 23 |
+| Data Scientist | 1 | 22 | 66 | 88 | 6 | 6 | 8 (2/4/2) | 66 |
+| .NET Backend Engineer | 3 | 19 | 57 | 59 | 5 | 5 | 8 (2/5/1) | 51 |
+| Engineering Manager | 6 | 23 | 69 | 70 | 6 | 6 | 0 (0/0/0) | 23 |
+| Forward-Deployed AI Engineer | 1 | 22 | 66 | 88 | 6 | 6 | 8 (2/4/2) | 52 |
+| Full-Stack Product Engineer | 1 | 22 | 66 | 88 | 6 | 6 | 8 (2/4/2) | 68 |
+| ML & AI Platform Engineer | 6 | 22 | 66 | 66 | 5 | 5 | 4 (1/2/1) | 22 |
+| Platform & Site Reliability Engineer | 6 | 22 | 66 | 66 | 5 | 5 | 4 (1/2/1) | 32 |
+| Security Engineer | 6 | 22 | 66 | 66 | 5 | 5 | 4 (1/2/1) | 25 |
+| **Total** | | **240** | **720** | **789** | **59** | **59** | **60** | **407 entries** |
+
+- **Coverage:** each new profile has one Prep Bank question for each competency at junior, mid and senior, and four study resources for each competency. It also has one drill for each category, eight Coding Lab challenges and at least one glossary entry for each competency.
+- **Sources:** authors opened each page that they cite. They used official documentation, standards bodies, papers, universities and recognised primary authors. When no such page supported a claim, the author dropped the claim.
+- **Independent check:** a worker that did not write the item checked each prep item, resource, drill, glossary entry and challenge. For each cited item the checker copied an exact quote from the source. A tool then confirmed that the page holds the quote. The checkers also named the weakest claim in each item and how they verified it.
+- **Reasoning check:** a correct citation does not prove a correct answer. The checkers also tested that each diagnosis explains every fact in its question and that code output agrees with the text. This found faults in 5 data scientist items and 9 full-stack items that had passed the source check. The authors fixed all 14, and the checkers checked them again.
+- **Coding Lab:** each reference solution passes its own tests, and its examples come from real runs.
+- **Limit:** the check is point-in-time against public pages on 24 December 2026. The authors and checkers are AI workers. No human expert has reviewed the content.

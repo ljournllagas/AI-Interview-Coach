@@ -67,8 +67,8 @@ for _ in $(seq 1 60); do
       exit 1
     fi
     profile_count="$(printf '%s' "$profile_count" | tr -d '[:space:]')"
-    if [[ "$profile_count" != "8" ]]; then
-      echo "Expected 8 active published Career Profiles, found: $profile_count" >&2
+    if [[ "$profile_count" != "11" ]]; then
+      echo "Expected 11 active published Career Profiles, found: $profile_count" >&2
       exit 1
     fi
     echo "API ready on http://localhost:5080; run: npm --prefix web run e2e"

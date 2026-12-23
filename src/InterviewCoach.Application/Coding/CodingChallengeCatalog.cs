@@ -41,6 +41,7 @@ public static class CodingChallengeCatalog
         ["ml-platform-engineer"] = 4,
         ["platform-sre-engineer"] = 4,
         ["security-engineer"] = 4,
+        ["forward-deployed-ai-engineer"] = 8,
         ["data-scientist"] = 8,
         ["full-stack-product-engineer"] = 8,
     };
@@ -942,6 +943,134 @@ public static class CodingChallengeCatalog
                 ["rejects invalid inputs", "scores by shared users and excludes seen items", "breaks score ties by item id and respects k", "handles cold start and empty histories"],
                 PythonItemBasedRecommendationsHarness,
                 "import math\n\n\ndef recommend_items(interactions, target_user, k):\n    if not isinstance(interactions, dict):\n        raise ValueError('interactions must be a dictionary')\n    if not isinstance(k, int) or isinstance(k, bool) or k < 1:\n        raise ValueError('k must be a positive integer')\n    if not isinstance(target_user, str) or not target_user.strip():\n        raise ValueError('target user must be a non-blank string')\n    user_items = {}\n    item_users = {}\n    for user, items in interactions.items():\n        if not isinstance(user, str) or not user.strip():\n            raise ValueError('user ids must be non-blank strings')\n        if not isinstance(items, (list, tuple)):\n            raise ValueError('user items must be lists')\n        seen = set()\n        for item in items:\n            if not isinstance(item, str) or not item.strip():\n                raise ValueError('item ids must be non-blank strings')\n            if item not in seen:\n                seen.add(item)\n                item_users.setdefault(item, set()).add(user)\n        user_items[user] = seen\n    if target_user not in user_items or not user_items[target_user]:\n        return []\n    target_items = user_items[target_user]\n    scored = []\n    for item in item_users:\n        if item in target_items:\n            continue\n        users = item_users[item]\n        score = 0.0\n        for seen_item in sorted(target_items):\n            other = item_users[seen_item]\n            score += len(users & other) / math.sqrt(len(users) * len(other))\n        if score > 0:\n            scored.append((item, score))\n    scored.sort(key=lambda pair: (-pair[1], pair[0]))\n    return [item for item, _ in scored[:k]]\n")),
+        new(
+            new CodingChallenge(
+                "canonical-field-names",
+                "Canonical customer field names",
+                "python",
+                "forward-deployed-ai-engineer",
+                "Forward-Deployed AI Engineer",
+                "Implement canonical_field_names(headers) to normalize customer spreadsheet headers into target field names. The headers argument must be a list or tuple of strings. Raise ValueError for any other headers container or any non-string header. For each header, apply Unicode compatibility decomposition and canonical composition. Casefold the result before replacing characters. Replace each run of characters where str.isalnum() is false with one underscore. Strip leading and trailing underscores from the normalized name. Raise ValueError when a name is empty or duplicates an earlier name. Return the normalized names in input order. An empty headers list returns [].",
+                "def canonical_field_names(headers):\n    \"\"\"Normalize customer spreadsheet headers into field names.\"\"\"\n    # TODO: normalize headers, reject collisions and return the names.\n    return []\n",
+                "canonical_field_names", "easy", ["forward.customer-data-onboarding"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "canonical_field_names",
+                ["normalizes headers in order", "normalizes unicode headers", "rejects blank and colliding names", "rejects invalid inputs"],
+                PythonCanonicalFieldNamesHarness,
+                "import unicodedata\n\n\ndef canonical_field_names(headers):\n    if not isinstance(headers, (list, tuple)):\n        raise ValueError('headers must be a list or tuple')\n    result, seen = [], set()\n    for header in headers:\n        if not isinstance(header, str):\n            raise ValueError('headers must be strings')\n        text = unicodedata.normalize('NFKC', header).casefold()\n        name = ''.join(ch if ch.isalnum() else '_' for ch in text)\n        name = '_'.join(part for part in name.split('_') if part)\n        if not name or name in seen:\n            raise ValueError('blank or duplicate field name')\n        seen.add(name)\n        result.append(name)\n    return result\n")),
+        new(
+            new CodingChallenge(
+                "agent-allowed-path",
+                "Agent file path guard",
+                "python",
+                "forward-deployed-ai-engineer",
+                "Forward-Deployed AI Engineer",
+                "Implement allowed_agent_path(path, root) to check whether an agent file tool may access a path inside a root directory. Both arguments must be non-empty strings without a null character. The root argument must start with '/' and must not start with '//'. Raise ValueError when either argument breaks these rules. Treat paths as Unix-style paths and do not touch the filesystem. Normalize root with posixpath.normpath. If path starts with '/', normalize path directly. Otherwise join the normalized root and path before normalizing. Return True when the normalized target equals the normalized root. Return True also when the target starts with the normalized root plus '/'. Return False otherwise. Do not follow symlinks.",
+                "def allowed_agent_path(path, root):\n    \"\"\"Return whether an agent file tool may access path under root.\"\"\"\n    # TODO: validate paths and check lexical containment under root.\n    return False\n",
+                "allowed_agent_path", "easy", ["forward.agent-safety-controls"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "allowed_agent_path",
+                ["allows paths inside root", "blocks traversal escapes", "checks absolute paths and prefix siblings", "rejects invalid inputs"],
+                PythonAgentAllowedPathHarness,
+                "import posixpath\n\n\ndef allowed_agent_path(path, root):\n    for value in (path, root):\n        if not isinstance(value, str) or not value or '\\x00' in value:\n            raise ValueError('paths must be non-empty strings without NUL')\n    if not root.startswith('/') or root.startswith('//'):\n        raise ValueError('root must be an absolute POSIX path')\n    base = posixpath.normpath(root)\n    target = posixpath.normpath(path if path.startswith('/') else posixpath.join(base, path))\n    return target == base or target.startswith(base.rstrip('/') + '/')\n")),
+        new(
+            new CodingChallenge(
+                "oidc-claim-checks",
+                "OpenID Connect token claim checks",
+                "python",
+                "forward-deployed-ai-engineer",
+                "Forward-Deployed AI Engineer",
+                "Implement id_token_failures(claims, issuer, client_id, nonce, now) to check OpenID Connect token claims. The claims argument must be a dictionary. The issuer and client_id arguments must be non-blank strings. The nonce argument must be None or a non-blank string. The now argument must be a finite number, and booleans are rejected. Raise ValueError for any other argument values. Return a sorted list of failed check codes. Return an empty list when every check passes. Check 'iss': claims['iss'] must equal issuer exactly. Check 'aud': claims['aud'] must be a string or a list of strings. The audience must equal client_id or contain client_id. OpenID Connect makes 'azp' optional. This service checks 'azp' when the key is present and requires it to be a string equal to client_id. Check 'exp': claims['exp'] must be a finite number, and booleans are rejected. The expiry must be strictly greater than now. Check 'nonce' when nonce is not None. Then claims['nonce'] must equal nonce exactly. Missing or malformed claims fail their check without raising.",
+                "def id_token_failures(claims, issuer, client_id, nonce, now):\n    \"\"\"Return sorted failed OpenID Connect ID token claim checks.\"\"\"\n    # TODO: validate inputs and check issuer, audience, azp, expiry and nonce.\n    return [\"iss\"]\n",
+                "id_token_failures", "medium", ["forward.identity-access"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "id_token_failures",
+                ["valid claims return no failures", "reports bad claims and expiry failures", "checks azp and nonce rules", "rejects invalid inputs"],
+                PythonOidcClaimChecksHarness,
+                "import math\n\n\ndef id_token_failures(claims, issuer, client_id, nonce, now):\n    if not isinstance(claims, dict):\n        raise ValueError('claims must be a dictionary')\n    for value in (issuer, client_id):\n        if not isinstance(value, str) or not value.strip():\n            raise ValueError('issuer and client_id must be non-blank strings')\n    if nonce is not None and (not isinstance(nonce, str) or not nonce.strip()):\n        raise ValueError('nonce must be None or a non-blank string')\n    if not isinstance(now, (int, float)) or isinstance(now, bool) or not math.isfinite(now):\n        raise ValueError('now must be a finite number')\n    failed = set()\n    if claims.get('iss') != issuer:\n        failed.add('iss')\n    aud = claims.get('aud')\n    valid_aud = isinstance(aud, str) or (isinstance(aud, list) and all(isinstance(x, str) for x in aud))\n    has_client = valid_aud and (client_id in aud if isinstance(aud, list) else client_id == aud)\n    if not has_client:\n        failed.add('aud')\n    if 'azp' in claims:\n        azp = claims.get('azp')\n        if not isinstance(azp, str) or azp != client_id:\n            failed.add('azp')\n    exp = claims.get('exp')\n    if not isinstance(exp, (int, float)) or isinstance(exp, bool) or not math.isfinite(exp) or exp <= now:\n        failed.add('exp')\n    if nonce is not None and claims.get('nonce') != nonce:\n        failed.add('nonce')\n    return sorted(failed)\n")),
+        new(
+            new CodingChallenge(
+                "wilson-lower-bound",
+                "Wilson lower bound for evaluation pass rate",
+                "python",
+                "forward-deployed-ai-engineer",
+                "Forward-Deployed AI Engineer",
+                "Implement wilson_lower(successes, trials, z) to return the Wilson score interval lower bound. The result is a float for a binomial proportion. The successes and trials arguments must be integers. The trials argument must be at least 1, and booleans are rejected. The successes argument must be between 0 and trials. The z argument must be a finite positive number, and booleans are rejected. Raise ValueError for any other input. Let p equal successes divided by trials and n equal trials. Let z2 equal z * z. Let denominator equal 1 + z2 / n. Let center equal p + z2 / (2 * n), divided by denominator. Let variance_term equal p * (1 - p) / n + z2 / (4 * n * n). Let margin equal z * sqrt(variance_term) / denominator. Then lower equals center minus margin. Return lower clamped to the range 0.0 to 1.0.",
+                "def wilson_lower(successes, trials, z):\n    \"\"\"Return the Wilson score interval lower bound for a pass rate.\"\"\"\n    # TODO: validate counts and z, then compute the Wilson lower bound.\n    return 0.0\n",
+                "wilson_lower", "medium", ["forward.customer-evaluation"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "wilson_lower",
+                ["zero successes stay at zero", "known small sample lower bounds match", "larger z lowers the bound", "rejects invalid inputs"],
+                PythonWilsonLowerBoundHarness,
+                "import math\n\n\ndef wilson_lower(successes, trials, z):\n    if not isinstance(successes, int) or isinstance(successes, bool):\n        raise ValueError('successes must be an integer')\n    if not isinstance(trials, int) or isinstance(trials, bool) or trials < 1:\n        raise ValueError('trials must be a positive integer')\n    if successes < 0 or successes > trials:\n        raise ValueError('successes must be within trials')\n    if not isinstance(z, (int, float)) or isinstance(z, bool) or not math.isfinite(z) or z <= 0:\n        raise ValueError('z must be a finite positive number')\n    p = successes / trials\n    z2 = z * z\n    center = (p + z2 / (2 * trials)) / (1 + z2 / trials)\n    margin = z * math.sqrt(p * (1 - p) / trials + z2 / (4 * trials * trials)) / (1 + z2 / trials)\n    return max(0.0, min(1.0, center - margin))\n")),
+        new(
+            new CodingChallenge(
+                "workflow-efficiency",
+                "Observed workflow efficiency and bottleneck",
+                "python",
+                "forward-deployed-ai-engineer",
+                "Forward-Deployed AI Engineer",
+                "Implement workflow_efficiency(steps) to summarize an observed customer workflow. The steps argument must be a non-empty list or tuple. Each entry must be a list or tuple of four items. The items are name, work_minutes, wait_minutes and is_value_added. The name must be a non-blank string unique across entries. The work_minutes and wait_minutes values must be finite non-negative numbers, and booleans are rejected. The is_value_added value must be a boolean. Raise ValueError for any other input, duplicate step names or zero total elapsed time. Total lead time is the sum of work_minutes plus wait_minutes over all entries. Value-added time is the sum of work_minutes for entries with is_value_added True. Process cycle efficiency is value-added time divided by total lead time. The bottleneck is the name of the entry with the largest elapsed time. Elapsed time for an entry is work_minutes plus wait_minutes. Break bottleneck ties by name ascending. Return [efficiency, bottleneck], where efficiency is a float ratio from 0.0 to 1.0.",
+                "def workflow_efficiency(steps):\n    \"\"\"Return process cycle efficiency and the bottleneck step name.\"\"\"\n    # TODO: validate observed steps and compute efficiency and bottleneck.\n    return []\n",
+                "workflow_efficiency", "medium", ["forward.customer-discovery"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "workflow_efficiency",
+                ["computes efficiency and bottleneck", "non-value-added work lowers efficiency", "ties break by name and tuples work", "rejects invalid steps"],
+                PythonWorkflowEfficiencyHarness,
+                "import math\n\n\ndef workflow_efficiency(steps):\n    if not isinstance(steps, (list, tuple)) or not steps:\n        raise ValueError('steps must be a non-empty list or tuple')\n    names = set()\n    total = 0.0\n    value_added = 0.0\n    bottleneck = None\n    longest = -1.0\n    for entry in steps:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 4:\n            raise ValueError('each step needs four items')\n        name, work, wait, is_value = entry\n        if not isinstance(name, str) or not name.strip() or name in names:\n            raise ValueError('step names must be unique non-blank strings')\n        for minutes in (work, wait):\n            if (not isinstance(minutes, (int, float)) or isinstance(minutes, bool)\n                    or not math.isfinite(minutes) or minutes < 0):\n                raise ValueError('minutes must be finite non-negative numbers')\n        if not isinstance(is_value, bool):\n            raise ValueError('is_value_added must be a boolean')\n        names.add(name)\n        elapsed = work + wait\n        total += elapsed\n        if is_value:\n            value_added += work\n        if elapsed > longest or (elapsed == longest and name < bottleneck):\n            longest = elapsed\n            bottleneck = name\n    if total == 0:\n        raise ValueError('total elapsed time must be positive')\n    return [value_added / total, bottleneck]\n")),
+        new(
+            new CodingChallenge(
+                "trace-error-origin",
+                "Find candidate origin error spans in traces",
+                "python",
+                "forward-deployed-ai-engineer",
+                "Forward-Deployed AI Engineer",
+                "Implement error_origin_spans(spans) to find candidate origin error spans in exported traces. The spans argument must be a list or tuple of dictionaries. Each span dictionary must contain 'trace_id' and 'span_id' as non-blank strings. It must contain 'parent_id' as None or a non-blank string. It must contain 'status' as 'Unset', 'Ok' or 'Error'. Ignore extra keys in each span dictionary. Raise ValueError for any other input or duplicate trace and span pairs. Raise ValueError also when parent links in any trace form a cycle. A parent_id may refer to a span missing from the list. Treat a missing parent as no parent. Errors usually travel from a called span up to its caller. An error span is a candidate when it has no error descendant in the same trace. Count descendants through Unset and Ok spans as well. Return [trace_id, span_id] pairs for every candidate error span. Sort pairs by trace_id ascending, then span_id ascending. Return [] when there are no error spans.",
+                "def error_origin_spans(spans):\n    \"\"\"Return sorted [trace_id, span_id] pairs for error spans with no error descendant.\"\"\"\n    # TODO: validate spans and find candidate origin errors.\n    return []\n",
+                "error_origin_spans", "medium", ["forward.field-debugging"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "error_origin_spans",
+                ["keeps deepest error and ignores healthy traces", "looks through healthy spans between errors", "returns multiple candidates and handles missing parents", "rejects invalid spans and cycles"],
+                PythonTraceErrorOriginHarness,
+                "def error_origin_spans(spans):\n    if not isinstance(spans, (list, tuple)):\n        raise ValueError('spans must be a list or tuple')\n    traces = {}\n    for span in spans:\n        if not isinstance(span, dict) or not all(k in span for k in ('trace_id', 'span_id', 'parent_id', 'status')):\n            raise ValueError('span must be a dictionary with required fields')\n        trace, sid, parent, status = (span.get(k) for k in ('trace_id', 'span_id', 'parent_id', 'status'))\n        if not isinstance(trace, str) or not trace.strip() or not isinstance(sid, str) or not sid.strip():\n            raise ValueError('trace_id and span_id must be non-blank strings')\n        if parent is not None and (not isinstance(parent, str) or not parent.strip()):\n            raise ValueError('parent_id must be None or a non-blank string')\n        if status not in ('Unset', 'Ok', 'Error') or sid in traces.setdefault(trace, {}):\n            raise ValueError('invalid or duplicate span')\n        traces[trace][sid] = (parent, status)\n    for table in traces.values():\n        for sid in table:\n            seen, current = set(), sid\n            while current is not None and current in table:\n                if current in seen:\n                    raise ValueError('parent cycle')\n                seen.add(current)\n                current = table[current][0]\n    blocked = set()\n    for trace, table in traces.items():\n        for sid, (parent, status) in table.items():\n            if status != 'Error':\n                continue\n            current = parent\n            while current is not None and current in table:\n                blocked.add((trace, current))\n                current = table[current][0]\n    return sorted([trace, sid] for trace, table in traces.items() for sid, (_, status) in table.items() if status == 'Error' and (trace, sid) not in blocked)\n")),
+        new(
+            new CodingChallenge(
+                "mmr-selection",
+                "Maximal marginal relevance passage selection",
+                "python",
+                "forward-deployed-ai-engineer",
+                "Forward-Deployed AI Engineer",
+                "Implement mmr_select(query, candidates, k, lam) to select passage indices greedily. The query argument must be a non-empty list or tuple of finite numbers. Booleans are rejected. The candidates argument must be a list or tuple of vectors. Each vector must be a list or tuple of finite numbers, and booleans are rejected. Every vector must match the query length and have a non-zero Euclidean norm. The k argument must be a positive integer, and booleans are rejected. The lam argument must be a finite number in [0, 1], and booleans are rejected. Raise ValueError for any other input. Similarity is cosine similarity: dot product divided by the product of norms. The first selection maximizes cosine similarity to query. At each later step, compute a score for each remaining candidate i. Let best_match be the highest similarity between i and any selected candidate. The score is lam * sim(query, i) - (1 - lam) * best_match. Choose the highest score, breaking ties by higher query similarity then lower index. If k exceeds the candidate count, select all candidates. Return the selected indices in selection order. An empty candidates list returns [].",
+                "def mmr_select(query, candidates, k, lam):\n    \"\"\"Select passage indices with maximal marginal relevance.\"\"\"\n    # TODO: validate vectors and parameters, then select indices greedily.\n    return []\n",
+                "mmr_select", "hard", ["forward.knowledge-grounding"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "mmr_select",
+                ["lambda one keeps relevance order", "lambda zero promotes diversity", "ties use query similarity then index", "rejects invalid vectors and parameters"],
+                PythonMmrSelectionHarness,
+                "import math\n\n\ndef mmr_select(query, candidates, k, lam):\n    def finite(value):\n        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)\n\n    def vector_unit(values, size):\n        if not isinstance(values, (list, tuple)) or len(values) != size or not all(finite(x) for x in values):\n            raise ValueError('vectors must be numeric lists of equal length')\n        norm = math.sqrt(sum(x * x for x in values))\n        if norm == 0:\n            raise ValueError('vectors must have non-zero norm')\n        return [x / norm for x in values]\n\n    if not isinstance(query, (list, tuple)) or not query or not all(finite(x) for x in query):\n        raise ValueError('query must be a non-empty numeric list')\n    if not isinstance(candidates, (list, tuple)):\n        raise ValueError('candidates must be a list or tuple')\n    if not isinstance(k, int) or isinstance(k, bool) or k < 1:\n        raise ValueError('k must be a positive integer')\n    if not finite(lam) or lam < 0 or lam > 1:\n        raise ValueError('lam must be within [0, 1]')\n    q = vector_unit(query, len(query))\n    units = [vector_unit(c, len(query)) for c in candidates]\n    q_sims = [sum(a * b for a, b in zip(q, v)) for v in units]\n    max_sims = [0.0] * len(units)\n    selected, remaining = [], set(range(len(units)))\n    while remaining and len(selected) < k:\n        pick = max(remaining, key=lambda i: (lam * q_sims[i] - (1 - lam) * max_sims[i], q_sims[i], -i))\n        selected.append(pick)\n        remaining.remove(pick)\n        for i in remaining:\n            similarity = sum(a * b for a, b in zip(units[pick], units[i]))\n            max_sims[i] = similarity if len(selected) == 1 else max(max_sims[i], similarity)\n    return selected\n")),
+        new(
+            new CodingChallenge(
+                "critical-path",
+                "Engagement critical path and zero-slack tasks",
+                "python",
+                "forward-deployed-ai-engineer",
+                "Forward-Deployed AI Engineer",
+                "Implement critical_path(tasks, dependencies) to schedule a customer engagement plan. The tasks argument must be a non-empty list or tuple of pairs. Each pair is (task_id, duration). The task_id must be a non-blank string unique across tasks. The duration must be a positive integer, and booleans are rejected. The dependencies argument must be a list or tuple of pairs. Each pair is (before_id, after_id). Both ids must name tasks and must differ. Duplicate dependency pairs are allowed. Raise ValueError for any other input or a dependency cycle. Durations are deterministic and resources are unlimited. For each task, earliest start is the maximum predecessor earliest finish. Earliest start is 0 when there are no predecessors. Earliest finish is earliest start plus duration. Project duration T is the maximum earliest finish. For each task, latest finish is the minimum successor latest start. Latest finish is T when there are no successors. Latest start is latest finish minus duration. Return [T, critical_ids]. Return critical_ids sorted ascending with tasks whose latest start equals earliest start. An isolated task is critical only when its duration equals T.",
+                "def critical_path(tasks, dependencies):\n    \"\"\"Return [minimum project duration, sorted critical task ids].\"\"\"\n    # TODO: validate tasks and dependencies, then run forward and backward passes.\n    return [0, []]\n",
+                "critical_path", "hard", ["forward.delivery-leadership"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "critical_path",
+                ["single chain makes every task critical", "shorter parallel branch has slack", "multiple critical paths and isolated tasks", "rejects invalid plans and cycles"],
+                PythonCriticalPathHarness,
+                "def critical_path(tasks, dependencies):\n    if not isinstance(tasks, (list, tuple)) or not tasks:\n        raise ValueError('tasks must be a non-empty list or tuple')\n    durations = {}\n    for entry in tasks:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError('each task must be a pair')\n        name, duration = entry\n        if not isinstance(name, str) or not name.strip() or name in durations:\n            raise ValueError('task ids must be unique non-blank strings')\n        if not isinstance(duration, int) or isinstance(duration, bool) or duration < 1:\n            raise ValueError('durations must be positive integers')\n        durations[name] = duration\n    if not isinstance(dependencies, (list, tuple)):\n        raise ValueError('dependencies must be a list or tuple')\n    successors = {name: [] for name in durations}\n    indegree = {name: 0 for name in durations}\n    for entry in dependencies:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError('each dependency must be a pair')\n        before, after = entry\n        if (not isinstance(before, str) or not isinstance(after, str)\n                or before not in durations or after not in durations or before == after):\n            raise ValueError('dependency must link two different known tasks')\n        successors[before].append(after)\n        indegree[after] += 1\n    order = [name for name, count in indegree.items() if count == 0]\n    es = {name: 0 for name in durations}\n    index = 0\n    while index < len(order):\n        current = order[index]\n        index += 1\n        for nxt in successors[current]:\n            es[nxt] = max(es[nxt], es[current] + durations[current])\n            indegree[nxt] -= 1\n            if indegree[nxt] == 0:\n                order.append(nxt)\n    if len(order) != len(durations):\n        raise ValueError('dependencies contain a cycle')\n    total = max(es[name] + durations[name] for name in durations)\n    ls = {}\n    for name in reversed(order):\n        lf = min((ls[s] for s in successors[name]), default=total)\n        ls[name] = lf - durations[name]\n    return [total, sorted(name for name in durations if ls[name] == es[name])]\n")),
     ];
 
     private const string CSharpHarnessPrelude = """
@@ -1879,6 +2008,174 @@ public static class CodingChallengeCatalog
         run("scores by shared users and excludes seen items", lambda: recommend_items({'t': ['a'], 'u1': ['a', 'b'], 'u2': ['a', 'b', 'c'], 'u3': ['b', 'c'], 'u4': ['c', 'd']}, 't', 5) == ['b', 'c'] and recommend_items({'t': ('a',), 'u1': ('a', 'b')}, 't', 1) == ['b'])
         run("breaks score ties by item id and respects k", lambda: recommend_items({'t': ['a'], 'u1': ['a', 'x', 'x', 'y'], 'u2': ['a', 'x', 'y']}, 't', 1) == ['x'] and recommend_items({'t': ['a'], 'u1': ['a', 'x', 'x', 'y'], 'u2': ['a', 'x', 'y']}, 't', 5) == ['x', 'y'])
         run("handles cold start and empty histories", lambda: recommend_items({'u1': ['a', 'b']}, 'new_user', 3) == [] and recommend_items({'u1': ['a'], 'u2': []}, 'u2', 2) == [] and recommend_items({}, 'u1', 2) == [] and recommend_items({'t': [' a'], 'u1': ['a']}, 't', 1) == [])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonCanonicalFieldNamesHarness = PythonHarnessFooter + """
+        from solution import canonical_field_names
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("normalizes headers in order", lambda: canonical_field_names(["Customer ID", " Account--Name ", "E-mail"]) == ["customer_id", "account_name", "e_mail"] and canonical_field_names(("Customer ID",)) == ["customer_id"] and canonical_field_names([]) == [])
+        run("normalizes unicode headers", lambda: canonical_field_names(["Straße", "Ｆｕｌｌ　Ｎａｍｅ"]) == ["strasse", "full_name"])
+        run("rejects blank and colliding names", lambda: rejects(lambda: canonical_field_names(["Customer ID", "customer-id"])) and rejects(lambda: canonical_field_names(["---"])) and rejects(lambda: canonical_field_names([""])))
+        run("rejects invalid inputs", lambda: rejects(lambda: canonical_field_names(None)) and rejects(lambda: canonical_field_names("Customer ID")) and rejects(lambda: canonical_field_names([1])) and rejects(lambda: canonical_field_names(["Name", None])))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonAgentAllowedPathHarness = PythonHarnessFooter + """
+        from solution import allowed_agent_path
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("allows paths inside root", lambda: allowed_agent_path("policies/refund.txt", "/srv/agent") is True and allowed_agent_path("data.txt", "/srv/agent/") is True and allowed_agent_path("policies/./old/../refund.txt", "/srv//agent") is True)
+        run("blocks traversal escapes", lambda: allowed_agent_path("../secrets.txt", "/srv/agent") is False and allowed_agent_path("policies/../../etc/passwd", "/srv/agent") is False and allowed_agent_path("..", "/srv/agent") is False and allowed_agent_path("policies/../refund.txt", "/srv/agent") is True)
+        run("checks absolute paths and prefix siblings", lambda: allowed_agent_path("/srv/agent/docs/a.txt", "/srv/agent") is True and allowed_agent_path("/srv/agent2/a.txt", "/srv/agent") is False and allowed_agent_path("/srv/agent", "/srv/agent") is True and allowed_agent_path("/etc/passwd", "/srv/agent") is False and allowed_agent_path("notes.txt", "/") is True)
+        run("rejects invalid inputs", lambda: rejects(lambda: allowed_agent_path("a.txt", "srv/agent")) and rejects(lambda: allowed_agent_path("a.txt", "//srv/agent")) and rejects(lambda: allowed_agent_path("", "/srv/agent")) and rejects(lambda: allowed_agent_path("a\x00b", "/srv/agent")) and rejects(lambda: allowed_agent_path(None, "/srv/agent")) and rejects(lambda: allowed_agent_path("a.txt", None)) and rejects(lambda: allowed_agent_path("a.txt", "/srv/\x00agent")))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonOidcClaimChecksHarness = PythonHarnessFooter + """
+        from solution import id_token_failures
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("valid claims return no failures", lambda: id_token_failures({'iss': 'https://idp.example', 'aud': 'client-1', 'exp': 2000, 'nonce': 'n-1'}, 'https://idp.example', 'client-1', 'n-1', 1000) == [] and id_token_failures({'iss': 'https://idp.example', 'aud': ['other', 'client-1'], 'azp': 'client-1', 'exp': 2000}, 'https://idp.example', 'client-1', None, 1000) == [])
+        run("reports bad claims and expiry failures", lambda: id_token_failures({'iss': 'https://other', 'aud': 'client-2', 'exp': 1000, 'nonce': 'n-1'}, 'https://idp.example', 'client-1', 'n-1', 1000) == ['aud', 'exp', 'iss'] and id_token_failures({'iss': 5, 'aud': [1], 'exp': 'soon', 'nonce': 7}, 'https://idp.example', 'client-1', 'n-1', 1000) == ['aud', 'exp', 'iss', 'nonce'] and id_token_failures({'iss': 'https://idp.example', 'aud': 'client-1', 'exp': True}, 'https://idp.example', 'client-1', None, 0) == ['exp'])
+        run("checks azp and nonce rules", lambda: id_token_failures({'iss': 'https://idp.example', 'aud': ['client-1', 'other'], 'exp': 2000}, 'https://idp.example', 'client-1', None, 1000) == [] and id_token_failures({'iss': 'https://idp.example', 'aud': ['client-1', 'other'], 'azp': 'client-1', 'exp': 2000, 'nonce': 'old'}, 'https://idp.example', 'client-1', 'n-1', 1000) == ['nonce'] and id_token_failures({'iss': 'https://idp.example', 'aud': 'client-1', 'azp': 'client-2', 'exp': 2000}, 'https://idp.example', 'client-1', None, 1000) == ['azp'])
+        run("rejects invalid inputs", lambda: rejects(lambda: id_token_failures(None, 'i', 'c', None, 0)) and rejects(lambda: id_token_failures([], 'i', 'c', None, 0)) and rejects(lambda: id_token_failures({}, ' ', 'c', None, 0)) and rejects(lambda: id_token_failures({}, 'i', '', None, 0)) and rejects(lambda: id_token_failures({}, 'i', 'c', '', 0)) and rejects(lambda: id_token_failures({}, 'i', 'c', 5, 0)) and rejects(lambda: id_token_failures({}, 'i', 'c', None, float('nan'))) and rejects(lambda: id_token_failures({}, 'i', 'c', None, True)) and rejects(lambda: id_token_failures({}, 'i', 'c', None, '0')))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonWilsonLowerBoundHarness = PythonHarnessFooter + """
+        from solution import wilson_lower
+
+
+        def close(left, right):
+            return abs(left - right) <= 1e-9
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("zero successes stay at zero", lambda: wilson_lower(0, 10, 1.96) == 0.0 and wilson_lower(0, 1, 2.0) == 0.0 and 0.0 < wilson_lower(10, 10, 1.96) < 1.0)
+        run("known small sample lower bounds match", lambda: close(wilson_lower(8, 10, 1.96), 0.49015684672072346) and close(wilson_lower(50, 100, 1.96), 0.40382982859014716) and close(wilson_lower(10, 10, 1.96), 0.7224598312333834))
+        run("larger z lowers the bound", lambda: wilson_lower(8, 10, 1.96) < wilson_lower(8, 10, 1.0) and wilson_lower(10, 10, 1.96) > wilson_lower(9, 10, 1.96))
+        run("rejects invalid inputs", lambda: rejects(lambda: wilson_lower(-1, 10, 1.96)) and rejects(lambda: wilson_lower(11, 10, 1.96)) and rejects(lambda: wilson_lower(True, 10, 1.96)) and rejects(lambda: wilson_lower(8.0, 10, 1.96)) and rejects(lambda: wilson_lower(8, 0, 1.96)) and rejects(lambda: wilson_lower(8, True, 1.96)) and rejects(lambda: wilson_lower(8, 10, 0)) and rejects(lambda: wilson_lower(8, 10, -1.96)) and rejects(lambda: wilson_lower(8, 10, float('nan'))) and rejects(lambda: wilson_lower(8, 10, float('inf'))) and rejects(lambda: wilson_lower(8, 10, True)) and rejects(lambda: wilson_lower(8, 10, '1.96')))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonWorkflowEfficiencyHarness = PythonHarnessFooter + """
+        from solution import workflow_efficiency
+
+
+        def close(left, right):
+            return abs(left - right) <= 1e-9
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("computes efficiency and bottleneck", lambda: close(workflow_efficiency([("intake", 10, 30, True), ("review", 20, 20, False)])[0], 0.125) and workflow_efficiency([("intake", 10, 30, True), ("review", 20, 20, False)])[1] == "intake")
+        run("non-value-added work lowers efficiency", lambda: close(workflow_efficiency([("a", 30, 0, True), ("b", 10, 0, False)])[0], 0.75) and close(workflow_efficiency([("a", 30, 0, True)])[0], 1.0) and close(workflow_efficiency([("wait", 0, 30, False)])[0], 0.0))
+        run("ties break by name and tuples work", lambda: workflow_efficiency((("beta", 1, 1, True), ("alpha", 0, 2, False))) == [0.25, "alpha"] and workflow_efficiency([("beta", 2, 0, True), ("alpha", 1, 1, True)]) == [0.75, "alpha"])
+        run("rejects invalid steps", lambda: rejects(lambda: workflow_efficiency([])) and rejects(lambda: workflow_efficiency(None)) and rejects(lambda: workflow_efficiency([("a", 1, 2)])) and rejects(lambda: workflow_efficiency([(" ", 1, 2, True)])) and rejects(lambda: workflow_efficiency([("a", 1, 2, True), ("a", 1, 2, True)])) and rejects(lambda: workflow_efficiency([("a", -1, 2, True)])) and rejects(lambda: workflow_efficiency([("a", True, 2, True)])) and rejects(lambda: workflow_efficiency([("a", 1, float('nan'), True)])) and rejects(lambda: workflow_efficiency([("a", 1, 2, 1)])) and rejects(lambda: workflow_efficiency([("idle", 0, 0, False)])))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonTraceErrorOriginHarness = PythonHarnessFooter + """
+        from solution import error_origin_spans
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("keeps deepest error and ignores healthy traces", lambda: error_origin_spans([{'trace_id': 't1', 'span_id': 'root', 'parent_id': None, 'status': 'Error', 'name': 'checkout'}, {'trace_id': 't1', 'span_id': 'child', 'parent_id': 'root', 'status': 'Error'}, {'trace_id': 't2', 'span_id': 'a', 'parent_id': None, 'status': 'Ok'}, {'trace_id': 't2', 'span_id': 'b', 'parent_id': None, 'status': 'Unset'}]) == [['t1', 'child']] and error_origin_spans([]) == [] and error_origin_spans(()) == [])
+        run("looks through healthy spans between errors", lambda: error_origin_spans([{'trace_id': 't1', 'span_id': 'root', 'parent_id': None, 'status': 'Error'}, {'trace_id': 't1', 'span_id': 'mid', 'parent_id': 'root', 'status': 'Ok'}, {'trace_id': 't1', 'span_id': 'leaf', 'parent_id': 'mid', 'status': 'Error'}, {'trace_id': 't2', 'span_id': 'p', 'parent_id': None, 'status': 'Error'}, {'trace_id': 't2', 'span_id': 'c', 'parent_id': 'p', 'status': 'Unset'}]) == [['t1', 'leaf'], ['t2', 'p']])
+        run("returns multiple candidates and handles missing parents", lambda: error_origin_spans([{'trace_id': 'b', 'span_id': 'z', 'parent_id': 'gone', 'status': 'Error'}, {'trace_id': 'a', 'span_id': 'y', 'parent_id': None, 'status': 'Error'}, {'trace_id': 'a', 'span_id': 'x', 'parent_id': 'y', 'status': 'Error'}, {'trace_id': 'a', 'span_id': 'w', 'parent_id': None, 'status': 'Error'}, {'trace_id': 'b', 'span_id': 'q', 'parent_id': None, 'status': 'Error'}]) == [['a', 'w'], ['a', 'x'], ['b', 'q'], ['b', 'z']])
+        run("rejects invalid spans and cycles", lambda: rejects(lambda: error_origin_spans(None)) and rejects(lambda: error_origin_spans([1])) and rejects(lambda: error_origin_spans([{'trace_id': ' ', 'span_id': 'a', 'parent_id': None, 'status': 'Error'}])) and rejects(lambda: error_origin_spans([{'span_id': 'a', 'parent_id': None, 'status': 'Error'}])) and rejects(lambda: error_origin_spans([{'trace_id': 't', 'parent_id': None, 'status': 'Error'}])) and rejects(lambda: error_origin_spans([{'trace_id': 't', 'span_id': 'a', 'status': 'Error'}])) and rejects(lambda: error_origin_spans([{'trace_id': 't', 'span_id': 'a', 'parent_id': None}])) and rejects(lambda: error_origin_spans([{'trace_id': 't', 'span_id': 'a', 'parent_id': 3, 'status': 'Error'}])) and rejects(lambda: error_origin_spans([{'trace_id': 't', 'span_id': 'a', 'parent_id': None, 'status': 'Boom'}])) and rejects(lambda: error_origin_spans([{'trace_id': 't', 'span_id': 'a', 'parent_id': None, 'status': 'Error'}, {'trace_id': 't', 'span_id': 'a', 'parent_id': None, 'status': 'Ok'}])) and rejects(lambda: error_origin_spans([{'trace_id': 't', 'span_id': 'a', 'parent_id': 'b', 'status': 'Error'}, {'trace_id': 't', 'span_id': 'b', 'parent_id': 'a', 'status': 'Ok'}])) and rejects(lambda: error_origin_spans([{'trace_id': 't', 'span_id': 'a', 'parent_id': 'b', 'status': 'Ok'}, {'trace_id': 't', 'span_id': 'b', 'parent_id': 'a', 'status': 'Ok'}])))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonMmrSelectionHarness = PythonHarnessFooter + """
+        from solution import mmr_select
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("lambda one keeps relevance order", lambda: mmr_select([1, 0], [[1, 0], [0.95, 0.05], [0, 1]], 3, 1) == [0, 1, 2] and mmr_select((1, 0), ((1, 0), (0, 1)), 2, 1) == [0, 1])
+        run("lambda zero promotes diversity", lambda: mmr_select([1, 0], [[1, 0], [0.95, 0.05], [0, 1]], 3, 0) == [0, 2, 1] and mmr_select([1, 0], [[1, 0], [-1, 0], [0, 1]], 3, 0) == [0, 1, 2] and mmr_select([1, 0], [[0.9, 0.1], [0.8, 0.6], [0, 1]], 2, 0.3) == [0, 2])
+        run("ties use query similarity then index", lambda: mmr_select([1, 0], [[0, 1], [1, 0]], 2, 0) == [1, 0] and mmr_select([1, 0], [[1, 0], [0, 1], [0, 1]], 5, 0.5) == [0, 1, 2] and mmr_select([1, 0], [], 3, 0.5) == [])
+        run("rejects invalid vectors and parameters", lambda: rejects(lambda: mmr_select([], [[1]], 1, 0.5)) and rejects(lambda: mmr_select([1, True], [[1, 0]], 1, 0.5)) and rejects(lambda: mmr_select([1, float('nan')], [[1, 0]], 1, 0.5)) and rejects(lambda: mmr_select([1, 0], 'bad', 1, 0.5)) and rejects(lambda: mmr_select([1, 0], [[1]], 1, 0.5)) and rejects(lambda: mmr_select([1, 0], [[0, 0]], 1, 0.5)) and rejects(lambda: mmr_select([1, 0], [[1, 0]], 0, 0.5)) and rejects(lambda: mmr_select([1, 0], [[1, 0]], True, 0.5)) and rejects(lambda: mmr_select([1, 0], [[1, 0]], 1.5, 0.5)) and rejects(lambda: mmr_select([1, 0], [[1, 0]], 1, -0.1)) and rejects(lambda: mmr_select([1, 0], [[1, 0]], 1, 1.1)) and rejects(lambda: mmr_select([1, 0], [[1, 0]], 1, True)) and rejects(lambda: mmr_select([1, 0], [[1, 0]], 1, float('nan'))))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonCriticalPathHarness = PythonHarnessFooter + """
+        from solution import critical_path
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("single chain makes every task critical", lambda: critical_path([("a", 3), ("b", 2), ("c", 4)], [("a", "b"), ("b", "c")]) == [9, ["a", "b", "c"]] and critical_path([("a", 3), ("b", 2), ("c", 4)], [("a", "b"), ("b", "c"), ("a", "b")]) == [9, ["a", "b", "c"]])
+        run("shorter parallel branch has slack", lambda: critical_path([("design", 4), ("build", 5), ("test", 3), ("docs", 2)], [("design", "build"), ("build", "test"), ("design", "docs")]) == [12, ["build", "design", "test"]])
+        run("multiple critical paths and isolated tasks", lambda: critical_path([("start", 2), ("x", 3), ("y", 3), ("end", 1)], [("start", "x"), ("start", "y"), ("x", "end"), ("y", "end")]) == [6, ["end", "start", "x", "y"]] and critical_path((("long", 5), ("short", 2)), ()) == [5, ["long"]] and critical_path([("a", 2)], []) == [2, ["a"]])
+        run("rejects invalid plans and cycles", lambda: rejects(lambda: critical_path([], [])) and rejects(lambda: critical_path(None, [])) and rejects(lambda: critical_path([("a", 1, 2)], [])) and rejects(lambda: critical_path([(" ", 1)], [])) and rejects(lambda: critical_path([("a", 1), ("a", 2)], [])) and rejects(lambda: critical_path([("a", 0)], [])) and rejects(lambda: critical_path([("a", True)], [])) and rejects(lambda: critical_path([("a", 1.5)], [])) and rejects(lambda: critical_path([("a", 1)], None)) and rejects(lambda: critical_path([("a", 1)], [("a", "missing")])) and rejects(lambda: critical_path([("a", 1)], [("a", "a")])) and rejects(lambda: critical_path([("a", 1), ("b", 2)], [(['a'], "b")])) and rejects(lambda: critical_path([("a", 1), ("b", 2)], [("a", {'b': 2})])) and rejects(lambda: critical_path([("a", 1), ("b", 2)], [(1, "b")])) and rejects(lambda: critical_path([("a", 1), ("b", 2)], [("a", "b"), ("b", "a")])))
         """ + "\n" + PythonHarnessEnd;
 
     private static readonly IReadOnlyList<CatalogEntry> Entries = Build();

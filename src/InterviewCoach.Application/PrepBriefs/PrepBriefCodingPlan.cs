@@ -268,6 +268,46 @@ public static class PrepBriefCodingPlan
             "data-scientist",
             ["recommender systems", "collaborative filtering", "ranking", "cosine similarity", "recommendations"],
             "Practice scoring unseen items with item-based collaborative filtering for a ranking."),
+        new(
+            "canonical-field-names",
+            "forward-deployed-ai-engineer",
+            ["customer data", "data onboarding", "field mapping", "python"],
+            "Practice normalizing messy customer spreadsheet headers before onboarding data."),
+        new(
+            "agent-allowed-path",
+            "forward-deployed-ai-engineer",
+            ["agent safety", "path traversal", "least privilege", "python"],
+            "Practice guarding an agent file tool against path traversal escapes."),
+        new(
+            "oidc-claim-checks",
+            "forward-deployed-ai-engineer",
+            ["single sign-on", "identity provider", "token validation", "python"],
+            "Practice validating customer identity token claims during single sign-on setup."),
+        new(
+            "wilson-lower-bound",
+            "forward-deployed-ai-engineer",
+            ["evaluation", "expert review", "release gate", "confidence interval", "python"],
+            "Practice computing a small-sample lower bound before a customer release gate."),
+        new(
+            "workflow-efficiency",
+            "forward-deployed-ai-engineer",
+            ["customer discovery", "workflow mapping", "process efficiency", "bottleneck", "python"],
+            "Practice quantifying an observed customer workflow's waste and bottleneck."),
+        new(
+            "trace-error-origin",
+            "forward-deployed-ai-engineer",
+            ["field debugging", "distributed tracing", "incident response", "python"],
+            "Practice finding the originating error span from exported customer traces."),
+        new(
+            "mmr-selection",
+            "forward-deployed-ai-engineer",
+            ["knowledge grounding", "retrieval", "passage selection", "diversity", "python"],
+            "Practice reranking customer knowledge passages for relevance and non-redundancy."),
+        new(
+            "critical-path",
+            "forward-deployed-ai-engineer",
+            ["delivery leadership", "critical path", "project planning", "dependency", "python"],
+            "Practice computing the critical path and slack for a slipping customer plan."),
     ];
 
     public static IReadOnlyList<PrepBriefCodingRecommendationView> Build(

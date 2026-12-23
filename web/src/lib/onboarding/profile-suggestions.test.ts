@@ -13,6 +13,7 @@ const allKeys = [
   "security-engineer",
   "full-stack-product-engineer",
   "data-scientist",
+  "forward-deployed-ai-engineer",
 ];
 
 describe("suggestedProfileKeys", () => {
@@ -45,6 +46,17 @@ describe("suggestedProfileKeys", () => {
     "Web developer",
   ])("puts Full-Stack Product Engineer first for %s", (role) => {
     expect(suggestedProfileKeys(role, allKeys)[0]).toBe("full-stack-product-engineer");
+  });
+
+  it.each([
+    "Forward deployed AI engineer",
+    "Forward-deployed engineer",
+    "Solutions engineer",
+    "Customer engineer",
+    "AI consultant",
+    "FDE",
+  ])("puts Forward-Deployed AI Engineer first for %s", (role) => {
+    expect(suggestedProfileKeys(role, allKeys)[0]).toBe("forward-deployed-ai-engineer");
   });
 
   it("keeps .NET second for a full-stack .NET role", () => {

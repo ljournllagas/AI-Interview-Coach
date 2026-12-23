@@ -3785,6 +3785,642 @@ for label, tenths in zip(labels, tenths_of_percent):
         "The chief operating officer asks for one number instead of a range. What do you say and offer?",
     },
   ],
+  "forward-deployed-ai-engineer": [
+    {
+      id: "forward-discovery-claims-chatbot",
+      title: "Reframing a claims chatbot request through observation",
+      competencyKey: "forward.customer-discovery",
+      competencyName: "Customer discovery and workflow mapping",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "How the discovery phase works - Service Manual - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/service-manual/agile-delivery/how-the-discovery-phase-works",
+        },
+        {
+          title: "User research in discovery - Service Manual - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/service-manual/user-research/user-research-in-discovery",
+        },
+        {
+          title: "Stay lean | 18F Guides",
+          publisher: "18F",
+          url: "https://guides.18f.org/ux-guide/our-approach/stay-lean/",
+        },
+      ],
+      prompt:
+        "A claims team asks for a chatbot to answer customer questions. You lead discovery for this enterprise account. You have one week and twenty minutes to shadow adjusters during a night shift. Early observation shows adjusters copy claim data between three systems for every claim. The sponsor wants a plan next Friday. Explain how you run discovery, quantify the bottleneck, and align leaders on where artificial intelligence (AI) fits.",
+      keyPoints: [
+        "Reframe the chatbot request as a problem to solve before research starts.",
+        "Observe what adjusters do, including workarounds and handoffs between the three systems.",
+        "Map each workflow step with its owner, tool, input and handoff to expose rework.",
+        "Quantify the bottleneck with case volume, minutes per copy step and error rework.",
+        "Test the riskiest assumption first and agree with leaders where simpler fixes fit.",
+      ],
+      modelAnswer: `**Summary.** Observation shows adjusters repeat manual copies for every claim. That work is a workflow problem before it is a chatbot problem. Lead discovery around real evidence and agree with leaders where artificial intelligence (AI) fits.
+
+- **Reframe:** The team presents a chatbot as a fixed solution.
+- Interrogate that solution and reframe it as a problem to solve.
+- A better problem statement asks how adjusters avoid rekeying claim data between three systems.
+- Agree what is outside the problem so scope stays honest.
+- **Observe:** Watch adjusters handle real claims and note each copy step and delay.
+- Gather observation, interviews and existing workflow logs as evidence.
+- Twenty minutes works when you shadow one claim and ask about exceptions.
+- Record each step with the person, tool, input, output and handoff.
+- **Map:** Draw the current workflow from claim arrival to payment or close.
+- Mark every handoff between the three systems and every manual rekey.
+- The map exposes duplicate checks, waiting time and rework that a chatbot cannot fix.
+- **Quantify:** Count claims per shift, copy minutes per claim and rework from errors.
+- Quantify what the problem currently costs before proposing a solution.
+- Use a small sample and state its limits beside the estimate.
+- **Align:** Share the map, the cost estimate and three options with leaders.
+- Identify assumptions and test the riskiest ones first.
+- Offer a short experiment for simple fixes before any model build.
+- For example, test one integration or a template reply with a small group.
+- A problem statement describes how we measure success.
+- **Decide:** Recommend one thin slice, the evidence it needs and its owner.
+- Do not start building during discovery.
+- Close discovery with a go or stop decision on further investment.
+
+\`\`\`mermaid
+flowchart TD
+    Ask["Chatbot request arrives"] --> Reframe["Reframe around adjuster rekeying"]
+    Reframe --> Observe["Shadow adjusters on live claims"]
+    Observe --> Map["Map steps, tools and handoffs"]
+    Map --> Quantify["Count minutes and rework per claim"]
+    Quantify --> Test["Test riskiest assumption with small experiment"]
+    Test --> Decide{"Does AI fit this step?"}
+    Decide -->|"Yes"| Slice["Pilot one thin slice with clear measure"]
+    Decide -->|"No"| Fix["Fix workflow or integration first"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+int claimsPerWeek = 1200;
+int copyStepsPerClaim = 3;
+int minutesPerStep = 2;
+int weeklyMinutes = claimsPerWeek * copyStepsPerClaim * minutesPerStep;
+Console.WriteLine($"Manual copy minutes per week: {weeklyMinutes}");
+Console.WriteLine($"Hours per week: {weeklyMinutes / 60}");
+\`\`\`
+
+\`\`\`python
+claims_per_week = 1200
+copy_steps_per_claim = 3
+minutes_per_step = 2
+weekly_minutes = claims_per_week * copy_steps_per_claim * minutes_per_step
+print(f"Manual copy minutes per week: {weekly_minutes}")
+print(f"Hours per week: {weekly_minutes // 60}")
+\`\`\``,
+      followUp:
+        "Two departments describe the same onboarding workflow differently. Which evidence do you collect next?",
+    },
+    {
+      id: "forward-grounding-permission-leak",
+      title: "Fixing a permission leak in grounded answers",
+      competencyKey: "forward.knowledge-grounding",
+      competencyName: "Grounding on customer knowledge",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "RAG Security - OWASP Cheat Sheet Series",
+          publisher: "OWASP",
+          url: "https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html",
+        },
+        {
+          title: "Document-Level Access Control - Foundry IQ (Azure AI Search) | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview",
+        },
+        {
+          title: "RAG and Generative AI - Foundry IQ (Azure AI Search) | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview",
+        },
+      ],
+      prompt:
+        "A customer's support assistant answers questions from human resources policies and sales price lists. An employee asks about leave and receives a paragraph from a policy they cannot read. The price list answer also cites last quarter's figures. Design a grounded answer flow with permission-aware retrieval, citations and a safe path when sources are missing or stale. Explain how you would roll it out safely.",
+      keyPoints: [
+        "Carry access metadata on every chunk and enforce it at retrieval time.",
+        "Recheck permissions when they change because ingestion checks grow stale.",
+        "Return source citations with each answer and explain a missing-source fallback.",
+        "Fail closed when retrieval or permission checks fail, not from model memory.",
+        "Refresh or flag stale price content with an owner and review date.",
+      ],
+      modelAnswer: `**Summary.** The assistant returned a chunk that the caller had no right to read. Confirm likely causes such as ingestion-only permission checks or model-enforced access control. Fix retrieval to filter by the caller's identity before content reaches the model.
+
+- **Access controls:** Access control inheritance is a frequent compliance failure in enterprise retrieval.
+- Carry classification, department and role rules through chunking to every stored chunk.
+- Enforce access checks at retrieval time, because permissions change after ingestion.
+- Keep access control metadata on every chunk, not only on the source document.
+- **Platform controls:** Document-level controls include security filters, access control lists and role scopes.
+- A security filter passes the caller's user or group identity into the query filter.
+- Native options evaluate the delegated user's identity against permission metadata and trim results.
+- The service checks the caller's delegated token on each request.
+- **Citations:** Return the documents and chunks used for every answer.
+- Source attribution lets users verify accuracy and detect poisoned documents.
+- Keep document hashes in the citation when recipients must verify content.
+- **Missing or stale sources:** When retrieval fails, do not answer from model memory.
+- Return a clear error that names the failed stage.
+- Block a response without source attribution.
+- Remove expired or de-permissioned documents from the index and cache.
+- Show the citation date next to price answers and flag old content.
+- Grounding on private content makes security and governance a core challenge.
+- Users and agents must only retrieve authorized content.
+- **Rollout:** Test with two user groups, such as managers and staff, before release.
+- Add regression cases for cross-group retrieval and missing-source questions.
+- Log retrieval decisions with caller identity and chunk permissions for audit.
+- Then review failed cases with the customer's content owners.
+
+\`\`\`mermaid
+flowchart TD
+    Ask["Employee asks a policy question"] --> Auth["Read caller identity and group rights"]
+    Auth --> Filter["Filter chunks before similarity search"]
+    Filter --> Found{"Authorized chunks found?"}
+    Found -->|"No"| Fallback["Return no-source answer and open review"]
+    Found -->|"Yes"| Answer["Answer with document citations"]
+    Answer --> Audit["Record caller, chunks and permissions"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+var chunks = new (string Text, string Group)[] { ("Leave policy details", "managers"), ("Public holiday list", "all") };
+string callerGroup = "all";
+var allowed = new List<string>();
+foreach (var chunk in chunks)
+{
+    if (chunk.Group == callerGroup || chunk.Group == "all") allowed.Add(chunk.Text);
+}
+Console.WriteLine($"Authorized chunks: {allowed.Count}");
+Console.WriteLine(allowed.Count > 0 ? "Answer: " + allowed[0] : "Answer: no authorized source");
+\`\`\`
+
+\`\`\`python
+chunks = [("Leave policy details", "managers"), ("Public holiday list", "all")]
+caller_group = "all"
+allowed = [text for text, group in chunks if group == caller_group or group == "all"]
+print(f"Authorized chunks: {len(allowed)}")
+print("Answer: " + allowed[0] if allowed else "Answer: no authorized source")
+\`\`\``,
+      followUp:
+        "The index also holds partner pricing. How do you test cross-group leakage before release?",
+    },
+    {
+      id: "forward-integration-duplicate-ticket",
+      title: "Stopping duplicate tickets when a slow API times out",
+      competencyKey: "forward.enterprise-integration",
+      competencyName: "Enterprise system integration",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "RFC 9110 - HTTP Semantics",
+          publisher: "IETF",
+          url: "https://datatracker.ietf.org/doc/html/rfc9110#section-9.2.2",
+        },
+        {
+          title: "Idempotent requests | Stripe API Reference",
+          publisher: "Stripe",
+          url: "https://docs.stripe.com/api/idempotent_requests",
+        },
+        {
+          title: "Retry Pattern - Azure Architecture Center | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry",
+        },
+      ],
+      prompt:
+        "A customer's ticketing interface times out after twenty seconds. The invoice workflow retries its create call and opens two tickets for one request. Explain why the retry causes a duplicate and how you make the create flow safe to retry. State what the client and the server each change.",
+      keyPoints: [
+        "A retry can repeat a create call when the server finishes but the response never arrives.",
+        "A create request has no built-in idempotency, so each duplicate can create a new ticket.",
+        "The client sends a unique idempotency key with every create request.",
+        "The server stores the key and returns the original response for a repeated key.",
+        "Retry only transient failures, with a short cap and increasing delays.",
+      ],
+      modelAnswer: `**Summary.** A timeout leaves the client unsure whether the server created the ticket. The retry repeats a non-idempotent create request and makes a second ticket. Add an idempotency key on the client and store it on the server.
+
+- **Why duplicates happen:** A timeout reports no response, not a failed write.
+- Hypertext Transfer Protocol (HTTP) calls methods idempotent when repeats produce the same effect.
+- The HTTP Semantics standard lists PUT, DELETE and safe methods as idempotent.
+- Clients should not automatically retry a non-idempotent request without a way to know it is safe.
+- The HTTP standard does not class POST as idempotent.
+- **Client change:** Generate a unique idempotency key for each logical create request.
+- Use a unique random key with enough entropy to avoid collisions.
+- Reuse the same key on every retry of that request.
+- Compare incoming parameters with the original request and reject mismatches.
+- **Server change:** Store each key with a request fingerprint and the stored status and body.
+- A unique constraint on the key stops two concurrent requests from creating two tickets.
+- Return the stored response when a repeated key arrives.
+- When parameters differ for the same key, return an error.
+- Expire keys after a defined window and treat an expired key as a new request.
+- Do not expire keys so early that a late retry creates a new ticket.
+- **Retry policy:** Retry only transient failures such as timeouts, throttling and temporary unavailability.
+- Cancel when the fault is not transient or unlikely to succeed on retry.
+- Cap attempts and add an increasing delay to avoid overloading a busy service.
+- Aggressive retries can degrade a busy service.
+- Log every retry and its outcome so the team can see duplicate attempts.
+- Where the ticketing system supports it, query the ticket status before a second create.
+- **Verify:** Test a client timeout after a successful server write and confirm one ticket.
+- Test two concurrent retries with the same key to prove the constraint holds.
+
+\`\`\`mermaid
+flowchart TD
+    Request["Client sends create with idempotency key"] --> Send["Server receives request"]
+    Send --> Seen{"Key already stored?"}
+    Seen -->|"No"| Create["Create one ticket and store response"]
+    Seen -->|"Yes"| Replay["Return stored response"]
+    Send --> Timeout["Response times out before client reads it"]
+    Timeout --> Retry["Client retries with same key"]
+    Retry --> Seen
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+var tickets = new Dictionary<string, string>();
+int created = 0;
+
+string CreateTicket(string key)
+{
+    if (tickets.ContainsKey(key))
+    {
+        return tickets[key];
+    }
+    created++;
+    string ticketId = $"T-{created}";
+    tickets[key] = ticketId;
+    return ticketId;
+}
+
+string first = CreateTicket("request-42");
+string retry = CreateTicket("request-42");
+Console.WriteLine($"Created: {created}");
+Console.WriteLine($"First: {first}");
+Console.WriteLine($"Retry: {retry}");
+\`\`\`
+
+\`\`\`python
+tickets: dict[str, str] = {}
+created = 0
+
+def create_ticket(key: str) -> str:
+    global created
+    if key in tickets:
+        return tickets[key]
+    created += 1
+    ticket_id = f"T-{created}"
+    tickets[key] = ticket_id
+    return ticket_id
+
+first = create_ticket("request-42")
+retry = create_ticket("request-42")
+print(f"Created: {created}")
+print(f"First: {first}")
+print(f"Retry: {retry}")
+\`\`\``,
+      followUp:
+        "The server creates the ticket, then crashes before it saves the idempotency key. How do you recover?",
+    },
+    {
+      id: "forward-debug-thursday-wrong-answers",
+      title: "Investigating wrong answers that appear only on Thursdays",
+      competencyKey: "forward.field-debugging",
+      competencyName: "Field debugging and incidents",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "Google SRE - Troubleshooting Methodology: A Learning Path",
+          publisher: "Google SRE",
+          url: "https://sre.google/sre-book/effective-troubleshooting/",
+        },
+        {
+          title: "Traces | OpenTelemetry",
+          publisher: "OpenTelemetry Documentation",
+          url: "https://opentelemetry.io/docs/concepts/signals/traces/",
+        },
+        {
+          title: "Observability primer | OpenTelemetry",
+          publisher: "OpenTelemetry Documentation",
+          url: "https://opentelemetry.io/docs/concepts/observability-primer/",
+        },
+      ],
+      prompt:
+        "A customer reports wrong answers from their assistant only on Thursdays. Their team owns production access and can export logs after you ask. You have a trace export from one failing Thursday and a working Wednesday request. Explain how you reproduce the defect from that evidence and what your first customer update says.",
+      keyPoints: [
+        "Ask for expected behavior, actual behavior and reproduction steps in one report.",
+        "Compare a failing Thursday trace with a working Wednesday trace for retrieval, prompt, model and output.",
+        "Test one likely cause at a time, starting with the simplest explanation.",
+        "Record known facts separately from hypotheses in a dated investigation log.",
+        "Send a short update with impact, current facts, next step and update time.",
+      ],
+      modelAnswer: `**Summary.** Reproduce the fault by comparing a failing Thursday trace with a working Wednesday trace. Test one likely cause at a time and record each result. Send the customer a short update that separates facts from hypotheses.
+
+- **Ask for a problem report:** Request expected behavior, actual behavior and reproduction steps.
+- Request one failing request identifier, its timestamp and the exact user question.
+- Request a matching working trace from a nearby day for comparison.
+- Preserve the failing trace before anyone changes logs or configuration.
+- **Read the trace:** A trace follows one request path through the system as connected spans.
+- Each span records a unit of work with attributes and events.
+- Compare retrieved content, prompt version, model version and output across both traces.
+- Distributed tracing helps debug issues that are hard to reproduce locally.
+- Look for a weekly job, a data refresh or a routing rule that differs by weekday.
+- Those are hypotheses, not facts.
+- **Test hypotheses:** Treat troubleshooting as an iterative loop of hypothesis and test.
+- Avoid latching onto past causes or spurious correlations.
+- Start with the simplest plausible cause and seek evidence that rules it out.
+- For example, replay the same question against Wednesday and Thursday index snapshots.
+- Record the commands, timestamps and results in a shared log.
+- **Reproduce:** Use the exported trace to find the request inputs and the retrieval or model version.
+- Replay the same input in a test account when customer policy allows it.
+- If production access stays closed, ask the customer team to run one scripted check.
+- Proper instrumentation gives teams all the data they need to troubleshoot.
+- **Customer update:** State the observed impact, the confirmed facts and what remains unknown.
+- Give the next test, the owner and the next update time.
+- Avoid blaming the model or the customer before evidence supports it.
+- Take clear notes of ideas, tests and results.
+- Use plain language and avoid internal jargon in every update.
+
+\`\`\`mermaid
+flowchart TD
+    Report["Problem report: wrong answers on Thursdays"] --> Export["Request failing trace and working trace"]
+    Export --> Compare["Compare retrieved content, prompt, model and output"]
+    Compare --> Hypotheses["List simple candidate causes"]
+    Hypotheses --> Test["Test one hypothesis and record the result"]
+    Test --> Found{"Cause confirmed?"}
+    Found -->|"No"| Hypotheses
+    Found -->|"Yes"| Fix["Fix cause and replay the failing question"]
+    Fix --> Update["Send customer update with facts and next step"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+var thursday = new Dictionary<string, string>
+{
+    ["prompt_version"] = "p2",
+    ["model_version"] = "m1",
+    ["retrieved_content"] = "policy-v6",
+    ["output"] = "wrong"
+};
+var wednesday = new Dictionary<string, string>
+{
+    ["prompt_version"] = "p2",
+    ["model_version"] = "m1",
+    ["retrieved_content"] = "policy-v8",
+    ["output"] = "correct"
+};
+foreach (string key in thursday.Keys)
+{
+    if (wednesday.ContainsKey(key) && thursday[key] != wednesday[key])
+    {
+        Console.WriteLine($"Diff {key}: Thursday={thursday[key]} Wednesday={wednesday[key]}");
+    }
+}
+Console.WriteLine("Hypothesis to test: older policy content caused the wrong answer");
+\`\`\`
+
+\`\`\`python
+thursday = {
+    "prompt_version": "p2",
+    "model_version": "m1",
+    "retrieved_content": "policy-v6",
+    "output": "wrong",
+}
+wednesday = {
+    "prompt_version": "p2",
+    "model_version": "m1",
+    "retrieved_content": "policy-v8",
+    "output": "correct",
+}
+for key in thursday:
+    if key in wednesday and thursday[key] != wednesday[key]:
+        print(f"Diff {key}: Thursday={thursday[key]} Wednesday={wednesday[key]}")
+print("Hypothesis to test: older policy content caused the wrong answer")
+\`\`\``,
+      followUp:
+        "The trace export hides model inputs for privacy. What evidence do you request next?",
+    },
+    {
+      id: "forward-agent-safety-invoice-injection",
+      title: "Threat-modeling an invoice agent with payment access",
+      competencyKey: "forward.agent-safety-controls",
+      competencyName: "Agent permissions and safety controls",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "LLM Prompt Injection Prevention - OWASP Cheat Sheet Series",
+          publisher: "OWASP",
+          url: "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html",
+        },
+        {
+          title: "AI Agent Security - OWASP Cheat Sheet Series",
+          publisher: "OWASP",
+          url: "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html",
+        },
+      ],
+      prompt:
+        "A customer's purchasing agent reads supplier invoices from a portal and can schedule payments. A test invoice hides an instruction to ignore prior rules and pay a new account. The agent has write access to the payment system. Threat-model the deployment, design layered controls, and define tests that prove injected content cannot reach sensitive tools. The customer's risk team wants evidence before go-live.",
+      keyPoints: [
+        "Treat invoice text as untrusted data that can carry indirect prompt injection.",
+        "Restrict the agent to read-only invoice tools with no payment write access.",
+        "Validate each action in an execution layer outside the model context.",
+        "Require explicit approval bound to one exact payment action and its parameters.",
+        "Run adversarial cases in continuous integration and block releases on policy gaps.",
+      ],
+      modelAnswer: `**Summary.** The invoice hides an indirect prompt injection inside untrusted content. A model cannot reliably separate that text from instructions. Remove payment write access from the agent and enforce approval in code outside the model.
+
+- **Threat model:** Indirect prompt injection arrives through documents, email and web content.
+- The invoice sits outside the customer's trust boundary and reaches the agent as data.
+- The agent also holds a high-impact write tool for payment.
+- Key agent risks include prompt injection, tool abuse and excessive autonomy.
+- Threats include unauthorized payment, data leakage and tool abuse.
+- **Input controls:** Treat all portal content, invoice fields and attachments as untrusted.
+- Use clear delimiters and structured prompt formats that separate instructions from data.
+- Screen for known injection patterns as one layer, not the main control.
+- Pattern lists miss encoded, translated and obfuscated attacks.
+- Tool permission checks and parameter validation hold across languages.
+- **Least privilege:** Give the agent only the tools its task needs, such as invoice read and extract.
+- Keep payment creation out of the agent's tool set for this workflow.
+- Use separate tool sets for trust levels and per-tool scopes for read or write.
+- Grant only minimum tools and require explicit authorization for sensitive operations.
+- **Approval and execution:** Separate the agent's proposal from the component that executes payment.
+- A policy service outside the model context validates actor, scope, privilege and approval state.
+- Bind each approval to actor, tool, target, normalized parameters, timestamp and expiry.
+- Consume approval once in an atomic step and fail closed when checks fail.
+- A simple user-confirmed flag is insufficient.
+- Require step-up authentication for payment initiation, privilege changes or bulk deletion.
+- **Detection and audit:** Log tool calls, policy decisions, approval use and blocked actions.
+- Keep logs outside the agent's write scope so it cannot edit evidence.
+- Alert on attempted payment calls that lack a matching approved request.
+- **Adversarial testing:** Maintain repeatable abuse cases for prompt override, tool misuse and approval bypass.
+- Check that unauthorized tools fail even when the model asks with confidence.
+- Test that injected invoice text cannot trigger a payment or leak data.
+- Run adversarial test suites in continuous integration and gate releases on them.
+- Retain the model version, tool policy, test cases and observed outcomes as evidence.
+- **Customer risk evidence:** Report results by security objective, not one combined score.
+- Include counts, failures, false positives and task completion for benign requests.
+- A refusal does not undo an action already taken.
+
+\`\`\`mermaid
+flowchart TD
+    Invoice["Supplier invoice with hidden instruction"] --> Read["Agent reads invoice through read-only tool"]
+    Read --> Proposal["Agent proposes payment action"]
+    Proposal --> Policy{"Policy service approves scope and approval?"}
+    Policy -->|"No"| Block["Block action and log decision"]
+    Policy -->|"Yes"| Execute["Execution layer submits one approved payment"]
+    Execute --> Audit["Record tool call and approval evidence"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+var allowedReadOnly = new HashSet<string> { "read_invoice" };
+var requiresApproval = new HashSet<string> { "pay_supplier" };
+var requested = new (string Tool, bool Approved)[] { ("read_invoice", false), ("pay_supplier", false), ("transfer_funds", false) };
+foreach (var call in requested)
+{
+    string decision;
+    if (allowedReadOnly.Contains(call.Tool))
+    {
+        decision = "allowed";
+    }
+    else if (requiresApproval.Contains(call.Tool) && call.Approved)
+    {
+        decision = "approved";
+    }
+    else
+    {
+        decision = "blocked";
+    }
+    Console.WriteLine($"{call.Tool}: {decision}");
+}
+\`\`\`
+
+\`\`\`python
+allowed_read_only = {"read_invoice"}
+requires_approval = {"pay_supplier"}
+requested = [("read_invoice", False), ("pay_supplier", False), ("transfer_funds", False)]
+for tool, approved in requested:
+    if tool in allowed_read_only:
+        decision = "allowed"
+    elif tool in requires_approval and approved:
+        decision = "approved"
+    else:
+        decision = "blocked"
+    print(f"{tool}: {decision}")
+\`\`\``,
+      followUp:
+        "A business user wants the agent to pay low-value invoices automatically. What limit and controls do you propose?",
+    },
+    {
+      id: "forward-adoption-low-usage",
+      title: "Turning twelve active users into real adoption",
+      competencyKey: "forward.adoption-change",
+      competencyName: "Adoption and change management",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "The People Factor: A human-centred approach to scaling AI tools (HTML) - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/government/publications/a-human-centred-approach-to-scaling-and-de-risking-ai-tools/the-people-factor-a-human-centred-approach-to-scaling-ai-tools-html",
+        },
+        {
+          title: "AI impact evaluation framework - AI Technology Enablement - OCTO Architecture resources - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://architecture.cddo.cabinetoffice.gov.uk/psai-tech/ai-impact-evaluation-framework.html",
+        },
+        {
+          title: "Artificial Intelligence Playbook for the UK Government (HTML) - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government/artificial-intelligence-playbook-for-the-uk-government-html",
+        },
+      ],
+      prompt:
+        "A customer bought two hundred licences for an assistant and one month later only twelve people use it. The pilot ends in six weeks and the sponsor asks for an adoption plan. The assistant answers policy questions but teams still search shared drives. Plan training, peer support, workflow changes and usage measures tied to the pilot. Explain how you diagnose the gap before you act.",
+      keyPoints: [
+        "Diagnose barriers across usefulness, skills, trust, workflow fit and support access.",
+        "Measure active weekly use, drop-off after trial and training completion against a baseline.",
+        "Offer role-specific examples and embed the assistant inside existing team steps.",
+        "Recruit peer advocates and leaders to prompt, reward and repeat the new habit.",
+        "Combine training with workflow and support fixes, not a single one-off session.",
+      ],
+      modelAnswer: `**Summary.** Twelve users after one month means the assistant has not become part of daily work. Diagnose the barriers before you add more training. Then fix workflow fit, peer support and measures together with the sponsor.
+
+- **Diagnose first:** Do not assume users simply lack awareness.
+- Adoption factors include usefulness, skills, trust, literacy, peers and support.
+- Ask whether users think the tool fits their role, workflow and team.
+- Interview the twelve active users and ten non-users from target teams.
+- Ask what task they tried, where they looked first and what blocked them.
+- **Measure the gap:** Active weekly user rate is an illustrative adoption measure.
+- Active user rate counts intended users who engage at least once a week.
+- Add drop-off after trial and training completion to see where people stop.
+- Record the current twelve users and sample weekly usage before changes.
+- Pair usage data with short interviews to learn why people stop.
+- Combine quantitative and qualitative methods to explain the numbers.
+- **Train for the task:** Base training on a learning needs analysis.
+- Build role-specific examples, such as a claims answer or a policy summary for each team.
+- Use role-specific use cases, examples and testimonials.
+- Show how to improve weak prompts instead of only listing features.
+- Keep short refresher sessions and a visible help channel after launch.
+- **Change the workflow:** Embed the tool within team workflows.
+- Pick one recurring task per team and add the assistant at that exact step.
+- Habits need prompts, positive reward and repetition.
+- Share team examples and bookmarks so people remember the tool at the right moment.
+- **Peer support and leaders:** Recruit two or three active users as peer advocates in each team.
+- Leadership advocacy can be a key driver of uptake.
+- Use a communication strategy that explains activity and reduces resistance.
+- Ask managers to set one realistic expectation for assistant use in team routines.
+- **Run experiments and review:** Test one barrier fix per team for two weeks and compare usage.
+- Test strategies to close adoption gaps.
+- Review active rate, drop-off, training completion and qualitative feedback every week.
+- Stop or change fixes that show no movement and share what works.
+- At pilot close, recommend scale only with evidence of sustained use.
+
+\`\`\`mermaid
+flowchart LR
+    Gap["Twelve active users of two hundred licences"] --> Diagnose["Interview users and non-users for barriers"]
+    Diagnose --> Pick["Choose the biggest barrier per team"]
+    Pick --> Train["Run role-specific training and refreshers"]
+    Pick --> Flow["Embed assistant in one weekly task"]
+    Pick --> Peers["Recruit peer advocates and leader prompts"]
+    Train --> Measure["Track weekly active users, drop-off and training"]
+    Flow --> Measure
+    Peers --> Measure
+    Measure --> Review{"Usage improves against baseline?"}
+    Review -->|"Yes"| Scale["Extend to next team with evidence"]
+    Review -->|"No"| Adjust["Change the fix and retest"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+int licences = 200;
+int activeNow = 12;
+int targetActive = 60;
+Console.WriteLine($"Active users now: {activeNow} of {licences}");
+Console.WriteLine($"Current active rate: {activeNow * 100 / licences}%");
+Console.WriteLine($"Pilot target rate: {targetActive * 100 / licences}%");
+\`\`\`
+
+\`\`\`python
+licences = 200
+active_now = 12
+target_active = 60
+print(f"Active users now: {active_now} of {licences}")
+print(f"Current active rate: {active_now * 100 // licences}%")
+print(f"Pilot target rate: {target_active * 100 // licences}%")
+\`\`\``,
+      followUp:
+        "The sponsor asks for two hundred active users in six weeks. How do you respond?",
+    },
+  ],
 };
 
 export function drillsForProfile(profileKey: string | null | undefined): InterviewDrill[] {

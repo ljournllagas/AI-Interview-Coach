@@ -8,7 +8,7 @@ Provide multiple engineering interview paths without creating separate interview
 
 ## 2. Published profiles
 
-The framework publishes eight selectable Career Profiles: the two original MVP profiles detailed here plus six 2027+ in-demand tracks summarized in §4 and researched in `docs/CAREER_PROFILE_RESEARCH_2027.md`.
+The framework publishes eleven selectable Career Profiles: the two original MVP profiles detailed here plus nine 2027+ in-demand tracks summarized in §4 and researched in `docs/CAREER_PROFILE_RESEARCH_2027.md`.
 
 ### .NET Backend Engineer (`dotnet-backend-engineer`)
 
@@ -63,7 +63,7 @@ The competency categories above are parent groupings. Each is decomposed into st
 
 ## 4. 2027+ published profiles
 
-These six tracks were added from 2027+ labor-market and job-posting research (`docs/CAREER_PROFILE_RESEARCH_2027.md`), chosen for demand and for adjacency to a .NET Backend Engineer's career roadmap. Each is a complete, versioned profile with 18 competencies in v1, 19 in v2, 20 in v3, 21 in v4 and 22 in v5 (23 for Engineering Manager in current v6) across 6 categories (some categories hold four in v2/v3/v4/v5/v6), explicit skill mappings, four-level expectations, scenario seeds, a question-type mix (Engineering Manager v2 adds behavioral; v3-v6 use concept/scenarioDesign/behavioral only; five technical v6 profiles add `codeWriting: 0.10` with Python static-review capability), and its own five-dimension rubric (Engineering Manager uses role-native dimension names).
+The first six tracks below were added from 2027+ labor-market and job-posting research (`docs/CAREER_PROFILE_RESEARCH_2027.md`), chosen for demand and for adjacency to a .NET Backend Engineer's career roadmap. Each is a complete, versioned profile with 18 competencies in v1, 19 in v2, 20 in v3, 21 in v4 and 22 in v5 (23 for Engineering Manager in current v6) across 6 categories (some categories hold four in v2/v3/v4/v5/v6), explicit skill mappings, four-level expectations, scenario seeds, a question-type mix (Engineering Manager v2 adds behavioral; v3-v6 use concept/scenarioDesign/behavioral only; five technical v6 profiles add `codeWriting: 0.10` with Python static-review capability), and its own five-dimension rubric (Engineering Manager uses role-native dimension names).
 
 - `cloud-solutions-architect` — Cloud & Solutions Architect: cloud architecture and platform foundations, networking/identity/security architecture, data/integration/AI solution architecture, cost/reliability/operational excellence, modernization/governance/leadership, delivery/assurance/AI-assisted engineering. Strongest direct progression from .NET backend and Azure experience.
 - `platform-sre-engineer` — Platform & Site Reliability Engineer: cloud infrastructure and networking, containers/platform engineering, reliability and observability, automation/capacity/reliability patterns, platform security/cost/AI infrastructure, developer enablement/ownership/governance.
@@ -71,6 +71,12 @@ These six tracks were added from 2027+ labor-market and job-posting research (`d
 - `data-engineer` — Data Engineer: data modeling and storage, pipelines and orchestration, data quality/governance/security, analytics and AI enablement, platform reliability and cost, architecture/AI/stakeholder delivery.
 - `ml-platform-engineer` — ML & AI Platform Engineer: ML and deep-learning foundations, ML systems and MLOps, AI platform and infrastructure, evaluation/safety/governance, software and data engineering for ML, cost/reliability/enablement. Complements `ai-engineer` (LLM applications) by covering the training, serving, evaluation and platform lifecycle.
 - `engineering-manager` — Engineering Manager: people leadership and team development, technical leadership and AI-native engineering, delivery and execution, product/stakeholders/budget, operational excellence and accountability, organization/influence/self-growth.
+
+Three more tracks were added on 24 December 2026, each with 22 competencies in v1 across 6 categories and its own rubric weights. The market evidence is in the same research document.
+
+- `full-stack-product-engineer` — Full-Stack Product Engineer: product work across the browser and the API. Complements `dotnet-backend-engineer` by covering the user-facing side. TypeScript and React are covered in text and diagrams, because the code runner supports C# and Python only.
+- `data-scientist` — Data Scientist: statistics, experiments, causal inference and machine learning for decisions. Complements `data-engineer` (pipelines) and `ml-platform-engineer` (training and serving platforms).
+- `forward-deployed-ai-engineer` — Forward-Deployed AI Engineer: discovery, delivery and adoption of AI in customer environments. Complements `ai-engineer` (building LLM applications) with customer-facing work.
 
 No profiles remain in a planned-only state. New profiles must continue to follow §5 and pass validator, seed-content, publisher and API tests.
 

@@ -14,6 +14,10 @@ const suggestionRules: { pattern: RegExp; keys: string[] }[] = [
     keys: ["data-scientist"],
   },
   {
+    pattern: /\b(forward[- ]?deployed|fde|(solutions?|customer) engineer|ai consultant)\b/i,
+    keys: ["forward-deployed-ai-engineer"],
+  },
+  {
     pattern: /\b(ai|ml|machine learning|llm|rag|genai|generative ai)\b/i,
     keys: ["ai-engineer", "ml-platform-engineer"],
   },

@@ -15,7 +15,7 @@ public sealed class CareerProfileContentLoaderTests
             var set = CareerProfileContentLoader.Load(content);
 
             Assert.Contains(set.Violations, violation => violation.File == "dotnet-backend-engineer/notes.txt");
-            Assert.Equal(43, set.Files.Count);
+            Assert.Equal(44, set.Files.Count);
         }
         finally
         {
@@ -36,7 +36,7 @@ public sealed class CareerProfileContentLoaderTests
             var set = CareerProfileContentLoader.Load(content);
 
             Assert.Contains(set.Violations, violation => violation.File == "dotnet-backend-engineer/v01.json");
-            Assert.Equal(43, set.Files.Count);
+            Assert.Equal(44, set.Files.Count);
         }
         finally
         {

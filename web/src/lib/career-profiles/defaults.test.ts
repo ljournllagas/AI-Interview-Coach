@@ -42,6 +42,7 @@ describe("profilePresentation", () => {
       "ml-platform-engineer",
       "platform-sre-engineer",
       "security-engineer",
+      "forward-deployed-ai-engineer",
       "data-scientist",
       "full-stack-product-engineer",
     ];

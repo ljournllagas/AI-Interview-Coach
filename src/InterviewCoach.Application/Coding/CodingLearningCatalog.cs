@@ -40,6 +40,22 @@ public static class CodingLearningCatalog
     public static IReadOnlyList<CodingChallengeLearning> Entries { get; } =
     [
         new(
+            "agent-allowed-path",
+            [
+                new("allowed_agent_path('policies/refund.txt', '/srv/agent')", "true", "The joined path stays under the allowed root directory."),
+                new("allowed_agent_path('../secrets.txt', '/srv/agent')", "false", "Parent segments resolve above the root, so access is denied."),
+                new("allowed_agent_path('/srv/agent2/a.txt', '/srv/agent')", "false", "A shared text prefix is not enough, so the path boundary must match."),
+                new("allowed_agent_path('notes.txt', 'srv/agent')", "throws ValueError", "A relative root is rejected before any containment check."),
+            ],
+            [
+                "Validate both strings first, including the root shape and null characters.",
+                "Normalize the root, then resolve path against it unless path is already absolute.",
+                "Compare the normalized target with the root boundary using a trailing slash, not a bare string prefix.",
+            ],
+            "An agent file tool must contain user-supplied paths inside its allowed directory. Collapsing dot segments and repeated slashes first catches traversal attempts such as dot-dot escapes. The boundary check requires a path separator after the root so a sibling directory with a shared prefix cannot pass. This check is lexical only and does not resolve symlinks on disk. Work is linear in the total length of the two path strings.",
+            "O(len(path) + len(root)) time",
+            "O(len(path) + len(root)) space"),
+        new(
             "allocate-cost",
             [
                 new("allocate_cost(100, [1, 1, 1])", "[34,33,33]", "Equal weights split a hundred cents with the leftover going to the lowest index."),
@@ -55,6 +71,22 @@ public static class CodingLearningCatalog
             "Each share starts as the floor of total_cents times weight divided by the sum of weights. Because the floors lose at most one cent per weight, the leftover is smaller than the number of weights, and assigning it to the largest fractional parts makes the allocation exact. Sorting the indices by fractional part costs the number of weights times its logarithm.",
             "O(n log n) time",
             "O(n) space"),
+        new(
+            "canonical-field-names",
+            [
+                new("canonical_field_names(['Customer ID', ' Account--Name '])", "[\"customer_id\",\"account_name\"]", "Casefold lowercases both headers, while punctuation runs become one underscore."),
+                new("canonical_field_names(['Straße', 'Ｆｕｌｌ　Ｎａｍｅ'])", "[\"strasse\",\"full_name\"]", "Casefolding turns the sharp s into ss, and compatibility normalization maps fullwidth characters to normal width."),
+                new("canonical_field_names([])", "[]", "An empty header list has no names to normalize."),
+                new("canonical_field_names(['Customer ID', 'customer-id'])", "throws ValueError", "Both headers normalize to the same field name, so the mapping is ambiguous."),
+            ],
+            [
+                "Validate the container and each header before normalizing anything.",
+                "Normalize compatibility forms, casefold, and replace non-alphanumeric characters with underscores.",
+                "Collapse repeated underscores, strip the ends, reject empty names, and track seen names for collisions.",
+            ],
+            "Customer spreadsheet headers often differ in case, spacing, punctuation and Unicode width. Compatibility normalization plus casefolding gives a stable comparison form. Replacing non-alphanumeric runs with underscores keeps field names safe for schemas. Duplicate normalized names would map two source columns to one target field, so they are rejected. The whole header text is processed linearly, so time and space grow with the total input length.",
+            "O(c) time for c input characters",
+            "O(c) space for names and seen set"),
         new(
             "chunk-by-size",
             [
@@ -103,6 +135,22 @@ public static class CodingLearningCatalog
             "Cosine similarity divides the dot product by the product of the Euclidean lengths, which measures the angle between the two vectors independent of scale. Two empty sequences are a special case that returns zero, while unequal lengths and zero-length vectors are rejected. The computation makes a single pass over the elements.",
             "O(n) time",
             "O(1) space"),
+        new(
+            "critical-path",
+            [
+                new("critical_path([('a', 3), ('b', 2), ('c', 4)], [('a', 'b'), ('b', 'c')])", "[9,[\"a\",\"b\",\"c\"]]", "The only chain sets the project duration, so all three tasks have zero slack."),
+                new("critical_path([('design', 4), ('build', 5), ('test', 3), ('docs', 2)], [('design', 'build'), ('build', 'test'), ('design', 'docs')])", "[12,[\"build\",\"design\",\"test\"]]", "The docs branch can slip without moving the twelve-day finish, so it has slack."),
+                new("critical_path([('long', 5), ('short', 2)], [])", "[5,[\"long\"]]", "An isolated task is critical only when its duration equals the project duration."),
+                new("critical_path([('a', 1), ('b', 2)], [('a', 'b'), ('b', 'a')])", "throws ValueError", "A dependency cycle makes the plan impossible to schedule."),
+            ],
+            [
+                "Validate task ids, durations and dependency pairs, and reject unknown or self links.",
+                "Build a topological order with in-degrees, then report a cycle if not every task appears.",
+                "Run earliest-start updates forward and latest-start updates backward. Return zero-slack task ids sorted.",
+            ],
+            "Delivery plans have tasks that can run in parallel when dependencies allow it. The critical path method finds the longest dependency chain through forward and backward passes. Earliest start comes from predecessor finishes. Latest start comes from successor latest starts working backward. Tasks whose latest start equals earliest start have zero total slack and form the critical work. If the dependency graph has a cycle, no schedule exists. Topological ordering with in-degrees handles both the passes and cycle detection. Sorting the critical ids adds a small ordering cost.",
+            "O(v + e + v log v) time for v tasks and e dependencies",
+            "O(v + e) space for the task graph"),
         new(
             "describe-tagged-event",
             [
@@ -328,6 +376,22 @@ public static class CodingLearningCatalog
             "O(r * c + c log c) time",
             "O(c) space"),
         new(
+            "mmr-selection",
+            [
+                new("mmr_select([1, 0], [[1, 0], [0.95, 0.05], [0, 1]], 3, 1)", "[0,1,2]", "With lambda one the method ranks purely by query similarity."),
+                new("mmr_select([1, 0], [[1, 0], [-1, 0], [0, 1]], 3, 0)", "[0,1,2]", "With lambda zero the opposite vector beats the orthogonal one after the first pick."),
+                new("mmr_select([1, 0], [[0, 1], [1, 0]], 2, 0)", "[1,0]", "Both first scores tie at zero, so higher query similarity wins before index order."),
+                new("mmr_select([1, 0], [[0, 0]], 1, 0.5)", "throws ValueError", "A zero vector has no cosine similarity and is rejected."),
+            ],
+            [
+                "Validate query, each candidate vector, k and lambda before selecting anything.",
+                "Normalize vectors once and compute query similarities, then use dot products for cosine similarity.",
+                "Maintain each candidate's maximum similarity to selected passages and update it after each pick. Rank ties by query similarity then lower index.",
+            ],
+            "Grounded answering works better when selected passages cover different evidence instead of repeating it. Maximal marginal relevance balances query relevance against similarity to already selected passages. The lambda weight controls that trade-off. A value of one keeps pure relevance, and zero maximizes diversity. Normalizing vectors once turns cosine similarity into a dot product. Caching each candidate's highest selected similarity avoids repeated pair work. Time grows with selections, candidates and vector dimensions, and space holds the normalized vectors.",
+            "O(k * n * d) time for k picks and n vectors of d dimensions",
+            "O(n * d) space for normalized vectors and scores"),
+        new(
             "normalize-features",
             [
                 new("normalize_features([0, 5, 10])", "[0.0,0.5,1.0]", "The smallest value maps to zero and the largest to one."),
@@ -343,6 +407,22 @@ public static class CodingLearningCatalog
             "Min-max scaling subtracts the minimum and divides by the span between maximum and minimum, so the smallest value becomes zero and the largest becomes one. When every value is equal the span is zero, so the result is a list of zeros instead of a division error. Two passes over the values take linear time.",
             "O(n) time",
             "O(n) space"),
+        new(
+            "oidc-claim-checks",
+            [
+                new("id_token_failures({'iss': 'https://idp.example', 'aud': 'client-1', 'exp': 2000, 'nonce': 'n-1'}, 'https://idp.example', 'client-1', 'n-1', 1000)", "[]", "Every checked claim matches the expected issuer, client and nonce, and the token is unexpired."),
+                new("id_token_failures({'iss': 'https://other', 'aud': 'client-2', 'exp': 1000}, 'https://idp.example', 'client-1', None, 1000)", "[\"aud\",\"exp\",\"iss\"]", "Issuer and audience differ, and expiry equal to now is not strictly later."),
+                new("id_token_failures({'iss': 'https://idp.example', 'aud': 'client-1', 'azp': 'client-2', 'exp': 2000}, 'https://idp.example', 'client-1', None, 1000)", "[\"azp\"]", "This service rejects an authorized party claim that names another client."),
+                new("id_token_failures({}, 'https://idp.example', 'client-1', None, True)", "throws ValueError", "A boolean time argument is rejected before claim checks run."),
+            ],
+            [
+                "Validate the arguments first, then inspect claims without letting bad claim shapes raise.",
+                "Check issuer, audience, azp, expiry and nonce independently and collect failed codes.",
+                "Return the failed codes sorted. Expiry must be strictly greater than now. This service requires an azp claim, when present, to equal client_id.",
+            ],
+            "OpenID Connect tokens carry claims that a client checks before trusting a sign-in. The issuer must match exactly and the audience list must include the client. OpenID Connect makes the authorized party claim optional. This service checks it when present and requires it to equal client_id. Expiry must lie strictly in the future. A nonce must match the request value when one was sent. Missing or malformed claims fail only their own check. The checks inspect the audience list linearly and keep a fixed set of codes.",
+            "O(a) time for audience list length a",
+            "O(1) space"),
         new(
             "outbox-dispatch-plan",
             [
@@ -808,6 +888,22 @@ public static class CodingLearningCatalog
             "O(n + u log u) time",
             "O(u) space"),
         new(
+            "trace-error-origin",
+            [
+                new("error_origin_spans([{'trace_id': 't1', 'span_id': 'root', 'parent_id': None, 'status': 'Error'}, {'trace_id': 't1', 'span_id': 'child', 'parent_id': 'root', 'status': 'Error'}])", "[[\"t1\",\"child\"]]", "Errors travel from the called child to the caller root, so the child is the candidate origin."),
+                new("error_origin_spans([{'trace_id': 't1', 'span_id': 'root', 'parent_id': None, 'status': 'Error'}, {'trace_id': 't1', 'span_id': 'mid', 'parent_id': 'root', 'status': 'Ok'}, {'trace_id': 't1', 'span_id': 'leaf', 'parent_id': 'mid', 'status': 'Error'}])", "[[\"t1\",\"leaf\"]]", "The candidate search looks through healthy spans between two errors."),
+                new("error_origin_spans([{'trace_id': 't2', 'span_id': 'z', 'parent_id': 'dropped', 'status': 'Error'}, {'trace_id': 't1', 'span_id': 'a', 'parent_id': None, 'status': 'Error'}, {'trace_id': 't1', 'span_id': 'w', 'parent_id': None, 'status': 'Error'}])", "[[\"t1\",\"a\"],[\"t1\",\"w\"],[\"t2\",\"z\"]]", "A missing parent acts like no parent, and a trace can hold several candidates."),
+                new("error_origin_spans([{'trace_id': 't1', 'span_id': 'a', 'parent_id': None, 'status': 'Boom'}])", "throws ValueError", "Only Unset, Ok and Error are valid status values."),
+            ],
+            [
+                "Validate each span dictionary and index spans by trace and span id.",
+                "Walk up from every error span and mark each present ancestor as having an error descendant.",
+                "Keep unmarked error spans, treat missing parents as roots, reject cycles, and sort the pairs. Ignore extra span fields.",
+            ],
+            "An exported trace is a tree of spans where a caller parent wraps each called child span. A failure in a called span usually travels up to its caller as an error. The candidate origin spans are error spans with no error descendant in the same trace. The search looks through Unset and Ok spans between errors. The result is a list of candidates, because a caller can also fail for its own reason. Missing parents occur in partial exports and act like roots. Parent cycles and duplicate span ids fail validation. Walking each error chain costs chain depth in the worst case, and the index uses linear space.",
+            "O(n * h + n log n) time, O(n^2) worst case",
+            "O(n) space for spans"),
+        new(
             "untagged-resources",
             [
                 new("untagged_resources([(\"i-1\", [\"env\", \"owner\"]), (\"i-2\", [\"env\"])], [\"env\", \"owner\"])", "[\"i-2\"]", "Only resources missing at least one required tag are listed."),
@@ -871,6 +967,38 @@ public static class CodingLearningCatalog
             "The sRGB channels are normalized to zero through one and linearized so that luminance reflects light intensity rather than encoded values. Weighting the linear channels by 0.2126, 0.7152 and 0.0722 gives relative luminance. The contrast ratio adds 0.05 to each luminance and divides the larger by the smaller, so the result is symmetric and always at least one. Parsing and arithmetic use constant time.",
             "O(1) time",
             "O(1) space"),
+        new(
+            "wilson-lower-bound",
+            [
+                new("wilson_lower(8, 10, 1.96)", "0.49015684672072346", "Eight passes in ten expert reviews give a lower bound of about 0.49 at z 1.96."),
+                new("wilson_lower(50, 100, 1.96)", "0.40382982859014716", "A larger sample narrows the interval around a half pass rate."),
+                new("wilson_lower(0, 10, 1.96)", "0.0", "No observed passes gives a lower bound clamped to zero."),
+                new("wilson_lower(11, 10, 1.96)", "throws ValueError", "More successes than trials is invalid."),
+            ],
+            [
+                "Validate the counts and z before computing, because booleans are integers in Python.",
+                "Set p to successes divided by trials, then evaluate the Wilson center and margin.",
+                "Subtract the margin from the center and clamp the result to the zero-to-one range.",
+            ],
+            "The Wilson score interval gives a conservative range for a pass rate from small expert review samples. Its lower bound is safer for a release gate than the raw pass proportion. The formula recenters p toward one half. The margin also widens when the sample is small. Clamping keeps the lower bound in the valid probability range. The arithmetic uses constant time and constant space.",
+            "O(1) time",
+            "O(1) space"),
+        new(
+            "workflow-efficiency",
+            [
+                new("workflow_efficiency([('intake', 10, 30, True), ('review', 20, 20, False)])", "[0.125,\"intake\"]", "Value-added work is ten of eighty minutes. Both steps take forty minutes, so intake wins the tie."),
+                new("workflow_efficiency([('draft', 15, 0, True), ('approval', 0, 45, False)])", "[0.25,\"approval\"]", "Only drafting adds value, while approval waiting is the largest elapsed step."),
+                new("workflow_efficiency([('beta', 1, 1, True), ('alpha', 0, 2, False)])", "[0.25,\"alpha\"]", "Both steps take two minutes, so the bottleneck tie resolves to alpha."),
+                new("workflow_efficiency([('idle', 0, 0, False)])", "throws ValueError", "A workflow with zero total elapsed time cannot produce an efficiency ratio."),
+            ],
+            [
+                "Validate every step tuple, the unique names and the positive total elapsed time.",
+                "Sum total elapsed time and count work minutes as value-added only when the flag is true.",
+                "Track the largest elapsed step with name tie-breaking, then return the ratio and the bottleneck name.",
+            ],
+            "During discovery, engineers measure how long a customer workflow takes and how much of that time adds value. Process cycle efficiency divides value-added work time by total lead time, including waits. Tracking the largest elapsed step points to the bottleneck worth observing next. Names identify steps and resolve ties deterministically. The scan handles each step once, so time and space are linear.",
+            "O(n) time for n steps",
+            "O(n) space for the seen names"),
     ];
 
     public static CodingChallengeLearning? Find(string key)

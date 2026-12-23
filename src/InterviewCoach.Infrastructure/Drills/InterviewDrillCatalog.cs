@@ -59,6 +59,12 @@ public static class InterviewDrillCatalog
         new("data-scientist", "ds-time-series-shuffled-split", "data.time-series-forecasting", "A shuffled split hides a morning forecast error"),
         new("data-scientist", "ds-exploratory-tracking-gap", "data.exploratory-analysis", "A session metric drop after a tracking release"),
         new("data-scientist", "ds-decision-communication-forecast-range", "data.decision-communication", "Presenting a wide forecast range to a finance executive"),
+        new("forward-deployed-ai-engineer", "forward-discovery-claims-chatbot", "forward.customer-discovery", "Reframing a claims chatbot request through observation"),
+        new("forward-deployed-ai-engineer", "forward-grounding-permission-leak", "forward.knowledge-grounding", "Fixing a permission leak in grounded answers"),
+        new("forward-deployed-ai-engineer", "forward-integration-duplicate-ticket", "forward.enterprise-integration", "Stopping duplicate tickets when a slow API times out"),
+        new("forward-deployed-ai-engineer", "forward-debug-thursday-wrong-answers", "forward.field-debugging", "Investigating wrong answers that appear only on Thursdays"),
+        new("forward-deployed-ai-engineer", "forward-agent-safety-invoice-injection", "forward.agent-safety-controls", "Threat-modeling an invoice agent with payment access"),
+        new("forward-deployed-ai-engineer", "forward-adoption-low-usage", "forward.adoption-change", "Turning twelve active users into real adoption"),
     ];
 
     private static readonly HashSet<string> ProfileKeys =

@@ -2448,5 +2448,40 @@
     "key": "window-functions",
     "displayName": "SQL window functions",
     "category": "Data"
+  },
+  {
+    "key": "customer-data-onboarding",
+    "displayName": "Customer data onboarding and profiling",
+    "category": "Data"
+  },
+  {
+    "key": "disconnected-deployments",
+    "displayName": "Air-gapped and disconnected deployments",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "enterprise-integration-patterns",
+    "displayName": "Enterprise integration patterns and webhooks",
+    "category": "Distributed systems"
+  },
+  {
+    "key": "field-to-product-feedback",
+    "displayName": "Field learning into product",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "pilot-design",
+    "displayName": "Pilot design and exit criteria",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "scim-directory-provisioning",
+    "displayName": "SCIM and directory provisioning",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "workflow-mapping",
+    "displayName": "Workflow mapping and observation",
+    "category": "Leadership and delivery"
   }
 ]

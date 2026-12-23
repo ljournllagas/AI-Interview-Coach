@@ -1,0 +1,578 @@
+{
+  "profileKey": "forward-deployed-ai-engineer",
+  "profileVersion": 1,
+  "competencies": {
+    "forward.customer-discovery": [
+      {
+        "kind": "knowledge",
+        "title": "Contextual Inquiry: Inspire Design by Observing and Interviewing Users in Their Context - NN/G",
+        "url": "https://www.nngroup.com/articles/contextual-inquiry/",
+        "notes": "Shows how to observe and interview a user in their own workplace using the apprenticeship model and a four-part session. Read it before your first shadowing session to plan questions and avoid turning observation into a quiz."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Learning about users and their needs - Service Manual - GOV.UK",
+        "url": "https://www.gov.uk/service-manual/user-research/start-by-learning-user-needs",
+        "notes": "Explains how to research user needs through evidence, interviews and observation, and how to write user needs from a user's view. Read it when planning discovery across several teams."
+      },
+      {
+        "kind": "knowledge",
+        "title": "How the discovery phase works - Service Manual - GOV.UK",
+        "url": "https://www.gov.uk/service-manual/agile-delivery/how-the-discovery-phase-works",
+        "notes": "Covers scoping a discovery, mapping the wider journey, finding constraints and quantifying the problem. Useful when you lead discovery for a large account."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Measuring the benefits of your service - Service Manual - GOV.UK",
+        "url": "https://www.gov.uk/service-manual/measuring-success/measuring-service-benefits",
+        "notes": "Explains how to set a baseline, build a benefits map and use sensitivity analysis to test assumptions. Read it when you need to quantify a workflow bottleneck."
+      }
+    ],
+    "forward.use-case-selection": [
+      {
+        "kind": "knowledge",
+        "title": "User Needs + Defining Success",
+        "url": "https://pair.withgoogle.com/guidebook-v2/chapters/user-needs",
+        "notes": "Google's People + AI Guidebook chapter on deciding whether AI adds unique value, choosing automation or augmentation, and defining success. Read it when comparing an AI idea with a simple rule or checklist."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Identifying AI use cases in your organization | GSA - IT Modernization Centers of Excellence",
+        "url": "https://coe.gsa.gov/coe/ai-guide-for-government/identifying-ai-use-cases-in-your-organization/",
+        "notes": "A government guide that frames AI use cases around mission, data and sponsorship, then scores projects on impact, effort and fit. Use it to structure a customer backlog assessment."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Artificial Intelligence Playbook for the UK Government (HTML) - GOV.UK",
+        "url": "https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government/artificial-intelligence-playbook-for-the-uk-government-html",
+        "notes": "Covers identifying AI use cases, assessing business value and feasibility, and the use cases to avoid. Read the use-case and human oversight sections before defending where AI does not fit."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Manage - AIRC",
+        "url": "https://airc.nist.gov/airmf-resources/playbook/manage/",
+        "notes": "The NIST AI Risk Management Framework playbook actions for weighing benefits against risks, prioritising risk treatment and deciding whether to proceed. Use it when a steering group needs a defensible go or no-go decision."
+      }
+    ],
+    "forward.scope-success-criteria": [
+      {
+        "kind": "knowledge",
+        "title": "Identify user needs - GOV.UK content and publishing guidance",
+        "url": "https://www.gov.uk/guidance/content-design/user-needs",
+        "notes": "Explains the GOV.UK user need format, how to write acceptance criteria and why assumptions often fail. A short starter read before writing your first user story."
+      },
+      {
+        "kind": "knowledge",
+        "title": "What is Requirements Gathering?",
+        "url": "https://www.atlassian.com/work-management/project-management/requirements-gathering",
+        "notes": "Walks through requirements gathering from goal and stakeholders to assumptions, scope, success metrics and a change request process. Useful when you need a practical checklist for a pilot scope document."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Karl Wiegers Describes 10 Requirements Traps to Avoid",
+        "url": "https://cs.hmc.edu/~mike/courses/mike121/readings/requirements/reqtraps.html",
+        "notes": "Karl Wiegers describes scope creep, vague requirements, weak change control and requirements baselining. Read it before negotiating a change request with competing stakeholders."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Decide When to Stop | Shape Up",
+        "url": "https://basecamp.com/shapeup/3.5-chapter-14",
+        "notes": "Covers scope hammering, comparing work with a baseline and separating must-haves from nice-to-haves under a fixed deadline. Useful when negotiating scope trade-offs late in a delivery."
+      }
+    ],
+    "forward.prototype-pilot": [
+      {
+        "kind": "knowledge",
+        "title": "The Wizard of Oz Method in UX - NN/G",
+        "url": "https://www.nngroup.com/articles/wizard-of-oz/",
+        "notes": "Explains how to test conversational or intelligent interfaces with a hidden person supplying responses and how to plan the protocol. Read it before prototyping an AI interaction without a trained model."
+      },
+      {
+        "kind": "knowledge",
+        "title": "How the alpha phase works - Service Manual - GOV.UK",
+        "url": "https://www.gov.uk/service-manual/agile-delivery/how-the-alpha-phase-works",
+        "notes": "Covers testing riskiest assumptions with prototypes, including scope, constraints and the decision to move on or stop. A good starter guide for planning a first prototype phase."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Minimum Viable Product (MVP): Definition - NN/G",
+        "url": "https://www.nngroup.com/articles/mvp-definition/",
+        "notes": "Defines MVP hypotheses, success criteria, pilot measures, prototype formats and decision rules for supported or unsupported results. Read it when designing a pilot with measurable exit criteria."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Paper Prototyping: Getting User Data Before You Code - NN/G",
+        "url": "https://www.nngroup.com/articles/paper-prototyping/",
+        "notes": "Argues for low-cost paper prototypes to find usability problems before writing code. Useful for choosing a cheap prototype format before building software."
+      }
+    ],
+    "forward.solution-architecture": [
+      {
+        "kind": "knowledge",
+        "title": "Design and Develop a RAG Solution on Azure - Azure Architecture Center | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide",
+        "notes": "Walks through the request flow and data pipeline of a retrieval-augmented generation solution on Azure. Read it first to describe components and trace a customer request end to end."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Application Design for AI Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/ai/application-design",
+        "notes": "Covers five application layers, layer boundaries, AI gateways, caching and nonfunctional requirements for customer AI workloads. Use it when choosing component boundaries and build or reuse options."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Architecture pattern for AI workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/ai/architecture-pattern",
+        "notes": "Describes a baseline architecture pattern for intelligent applications with trade-offs on state, dependencies, scale and security. Read it when shaping a reusable reference architecture for a large account."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Maintain an architecture decision record (ADR) - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/architect-role/architecture-decision-record",
+        "notes": "Explains how to record key architecture decisions, rejected alternatives, context and consequences. Use it for senior answers about trade-offs and customer-owned decision logs."
+      }
+    ],
+    "forward.knowledge-grounding": [
+      {
+        "kind": "knowledge",
+        "title": "Grounding Data Design for AI Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/ai/grounding-data-design",
+        "notes": "Explains grounding data, ingestion, indexing, metadata, security trimming and freshness operations. Start here for grounding, chunking and knowledge lifecycle questions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Security Filter Pattern - Foundry IQ (Azure AI Search) | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search",
+        "notes": "Shows how to store identity fields in an index and trim results with a security filter at query time. Read it for permission-aware retrieval and filter implementation details."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Document-Level Access Control - Foundry IQ (Azure AI Search) | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview",
+        "notes": "Compares security filters, access control lists, role scopes and sensitivity labels for document-level permissions. Use it to choose a permission model and explain its freshness limits."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Grounding overview | Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/tools/grounding",
+        "notes": "Introduces grounding as a way to tie model output to verifiable sources and reduce invention. Read it for a short explanation of grounding benefits and auditability."
+      }
+    ],
+    "forward.workflow-automation": [
+      {
+        "kind": "knowledge",
+        "title": "Building effective agents",
+        "url": "https://www.anthropic.com/research/building-effective-agents",
+        "notes": "Distinguishes predefined workflows from autonomous agents and covers prompt chaining, routing, parallelization and evaluator loops. Read it before choosing deterministic steps versus agentic steps for a customer task."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Interrupts",
+        "url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+        "notes": "Explains human-in-the-loop interrupts, state checkpointing, resume behaviour and idempotency rules before a pause. Read it when designing approvals, review steps and retry safety in a workflow."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Temporal Workflow",
+        "url": "https://docs.temporal.io/workflows",
+        "notes": "Describes durable workflow execution, event history, replay and activity execution for long-running processes. Read it for recovery and activity replay in production automations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "AI Agent Orchestration Patterns - Azure Architecture Center | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns",
+        "notes": "Compares sequential, concurrent, group chat, handoff and magentic orchestration patterns with reliability, security and cost guidance. Use it to justify a workflow pattern and its failure modes."
+      }
+    ],
+    "forward.cost-latency-capacity": [
+      {
+        "kind": "knowledge",
+        "title": "Prompt caching",
+        "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+        "notes": "Explains prompt caching benefits, cache breakpoints, retention, pricing multipliers and measurement fields. Read it for cost and latency savings from a stable shared prefix."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Latency optimization",
+        "url": "https://developers.openai.com/api/docs/guides/latency-optimization",
+        "notes": "Breaks latency into time to first token and end-to-end time and lists seven reduction principles. Read it when diagnosing slow customer features or setting latency budgets."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Manage Azure OpenAI in Microsoft Foundry Models quota - Microsoft Foundry | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota",
+        "notes": "Explains tokens per minute quota, deployment rate limits, 429 responses, retry and monitoring guidance. Use it for quota isolation, capacity planning and cost control answers."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Provisioned Throughput overview | Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/consumption-options/provisioned-throughput",
+        "notes": "Explains fixed-cost reserved throughput for predictable production workloads and stable latency. Read it when weighing pay-as-you-go limits against committed capacity."
+      }
+    ],
+    "forward.enterprise-integration": [
+      {
+        "kind": "knowledge",
+        "title": "Retry Pattern - Azure Architecture Center | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry",
+        "notes": "Explains transient faults, retry delays and why idempotency matters before repeating a request. Read it when you add retries to a customer integration."
+      },
+      {
+        "kind": "knowledge",
+        "title": "RFC 9110: HTTP Semantics",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "notes": "Defines HTTP methods, idempotency and the Retry-After header for service unavailable responses. Use it when writing contract rules for retries and duplicate writes."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Idempotent requests | Stripe API Reference",
+        "url": "https://docs.stripe.com/api/idempotent_requests",
+        "notes": "Shows how an idempotency key lets a client retry a create request without a second object. Read it when designing duplicate-safe writes against a customer API."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Message Encoding Considerations - Azure Architecture Center | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/message-encode",
+        "notes": "Covers schema versioning, schema evolution and compatible payload changes for producers and consumers. Read it when a customer system changes field names or shapes."
+      }
+    ],
+    "forward.identity-access": [
+      {
+        "kind": "knowledge",
+        "title": "Identity and Access Management for SaaS Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/saas/identity-access",
+        "notes": "Covers federated sign-in, role and resource authorization, delegated administration and claim trade-offs. Read it first when a customer asks for single sign-on and role limits."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Final: OpenID Connect Core 1.0 incorporating errata set 2",
+        "url": "https://openid.net/specs/openid-connect-core-1_0.html",
+        "notes": "Specifies ID tokens, claims and the validation steps a client must perform. Read it when configuring federated sign-in or checking token validation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "RFC 7644: System for Cross-domain Identity Management: Protocol",
+        "url": "https://www.rfc-editor.org/rfc/rfc7644.html",
+        "notes": "Defines the HTTP protocol for provisioning and managing user and group resources with SCIM. Read it when you connect a customer directory for onboarding and offboarding."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Architectural Considerations for Identity in a Multitenant Solution - Azure Architecture Center | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/considerations/identity",
+        "notes": "Covers tenant identity, federation, tenant identifier claims, audit and automated account lifecycle. Read it when designing tenant boundaries and partner access."
+      }
+    ],
+    "forward.customer-data-onboarding": [
+      {
+        "kind": "knowledge",
+        "title": "Data profiling - Azure Databricks | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/data-quality-monitoring/data-profiling",
+        "notes": "Explains profiling metrics such as null fractions, distributions and drift against a baseline. Read it when you inspect a customer sample before mapping fields."
+      },
+      {
+        "kind": "knowledge",
+        "title": "SP 800-122, Guide to Protecting the Confidentiality of Personally Identifiable Information (PII) | CSRC",
+        "url": "https://csrc.nist.gov/pubs/sp/800/122/final",
+        "notes": "Gives context-based guidance for identifying personally identifiable information and choosing safeguards. Read it when customer data includes identifiers or sensitive free text."
+      },
+      {
+        "kind": "knowledge",
+        "title": "GX Core overview | Great Expectations",
+        "url": "https://docs.greatexpectations.io/docs/core/introduction/gx_overview",
+        "notes": "Introduces Expectations, Expectation Suites, Validation Results, Checkpoints and Actions. Read it when you build validation rules and quality gates for a customer dataset."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Data lineage in classic Microsoft Purview Data Catalog | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/purview/data-gov-classic-lineage",
+        "notes": "Explains data lineage across sources, transforms and targets, including column-level lineage and ownership metadata. Read it when a field mapping affects downstream search or reporting."
+      }
+    ],
+    "forward.deployment-environments": [
+      {
+        "kind": "knowledge",
+        "title": "Safe deployment practices - Azure DevOps | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/devops/operate/safe-deployment-practices",
+        "notes": "Explains progressive exposure, feature flags, quality signals, deployment access and rollback. Start here when you deploy into a customer test environment under a change process."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Deployment Stamps Pattern - Azure Architecture Center | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/deployment-stamp",
+        "notes": "Describes isolated deployment stamps for customers, regions and versions, with independent updates and deployment rings. Read it when you plan regional or per-customer deployments."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Overview of Assured Workloads | Google Cloud Documentation",
+        "url": "https://cloud.google.com/assured-workloads/docs/overview",
+        "notes": "Explains data boundaries, regional data residency, personnel access controls and compliance monitoring. Read it when a customer requires data to stay in a region."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Plan updates for Azure Local disconnected operations - Azure Local | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/azure-local/manage/disconnected-operations-plan-updates",
+        "notes": "Describes the three update layers, compatibility order and Azure Local control plane support window for air-gapped sites. Read it when planning offline upgrades."
+      }
+    ],
+    "forward.customer-evaluation": [
+      {
+        "kind": "knowledge",
+        "title": "Gen AI evaluation service overview | Gemini platform | Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/evaluation",
+        "notes": "Explains evaluation datasets, rubrics and metrics for judging model answers on your own tasks. Read it first when you turn customer cases and expected answers into a repeatable evaluation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "cohen_kappa_score — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html",
+        "notes": "Defines Cohen's kappa, its formula and how it scores agreement beyond chance between two annotators. Read it when customer experts disagree and you need an agreement check before release."
+      },
+      {
+        "kind": "knowledge",
+        "title": "[2306.05685] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+        "url": "https://arxiv.org/abs/2306.05685",
+        "notes": "Examines large language model judges, including position, verbosity and self-enhancement biases, and compares their agreement with human preferences. Read it before scaling expert review with an automated judge."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Beyond Accuracy: Behavioral Testing of NLP Models with CheckList - ACL Anthology",
+        "url": "https://aclanthology.org/2020.acl-main.442/",
+        "notes": "Argues that held-out accuracy can overestimate model performance and presents a behavioral testing methodology that works across tasks. Read it when you need test types beyond standard accuracy for a customer evaluation set."
+      }
+    ],
+    "forward.production-handover": [
+      {
+        "kind": "knowledge",
+        "title": "Operational Readiness Reviews (ORR) - Operational Readiness Reviews (ORR)",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/operational-readiness-reviews/wa-operational-readiness-reviews.html",
+        "notes": "Explains how Amazon Web Services built its Operational Readiness Review program from operational incidents into curated questions and checklists. Read it when you plan a joint readiness review or want a repeatable self-assessment method."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE - Deployment Strategies for Product Launches",
+        "url": "https://sre.google/sre-book/reliable-product-launches/",
+        "notes": "Describes launch coordination, curated launch checklists and how Google curates questions from past launches. Read it when you design a go-live checklist or readiness review for a customer launch."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE: What it Means Being On-Call? | Devops On-Call",
+        "url": "https://sre.google/workbook/on-call/",
+        "notes": "Covers on-call playbooks, shift handoffs, escalation and team ramp-up through shadowing and backups. Read it when you document alert procedures or plan a handover to customer on-call staff."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Architecture Strategies for Designing a Monitoring System - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability",
+        "notes": "Explains telemetry, logs, metrics, traces, correlation identifiers and alerting for a monitoring stack. Read it when you set up monitoring evidence for a readiness review or a handover pack."
+      }
+    ],
+    "forward.field-debugging": [
+      {
+        "kind": "knowledge",
+        "title": "Traces | OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/concepts/signals/traces/",
+        "notes": "Introduces traces and spans, trace and span identifiers, parent links and context propagation. Read it first when you need to explain how one request moves through several services."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Context propagation | OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/concepts/context-propagation/",
+        "notes": "Explains how trace context moves between services through headers such as the trace parent header, and lists security risks. Read it before debugging a flow across a customer boundary."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE - Troubleshooting Methodology: A Learning Path",
+        "url": "https://sre.google/sre-book/effective-troubleshooting/",
+        "notes": "Walks through triage, examination, diagnosis and hypothesis testing, and warns about common reasoning traps. Read it when you investigate a field issue and want a disciplined method."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Google SRE - Blameless Postmortem for System Resilience",
+        "url": "https://sre.google/sre-book/postmortem-culture/",
+        "notes": "Defines blameless postmortems, common triggers, review criteria and constructive action items. Read it before writing or reviewing an incident record for a customer."
+      }
+    ],
+    "forward.security-privacy-review": [
+      {
+        "kind": "knowledge",
+        "title": "Threat Modeling - OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html",
+        "notes": "Explains how to model a system with data flow diagrams, trust boundaries and data stores. Read it before drawing flows or answering privacy questions about a feature."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Privacy Framework | NIST",
+        "url": "https://www.nist.gov/privacy-framework",
+        "notes": "Introduces the NIST Privacy Framework 1.1 as a voluntary tool for identifying and managing privacy risk. Use it to frame a customer review around privacy risk rather than only security controls."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Guidelines 07/2020 on the concepts of controller and processor in the GDPR | European Data Protection Board",
+        "url": "https://www.edpb.europa.eu/documents/guideline/guidelines-072020-on-the-concepts-of-controller-and-processor-in-the-gdpr_en",
+        "notes": "Sets out controller and processor duties under the General Data Protection Regulation (GDPR), including subprocessors, retention, deletion and audits. Read it for customer reviews that involve data processing agreements and subprocessor lists."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Data subject rights | European Data Protection Board",
+        "url": "https://www.edpb.europa.eu/topics/key-gdpr-concepts/data-subject-rights_en",
+        "notes": "Summarises the rights individuals hold under the GDPR, including access, erasure and automated decisions. Use it to map customer deletion and access requests to product behavior."
+      }
+    ],
+    "forward.agent-safety-controls": [
+      {
+        "kind": "knowledge",
+        "title": "LLM Prompt Injection Prevention - OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html",
+        "notes": "Covers direct and indirect injection, screening, approval controls and agent-specific defenses. Start here for prompt injection concepts and return for the testing guidance."
+      },
+      {
+        "kind": "knowledge",
+        "title": "AI Agent Security - OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html",
+        "notes": "Details least-privilege tool scopes, human-in-the-loop controls, memory isolation and agent testing. Read it when designing or reviewing a customer agent."
+      },
+      {
+        "kind": "knowledge",
+        "title": "LLM06:2025 Excessive Agency",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM06_ExcessiveAgency.md",
+        "notes": "Explains excessive functionality, permissions and autonomy in agents and lists prevention steps. Useful for checking whether an agent holds tools or scopes it does not need."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Guidelines for secure AI system development | National Cyber Security Centre",
+        "url": "https://www.ncsc.gov.uk/collection/guidelines-secure-ai-system-development",
+        "notes": "Sets out secure design, development, deployment and operation guidance for AI systems. Read it to connect agent safety controls to a wider secure lifecycle."
+      }
+    ],
+    "forward.responsible-ai-obligations": [
+      {
+        "kind": "knowledge",
+        "title": "AI Act | Shaping Europe’s digital future",
+        "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai",
+        "notes": "Summarises the EU AI Act risk levels, high-risk duties, transparency rules and general-purpose model obligations. Read it to classify a customer use case and list its duties."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile (NIST AI 600-1)",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf",
+        "notes": "Provides suggested actions for managing generative AI risks across the Govern, Map, Measure and Manage functions. Use it to build impact assessments, oversight and record-keeping for a deployment."
+      },
+      {
+        "kind": "knowledge",
+        "title": "NIST AI RMF 1.0 Playbook | NIST",
+        "url": "https://www.nist.gov/itl/si-risk-management-framework/nist-ai-rmf-10-playbook",
+        "notes": "Explains the four AI RMF functions and gives suggested actions for applying them. Read it first for a shared risk vocabulary across customer teams."
+      },
+      {
+        "kind": "knowledge",
+        "title": "AI Principles Overview - OECD.AI",
+        "url": "https://oecd.ai/en/ai-principles",
+        "notes": "Lists the OECD AI Principles on human rights, fairness, privacy, transparency, safety and accountability. Use it as a policy baseline for customer discussions that cross jurisdictions."
+      }
+    ],
+    "forward.adoption-change": [
+      {
+        "kind": "knowledge",
+        "title": "The Prosci ADKAR® Model | Prosci",
+        "url": "https://www.prosci.com/methodology/adkar",
+        "notes": "Explains the five ADKAR elements for individual change and how to focus support on the earliest barrier. Read it before planning training or feedback for a small customer team."
+      },
+      {
+        "kind": "knowledge",
+        "title": "The 8-Step Process for Leading Change | Dr. John Kotter",
+        "url": "https://www.kotterinc.com/methodology/8-steps/",
+        "notes": "Presents the 8 Steps for Leading Change, from urgency and a guiding coalition to short-term wins and instituting change. Read it when you plan a multi-team rollout and need a change structure."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Constructs",
+        "url": "https://cfirguide.org/constructs",
+        "notes": "Defines the updated CFIR constructs across innovation, outer setting, inner setting, individuals and implementation process. Use it to diagnose why adoption differs across departments and to plan tailored supports."
+      },
+      {
+        "kind": "knowledge",
+        "title": "How to set performance metrics for your service - Service Manual - GOV.UK",
+        "url": "https://www.gov.uk/service-manual/measuring-success/how-to-set-performance-metrics-for-your-service",
+        "notes": "Government guidance on defining service goals, hypotheses, metrics, baselines and targets. Read it when you need to design adoption or usage measures and compare them with a baseline."
+      }
+    ],
+    "forward.executive-communication": [
+      {
+        "kind": "knowledge",
+        "title": "Writing about data – Government Analysis Function",
+        "url": "https://analysisfunction.civilservice.gov.uk/policy-store/writing-about-data/",
+        "notes": "Explains how to tailor analysis to an audience, lead with the key point, use plain language and state uncertainty. Read it before writing a sponsor update or demo summary."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Communicating quality, uncertainty and change – Government Analysis Function",
+        "url": "https://analysisfunction.civilservice.gov.uk/policy-store/communicating-quality-uncertainty-and-change/",
+        "notes": "Government guidance on communicating quality, uncertainty and change without overclaiming. Read it before presenting a missed target or an uncertain forecast to a customer sponsor."
+      },
+      {
+        "kind": "knowledge",
+        "title": "DACI: A Decision-Making Framework | Atlassian Team Playbook",
+        "url": "https://www.atlassian.com/team-playbook/plays/daci",
+        "notes": "Explains the Driver, Approver, Contributors and Informed roles and how to assign one accountable approver. Read it before a contested steering meeting or a cross-team decision."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Crisis Communications Plans | Ready.gov",
+        "url": "https://www.ready.gov/business/emergency-plans/crisis-communications-plans",
+        "notes": "Official guidance on planning crisis communications, covering audiences, spokespeople, message development and contact lists. Read it when you prepare a bad-news communication plan for a customer incident."
+      }
+    ],
+    "forward.delivery-leadership": [
+      {
+        "kind": "knowledge",
+        "title": "What is Project Risk Management?",
+        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management",
+        "notes": "Walks through risk identification, likelihood and impact analysis, prioritization, response options and ongoing monitoring. Start here when you set up a risk log for a customer workstream."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Sprint Velocity in Scrum | Atlassian",
+        "url": "https://www.atlassian.com/agile/project-management/velocity-scrum",
+        "notes": "Explains how average completed work per sprint supports delivery forecasts and why velocity is team-specific. Read it before you give a delivery forecast or compare options after a dependency slip."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Planning in agile - Service Manual - GOV.UK",
+        "url": "https://www.gov.uk/service-manual/agile-delivery/planning-agile",
+        "notes": "Government guidance on agile planning, roadmaps, planning levels and cross-team dependencies. Read it when you build a customer delivery plan with fixed deadlines."
+      },
+      {
+        "kind": "knowledge",
+        "title": "The Orange Book Management of Risk – Principles and Concepts - GOV.UK",
+        "url": "https://www.gov.uk/government/publications/orange-book/the-orange-book-management-of-risk-principles-and-concepts",
+        "notes": "HM Treasury guidance on risk management principles, risk appetite, risk processes, reporting and escalation governance. Read it for advanced delivery governance across workstreams or a complex account."
+      }
+    ],
+    "forward.field-product-feedback": [
+      {
+        "kind": "knowledge",
+        "title": "Product Discovery Basics: Everything You Need to Know",
+        "url": "https://www.producttalk.org/product-discovery/",
+        "notes": "Explains product discovery as a decision-making process and why teams need customer stories rather than wish lists. Start here when you log a customer request and want to separate needs from solutions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Prioritizing ideas for effective product development | Atlassian",
+        "url": "https://www.atlassian.com/software/jira/product-discovery/resources/handbook/prioritization",
+        "notes": "Covers continuous prioritization, balancing customer requests with strategic bets and metric movers, and avoiding loudest-voice decisions. Read it before clustering field requests for a product review."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Opportunity Solution Trees: Visualize Your Discovery to Stay Aligned and Drive Outcomes",
+        "url": "https://www.producttalk.org/opportunity-solution-trees/",
+        "notes": "Explains how an opportunity solution tree links a desired outcome to customer opportunities, solutions and assumption tests. Read it when you turn repeated field needs into a structured product case."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Jobs to Be Done Theory - Christensen Institute",
+        "url": "https://www.christenseninstitute.org/theory/jobs-to-be-done/",
+        "notes": "Introduces Jobs to Be Done theory and the circumstances that drive customer choices. Read it when repeated requests suggest the same underlying job across accounts."
+      }
+    ]
+  }
+}

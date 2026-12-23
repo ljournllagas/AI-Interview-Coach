@@ -271,9 +271,15 @@
 - [x] R3-5 persisted Explain it back attempts and `explain_back` Today's Review source (D-123).
 - [x] R3-6 weak-evidence review for Coding Lab and Practice Drills: `coding_attempt` and `practice_drill` Today's Review sources (D-124).
 
+## Phase 31 - Three Career Profiles and content depth (On `feat/three-career-profiles`, not merged to main)
+
+- [x] Published `full-stack-product-engineer`, `data-scientist` and `forward-deployed-ai-engineer` v1. Each has 22 competencies, 66 Prep Bank questions, 88 study resources, 6 curated drills, 8 Coding Lab challenges and glossary coverage for every competency (D-126).
+- [x] Added onboarding suggestions, presentation, Learning Plan and Prep Brief coding plan entries for the three profiles.
+- [x] A worker that did not write the item checked each item against its source and tested its reasoning. The results are in `docs/CONTENT_VALIDATION.md`.
+
 ## Later (not MVP)
 
-- Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
+- Additional advanced challenges and review beyond the current 60-challenge role-grounded library.
 - Hardened multi-tenant sandboxed coding runner (Coding Lab verified execution, runner-capable image, role-grounded tracks, reloadable attempt history, gap-driven Prep Brief coding plans and job-grounded coding coach feedback delivered).
 - Optional audio recording only if privacy requirements are reconsidered.
 - Friend sharing and non-Google identity providers remain out of scope; multi-user accounts, onboarding, per-user keys and account export/deletion shipped in Phase 7.

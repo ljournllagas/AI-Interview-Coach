@@ -7223,6 +7223,1176 @@
       "sourceQuestionIds": [
         "full-stack-product-engineer:full.architecture-decisions:junior:1"
       ]
+    },
+    {
+      "id": "forward-customer-discovery",
+      "term": "Customer discovery",
+      "aliases": [
+        "Customer discovery research"
+      ],
+      "definition": "The work of learning how customers do their jobs through interviews, observation and evidence from real tasks.",
+      "example": "An adjuster copies claim details between three systems during every intake, so the team reframes a chatbot request.",
+      "relatedTermIds": [
+        "forward-contextual-inquiry",
+        "forward-workflow-map"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.customer-discovery"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.customer-discovery:junior:1",
+        "forward-deployed-ai-engineer:forward.customer-discovery:mid:1"
+      ]
+    },
+    {
+      "id": "forward-contextual-inquiry",
+      "term": "Contextual inquiry",
+      "aliases": [
+        "Contextual interview"
+      ],
+      "definition": "A research method that combines watching a user do real work in their own workplace with short interviews. The researcher asks questions at natural pauses.",
+      "example": "A researcher shadows a claims adjuster for an hour. The researcher asks why the adjuster copies a claim number between systems.",
+      "relatedTermIds": [
+        "forward-customer-discovery",
+        "forward-workflow-map"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.customer-discovery"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.customer-discovery:junior:1"
+      ]
+    },
+    {
+      "id": "forward-workflow-map",
+      "term": "Workflow map",
+      "aliases": [
+        "Process map"
+      ],
+      "definition": "A diagram of the steps, people, tools and handoffs in a workflow, including where work waits or repeats.",
+      "example": "The team maps a claim from email intake to payment and marks each system switch in red.",
+      "relatedTermIds": [
+        "forward-contextual-inquiry",
+        "forward-customer-discovery"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.customer-discovery"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.customer-discovery:mid:1"
+      ]
+    },
+    {
+      "id": "forward-use-case-prioritization",
+      "term": "Use case prioritization",
+      "aliases": [
+        "Use case scoring",
+        "Use case triage"
+      ],
+      "definition": "The process of ranking candidate use cases by impact, feasibility, risk and fit before committing a team to build them.",
+      "example": "The team parks a loan approval model because auditors need a rule path and scores an invoice extractor first.",
+      "relatedTermIds": [
+        "forward-workflow-map"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.use-case-selection"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.use-case-selection:mid:1"
+      ]
+    },
+    {
+      "id": "forward-acceptance-criteria",
+      "term": "Acceptance criteria",
+      "aliases": [
+        "Done criteria"
+      ],
+      "definition": "A checklist of observable outcomes that shows when a requirement or user need reaches its goal.",
+      "example": "The warning counts as done when an adjuster sees every missing document before submitting a claim.",
+      "relatedTermIds": [
+        "forward-change-control",
+        "forward-pilot-exit-criteria"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.scope-success-criteria"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.scope-success-criteria:junior:1",
+        "forward-deployed-ai-engineer:forward.scope-success-criteria:mid:1"
+      ]
+    },
+    {
+      "id": "forward-change-control",
+      "term": "Change control",
+      "aliases": [
+        "Change request process"
+      ],
+      "definition": "A defined process for evaluating, approving or rejecting requested scope changes before the team accepts new work.",
+      "example": "A department asks for a custom dashboard, so the team scores the request and trades it for an existing export.",
+      "relatedTermIds": [
+        "forward-acceptance-criteria",
+        "forward-use-case-prioritization"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.scope-success-criteria"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.scope-success-criteria:mid:1",
+        "forward-deployed-ai-engineer:forward.scope-success-criteria:senior:1"
+      ]
+    },
+    {
+      "id": "forward-wizard-of-oz-prototype",
+      "term": "Wizard of Oz prototype",
+      "aliases": [
+        "Wizard of Oz testing"
+      ],
+      "definition": "A prototype where a hidden person supplies system responses during a user session. A team uses it to test an idea before building the model.",
+      "example": "A designer types claim replies behind the scenes while the claims team believes it tests a working assistant.",
+      "relatedTermIds": [
+        "forward-pilot-exit-criteria"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.prototype-pilot"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.prototype-pilot:junior:1"
+      ]
+    },
+    {
+      "id": "forward-pilot-exit-criteria",
+      "term": "Pilot exit criteria",
+      "aliases": [
+        "Pilot decision criteria"
+      ],
+      "definition": "The agreed thresholds and measures that tell a team whether a pilot supports continuing, changing the approach or stopping.",
+      "example": "The team stops the pilot after four weeks because adoption stays low even though model accuracy passes its target.",
+      "relatedTermIds": [
+        "forward-acceptance-criteria",
+        "forward-wizard-of-oz-prototype"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.prototype-pilot"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.prototype-pilot:mid:1",
+        "forward-deployed-ai-engineer:forward.prototype-pilot:senior:1"
+      ]
+    },
+    {
+      "id": "forward-customer-solution-architecture",
+      "term": "Customer AI solution architecture",
+      "aliases": [
+        "Customer solution architecture"
+      ],
+      "definition": "The design of a customer AI feature across client, intelligence, inference, knowledge and tools layers. It fits existing systems and states clear component boundaries.",
+      "example": "A support assistant reuses managed search and model services. It builds only the routing and source mappings for the customer.",
+      "relatedTermIds": [
+        "cloud-reference-architecture",
+        "forward-reference-architecture"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.solution-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.solution-architecture:mid:1"
+      ]
+    },
+    {
+      "id": "forward-reference-architecture",
+      "term": "Reference architecture",
+      "aliases": [
+        "Reusable reference architecture"
+      ],
+      "definition": "A reusable baseline design that a team adapts to one customer's constraints and quality attributes. It captures common components, interfaces and trade-offs for repeated delivery.",
+      "example": "A shared core holds prompts, routing and evaluation. A private network adapter fits the hospital deployment without changing that core.",
+      "relatedTermIds": [
+        "cloud-reference-architecture",
+        "forward-customer-solution-architecture"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.solution-architecture"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.solution-architecture:senior:1"
+      ]
+    },
+    {
+      "id": "forward-security-trimming",
+      "term": "Security trimming",
+      "aliases": [
+        "Permission-aware retrieval",
+        "Permission trimming"
+      ],
+      "definition": "Filtering search results at query time so each user sees only documents their identity or groups allow. It keeps restricted customer content out of model prompts and citations.",
+      "example": "An employee asks about a leave policy. The retrieval query includes only the groups in the employee token.",
+      "relatedTermIds": [
+        "role-based-access-control",
+        "least-privilege",
+        "retrieval-augmented-generation",
+        "forward-content-freshness"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.knowledge-grounding"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.knowledge-grounding:mid:1"
+      ]
+    },
+    {
+      "id": "forward-content-freshness",
+      "term": "Content freshness",
+      "aliases": [
+        "Knowledge freshness"
+      ],
+      "definition": "How closely indexed customer content matches current source content and its review policy. Teams measure the lag from source edit to index update.",
+      "example": "A price list changes on Monday and reaches the index on Tuesday. The measured freshness lag is one day.",
+      "relatedTermIds": [
+        "data-lineage",
+        "forward-security-trimming",
+        "forward-customer-solution-architecture"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.knowledge-grounding"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.knowledge-grounding:senior:1"
+      ]
+    },
+    {
+      "id": "forward-human-approval-gate",
+      "term": "Human approval gate",
+      "aliases": [
+        "Human-in-the-loop approval",
+        "Approval gate"
+      ],
+      "definition": "A paused workflow step that waits for a person to approve or reject an action before work continues. The workflow saves state and resumes with that decision.",
+      "example": "An invoice above the threshold waits for the finance reviewer. The reviewer approves it and the workflow posts the payment.",
+      "relatedTermIds": [
+        "idempotency-key",
+        "forward-durable-workflow-execution"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.workflow-automation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.workflow-automation:mid:1"
+      ]
+    },
+    {
+      "id": "forward-durable-workflow-execution",
+      "term": "Durable workflow execution",
+      "aliases": [
+        "Durable automation execution"
+      ],
+      "definition": "Running workflow steps so progress survives crashes and restarts without repeating completed external actions. The engine replays recorded step results to rebuild state.",
+      "example": "A worker crashes after saving an order. Replay reads the recorded result and skips the saved step.",
+      "relatedTermIds": [
+        "idempotency-key",
+        "dead-letter-queue",
+        "forward-human-approval-gate"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.workflow-automation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.workflow-automation:senior:1"
+      ]
+    },
+    {
+      "id": "forward-prompt-caching",
+      "term": "Prompt caching",
+      "aliases": [
+        "Prompt cache"
+      ],
+      "definition": "Reuse of a processed prompt prefix across requests so repeated input tokens cost less and respond faster. Cached input tokens still count toward token rate limits.",
+      "example": "An assistant sends the same long policy instructions before each question. The provider reads the cached prefix at a lower rate.",
+      "relatedTermIds": [
+        "context-window",
+        "forward-token-quota"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.cost-latency-capacity"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.cost-latency-capacity:junior:1"
+      ]
+    },
+    {
+      "id": "forward-token-quota",
+      "term": "Token quota",
+      "aliases": [
+        "Token per minute quota",
+        "TPM quota"
+      ],
+      "definition": "A provider assigns a token per minute cap to a model deployment or tenant. The provider returns a 429 response when usage crosses the cap.",
+      "example": "A shared deployment has a 100,000 token quota. One team's batch job hits it and other teams receive 429 errors.",
+      "relatedTermIds": [
+        "rate-limiting",
+        "exponential-backoff",
+        "forward-prompt-caching"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.cost-latency-capacity"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.cost-latency-capacity:mid:1"
+      ]
+    },
+    {
+      "id": "forward-enterprise-system-integration",
+      "term": "Enterprise system integration",
+      "aliases": [
+        "Customer system integration"
+      ],
+      "definition": "Connecting an AI workflow to customer applications, APIs, webhooks and legacy systems with safe retries and explicit contracts.",
+      "example": "An assistant reads order status from the customer ERP and writes notes back through a versioned contract.",
+      "relatedTermIds": [
+        "forward-idempotent-webhook"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.enterprise-integration"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.enterprise-integration:senior:1"
+      ]
+    },
+    {
+      "id": "forward-idempotent-webhook",
+      "term": "Idempotent webhook",
+      "aliases": [
+        "Idempotent webhook receiver"
+      ],
+      "definition": "A webhook handler that records each event identifier and applies the same event only once.",
+      "example": "A customer retries an approval webhook after a timeout, and the handler returns the saved result.",
+      "relatedTermIds": [
+        "forward-enterprise-system-integration",
+        "idempotency-key"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.enterprise-integration"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.enterprise-integration:mid:1"
+      ]
+    },
+    {
+      "id": "forward-federated-single-sign-on",
+      "term": "Federated single sign-on",
+      "aliases": [
+        "Federated identity",
+        "SSO"
+      ],
+      "definition": "A trust relationship that lets users sign in with credentials from their own identity provider.",
+      "example": "A customer employee opens the assistant and signs in through the company identity provider.",
+      "relatedTermIds": [
+        "forward-scim-directory-provisioning",
+        "forward-tenant-isolation"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.identity-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.identity-access:junior:1"
+      ]
+    },
+    {
+      "id": "forward-scim-directory-provisioning",
+      "term": "Directory provisioning",
+      "aliases": [
+        "SCIM provisioning",
+        "SCIM"
+      ],
+      "definition": "Automated creation, update and removal of user and group records between a customer directory and an application.",
+      "example": "A leaver leaves the customer directory, and provisioning removes the matching application account.",
+      "relatedTermIds": [
+        "forward-federated-single-sign-on",
+        "forward-tenant-isolation",
+        "role-based-access-control"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.identity-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.identity-access:mid:1"
+      ]
+    },
+    {
+      "id": "forward-tenant-isolation",
+      "term": "Tenant isolation",
+      "aliases": [
+        "Tenant boundary"
+      ],
+      "definition": "Separating each customer's data, access and configuration from every other customer in a shared deployment.",
+      "example": "Every query filters on the tenant identifier, and a missing tenant value returns no records.",
+      "relatedTermIds": [
+        "forward-federated-single-sign-on",
+        "forward-scim-directory-provisioning"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.identity-access"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.identity-access:senior:1"
+      ]
+    },
+    {
+      "id": "forward-data-profiling",
+      "term": "Data profiling",
+      "aliases": [
+        "Dataset profiling"
+      ],
+      "definition": "Summarising a dataset's columns, missing values, duplicates and value distributions before loading or mapping the data.",
+      "example": "A profile of the customer export shows three date formats and twelve blank customer identifiers.",
+      "relatedTermIds": [
+        "forward-column-level-lineage"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.customer-data-onboarding"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.customer-data-onboarding:junior:1"
+      ]
+    },
+    {
+      "id": "forward-column-level-lineage",
+      "term": "Column-level lineage",
+      "aliases": [
+        "Field-level lineage"
+      ],
+      "definition": "A map that links each target field to its source fields and transformation steps.",
+      "example": "The lineage map shows that the team field comes from an old owner column in the CRM export.",
+      "relatedTermIds": [
+        "forward-data-profiling",
+        "data-lineage"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.customer-data-onboarding"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.customer-data-onboarding:senior:1"
+      ]
+    },
+    {
+      "id": "forward-disconnected-deployment",
+      "term": "Disconnected deployment",
+      "aliases": [
+        "Air-gapped deployment",
+        "Air-gapped site"
+      ],
+      "definition": "Installing and updating software at a site with no outbound connection to the internet.",
+      "example": "A factory receives model updates on encrypted media because its network blocks all outbound traffic.",
+      "relatedTermIds": [
+        "forward-data-residency"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.deployment-environments"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.deployment-environments:senior:1"
+      ]
+    },
+    {
+      "id": "forward-data-residency",
+      "term": "Data residency",
+      "aliases": [
+        "Regional data boundary"
+      ],
+      "definition": "A requirement that customer data stays stored and processed in approved countries or regions.",
+      "example": "A European customer requires prompts and logs to remain inside its region.",
+      "relatedTermIds": [
+        "forward-disconnected-deployment"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.deployment-environments"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.deployment-environments:mid:1"
+      ]
+    },
+    {
+      "id": "forward-evaluation-rubric",
+      "term": "Evaluation rubric",
+      "aliases": [],
+      "definition": "Written criteria that define how an evaluator rates a model or task answer. A rubric names observable checks, and a metric turns those checks into a score.",
+      "example": "A refund assistant rubric checks whether the answer cites the refund policy and states the correct limit.",
+      "relatedTermIds": [
+        "forward-cohens-kappa",
+        "ml-eval-driven-release-gates"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.customer-evaluation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.customer-evaluation:junior:1",
+        "forward-deployed-ai-engineer:forward.customer-evaluation:mid:1"
+      ]
+    },
+    {
+      "id": "forward-cohens-kappa",
+      "term": "Cohen's kappa",
+      "aliases": [],
+      "definition": "A statistic that measures agreement between two annotators on a classification task. It compares observed agreement with the agreement expected when annotators assign labels at random.",
+      "example": "Two customer experts agree on most answers, but a kappa near zero shows weak agreement beyond chance.",
+      "relatedTermIds": [
+        "forward-evaluation-rubric",
+        "ds-inter-annotator-agreement"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.customer-evaluation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.customer-evaluation:mid:1"
+      ]
+    },
+    {
+      "id": "forward-operational-readiness-review",
+      "term": "Operational readiness review",
+      "aliases": [
+        "ORR"
+      ],
+      "definition": "A joint self-assessment that checks whether a workload is ready for production. Teams answer curated questions drawn from past incidents and record each risk with an owner.",
+      "example": "Before go-live, the customer ops team and the delivery team review the open risks together.",
+      "relatedTermIds": [
+        "forward-operational-playbook",
+        "platform-service-ownership"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.production-handover"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.production-handover:mid:1"
+      ]
+    },
+    {
+      "id": "forward-operational-playbook",
+      "term": "Operational playbook",
+      "aliases": [
+        "Alert playbook",
+        "Runbook"
+      ],
+      "definition": "A document that gives on-call staff high-level steps to respond to an alert. It explains severity, impact, debugging hints and actions that restore service.",
+      "example": "The password reset playbook lists the impact, first check and escalation contact for the service desk.",
+      "relatedTermIds": [
+        "forward-operational-readiness-review",
+        "platform-incident-response-rca"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.production-handover"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.production-handover:junior:1",
+        "forward-deployed-ai-engineer:forward.production-handover:senior:1"
+      ]
+    },
+    {
+      "id": "forward-blameless-postmortem",
+      "term": "Blameless postmortem",
+      "aliases": [],
+      "definition": "A review of an incident that looks for contributing causes without blaming any person or team. It assumes people acted with good intent and aims to prevent a repeat.",
+      "example": "The review focuses on missing checks and unclear ownership, not on the person who ran the update.",
+      "relatedTermIds": [
+        "postmortem",
+        "ds-root-cause",
+        "forward-operational-playbook"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.field-debugging"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.field-debugging:senior:1"
+      ]
+    },
+    {
+      "id": "forward-distributed-trace",
+      "term": "Distributed trace",
+      "aliases": [
+        "Trace"
+      ],
+      "definition": "A record of the path one request takes across services as it runs. It links spans through a shared trace identifier and parent span links.",
+      "example": "A checkout trace shows the gateway, search and model spans under one trace identifier.",
+      "relatedTermIds": [
+        "forward-context-propagation",
+        "platform-observability-telemetry"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.field-debugging"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.field-debugging:junior:1"
+      ]
+    },
+    {
+      "id": "forward-context-propagation",
+      "term": "Context propagation",
+      "aliases": [
+        "Trace context propagation"
+      ],
+      "definition": "The mechanism that moves trace context between services and processes. It carries the trace identifier and span identifier so downstream work joins the same trace.",
+      "example": "A gateway forwards the trace parent header so the customer system creates a child span in the same trace.",
+      "relatedTermIds": [
+        "forward-distributed-trace",
+        "platform-observability-telemetry"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.field-debugging"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.field-debugging:mid:1"
+      ]
+    },
+    {
+      "id": "forward-security-review-questionnaire",
+      "term": "Security questionnaire",
+      "aliases": [
+        "Vendor security questionnaire"
+      ],
+      "definition": "A customer document that asks how a product handles data, access, security and retention.",
+      "example": "The bank sends a security questionnaire and asks where the assistant stores prompts.",
+      "relatedTermIds": [
+        "forward-data-flow-diagram",
+        "forward-subprocessor"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.security-privacy-review"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.security-privacy-review:junior:1"
+      ]
+    },
+    {
+      "id": "forward-data-flow-diagram",
+      "term": "Data flow diagram",
+      "aliases": [
+        "Data-flow diagram"
+      ],
+      "definition": "A diagram that shows how data moves between users, systems, stores and external parties.",
+      "example": "We drew the data flow from the browser to the assistant, log store and model provider.",
+      "relatedTermIds": [
+        "forward-security-review-questionnaire",
+        "data-lineage"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.security-privacy-review"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.security-privacy-review:junior:1"
+      ]
+    },
+    {
+      "id": "forward-subprocessor",
+      "term": "Subprocessor",
+      "aliases": [
+        "Sub-processor",
+        "Subprocessors"
+      ],
+      "definition": "A third party that processes customer data on behalf of the service provider.",
+      "example": "The risk team asks which subprocessors read its documents and in which countries they operate.",
+      "relatedTermIds": [
+        "forward-security-review-questionnaire",
+        "security-third-party-risk"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.security-privacy-review"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.security-privacy-review:senior:1"
+      ]
+    },
+    {
+      "id": "forward-data-retention-schedule",
+      "term": "Data retention schedule",
+      "aliases": [
+        "Retention schedule",
+        "Retention settings"
+      ],
+      "definition": "A record of how long each data store keeps customer data and what triggers deletion.",
+      "example": "The bank asks for a seven-day deletion limit, but debug traces keep data for 90 days.",
+      "relatedTermIds": [
+        "forward-security-review-questionnaire",
+        "forward-subprocessor"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.security-privacy-review"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.security-privacy-review:mid:1"
+      ]
+    },
+    {
+      "id": "forward-indirect-prompt-injection",
+      "term": "Indirect prompt injection",
+      "aliases": [
+        "Indirect injection"
+      ],
+      "definition": "A prompt injection that arrives through external content such as a file, website or tool result.",
+      "example": "A supplier invoice contains a line that tells the payment assistant to ignore its rules.",
+      "relatedTermIds": [
+        "prompt-injection",
+        "forward-agent-tool-scope",
+        "forward-agent-action-approval"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.agent-safety-controls"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.agent-safety-controls:junior:1"
+      ]
+    },
+    {
+      "id": "forward-agent-action-approval",
+      "term": "Agent action approval",
+      "aliases": [
+        "Human-in-the-loop control",
+        "Action approval"
+      ],
+      "definition": "A control that requires a person to confirm a high-impact action before the system executes it.",
+      "example": "The customer wants a person to approve every refund above one thousand.",
+      "relatedTermIds": [
+        "forward-agent-tool-scope",
+        "forward-indirect-prompt-injection",
+        "least-privilege"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.agent-safety-controls"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.agent-safety-controls:mid:1"
+      ]
+    },
+    {
+      "id": "forward-agent-tool-scope",
+      "term": "Agent tool scope",
+      "aliases": [
+        "Tool scope",
+        "Tool permissions"
+      ],
+      "definition": "The data and operations that an agent tool can access and perform.",
+      "example": "The refund tool can write refunds up to a set limit, and the mail tool can send messages.",
+      "relatedTermIds": [
+        "least-privilege",
+        "forward-agent-action-approval",
+        "forward-indirect-prompt-injection"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.agent-safety-controls"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.agent-safety-controls:mid:1"
+      ]
+    },
+    {
+      "id": "forward-ai-impact-assessment",
+      "term": "AI impact assessment",
+      "aliases": [
+        "AI risk and impact assessment"
+      ],
+      "definition": "A structured review of how an AI use case affects people, rights and safety before launch.",
+      "example": "The team assesses job applicant screening before the pilot and records the risks and controls.",
+      "relatedTermIds": [
+        "forward-high-risk-ai-system",
+        "forward-transparency-notice"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.responsible-ai-obligations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.responsible-ai-obligations:mid:1"
+      ]
+    },
+    {
+      "id": "forward-high-risk-ai-system",
+      "term": "High-risk AI system",
+      "aliases": [
+        "High-risk use case"
+      ],
+      "definition": "An AI system that creates serious risk to health, safety or fundamental rights and faces strict duties.",
+      "example": "The customer's AI tool for screening job applicants counts as a high-risk use case.",
+      "relatedTermIds": [
+        "forward-ai-impact-assessment",
+        "forward-transparency-notice"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.responsible-ai-obligations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.responsible-ai-obligations:junior:1"
+      ]
+    },
+    {
+      "id": "forward-transparency-notice",
+      "term": "AI transparency notice",
+      "aliases": [
+        "AI disclosure"
+      ],
+      "definition": "A clear statement that tells people they interact with AI and how it affects a decision.",
+      "example": "The claims assistant tells users they talk to a machine before the chat starts.",
+      "relatedTermIds": [
+        "forward-high-risk-ai-system",
+        "forward-ai-impact-assessment"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.responsible-ai-obligations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.responsible-ai-obligations:senior:1"
+      ]
+    },
+    {
+      "id": "forward-user-adoption",
+      "term": "User adoption",
+      "aliases": [
+        "Product adoption"
+      ],
+      "definition": "The degree to which target users regularly use a new AI workflow in their real work.",
+      "example": "A claims team moves from twelve weekly active adjusters to thirty after training and workflow fixes.",
+      "relatedTermIds": [
+        "forward-champion-network",
+        "forward-change-readiness"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.adoption-change"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.adoption-change:mid:1",
+        "forward-deployed-ai-engineer:forward.adoption-change:senior:1"
+      ]
+    },
+    {
+      "id": "forward-champion-network",
+      "term": "Champion network",
+      "aliases": [
+        "Change champions"
+      ],
+      "definition": "A group of customer-side peers who model the new workflow, coach colleagues and report blockers to the delivery team.",
+      "example": "Two adjusters in each claims team coach peers and log blockers during the first month.",
+      "relatedTermIds": [
+        "forward-user-adoption",
+        "forward-change-readiness"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.adoption-change"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.adoption-change:mid:1",
+        "forward-deployed-ai-engineer:forward.adoption-change:senior:1"
+      ]
+    },
+    {
+      "id": "forward-change-readiness",
+      "term": "Change readiness",
+      "aliases": [
+        "Readiness for change"
+      ],
+      "definition": "The degree to which a team has the skills, motivation and support to adopt a new workflow.",
+      "example": "A department with low training time and no local sponsor shows low change readiness.",
+      "relatedTermIds": [
+        "forward-user-adoption",
+        "forward-champion-network"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.adoption-change"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.adoption-change:senior:1"
+      ]
+    },
+    {
+      "id": "forward-steering-committee",
+      "term": "Steering committee",
+      "aliases": [
+        "Steering group"
+      ],
+      "definition": "A governance group of customer sponsors and leaders who resolve cross-department priorities, risks and scope decisions.",
+      "example": "The steering committee chooses one resourcing rule for two departments that share delivery engineers.",
+      "relatedTermIds": [
+        "forward-champion-network",
+        "forward-escalation-trigger"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.executive-communication"
+        },
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.delivery-leadership"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.executive-communication:senior:1",
+        "forward-deployed-ai-engineer:forward.delivery-leadership:senior:1"
+      ]
+    },
+    {
+      "id": "forward-decision-brief",
+      "term": "Decision brief",
+      "aliases": [
+        "Executive decision brief"
+      ],
+      "definition": "A short document that states the decision, the evidence, the options and the recommendation for a sponsor.",
+      "example": "The account lead sends a one-page decision brief with two scope options before the review.",
+      "relatedTermIds": [
+        "forward-steering-committee"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.executive-communication"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.executive-communication:mid:1",
+        "forward-deployed-ai-engineer:forward.executive-communication:senior:1"
+      ]
+    },
+    {
+      "id": "forward-risk-register",
+      "term": "Risk register",
+      "aliases": [
+        "Risk log"
+      ],
+      "definition": "A shared record of delivery risks with likelihood, impact, owner, response and trigger status.",
+      "example": "The workstream logs a data access risk and assigns one owner to test the fix.",
+      "relatedTermIds": [
+        "forward-escalation-trigger",
+        "forward-steering-committee"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.delivery-leadership"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.delivery-leadership:junior:1",
+        "forward-deployed-ai-engineer:forward.delivery-leadership:mid:1"
+      ]
+    },
+    {
+      "id": "forward-escalation-trigger",
+      "term": "Escalation trigger",
+      "aliases": [
+        "Risk escalation trigger"
+      ],
+      "definition": "A pre-agreed condition that moves a risk or decision to a named leader with authority to act.",
+      "example": "The team raises a red risk to the sponsor when its due date moves by one week.",
+      "relatedTermIds": [
+        "forward-risk-register",
+        "forward-steering-committee"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.delivery-leadership"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.delivery-leadership:junior:1",
+        "forward-deployed-ai-engineer:forward.delivery-leadership:senior:1"
+      ]
+    },
+    {
+      "id": "forward-field-feedback-loop",
+      "term": "Field feedback loop",
+      "aliases": [
+        "Field-to-product feedback"
+      ],
+      "definition": "The routine that turns customer requests, support tickets and delivery notes into evidence for product decisions.",
+      "example": "Account teams log requests with context and bring the top repeated pattern to product review.",
+      "relatedTermIds": [
+        "forward-product-custom-decision",
+        "forward-opportunity-solution-tree"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.field-product-feedback"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.field-product-feedback:junior:1",
+        "forward-deployed-ai-engineer:forward.field-product-feedback:mid:1"
+      ]
+    },
+    {
+      "id": "forward-product-custom-decision",
+      "term": "Product versus custom decision",
+      "aliases": [
+        "Product or custom decision"
+      ],
+      "definition": "A choice to solve a repeated customer need in the core product or through a one-off custom delivery.",
+      "example": "A shared export format fits product work, while one account's niche report fits a custom path.",
+      "relatedTermIds": [
+        "forward-field-feedback-loop",
+        "forward-opportunity-solution-tree"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.field-product-feedback"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.field-product-feedback:mid:1"
+      ]
+    },
+    {
+      "id": "forward-opportunity-solution-tree",
+      "term": "Opportunity solution tree",
+      "aliases": [
+        "Opportunity solution mapping"
+      ],
+      "definition": "A visual map linking a desired outcome to customer opportunities, candidate solutions and assumption tests.",
+      "example": "A product trio maps one integration outcome to three customer opportunities and tests two solutions.",
+      "relatedTermIds": [
+        "forward-field-feedback-loop",
+        "forward-product-custom-decision"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "forward-deployed-ai-engineer",
+          "competencyKey": "forward.field-product-feedback"
+        }
+      ],
+      "sourceQuestionIds": [
+        "forward-deployed-ai-engineer:forward.field-product-feedback:senior:1"
+      ]
     }
   ]
 }

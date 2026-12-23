@@ -10,7 +10,7 @@ public sealed class SeedContentTests
         var set = Load();
 
         Assert.Empty(set.Violations);
-        Assert.Equal(43, set.Files.Count);
+        Assert.Equal(44, set.Files.Count);
         Assert.Equal(
             new[]
             {
@@ -38,6 +38,7 @@ public sealed class SeedContentTests
                 "engineering-manager",
                 "engineering-manager",
                 "engineering-manager",
+                "forward-deployed-ai-engineer",
                 "full-stack-product-engineer",
                 "ml-platform-engineer",
                 "ml-platform-engineer",
@@ -77,11 +78,12 @@ public sealed class SeedContentTests
             ["ml-platform-engineer"] = [0.30m, 0.30m, 0.15m, 0.05m, 0.20m],
             ["platform-sre-engineer"] = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m],
             ["security-engineer"] = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m],
+            ["forward-deployed-ai-engineer"] = [0.25m, 0.20m, 0.20m, 0.05m, 0.30m],
             ["data-scientist"] = [0.30m, 0.30m, 0.15m, 0.05m, 0.20m],
             ["full-stack-product-engineer"] = [0.25m, 0.25m, 0.15m, 0.05m, 0.30m],
         };
         // These profiles started on rubric version 2, so no version 1 rubric exists for them.
-        string[] firstVersionIsCurrent = ["full-stack-product-engineer", "data-scientist"];
+        string[] firstVersionIsCurrent = ["full-stack-product-engineer", "data-scientist", "forward-deployed-ai-engineer"];
         var currentKeys = currentWeights.Keys.Where(key => key != "dotnet-backend-engineer" && key != "ai-engineer").ToHashSet(StringComparer.Ordinal);
 
         foreach (var file in set.Files)
@@ -156,6 +158,10 @@ public sealed class SeedContentTests
         Assert.Equal(
             [new CodingCapability("python", "static-review", true, false)],
             Latest(set, "data-scientist").Content.CodingCapabilities);
+
+        Assert.Equal(
+            [new CodingCapability("python", "static-review", true, false)],
+            Latest(set, "forward-deployed-ai-engineer").Content.CodingCapabilities);
 
         Assert.Empty(Latest(set, "engineering-manager").Content.CodingCapabilities);
     }
