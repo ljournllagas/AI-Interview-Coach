@@ -503,7 +503,7 @@ export default function TourPlayer(props: {
 }): React.JSX.Element;
 ```
 
-- [ ] **Step 1: Write the failing tests.** Use fake timers. Mock `usePathname` and `useRouter`. Render the target elements and an `h1` in `#main-content`.
+- [x] **Step 1: Write the failing tests.** Use fake timers. Mock `usePathname` and `useRouter`. Render the target elements and an `h1` in `#main-content`.
 
 ```ts
 it("is_a_modal_dialog_named_product_tour_with_focus_on_the_continue_button")
@@ -522,8 +522,8 @@ it("announces_step_and_full_message_one_time_for_each_stop") // "Step 1 of 9", l
 it("returns_focus_to_the_continue_button_when_the_page_takes_it")
 ```
 
-- [ ] **Step 2: See them fail.** Run `rtk npx vitest run src/components/tour`. Expected: FAIL, `tour-player` cannot be resolved.
-- [ ] **Step 3: Implement.** Read the `hallmark` and `impeccable` skills before you style it.
+- [x] **Step 2: See them fail.** Run `rtk npx vitest run src/components/tour`. Expected: FAIL, `tour-player` cannot be resolved.
+- [x] **Step 3: Implement.** Read the `hallmark` and `impeccable` skills before you style it.
   - Use the Base UI dialog primitive with `modal="trap-focus"`, `aria-modal="true"`, and a popup that covers the viewport above all other layers (`z-[60]`). Set `initialFocus` to the continue button and `finalFocus` to `[data-tour="account-menu"]`.
   - Put one click handler on the popup. The continue button has no handler of its own, because its click bubbles to the popup. Clicks on "Skip" do not reach it. Prevent the default of `mousedown` on the popup, so focus stays on the button.
   - Prevent the default of each `keydown` event that has `repeat: true` for Enter, Space or Right Arrow. Otherwise the browser sends a click for each repeat.
@@ -533,8 +533,10 @@ it("returns_focus_to_the_continue_button_when_the_page_takes_it")
   - The typed text is `aria-hidden`. One separate live region holds `Step N of 9. <message>`.
   - The continue button uses `aria-disabled` while the page loads, so it keeps focus.
   - Open each page with `router.replace`, and only if the current path is different.
-- [ ] **Step 4: See them pass.** Run the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(tour): add the tour player (R37-R46, R50, R51)`.
+- [x] **Step 4: See them pass.** Run the same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat(tour): add the tour player (R37-R46, R50, R51)`.
+
+**Ruling:** one `requestAnimationFrame` loop reads the page state, measures the lit element and types the message. It replaces the separate resize, scroll and `ResizeObserver` listeners. It is less code, and it also follows CSS animations, which those listeners do not report.
 
 ### Task 10: Tour start, end and saved state
 

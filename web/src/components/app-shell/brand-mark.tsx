@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-function BrandTile({ size = "sm" }: { size?: "sm" | "md" }) {
+export function BrandTile({ size = "sm" }: { size?: "sm" | "md" }) {
   const md = size === "md";
 
   return (
