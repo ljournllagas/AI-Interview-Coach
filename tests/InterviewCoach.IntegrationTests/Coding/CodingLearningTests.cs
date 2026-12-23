@@ -248,7 +248,8 @@ public sealed class CodingLearningTests(ApiFactory factory)
                 "ONBOARDING_REQUIRED");
             await using (var check = Factory.CreateDbContextForUser(userId))
             {
-                Assert.Equal(0, await check.CodingAttempts.CountAsync(Ct));
+                // The query filter reads the ambient UserContext, not this context's user, so scope by user id explicitly.
+                Assert.Equal(0, await check.CodingAttempts.IgnoreQueryFilters().CountAsync(row => row.UserId == userId, Ct));
             }
         }
 
