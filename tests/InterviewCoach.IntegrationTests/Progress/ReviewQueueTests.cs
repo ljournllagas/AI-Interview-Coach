@@ -31,6 +31,10 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         [{"id":"q1","prompt":"Prompt one","options":["A","B"],"correctOptionIndex":0,"explanation":"Explanation one"},{"id":"q2","prompt":"Prompt two","options":["A","B"],"correctOptionIndex":0,"explanation":"Explanation two"},{"id":"q3","prompt":"Prompt three","options":["A","B"],"correctOptionIndex":0,"explanation":"Explanation three"},{"id":"q4","prompt":"Prompt four","options":["A","B"],"correctOptionIndex":0,"explanation":"Explanation four"}]
         """;
 
+    private const string ExplainBackJson = """
+        [{"id":"e1","prompt":"Explain caching","keyPoints":["Stores results","Cuts latency","Needs invalidation"],"modelAnswer":"Caching keeps results.","citations":[]},{"id":"e2","prompt":"Explain queues","keyPoints":["Buffers work","Decouples services"],"modelAnswer":"Queues buffer work.","citations":[]}]
+        """;
+
     private static readonly DateTimeOffset Base = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -41,6 +45,7 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM prep_bank_progress;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM glossary_term_progress;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM study_explain_back_attempts;", Ct);
     }
 
     public async ValueTask DisposeAsync()
@@ -49,6 +54,7 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM prep_bank_progress;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM glossary_term_progress;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM study_explain_back_attempts;", Ct);
     }
 
     [Fact]
@@ -1770,6 +1776,200 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         });
     }
 
+    [Fact]
+    public async Task Explain_back_weak_latest_attempt_is_due_immediately_with_content()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-explain-weak");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (workspaceId, lessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, Dotnet, "dotnet.async-concurrency", "Lesson EB", explainBackJson: ExplainBackJson);
+        await SeedExplainBackAttemptAsync(userId, lessonId, "e1", 1, 3, Base);
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(1, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(1, counts.GetProperty("explainBack").GetInt32());
+        Assert.Equal(1, counts.GetProperty("total").GetInt32());
+        var item = Assert.Single(queue.GetProperty("items").EnumerateArray());
+        Assert.Equal("explain_back", item.GetProperty("source").GetString());
+        Assert.Equal($"{lessonId:D}:e1", item.GetProperty("itemKey").GetString());
+        Assert.Equal("Lesson EB", item.GetProperty("title").GetString());
+        Assert.Equal("Key points missed in your latest explanation.", item.GetProperty("description").GetString());
+        Assert.Equal(Base, item.GetProperty("dueAt").GetDateTimeOffset());
+        Assert.Equal(workspaceId, item.GetProperty("studyWorkspaceId").GetGuid());
+        Assert.Equal(lessonId, item.GetProperty("studyLessonId").GetGuid());
+        Assert.Equal("e1", item.GetProperty("explainBackPromptId").GetString());
+        var content = item.GetProperty("explainBackContent");
+        Assert.Equal("Explain caching", content.GetProperty("prompt").GetString());
+        Assert.Equal(
+            ["Stores results", "Cuts latency", "Needs invalidation"],
+            content.GetProperty("keyPoints").EnumerateArray().Select(point => point.GetString()).ToList());
+        Assert.Equal("Caching keeps results.", content.GetProperty("modelAnswer").GetString());
+    }
+
+    [Fact]
+    public async Task Explain_back_strong_latest_attempt_is_not_due()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-explain-strong");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, Dotnet, "dotnet.async-concurrency", "Lesson EB", explainBackJson: ExplainBackJson);
+        await SeedExplainBackAttemptAsync(userId, lessonId, "e1", 1, 3, Base.AddMinutes(-1));
+        await SeedExplainBackAttemptAsync(userId, lessonId, "e1", 3, 3, Base);
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(0, queue.GetProperty("totalCount").GetInt32());
+        Assert.Equal(0, queue.GetProperty("counts").GetProperty("explainBack").GetInt32());
+        Assert.Empty(queue.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Explain_back_completion_suppresses_for_two_days_and_newer_weak_attempt_redues()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-explain-complete");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, Dotnet, "dotnet.async-concurrency", "Lesson EB", explainBackJson: ExplainBackJson);
+        await SeedExplainBackAttemptAsync(userId, lessonId, "e1", 1, 3, Base);
+        var key = $"{lessonId:D}:e1";
+
+        var completed = await CompleteAsync(client, token, "explain_back", key);
+        Assert.Equal("explain_back", completed.GetProperty("source").GetString());
+        Assert.Equal(key, completed.GetProperty("itemKey").GetString());
+        Assert.Equal(Base, completed.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), completed.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddHours(1);
+        var replay = await CompleteAsync(client, token, "explain_back", key);
+        Assert.Equal(Base, replay.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(2), replay.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = Base.AddDays(1);
+        Assert.Equal(0, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+
+        clock.Now = Base.AddDays(2);
+        var dueAgain = await GetReviewAsync(client);
+        Assert.Equal(1, dueAgain.GetProperty("totalCount").GetInt32());
+        var dueItem = Assert.Single(dueAgain.GetProperty("items").EnumerateArray());
+        Assert.Equal(key, dueItem.GetProperty("itemKey").GetString());
+
+        var recompleted = await CompleteAsync(client, token, "explain_back", key);
+        Assert.Equal(Base.AddDays(2), recompleted.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(Base.AddDays(4), recompleted.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        var newerWeakAt = Base.AddDays(2).AddMinutes(1);
+        clock.Now = newerWeakAt;
+        await SeedExplainBackAttemptAsync(userId, lessonId, "e1", 1, 3, newerWeakAt);
+        var reDue = await GetReviewAsync(client);
+        Assert.Equal(1, reDue.GetProperty("totalCount").GetInt32());
+        var reDueItem = Assert.Single(reDue.GetProperty("items").EnumerateArray());
+        Assert.Equal(key, reDueItem.GetProperty("itemKey").GetString());
+        Assert.Equal(newerWeakAt, reDueItem.GetProperty("dueAt").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task Explain_back_stale_prompts_are_skipped()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-explain-stale");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, Dotnet, "dotnet.async-concurrency", "Lesson EB", explainBackJson: ExplainBackJson);
+        await SeedExplainBackAttemptAsync(userId, lessonId, "e9", 1, 3, Base);
+        var (_, oneKeyLessonId) = await SeedWorkspaceAndLessonAsync(
+            userId,
+            Dotnet,
+            "dotnet.async-concurrency",
+            "Lesson one key",
+            explainBackJson: """
+                [{"id":"e1","prompt":"Explain one","keyPoints":["Only one"],"modelAnswer":"Answer.","citations":[]}]
+                """);
+        await SeedExplainBackAttemptAsync(userId, oneKeyLessonId, "e1", 1, 2, Base);
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(0, queue.GetProperty("totalCount").GetInt32());
+        Assert.Equal(0, queue.GetProperty("counts").GetProperty("explainBack").GetInt32());
+        Assert.Empty(queue.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Explain_back_completion_404s()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-explain-404");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(
+            userId,
+            Dotnet,
+            "dotnet.async-concurrency",
+            "Lesson EB",
+            explainBackJson: """
+                [{"id":"e1","prompt":"Explain caching","keyPoints":["A","B"],"modelAnswer":"M.","citations":[]},{"id":"e2","prompt":"Explain queues","keyPoints":["A","B"],"modelAnswer":"M.","citations":[]},{"id":"e3","prompt":"Explain one","keyPoints":["Only one"],"modelAnswer":"M.","citations":[]}]
+                """);
+        await SeedExplainBackAttemptAsync(userId, lessonId, "e1", 1, 2, Base);
+        await SeedExplainBackAttemptAsync(userId, lessonId, "e3", 1, 2, Base);
+        var (_, strongLessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, Dotnet, "dotnet.async-concurrency", "Lesson strong", explainBackJson: ExplainBackJson);
+        await SeedExplainBackAttemptAsync(userId, strongLessonId, "e1", 3, 3, Base);
+
+        await AssertNotFoundAsync(client, token, "explain_back", $"{Guid.NewGuid():D}:e1");
+        await AssertNotFoundAsync(client, token, "explain_back", $"{lessonId:D}:e9");
+        await AssertNotFoundAsync(client, token, "explain_back", $"{lessonId:D}:e3");
+        await AssertNotFoundAsync(client, token, "explain_back", $"{lessonId:D}:e2");
+        await AssertNotFoundAsync(client, token, "explain_back", $"{strongLessonId:D}:e1");
+
+        var invalidKey = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/api/v1/review/complete",
+            token,
+            new { source = "explain_back", itemKey = $"{lessonId:D}:q1" });
+        await AssertValidationErrorsAsync(invalidKey, ("itemKey", "Choose a review item."));
+    }
+
+    [Fact]
+    public async Task Explain_back_counts_and_cap_round_robin()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-explain-cap");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (_, quizLessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, Dotnet, "dotnet.async-concurrency", "Quiz lesson");
+        await SeedAttemptAsync(userId, quizLessonId, Base.AddHours(-1), AnswersJson("q1"));
+        for (var index = 0; index < 3; index++)
+        {
+            var (_, lessonId) = await SeedWorkspaceAndLessonAsync(
+                userId, Dotnet, "dotnet.async-concurrency", $"Lesson {index}", explainBackJson: ExplainBackJson);
+            await SeedExplainBackAttemptAsync(userId, lessonId, "e1", 1, 3, Base.AddHours(-1));
+            await SeedExplainBackAttemptAsync(userId, lessonId, "e2", 1, 2, Base.AddHours(-1));
+        }
+
+        var queue = await GetReviewAsync(client);
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(1, counts.GetProperty("quizMiss").GetInt32());
+        Assert.Equal(6, counts.GetProperty("explainBack").GetInt32());
+        Assert.Equal(7, counts.GetProperty("total").GetInt32());
+        Assert.Equal(7, queue.GetProperty("totalCount").GetInt32());
+        var items = queue.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(5, items.Count);
+        Assert.Equal("quiz_miss", items[0].GetProperty("source").GetString());
+    }
+
     private WebApplicationFactory<Program> HostWithClockAndDocumentFakes(TimeProvider clock) =>
         factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage())
             .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
@@ -2041,7 +2241,8 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         string? profileKey,
         string? competencyKey,
         string title,
-        string quizJson = DefaultQuizJson)
+        string quizJson = DefaultQuizJson,
+        string explainBackJson = "[]")
     {
         var workspaceId = Guid.NewGuid();
         var lessonId = Guid.NewGuid();
@@ -2072,12 +2273,38 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
                 LessonNumber = 1,
                 Title = title,
                 Quiz = quizJson,
+                ExplainBack = explainBackJson,
                 CreatedAt = Base,
                 UpdatedAt = Base,
             });
             await db.SaveChangesAsync(Ct);
         });
         return (workspaceId, lessonId);
+    }
+
+    private async Task SeedExplainBackAttemptAsync(
+        Guid userId,
+        Guid lessonId,
+        string promptId,
+        int checkedCount,
+        int keyPointCount,
+        DateTimeOffset createdAt)
+    {
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.StudyExplainBackAttempts.Add(new StudyExplainBackAttempt
+            {
+                Id = Guid.NewGuid(),
+                StudyLessonId = lessonId,
+                PromptId = promptId,
+                Explanation = "Explanation",
+                CheckedKeyPoints = "[]",
+                CheckedCount = checkedCount,
+                KeyPointCount = keyPointCount,
+                CreatedAt = createdAt,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
     }
 
     private async Task SeedAttemptAsync(
