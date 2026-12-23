@@ -357,6 +357,8 @@ SET theme_preference = 'system',
     voice_consent_at = NULL,
     voice_consent_version = NULL,
     voice_consent_withdrawn_at = NULL,
+    tour_seen_at = NULL,
+    whats_new_seen_id = NULL,
     updated_at = now()
 WHERE user_id = ${user};
 

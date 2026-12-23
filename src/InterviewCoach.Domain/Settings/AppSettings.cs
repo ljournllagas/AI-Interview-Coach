@@ -24,5 +24,9 @@ public sealed class AppSettings : IUserOwned
 
     public int DefaultDurationMinutes { get; set; } = 30;
 
+    public DateTimeOffset? TourSeenAt { get; set; }
+
+    public string? WhatsNewSeenId { get; set; }
+
     public DateTimeOffset UpdatedAt { get; set; }
 }

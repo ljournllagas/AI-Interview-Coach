@@ -216,6 +216,8 @@ public sealed class DeletionService(
         settings.VoiceConsentAt = null;
         settings.VoiceConsentVersion = null;
         settings.VoiceConsentWithdrawnAt = null;
+        settings.TourSeenAt = null;
+        settings.WhatsNewSeenId = null;
         settings.UpdatedAt = now;
 
         var user = await db.Users.FirstAsync(row => row.Id == userId, ct);

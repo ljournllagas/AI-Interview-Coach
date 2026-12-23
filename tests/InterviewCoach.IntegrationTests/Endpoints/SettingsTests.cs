@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Endpoints;
 
@@ -53,6 +54,32 @@ public sealed class SettingsTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Export_includes_tour_and_whats_new_state()
+    {
+        await SetSeenStateAsync(DateTimeOffset.UtcNow, "2026-12-product-tour");
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+
+        var export = await ReadJson(
+            await client.GetAsync("/api/v1/account/export", TestContext.Current.CancellationToken));
+
+        var settings = export.GetProperty("settings");
+        Assert.Equal("2026-12-product-tour", settings.GetProperty("whatsNewSeenId").GetString());
+        Assert.Equal(JsonValueKind.String, settings.GetProperty("tourSeenAt").ValueKind);
+        await SetSeenStateAsync(null, null);
+    }
+
+    private async Task SetSeenStateAsync(DateTimeOffset? tourSeenAt, string? whatsNewSeenId)
+    {
+        await using var db = factory.CreateDbContext();
+        var settings = await db.AppSettings.SingleAsync(TestContext.Current.CancellationToken);
+        settings.TourSeenAt = tourSeenAt;
+        settings.WhatsNewSeenId = whatsNewSeenId;
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
     private static HttpClient Client(WebApplicationFactory<Program> host) =>

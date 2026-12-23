@@ -146,6 +146,8 @@ CREATE TABLE app_settings (
     voice_consent_at timestamp with time zone,
     voice_consent_version character varying(40),
     voice_consent_withdrawn_at timestamp with time zone,
+    tour_seen_at timestamp with time zone,
+    whats_new_seen_id character varying(40),
     monthly_budget_php numeric(10,2) NOT NULL DEFAULT 1000.0,
     default_duration_minutes integer NOT NULL DEFAULT 30,
     updated_at timestamp with time zone NOT NULL,

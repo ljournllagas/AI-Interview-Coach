@@ -2682,6 +2682,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("system")
                         .HasColumnName("theme_preference");
 
+                    b.Property<DateTimeOffset?>("TourSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tour_seen_at");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -2698,6 +2702,11 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("VoiceConsentWithdrawnAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("voice_consent_withdrawn_at");
+
+                    b.Property<string>("WhatsNewSeenId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("whats_new_seen_id");
 
                     b.HasKey("UserId")
                         .HasName("pk_app_settings");

@@ -280,6 +280,8 @@ public sealed class AccountExportService(
                 settings.VoiceConsentAt,
                 settings.VoiceConsentVersion,
                 settings.VoiceConsentWithdrawnAt,
+                settings.TourSeenAt,
+                settings.WhatsNewSeenId,
                 settings.UpdatedAt,
             },
             careerProfileSelections = selections,

@@ -120,6 +120,8 @@ Assert.Equal(JsonValueKind.String, settings.GetProperty("tourSeenAt").ValueKind)
 
 The spec section "Rollback" covers a rollback: the previous API version ignores the columns.
 
+**Ruling:** `scripts/replay-tombstones.mjs` and its test also reset both columns — the script repeats "Delete all data" after a backup restore, so R18 applies there too.
+
 ### Task 3: Settings and bootstrap contract
 
 **Covers:** R15, R16, R17
