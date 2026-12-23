@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import { searchContent } from "@/lib/search/client";
 import { notifySearchNavigation } from "@/lib/search/navigation";
 import {
@@ -552,11 +553,11 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                             )}
                           >
                             <span className="font-medium break-words text-text-primary">
-                              {option.item.title}
+                              {renderInlineCode(option.item.title)}
                             </span>
                             {option.item.snippet && option.item.snippet !== option.item.title && (
                               <span className="text-sm break-words text-text-secondary">
-                                {option.item.snippet}
+                                {renderInlineCode(option.item.snippet)}
                               </span>
                             )}
                             <OptionBadges item={option.item} />

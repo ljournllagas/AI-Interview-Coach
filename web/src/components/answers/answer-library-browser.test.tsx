@@ -732,7 +732,12 @@ describe("AnswerLibraryBrowser cards", () => {
       "/coding?challenge=top-k-tokens#challenge-top-k-tokens",
     );
 
-    const coachPrepCard = cardFor("Coach question with `beta` literal");
+    const coachPrepCode = screen.getByText("beta", { selector: "code" });
+    expect(coachPrepCode.className).toContain("font-mono");
+    const coachPrepTitle = coachPrepCode.closest("p");
+    expect(coachPrepTitle?.textContent).toBe("Coach question with beta literal");
+    expect(coachPrepTitle?.textContent).not.toContain("`");
+    const coachPrepCard = coachPrepTitle?.closest('[data-slot="card"]') as HTMLElement;
     expect(
       within(coachPrepCard).getByText(
         `AI feedback (Prep Bank) · .NET Backend Engineer · C# type system and language features · Evaluated ${formatManilaDate("2026-12-16T09:00:00Z")}`,
@@ -743,8 +748,9 @@ describe("AnswerLibraryBrowser cards", () => {
       within(coachPrepCard).getByText("Stronger answer: Improved coach answer."),
     ).toBeTruthy();
     const coachPrepLink = within(coachPrepCard).getByRole("link", {
-      name: "Open AI feedback: Coach question with `beta` literal",
+      name: "Open AI feedback: Coach question with beta literal",
     });
+    expect(list.textContent).not.toContain("`");
     expect(coachPrepLink.textContent).toBe("Open AI feedback");
     expectActionLink(
       coachPrepLink,

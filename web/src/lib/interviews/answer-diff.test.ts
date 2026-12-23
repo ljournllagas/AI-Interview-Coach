@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { diffAnswer } from "./answer-diff";
+import { additionsRepeatStrongerAnswer, diffAnswer } from "./answer-diff";
 
 describe("diffAnswer", () => {
   it("returns_null_for_missing_blank_or_non_string_inputs", () => {
@@ -138,6 +138,16 @@ describe("diffAnswer", () => {
       additions: ["A."],
       counts: { added: 1, removed: 1, changed: 0 },
     });
+  });
+
+  it("detects_when_added_points_cover_the_whole_stronger_answer_with_collapsed_whitespace", () => {
+    expect(additionsRepeatStrongerAnswer("  New   answer.\n", ["New answer."])).toBe(true);
+    expect(additionsRepeatStrongerAnswer("New answer. More.", ["New answer.", "More."])).toBe(
+      true,
+    );
+    expect(additionsRepeatStrongerAnswer("Keep. New answer.", ["New answer."])).toBe(false);
+    expect(additionsRepeatStrongerAnswer("New answer.", [])).toBe(false);
+    expect(additionsRepeatStrongerAnswer(null, ["New answer."])).toBe(false);
   });
 
   it("stays_content_agnostic_for_punctuation_only_stronger_text", () => {

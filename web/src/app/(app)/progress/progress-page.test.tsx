@@ -1079,8 +1079,11 @@ describe("ProgressPage", () => {
     expect(unlock.every((link) => link.getAttribute("href") === "/settings#gemini-key")).toBe(
       true,
     );
-    expect(screen.getByText(/AI practice is off in limited mode/)).toBeTruthy();
-    expect(screen.getByText(/Interview Drills and Study stay available/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Practice questions" }).getAttribute("href"),
+    ).toBe(
+      "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=ai.retrieval-search",
+    );
     expect(screen.getByRole("region", { name: "Learning activity" })).toBeTruthy();
   });
 

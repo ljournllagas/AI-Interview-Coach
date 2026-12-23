@@ -9,6 +9,7 @@ import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailabl
 import { CodeEditor } from "@/components/interviews/code-editor";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
@@ -349,8 +350,10 @@ export function CodingLab({
   const [compareOpen, setCompareOpen] = useState<Record<string, boolean>>({});
   const [runningKey, setRunningKey] = useState<string | null>(null);
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
-  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const { aiAccess, aiConsentState, refreshAiAccess } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
+  const blockers = aiAccessBlockers(aiAccess, aiConsentState);
+  const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
   const runningRef = useRef(false);
   const feedbackRef = useRef(false);
   const activeKeyRef = useRef<string | null>(null);
@@ -674,7 +677,9 @@ export function CodingLab({
                   Coding Lab covers the technical tracks with verified coding challenges. Switch
                   to a technical track above, or{" "}
                   {aiBlocked
-                    ? `add a Gemini API key to practice ${selectedProfileName} scenarios in an interview.`
+                    ? blockers.needsKey
+                      ? `add a Gemini API key to practice ${selectedProfileName} scenarios in an interview.`
+                      : `review AI consent to practice ${selectedProfileName} scenarios in an interview.`
                     : `practice ${selectedProfileName} scenarios in an interview.`}
                 </p>
               </div>
@@ -682,7 +687,7 @@ export function CodingLab({
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <LinkButton
                 href={`/drills?profile=${encodeURIComponent(profileFilter)}`}
-                variant="outline"
+                variant={aiBlocked ? "default" : "outline"}
                 size="sm"
                 className="w-fit"
               >
@@ -692,14 +697,18 @@ export function CodingLab({
               <LinkButton
                 href={
                   aiBlocked
-                    ? "/settings#gemini-key"
+                    ? unlockHref
                     : `/interviews/new?profile=${encodeURIComponent(profileFilter)}`
                 }
-                variant="default"
+                variant={aiBlocked ? "outline" : "default"}
                 size="sm"
                 className="w-fit"
               >
-                {aiBlocked ? "Add Gemini API key to practice" : "Practice in an interview"}
+                {aiBlocked
+                  ? blockers.needsKey
+                    ? "Add Gemini API key to practice"
+                    : "Review AI consent to practice"
+                  : "Practice in an interview"}
               </LinkButton>
             </div>
           </CardContent>
@@ -959,8 +968,9 @@ export function CodingLab({
                                 id={`coding-feedback-key-reason-${challenge.key}`}
                                 className="mt-1.5 text-sm text-text-secondary"
                               >
-                                Get feedback needs your own Gemini API key. Add one in Settings to
-                                use AI feedback.
+                                {blockers.needsKey
+                                  ? "Get feedback needs your own Gemini API key. Add one in Settings to use AI feedback."
+                                  : "Get feedback needs your AI consent. Review AI consent in Settings to use AI feedback."}
                               </p>
                             )}
                             <p className="mt-1.5 text-sm text-text-muted">

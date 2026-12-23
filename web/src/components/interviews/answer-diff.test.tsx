@@ -112,6 +112,19 @@ describe("AnswerDiffView", () => {
     expect(within(changes).queryByText("Removed")).toBeNull();
   });
 
+  it("renders_nothing_when_added_points_are_the_whole_stronger_answer", () => {
+    const { container, unmount } = render(
+      <AnswerDiffView original="Old answer." stronger="New   answer.\n" />,
+    );
+    expect(container.firstChild).toBeNull();
+    unmount();
+
+    const multi = render(
+      <AnswerDiffView original="Old answer." stronger="New answer. More detail." />,
+    );
+    expect(multi.container.firstChild).toBeNull();
+  });
+
   it("renders_nothing_for_identical_blank_missing_or_over_limit_answers", () => {
     const cases = [
       <AnswerDiffView key="same" original="Same." stronger="Same." />,
@@ -130,8 +143,8 @@ describe("AnswerDiffView", () => {
   it("renders_literal_markup_as_text_without_injecting_elements", () => {
     const { container } = render(
       <AnswerDiffView
-        original="<script>alert(1)</script>."
-        stronger="<img src=x onerror=alert(1)>."
+        original="Shared. <script>alert(1)</script>."
+        stronger="Shared. <img src=x onerror=alert(1)>."
       />,
     );
 

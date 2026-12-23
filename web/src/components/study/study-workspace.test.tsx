@@ -610,6 +610,9 @@ describe("StudyWorkspace", () => {
       ).open,
     ).toBe(true);
     await waitFor(() =>
+      expect(document.activeElement?.id).toBe("study-lesson-lesson-2"),
+    );
+    await waitFor(() =>
       expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/study-workspaces/ws-1"),
     );
   });
@@ -994,6 +997,8 @@ describe("StudyWorkspace", () => {
           lessons: [
             { ...base, id: "lesson-1", lessonNumber: 1, title: "First lesson" },
             { ...base, id: "lesson-2", lessonNumber: 2, title: "Second lesson" },
+            { ...base, id: "lesson-3", lessonNumber: 3, title: "Third lesson" },
+            { ...base, id: "lesson-4", lessonNumber: 4, title: "Fourth lesson" },
           ],
         })}
         aiConsentState="current"
@@ -1131,8 +1136,20 @@ describe("StudyWorkspace", () => {
   });
 
   it("shows a lesson outline with completion, quiz summary and synchronous jump focus", () => {
+    const base = workspace().lessons[0];
     render(
-      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [
+            base,
+            { ...base, id: "lesson-2", lessonNumber: 2, title: "Second lesson" },
+            { ...base, id: "lesson-3", lessonNumber: 3, title: "Third lesson" },
+            { ...base, id: "lesson-4", lessonNumber: 4, title: "Fourth lesson" },
+          ],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
     );
 
     const outline = screen.getByRole("navigation", { name: "Lesson outline" });
@@ -1144,8 +1161,8 @@ describe("StudyWorkspace", () => {
     expect(link.className).toContain("min-w-0");
     expect(link.className).toContain("break-words");
     expect(link.className).toContain("focus-visible:ring-2");
-    expect(within(outline).getByText("Not completed")).toBeTruthy();
-    expect(within(outline).getByText("Quiz not attempted")).toBeTruthy();
+    expect(within(outline).getAllByText("Not completed")).toHaveLength(4);
+    expect(within(outline).getAllByText("Quiz not attempted")).toHaveLength(4);
 
     const target = document.getElementById("study-lesson-lesson-1")!;
     expect(target.tagName).toBe("LI");
@@ -1158,6 +1175,11 @@ describe("StudyWorkspace", () => {
 
   it("summarizes completion and quiz results in the lesson outline", () => {
     const lesson = workspace().lessons[0];
+    const extraLessons = [
+      { ...lesson, id: "lesson-2", lessonNumber: 2, title: "Second lesson" },
+      { ...lesson, id: "lesson-3", lessonNumber: 3, title: "Third lesson" },
+      { ...lesson, id: "lesson-4", lessonNumber: 4, title: "Fourth lesson" },
+    ];
     render(
       <StudyWorkspace
         initial={workspace({
@@ -1174,6 +1196,7 @@ describe("StudyWorkspace", () => {
                 missedQuestionIds: ["q2"],
               },
             },
+            ...extraLessons,
           ],
         })}
         aiConsentState="current"
@@ -1181,21 +1204,25 @@ describe("StudyWorkspace", () => {
       />,
     );
     const outline = screen.getByRole("navigation", { name: "Lesson outline" });
-    expect(within(outline).getByText("Completed")).toBeTruthy();
+    expect(within(outline).getAllByText("Completed")).toHaveLength(1);
+    expect(within(outline).getAllByText("Not completed")).toHaveLength(3);
     expect(within(outline).getByText("Latest quiz: 1/2")).toBeTruthy();
 
     cleanup();
     render(
       <StudyWorkspace
         initial={workspace({
-          lessons: [{ ...lesson, attemptCount: 2, latestAttempt: null }],
+          lessons: [
+            { ...lesson, attemptCount: 2, latestAttempt: null },
+            ...extraLessons,
+          ],
         })}
         aiConsentState="current"
         budgetExhausted={false}
       />,
     );
     const attemptedOutline = screen.getByRole("navigation", { name: "Lesson outline" });
-    expect(within(attemptedOutline).getByText("Not completed")).toBeTruthy();
+    expect(within(attemptedOutline).getAllByText("Not completed")).toHaveLength(4);
     expect(within(attemptedOutline).getByText("Quiz attempts: 2")).toBeTruthy();
   });
 
@@ -1210,8 +1237,91 @@ describe("StudyWorkspace", () => {
     expect(screen.queryByRole("navigation", { name: "Lesson outline" })).toBeNull();
   });
 
+  it("shows the lesson outline only for four or more lessons", () => {
+    const base = workspace().lessons[0];
+    const lessons = [1, 2, 3].map((number) => ({
+      ...base,
+      id: `lesson-${number}`,
+      lessonNumber: number,
+      title: `Lesson number ${number}`,
+    }));
+    const { unmount } = render(
+      <StudyWorkspace
+        initial={workspace({ lessons })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    expect(screen.queryByRole("navigation", { name: "Lesson outline" })).toBeNull();
+    unmount();
+
+    render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [...lessons, { ...base, id: "lesson-4", lessonNumber: 4, title: "Lesson 4" }],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    expect(screen.getByRole("navigation", { name: "Lesson outline" })).toBeTruthy();
+  });
+
+  it("places lessons before lesson generation controls and keeps next lesson outline until all complete", () => {
+    const base = workspace().lessons[0];
+    const { unmount } = render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const lessonHeading = screen.getByRole("heading", { name: "Lesson 1: Delivery semantics" });
+    const generateNext = screen.getByRole("button", { name: "Generate next lesson" });
+    const styleSelect = screen.getByLabelText("Lesson style");
+    expect(
+      lessonHeading.compareDocumentPosition(generateNext) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      lessonHeading.compareDocumentPosition(styleSelect) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(generateNext.classList.contains("bg-primary")).toBe(false);
+    expect(generateNext.classList.contains("border-border-control")).toBe(true);
+    unmount();
+
+    render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [{ ...base, completedAt: "2026-12-21T00:00:00Z" }],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    const completeNext = screen.getByRole("button", { name: "Generate next lesson" });
+    expect(completeNext.classList.contains("bg-primary")).toBe(true);
+  });
+
+  it("keeps generation controls first and primary when there is no lesson yet", () => {
+    render(
+      <StudyWorkspace
+        initial={workspace({ lessons: [] })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    const generate = screen.getByRole("button", { name: "Generate lesson" });
+    const empty = screen.getByText("No lessons yet. Add a resource, then generate your first lesson.");
+    expect(generate.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(generate.classList.contains("bg-primary")).toBe(true);
+    expect(screen.queryByRole("navigation", { name: "Lesson outline" })).toBeNull();
+  });
+
   it("updates the lesson outline after completing a lesson and reloading quiz attempts", async () => {
     const lesson = workspace().lessons[0];
+    const extraLessons = [
+      { ...lesson, id: "lesson-2", lessonNumber: 2, title: "Second lesson" },
+      { ...lesson, id: "lesson-3", lessonNumber: 3, title: "Third lesson" },
+      { ...lesson, id: "lesson-4", lessonNumber: 4, title: "Fourth lesson" },
+    ];
     const completedLesson = { ...lesson, completedAt: "2026-12-21T00:00:00Z" };
     const attempt = {
       id: "attempt-1",
@@ -1250,6 +1360,7 @@ describe("StudyWorkspace", () => {
             missedQuestionIds: ["q2"],
           },
         },
+        ...extraLessons,
       ],
     });
     apiFetchMock
@@ -1257,24 +1368,30 @@ describe("StudyWorkspace", () => {
       .mockResolvedValueOnce(attempt)
       .mockResolvedValueOnce(withAttempt);
     render(
-      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+      <StudyWorkspace
+        initial={workspace({ lessons: [lesson, ...extraLessons] })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
     );
 
     const lessonDetails = screen
       .getByRole("heading", { name: "Lesson 1: Delivery semantics" })
       .closest("details") as HTMLDetailsElement;
+    const firstLesson = lessonDetails.closest("li") as HTMLElement;
     expect(lessonDetails.open).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Mark lesson complete" }));
+    fireEvent.click(
+      within(firstLesson).getByRole("button", { name: "Mark lesson complete" }),
+    );
     await waitFor(() => {
       const outline = screen.getByRole("navigation", { name: "Lesson outline" });
-      expect(within(outline).getByText("Completed")).toBeTruthy();
+      expect(within(outline).getAllByText("Completed")).toHaveLength(1);
     });
     expect(lessonDetails.open).toBe(true);
 
-    const lessons = within(screen.getByRole("region", { name: "Lessons" }));
-    fireEvent.click(lessons.getByLabelText("Duplicates"));
-    fireEvent.click(lessons.getByLabelText("Timestamp"));
-    fireEvent.click(lessons.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(within(firstLesson).getByLabelText("Duplicates"));
+    fireEvent.click(within(firstLesson).getByLabelText("Timestamp"));
+    fireEvent.click(within(firstLesson).getByRole("button", { name: "Finish quiz" }));
     await waitFor(() => {
       const outline = screen.getByRole("navigation", { name: "Lesson outline" });
       expect(within(outline).getByText("Latest quiz: 1/2")).toBeTruthy();

@@ -1,5 +1,7 @@
 import type { GlossaryEntryView, GlossaryLevel } from "./types";
 
+export { stripInlineCodeDelimiters } from "./inline-code";
+
 export const glossaryAllOption = "all";
 
 type GlossaryFilters = {
@@ -29,10 +31,6 @@ export type GlossaryLetterGroup = {
 
 function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
-}
-
-export function stripInlineCodeDelimiters(text: string): string {
-  return text.replace(/`/g, "");
 }
 
 export function glossaryLevelLabel(level: GlossaryLevel): string {

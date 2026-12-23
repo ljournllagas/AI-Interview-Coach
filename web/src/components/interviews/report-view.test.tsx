@@ -415,9 +415,14 @@ describe("ReportView", () => {
   });
 
   it("renders_stronger_answer_diff_when_original_answer_differs", () => {
-    renderReport(report(), {
-      turns: [turn({ answer: "I chose a read replica for reporting reads." })],
-    });
+    renderReport(
+      report({
+        evaluations: [evaluation({ improvedAnswer: "Mention the read replica lag. Keep this." })],
+      }),
+      {
+        turns: [turn({ answer: "I chose a read replica for reporting reads. Keep this." })],
+      },
+    );
 
     expect(
       screen.getByRole("region", { name: "What the stronger answer adds" }),
@@ -442,6 +447,19 @@ describe("ReportView", () => {
     expect(screen.getByRole("heading", { name: "Stronger answer" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What worked" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What to improve" })).toBeTruthy();
+  });
+
+  it("omits_answer_diff_when_added_points_are_the_whole_stronger_answer", () => {
+    renderReport(report(), {
+      turns: [turn({ answer: "I chose a read replica for reporting reads." })],
+    });
+
+    expect(
+      screen.queryByRole("region", { name: "What the stronger answer adds" }),
+    ).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What the stronger answer adds" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Added points" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Stronger answer" })).toBeTruthy();
   });
 
   it("omits_answer_diff_for_punctuation_only_missing_or_identical_improved_answers", () => {
@@ -1173,11 +1191,18 @@ describe("ReportView", () => {
     expect(section?.textContent).toContain(
       "Copying this prompt shares the included interview topics and report evidence with another AI.",
     );
-    const preview = section?.querySelector<HTMLPreElement>("pre");
+    const details = section?.querySelector("details") as HTMLDetailsElement;
+    expect(details).toBeTruthy();
+    expect(details.open).toBe(false);
+    expect(within(details).getByText("Show study prompt")).toBeTruthy();
+    expect(details.querySelector(".lucide-chevron-right")).toBeTruthy();
+    const preview = details.querySelector<HTMLPreElement>("pre");
     expect(preview?.getAttribute("aria-label")).toBe("Study prompt preview");
     expect(preview?.textContent).toContain("# Interview study prompt");
     expect(preview?.textContent).toContain("ASD-STE100 Simplified Technical English");
-    expect(screen.getByRole("button", { name: "Copy prompt" })).toBeTruthy();
+    const copy = screen.getByRole("button", { name: "Copy prompt" });
+    expect(copy.className.split(/\s+/)).toContain("border-border-control");
+    expect(copy.className.split(/\s+/)).not.toContain("bg-primary");
     expect(screen.getByRole("button", { name: "Download .md" })).toBeTruthy();
   });
 
@@ -1239,13 +1264,16 @@ describe("ReportView", () => {
       configurable: true,
       value: undefined,
     });
-    renderReport(report());
+    const { container } = renderReport(report());
+    const details = container.querySelector("#report-study details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Copy prompt" }));
 
     expect(
       await screen.findByText("Could not copy. Select the prompt below and copy it manually."),
     ).toBeTruthy();
+    expect(details.open).toBe(true);
   });
 
   it("downloads_the_study_prompt_as_markdown", async () => {

@@ -118,6 +118,26 @@ describe("GlossaryBrowser rendering and filters", () => {
       ["glossary-letter-A", "A"],
       ["glossary-letter-B", "B"],
     ]);
+    for (const heading of headings) {
+      expect(heading.className).toContain("scroll-mt-36");
+    }
+    const letters = screen.getByRole("navigation", { name: "Glossary letters" });
+    expect(letters.className.split(/\s+/)).toContain("flex-wrap");
+    const letterLinks = within(letters).getAllByRole("link");
+    expect(
+      letterLinks.map((link) => [
+        link.getAttribute("href"),
+        link.getAttribute("aria-label"),
+        link.textContent,
+      ]),
+    ).toEqual([
+      ["#glossary-letter-A", "Jump to A", "A"],
+      ["#glossary-letter-B", "Jump to B", "B"],
+    ]);
+    for (const link of letterLinks) {
+      expect(link.className.split(/\s+/)).toContain("min-h-11");
+      expect(link.className.split(/\s+/)).toContain("min-w-11");
+    }
     const sourceArticle = container.querySelector("#source-entry") as HTMLElement;
     expect(sourceArticle.getAttribute("aria-labelledby")).toBe("glossary-term-source-entry");
     expect(sourceArticle.getAttribute("tabindex")).toBe("-1");
@@ -164,6 +184,9 @@ describe("GlossaryBrowser rendering and filters", () => {
     const questionLink = within(seniorItem).getByRole("link", { name: "Second List<T> question?" });
     expect(questionLink.getAttribute("href")).toBe("/drills?q=q-two#prep-bank");
     expect(questionLink.className).toContain("min-w-11");
+    expect([...questionLink.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "List<T>",
+    ]);
     expect(seniorItem.textContent).not.toContain("`");
 
     const targetArticle = container.querySelector("#target-entry") as HTMLElement;
@@ -286,6 +309,15 @@ describe("GlossaryBrowser rendering and filters", () => {
     expect(screen.queryByRole("heading", { level: 3, name: "Alpha Source" })).toBeNull();
   });
 
+  it("puts the letter navigation inside the glossary view only when more than one letter is visible", () => {
+    render(
+      <GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />,
+    );
+    expect(screen.getByRole("navigation", { name: "Glossary letters" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search glossary"), { target: { value: "alpha" } });
+    expect(screen.queryByRole("navigation", { name: "Glossary letters" })).toBeNull();
+  });
+
   it("renders exactly one Clear filters button in the controls row and resets all filters", () => {
     render(<GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />);
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
@@ -321,6 +353,13 @@ describe("GlossaryBrowser rendering and filters", () => {
     expect(grid?.contains(profile)).toBe(true);
     expect(grid?.contains(competency)).toBe(true);
     expect(grid?.contains(clear)).toBe(true);
+  });
+
+  it("hides the letter links when only one letter is shown", () => {
+    render(
+      <GlossaryBrowser initialEntries={[source]} loadFailed={false} initialQuery="" />,
+    );
+    expect(screen.queryByRole("navigation", { name: "Glossary letters" })).toBeNull();
   });
 
   it("shows the empty catalog copy when there are no entries", () => {
@@ -426,6 +465,19 @@ describe("GlossaryBrowser hash targeting", () => {
     expect(window.location.pathname + window.location.search + window.location.hash).toBe(
       "/glossary#target-entry",
     );
+  });
+
+  it("ignores a letter hash without changing filters or the URL", () => {
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    window.history.replaceState(null, "", "/glossary?q=alpha#glossary-letter-B");
+    replaceState.mockClear();
+    render(
+      <GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="alpha" />,
+    );
+
+    expect(replaceState).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Search glossary") as HTMLInputElement).value).toBe("alpha");
+    expect(window.location.hash).toBe("#glossary-letter-B");
   });
 
   it("clears a default profile filter for a hash target that belongs to another profile", () => {

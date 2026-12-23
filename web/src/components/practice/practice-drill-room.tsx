@@ -16,6 +16,7 @@ import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import type {
   PracticeDrillDimension,
   PracticeDrillEvaluation,
@@ -251,7 +252,9 @@ export function PracticeDrillRoom({
         <>
           <Card>
             <CardContent className="pt-5">
-              <p className="text-base leading-relaxed text-pretty text-text-primary">{drill.question}</p>
+              <p className="text-base leading-relaxed text-pretty text-text-primary">
+                {renderInlineCode(drill.question)}
+              </p>
             </CardContent>
           </Card>
 

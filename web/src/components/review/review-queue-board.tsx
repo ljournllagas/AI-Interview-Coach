@@ -9,6 +9,10 @@ import { apiFetch } from "@/lib/api/client";
 import type { LearningLevel } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import {
+  renderInlineCode,
+  stripInlineCodeDelimiters,
+} from "@/lib/glossary/inline-code";
+import {
   formatReviewBreakdown,
   formatReviewDueLabel,
   formatReviewEmptyCopy,
@@ -28,7 +32,7 @@ function itemId(item: ReviewItemView): string {
 
 function itemAriaSuffix(item: ReviewItemView): string {
   const identifier = item.quizQuestionId ?? item.explainBackPromptId;
-  const base = identifier ? `${item.title} ${identifier}` : item.title;
+  const base = stripInlineCodeDelimiters(identifier ? `${item.title} ${identifier}` : item.title);
   return item.source === "practice_drill" ? `${base} ${formatReviewDueLabel(item)}` : base;
 }
 
@@ -283,10 +287,10 @@ export function ReviewQueueBoard({
                       tabIndex={-1}
                       className="rounded-field font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
-                      {item.title}
+                      {renderInlineCode(item.title)}
                     </h2>
                     <p className="text-sm leading-relaxed text-text-secondary">
-                      {item.description}
+                      {renderInlineCode(item.description)}
                     </p>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
                       <span className="rounded-full border border-border bg-background px-2 py-0.5 font-medium text-text-secondary">

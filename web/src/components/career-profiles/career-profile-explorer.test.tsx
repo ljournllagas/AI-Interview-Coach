@@ -353,13 +353,17 @@ describe("CareerProfileExplorer", () => {
     expect(screen.getByText(/Version 2 · Rubric 1 · Published/)).toBeTruthy();
     expect(screen.getByText(new RegExp(formatManilaDate(detail.publishedAt)))).toBeTruthy();
 
-    expect(screen.getByRole("link", { name: "Start interview" }).getAttribute("href")).toBe(
+    const startInterview = screen.getByRole("link", { name: "Start interview" });
+    expect(startInterview.getAttribute("href")).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=mid",
     );
-    expect(screen.getByRole("link", { name: "Interview Drills" }).getAttribute("href")).toBe(
-      "/drills?profile=dotnet-backend-engineer",
-    );
-    expect(screen.getByRole("link", { name: "Interview Drills" }).className).toContain("bg-surface");
+    expect(startInterview.className.split(/\s+/)).toContain("bg-primary");
+    const drills = screen.getByRole("link", { name: "Interview Drills" });
+    expect(drills.getAttribute("href")).toBe("/drills?profile=dotnet-backend-engineer");
+    expect(drills.className).toContain("bg-surface");
+    expect(
+      startInterview.compareDocumentPosition(drills) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "View progress" }).getAttribute("href")).toBe(
       "/progress?profile=dotnet-backend-engineer",
     );
@@ -382,20 +386,65 @@ describe("CareerProfileExplorer", () => {
     }
   });
 
-  it("replaces the solid Start interview CTA with the key unlock for limited users", () => {
+  it("makes Interview Drills the solid primary and the key link outline for limited users", () => {
     renderExplorerLimited();
 
     expect(screen.queryByRole("link", { name: "Start interview" })).toBeNull();
     const unlock = screen.getByRole("link", { name: "Add Gemini API key" });
     expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
-    expect(unlock.className.split(/\s+/)).toContain("bg-primary");
-    expect(screen.getByRole("link", { name: "Interview Drills" }).getAttribute("href")).toBe(
-      "/drills?profile=dotnet-backend-engineer",
-    );
+    expect(unlock.className.split(/\s+/)).toContain("bg-surface");
+    expect(unlock.className.split(/\s+/)).not.toContain("bg-primary");
+    const drills = screen.getByRole("link", { name: "Interview Drills" });
+    expect(drills.getAttribute("href")).toBe("/drills?profile=dotnet-backend-engineer");
+    expect(drills.className.split(/\s+/)).toContain("bg-primary");
+    expect(
+      drills.compareDocumentPosition(unlock) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     const solid = [...document.querySelectorAll("a[data-slot='button'], button[data-slot='button']")].filter(
       (element) => element.classList.contains("bg-primary"),
     );
     expect(solid).toHaveLength(1);
+    expect(solid[0].textContent).toContain("Interview Drills");
+  });
+
+  it("offers Review AI consent when only consent blocks AI", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "active",
+          keySource: "personal",
+          maskedKey: "••••••••1234",
+          tier: "paid",
+          limitedMode: false,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="never"
+      >
+        <CareerProfileExplorer
+          profiles={profiles}
+          primaryProfileKey="dotnet-backend-engineer"
+          selectedProfileKeys={["dotnet-backend-engineer"]}
+          selectedProfile={profiles[0]}
+          detail={detail}
+          competencies={competencies}
+          skillsProgress={skillsProgress}
+          selectedLevel="mid"
+          codingChallenges={[]}
+          rubricStudy={null}
+        />
+      </AiAccessProvider>,
+    );
+
+    const consent = screen.getByRole("link", { name: "Review AI consent" });
+    expect(consent.getAttribute("href")).toBe("/settings#privacy");
+    expect(consent.className.split(/\s+/)).toContain("bg-surface");
+    expect(consent.className.split(/\s+/)).not.toContain("bg-primary");
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
+    const drills = screen.getByRole("link", { name: "Interview Drills" });
+    expect(drills.className.split(/\s+/)).toContain("bg-primary");
+    expect(
+      drills.compareDocumentPosition(consent) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("renders_rubric_dimensions_with_formatted_weights", () => {

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { SaveLearningPlanButton } from "@/components/career-profiles/save-learning-plan-button";
 import { Button, LinkButton } from "@/components/ui/button";
+import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -236,8 +237,11 @@ export function CareerProfileExplorer({
   codingChallenges: CodingChallenge[];
   rubricStudy: CareerProfileRubricStudy | null;
 }) {
-  const { aiAccess } = useAiAccess();
+  const { aiAccess, aiConsentState } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
+  const blockers = aiAccessBlockers(aiAccess, aiConsentState);
+  const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
+  const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";
   const progressBySkillKey = skillsProgress
     ? new Map(skillsProgress.skills.map((skill) => [skill.skillKey, skill]))
     : null;
@@ -429,26 +433,41 @@ export function CareerProfileExplorer({
 
           <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
             {aiBlocked ? (
-              <LinkButton href="/settings#gemini-key" className="w-full justify-center sm:w-auto">
-                <Sparkles aria-hidden />
-                Add Gemini API key
-              </LinkButton>
+              <>
+                <LinkButton
+                  href={`/drills?profile=${encodeURIComponent(selectedProfile.key)}`}
+                  className="w-full justify-center sm:w-auto"
+                >
+                  <Dumbbell aria-hidden />
+                  Interview Drills
+                </LinkButton>
+                <LinkButton
+                  href={unlockHref}
+                  variant="outline"
+                  className="w-full justify-center sm:w-auto"
+                >
+                  <Sparkles aria-hidden />
+                  {unlockLabel}
+                </LinkButton>
+              </>
             ) : (
-              <LinkButton
-                href={`/interviews/new?${profileQuery}&${levelQuery}`}
-                className="w-full justify-center sm:w-auto"
-              >
-                Start interview
-              </LinkButton>
+              <>
+                <LinkButton
+                  href={`/interviews/new?${profileQuery}&${levelQuery}`}
+                  className="w-full justify-center sm:w-auto"
+                >
+                  Start interview
+                </LinkButton>
+                <LinkButton
+                  href={`/drills?profile=${encodeURIComponent(selectedProfile.key)}`}
+                  variant="outline"
+                  className="w-full justify-center sm:w-auto"
+                >
+                  <Dumbbell aria-hidden />
+                  Interview Drills
+                </LinkButton>
+              </>
             )}
-            <LinkButton
-              href={`/drills?profile=${encodeURIComponent(selectedProfile.key)}`}
-              variant="outline"
-              className="w-full justify-center sm:w-auto"
-            >
-              <Dumbbell aria-hidden />
-              Interview Drills
-            </LinkButton>
             <LinkButton
               href={`/progress?${profileQuery}`}
               variant="outline"

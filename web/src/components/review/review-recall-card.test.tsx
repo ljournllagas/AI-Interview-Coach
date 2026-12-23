@@ -1086,4 +1086,76 @@ describe("ReviewRecallCard explain-back recall", () => {
     }
     expect(apiFetchMock).not.toHaveBeenCalled();
   });
+
+  it("renders inline code for backtick question text and strips backticks from recall aria labels", async () => {
+    apiFetchMock.mockResolvedValue([]);
+    const title = "Explain `async` all the way.";
+
+    const explain = explainBackItem({
+      title,
+      explainBackContent: {
+        prompt: "What does `async` mean?",
+        keyPoints: ["Uses `await`", "Returns `Task`"],
+        modelAnswer: "It uses `async`.",
+      },
+    });
+    const explainView = render(<ReviewRecallCard item={explain} ariaSuffix="Lesson A e1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Practice question Lesson A e1" }));
+    const explainRegion = screen.getByRole("region", {
+      name: "Recall practice for Explain async all the way.",
+    });
+    expect(explainRegion.querySelector("code")?.textContent).toBe("async");
+    expect(explainRegion.textContent).not.toContain("`");
+    explainView.unmount();
+
+    const quiz = quizItem({
+      title,
+      quizQuestion: {
+        prompt: "Use `async`?",
+        options: ["Use `await`", "Ignore it"],
+      },
+    });
+    const quizView = render(<ReviewRecallCard item={quiz} ariaSuffix="Lesson A q1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Practice question Lesson A q1" }));
+    const quizRegion = screen.getByRole("region", {
+      name: "Recall practice for Explain async all the way.",
+    });
+    expect([...quizRegion.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "async",
+      "await",
+    ]);
+    expect(quizRegion.textContent).not.toContain("`");
+    quizView.unmount();
+
+    const prep = prepBankItem({
+      title,
+      prepBankContent: {
+        modelAnswer: "Use retries safely.",
+        rubricSignal: "Mention `idempotency`.",
+        source: {
+          title: "RFC 9110",
+          publisher: "IETF",
+          url: "https://www.rfc-editor.org/rfc/rfc9110",
+        },
+      },
+    });
+    const prepView = render(<ReviewRecallCard item={prep} ariaSuffix={prepSuffix} />);
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${prepSuffix}` }));
+    const prepRegion = screen.getByRole("region", {
+      name: "Recall practice for Explain async all the way.",
+    });
+    fireEvent.click(screen.getByRole("button", { name: `Reveal model answer ${prepSuffix}` }));
+    expect(prepRegion.querySelector("code")?.textContent).toBe("idempotency");
+    expect(prepRegion.textContent).not.toContain("`");
+    prepView.unmount();
+
+    const drill = drillItem({ title });
+    const drillView = render(<ReviewRecallCard item={drill} ariaSuffix={drillSuffix} />);
+    fireEvent.click(screen.getByRole("button", { name: `Practice question ${drillSuffix}` }));
+    expect(
+      screen.getByRole("region", { name: "Recall practice for Explain async all the way." }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /`/ })).toBeNull();
+    drillView.unmount();
+  });
 });

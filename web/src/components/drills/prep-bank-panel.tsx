@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, ExternalLink, Lightbulb } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
@@ -16,7 +16,11 @@ import { requestAnswerCoachFeedback } from "@/lib/answer-coach/client";
 import { answerCoachEvaluationKey } from "@/lib/answer-coach/types";
 import { useAnswerCoachEvaluations } from "@/lib/answer-coach/use-evaluations";
 import { requestPrepBankExplainer } from "@/lib/explainer/client";
-import { stripInlineCodeDelimiters } from "@/lib/glossary/filter";
+import {
+  inlineCodeHeadingClassName,
+  renderInlineCode,
+  stripInlineCodeDelimiters,
+} from "@/lib/glossary/inline-code";
 import { loadPrepBankProgress, savePrepBankProgress } from "@/lib/prep-bank/progress";
 import {
   EMPTY_PREP_BANK_PROGRESS_ENTRY,
@@ -74,22 +78,6 @@ function levelLabel(level: string): string {
     return normalized[0].toUpperCase() + normalized.slice(1);
   }
   return level;
-}
-
-/** Renders single-backtick spans as inline code without running glossary linking. */
-function renderQuestion(question: string): ReactNode {
-  return question.split("`").map((part, index) =>
-    index % 2 === 1 && part.length > 0 ? (
-      <code
-        key={index}
-        className="rounded bg-surface px-1 py-0.5 font-mono text-[0.9em] text-text-primary"
-      >
-        {part}
-      </code>
-    ) : (
-      part
-    ),
-  );
 }
 
 function resolveInitialPrefill(
@@ -620,7 +608,7 @@ export function PrepBankPanel({
             >
               <span className="flex items-start justify-between gap-2">
                 <span className="line-clamp-2 text-sm leading-snug font-medium text-text-primary">
-                  {index + 1}. {stripInlineCodeDelimiters(item.question)}
+                  {index + 1}. {renderInlineCode(item.question)}
                 </span>
               </span>
               <span className="flex flex-wrap items-center gap-2">
@@ -792,9 +780,14 @@ export function PrepBankPanel({
                     className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     <span className="line-clamp-1">
-                      {listOpen
-                        ? "Choose another question"
-                        : `Question ${selectedPosition + 1} of ${filteredItems.length}: ${stripInlineCodeDelimiters(selected.question)}`}
+                      {listOpen ? (
+                        "Choose another question"
+                      ) : (
+                        <>
+                          {`Question ${selectedPosition + 1} of ${filteredItems.length}: `}
+                          {renderInlineCode(selected.question)}
+                        </>
+                      )}
                     </span>
                     <ChevronRight
                       aria-hidden
@@ -839,7 +832,7 @@ export function PrepBankPanel({
                       tabIndex={-1}
                       className="scroll-mt-24 font-heading text-lg leading-relaxed font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:mt-1.5 sm:text-xl"
                     >
-                      {renderQuestion(selected.question)}
+                      {renderInlineCode(selected.question, inlineCodeHeadingClassName)}
                     </h3>
                     {!revealed && (
                       <p className="mt-2 text-sm leading-relaxed text-text-secondary">

@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   Copy,
   Download,
   Loader2,
@@ -102,6 +103,7 @@ export function ReportView({
   const [live, setLive] = useState<InterviewReportView | undefined>(undefined);
   const [stalePending, setStalePending] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [studyPromptOpen, setStudyPromptOpen] = useState(false);
   const [drillBusyTurnId, setDrillBusyTurnId] = useState<string | null>(null);
   const [drillError, setDrillError] = useState<string | null>(null);
   const report = live ?? initialReport;
@@ -253,6 +255,7 @@ export function ReportView({
       setCopyState("copied");
     } catch {
       setCopyState("failed");
+      setStudyPromptOpen(true);
     }
   };
 
@@ -801,7 +804,7 @@ export function ReportView({
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button onClick={() => void copyStudyPrompt()}>
+                    <Button variant="outline" onClick={() => void copyStudyPrompt()}>
                       {copyState === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
                       {copyState === "copied" ? "Copied" : "Copy prompt"}
                     </Button>
@@ -824,13 +827,26 @@ export function ReportView({
                     Copying this prompt shares the included interview topics and report evidence
                     with another AI.
                   </p>
-                  <pre
-                    aria-label="Study prompt preview"
-                    tabIndex={0}
-                    className="max-h-96 overflow-auto rounded-field border border-border bg-background/60 p-3 text-xs whitespace-pre-wrap text-text-secondary"
+                  <details
+                    open={studyPromptOpen}
+                    onToggle={(event) => setStudyPromptOpen(event.currentTarget.open)}
+                    className="group/study-prompt text-sm"
                   >
-                    {studyPrompt}
-                  </pre>
+                    <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                      <ChevronRight
+                        aria-hidden
+                        className="size-4 shrink-0 transition-transform group-open/study-prompt:rotate-90"
+                      />
+                      Show study prompt
+                    </summary>
+                    <pre
+                      aria-label="Study prompt preview"
+                      tabIndex={0}
+                      className="mt-2 max-h-96 overflow-auto rounded-field border border-border bg-background/60 p-3 text-xs whitespace-pre-wrap text-text-secondary"
+                    >
+                      {studyPrompt}
+                    </pre>
+                  </details>
                 </CardContent>
               </Card>
             )}

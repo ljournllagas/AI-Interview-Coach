@@ -285,6 +285,30 @@ describe("GlobalSearch", () => {
     expect(screen.getByRole("option", { name: /Queue drill/ })).toBeTruthy();
   });
 
+  it("renders prep question titles and snippets as inline code without raw backticks", async () => {
+    const prep = makeItem({
+      id: "p-code",
+      type: "prep_question",
+      title: "How does `List<T>` behave under `IEnumerable`?",
+      snippet: "Compare `List<T>` with `IEnumerable`.",
+      deepLink: "/drills?question=p-code#prep-bank",
+    });
+    renderSearch();
+    openWithTrigger();
+    await searchAndResolve(makeView([prep]));
+
+    const option = screen.getByRole("option", {
+      name: /How does List<T> behave under IEnumerable\?/,
+    });
+    expect(option.textContent).not.toContain("`");
+    expect([...option.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "List<T>",
+      "IEnumerable",
+      "List<T>",
+      "IEnumerable",
+    ]);
+  });
+
   it("clears_to_idle_without_fetching_when_query_is_blank", async () => {
     const prep = makeItem({ id: "p1", type: "prep_question", title: "Async question" });
     renderSearch();

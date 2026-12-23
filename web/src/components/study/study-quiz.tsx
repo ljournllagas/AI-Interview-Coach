@@ -240,7 +240,7 @@ export function StudyQuiz({
                   </label>
                 ))}
               </fieldset>
-              {!result && feedback === undefined && (
+              {!result && feedback === undefined && quiz.length > 1 && (
                 <div>
                   <Button
                     type="button"
@@ -308,7 +308,7 @@ export function StudyQuiz({
               aria-busy={submitting || undefined}
               onClick={() => void submit()}
             >
-              {submitting ? "Checking." : "Check answers"}
+              {submitting ? "Checking." : "Finish quiz"}
             </Button>
             {retrying && (
               <Button type="button" variant="outline" size="sm" onClick={reset}>

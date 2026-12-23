@@ -1,12 +1,11 @@
 "use client";
 
-import { BookOpen, Dumbbell, GraduationCap } from "lucide-react";
+import { Dumbbell, GraduationCap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
-import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { competencyHubHref } from "@/lib/career-profiles/links";
@@ -46,9 +45,13 @@ function masteryLabel(value: string): string {
   return "Developing";
 }
 
-function nextActionCopy(item: LearningPlanItemView): string {
+function nextActionCopy(item: LearningPlanItemView, aiBlocked: boolean): string {
   if (item.reviewDue) return "Review due — practice this competency again.";
-  if (item.mastery === "not_started") return "Start with a targeted learning interview.";
+  if (item.mastery === "not_started") {
+    return aiBlocked
+      ? "Start with Prep Bank practice questions."
+      : "Start with a targeted learning interview.";
+  }
   if (item.mastery === "proficient") return "Maintain mastery with a spaced review.";
   return "Keep practising to build mastery evidence.";
 }
@@ -67,9 +70,8 @@ export function LearningPlanPanel({
   showDrillsLink?: boolean;
 }) {
   const router = useRouter();
-  const { aiAccess, aiConsentState } = useAiAccess();
+  const { aiAccess } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
-  const blockers = aiAccessBlockers(aiAccess, aiConsentState);
   const [saving, setSaving] = useState(false);
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +86,15 @@ export function LearningPlanPanel({
       competency: competencyKey,
     });
     return `/interviews/new?${query.toString()}`;
+  };
+
+  const practiceQuestionsHref = (competencyKey: string) => {
+    const query = new URLSearchParams({
+      view: "prep-bank",
+      profile: careerProfileKey,
+      competency: competencyKey,
+    });
+    return `/drills?${query.toString()}`;
   };
 
   const savePlan = async () => {
@@ -120,22 +131,16 @@ export function LearningPlanPanel({
 
   return (
     <div className="flex flex-col gap-3">
-      {aiBlocked && (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm leading-relaxed text-text-secondary">
-            AI practice is off in limited mode. Interview Drills and Study stay available; add a
-            Gemini API key to run learning interviews from your plan.
-          </p>
-          {showDrillsLink && (
-            <LinkButton
-              href={`/drills?profile=${encodeURIComponent(careerProfileKey)}`}
-              variant="outline"
-              size="sm"
-            >
-              <Dumbbell aria-hidden className="size-4" />
-              Open Interview Drills
-            </LinkButton>
-          )}
+      {aiBlocked && showDrillsLink && (
+        <div>
+          <LinkButton
+            href={`/drills?profile=${encodeURIComponent(careerProfileKey)}`}
+            variant="outline"
+            size="sm"
+          >
+            <Dumbbell aria-hidden className="size-4" />
+            Open Interview Drills
+          </LinkButton>
         </div>
       )}
       {error && (
@@ -217,7 +222,7 @@ export function LearningPlanPanel({
                 </span>
               </div>
               {index === 0 && (
-                <p className="text-sm text-text-secondary">{nextActionCopy(item)}</p>
+                <p className="text-sm text-text-secondary">{nextActionCopy(item, aiBlocked)}</p>
               )}
               {item.masteryScore !== null && (
                 <p className="text-xs text-text-secondary">Mastery {item.masteryScore}/100</p>
@@ -236,12 +241,12 @@ export function LearningPlanPanel({
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 {aiBlocked ? (
                   <LinkButton
-                    href={blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy"}
-                    variant="outline"
+                    href={practiceQuestionsHref(item.competencyKey)}
+                    variant={index === 0 ? "default" : "outline"}
                     size="sm"
                     className="w-full justify-center sm:w-auto"
                   >
-                    {blockers.needsKey ? "Add Gemini API key" : "Review AI consent"}
+                    Practice questions
                   </LinkButton>
                 ) : (
                   <LinkButton
@@ -256,23 +261,12 @@ export function LearningPlanPanel({
                   </LinkButton>
                 )}
                 <LinkButton
-                  href={`/study?profile=${encodeURIComponent(careerProfileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
-                  variant="outline"
-                  size="sm"
-                  className="w-full justify-center sm:w-auto"
-                  aria-label={`Open study workspace for ${item.competencyDisplayName}`}
-                >
-                  <BookOpen aria-hidden className="size-4" />
-                  Study
-                </LinkButton>
-                <LinkButton
                   href={competencyHubHref(careerProfileKey, item.competencyKey)}
                   variant="outline"
                   size="sm"
                   className="w-full justify-center sm:w-auto"
-                  aria-label={`Study this gap: ${item.competencyDisplayName}`}
                 >
-                  Study this gap
+                  Open competency hub
                 </LinkButton>
                 <Button
                   type="button"

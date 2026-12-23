@@ -13,8 +13,8 @@ import {
   glossaryLetterGroups,
   glossaryLevelLabel,
   glossaryProfileOptions,
-  stripInlineCodeDelimiters,
 } from "@/lib/glossary/filter";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import { buildGlossaryPracticeSession } from "@/lib/glossary/practice";
 import { loadGlossaryProgress, saveGlossaryProgress } from "@/lib/glossary/progress";
 import {
@@ -730,6 +730,21 @@ export function GlossaryBrowser({
             Showing {visibleEntries.length} of {entries.length} terms.
           </p>
 
+          {groups.length > 1 && (
+            <nav aria-label="Glossary letters" className="flex flex-wrap items-center gap-2">
+              {groups.map((group) => (
+                <a
+                  key={group.letter}
+                  href={`#glossary-letter-${group.letter}`}
+                  aria-label={`Jump to ${group.letter}`}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-field border border-border bg-surface px-3 text-sm font-medium text-text-primary outline-none transition-colors hover:border-border-strong hover:bg-background focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  {group.letter}
+                </a>
+              ))}
+            </nav>
+          )}
+
           {entries.length === 0 ? (
             <p className="rounded-panel border border-border bg-surface p-4 text-sm text-text-secondary">
               No glossary terms are available yet.
@@ -747,7 +762,7 @@ export function GlossaryBrowser({
               >
                 <h2
                   id={`glossary-letter-${group.letter}`}
-                  className="font-heading text-xl font-semibold tracking-[-0.02em] text-text-primary"
+                  className="scroll-mt-36 font-heading text-xl font-semibold tracking-[-0.02em] text-text-primary"
                 >
                   {group.letter}
                 </h2>
@@ -885,7 +900,7 @@ export function GlossaryBrowser({
                                           href={related.deepLink}
                                           className="inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
                                         >
-                                          {stripInlineCodeDelimiters(related.question)}
+                                          {renderInlineCode(related.question)}
                                         </Link>
                                       </li>
                                     ))}

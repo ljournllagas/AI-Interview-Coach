@@ -43,6 +43,21 @@ function clipAddition(text: string): string {
   return points.slice(0, MAX_DIFF_ADDITION_CHARS - 1).join("") + "…";
 }
 
+function collapseWhitespace(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+/** True when the displayed added points already cover the whole stronger answer. */
+export function additionsRepeatStrongerAnswer(
+  stronger: string | null | undefined,
+  additions: readonly string[],
+): boolean {
+  if (typeof stronger !== "string" || additions.length === 0) return false;
+  const strongerText = collapseWhitespace(stronger);
+  if (strongerText.length === 0) return false;
+  return collapseWhitespace(additions.join(" ")) === strongerText;
+}
+
 export function diffAnswer(
   original: string | null | undefined,
   stronger: string | null | undefined,

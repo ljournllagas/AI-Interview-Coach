@@ -194,6 +194,36 @@ describe("ReviewQueueBoard", () => {
     ).toBeTruthy();
   });
 
+  it("renders inline code in Prep Bank titles and strips backticks from aria labels", () => {
+    const backtickItem = item({
+      source: "prep_bank",
+      itemKey: "dotnet-backend-engineer:dotnet.async-concurrency:junior:1",
+      title: "Explain `async` all the way.",
+      description: "Rated Needs practice.",
+    });
+    renderBoard(
+      queue({
+        totalCount: 1,
+        counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, total: 1 },
+        items: [backtickItem],
+      }),
+    );
+
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: "Explain async all the way.",
+    });
+    expect(heading.querySelector("code")?.textContent).toBe("async");
+    expect(heading.textContent).not.toContain("`");
+    expect(
+      screen.getByRole("button", { name: "Mark reviewed Explain async all the way." }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /`/ })).toBeNull();
+    expect(screen.getByRole("list", { name: "Due review items" }).textContent).not.toContain(
+      "`",
+    );
+  });
+
   it("renders prep bank items with source label, breakdown, Rated meta, deep link and Mark reviewed without practice gating", async () => {
     const prepBankItem = item({
       source: "prep_bank",

@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 
-import { diffAnswer } from "@/lib/interviews/answer-diff";
+import { additionsRepeatStrongerAnswer, diffAnswer } from "@/lib/interviews/answer-diff";
 
 export function AnswerDiffView({
   original,
@@ -19,6 +19,7 @@ export function AnswerDiffView({
 }) {
   const diff = diffAnswer(original, stronger);
   if (diff === null) return null;
+  if (additionsRepeatStrongerAnswer(stronger, diff.additions)) return null;
 
   return (
     <section

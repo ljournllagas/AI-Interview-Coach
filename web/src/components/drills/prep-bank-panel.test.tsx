@@ -1338,6 +1338,10 @@ describe("PrepBankPanel", () => {
       name: /1\. How does async\/await handle a Task<T> result\?/,
     });
     expect(row.textContent).not.toContain("`");
+    expect([...row.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "async/await",
+      "Task<T>",
+    ]);
 
     const questionHeading = screen.getByRole("heading", {
       level: 3,

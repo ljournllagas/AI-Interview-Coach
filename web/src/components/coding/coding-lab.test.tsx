@@ -201,6 +201,15 @@ const limitedAccess = {
   aiAvailable: false,
 } as const;
 
+const consentOnlyAccess = {
+  keyState: "active",
+  keySource: "personal",
+  maskedKey: null,
+  tier: "paid",
+  limitedMode: false,
+  aiAvailable: false,
+} as const;
+
 beforeEach(() => {
   apiFetchMock.mockReset();
 });
@@ -315,15 +324,19 @@ describe("CodingLab", () => {
 
     const cta = screen.getByRole("link", { name: "Add Gemini API key to practice" });
     expect(cta.getAttribute("href")).toBe("/settings#gemini-key");
-    expect(cta.classList.contains("bg-primary")).toBe(true);
+    expect(cta.classList.contains("bg-primary")).toBe(false);
+    expect(cta.className).toContain("border-border-control");
     const drills = screen.getByRole("link", { name: "Open Interview Drills" });
     expect(drills.getAttribute("href")).toBe("/drills?profile=engineering-manager");
-    expect(drills.className).toContain("border-border-control");
+    expect(drills.className.split(/\s+/)).toContain("bg-primary");
+    expect(
+      drills.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     const solid = [...document.querySelectorAll("a[data-slot='button'], button[data-slot='button']")].filter(
       (element) => element.classList.contains("bg-primary"),
     );
     expect(solid).toHaveLength(1);
-    expect(solid[0].textContent).toBe("Add Gemini API key to practice");
+    expect(solid[0].textContent).toContain("Open Interview Drills");
   });
 
   it("routes the interview-only card CTA to the key settings when AI is unavailable", () => {
@@ -349,16 +362,20 @@ describe("CodingLab", () => {
 
     const cta = screen.getByRole("link", { name: "Add Gemini API key to practice" });
     expect(cta.getAttribute("href")).toBe("/settings#gemini-key");
-    expect(cta.className.split(/\s+/)).toContain("bg-primary");
+    expect(cta.className.split(/\s+/)).toContain("bg-surface");
+    expect(cta.className.split(/\s+/)).not.toContain("bg-primary");
     expect(screen.queryByRole("link", { name: "Practice in an interview" })).toBeNull();
     expect(
       screen.getByText(
         /add a Gemini API key to practice Engineering Manager scenarios in an interview/,
       ),
     ).toBeTruthy();
+    const drills = screen.getByRole("link", { name: "Open Interview Drills" });
+    expect(drills.getAttribute("href")).toBe("/drills?profile=engineering-manager");
+    expect(drills.className.split(/\s+/)).toContain("bg-primary");
     expect(
-      screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
-    ).toBe("/drills?profile=engineering-manager");
+      drills.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
     ).toBe("/settings#gemini-key");
@@ -369,10 +386,51 @@ describe("CodingLab", () => {
       (element) => element.classList.contains("bg-primary"),
     );
     expect(solid).toHaveLength(1);
-    expect(solid[0].textContent).toBe("Add Gemini API key to practice");
+    expect(solid[0].textContent).toContain("Open Interview Drills");
     expect(screen.getByRole("status").textContent).toContain(
       "AI features need your own Gemini API key.",
     );
+  });
+
+  it("asks for consent on the interview-only CTA when only consent is missing", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={consentOnlyAccess}
+        initialAiConsentState="never"
+      >
+        <CodingLab
+          challenges={challenges}
+          defaultProfileKey="engineering-manager"
+          defaultProfileName="Engineering Manager"
+        />
+      </AiAccessProvider>,
+    );
+
+    const heading = screen.getByRole("heading", {
+      name: "Engineering Manager is an interview-only track",
+    });
+    const card = heading.closest("[data-slot='card']") as HTMLElement;
+    const cta = within(card).getByRole("link", { name: "Review AI consent to practice" });
+    expect(cta.getAttribute("href")).toBe("/settings#privacy");
+    expect(within(card).queryByRole("link", { name: /Add Gemini API key/ })).toBeNull();
+    const drills = within(card).getByRole("link", { name: "Open Interview Drills" });
+    expect(drills.getAttribute("href")).toBe("/drills?profile=engineering-manager");
+    expect(drills.className.split(/\s+/)).toContain("bg-primary");
+    expect(cta.className.split(/\s+/)).toContain("bg-surface");
+    expect(
+      drills.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const solid = [...card.querySelectorAll("a[data-slot='button'], button[data-slot='button']")].filter(
+      (element) => element.classList.contains("bg-primary"),
+    );
+    expect(solid).toHaveLength(1);
+    expect(solid[0].textContent).toContain("Open Interview Drills");
+    expect(
+      within(card).getByText(
+        /review AI consent to practice Engineering Manager scenarios in an interview/,
+      ),
+    ).toBeTruthy();
+    expect(within(card).queryByText(/add a Gemini API key to practice/)).toBeNull();
   });
 
   it("keeps Run tests as the only solid primary in limited Coding Lab", async () => {
@@ -427,6 +485,34 @@ describe("CodingLab", () => {
     expect(reason?.textContent).toContain(
       "Get feedback needs your own Gemini API key. Add one in Settings to use AI feedback.",
     );
+    expect(await screen.findByTestId("editor-coding/distinct-in-order.cs")).toBeTruthy();
+    expect(await screen.findByText("O(n) time")).toBeTruthy();
+  });
+
+  it("describes the disabled Get feedback button with a consent reason when only consent is missing", async () => {
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
+    render(
+      <AiAccessProvider initialAiAccess={consentOnlyAccess} initialAiConsentState="never">
+        <CodingLab
+          challenges={challenges}
+          initialHistory={{ "distinct-in-order": [historyItem()] }}
+        />
+      </AiAccessProvider>,
+    );
+
+    const button = screen.getByRole("button", {
+      name: "Get feedback for Distinct values in order",
+    }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    const reasonId = button.getAttribute("aria-describedby");
+    expect(reasonId).toBeTruthy();
+    const reason = document.getElementById(reasonId ?? "");
+    expect(reason?.textContent).toContain(
+      "Get feedback needs your AI consent. Review AI consent in Settings to use AI feedback.",
+    );
+    expect(reason?.textContent).not.toContain("Gemini API key");
     expect(await screen.findByTestId("editor-coding/distinct-in-order.cs")).toBeTruthy();
     expect(await screen.findByText("O(n) time")).toBeTruthy();
   });

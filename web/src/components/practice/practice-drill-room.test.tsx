@@ -292,6 +292,25 @@ it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", (
     );
   });
 
+  it("renders the practice drill question with inline code and no raw backticks", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          question: "How does `async/await` handle `Task<T>`?",
+        })}
+      />,
+    );
+
+    const code = screen.getByText("async/await", { selector: "code" });
+    const question = code.closest("p");
+    expect(question?.textContent).toBe("How does async/await handle Task<T>?");
+    expect(question?.textContent).not.toContain("`");
+    expect([...question!.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "async/await",
+      "Task<T>",
+    ]);
+  });
+
   it("submit_posts_answer_with_generated_id_then_shows_before_after", async () => {
     apiFetchMock.mockResolvedValueOnce(comparedDrill());
     render(<PracticeDrillRoom initialDrill={drill()} />);
@@ -351,7 +370,16 @@ it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", (
   });
 
   it("before_and_after_shows_new_answer_diff", () => {
-    render(<PracticeDrillRoom initialDrill={comparedDrill()} />);
+    const base = comparedDrill();
+    render(
+      <PracticeDrillRoom
+        initialDrill={{
+          ...base,
+          answer: "New answer. Shared.",
+          original: { ...base.original!, answer: "Old answer. Shared." },
+        }}
+      />,
+    );
 
     const diff = screen.getByRole("region", { name: "What the new answer adds" });
     expect(
@@ -374,7 +402,15 @@ it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", (
   });
 
   it("standalone_evaluated_drill_shows_stronger_answer_diff", () => {
-    render(<PracticeDrillRoom initialDrill={evaluatedDrill({ original: null })} />);
+    render(
+      <PracticeDrillRoom
+        initialDrill={evaluatedDrill({
+          original: null,
+          answer: "Keep this. New answer.",
+          evaluation: evaluation({ improvedAnswer: "Keep this. New improved answer." }),
+        })}
+      />,
+    );
 
     const strongerHeading = screen.getByRole("heading", { name: "Stronger answer" });
     const diff = screen.getByRole("region", { name: "What the stronger answer adds" });
@@ -390,6 +426,15 @@ it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", (
     expect(within(changes).getByText("New improved answer.").tagName).toBe("SPAN");
     expect(changes.querySelector("del, ins")).toBeNull();
     expect(screen.getByRole("list", { name: "Dimension scores" })).toBeTruthy();
+  });
+
+  it("omits_answer_diff_when_added_points_are_the_whole_new_or_stronger_answer", () => {
+    const compared = render(<PracticeDrillRoom initialDrill={comparedDrill()} />);
+    expect(screen.queryByRole("region", { name: "What the new answer adds" })).toBeNull();
+    compared.unmount();
+
+    render(<PracticeDrillRoom initialDrill={evaluatedDrill({ original: null })} />);
+    expect(screen.queryByRole("region", { name: "What the stronger answer adds" })).toBeNull();
   });
 
   it("omits_answer_diff_for_empty_identical_or_punctuation_only_answers", () => {

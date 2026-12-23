@@ -261,6 +261,28 @@ describe("PrepBriefPanel", () => {
     expect(screen.queryByRole("heading", { name: "Targeted coding practice" })).toBeNull();
   });
 
+  it("renders likely interview question inline code and strips backticks in its action label", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      brief({
+        content: {
+          ...brief().content,
+          likelyQuestions: [
+            { question: "How does `List<T>` work?", kind: "technical", focus: "Types" },
+          ],
+        },
+      }),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Likely interview questions" })).toBeTruthy();
+    const code = screen.getByText("List<T>", { selector: "code" });
+    expect(code.closest("p")?.textContent).toBe("How does List<T> work?");
+    const practice = screen.getByRole("button", {
+      name: "Practice this: How does List<T> work?",
+    });
+    expect(practice.getAttribute("aria-label")).toBe("Practice this: How does List<T> work?");
+  });
+
   it("renders_targeted_coding_practice_with_latest_status_and_single_next_action", async () => {
     const recommendations = [
       recommendation({

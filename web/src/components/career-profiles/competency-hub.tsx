@@ -18,11 +18,15 @@ import {
   type LearningLevel,
 } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 
 import { GuidedPath } from "./guided-path";
 
 const linkClass =
   "tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+const questionLinkClass =
+  "tap-link inline-flex min-h-11 min-w-0 max-w-prose items-start py-1.5 text-left text-sm font-medium break-words text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 const masteryLabels: Record<string, string> = {
   not_started: "Not started",
@@ -235,7 +239,9 @@ export function CompetencyHub({
             <div className="grid gap-4 md:grid-cols-3">
               <div className="flex flex-col items-start gap-1.5">
                 {aiBlocked ? (
-                  <LinkButton href={unlockHref}>{unlockLabel}</LinkButton>
+                  <LinkButton href={unlockHref} variant="outline">
+                    {unlockLabel}
+                  </LinkButton>
                 ) : (
                   <LinkButton href={practiceHref}>Practice</LinkButton>
                 )}
@@ -255,7 +261,10 @@ export function CompetencyHub({
                 </p>
               </div>
               <div className="flex flex-col items-start gap-1.5">
-                <LinkButton href={reviewQuestionsHref} variant="outline">
+                <LinkButton
+                  href={reviewQuestionsHref}
+                  variant={aiBlocked ? "default" : "outline"}
+                >
                   Review questions
                 </LinkButton>
                 <p className="max-w-prose text-sm leading-relaxed text-text-muted">
@@ -327,9 +336,12 @@ export function CompetencyHub({
                   <h3 className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                     {prepLevelLabels[item.level] ?? item.level}
                   </h3>
-                  <p className="max-w-prose text-sm leading-relaxed break-words text-text-secondary">
-                    {item.question}
-                  </p>
+                  <Link
+                    href={prepBankQuestionHref(hub.profileKey, hub.competency.key, item.id)}
+                    className={questionLinkClass}
+                  >
+                    <span className="min-w-0 break-words">{renderInlineCode(item.question)}</span>
+                  </Link>
                 </li>
               ))}
             </ul>

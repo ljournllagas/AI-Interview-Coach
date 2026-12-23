@@ -24,6 +24,11 @@ import {
 } from "@/lib/answer-library/types";
 import { codingStatusSummary } from "@/lib/coding/status";
 import { formatManilaDate } from "@/lib/dates";
+import {
+  inlineCodeHeadingClassName,
+  renderInlineCode,
+  stripInlineCodeDelimiters,
+} from "@/lib/glossary/inline-code";
 
 type LoadState = "ready" | "loading" | "error";
 
@@ -48,6 +53,7 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
     entry.source,
     entry.source === "answer_coach" ? entry.item.source : undefined,
   );
+  const titleText = stripInlineCodeDelimiters(entry.title);
   const metaParts = [
     kind,
     entry.profileDisplayName,
@@ -59,7 +65,9 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
     <Card className="min-w-0">
       <CardContent className="flex min-w-0 flex-col gap-3">
         <p className="text-xs text-text-muted">{metaParts.join(" · ")}</p>
-        <p className="break-words text-base font-semibold text-text-primary">{entry.title}</p>
+        <p className="break-words text-base font-semibold text-text-primary">
+          {renderInlineCode(entry.title, inlineCodeHeadingClassName)}
+        </p>
 
         {entry.source === "prep_bank" && (
           <>
@@ -80,7 +88,7 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                 variant="outline"
                 size="sm"
                 className={actionLinkClass}
-                aria-label={`Open Prep Bank question: ${entry.title}`}
+                aria-label={`Open Prep Bank question: ${titleText}`}
               >
                 Open question
               </LinkButton>
@@ -112,7 +120,7 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                 variant="outline"
                 size="sm"
                 className={actionLinkClass}
-                aria-label={`Open practice drill: ${entry.title}`}
+                aria-label={`Open practice drill: ${titleText}`}
               >
                 Open drill
               </LinkButton>
@@ -124,8 +132,8 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                   className={actionLinkClass}
                   aria-label={
                     entry.item.sourceKind === "interview"
-                      ? `Open report: ${entry.title}`
-                      : `Open Prep Brief: ${entry.title}`
+                      ? `Open report: ${titleText}`
+                      : `Open Prep Brief: ${titleText}`
                   }
                 >
                   {entry.item.sourceKind === "interview" ? "Open report" : "Open Prep Brief"}
@@ -148,8 +156,8 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                 className={actionLinkClass}
                 aria-label={
                   entry.item.interviewStatus === "ended"
-                    ? `Open report: ${entry.title}`
-                    : `Open interview: ${entry.title}`
+                    ? `Open report: ${titleText}`
+                    : `Open interview: ${titleText}`
                 }
               >
                 {entry.item.interviewStatus === "ended" ? "Open report" : "Open interview"}
@@ -173,7 +181,7 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                 variant="outline"
                 size="sm"
                 className={actionLinkClass}
-                aria-label={`Open Coding Lab attempt: ${entry.title}`}
+                aria-label={`Open Coding Lab attempt: ${titleText}`}
               >
                 Open in Coding Lab
               </LinkButton>
@@ -197,7 +205,7 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                 variant="outline"
                 size="sm"
                 className={actionLinkClass}
-                aria-label={`Open AI feedback: ${entry.title}`}
+                aria-label={`Open AI feedback: ${titleText}`}
               >
                 Open AI feedback
               </LinkButton>

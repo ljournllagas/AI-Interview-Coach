@@ -16,6 +16,24 @@ function entry(id: string): GlossaryEntryView {
   };
 }
 
+function entryWithCompetencyNames(
+  id: string,
+  term: string,
+  competencyNames: string[],
+): GlossaryEntryView {
+  return {
+    ...entry(id),
+    term,
+    relatedCompetencies: competencyNames.map((competencyDisplayName, index) => ({
+      profileKey: "dotnet-backend-engineer",
+      profileDisplayName: ".NET Backend Engineer",
+      competencyKey: `dotnet.competency-${index}`,
+      competencyDisplayName,
+      deepLink: `/career-profiles/dotnet-backend-engineer/competencies/dotnet.competency-${index}`,
+    })),
+  };
+}
+
 function progressEntry(
   rating: "needs-practice" | "got-it" | null,
   ratedAt: string | null,
@@ -80,5 +98,66 @@ describe("buildGlossaryPracticeSession", () => {
       "alpha",
       "beta",
     ]);
+  });
+
+  it("puts specific terms before topic areas of the same rating and keeps timestamp order within each kind", () => {
+    const specificOlder = entryWithCompetencyNames(
+      "specific-older",
+      "Retry backoff",
+      ["Async patterns"],
+    );
+    const topicOlder = entryWithCompetencyNames("topic-older", "Async patterns", [
+      "async patterns",
+    ]);
+    const specificNewer = entryWithCompetencyNames(
+      "specific-newer",
+      "Cancellation token",
+      ["Async patterns"],
+    );
+    const topicNewer = entryWithCompetencyNames("topic-newer", "ASYNC PATTERNS", [
+      "Async patterns",
+    ]);
+    const progress: GlossaryProgress = {
+      "topic-newer": progressEntry("needs-practice", "2026-12-20T08:00:00Z"),
+      "specific-newer": progressEntry("needs-practice", "2026-12-19T08:00:00Z"),
+      "topic-older": progressEntry("needs-practice", "2026-12-17T08:00:00Z"),
+      "specific-older": progressEntry("needs-practice", "2026-12-18T08:00:00Z"),
+    };
+
+    const session = buildGlossaryPracticeSession(
+      [topicNewer, specificNewer, topicOlder, specificOlder],
+      progress,
+    );
+
+    expect(session.map((item) => item.id)).toEqual([
+      "specific-older",
+      "specific-newer",
+      "topic-older",
+      "topic-newer",
+    ]);
+  });
+
+  it("keeps specific terms before topic areas in the unrated and got-it groups and preserves focus first", () => {
+    const specificUnrated = entryWithCompetencyNames("specific-unrated", "Retry", ["Async patterns"]);
+    const topicUnrated = entryWithCompetencyNames("topic-unrated", "Async patterns", [
+      "Async patterns",
+    ]);
+    const specificGot = entryWithCompetencyNames("specific-got", "Cache", ["Async patterns"]);
+    const topicGot = entryWithCompetencyNames("topic-got", "Async Patterns", ["Async patterns"]);
+    const progress: GlossaryProgress = {
+      "specific-got": progressEntry("got-it", "2026-12-18T08:00:00Z"),
+      "topic-got": progressEntry("got-it", "2026-12-17T08:00:00Z"),
+    };
+
+    const entries = [topicGot, topicUnrated, specificGot, specificUnrated];
+    expect(buildGlossaryPracticeSession(entries, progress).map((item) => item.id)).toEqual([
+      "specific-unrated",
+      "topic-unrated",
+      "specific-got",
+      "topic-got",
+    ]);
+    expect(buildGlossaryPracticeSession(entries, progress, "topic-got").map((item) => item.id)[0]).toBe(
+      "topic-got",
+    );
   });
 });

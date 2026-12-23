@@ -195,24 +195,14 @@ describe("LearningPlanPanel", () => {
     expect(practices[1].getAttribute("aria-label")).toBe(
       "Practice Memory and GC with a learning interview",
     );
-    const studyLinks = screen.getAllByRole("link", {
-      name: /Open study workspace for/,
-    });
-    expect(studyLinks).toHaveLength(2);
-    expect(studyLinks[0].getAttribute("href")).toBe(
-      "/study?profile=dotnet-backend-engineer&competency=dotnet.async-concurrency",
-    );
-    expect(studyLinks[1].getAttribute("href")).toBe(
-      "/study?profile=dotnet-backend-engineer&competency=dotnet.memory-gc",
-    );
-    const gapLinks = screen.getAllByRole("link", { name: /Study this gap:/ });
-    expect(gapLinks).toHaveLength(2);
-    expect(gapLinks[0].getAttribute("aria-label")).toBe("Study this gap: Async and concurrency");
-    expect(gapLinks[0].getAttribute("href")).toBe(
+    expect(screen.queryByRole("link", { name: "Study" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();
+    const hubLinks = screen.getAllByRole("link", { name: "Open competency hub" });
+    expect(hubLinks).toHaveLength(2);
+    expect(hubLinks[0].getAttribute("href")).toBe(
       "/career-profiles/dotnet-backend-engineer/competencies/dotnet.async-concurrency",
     );
-    expect(gapLinks[1].getAttribute("aria-label")).toBe("Study this gap: Memory and GC");
-    expect(gapLinks[1].getAttribute("href")).toBe(
+    expect(hubLinks[1].getAttribute("href")).toBe(
       "/career-profiles/dotnet-backend-engineer/competencies/dotnet.memory-gc",
     );
 
@@ -255,7 +245,21 @@ describe("LearningPlanPanel", () => {
     expect(screen.getByText(/Next review/)).toBeTruthy();
   });
 
-  it("replaces AI practice with the unlock path in limited mode", () => {
+  it("switches blocked plan items to key-free practice questions", () => {
+    const weak = item({
+      id: "item-2",
+      competencyKey: "dotnet.memory-gc",
+      competencyDisplayName: "Memory and GC",
+      mastery: "not_started",
+      masteryScore: null,
+      evidenceCount: 0,
+      interviewEvidenceCount: 0,
+      drillEvidenceCount: 0,
+      codingEvidenceCount: 0,
+      lastPracticedAt: null,
+      nextReviewAt: null,
+      reviewDue: false,
+    });
     render(
       <AiAccessProvider
         initialAiAccess={{
@@ -270,23 +274,40 @@ describe("LearningPlanPanel", () => {
         <LearningPlanPanel
           careerProfileKey="dotnet-backend-engineer"
           level="mid"
-          plan={plan({ items: [item()] })}
+          plan={plan({ items: [weak, item()] })}
         />
       </AiAccessProvider>,
     );
 
-    expect(screen.getByText(/AI practice is off in limited mode/)).toBeTruthy();
-    expect(screen.getByText(/Interview Drills and Study stay available/)).toBeTruthy();
+    expect(screen.queryByText(/AI practice is off in limited mode/)).toBeNull();
+    expect(
+      screen.queryByText(/Interview Drills and Study stay available/),
+    ).toBeNull();
+    expect(screen.getByText("Start with Prep Bank practice questions.")).toBeTruthy();
+    expect(screen.queryByText(/Start with a targeted learning interview/)).toBeNull();
     expect(screen.queryByRole("link", { name: /with a learning interview/ })).toBeNull();
-    const unlock = screen.getByRole("link", { name: "Add Gemini API key" });
-    expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
-    expect(unlock.className.split(/\s+/)).toContain("bg-surface");
-    expect(unlock.className.split(/\s+/)).not.toContain("bg-primary");
+    expect(screen.queryByRole("link", { name: /Add Gemini API key/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Review AI consent/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Study" })).toBeNull();
+
+    const practiceQuestions = screen.getAllByRole("link", { name: "Practice questions" });
+    expect(practiceQuestions).toHaveLength(2);
+    expect(practiceQuestions[0].getAttribute("href")).toBe(
+      "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=dotnet.memory-gc",
+    );
+    expect(practiceQuestions[1].getAttribute("href")).toBe(
+      "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=dotnet.async-concurrency",
+    );
+    expect(practiceQuestions[0].classList.contains("bg-primary")).toBe(true);
+    expect(practiceQuestions[1].classList.contains("bg-primary")).toBe(false);
+    expect(practiceQuestions[1].classList.contains("border-border-control")).toBe(true);
+
+    expect(screen.getAllByRole("link", { name: "Open competency hub" })).toHaveLength(2);
     expect(
       screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
     ).toBe("/drills?profile=dotnet-backend-engineer");
-    expect(screen.getByRole("link", { name: /Open study workspace for/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Mark complete" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Mark complete" })).toHaveLength(2);
   });
 
   it("shows the complete error alert", async () => {
