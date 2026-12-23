@@ -1,6 +1,6 @@
 # Coding Lab Reference-Solution Diff and Guided Debugging (R3-4)
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/r3-coding-diff (from feat/learning-round-3)
+**Tier:** Full · **Status:** approved · **Branch:** feat/r3-coding-diff (from feat/learning-round-3)
 
 **Goal:** After a learner runs a Coding Lab challenge and unlocks the reference solution, they can compare their latest attempt with the reference solution line by line. When a run fails, they get a short debugging checklist for that failure status, not only one sentence. The change is frontend only. It must never reveal hidden tests, expected outputs, harness source, or the reference solution before it is unlocked.
 
