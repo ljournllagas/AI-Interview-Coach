@@ -432,11 +432,13 @@ export function ReportView({
                   >
                     Start another interview
                   </LinkButton>
-                  {report?.evaluations.length !== undefined && report.evaluations.length > 0 && (
-                    <LinkButton href="#report-questions" variant="outline">
-                      See evidence
-                    </LinkButton>
-                  )}
+                  {!weakestEvaluation &&
+                    report?.evaluations.length !== undefined &&
+                    report.evaluations.length > 0 && (
+                      <LinkButton href="#report-questions" variant="outline">
+                        See evidence
+                      </LinkButton>
+                    )}
                   <Button variant="outline" className="w-fit" onClick={printReport}>
                     <Printer aria-hidden />
                     Print report
@@ -888,37 +890,39 @@ export function ReportView({
                       {evidenceTurn(dimension.key) ? (
                         <a
                           href={`#review-${evidenceTurn(dimension.key)}`}
-                          className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
+                          className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
                         >
                           View evidence
                         </a>
                       ) : (
                         <a
                           href="#report-questions"
-                          className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
+                          className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
                         >
                           View questions
                         </a>
                       )}
                     </p>
-                    {dimension.assessed && dimension.score !== null && (
-                      <RubricBandExplainer
-                        rubric={rubric}
-                        dimensionKey={dimension.key}
-                        displayName={dimension.displayName}
-                        score={dimension.score}
-                      />
-                    )}
-                    {report?.status === "completed" &&
-                      dimension.assessed &&
-                      hasSubstance(dimension.evidence) && (
-                        <ReportItemExplainer
-                          key={`${report.id}-dimension-${dimension.key}`}
-                          interviewId={interview.id}
-                          item={{ itemKind: "report_dimension", dimensionKey: dimension.key }}
-                          sourceLabel={`${dimension.displayName} evidence`}
+                    <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
+                      {dimension.assessed && dimension.score !== null && (
+                        <RubricBandExplainer
+                          rubric={rubric}
+                          dimensionKey={dimension.key}
+                          displayName={dimension.displayName}
+                          score={dimension.score}
                         />
                       )}
+                      {report?.status === "completed" &&
+                        dimension.assessed &&
+                        hasSubstance(dimension.evidence) && (
+                          <ReportItemExplainer
+                            key={`${report.id}-dimension-${dimension.key}`}
+                            interviewId={interview.id}
+                            item={{ itemKind: "report_dimension", dimensionKey: dimension.key }}
+                            sourceLabel={`${dimension.displayName} evidence`}
+                          />
+                        )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -968,31 +972,33 @@ export function ReportView({
                             {dimension.evidence}{" "}
                             <a
                               href="#report-questions"
-                              className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
+                              className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
                             >
                               View questions
                             </a>
-                            {dimension.assessed && dimension.score !== null && (
-                              <RubricBandExplainer
-                                rubric={rubric}
-                                dimensionKey={dimension.key}
-                                displayName={dimension.displayName}
-                                score={dimension.score}
-                              />
-                            )}
-                            {report?.status === "completed" &&
-                              dimension.assessed &&
-                              hasSubstance(dimension.evidence) && (
-                                <ReportItemExplainer
-                                  key={`${report.id}-language-desktop-${dimension.key}`}
-                                  interviewId={interview.id}
-                                  item={{
-                                    itemKind: "report_dimension",
-                                    dimensionKey: dimension.key,
-                                  }}
-                                  sourceLabel={`${dimension.displayName} evidence`}
+                            <div className="empty:hidden flex flex-col gap-1.5 pt-4">
+                              {dimension.assessed && dimension.score !== null && (
+                                <RubricBandExplainer
+                                  rubric={rubric}
+                                  dimensionKey={dimension.key}
+                                  displayName={dimension.displayName}
+                                  score={dimension.score}
                                 />
                               )}
+                              {report?.status === "completed" &&
+                                dimension.assessed &&
+                                hasSubstance(dimension.evidence) && (
+                                  <ReportItemExplainer
+                                    key={`${report.id}-language-desktop-${dimension.key}`}
+                                    interviewId={interview.id}
+                                    item={{
+                                      itemKind: "report_dimension",
+                                      dimensionKey: dimension.key,
+                                    }}
+                                    sourceLabel={`${dimension.displayName} evidence`}
+                                  />
+                                )}
+                            </div>
                           </td>
                         </tr>
                         <tr className="md:hidden">
@@ -1000,31 +1006,33 @@ export function ReportView({
                             {dimension.evidence}{" "}
                             <a
                               href="#report-questions"
-                              className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
+                              className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
                             >
                               View questions
                             </a>
-                            {dimension.assessed && dimension.score !== null && (
-                              <RubricBandExplainer
-                                rubric={rubric}
-                                dimensionKey={dimension.key}
-                                displayName={dimension.displayName}
-                                score={dimension.score}
-                              />
-                            )}
-                            {report?.status === "completed" &&
-                              dimension.assessed &&
-                              hasSubstance(dimension.evidence) && (
-                                <ReportItemExplainer
-                                  key={`${report.id}-language-mobile-${dimension.key}`}
-                                  interviewId={interview.id}
-                                  item={{
-                                    itemKind: "report_dimension",
-                                    dimensionKey: dimension.key,
-                                  }}
-                                  sourceLabel={`${dimension.displayName} evidence`}
+                            <div className="empty:hidden flex flex-col gap-1.5 pt-4">
+                              {dimension.assessed && dimension.score !== null && (
+                                <RubricBandExplainer
+                                  rubric={rubric}
+                                  dimensionKey={dimension.key}
+                                  displayName={dimension.displayName}
+                                  score={dimension.score}
                                 />
                               )}
+                              {report?.status === "completed" &&
+                                dimension.assessed &&
+                                hasSubstance(dimension.evidence) && (
+                                  <ReportItemExplainer
+                                    key={`${report.id}-language-mobile-${dimension.key}`}
+                                    interviewId={interview.id}
+                                    item={{
+                                      itemKind: "report_dimension",
+                                      dimensionKey: dimension.key,
+                                    }}
+                                    sourceLabel={`${dimension.displayName} evidence`}
+                                  />
+                                )}
+                            </div>
                           </td>
                         </tr>
                       </Fragment>

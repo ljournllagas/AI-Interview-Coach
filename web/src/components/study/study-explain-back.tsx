@@ -409,22 +409,37 @@ function ExplainBackPrompt({
         aria-label={`Your explanation for Lesson ${lessonNumber}, prompt ${index}`}
         className="field-textarea"
       />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="min-h-11"
-        aria-expanded={revealed}
-        aria-controls={revealId}
-        aria-label={
-          revealed
-            ? `Hide key points for Lesson ${lessonNumber}, prompt ${index}`
-            : `Reveal key points for Lesson ${lessonNumber}, prompt ${index}`
-        }
-        onClick={() => setRevealed((current) => !current)}
-      >
-        {revealed ? "Hide key points" : "Reveal key points"}
-      </Button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-11"
+          aria-expanded={revealed}
+          aria-controls={revealId}
+          aria-label={
+            revealed
+              ? `Hide key points for Lesson ${lessonNumber}, prompt ${index}`
+              : `Reveal key points for Lesson ${lessonNumber}, prompt ${index}`
+          }
+          onClick={() => setRevealed((current) => !current)}
+        >
+          {revealed ? "Hide key points" : "Reveal key points"}
+        </Button>
+        <Button
+          type="button"
+          className="min-h-11"
+          disabled={trimmed.length === 0 || saving || savedAnswer === trimmed}
+          aria-label={`Save as learning record for Lesson ${lessonNumber}, prompt ${index}`}
+          onClick={() => void save()}
+        >
+          {saving
+            ? "Saving…"
+            : saved
+              ? "Saved as learning record"
+              : "Save as learning record"}
+        </Button>
+      </div>
       {revealed && (
         <div id={revealId} className="flex flex-col gap-3">
           <section
@@ -562,19 +577,6 @@ function ExplainBackPrompt({
           Saved as learning record.
         </p>
       )}
-      <Button
-        type="button"
-        className="min-h-11"
-        disabled={trimmed.length === 0 || saving || savedAnswer === trimmed}
-        aria-label={`Save as learning record for Lesson ${lessonNumber}, prompt ${index}`}
-        onClick={() => void save()}
-      >
-        {saving
-          ? "Saving…"
-          : saved
-            ? "Saved as learning record"
-            : "Save as learning record"}
-      </Button>
     </div>
   );
 }

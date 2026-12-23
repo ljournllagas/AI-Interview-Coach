@@ -598,9 +598,11 @@ describe("CareerProfileExplorer", () => {
 
     expect(screen.getByText("Coding capability")).toBeTruthy();
     expect(screen.getByText("C#")).toBeTruthy();
-    expect(screen.getByText("Static review only")).toBeTruthy();
+    const staticPill = screen.getByText("Static review only");
+    expect(staticPill.className).toContain("w-fit");
     expect(screen.getByText("Python")).toBeTruthy();
-    expect(screen.getByText("Verified test execution")).toBeTruthy();
+    const verifiedPill = screen.getByText("Verified test execution");
+    expect(verifiedPill.className).toContain("w-fit");
     expect(screen.queryByText("static-review")).toBeNull();
   });
 
@@ -905,8 +907,8 @@ describe("CareerProfileExplorer", () => {
     renderExplorer({
       skillsProgress: progressWith([
         skillEntry("skill-matched", "certain", {
-          confidence: "certain",
-          lastAssessedAt: null,
+          confidence: "high",
+          lastAssessedAt: "2026-12-12T00:30:00Z",
           evidenceCount: 0,
         }),
       ]),
@@ -915,7 +917,8 @@ describe("CareerProfileExplorer", () => {
       .getByRole("heading", { level: 4, name: "Alpha one" })
       .closest("[data-slot='card']") as HTMLElement;
     expect(within(unknown).getAllByText("Not yet assessed")).toHaveLength(2);
-    expect(within(unknown).getByText("Evidence: 0")).toBeTruthy();
+    expect(within(unknown).queryByText("Evidence details")).toBeNull();
+    expect(within(unknown).queryByText("Evidence: 0")).toBeNull();
     expect(within(unknown).queryByText(/Confidence:/)).toBeNull();
     expect(within(unknown).queryByText(/Last assessed/)).toBeNull();
   });

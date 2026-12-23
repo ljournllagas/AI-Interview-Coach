@@ -846,7 +846,11 @@ describe("ProgressPage", () => {
     expect(gapText.className).toContain("min-w-0");
     expect(gapText.className).toContain("leading-relaxed");
     expect(gapText.className).not.toContain("justify-between");
-    expect(gapLink?.className).toContain("min-h-11");
+    expect(gapLink?.className).toContain("tap-link");
+    expect(gapLink?.className).toContain("text-xs");
+    expect(gapLink?.className).not.toContain("inline-flex");
+    expect(gapLink?.className).not.toContain("min-h-11");
+    expect(gapLink?.className).not.toContain("items-center");
     expect(screen.getByText("Comparable")).toBeTruthy();
     expect(screen.getByText("Not comparable")).toBeTruthy();
     expect(screen.getAllByText(/rubric 1/).length).toBeGreaterThan(0);

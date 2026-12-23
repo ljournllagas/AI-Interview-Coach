@@ -175,7 +175,7 @@ function skillRow(
   progressBySkillKey: Map<string, SkillProgressView> | null,
 ) {
   const entry = progressBySkillKey?.get(skill.key) ?? null;
-  const hasDetails = entry !== null;
+  const hasDetails = entry !== null && entry.evidenceCount > 0;
 
   return (
     <li
@@ -811,7 +811,10 @@ export function CareerProfileExplorer({
                         ? languageLabel(capability.language)
                         : "Language not specified"}
                     </span>
-                    <StatusPill tone={capability.execution ? "success" : "neutral"}>
+                    <StatusPill
+                      tone={capability.execution ? "success" : "neutral"}
+                      className="w-fit"
+                    >
                       {capability.execution ? "Verified test execution" : "Static review only"}
                     </StatusPill>
                   </div>

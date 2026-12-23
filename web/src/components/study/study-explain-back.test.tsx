@@ -1038,6 +1038,57 @@ describe("StudyExplainBack", () => {
     expect(screen.queryByText("Attempt saved.")).toBeNull();
   });
 
+  it("puts reveal and save learning record in one wrapping row below the textarea with revealed content below", async () => {
+    apiFetchMock.mockResolvedValueOnce([]).mockResolvedValueOnce({ id: "record-1" });
+    render(
+      <StudyExplainBack
+        lessonId="lesson-1"
+        lessonNumber={1}
+        workspaceId="ws-1"
+        prompts={[prompt()]}
+      />,
+    );
+    await settleHistory();
+
+    const textarea = screen.getByRole("textbox", {
+      name: "Your explanation for Lesson 1, prompt 1",
+    });
+    const reveal = screen.getByRole("button", {
+      name: "Reveal key points for Lesson 1, prompt 1",
+    });
+    const save = screen.getByRole("button", {
+      name: "Save as learning record for Lesson 1, prompt 1",
+    }) as HTMLButtonElement;
+    const row = reveal.parentElement as HTMLElement;
+    expect(save.parentElement).toBe(row);
+    expect(row.className).toContain("flex-col");
+    expect(row.className).toContain("sm:flex-row");
+    expect(row.className).toContain("sm:flex-wrap");
+    expect(row.className).not.toContain("w-full");
+    expect(reveal.className).not.toContain("w-full");
+    expect(save.className).not.toContain("w-full");
+    expect(
+      textarea.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      reveal.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(save.disabled).toBe(true);
+
+    fireEvent.change(textarea, { target: { value: "My answer." } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(reveal);
+    expect(reveal.getAttribute("aria-expanded")).toBe("true");
+    expect(reveal.getAttribute("aria-controls")).toBeTruthy();
+    const keyPoints = screen.getByRole("region", { name: "Key points for Lesson 1, prompt 1" });
+    expect(
+      row.compareDocumentPosition(keyPoints) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText("Saved as learning record.")).toBeTruthy());
+  });
+
   it("learning_record_save_unchanged", async () => {
     apiFetchMock
       .mockResolvedValueOnce([])

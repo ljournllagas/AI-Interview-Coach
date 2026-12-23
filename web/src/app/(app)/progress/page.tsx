@@ -622,7 +622,7 @@ export default async function ProgressPage(
                               )}{" "}
                               <Link
                                 href={`/interviews/${gap.latestInterviewId}`}
-                                className="tap-link inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
+                                className="tap-link text-xs font-medium text-primary hover:underline"
                               >
                                 See evidence
                               </Link>

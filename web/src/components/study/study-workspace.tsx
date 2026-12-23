@@ -1694,7 +1694,7 @@ export function StudyWorkspace({
         </div>
       </div>
 
-      <div className="flex max-w-[820px] flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 p-4 print:hidden dark:border-danger/50 dark:bg-danger/10">
+      <div className="flex flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 p-4 print:hidden dark:border-danger/50 dark:bg-danger/10">
         <p className="text-xs font-semibold tracking-[0.12em] text-danger uppercase">
           Danger zone
         </p>

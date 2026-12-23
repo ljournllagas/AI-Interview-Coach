@@ -177,6 +177,7 @@ describe("StudyWorkspace", () => {
     expect(dangerZone.className).toContain("print:hidden");
     expect(dangerZone.contains(dangerTrigger)).toBe(true);
     expect(dangerZone.className).not.toContain("sticky");
+    expect(dangerZone.className).not.toContain("max-w-[820px]");
     const notes = container.querySelector("#study-notes") as HTMLElement;
     expect(
       notes.compareDocumentPosition(dangerZone) & Node.DOCUMENT_POSITION_FOLLOWING,

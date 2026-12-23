@@ -224,15 +224,11 @@ export function LearningPlanPanel({
               {index === 0 && (
                 <p className="text-sm text-text-secondary">{nextActionCopy(item, aiBlocked)}</p>
               )}
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                {item.masteryScore !== null && (
-                  <span className="text-xs text-text-secondary">
-                    Mastery {item.masteryScore}/100
-                  </span>
-                )}
-                <span className="max-w-prose text-sm text-text-muted">{evidenceSummary(item)}</span>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-text-muted">
+                {item.masteryScore !== null && <span>Mastery {item.masteryScore}/100</span>}
+                <span className="max-w-prose">{evidenceSummary(item)}</span>
                 {(item.lastPracticedAt || item.reviewDue || item.nextReviewAt) && (
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     {item.lastPracticedAt && (
                       <span>Last practiced {formatManilaDate(item.lastPracticedAt)}</span>
                     )}

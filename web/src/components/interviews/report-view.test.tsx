@@ -298,12 +298,35 @@ describe("ReportView", () => {
     ).toBeTruthy();
   });
 
-  it("links_the_headline_score_to_its_evidence", () => {
-    renderReport(report());
+  it("links_the_headline_score_to_its_evidence_only_when_there_is_no_weakest_answer_action", () => {
+    renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            dimensions: [
+              dimension({
+                key: "testing",
+                displayName: "Testing",
+                assessed: false,
+                score: null,
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
 
+    expect(screen.queryByRole("button", { name: "Work on your weakest answer" })).toBeNull();
     expect(screen.getByRole("link", { name: "See evidence" }).getAttribute("href")).toBe(
       "#report-questions",
     );
+  });
+
+  it("omits_see_evidence_when_the_weakest_answer_action_is_shown", () => {
+    renderReport(report());
+
+    expect(screen.getByRole("button", { name: "Work on your weakest answer" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "See evidence" })).toBeNull();
   });
 
   it("opens_only_the_first_answer_and_lets_the_reader_jump_between_them", () => {
@@ -1198,8 +1221,79 @@ describe("ReportView", () => {
     );
 
     expect(screen.queryByRole("button", { name: "Work on your weakest answer" })).toBeNull();
+    expect(screen.getByRole("link", { name: "See evidence" }).getAttribute("href")).toBe(
+      "#report-questions",
+    );
     const another = screen.getByRole("link", { name: "Start another interview" });
     expect(another.className.split(/\s+/)).toContain("bg-primary");
+  });
+
+  it("keeps_sentence_evidence_links_inline_with_extended_targets_clear_of_guidance", () => {
+    const { container } = renderReport(
+      report({
+        report: document({
+          dimensions: [
+            dimension({
+              key: "technical_accuracy",
+              displayName: "Technical accuracy",
+              score: 7,
+              evidence: "Explained the trade-off.",
+            }),
+            dimension({
+              key: "communication_clarity",
+              displayName: "Communication clarity",
+              score: 7,
+              evidence: "Clear delivery.",
+            }),
+          ],
+        }),
+        evaluations: [
+          evaluation({
+            dimensions: [
+              dimension({
+                key: "technical_accuracy",
+                displayName: "Technical accuracy",
+                score: 7,
+                evidence: "Explained the trade-off.",
+              }),
+            ],
+          }),
+        ],
+      }),
+      {
+        rubric: rubricFor([
+          { key: "technical_accuracy", displayName: "Technical accuracy" },
+          { key: "communication_clarity", displayName: "Communication clarity" },
+        ]),
+      },
+    );
+
+    const viewEvidence = screen.getByRole("link", { name: "View evidence" });
+    expect(viewEvidence.closest("p")?.textContent).toContain("Explained the trade-off.");
+    for (const link of [
+      viewEvidence,
+      ...screen.getAllByRole("link", { name: "View questions" }),
+    ]) {
+      expect(link.className).toContain("tap-link");
+      expect(link.className).not.toContain("inline-flex");
+      expect(link.className).not.toContain("min-h-11");
+      expect(link.className).not.toContain("items-center");
+    }
+    const dimensionGuard = viewEvidence.closest("p")?.nextElementSibling as HTMLElement;
+    expect(dimensionGuard.className).toContain("empty:hidden");
+    expect(dimensionGuard.className).toContain("pt-2.5");
+    expect(dimensionGuard.querySelector("details")).not.toBeNull();
+
+    const language = container.querySelector("#report-language") as HTMLElement;
+    const languageLinks = within(language).getAllByRole("link", { name: "View questions" });
+    expect(languageLinks).toHaveLength(2);
+    for (const link of languageLinks) {
+      expect(link.closest("td")?.textContent).toContain("Clear delivery.");
+      const guard = link.nextElementSibling as HTMLElement;
+      expect(guard.className).toContain("empty:hidden");
+      expect(guard.className).toContain("pt-4");
+      expect(guard.querySelector("details")).not.toBeNull();
+    }
   });
 
   it("weakest_answer_action_still_works_when_ai_is_blocked", () => {

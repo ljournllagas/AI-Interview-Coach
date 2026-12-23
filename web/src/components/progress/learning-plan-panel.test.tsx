@@ -184,9 +184,20 @@ describe("LearningPlanPanel", () => {
     const reviewDue = screen.getByText("Review due");
     const metadataRow = mastery.parentElement as HTMLElement;
     expect(metadataRow.className).toContain("flex-wrap");
+    expect(metadataRow.className).toContain("text-sm");
+    expect(metadataRow.className).toContain("text-text-muted");
     expect(evidence.parentElement).toBe(metadataRow);
     expect(lastPracticed.parentElement?.parentElement).toBe(metadataRow);
     expect(reviewDue.parentElement).toBe(lastPracticed.parentElement);
+    for (const fact of [mastery, evidence, lastPracticed, reviewDue]) {
+      expect(fact.className).not.toContain("text-xs");
+      expect(fact.className).not.toContain("text-text-secondary");
+      expect(fact.className).not.toContain("text-sm");
+      expect(fact.className).not.toContain("text-text-muted");
+    }
+    expect(lastPracticed.parentElement?.className).not.toContain("text-xs");
+    expect(lastPracticed.parentElement?.className).not.toContain("text-text-muted");
+    expect(lastPracticed.parentElement?.className).not.toContain("text-sm");
     expect(
       screen.getByText("No evidence yet — practice or study this topic to start."),
     ).toBeTruthy();
