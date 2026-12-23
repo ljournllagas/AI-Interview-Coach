@@ -3,6 +3,7 @@ import {
   BookOpen,
   BriefcaseBusiness,
   ChartNoAxesCombined,
+  ClipboardCheck,
   Code2,
   Dumbbell,
   FileUser,
@@ -24,86 +25,138 @@ export type NavItem = {
   tourId?: string;
 };
 
-export const navItems: readonly NavItem[] = [
+export type NavGroup = {
+  /** Visible heading; null renders the items without a visible label. */
+  label: string | null;
+  /** Names the list for assistive technology. */
+  ariaLabel: string;
+  items: readonly NavItem[];
+};
+
+export const navGroups: readonly NavGroup[] = [
   {
-    href: "/",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    match: (pathname) => pathname === "/" || pathname === "/review",
+    label: null,
+    ariaLabel: "Dashboard and Today's review",
+    items: [
+      {
+        href: "/",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        match: (pathname) => pathname === "/",
+      },
+      {
+        href: "/review",
+        label: "Today's review",
+        icon: ClipboardCheck,
+        match: (pathname) => pathname === "/review",
+      },
+    ],
   },
   {
-    href: "/career-profiles",
-    tourId: "career-profiles",
-    label: "Career Profiles",
-    icon: Layers,
-    match: (pathname) => pathname.startsWith("/career-profiles"),
+    label: "Learn",
+    ariaLabel: "Learn",
+    items: [
+      {
+        href: "/career-profiles",
+        tourId: "career-profiles",
+        label: "Career Profiles",
+        icon: Layers,
+        match: (pathname) => pathname.startsWith("/career-profiles"),
+      },
+      {
+        href: "/study",
+        tourId: "study",
+        label: "Study",
+        icon: BookOpen,
+        match: (pathname) => pathname.startsWith("/study"),
+      },
+      {
+        href: "/glossary",
+        label: "Glossary",
+        icon: BookMarked,
+        match: (pathname) => pathname.startsWith("/glossary"),
+      },
+    ],
   },
   {
-    href: "/study",
-    tourId: "study",
-    label: "Study",
-    icon: BookOpen,
-    match: (pathname) => pathname.startsWith("/study"),
+    label: "Practice",
+    ariaLabel: "Practice",
+    items: [
+      {
+        href: "/drills",
+        tourId: "drills",
+        label: "Interview Drills",
+        icon: Dumbbell,
+        match: (pathname) => pathname.startsWith("/drills"),
+      },
+      {
+        href: "/coding",
+        tourId: "coding",
+        label: "Coding Lab",
+        icon: Code2,
+        match: (pathname) => pathname.startsWith("/coding"),
+      },
+      {
+        href: "/interviews/new",
+        tourId: "new-interview",
+        label: "New Interview",
+        icon: MessagesSquare,
+        match: (pathname) => pathname === "/interviews/new",
+      },
+    ],
   },
   {
-    href: "/glossary",
-    label: "Glossary",
-    icon: BookMarked,
-    match: (pathname) => pathname.startsWith("/glossary"),
+    label: "Track",
+    ariaLabel: "Track",
+    items: [
+      {
+        href: "/interviews",
+        label: "Interview History",
+        icon: History,
+        match: (pathname) => pathname.startsWith("/interviews") && pathname !== "/interviews/new",
+      },
+      {
+        href: "/progress",
+        tourId: "progress",
+        label: "Progress & Insights",
+        icon: ChartNoAxesCombined,
+        match: (pathname) => pathname.startsWith("/progress"),
+      },
+    ],
   },
   {
-    href: "/interviews/new",
-    tourId: "new-interview",
-    label: "New Interview",
-    icon: MessagesSquare,
-    match: (pathname) => pathname === "/interviews/new",
+    label: "Job search",
+    ariaLabel: "Job search",
+    items: [
+      {
+        href: "/job-descriptions",
+        label: "Job Descriptions",
+        icon: BriefcaseBusiness,
+        match: (pathname) => pathname.startsWith("/job-descriptions"),
+      },
+      {
+        href: "/resumes",
+        label: "Resume",
+        icon: FileUser,
+        match: (pathname) => pathname.startsWith("/resumes"),
+      },
+    ],
   },
   {
-    href: "/interviews",
-    label: "Interview History",
-    icon: History,
-    match: (pathname) => pathname.startsWith("/interviews") && pathname !== "/interviews/new",
-  },
-  {
-    href: "/job-descriptions",
-    label: "Job Descriptions",
-    icon: BriefcaseBusiness,
-    match: (pathname) => pathname.startsWith("/job-descriptions"),
-  },
-  {
-    href: "/resumes",
-    label: "Resume",
-    icon: FileUser,
-    match: (pathname) => pathname.startsWith("/resumes"),
-  },
-  {
-    href: "/coding",
-    tourId: "coding",
-    label: "Coding Lab",
-    icon: Code2,
-    match: (pathname) => pathname.startsWith("/coding"),
-  },
-  {
-    href: "/drills",
-    tourId: "drills",
-    label: "Interview Drills",
-    icon: Dumbbell,
-    match: (pathname) => pathname.startsWith("/drills"),
-  },
-  {
-    href: "/progress",
-    tourId: "progress",
-    label: "Progress & Insights",
-    icon: ChartNoAxesCombined,
-    match: (pathname) => pathname.startsWith("/progress"),
-  },
-  {
-    href: "/settings",
-    label: "Settings",
-    icon: Settings,
-    match: (pathname) => pathname.startsWith("/settings"),
+    label: null,
+    ariaLabel: "Settings",
+    items: [
+      {
+        href: "/settings",
+        label: "Settings",
+        icon: Settings,
+        match: (pathname) => pathname.startsWith("/settings"),
+      },
+    ],
   },
 ];
+
+export const navItems: readonly NavItem[] = navGroups.flatMap((group) => group.items);
 
 export function isCurrent(item: NavItem, pathname: string): boolean {
   if (item.match) return item.match(pathname);
@@ -111,14 +164,21 @@ export function isCurrent(item: NavItem, pathname: string): boolean {
 }
 
 /** With an open session, the "new" entry resumes it instead of landing on a redirect. */
-export function navFor(openInterviewId?: string | null): readonly NavItem[] {
-  if (!openInterviewId) return navItems;
+export function navGroupsFor(openInterviewId?: string | null): readonly NavGroup[] {
+  if (!openInterviewId) return navGroups;
 
-  return navItems.map((item) =>
-    item.href === "/interviews/new"
-      ? { ...item, href: `/interviews/${openInterviewId}`, label: "Resume interview" }
-      : item,
-  );
+  return navGroups.map((group) => ({
+    ...group,
+    items: group.items.map((item) =>
+      item.href === "/interviews/new"
+        ? { ...item, href: `/interviews/${openInterviewId}`, label: "Resume interview" }
+        : item,
+    ),
+  }));
+}
+
+export function navFor(openInterviewId?: string | null): readonly NavItem[] {
+  return navGroupsFor(openInterviewId).flatMap((group) => group.items);
 }
 
 export const pageTitles: { match: (pathname: string) => boolean; title: string }[] = [

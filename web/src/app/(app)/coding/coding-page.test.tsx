@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
@@ -111,9 +111,13 @@ describe("CodingPage", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Coding Lab" })).toBeTruthy();
-    const profileNav = screen.getByRole("navigation", { name: "Career Profile" });
-    expect(within(profileNav).getByRole("button", { name: /\.NET Backend Engineer/ })).toBeTruthy();
-    expect(within(profileNav).getByRole("button", { name: /AI Engineer/ })).toBeTruthy();
+    const profileSelect = screen.getByLabelText("Career Profile") as HTMLSelectElement;
+    expect([...profileSelect.options].map((option) => option.textContent)).toEqual([
+      ".NET Backend Engineer (1)",
+      "AI Engineer (1)",
+      "Engineering Manager (0)",
+    ]);
+    expect(profileSelect.value).toBe("dotnet-backend-engineer");
     expect(await screen.findByTestId("monaco-coding/distinct-in-order.cs")).toBeTruthy();
     expect(screen.queryByTestId("monaco-coding/top-k-tokens.py")).toBeNull();
     expect(screen.getByText("Coach feedback")).toBeTruthy();
@@ -134,7 +138,7 @@ describe("CodingPage", () => {
     const csharpEditor = screen.getByTestId("monaco-coding/distinct-in-order.cs");
     expect(csharpEditor.getAttribute("data-value")).toBe("history code");
 
-    fireEvent.click(within(profileNav).getByRole("button", { name: /AI Engineer/ }));
+    fireEvent.change(profileSelect, { target: { value: "ai-engineer" } });
     expect(
       (await screen.findByTestId("monaco-coding/top-k-tokens.py")).getAttribute("data-value"),
     ).toContain("top_k_tokens");
@@ -152,11 +156,9 @@ describe("CodingPage", () => {
 
     render(await CodingPage());
 
-    expect(
-      within(screen.getByRole("navigation", { name: "Career Profile" }))
-        .getByRole("button", { name: /AI Engineer/ })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
+    const profileSelect = screen.getByLabelText("Career Profile") as HTMLSelectElement;
+    expect(profileSelect.value).toBe("ai-engineer");
+    expect(profileSelect.selectedOptions[0]?.textContent).toContain("AI Engineer");
     expect(await screen.findByTestId("monaco-coding/top-k-tokens.py")).toBeTruthy();
     expect(screen.getByText("Run tests at least once to unlock the reference solution.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();

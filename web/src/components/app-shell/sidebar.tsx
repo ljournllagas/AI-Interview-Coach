@@ -13,7 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { BrandMark } from "./brand-mark";
-import { isCurrent, navFor } from "./nav";
+import { isCurrent, navGroupsFor } from "./nav";
 import { NavPending } from "./nav-pending";
 
 const collapsedKey = sidebarCollapsedCookie;
@@ -27,7 +27,7 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
-  const items = navFor(openInterviewId);
+  const groups = navGroupsFor(openInterviewId);
 
   useEffect(() => {
     if (initialCollapsed) return;
@@ -74,37 +74,52 @@ export function Sidebar({
           collapsed ? "overflow-y-auto p-2" : "overflow-y-auto p-3",
         )}
       >
-        {!collapsed && (
-          <p className="px-3 pt-2 pb-1.5 text-xs font-semibold tracking-[0.16em] text-stage-muted uppercase">
-            Studio
-          </p>
-        )}
-        {items.map((item) => {
-          const current = isCurrent(item, pathname);
-          const Icon = item.icon;
-          const isSettings = item.href === "/settings";
+        {groups.map((group, groupIndex) => {
+          const isLast = groupIndex === groups.length - 1;
 
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              data-tour={item.tourId}
-              aria-current={current ? "page" : undefined}
-              aria-label={collapsed ? item.label : undefined}
-              data-tooltip={collapsed ? item.label : undefined}
-              className={cn(
-                "relative flex min-h-11 min-w-11 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none transition-colors",
-                "hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong focus-visible:ring-offset-2 focus-visible:ring-offset-stage-from",
-                collapsed && "rail-tooltip justify-center px-0",
-                isSettings && "mt-auto",
-                current &&
-                  "bg-[color-mix(in_srgb,var(--palette-mint-400)_14%,transparent)] font-semibold text-stage-mint shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--palette-mint-400)_28%,transparent)] hover:bg-[color-mix(in_srgb,var(--palette-mint-400)_18%,transparent)] hover:text-stage-mint",
-              )}
+            <div
+              key={group.ariaLabel}
+              className={cn("flex flex-col gap-1", isLast && "mt-auto")}
             >
-              <Icon aria-hidden className="size-[18px] shrink-0" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
-              <NavPending />
-            </Link>
+              {collapsed && groupIndex > 0 && (
+                <hr aria-hidden className="my-0.5 w-6 self-center border-0 border-t border-white/10" />
+              )}
+              {!collapsed && group.label && (
+                <p className="px-3 pt-1 pb-0.5 text-xs font-semibold tracking-[0.16em] text-stage-muted uppercase">
+                  {group.label}
+                </p>
+              )}
+              <ul aria-label={group.ariaLabel} className="flex flex-col gap-1">
+                {group.items.map((item) => {
+                  const current = isCurrent(item, pathname);
+                  const Icon = item.icon;
+
+                  return (
+                    <li key={item.href} className="flex">
+                      <Link
+                        href={item.href}
+                        data-tour={item.tourId}
+                        aria-current={current ? "page" : undefined}
+                        aria-label={collapsed ? item.label : undefined}
+                        data-tooltip={collapsed ? item.label : undefined}
+                        className={cn(
+                          "relative flex min-h-11 min-w-11 shrink-0 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none transition-colors",
+                          "hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong focus-visible:ring-offset-2 focus-visible:ring-offset-stage-from",
+                          collapsed ? "rail-tooltip justify-center px-0" : "w-full",
+                          current &&
+                            "bg-[color-mix(in_srgb,var(--palette-mint-400)_14%,transparent)] font-semibold text-stage-mint shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--palette-mint-400)_28%,transparent)] hover:bg-[color-mix(in_srgb,var(--palette-mint-400)_18%,transparent)] hover:text-stage-mint",
+                        )}
+                      >
+                        <Icon aria-hidden className="size-[18px] shrink-0" />
+                        {!collapsed && <span className="truncate">{item.label}</span>}
+                        <NavPending />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           );
         })}
       </nav>

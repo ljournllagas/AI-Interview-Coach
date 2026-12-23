@@ -4,7 +4,6 @@ import {
   BookOpen,
   CalendarDays,
   ChartNoAxesCombined,
-  Code2,
   Dumbbell,
   FileText,
   GraduationCap,
@@ -36,6 +35,7 @@ import type { CareerProfileSummary } from "@/lib/career-profiles/types";
 import type { JobDescriptionSummary } from "@/lib/documents/types";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
+import { drillRatingOptions } from "@/lib/drills/interview-drills";
 import { pesos } from "@/lib/money";
 import { scoreBand } from "@/lib/interviews/score-band";
 import { loadCompletedReports } from "@/lib/interviews/reports";
@@ -96,14 +96,24 @@ export default async function DashboardPage() {
   }
 
   const displayName = profile.displayName?.trim();
-  const [careerProfiles, studyWorkspaces, codingChallenges, reviewQueue] = await Promise.all([
-    serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
-    serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces").catch(() => []),
-    serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(() => []),
-    serverApiJson<ReviewQueueView>("/api/v1/review").catch(() => null),
-  ]);
+  const [careerProfiles, studyWorkspaces, codingChallenges, reviewQueue, drillProgress] =
+    await Promise.all([
+      serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
+      serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces").catch(() => []),
+      serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(() => []),
+      serverApiJson<ReviewQueueView>("/api/v1/review").catch(() => null),
+      serverApiJson<unknown>("/api/v1/interview-drill-progress").catch(() => null),
+    ]);
   const profileList = Array.isArray(careerProfiles) ? careerProfiles : [];
   const workspaceList = Array.isArray(studyWorkspaces) ? studyWorkspaces : [];
+  const drillProgressRows: unknown[] = Array.isArray(drillProgress) ? drillProgress : [];
+  const hasDrillRating = drillProgressRows.some((row) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+    const rating = (row as { rating?: unknown }).rating;
+    return (
+      typeof rating === "string" && drillRatingOptions.some((option) => option.value === rating)
+    );
+  });
   const learningProfile = resolveCareerProfile(
     profileList,
     null,
@@ -204,16 +214,24 @@ export default async function DashboardPage() {
   const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
   const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";
   const isNewLearner =
-    interviews.length === 0 && planItems.length === 0 && workspaceList.length === 0;
+    interviews.length === 0 &&
+    workspaceList.length === 0 &&
+    !planItems.some((item) => (item.evidenceCount ?? 0) > 0);
+  const greeting =
+    isNewLearner
+      ? displayName
+        ? `Welcome, ${displayName}`
+        : "Welcome"
+      : displayName
+        ? `Welcome back, ${displayName}`
+        : "Welcome back";
   const firstInterviewHref = learningProfile
     ? `/interviews/new?profile=${encodeURIComponent(learningProfile.key)}&level=${learningLevel}&mode=learning&duration=15`
     : "/interviews/new?mode=learning&duration=15";
   const firstStepCopy = isNewLearner
-    ? aiBlocked
-      ? canCodeLab
-        ? "Try a key-free Interview Drill, run a Coding Lab challenge or start a Study workspace. AI interviews unlock when you add a Gemini API key."
-        : `Try a key-free Interview Drill or explore the ${learningProfile?.displayName ?? "Career Profile"} learning map. AI interviews unlock when you add a Gemini API key.`
-      : "Start with a 15-minute learning interview, or study a competency first."
+    ? canCodeLab
+      ? "Drills, study topics and challenges follow this Career Profile."
+      : "Drills and study topics follow this Career Profile."
     : learningStepCopy;
 
   const latestDimensions = (latestReport?.report?.dimensions ?? [])
@@ -244,6 +262,104 @@ export default async function DashboardPage() {
   // A lone callout spans the full row instead of stopping at half width.
   const calloutCount =
     (!bootstrap.profileComplete ? 1 : 0) + (bootstrap.aiConsentState !== "current" ? 1 : 0);
+  const studyStep = {
+    key: "study",
+    title: "Study one competency",
+    href: nextStudyHref,
+    description: "Start from your Career Profile learning map and write what you learned.",
+    done: workspaceList.length > 0,
+  };
+  const codingStep = {
+    key: "coding",
+    title: canCodeLab ? "Try a Coding Lab challenge" : "Explore your learning map",
+    href: canCodeLab
+      ? "/coding"
+      : learningProfile
+        ? `/career-profiles?profile=${encodeURIComponent(learningProfile.key)}&level=${learningLevel}`
+        : "/career-profiles",
+    description: canCodeLab
+      ? "Write C# against real tests, with no AI key required."
+      : "Open your Career Profile, see how each competency is weighted, and pick one to study.",
+    done: false,
+  };
+  const interviewStep = {
+    key: "interview",
+    title: "Run a learning interview",
+    href: aiBlocked ? unlockHref : firstInterviewHref,
+    description: aiBlocked
+      ? blockers.needsKey
+        ? "Needs your Gemini API key."
+        : "Needs your AI consent."
+      : "Get a scored report with the evidence behind every score.",
+    done: completed.length > 0,
+  };
+  const firstWeekSteps = aiBlocked
+    ? [
+        {
+          key: "drill",
+          title: "Try an Interview Drill",
+          href: drillsHref,
+          description:
+            "Answer a role-specific prompt, reveal the key points and rate yourself. No AI key needed.",
+          done: hasDrillRating,
+        },
+        studyStep,
+        codingStep,
+        interviewStep,
+      ]
+    : [studyStep, codingStep, interviewStep];
+  const firstWeekCard = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Your first week</CardTitle>
+        <p className="text-sm text-text-secondary">
+          How this works: build evidence in small steps, then let interviews show you what to
+          practice next.
+        </p>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <ol className="flex flex-col gap-3 text-sm">
+          {firstWeekSteps.map((step, index) => (
+            <li key={step.key} className="flex flex-col">
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className="metric grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary"
+                >
+                  {index + 1}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+                  <Link
+                    href={step.href}
+                    className="tap-link inline-flex items-center text-sm font-medium text-primary hover:underline"
+                  >
+                    {step.title}
+                  </Link>
+                  {step.done && (
+                    <span className="rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
+                      Done
+                    </span>
+                  )}
+                </span>
+              </div>
+              <span className="pl-9 text-sm leading-relaxed text-text-secondary">
+                {step.description}
+              </span>
+            </li>
+          ))}
+        </ol>
+        {latestReport && (
+          <Link
+            href={`/interviews/${latestReport.interviewId}`}
+            className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
+          >
+            View the report behind these
+            <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        )}
+      </CardContent>
+    </Card>
+  );
 
   return (
     <div className="flex flex-col gap-6 lg:gap-7">
@@ -251,7 +367,7 @@ export default async function DashboardPage() {
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(15rem,0.65fr)]">
           <div className="flex min-w-0 flex-col gap-4">
             <h1 className="font-heading text-4xl leading-[0.98] font-semibold tracking-[-0.045em] text-balance text-white sm:text-5xl">
-              {displayName ? `Welcome back, ${displayName}` : "Welcome back"}
+              {greeting}
             </h1>
             <p className="max-w-xl text-sm text-stage-muted">
               {longDate.format(new Date())}
@@ -264,11 +380,30 @@ export default async function DashboardPage() {
                 : "Pick up where you left off, or start a focused practice session."}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2.5">
-              {aiBlocked ? (
-                <LinkButton href={unlockHref} variant="stage">
-                  <Sparkles aria-hidden />
-                  {unlockLabel}
-                </LinkButton>
+              {aiBlocked && isNewLearner ? (
+                <>
+                  <LinkButton href={drillsHref} variant="stage">
+                    <Dumbbell aria-hidden />
+                    {hasDrillRating ? "Continue your drills" : "Start your first drill"}
+                  </LinkButton>
+                  <LinkButton href={unlockHref} variant="stageGhost">
+                    <Sparkles aria-hidden />
+                    {unlockLabel}
+                  </LinkButton>
+                </>
+              ) : aiBlocked ? (
+                <>
+                  <LinkButton href={unlockHref} variant="stage">
+                    <Sparkles aria-hidden />
+                    {unlockLabel}
+                  </LinkButton>
+                  {openInterview && (
+                    <LinkButton href={`/interviews/${openInterview.id}`} variant="stageGhost">
+                      <ArrowRight aria-hidden />
+                      Resume interview
+                    </LinkButton>
+                  )}
+                </>
               ) : (
                 <LinkButton
                   href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
@@ -276,12 +411,6 @@ export default async function DashboardPage() {
                 >
                   {openInterview ? <ArrowRight aria-hidden /> : <Sparkles aria-hidden />}
                   {openInterview ? "Resume interview" : "Start interview"}
-                </LinkButton>
-              )}
-              {aiBlocked && openInterview && (
-                <LinkButton href={`/interviews/${openInterview.id}`} variant="stageGhost">
-                  <ArrowRight aria-hidden />
-                  Resume interview
                 </LinkButton>
               )}
               <LinkButton href="/progress" variant="stageGhost">
@@ -320,15 +449,18 @@ export default async function DashboardPage() {
         />
       </section>
 
+      {isNewLearner && firstWeekCard}
+
       <WhatsNewCard />
 
-      {aiBlocked && (
+      {aiBlocked && !isNewLearner && (
         <section aria-label="AI access status">
           <AiAccessNotice
             aiAccess={bootstrap.aiAccess}
             aiConsentState={bootstrap.aiConsentState}
             feature="dashboard"
             showAction={false}
+            compact
           />
         </section>
       )}
@@ -337,7 +469,7 @@ export default async function DashboardPage() {
         <section aria-label="Your next step" data-tour="next-step" className="scroll-mt-24">
           <Card
             data-profile-accent={learningPresentation.accent}
-            className="overflow-hidden"
+            className="gap-0 overflow-hidden py-0"
           >
             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
               <div className="flex min-w-0 items-start gap-3.5">
@@ -350,7 +482,7 @@ export default async function DashboardPage() {
                       {learningProfile.displayName}
                     </h2>
                     <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-text-secondary">
-                      {isNewLearner ? "Your first step" : "Your learning track"}
+                      Your learning track
                     </span>
                   </div>
                   <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">
@@ -358,61 +490,33 @@ export default async function DashboardPage() {
                   </p>
                 </div>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                {isNewLearner ? (
-                  aiBlocked ? (
+              {!isNewLearner && (
+                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                  {aiBlocked ? (
                     <>
-                      <LinkButton href={drillsHref} variant="outline" size="sm">
-                        <Dumbbell aria-hidden className="size-4" />
-                        Open Interview Drills
+                      <LinkButton href={unlockHref} variant="outline" size="sm">
+                        <Sparkles aria-hidden className="size-4" />
+                        {unlockLabel}
                       </LinkButton>
-                      {canCodeLab && (
-                        <LinkButton href="/coding" variant="outline" size="sm">
-                          <Code2 aria-hidden className="size-4" />
-                          Explore Coding Lab
-                        </LinkButton>
-                      )}
                       <LinkButton href={nextStudyHref} variant="outline" size="sm">
                         <BookOpen aria-hidden className="size-4" />
-                        Open Study
+                        {nextPlanItem ? "Study next topic" : "Study"}
                       </LinkButton>
                     </>
                   ) : (
                     <>
-                      <LinkButton href={firstInterviewHref} size="sm">
+                      <LinkButton href={nextPracticeHref} variant="outline" size="sm">
                         <GraduationCap aria-hidden className="size-4" />
-                        Start a learning interview
+                        Practice next
                       </LinkButton>
                       <LinkButton href={nextStudyHref} variant="outline" size="sm">
                         <BookOpen aria-hidden className="size-4" />
-                        Study first
+                        {nextPlanItem ? "Study next topic" : "Study"}
                       </LinkButton>
                     </>
-                  )
-                ) : aiBlocked ? (
-                  <>
-                    <LinkButton href={unlockHref} variant="outline" size="sm">
-                      <Sparkles aria-hidden className="size-4" />
-                      {unlockLabel}
-                    </LinkButton>
-                    <LinkButton href={nextStudyHref} variant="outline" size="sm">
-                      <BookOpen aria-hidden className="size-4" />
-                      {nextPlanItem ? "Study next topic" : "Study"}
-                    </LinkButton>
-                  </>
-                ) : (
-                  <>
-                    <LinkButton href={nextPracticeHref} variant="outline" size="sm">
-                      <GraduationCap aria-hidden className="size-4" />
-                      Practice next
-                    </LinkButton>
-                    <LinkButton href={nextStudyHref} variant="outline" size="sm">
-                      <BookOpen aria-hidden className="size-4" />
-                      {nextPlanItem ? "Study next topic" : "Study"}
-                    </LinkButton>
-                  </>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-5 py-2.5 text-xs text-text-secondary">
               {latestWorkspace && (
@@ -552,9 +656,11 @@ export default async function DashboardPage() {
         </Card>
       )}
 
-      <section aria-label="Due for review">
-        <ReviewQueueCard initialQueue={reviewQueue} />
-      </section>
+      {!isNewLearner && (
+        <section aria-label="Due for review">
+          <ReviewQueueCard initialQueue={reviewQueue} />
+        </section>
+      )}
 
       {(completed.length > 0 || latestReport !== undefined) && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
@@ -587,274 +693,193 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] xl:gap-5">
-        <Card>
-          <CardHeader>
-            <div className="flex w-full items-center justify-between gap-2">
-              <CardTitle>Recent interviews</CardTitle>
-              {recent.length > 0 && (
-                <Link
-                  href="/interviews"
-                  className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
-                >
-                  View all
-                  <ArrowUpRight aria-hidden className="size-3.5" />
-                </Link>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            {recent.length === 0 ? (
-              <EmptyState
-                icon={Sparkles}
-                title="No interviews yet"
-                description={
-                  aiBlocked
-                    ? canCodeLab
-                      ? "Your completed and in-progress sessions will appear here. Interview Drills, Study and Coding Lab are ready now; AI interviews unlock when you add a Gemini API key."
-                      : "Your completed and in-progress sessions will appear here. Interview Drills, Study and Career Profiles are ready now; AI interviews unlock when you add a Gemini API key."
-                    : "Your completed and in-progress sessions will appear here. Start one from the top of the page when you are ready."
-                }
-                className="border-0 bg-transparent px-0 py-6 shadow-none"
-              />
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {recent.map((interview) => (
-                  <li key={interview.id}>
+      {(!isNewLearner || !aiBlocked || improvements.length > 0) && (
+        <div
+          className={
+            isNewLearner
+              ? "flex flex-col gap-4"
+              : "grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] xl:gap-5"
+          }
+        >
+          {!isNewLearner && (
+            <Card>
+              <CardHeader>
+                <div className="flex w-full items-center justify-between gap-2">
+                  <CardTitle>Recent interviews</CardTitle>
+                  {recent.length > 0 && (
                     <Link
-                      href={`/interviews/${interview.id}`}
-                      className="group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 rounded-field border border-transparent px-3 py-3 transition-colors outline-none hover:border-border hover:bg-primary-subtle/60 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:flex sm:items-center sm:justify-between sm:gap-4"
+                      href="/interviews"
+                      className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
                     >
-                      <span className="col-start-1 row-start-1 flex min-w-0 flex-col gap-1 sm:flex-1">
-                        <span className="text-pretty font-medium text-text-primary">
-                          {titles[interview.id] ?? interview.careerProfileDisplayName}
-                        </span>
-                        <span className="text-xs leading-relaxed text-text-secondary">
-                          {interview.careerProfileDisplayName} ·{" "}
-                          {levelLabels[interview.targetLevel] ?? interview.targetLevel} ·{" "}
-                          {interview.mode === "learning" ? "Learning" : "Interview"} ·{" "}
-                          {interview.durationLimitMinutes} min
-                        </span>
-                      </span>
-                      <span className="col-start-2 row-start-1 flex items-center gap-1.5 self-start sm:hidden">
-                        <span className="metric text-xl font-semibold tabular-nums text-text-primary">
-                          {scoreById[interview.id]?.toFixed(1) ?? "—"}
-                        </span>
-                        <ArrowUpRight aria-hidden className="size-4 text-text-muted" />
-                      </span>
-                      <span className="col-span-2 row-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 sm:hidden">
-                        <StatusPill tone={sessionStatus(interview).tone}>
-                          {sessionStatus(interview).label}
-                        </StatusPill>
-                        <time
-                          dateTime={interview.closedAt ?? interview.createdAt}
-                          className="text-xs text-text-muted"
-                        >
-                          {formatManilaDate(interview.closedAt ?? interview.createdAt)}
-                        </time>
-                      </span>
-                      <span className="hidden shrink-0 items-center gap-2.5 sm:flex">
-                        <StatusPill tone={sessionStatus(interview).tone}>
-                          {sessionStatus(interview).label}
-                        </StatusPill>
-                        <time
-                          dateTime={interview.closedAt ?? interview.createdAt}
-                          className="text-xs text-text-muted"
-                        >
-                          {formatManilaDate(interview.closedAt ?? interview.createdAt)}
-                        </time>
-                        <span className="metric min-w-9 text-right text-xl font-semibold tabular-nums text-text-primary">
-                          {scoreById[interview.id]?.toFixed(1) ?? "—"}
-                        </span>
-                        <ArrowUpRight
-                          aria-hidden
-                          className="size-4 text-text-muted transition-colors group-hover:text-primary"
-                        />
-                      </span>
+                      View all
+                      <ArrowUpRight aria-hidden className="size-3.5" />
                     </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-col gap-4 xl:gap-5">
-          {improvements.length === 0 ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Your first week</CardTitle>
-                <p className="text-sm text-text-secondary">
-                  How this works: build evidence in small steps, then let interviews show you what
-                  to practice next.
-                </p>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <ol className="flex flex-col gap-3 text-sm">
-                  <li className="flex gap-3">
-                    <span
-                      aria-hidden
-                      className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary"
-                    >
-                      1
-                    </span>
-                    <span className="flex flex-col gap-0.5">
-                      <span className="font-medium text-text-primary">Study one competency</span>
-                      <span className="leading-relaxed text-text-secondary">
-                        Start from your Career Profile learning map and write what you learned.
-                      </span>
-                    </span>
-                  </li>
-                  <li className="flex gap-3">
-                    <span
-                      aria-hidden
-                      className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary"
-                    >
-                      2
-                    </span>
-                    <span className="flex flex-col gap-0.5">
-                      <span className="font-medium text-text-primary">
-                        {canCodeLab
-                          ? "Try a Coding Lab challenge"
-                          : "Explore your learning map"}
-                      </span>
-                      <span className="leading-relaxed text-text-secondary">
-                        {canCodeLab
-                          ? "Write C# against real tests, with no AI key required."
-                          : "Open your Career Profile, see how each competency is weighted, and pick one to study."}
-                      </span>
-                    </span>
-                  </li>
-                  {aiBlocked && (
-                    <li className="flex gap-3">
-                      <span
-                        aria-hidden
-                        className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary"
-                      >
-                        3
-                      </span>
-                      <span className="flex flex-col gap-0.5">
-                        <span className="font-medium text-text-primary">
-                          Try an Interview Drill
-                        </span>
-                        <span className="leading-relaxed text-text-secondary">
-                          Answer a role-specific prompt, reveal the key points and rate yourself —
-                          no AI key needed.
-                        </span>
-                      </span>
-                    </li>
                   )}
-                  <li className="flex gap-3">
-                    <span
-                      aria-hidden
-                      className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary"
-                    >
-                      {aiBlocked ? 4 : 3}
-                    </span>
-                    <span className="flex flex-col gap-0.5">
-                      <span className="font-medium text-text-primary">
-                        Run a learning interview
-                      </span>
-                      <span className="leading-relaxed text-text-secondary">
-                        {aiBlocked
-                          ? "Available once you add a Gemini API key."
-                          : "Get a scored report with the evidence behind every score."}
-                      </span>
-                    </span>
-                  </li>
-                </ol>
-                {latestReport && (
-                  <Link
-                    href={`/interviews/${latestReport.interviewId}`}
-                    className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
-                  >
-                    View the report behind these
-                    <ArrowRight aria-hidden className="size-4" />
-                  </Link>
-                )}
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Focus next</CardTitle>
+                </div>
               </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <ol className="flex flex-col gap-3">
-                  {improvements.map((item, index) => (
-                    <li
-                      key={item}
-                      className="flex gap-3 text-sm leading-relaxed text-text-secondary"
-                    >
-                      <span
-                        aria-hidden
-                        className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary"
-                      >
-                        {index + 1}
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ol>
-                {latestReport && (
-                  <Link
-                    href={`/interviews/${latestReport.interviewId}`}
-                    className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
-                  >
-                    View the report behind these
-                    <ArrowRight aria-hidden className="size-4" />
-                  </Link>
+              <CardContent>
+                {recent.length === 0 ? (
+                  <EmptyState
+                    icon={Sparkles}
+                    title="No interviews yet"
+                    description={
+                      aiBlocked
+                        ? canCodeLab
+                          ? "Your completed and in-progress sessions will appear here. Interview Drills, Study and Coding Lab are ready now; AI interviews unlock when you add a Gemini API key."
+                          : "Your completed and in-progress sessions will appear here. Interview Drills, Study and Career Profiles are ready now; AI interviews unlock when you add a Gemini API key."
+                        : "Your completed and in-progress sessions will appear here. Start one from the top of the page when you are ready."
+                    }
+                    className="border-0 bg-transparent px-0 py-6 shadow-none"
+                  />
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {recent.map((interview) => (
+                      <li key={interview.id}>
+                        <Link
+                          href={`/interviews/${interview.id}`}
+                          className="group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 rounded-field border border-transparent px-3 py-3 transition-colors outline-none hover:border-border hover:bg-primary-subtle/60 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:flex sm:items-center sm:justify-between sm:gap-4"
+                        >
+                          <span className="col-start-1 row-start-1 flex min-w-0 flex-col gap-1 sm:flex-1">
+                            <span className="text-pretty font-medium text-text-primary">
+                              {titles[interview.id] ?? interview.careerProfileDisplayName}
+                            </span>
+                            <span className="text-xs leading-relaxed text-text-secondary">
+                              {interview.careerProfileDisplayName} ·{" "}
+                              {levelLabels[interview.targetLevel] ?? interview.targetLevel} ·{" "}
+                              {interview.mode === "learning" ? "Learning" : "Interview"} ·{" "}
+                              {interview.durationLimitMinutes} min
+                            </span>
+                          </span>
+                          <span className="col-start-2 row-start-1 flex items-center gap-1.5 self-start sm:hidden">
+                            <span className="metric text-xl font-semibold tabular-nums text-text-primary">
+                              {scoreById[interview.id]?.toFixed(1) ?? "—"}
+                            </span>
+                            <ArrowUpRight aria-hidden className="size-4 text-text-muted" />
+                          </span>
+                          <span className="col-span-2 row-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 sm:hidden">
+                            <StatusPill tone={sessionStatus(interview).tone}>
+                              {sessionStatus(interview).label}
+                            </StatusPill>
+                            <time
+                              dateTime={interview.closedAt ?? interview.createdAt}
+                              className="text-xs text-text-muted"
+                            >
+                              {formatManilaDate(interview.closedAt ?? interview.createdAt)}
+                            </time>
+                          </span>
+                          <span className="hidden shrink-0 items-center gap-2.5 sm:flex">
+                            <StatusPill tone={sessionStatus(interview).tone}>
+                              {sessionStatus(interview).label}
+                            </StatusPill>
+                            <time
+                              dateTime={interview.closedAt ?? interview.createdAt}
+                              className="text-xs text-text-muted"
+                            >
+                              {formatManilaDate(interview.closedAt ?? interview.createdAt)}
+                            </time>
+                            <span className="metric min-w-9 text-right text-xl font-semibold tabular-nums text-text-primary">
+                              {scoreById[interview.id]?.toFixed(1) ?? "—"}
+                            </span>
+                            <ArrowUpRight
+                              aria-hidden
+                              className="size-4 text-text-muted transition-colors group-hover:text-primary"
+                            />
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </CardContent>
             </Card>
           )}
 
-          {aiBlocked ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>AI budget</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                <p className="text-sm leading-relaxed text-text-secondary">
-                  No AI budget is used while AI features are off. Study workspaces, Interview
-                  Drills{canCodeLab ? ", Coding Lab test runs" : ""} and Career Profiles stay
-                  available without a key.
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>AI budget</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="metric text-lg font-semibold text-text-primary tabular-nums">
-                    {pesos.format(bootstrap.budget.remainingPhp)}
-                    <span className="ml-1.5 font-sans text-xs font-normal text-text-secondary">
-                      left
-                    </span>
-                  </span>
-                  <Link
-                    href="/settings#ai-budget"
-                    className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-                  >
-                    Manage
-                  </Link>
-                </div>
-                <ScoreBar
-                  value={Math.max(0, bootstrap.budget.capPhp - bootstrap.budget.remainingPhp)}
-                  max={Math.max(1, bootstrap.budget.capPhp)}
-                />
-                <p className="text-xs text-text-muted">
-                  {pesos.format(bootstrap.budget.spentPhp)} of{" "}
-                  {pesos.format(bootstrap.budget.capPhp)} spent this month
-                </p>
-              </CardContent>
-            </Card>
-          )}
+          <div className={isNewLearner ? "flex flex-col gap-4" : "flex flex-col gap-4 xl:gap-5"}>
+            {improvements.length > 0 ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Focus next</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-4">
+                    <ol className="flex flex-col gap-3">
+                      {improvements.map((item, index) => (
+                        <li
+                          key={item}
+                          className="flex gap-3 text-sm leading-relaxed text-text-secondary"
+                        >
+                          <span
+                            aria-hidden
+                            className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary"
+                          >
+                            {index + 1}
+                          </span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    {latestReport && (
+                      <Link
+                        href={`/interviews/${latestReport.interviewId}`}
+                        className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
+                      >
+                        View the report behind these
+                        <ArrowRight aria-hidden className="size-4" />
+                      </Link>
+                    )}
+                  </CardContent>
+                </Card>
+            ) : isNewLearner ? null : (
+              firstWeekCard
+            )}
+
+            {!(isNewLearner && aiBlocked) &&
+              (aiBlocked ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>AI budget</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-2">
+                    <p className="text-sm leading-relaxed text-text-secondary">
+                      No AI budget is used while AI features are off. Study workspaces, Interview
+                      Drills{canCodeLab ? ", Coding Lab test runs" : ""} and Career Profiles stay
+                      available without a key.
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>AI budget</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-2.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="metric text-lg font-semibold text-text-primary tabular-nums">
+                        {pesos.format(bootstrap.budget.remainingPhp)}
+                        <span className="ml-1.5 font-sans text-xs font-normal text-text-secondary">
+                          left
+                        </span>
+                      </span>
+                      <Link
+                        href="/settings#ai-budget"
+                        className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                      >
+                        Manage
+                      </Link>
+                    </div>
+                    <ScoreBar
+                      value={Math.max(0, bootstrap.budget.capPhp - bootstrap.budget.remainingPhp)}
+                      max={Math.max(1, bootstrap.budget.capPhp)}
+                    />
+                    <p className="text-xs text-text-muted">
+                      {pesos.format(bootstrap.budget.spentPhp)} of{" "}
+                      {pesos.format(bootstrap.budget.capPhp)} spent this month
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
