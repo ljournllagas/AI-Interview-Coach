@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
+import type { AiAccess } from "@/lib/api/client";
+import { requestReportItemExplainer } from "@/lib/explainer/client";
+import type { ReportExplainerItem } from "@/lib/explainer/types";
+
+import { ReportItemExplainer } from "./report-item-explainer";
+
+vi.mock("@/lib/explainer/client", () => ({
+  requestReportItemExplainer: vi.fn(),
+}));
+
+const requestMock = vi.mocked(requestReportItemExplainer);
+
+const availableAccess: AiAccess = {
+  keyState: "active",
+  keySource: "personal",
+  maskedKey: null,
+  tier: "unknown",
+  limitedMode: false,
+  aiAvailable: true,
+};
+
+const missingKey: AiAccess = {
+  keyState: "missing",
+  keySource: "none",
+  maskedKey: null,
+  tier: null,
+  limitedMode: true,
+  aiAvailable: false,
+};
+
+const item: ReportExplainerItem = { itemKind: "stronger_answer", turnId: "t1" };
+const sourceLabel = "question 1, stronger answer";
+const toggleName = `Explain this (${sourceLabel})`;
+const modeName = `Explain this simply for ${sourceLabel}`;
+
+function renderToggle({
+  aiAccess = availableAccess,
+  consent = "current" as "never" | "current" | "outdated" | "withdrawn",
+}: {
+  aiAccess?: AiAccess;
+  consent?: "never" | "current" | "outdated" | "withdrawn";
+} = {}) {
+  return render(
+    <AiAccessProvider initialAiAccess={aiAccess} initialAiConsentState={consent}>
+      <ReportItemExplainer interviewId="interview-1" item={item} sourceLabel={sourceLabel} />
+    </AiAccessProvider>,
+  );
+}
+
+beforeEach(() => {
+  requestMock.mockReset();
+  requestMock.mockResolvedValue({
+    mode: "simpler",
+    explanation: "x",
+    citations: [{ kind: "report", sourceId: "report:priority:1", label: "Report: priority improvement 1" }],
+  });
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("ReportItemExplainer", () => {
+  it("renders collapsed and makes no request", () => {
+    renderToggle();
+
+    const button = screen.getByRole("button", { name: toggleName });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.getAttribute("aria-controls")).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(`^Explain this simply for`) })).toBeNull();
+    expect(requestMock).not.toHaveBeenCalled();
+    expect(button.parentElement?.className).toContain("print:hidden");
+  });
+
+  it("opens the controlled panel without making a request", () => {
+    renderToggle();
+
+    const button = screen.getByRole("button", { name: toggleName });
+    fireEvent.click(button);
+
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const panelId = button.getAttribute("aria-controls");
+    expect(panelId).toBeTruthy();
+    const panel = document.getElementById(panelId!);
+    expect(panel).toBeTruthy();
+    expect(panel?.querySelector(`button[aria-label="${modeName}"]`)).toBeTruthy();
+    expect(requestMock).not.toHaveBeenCalled();
+  });
+
+  it("requests the selected report item for the chosen mode", async () => {
+    renderToggle();
+
+    fireEvent.click(screen.getByRole("button", { name: toggleName }));
+    fireEvent.click(screen.getByRole("button", { name: modeName }));
+
+    await waitFor(() => expect(requestMock).toHaveBeenCalledTimes(1));
+    expect(requestMock).toHaveBeenCalledWith("interview-1", "simpler", item);
+  });
+
+  it("collapses the panel without making a request", () => {
+    renderToggle();
+
+    const button = screen.getByRole("button", { name: toggleName });
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.getAttribute("aria-controls")).toBeNull();
+    expect(screen.queryByRole("button", { name: modeName })).toBeNull();
+    expect(requestMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the AI unavailable notice and disables mode buttons when AI is unavailable", () => {
+    renderToggle({ aiAccess: missingKey, consent: "outdated" });
+
+    fireEvent.click(screen.getByRole("button", { name: toggleName }));
+
+    const panelId = screen.getByRole("button", { name: toggleName }).getAttribute("aria-controls")!;
+    const panel = document.getElementById(panelId)!;
+    expect(panel.textContent).toContain("The AI privacy notice was updated.");
+    const modeButton = screen.getByRole("button", { name: modeName }) as HTMLButtonElement;
+    expect(modeButton.disabled).toBe(true);
+  });
+});
