@@ -338,6 +338,78 @@ describe("StudyQuizHistory", () => {
     expect(screen.getAllByText("Incorrect")).toHaveLength(3);
   });
 
+  it("shows frozen rationale lines for a wrong answer in an expanded attempt", async () => {
+    apiFetchMock.mockResolvedValueOnce([
+      attempt({
+        results: [
+          {
+            questionId: "q1",
+            selectedOptionIndex: 0,
+            correctOptionIndex: 0,
+            correct: true,
+            explanation: "Retries can duplicate.",
+            selectedOptionExplanation: null,
+            correctOptionExplanation: null,
+          },
+          {
+            questionId: "q2",
+            selectedOptionIndex: 0,
+            correctOptionIndex: 1,
+            correct: false,
+            explanation: "Idempotency keys deduplicate.",
+            selectedOptionExplanation: "  ",
+            correctOptionExplanation: "  ",
+          },
+        ],
+      }),
+    ]);
+    render(<StudyQuizHistory lessonId="lesson-1" quiz={quiz} attemptCount={1} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show attempt history (1)" }));
+    expect(await screen.findByText("Idempotency keys deduplicate.")).toBeTruthy();
+    expect(screen.queryByText(/Why your answer is not right/)).toBeNull();
+    expect(screen.queryByText(/Why the correct answer is right/)).toBeNull();
+    cleanup();
+
+    apiFetchMock.mockResolvedValueOnce([
+      attempt({
+        results: [
+          {
+            questionId: "q1",
+            selectedOptionIndex: 0,
+            correctOptionIndex: 0,
+            correct: true,
+            explanation: "Retries can duplicate.",
+            selectedOptionExplanation: null,
+            correctOptionExplanation: null,
+          },
+          {
+            questionId: "q2",
+            selectedOptionIndex: 0,
+            correctOptionIndex: 1,
+            correct: false,
+            explanation: "Idempotency keys deduplicate.",
+            selectedOptionExplanation: "Session ids do not stop duplicate effects.",
+            correctOptionExplanation: "Idempotency keys make repeated delivery safe.",
+          },
+        ],
+      }),
+    ]);
+    render(<StudyQuizHistory lessonId="lesson-1" quiz={quiz} attemptCount={1} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show attempt history (1)" }));
+
+    const selectedLine = await screen.findByText(
+      "Why your answer is not right: Session ids do not stop duplicate effects.",
+    );
+    const correctLine = screen.getByText(
+      "Why the correct answer is right: Idempotency keys make repeated delivery safe.",
+    );
+    const correctAnswer = screen.getByText("Correct answer: Idempotency key");
+    const explanation = screen.getByText("Idempotency keys deduplicate.");
+    expect(correctAnswer.compareDocumentPosition(selectedLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(selectedLine.compareDocumentPosition(correctLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(correctLine.compareDocumentPosition(explanation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("shows a message when an attempt has no readable results", async () => {
     apiFetchMock.mockResolvedValueOnce([attempt({ results: [] })]);
     render(<StudyQuizHistory lessonId="lesson-1" quiz={quiz} attemptCount={1} />);

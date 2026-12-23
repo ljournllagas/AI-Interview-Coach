@@ -327,6 +327,51 @@ describe("ReviewRecallCard quiz recall", () => {
     await Promise.resolve();
   });
 
+  it("shows rationale lines after a wrong quiz check", async () => {
+    apiFetchMock.mockResolvedValueOnce({
+      questionId: "q1",
+      selectedOptionIndex: 0,
+      correctOptionIndex: 1,
+      correct: false,
+      explanation: "Repeats must be safe.",
+      selectedOptionExplanation: "Retrying twice can still apply duplicates.",
+      correctOptionExplanation: "Idempotency makes repeats safe.",
+    });
+    render(<ReviewRecallCard item={quizItem()} ariaSuffix="Lesson A q1" />);
+    openQuiz();
+    fireEvent.click(screen.getByRole("radio", { name: "Retry twice" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check answer Lesson A q1" }));
+
+    const selectedLine = await screen.findByText(
+      "Why your answer is not right: Retrying twice can still apply duplicates.",
+    );
+    const correctLine = screen.getByText(
+      "Why the correct answer is right: Idempotency makes repeats safe.",
+    );
+    const correctAnswer = screen.getByText("Correct answer: Make it idempotent");
+    const explanation = screen.getByText("Repeats must be safe.");
+    expect(correctAnswer.compareDocumentPosition(selectedLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(selectedLine.compareDocumentPosition(correctLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(correctLine.compareDocumentPosition(explanation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again Lesson A q1" }));
+    apiFetchMock.mockResolvedValueOnce({
+      questionId: "q1",
+      selectedOptionIndex: 0,
+      correctOptionIndex: 1,
+      correct: false,
+      explanation: "Repeats must be safe.",
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Retry twice" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check answer Lesson A q1" }));
+
+    expect(await screen.findByText("Incorrect")).toBeTruthy();
+    expect(screen.getByText("Correct answer: Make it idempotent")).toBeTruthy();
+    expect(screen.getByText("Repeats must be safe.")).toBeTruthy();
+    expect(screen.queryByText(/Why your answer is not right/)).toBeNull();
+    expect(screen.queryByText(/Why the correct answer is right/)).toBeNull();
+  });
+
   it("renders no toggle for ineligible quiz and other items", () => {
     const cases: ReviewItemView[] = [
       quizItem({ quizQuestion: null }),
