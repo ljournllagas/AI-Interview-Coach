@@ -2,7 +2,7 @@
 
 import { Dumbbell, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
@@ -13,9 +13,10 @@ import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
+import { diffCode } from "@/lib/coding/code-diff";
 import { applyFeedback } from "@/lib/coding/feedback";
 import { isSolutionLockedError, loadChallengeSolution } from "@/lib/coding/learning";
-import { codingFailureGuidance, codingStatusSummary } from "@/lib/coding/status";
+import { codingDebugChecklist, codingFailureGuidance, codingStatusSummary } from "@/lib/coding/status";
 import type {
   CodingAttemptHistoryView,
   CodingAttemptView,
@@ -149,6 +150,68 @@ function SolutionContent({ view }: { view: CodingSolutionView }) {
   );
 }
 
+function CodeCompare({
+  id,
+  attemptCode,
+  referenceSolution,
+}: {
+  id: string;
+  attemptCode: string;
+  referenceSolution: string;
+}) {
+  const headingId = useId();
+  const diff = useMemo(
+    () => diffCode(attemptCode, referenceSolution),
+    [attemptCode, referenceSolution],
+  );
+  return (
+    <section id={id} aria-labelledby={headingId} className="flex min-w-0 flex-col gap-2">
+      <h4 id={headingId} className="font-heading text-sm font-semibold text-text-primary">
+        Your latest attempt compared with the reference solution
+      </h4>
+      {diff === null ? (
+        <p className="text-sm text-text-secondary">
+          This code is too long or empty to compare here.
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-text-secondary">
+            {`Lines only in the reference: ${diff.counts.added}. Lines only in your attempt: ${diff.counts.removed}. Lines the same: ${diff.counts.same}.`}
+          </p>
+          <div
+            role="region"
+            aria-label="Code comparison"
+            tabIndex={0}
+            className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-3 font-mono text-xs text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            {diff.lines.map((line, index) => (
+              <div
+                key={index}
+                className={cn(
+                  "whitespace-pre",
+                  line.kind === "added" && "bg-success/10",
+                  line.kind === "removed" && "bg-danger/10",
+                )}
+              >
+                <span aria-hidden="true">
+                  {line.kind === "added" ? "+" : line.kind === "removed" ? "-" : " "}
+                </span>
+                {line.kind === "added" && (
+                  <span className="sr-only">Only in the reference: </span>
+                )}
+                {line.kind === "removed" && (
+                  <span className="sr-only">Only in your attempt: </span>
+                )}
+                <span className="whitespace-pre">{line.text}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView {
   return {
     id: item.id,
@@ -257,6 +320,7 @@ export function CodingLab({
   const [solutionViews, setSolutionViews] = useState<Record<string, CodingSolutionView>>({});
   const [solutionStatuses, setSolutionStatuses] = useState<Record<string, "loading" | "error">>({});
   const [solutionLockedByServer, setSolutionLockedByServer] = useState<Record<string, boolean>>({});
+  const [compareOpen, setCompareOpen] = useState<Record<string, boolean>>({});
   const [runningKey, setRunningKey] = useState<string | null>(null);
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
   const { aiAccess, refreshAiAccess } = useAiAccess();
@@ -753,6 +817,13 @@ export function CodingLab({
                   const solutionView = solutionViews[challenge.key];
                   const solutionStatus = solutionStatuses[challenge.key];
                   const solutionLocked = solutionLockedByServer[challenge.key] === true;
+                  const latest = history[challenge.key]?.[0];
+                  const latestCode = latest?.code ?? "";
+                  const compareId = `code-compare-${challenge.key}`;
+                  const compareable =
+                    !solutionLocked &&
+                    solutionView !== undefined &&
+                    latestCode.trim() !== "";
                   const confirmingSolution = confirmingSolutionKeys[challenge.key] === true;
                   const hasPassedAttempt =
                     result?.status === "passed" ||
@@ -885,7 +956,27 @@ export function CodingLab({
                         </div>
                       )}
                       {result && failureGuidance && (
-                        <p className="text-sm text-text-secondary">{failureGuidance}</p>
+                        <>
+                          <p className="text-sm text-text-secondary">{failureGuidance}</p>
+                          {codingDebugChecklist(result.status).length > 0 && (
+                            <div className="flex flex-col gap-1">
+                              <h4
+                                id={`debug-checklist-${challenge.key}`}
+                                className="font-heading text-sm font-semibold text-text-primary"
+                              >
+                                Debugging checklist
+                              </h4>
+                              <ul
+                                aria-labelledby={`debug-checklist-${challenge.key}`}
+                                className="flex list-disc flex-col gap-1 pl-5 text-sm text-text-secondary"
+                              >
+                                {codingDebugChecklist(result.status).map((item) => (
+                                  <li key={item}>{item}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </>
                       )}
                       {result && (
                         <div className="flex flex-col gap-3">
@@ -1142,6 +1233,33 @@ export function CodingLab({
                           <p className="text-sm text-text-secondary">
                             Run tests at least once to unlock the reference solution.
                           </p>
+                        )}
+                        {compareable && (
+                          <>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="min-h-11 w-fit"
+                              aria-expanded={compareOpen[challenge.key] === true}
+                              aria-controls={compareId}
+                              onClick={() =>
+                                setCompareOpen((prev) => ({
+                                  ...prev,
+                                  [challenge.key]: !prev[challenge.key],
+                                }))
+                              }
+                            >
+                              Compare with reference
+                            </Button>
+                            {compareOpen[challenge.key] === true && solutionView && (
+                              <CodeCompare
+                                id={compareId}
+                                attemptCode={latestCode}
+                                referenceSolution={solutionView.referenceSolution}
+                              />
+                            )}
+                          </>
                         )}
                       </section>
                     </>

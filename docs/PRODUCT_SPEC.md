@@ -219,6 +219,8 @@ The Interview Prep Bank supports an optional key-free active-practice mode persi
 
 Every Coding Lab challenge includes key-free learning content: visible example test cases separate from the hidden harness, three server-owned progressive hints revealed one click at a time (approach nudge, high-level outline, edge cases and pitfalls), static status-based failure guidance on non-passing results, and a reference solution with explanation and time/space complexity shown automatically after any passing attempt or after an explicit reveal once the user has at least one persisted attempt for that challenge. Examples and hints are public challenge metadata; the reference solution is never in the default challenge list and is served only by the attempt-gated `GET /api/v1/coding-challenges/{challengeKey}/solution` route (403 `CODING_SOLUTION_LOCKED` before any attempt, any persisted attempt status unlocks). Hint reveal state lives in component memory only and nothing is persisted or sent to AI. No schema, migration, new persisted data, AI call, prompt, budget or AI consent change is introduced; hidden harnesses and hidden tests stay hidden.
 
+After the reference solution is unlocked and an attempt exists, `Compare with reference` shows a line diff of the latest attempt against the reference solution (trailing whitespace ignored, indentation significant, 400-line cap); a failed, compile-error, runtime-error or timeout run shows a static `Debugging checklist` under the failure sentence. No API call, no hidden test data.
+
 ## 8. Coding interview requirements
 
 - Monaco Editor in the text interview workspace; coding exercises are text-channel only and voice plans exclude them.
